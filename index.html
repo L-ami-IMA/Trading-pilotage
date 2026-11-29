@@ -110,6 +110,11 @@ details.dt[open]>summary{margin-bottom:6px}
 .sess .badge{white-space:nowrap;font-size:12px;padding:4px 10px}
 .hintline{color:var(--muted);font-size:13px;margin:3px 0}
 .linkbtn{background:#203b5b;border:1px solid var(--blue);padding:5px 11px;font-size:12px;margin-left:8px}
+.shot{display:flex;flex-direction:column;gap:4px}
+.annot{width:100%;min-height:84px}
+.lb{position:fixed;inset:0;background:rgba(3,8,15,.96);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}
+.lb img{max-width:100%;max-height:76vh;object-fit:contain}
+.lb p{max-width:720px;margin:0;white-space:pre-wrap;text-align:center;color:var(--txt)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -438,6 +443,11 @@ details.dt[open]>summary{margin-bottom:6px}
   <button type="button" class="secondary" onclick="clearT()">Nouvelle fiche</button>
 </div>
 
+<div id="bilanStickyBar" class="sticky-bar hide">
+  <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
+  <button type="button" class="secondary" id="bilanStickyBack">Liste</button>
+</div>
+
 <!-- NOTIFICATIONS TOAST -->
 <div id="toastBox" class="toast-box"></div>
 
@@ -616,34 +626,49 @@ function renderUploadPreview(containerId, arr) {
   });
 }
 
+function openLightbox(im) {
+  const lb = document.createElement('div');
+  lb.className = 'lb';
+  lb.innerHTML = `<img src="${im.data}" alt="${esc(im.name)}">${im.note ? `<p>${esc(im.note)}</p>` : ''}<button type="button" class="secondary small-btn">Fermer</button>`;
+  const onKey = e => { if (e.key === 'Escape') close(); };
+  const close = () => { lb.remove(); document.removeEventListener('keydown', onKey); };
+  lb.onclick = e => { if (e.target.tagName !== 'IMG') close(); };
+  document.addEventListener('keydown', onKey);
+  document.body.appendChild(lb);
+}
+
 function renderAnnotatedGallery(containerEl, imagesList, onSaveNote) {
   if (!imagesList || !imagesList.length) {
     containerEl.innerHTML = '<div class="empty">Aucune capture.</div>';
     return;
   }
   containerEl.innerHTML = imagesList.map((im, i) => `
-    <div>
-      <img class="thumb" loading="lazy" decoding="async" src="${im.data}" alt="${esc(im.name)}">
-      <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')}</small>
-      <textarea data-img-note="${i}" placeholder="Annotation sur cette capture...">${esc(im.note)}</textarea>
-      <div class="actions" style="margin-top:6px">
-        <button type="button" class="secondary small-btn" data-img-save="${i}">Enregistrer annotation</button>
-        <span class="hint" data-img-fb="${i}" style="margin:0"></span>
-      </div>
+    <div class="shot">
+      <img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}">
+      <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
+      <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
+      <span class="hint" data-img-fb="${i}" style="margin:0"></span>
     </div>
   `).join('');
 
-  containerEl.querySelectorAll('[data-img-save]').forEach(btn => {
-    btn.onclick = async () => {
-      const idx = Number(btn.dataset.imgSave);
-      const val = containerEl.querySelector(`[data-img-note="${idx}"]`).value;
-      const ok = await onSaveNote(idx, val);
-      if (ok) {
-        const fb = containerEl.querySelector(`[data-img-fb="${idx}"]`);
-        fb.textContent = '✓ Enregistré';
-        setTimeout(() => { if (fb) fb.textContent = ''; }, 2000);
+  const grow = el => { el.style.height = 'auto'; el.style.height = Math.max(84, el.scrollHeight) + 'px'; };
+  containerEl.querySelectorAll('[data-img-note]').forEach(el => {
+    grow(el);
+    el.oninput = () => grow(el);
+    el.onchange = async () => {
+      const idx = Number(el.dataset.imgNote);
+      const ok = await onSaveNote(idx, el.value);
+      const fb = containerEl.querySelector(`[data-img-fb="${idx}"]`);
+      if (ok && fb) {
+        fb.textContent = '✓ Annotation enregistrée';
+        setTimeout(() => { fb.textContent = ''; }, 2000);
       }
     };
+  });
+  containerEl.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
+    const i = Number(img.dataset.zoom);
+    const el = containerEl.querySelector(`[data-img-note="${i}"]`);
+    openLightbox({ ...imagesList[i], note: el ? el.value : imagesList[i].note });
   });
 }
 
@@ -666,6 +691,7 @@ function go(pageId) {
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
+  $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
   document.querySelector('nav button.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
 }
@@ -841,7 +867,8 @@ function showA(id) {
   $('addAI').onclick = () => pickFiles(async files => {
     const added = await processImages(files);
     if (!added.length) return;
-    const updated = { ...a, images: [...(a.images || []), ...added], updated: new Date().toISOString() };
+    const a0 = analyses.find(x => x.id === id) || a;
+    const updated = { ...a0, images: [...(a0.images || []), ...added], updated: new Date().toISOString() };
     await dbPut('analyses', updated);
     upsert(analyses, updated);
     renderAll();
@@ -869,12 +896,12 @@ function showA(id) {
   };
 
   renderAnnotatedGallery($('aImgs'), a.images || [], async (idx, noteVal) => {
-    const nextImgs = (a.images || []).map((img, i) => i === idx ? { ...img, note: noteVal } : img);
-    const updated = { ...a, images: nextImgs, updated: new Date().toISOString() };
+    const a0 = analyses.find(x => x.id === id) || a;
+    const nextImgs = (a0.images || []).map((img, i) => i === idx ? { ...img, note: noteVal } : img);
+    const updated = { ...a0, images: nextImgs, updated: new Date().toISOString() };
     try {
       await dbPut('analyses', updated);
-      const pos = analyses.findIndex(x => x.id === id);
-      if (pos !== -1) analyses[pos] = updated;
+      upsert(analyses, updated);
       return true;
     } catch (err) {
       toast('Erreur annotation : ' + err.message, true);
@@ -1119,23 +1146,27 @@ function showT(id) {
 
     <div class="actions">
       <button type="button" id="saveClose">Enregistrer le bilan</button>
+    </div>
+
+    <div class="row" style="justify-content:space-between;margin-top:16px">
+      <h3 style="margin:0">Captures de la position</h3>
+      <button type="button" id="addTI" class="secondary small-btn">+ Ajouter des captures</button>
+    </div>
+    <div class="grid" id="tImgs"></div>
+
+    <div class="actions" style="margin-top:14px">
+      <button type="button" id="saveClose2">Enregistrer le bilan</button>
+    </div>
+
+    <details class="dt"><summary>Préparation initiale vs exécution</summary><div id="snapBox"></div></details>
+    <details class="dt"><summary>Analyses liées</summary><div id="linked"></div></details>
+    <details class="dt"><summary>Chronologie</summary><div id="timeline" class="timeline"></div></details>
+
+    <div class="actions" style="margin-top:14px">
       <button type="button" id="editTrade" class="secondary">Modifier la préparation</button>
-      <button type="button" id="addTI" class="secondary">Ajouter captures</button>
       <button type="button" id="deleteT" class="danger">Supprimer la position</button>
     </div>
     <div id="tDeleteConfirm"></div>
-
-    <h3>Préparation initiale vs exécution</h3>
-    <div id="snapBox"></div>
-
-    <h3>Captures de la position</h3>
-    <div class="grid" id="tImgs"></div>
-
-    <h3>Analyses liées</h3>
-    <div id="linked"></div>
-
-    <h3>Chronologie</h3>
-    <div id="timeline" class="timeline"></div>
   `;
 
   $('cPlan').value = t.close?.plan || '';
@@ -1146,24 +1177,23 @@ function showT(id) {
   $('cExec').value = t.close?.exec || '';
 
   $('closeTD').onclick = () => closeDetail(d);
+  $('bilanStickyBar').classList.remove('hide');
   renderSnap(t);
   $('editTrade').onclick = () => editT(t);
 
-  $('saveClose').onclick = async () => {
-    const nextEvents = [...(t.events || [])];
+  const cur = () => trades.find(x => x.id === id) || t;
+  const withNotes = list => (list || []).map((im, i) => { const el = d.querySelector(`[data-img-note="${i}"]`); return el ? { ...im, note: el.value } : im; });
+
+  const saveBilan = async () => {
+    const t0 = cur();
     const noteText = $('cNote').value.trim();
-    if (noteText) {
-      nextEvents.push({ date: new Date().toISOString(), label: noteText });
-    } else {
-      nextEvents.push({ date: new Date().toISOString(), label: 'Bilan mis à jour' });
-    }
     const updated = {
-      ...t,
+      ...t0,
       close: {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
         proud: $('cProud').value,
-        anticipation: t.close?.anticipation || '',
+        anticipation: t0.close?.anticipation || '',
         read: $('cRead').value,
         anticip: $('cAnticip').value,
         confirm: $('cConfirm').value,
@@ -1172,34 +1202,52 @@ function showT(id) {
         deviation: $('cDeviation').value,
         lesson: $('cLesson').value
       },
-      events: nextEvents,
+      images: withNotes(t0.images),
+      events: [...(t0.events || []), { date: new Date().toISOString(), label: noteText || 'Bilan mis à jour' }],
       updated: new Date().toISOString()
     };
-
     try {
       await dbPut('trades', updated);
-    upsert(trades, updated);
-    renderAll();
-      showT(id);
+      upsert(trades, updated);
+      closeDetail(d);
+      renderAll();
+      window.scrollTo(0, 0);
       toast('Bilan enregistré.');
     } catch (err) {
       toast('Erreur sauvegarde bilan : ' + err.message, true);
     }
   };
+  saveBilanFn = saveBilan;
+  $('saveClose').onclick = saveBilan;
+  $('saveClose2').onclick = saveBilan;
+
+  const saveNote = async (idx, noteVal) => {
+    const t0 = cur();
+    const updated = { ...t0, images: (t0.images || []).map((im, i) => i === idx ? { ...im, note: noteVal } : im), updated: new Date().toISOString() };
+    try {
+      await dbPut('trades', updated);
+      upsert(trades, updated);
+      return true;
+    } catch (err) {
+      toast('Erreur annotation : ' + err.message, true);
+      return false;
+    }
+  };
+  const drawImgs = () => renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote);
 
   $('addTI').onclick = () => pickFiles(async files => {
     const imgs = await processImages(files);
     if (!imgs.length) return;
+    const t0 = cur();
     const updated = {
-      ...t,
-      images: [...(t.images || []), ...imgs],
-      events: [...(t.events || []), { date: new Date().toISOString(), label: imgs.length + ' capture(s) ajoutée(s)' }],
+      ...t0,
+      images: [...withNotes(t0.images), ...imgs],
+      events: [...(t0.events || []), { date: new Date().toISOString(), label: imgs.length + ' capture(s) ajoutée(s)' }],
       updated: new Date().toISOString()
     };
     await dbPut('trades', updated);
     upsert(trades, updated);
-    renderAll();
-    showT(id);
+    drawImgs();
     toast(imgs.length + ' capture(s) ajoutée(s).');
   });
 
@@ -1222,19 +1270,7 @@ function showT(id) {
     };
   };
 
-  renderAnnotatedGallery($('tImgs'), t.images || [], async (idx, noteVal) => {
-    const nextImgs = (t.images || []).map((img, i) => i === idx ? { ...img, note: noteVal } : img);
-    const updated = { ...t, images: nextImgs, updated: new Date().toISOString() };
-    try {
-      await dbPut('trades', updated);
-      const pos = trades.findIndex(x => x.id === id);
-      if (pos !== -1) trades[pos] = updated;
-      return true;
-    } catch (err) {
-      toast('Erreur annotation : ' + err.message, true);
-      return false;
-    }
-  });
+  drawImgs();
 
   $('linked').innerHTML = analyses
     .filter(a => (t.links || []).includes(a.id))
@@ -1525,7 +1561,10 @@ $('import').onchange = async e => {
    13. ERGONOMIE : retour liste, helpers, coller une capture, brouillon auto
    ========================================================================== */
 function upsert(arr, rec) { const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
-function closeDetail(d) { d.classList.add('hide'); $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.remove('hide'); }
+function closeDetail(d) { d.classList.add('hide'); $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.remove('hide'); $('bilanStickyBar').classList.add('hide'); }
+let saveBilanFn = null;
+$('bilanStickySave').onclick = () => saveBilanFn && saveBilanFn();
+$('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 
 const setHH = () => document.documentElement.style.setProperty('--hh', $('hdr').offsetHeight + 'px');
 new ResizeObserver(setHH).observe($('hdr'));
