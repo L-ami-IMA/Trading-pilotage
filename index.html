@@ -352,7 +352,9 @@ details.dt[open]>summary{margin-bottom:6px}
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
           <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
           <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
-          <div class="full"><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Prix de sortie réel</label><input id="tExitActual" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Renforcements (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
         </div>
       </details>
 
@@ -474,7 +476,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds'
 ];
 
 const AF = ['aDate','aInstrument','aUT','aType','aReading','aScenario','aNote'];
@@ -1133,6 +1135,18 @@ function showT(id) {
           <option value="no">Non</option>
         </select>
       </div>
+      <div class="full"><details class="dt" open><summary>Exécution réelle · comparée à la préparation</summary>
+        <div class="grid">
+          <div><label>Entrée réelle</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+          <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
+          <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
+          <div><label>Stop final (dernier stop posé)</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
+          <div><label>Objectif final</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
+          <div><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
+          <div class="full hint">Le stop et le lot prévus restent figés dans la photographie : la comparaison s’affiche ci-dessous pendant la saisie.</div>
+          <div class="full" id="cmpLive"></div>
+        </div>
+      </details></div>
       <div><label>1. Lecture globale</label><select id="cRead"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select></div>
       <div><label>2. Anticipation du mouvement</label><select id="cAnticip"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select></div>
       <div><label>3. Confirmation</label><select id="cConfirm"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select></div>
@@ -1187,8 +1201,19 @@ function showT(id) {
   const saveBilan = async () => {
     const t0 = cur();
     const noteText = $('cNote').value.trim();
+    const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
+    const execEvents = [];
+    if (stopNew && t0.tStop && stopNew !== String(t0.tStop).trim()) execEvents.push({ date: nowIso, label: `Stop déplacé : ${t0.tStop} → ${stopNew}` });
+    if (entNew && entNew !== String(t0.tEntryActual || '').trim()) execEvents.push({ date: nowIso, label: `Entrée réelle : ${entNew}` });
     const updated = {
       ...t0,
+      tEntryActual: entNew,
+      tExitActual: $('cExit').value.trim(),
+      tLotActual: $('cLot').value.trim(),
+      tStop: stopNew || t0.tStop,
+      tTarget: $('cTargetF').value.trim(),
+      tAdds: $('cAdds').value.trim(),
+      stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
       close: {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
@@ -1203,7 +1228,7 @@ function showT(id) {
         lesson: $('cLesson').value
       },
       images: withNotes(t0.images),
-      events: [...(t0.events || []), { date: new Date().toISOString(), label: noteText || 'Bilan mis à jour' }],
+      events: [...(t0.events || []), ...execEvents, { date: nowIso, label: noteText || 'Bilan mis à jour' }],
       updated: new Date().toISOString()
     };
     try {
@@ -1220,6 +1245,11 @@ function showT(id) {
   saveBilanFn = saveBilan;
   $('saveClose').onclick = saveBilan;
   $('saveClose2').onclick = saveBilan;
+
+  const liveView = () => ({ ...cur(), tEntryActual: $('cEntry').value, tExitActual: $('cExit').value, tLotActual: $('cLot').value, tStop: $('cStopF').value, tTarget: $('cTargetF').value, tAdds: $('cAdds').value });
+  const drawLive = () => renderSnap(liveView(), 'cmpLive', true);
+  ['cEntry', 'cExit', 'cLot', 'cStopF', 'cTargetF', 'cAdds'].forEach(i => $(i).oninput = drawLive);
+  drawLive();
 
   const saveNote = async (idx, noteVal) => {
     const t0 = cur();
@@ -1822,8 +1852,8 @@ async function ensureSnapshots() {
     }
   } catch (err) { console.error('Photographies :', err); }
 }
-async function renderSnap(t) {
-  const box = $('snapBox');
+async function renderSnap(t, boxId = 'snapBox', compact = false) {
+  const box = $(boxId);
   if (!box) return;
   const sn = t.snapshot;
   if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
@@ -1839,14 +1869,16 @@ async function renderSnap(t) {
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
-    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span><span class="badge" id="snapInt">intégrité…</span><small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
+    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
     row('Entrée', `Prévue : ${esc(f.tEntryPlan || '—')} · réelle : ${esc(t.tEntryActual || '—')}${slip}`) +
     row('Stop', `Initial : ${esc(f.tStop || '—')} · actuel : ${esc(t.tStop || '—')}`, moved ? ['bad', 'déplacé'] : '') +
     row('Objectif', `Initial : ${esc(f.tTarget || '—')} · actuel : ${esc(t.tTarget || '—')}`) +
     row('Lot', `Prévu : ${esc(f.tLotPlan || '—')} · réel : ${esc(t.tLotActual || '—')}`, lotOver ? ['bad', 'lot > plan'] : '') +
     row('Risque à l’entrée', `Prévu : ${esc(f.tRisk || '—')} · estimé : ${Number.isFinite(realRisk) ? realRisk.toFixed(2) : '—'}`, riskOver ? ['bad', 'risque > plan'] : '') +
-    (changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
-    `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => f[k].trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`;
+    row('Sortie et renforcements', `Sortie réelle : ${esc(t.tExitActual || '—')} · renforcements : ${esc(t.tAdds || '0')}`, Number(t.tAdds) > 0 ? ['warn', 'position renforcée'] : '') +
+    (!compact && changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
+    (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => f[k].trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
+  if (compact) return;
   const ok = await verifySnap(sn), b = $('snapInt');
   if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? 'intégrité vérifiée' : 'altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); }
 }
@@ -1872,6 +1904,7 @@ function qualityInsights(done) {
     row('Lecture fausse ou partielle mais exécution correcte', done.filter(t => (rd(t) === 'ko' || rd(t) === 'partial') && exOk(t)).length) +
     row('Résultat moyen · entrées en anticipation', `${avgBy(ant)} (n = ${ant.length})`) +
     row('Résultat moyen · entrées sur confirmation', `${avgBy(conf)} (n = ${conf.length})`) +
+    row('Positions renforcées', trades.filter(t => Number(t.tAdds) > 0).length) +
     row('Stops modifiés après la préparation', `${stopsMoved} / ${withSnap.length}`) +
     row('Photographies prises avant exécution', `${withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length} / ${withSnap.length}`) +
     (legacyEarly ? row('Anticipations trop précoces (ancien champ)', legacyEarly) : '');
