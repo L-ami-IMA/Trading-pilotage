@@ -1148,7 +1148,6 @@ function drawChart(canvasId, vals, options = {}) {
   const range = maxVal - minVal || 1;
   const toY = v => padT + plotH - ((v - minVal) / range) * plotH;
 
-  // Ligne zéro si applicable
   if (minVal < 0 && maxVal > 0) {
     const y0 = toY(0);
     ctx.strokeStyle = '#4f6d91';
@@ -1160,13 +1159,11 @@ function drawChart(canvasId, vals, options = {}) {
     ctx.setLineDash([]);
   }
 
-  // Labels min / max
   ctx.fillStyle = '#9dafc5';
   ctx.font = '11px system-ui';
   ctx.fillText(maxVal.toFixed(options.decimals ?? 0), 6, padT + 4);
   ctx.fillText(minVal.toFixed(options.decimals ?? 0), 6, padT + plotH + 4);
 
-  // Courbe
   ctx.strokeStyle = options.color || '#76b8ff';
   ctx.lineWidth = 2.5;
   ctx.beginPath();
@@ -1177,7 +1174,6 @@ function drawChart(canvasId, vals, options = {}) {
   });
   ctx.stroke();
 
-  // Points
   ctx.fillStyle = options.color || '#76b8ff';
   vals.forEach((v, i) => {
     const px = padL + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
@@ -1197,7 +1193,6 @@ function renderEvolution() {
   const planOk = done.filter(t => t.close.plan === 'yes').length;
   const proudOk = done.filter(t => t.close.proud === 'yes').length;
 
-  // Calcul du R moyen sur les trades ayant un risque valide > 0
   const rList = done
     .filter(t => Number(t.tRisk) > 0)
     .map(t => (Number(t.close.pnl) || 0) / Number(t.tRisk));
@@ -1305,8 +1300,7 @@ $('csv').onclick = () => {
       return csvCols.map(k => '"' + String(flat[k] ?? '').replace(/"/g, '""') + '"').join(';');
     })
   ];
-  downloadBlob(new Blob(['﻿' + rows.join('
-')], { type: 'text/csv;charset=utf-8' }), 'journal-trading-complet.csv');
+  downloadBlob(new Blob(['\ufeff' + rows.join('\n')], { type: 'text/csv;charset=utf-8' }), 'journal-trading-complet.csv');
   toast('Journal CSV complet exporté.');
 };
 
