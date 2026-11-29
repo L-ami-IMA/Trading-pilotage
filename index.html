@@ -306,6 +306,7 @@ details.dt[open]>summary{margin-bottom:6px}
         <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, US30…" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
         <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
+        <div class="full"><label>Type d'entrée</label><div class="seg" data-for="tEntryType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div><select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select></div>
         <div><label>Entrée prévue</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
         <div><label>Stop / invalidation</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
         <div><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
@@ -320,23 +321,30 @@ details.dt[open]>summary{margin-bottom:6px}
         </div>
       </div>
 
-      <details class="dt"><summary>Lecture du marché</summary>
+      <details class="dt"><summary>Lecture · Anticipation · Confirmation · Exécution</summary>
         <div class="grid">
+          <div class="full"><h3>1. Lecture</h3><p class="hint" style="margin:0">Ai-je compris la structure globale ?</p></div>
           <div><label>UT contexte</label><input id="tUT1" placeholder="H4"></div>
           <div><label>UT configuration</label><input id="tUT2" placeholder="H1"></div>
           <div><label>UT exécution</label><input id="tUT3" placeholder="M5"></div>
-          <div class="full"><label>1. Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
-          <div class="full"><label>2. Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
-          <div class="full"><label>3. Exécution — petites UT</label><textarea id="tExecution"></textarea></div>
+          <div class="full"><label>Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
+          <div class="full"><label>Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
           <div class="full"><label>Lecture fractale / relation entre UT</label><textarea id="tFractal"></textarea></div>
+          <div class="full"><h3>2. Anticipation</h3><p class="hint" style="margin:0">Quel mouvement j'attends, et pourquoi ?</p></div>
+          <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip"></textarea></div>
           <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason"></textarea></div>
-          <div class="full"><label>Confirmation attendue et sortie anticipée</label><textarea id="tManagement"></textarea></div>
+          <div class="full"><h3>3. Confirmation</h3><p class="hint" style="margin:0">Quel signal le marché doit-il donner ?</p></div>
+          <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm"></textarea></div>
+          <div class="full"><h3>4. Exécution</h3><p class="hint" style="margin:0">Où et quand j'agis, et quand je sors.</p></div>
+          <div class="full"><label>Endroit et moment d'entrée — petites UT</label><textarea id="tExecution"></textarea></div>
+          <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement"></textarea></div>
           <div class="full"><label>Analyses de marché liées (sélection multiple)</label><select id="tLinks" multiple size="4"></select></div>
         </div>
       </details>
 
       <details class="dt"><summary>Après exécution</summary>
         <div class="grid">
+          <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
           <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
           <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
           <div class="full"><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
@@ -456,7 +464,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm'
 ];
 
 const AF = ['aDate','aInstrument','aUT','aType','aReading','aScenario','aNote'];
@@ -928,6 +936,7 @@ function updatePrepareStatus() {
   const last = acts[0];
   if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
+  if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
   const box = $('tCheck');
   box.classList.toggle('hide', !lines.length);
   box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
@@ -995,6 +1004,7 @@ async function saveTrade() {
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
+  record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
 
   try {
     await dbPut('trades', record);
@@ -1002,7 +1012,7 @@ async function saveTrade() {
     clearT();
     closeDetail($('tDetail'));
     renderAll();
-    toast('Position enregistrée dans le journal.');
+    toast(old ? 'Position enregistrée dans le journal.' : 'Position enregistrée. Préparation figée (photographie).');
     go('journal');
   } catch (err) {
     toast('Erreur sauvegarde position : ' + err.message, true);
@@ -1096,18 +1106,11 @@ function showT(id) {
           <option value="no">Non</option>
         </select>
       </div>
-      <div>
-        <label>Anticipation / exécution</label>
-        <select id="cAnt">
-          <option value="">Non renseigné</option>
-          <option>Anticipation correcte et confirmée</option>
-          <option>Anticipation trop précoce</option>
-          <option>Entrée après confirmation</option>
-          <option>Entrée sans confirmation prévue</option>
-          <option>Scénario non déclenché</option>
-          <option>Autre</option>
-        </select>
-      </div>
+      <div><label>1. Lecture globale</label><select id="cRead"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select></div>
+      <div><label>2. Anticipation du mouvement</label><select id="cAnticip"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select></div>
+      <div><label>3. Confirmation</label><select id="cConfirm"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select></div>
+      <div><label>4. Exécution (endroit et moment)</label><select id="cExec"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi (lot / stop)</option></select></div>
+      ${t.close?.anticipation ? `<div class="full hint">Ancien champ « Anticipation / exécution » : ${esc(t.close.anticipation)}</div>` : ''}
       <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
       <div class="full"><label>Écart au plan / raison</label><textarea id="cDeviation">${esc(t.close?.deviation || '')}</textarea></div>
       <div class="full"><label>Point à retenir</label><textarea id="cLesson">${esc(t.close?.lesson || '')}</textarea></div>
@@ -1122,6 +1125,9 @@ function showT(id) {
     </div>
     <div id="tDeleteConfirm"></div>
 
+    <h3>Préparation initiale vs exécution</h3>
+    <div id="snapBox"></div>
+
     <h3>Captures de la position</h3>
     <div class="grid" id="tImgs"></div>
 
@@ -1134,9 +1140,13 @@ function showT(id) {
 
   $('cPlan').value = t.close?.plan || '';
   $('cProud').value = t.close?.proud || '';
-  $('cAnt').value = t.close?.anticipation || '';
+  $('cRead').value = t.close?.read || '';
+  $('cAnticip').value = t.close?.anticip || '';
+  $('cConfirm').value = t.close?.confirm || '';
+  $('cExec').value = t.close?.exec || '';
 
   $('closeTD').onclick = () => closeDetail(d);
+  renderSnap(t);
   $('editTrade').onclick = () => editT(t);
 
   $('saveClose').onclick = async () => {
@@ -1153,7 +1163,11 @@ function showT(id) {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
         proud: $('cProud').value,
-        anticipation: $('cAnt').value,
+        anticipation: t.close?.anticipation || '',
+        read: $('cRead').value,
+        anticip: $('cAnticip').value,
+        confirm: $('cConfirm').value,
+        exec: $('cExec').value,
         compare: $('cCompare').value,
         deviation: $('cDeviation').value,
         lesson: $('cLesson').value
@@ -1367,7 +1381,7 @@ function renderEvolution() {
   $('insights').innerHTML = `
     <p>Résultat moyen · plan respecté : <b>${avg(pOk)}</b> (n = ${pOk.length}) · plan non ou partiellement respecté : <b>${avg(pKo)}</b> (n = ${pKo.length})</p>
     <p>Positions dont le lot réel dépasse le lot prévu : <b>${trades.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length}</b></p>
-    <p>Anticipations trop précoces : <b>${done.filter(t => t.close.anticipation === 'Anticipation trop précoce').length}</b></p>
+    ${qualityInsights(done)}
     <p>Plans non respectés : <b>${done.filter(t => t.close.plan === 'no').length}</b></p>
     <p>Fiches incomplètes (lot, risque, contexte ou exécution manquant) : <b>${trades.filter(t => !t.tLotPlan || !t.tRisk || !t.tContext || !t.tExecution).length}</b></p>
     <p class="hint">Un gain ne valide pas automatiquement une mauvaise décision. Évalue séparément lecture, anticipation, exécution et résultat.</p>
@@ -1437,7 +1451,7 @@ $('csv').onclick = () => {
   const csvCols = [
     ...TF,
     'noMiss', 'quality', 'plan',
-    'pnl', 'planRespected', 'proud', 'anticipation', 'compare', 'deviation', 'lesson', 'rMultiple'
+    'pnl', 'planRespected', 'proud', 'anticipation', 'read', 'anticip', 'confirm', 'exec', 'snapAt', 'snapPreExec', 'compare', 'deviation', 'lesson', 'rMultiple'
   ];
   const rows = [
     csvCols.join(';'),
@@ -1451,6 +1465,12 @@ $('csv').onclick = () => {
         planRespected: t.close?.plan ?? '',
         proud: t.close?.proud ?? '',
         anticipation: t.close?.anticipation ?? '',
+        read: t.close?.read ?? '',
+        anticip: t.close?.anticip ?? '',
+        confirm: t.close?.confirm ?? '',
+        exec: t.close?.exec ?? '',
+        snapAt: t.snapshot?.takenAt ?? '',
+        snapPreExec: t.snapshot ? (t.snapshot.legacy ? 'reconstituée' : t.snapshot.preExec ? 'oui' : 'non') : '',
         compare: t.close?.compare ?? '',
         deviation: t.close?.deviation ?? '',
         lesson: t.close?.lesson ?? '',
@@ -1675,6 +1695,7 @@ document.querySelectorAll('.seg').forEach(g => g.onclick = e => {
   const sel = $(g.dataset.for);
   sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
   sel.dispatchEvent(new Event('change'));
+  updatePrepareStatus();
 });
 function renderInstChips() {
   const favs = String(settings.favs || '').split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
@@ -1695,22 +1716,127 @@ $('tCheck').onclick = e => {
 };
 
 const TPL = {
-  anti: { tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Anticipation : entrée sur le niveau, sans confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' },
-  conf: { tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Confirmation attendue (clôture, rejet, cassure) : \nEntrée seulement après confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' }
+  anti: { tEntryType: 'Anticipation', tAnticip: 'Mouvement attendu depuis ce niveau : ', tConfirm: 'Aucune : entrée sur le niveau.', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Anticipation : entrée sur le niveau, sans confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' },
+  conf: { tEntryType: 'Confirmation', tAnticip: 'Mouvement attendu après le signal : ', tConfirm: 'Signal attendu (clôture, rejet, cassure) : ', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Confirmation attendue (clôture, rejet, cassure) : \nEntrée seulement après confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' }
 };
 $('tTpl').onchange = () => {
   const t = TPL[$('tTpl').value];
   if (t) Object.entries(t).forEach(([k, txt]) => { if (!$(k).value.trim()) $(k).value = txt; });
   $('tTpl').value = '';
+  updatePrepareStatus();
   $('tContext').closest('details').open = true;
 };
 $('dupLast').onclick = () => {
   const last = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created))[0];
   if (!last) { toast('Aucune position à dupliquer.', true); return; }
-  ['tInstrument', 'tDirection', 'tMode', 'tUT1', 'tUT2', 'tUT3', 'tLotPlan', 'tRisk', 'tManagement'].forEach(k => $(k).value = last[k] || '');
+  ['tInstrument', 'tDirection', 'tMode', 'tEntryType', 'tUT1', 'tUT2', 'tUT3', 'tLotPlan', 'tRisk', 'tManagement'].forEach(k => $(k).value = last[k] || '');
   updatePrepareStatus();
   toast('Réglages de la dernière position repris. Entrée, stop et objectif à saisir.');
 };
+
+/* ==========================================================================
+   15. PHOTOGRAPHIE DE PRÉPARATION (figée) ET QUATRE VERDICTS
+   ========================================================================== */
+const SNAP_LABELS = {
+  tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
+  tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
+  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
+  tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
+  tReason: 'Pourquoi du capital', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée'
+};
+const SNAP_FIELDS = Object.keys(SNAP_LABELS);
+const canon = o => Array.isArray(o) ? '[' + o.map(canon).join(',') + ']'
+  : o && typeof o === 'object' ? '{' + Object.keys(o).sort().map(k => JSON.stringify(k) + ':' + canon(o[k])).join(',') + '}'
+  : JSON.stringify(o);
+async function sha256(str) {
+  try {
+    if (!crypto?.subtle) return null;
+    const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(str));
+    return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
+  } catch { return null; }
+}
+async function makeSnapshot(src, legacy) {
+  const fields = {};
+  SNAP_FIELDS.forEach(k => fields[k] = String(src[k] ?? ''));
+  const snap = {
+    takenAt: new Date().toISOString(),
+    fields,
+    checks: { noMiss: !!src.noMiss, quality: !!src.quality, plan: !!src.plan },
+    imgCount: (src.images || []).length,
+    preExec: !String(src.tLotActual || '').trim() && !String(src.tEntryActual || '').trim(),
+    legacy: !!legacy
+  };
+  snap.hash = await sha256(canon(snap));
+  return snap;
+}
+async function verifySnap(snap) {
+  if (!snap?.hash) return null;
+  const { hash, ...rest } = snap;
+  const h = await sha256(canon(rest));
+  return h === null ? null : h === hash;
+}
+async function ensureSnapshots() {
+  try {
+    for (const t of trades.filter(x => !x.snapshot)) {
+      t.snapshot = await makeSnapshot(t, true);
+      await dbPut('trades', t);
+    }
+  } catch (err) { console.error('Photographies :', err); }
+}
+async function renderSnap(t) {
+  const box = $('snapBox');
+  if (!box) return;
+  const sn = t.snapshot;
+  if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
+  const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+  const row = (label, body, cls = '') => `<div class="item"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
+  const ea = num(f.tEntryPlan), er = num(t.tEntryActual);
+  const slip = Number.isFinite(ea) && Number.isFinite(er) ? ` · écart ${(er - ea).toFixed(2)} (${((er - ea) / ea * 100).toFixed(2)} %)` : '';
+  const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
+  const lotOver = Number(t.tLotActual) > Number(f.tLotPlan);
+  const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
+  const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
+  const riskOver = Number.isFinite(realRisk) && realRisk > Number(f.tRisk) * 1.05;
+  const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
+  const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
+  box.innerHTML =
+    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span><span class="badge" id="snapInt">intégrité…</span><small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
+    row('Entrée', `Prévue : ${esc(f.tEntryPlan || '—')} · réelle : ${esc(t.tEntryActual || '—')}${slip}`) +
+    row('Stop', `Initial : ${esc(f.tStop || '—')} · actuel : ${esc(t.tStop || '—')}`, moved ? ['bad', 'déplacé'] : '') +
+    row('Objectif', `Initial : ${esc(f.tTarget || '—')} · actuel : ${esc(t.tTarget || '—')}`) +
+    row('Lot', `Prévu : ${esc(f.tLotPlan || '—')} · réel : ${esc(t.tLotActual || '—')}`, lotOver ? ['bad', 'lot > plan'] : '') +
+    row('Risque à l’entrée', `Prévu : ${esc(f.tRisk || '—')} · estimé : ${Number.isFinite(realRisk) ? realRisk.toFixed(2) : '—'}`, riskOver ? ['bad', 'risque > plan'] : '') +
+    (changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
+    `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => f[k].trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`;
+  const ok = await verifySnap(sn), b = $('snapInt');
+  if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? 'intégrité vérifiée' : 'altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); }
+}
+
+function qualityInsights(done) {
+  const rated = key => done.filter(t => t.close[key] && t.close[key] !== 'na');
+  const ratio = (key, f) => { const r = rated(key); return r.length ? `${r.filter(t => f(t.close[key])).length} / ${r.length}` : '—'; };
+  const avgBy = a => a.length ? (a.reduce((x, t) => x + (Number(t.close.pnl) || 0), 0) / a.length).toFixed(2) : '—';
+  const row = (l, v) => `<p>${l} : <b>${v}</b></p>`;
+  const exOk = t => t.close.exec === 'ok', rd = t => t.close.read;
+  const withSnap = trades.filter(t => t.snapshot);
+  const stopsMoved = withSnap.filter(t => t.snapshot.fields.tStop.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
+  const legacyEarly = done.filter(t => t.close.anticipation === 'Anticipation trop précoce').length;
+  const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
+  return `<h3 style="margin-top:14px">Lecture · anticipation · confirmation · exécution</h3>` +
+    row('Lecture juste', ratio('read', v => v === 'ok')) +
+    row('Anticipation juste et bien timée', ratio('anticip', v => v === 'ok')) +
+    row('Anticipation juste mais mal timée', ratio('anticip', v => v === 'early' || v === 'late')) +
+    row('Signal de confirmation donné', ratio('confirm', v => v === 'given')) +
+    row('Entrées sans attendre le signal', ratio('confirm', v => v === 'skipped')) +
+    row('Exécution correcte', ratio('exec', v => v === 'ok')) +
+    row('Bonne lecture mais exécution ratée', done.filter(t => rd(t) === 'ok' && t.close.exec && !exOk(t)).length) +
+    row('Lecture fausse ou partielle mais exécution correcte', done.filter(t => (rd(t) === 'ko' || rd(t) === 'partial') && exOk(t)).length) +
+    row('Résultat moyen · entrées en anticipation', `${avgBy(ant)} (n = ${ant.length})`) +
+    row('Résultat moyen · entrées sur confirmation', `${avgBy(conf)} (n = ${conf.length})`) +
+    row('Stops modifiés après la préparation', `${stopsMoved} / ${withSnap.length}`) +
+    row('Photographies prises avant exécution', `${withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length} / ${withSnap.length}`) +
+    (legacyEarly ? row('Anticipations trop précoces (ancien champ)', legacyEarly) : '');
+}
 
 (async () => {
   $('aDate').value = now();
@@ -1720,6 +1846,7 @@ $('dupLast').onclick = () => {
     db = await openDB();
     await loadSettings();
     await refresh();
+    await ensureSnapshots();
     await restoreDraft();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
