@@ -24,7 +24,7 @@ body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.48 system-ui,-ap
 header{position:sticky;top:0;background:#101827;padding:12px 14px;border-bottom:1px solid var(--line);z-index:10;display:flex;justify-content:space-between;align-items:center;gap:10px}
 h1{font-size:18px;margin:0}
 header small,.hint,.intro{color:var(--muted)}
-nav{display:flex;gap:5px;overflow:auto;position:sticky;top:56px;background:#101827;padding:8px 12px;border-bottom:1px solid var(--line);z-index:9}
+nav{display:flex;gap:5px;overflow:auto;position:sticky;top:var(--hh,56px);background:#101827;padding:8px 12px;border-bottom:1px solid var(--line);z-index:9}
 button{border:0;border-radius:10px;padding:10px 13px;background:#28619a;color:white;font:inherit;cursor:pointer;transition:opacity .15s,background .15s}
 button:hover{opacity:.92}
 button:active{transform:translateY(1px)}
@@ -80,6 +80,47 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
 .toast.err{background:#3b1b22;border-color:#8a3b47}
 .confirm-box{background:#18273c;border:1px solid #4d6e99;border-radius:11px;padding:12px;margin-top:10px}
 .confirm-box p{margin:0 0 8px;font-size:13px}
+
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.stat.link{cursor:pointer}.stat.link:hover{border-color:#4b6a91}
+#headerActBadge{cursor:pointer}
+.warnline{color:#f7c57c;font-size:13px;margin:3px 0}
+.okline{color:#7de3b5;font-size:13px;margin:3px 0}
+@media(pointer:coarse){.small-btn{padding:10px 12px}input[type=checkbox]{width:20px;height:20px}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+canvas{touch-action:pan-y;cursor:crosshair}
+#gearBtn{display:none}
+nav button::before{content:attr(data-i);display:none}
+.qa{border:1px solid var(--line);border-radius:12px;padding:10px;margin:10px 0;background:#0f1a2b}
+.qa.stale{border-color:#6b4f24}.qa.red{border-color:#6e313b;background:#241319}
+.qa-head{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px;align-items:baseline}
+.qa-states{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.qs{padding:16px 6px;font-size:16px;background:#1a2b42;border:1px solid var(--line)}
+.qs.ok{border-color:#26634d}.qs.warn{border-color:#6b4f24}.qs.bad{border-color:#6e313b}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{padding:7px 12px;border-radius:999px;background:#1a2b42;border:1px solid var(--line);color:var(--txt);font-size:13px}
+.chip.on{background:#203b5b;border-color:var(--blue)}
+.seg{display:flex;gap:6px;flex-wrap:wrap}
+.seg button{flex:1;min-width:72px;background:#1a2b42;border:1px solid var(--line);padding:13px 8px}
+.seg button.on{background:#28619a;border-color:var(--blue);font-weight:600}
+details.dt{margin:10px 0;border:1px solid var(--line);border-radius:12px;padding:0 12px}
+details.dt>summary{cursor:pointer;padding:12px 0;font-weight:600}
+details.dt[open]>summary{margin-bottom:6px}
+.sess{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;max-width:960px;margin:auto;font-size:12px}
+.sess .badge{white-space:nowrap;font-size:12px;padding:4px 10px}
+.hintline{color:var(--muted);font-size:13px;margin:3px 0}
+.linkbtn{background:#203b5b;border:1px solid var(--blue);padding:5px 11px;font-size:12px;margin-left:8px}
+@media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
+@media(max-width:700px){
+  nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
+  nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:8px}
+  nav button::before{display:block;font-size:18px;line-height:1.2}
+  nav button[data-page=backup]{display:none}
+  #gearBtn{display:inline-flex;padding:6px 10px}
+  .sticky-bar{bottom:calc(56px + env(safe-area-inset-bottom))}
+  .toast-box{bottom:calc(130px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(140px + env(safe-area-inset-bottom))}
+}
 @media(max-width:600px){
   .grid{grid-template-columns:1fr}
   .full{grid-column:auto}
@@ -89,23 +130,24 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
 </head>
 <body>
 
-<header>
+<header id="hdr">
   <div>
     <h1>Trading — Pilotage &amp; exécution</h1>
     <small>Lire · anticiper · exécuter · progresser</small>
   </div>
-  <span id="headerActBadge" class="badge">Activation : —</span>
+  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Sauvegarde et restauration" onclick="go('backup')">⚙️</button></div>
 </header>
 
 <nav id="nav">
-  <button class="active" data-page="home">Accueil</button>
-  <button data-page="activation">Activation</button>
-  <button data-page="analyses">Analyses</button>
-  <button data-page="prepare">Préparer</button>
-  <button data-page="journal">Journal</button>
-  <button data-page="evolution">Évolution</button>
+  <button class="active" data-page="home" data-i="🏠">Accueil</button>
+  <button data-page="activation" data-i="🌡️">Activation</button>
+  <button data-page="analyses" data-i="🔎">Analyses</button>
+  <button data-page="prepare" data-i="🎯">Préparer</button>
+  <button data-page="journal" data-i="📒">Journal</button>
+  <button data-page="evolution" data-i="📈">Évolution</button>
   <button data-page="backup">Sauvegarde</button>
 </nav>
+<div id="sessionBar" class="sess" aria-live="polite"></div>
 
 <main>
   <!-- ACCUEIL -->
@@ -187,10 +229,6 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
           <h2 id="aHeading">Nouvelle analyse de marché</h2>
           <p class="intro">Espace indépendant des positions : conserve tes lectures et captures, même sans trade.</p>
         </div>
-        <div class="actions" style="margin-top:0">
-          <button type="button" class="small-btn" onclick="saveAnalysis()">Enregistrer</button>
-          <button type="button" class="secondary small-btn" onclick="clearA()">Vider</button>
-        </div>
       </div>
       <input type="hidden" id="aId">
       <div class="grid">
@@ -218,7 +256,7 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
       </div>
     </div>
 
-    <div class="card">
+    <div class="card" id="aListCard">
       <h3>Analyses enregistrées</h3>
       <input id="aSearch" placeholder="Filtrer par instrument ou UT">
       <div id="aList"></div>
@@ -241,49 +279,38 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
         </div>
       </div>
       <input type="hidden" id="tId">
+      <div id="tCheck" class="confirm-box hide"></div>
+
+      <div id="quickAct" class="qa">
+        <div class="qa-head"><b>État maintenant</b><span id="qaInfo" class="hint"></span></div>
+        <div class="hint" style="margin:0 0 8px">Coche ce qui joue (facultatif), puis touche ton état.</div>
+        <div id="qaTags" class="chips" style="margin:0 0 10px"></div>
+        <div class="qa-states">
+          <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
+          <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
+          <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
+        </div>
+        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Réglage fin (activation / envie)</summary>
+          <div class="grid" style="margin-top:8px">
+            <div><label>Activation (0–10)</label><div class="slider-row"><input id="tActivationRange" type="range" min="0" max="10" value="5"><input id="tActivation" type="number" min="0" max="10" placeholder="0-10"></div></div>
+            <div><label>Envie d'agir (0–10)</label><div class="slider-row"><input id="tUrgeRange" type="range" min="0" max="10" value="2"><input id="tUrge" type="number" min="0" max="10" placeholder="0-10"></div></div>
+          </div>
+        </details>
+      </div>
 
       <div class="grid">
-        <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
-        <div><label>Instrument</label><input id="tInstrument" placeholder="BTC, US30…"></div>
-        <div><label>Direction</label><select id="tDirection"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
-        <div><label>Mode</label><select id="tMode"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
-
-        <div><label>UT contexte</label><input id="tUT1" placeholder="H4"></div>
-        <div><label>UT configuration</label><input id="tUT2" placeholder="H1"></div>
-        <div><label>UT exécution</label><input id="tUT3" placeholder="M5"></div>
-        <div>
-          <label>Activation (0–10)</label>
-          <div class="slider-row">
-            <input id="tActivationRange" type="range" min="0" max="10" value="5">
-            <input id="tActivation" type="number" min="0" max="10" placeholder="0-10">
-          </div>
+        <div class="full row" style="margin-top:0">
+          <select id="tTpl" style="max-width:260px"><option value="">Modèle de scénario…</option><option value="anti">Support/résistance · anticipation</option><option value="conf">Support/résistance · confirmation</option></select>
+          <button type="button" class="secondary small-btn" id="dupLast">Dupliquer la dernière position</button>
         </div>
-
-        <div><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" placeholder="0.25"></div>
-        <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01"></div>
-        <div><label>Risque maximal (€ / $)</label><input id="tRisk" type="number" step="0.01"></div>
-        <div>
-          <label>Envie d'agir (0–10)</label>
-          <div class="slider-row">
-            <input id="tUrgeRange" type="range" min="0" max="10" value="2">
-            <input id="tUrge" type="number" min="0" max="10" placeholder="0-10">
-          </div>
-        </div>
-
-        <div><label>Entrée prévue</label><input id="tEntryPlan"></div>
-        <div><label>Entrée réelle</label><input id="tEntryActual"></div>
-        <div><label>Stop / invalidation</label><input id="tStop"></div>
-        <div><label>Objectif / TP</label><input id="tTarget"></div>
-
-        <div class="full"><h3>Lecture du marché</h3></div>
-        <div class="full"><label>1. Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
-        <div class="full"><label>2. Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
-        <div class="full"><label>3. Exécution — petites UT</label><textarea id="tExecution"></textarea></div>
-        <div class="full"><label>Lecture fractale / relation entre UT</label><textarea id="tFractal"></textarea></div>
-        <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason"></textarea></div>
-        <div class="full"><label>Confirmation attendue et sortie anticipée</label><textarea id="tManagement"></textarea></div>
-
-        <div class="full"><label>Analyses de marché liées (sélection multiple)</label><select id="tLinks" multiple size="4"></select></div>
+        <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, US30…" autocomplete="off"><div id="instChips" class="chips"></div></div>
+        <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
+        <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
+        <div><label>Entrée prévue</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Stop / invalidation</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Risque maximal (€ / $)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
+        <div class="full"><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
 
         <div class="full">
           <label>Contrôles avant entrée</label>
@@ -291,24 +318,47 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
           <label class="check"><input id="tQuality" type="checkbox"> La configuration atteint mon seuil habituel de qualité.</label>
           <label class="check"><input id="tPlan" type="checkbox"> Scénario, risque et lot définis avant l'entrée.</label>
         </div>
-
-        <div class="full"><label>Captures de préparation</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
-        <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
       </div>
 
-      <div class="actions">
-        <button id="saveT">Enregistrer la position</button>
-        <button class="secondary" onclick="clearT()">Nouvelle fiche</button>
-      </div>
+      <details class="dt"><summary>Lecture du marché</summary>
+        <div class="grid">
+          <div><label>UT contexte</label><input id="tUT1" placeholder="H4"></div>
+          <div><label>UT configuration</label><input id="tUT2" placeholder="H1"></div>
+          <div><label>UT exécution</label><input id="tUT3" placeholder="M5"></div>
+          <div class="full"><label>1. Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
+          <div class="full"><label>2. Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
+          <div class="full"><label>3. Exécution — petites UT</label><textarea id="tExecution"></textarea></div>
+          <div class="full"><label>Lecture fractale / relation entre UT</label><textarea id="tFractal"></textarea></div>
+          <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason"></textarea></div>
+          <div class="full"><label>Confirmation attendue et sortie anticipée</label><textarea id="tManagement"></textarea></div>
+          <div class="full"><label>Analyses de marché liées (sélection multiple)</label><select id="tLinks" multiple size="4"></select></div>
+        </div>
+      </details>
+
+      <details class="dt"><summary>Après exécution</summary>
+        <div class="grid">
+          <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
+          <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
+          <div class="full"><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
+        </div>
+      </details>
+
+      <details class="dt"><summary>Captures et notes</summary>
+        <div class="grid">
+          <div class="full"><label>Captures de préparation (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
+          <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
+        </div>
+      </details>
     </div>
   </section>
 
   <!-- JOURNAL -->
   <section id="journal" class="page">
-    <div class="card">
+    <div class="card" id="jListCard">
       <h2>Journal des positions</h2>
       <p class="intro">Ouvre une fiche pour modifier la préparation, ajouter des captures et compléter le bilan.</p>
       <div class="grid">
+        <div class="full"><label>Statut</label><select id="jStatus"><option value="">Toutes</option><option value="open">À clôturer</option><option value="done">Clôturées</option></select></div>
         <div><label>Instrument</label><input id="jSearch" placeholder="Filtrer"></div>
         <div><label>Mode</label><select id="jMode"><option value="">Tous</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
       </div>
@@ -348,6 +398,21 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
     </div>
 
     <div class="card">
+      <h3>Réglages de discipline</h3>
+      <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.</p>
+      <div class="grid">
+        <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
+        <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Relevé valable (min)</label><input id="sFresh" type="number" min="1" inputmode="numeric"></div>
+        <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
+        <div><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="US30, BTC, EURUSD"></div>
+        <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="US30=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
+      </div>
+      <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
+    </div>
+
+    <div class="card">
       <h3>À savoir</h3>
       <ul class="hint">
         <li>Les données ne sont pas envoyées à un serveur externe.</li>
@@ -383,6 +448,7 @@ let newA = [];
 let newT = [];
 
 const $ = id => document.getElementById(id);
+const isClosed = t => t.close?.pnl !== undefined && t.close.pnl !== '';
 
 const TF = [
   'tDate','tInstrument','tDirection','tMode',
@@ -530,7 +596,7 @@ function renderUploadPreview(containerId, arr) {
   const el = $(containerId);
   el.innerHTML = arr.map((im, i) => `
     <div>
-      <img class="thumb" src="${im.data}" alt="${esc(im.name)}">
+      <img class="thumb" loading="lazy" decoding="async" src="${im.data}" alt="${esc(im.name)}">
       <button type="button" class="ghost small-btn" data-remove="${i}">Retirer</button>
     </div>
   `).join('');
@@ -549,7 +615,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote) {
   }
   containerEl.innerHTML = imagesList.map((im, i) => `
     <div>
-      <img class="thumb" src="${im.data}" alt="${esc(im.name)}">
+      <img class="thumb" loading="lazy" decoding="async" src="${im.data}" alt="${esc(im.name)}">
       <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')}</small>
       <textarea data-img-note="${i}" placeholder="Annotation sur cette capture...">${esc(im.note)}</textarea>
       <div class="actions" style="margin-top:6px">
@@ -591,6 +657,8 @@ function go(pageId) {
   $('prepareStickyBar').classList.toggle('hide', pageId !== 'prepare');
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
+  if (pageId === 'prepare') onEnterPrepare();
+  document.querySelector('nav button.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
 }
 
@@ -605,6 +673,8 @@ bindSliderPair('actRange', 'actRange', 'actValue');
 bindSliderPair('actUrgeRange', 'actUrge');
 
 $('saveAct').onclick = async () => {
+  const pl = pauseLeft();
+  if (pl > 0 && (Number($('actRange').value) || 0) < cfgN('red')) { toast(`Pause en cours : encore ${pl} min avant un relevé plus bas.`, true); return; }
   const entry = {
     date: new Date().toISOString(),
     level: Number($('actRange').value) || 0,
@@ -626,16 +696,21 @@ $('saveAct').onclick = async () => {
   }
 };
 
+function ago(iso) {
+  const m = Math.round((Date.now() - toTs(iso)) / 60000);
+  return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
+}
 function updateHeaderBadge() {
   const badge = $('headerActBadge');
   if (!acts.length) {
-    badge.textContent = 'Activation : —';
+    badge.textContent = 'Activation : — (faire un relevé)';
     badge.className = 'badge';
-    return;
+  } else {
+    const last = acts[0];
+    badge.textContent = `Activation ${last.level}/10 · envie ${last.urge}/10 · ${ago(last.date)}`;
+    badge.className = 'badge ' + (last.level <= 5 && last.urge <= 5 ? 'ok' : last.level <= 7 ? 'warn' : 'bad');
   }
-  const last = acts[0];
-  badge.textContent = `Activation : ${last.level}/10 · Envie ${last.urge}/10`;
-  badge.className = 'badge ' + (last.level <= 5 && last.urge <= 5 ? 'ok' : last.level <= 7 ? 'warn' : 'bad');
+  updatePrepareStatus();
 }
 
 function renderActs() {
@@ -685,8 +760,10 @@ async function saveAnalysis() {
 
   try {
     await dbPut('analyses', record);
+    upsert(analyses, record);
     clearA();
-    await refresh();
+    closeDetail($('aDetail'));
+    renderAll();
     toast('Analyse enregistrée.');
   } catch (err) {
     toast('Erreur sauvegarde analyse : ' + err.message, true);
@@ -703,7 +780,7 @@ function renderAnalyses() {
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
 
   $('aList').innerHTML = arr.map(a => `
-    <div class="item" data-a="${a.id}">
+    <div class="item" tabindex="0" role="button" data-a="${a.id}">
       <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}</b>
       <small>${esc(a.aDate)} · ${esc(a.aType)} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
@@ -720,10 +797,12 @@ function showA(id) {
   if (!a) return;
   const d = $('aDetail');
   d.classList.remove('hide');
+  $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
+  window.scrollTo(0, 0);
   d.innerHTML = `
     <div class="row" style="justify-content:space-between">
       <h2>${esc(a.aInstrument)} · ${esc(a.aUT)}</h2>
-      <button type="button" class="ghost small-btn" id="closeAD">Fermer</button>
+      <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
     </div>
     <small>${esc(a.aDate)} · ${esc(a.aType)}</small>
     <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
@@ -739,7 +818,7 @@ function showA(id) {
     <div id="aDeleteConfirm"></div>
   `;
 
-  $('closeAD').onclick = () => d.classList.add('hide');
+  $('closeAD').onclick = () => closeDetail(d);
 
   $('editA').onclick = () => {
     $('aId').value = a.id;
@@ -756,7 +835,8 @@ function showA(id) {
     if (!added.length) return;
     const updated = { ...a, images: [...(a.images || []), ...added], updated: new Date().toISOString() };
     await dbPut('analyses', updated);
-    await refresh();
+    upsert(analyses, updated);
+    renderAll();
     showA(id);
     toast(added.length + ' capture(s) ajoutée(s).');
   });
@@ -774,7 +854,7 @@ function showA(id) {
     $('cancelDelA').onclick = () => $('aDeleteConfirm').innerHTML = '';
     $('confirmDelA').onclick = async () => {
       await dbDel('analyses', id);
-      d.classList.add('hide');
+      closeDetail(d);
       await refresh();
       toast('Analyse supprimée.');
     };
@@ -801,19 +881,60 @@ function showA(id) {
 bindSliderPair('tActivationRange', 'tActivation');
 bindSliderPair('tUrgeRange', 'tUrge');
 
+const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 function updatePrepareStatus() {
+  const v = id => $(id).value.trim();
+  const isNew = !$('tId').value;
+  const missing = [];
+  if (!v('tInstrument')) missing.push('instrument');
+  if (!v('tDirection')) missing.push('direction');
+  if (!v('tLotPlan')) missing.push('lot prévu');
+  if (!v('tRisk')) missing.push('risque max');
+  if (!v('tStop')) missing.push('stop');
+  if (!$('tPlan').checked) missing.push('plan validé');
+  const left = pauseLeft(), ds = dayStats();
+  if (left > 0) missing.push(`pause ${left} min`);
+  else if (isNew && actAge() > cfgN('fresh')) missing.push('relevé d’état');
+  if (isNew && cfg0('loss') && -ds.pnl >= cfg0('loss')) missing.push('limite de perte du jour');
+  if (isNew && cfg0('maxPos') && ds.n >= cfg0('maxPos')) missing.push('max positions du jour');
   const badge = $('tStatusBadge');
-  const ready = $('tInstrument').value.trim() && $('tDirection').value && $('tRisk').value && $('tPlan').checked;
-  if (ready) {
-    badge.textContent = 'Prêt pour exécution';
-    badge.className = 'badge ok';
-  } else {
-    badge.textContent = 'Brouillon / En préparation';
-    badge.className = 'badge warn';
+  badge.textContent = missing.length ? 'Manque : ' + missing.join(', ') : 'Prêt pour exécution';
+  badge.className = 'badge ' + (missing.length ? 'warn' : 'ok');
+
+  const lines = [];
+  const e = num(v('tEntryPlan')), st = num(v('tStop')), t = num(v('tTarget')), dir = v('tDirection');
+  if (left > 0) lines.push(['warn', `Pause active : encore ${left} min. Pas d’entrée avant.`]);
+  if ([e, st, t].every(Number.isFinite) && e !== st) {
+    const wrong = dir === 'Achat' ? !(st < e && t > e) : dir === 'Vente' ? !(st > e && t < e) : false;
+    lines.push(wrong ? ['warn', 'Stop ou objectif du mauvais côté de l’entrée.']
+                     : ['ok', 'Ratio gain/risque prévu : ' + (Math.abs(t - e) / Math.abs(e - st)).toFixed(2) + ' R']);
   }
+  const risk = num(v('tRisk')), lp = num(v('tLotPlan')), la = num(v('tLotActual'));
+  const pv = pvMap()[v('tInstrument').toUpperCase()];
+  if (Number.isFinite(e) && Number.isFinite(st) && e !== st && risk > 0) {
+    if (pv) {
+      const sug = Math.floor(risk / (Math.abs(e - st) * pv) * 100) / 100;
+      lines.push(['ok', `Lot suggéré : <b>${sug}</b><button type="button" class="linkbtn" data-lot="${sug}">Appliquer</button>`, true]);
+      if (lp > sug) lines.push(['warn', `Lot prévu (${lp}) au-dessus du lot suggéré (${sug}) : le risque dépasse ${risk}.`]);
+    } else if (v('tInstrument')) {
+      lines.push(['hint', `Valeur du point inconnue pour ${v('tInstrument')} : renseigne-la dans Sauvegarde › Réglages pour obtenir le lot suggéré.`]);
+    }
+  }
+  if (!isNew) {
+    const old = trades.find(x => x.id === $('tId').value);
+    if (old?.stopInit && v('tStop') && old.stopInit.trim() !== v('tStop')) lines.push(['warn', `Stop déplacé : ${old.stopInit} → ${v('tStop')}.`]);
+  }
+  if (Number.isFinite(lp) && Number.isFinite(la) && la > lp) lines.push(['warn', `Lot réel (${la}) supérieur au lot prévu (${lp}).`]);
+  const last = acts[0];
+  if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
+    lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
+  const box = $('tCheck');
+  box.classList.toggle('hide', !lines.length);
+  box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
+  syncSeg();
 }
 
-['tInstrument', 'tDirection', 'tRisk', 'tPlan'].forEach(id => {
+['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
   $(id).addEventListener('input', updatePrepareStatus);
   $(id).addEventListener('change', updatePrepareStatus);
 });
@@ -832,6 +953,8 @@ $('importLastActBtn').onclick = () => {
 };
 
 function clearT() {
+  clearTimeout(dTimer);
+  if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
   TF.forEach(k => $(k).value = '');
   $('tDate').value = now();
@@ -869,12 +992,16 @@ async function saveTrade() {
   record.events = [...(old?.events || []), { date: new Date().toISOString(), label: old ? 'Préparation mise à jour' : 'Fiche créée' }];
   record.close = old?.close ? { ...old.close } : {};
   record.created = old?.created || new Date().toISOString();
+  record.stopInit = old?.stopInit || old?.tStop || record.tStop;
+  if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
 
   try {
     await dbPut('trades', record);
+    upsert(trades, record);
     clearT();
-    await refresh();
+    closeDetail($('tDetail'));
+    renderAll();
     toast('Position enregistrée dans le journal.');
     go('journal');
   } catch (err) {
@@ -882,19 +1009,20 @@ async function saveTrade() {
   }
 }
 
-$('saveT').onclick = saveTrade;
+
 
 /* ==========================================================================
    9. JOURNAL & BILAN POST-TRADE
    ========================================================================== */
 $('jSearch').oninput = renderTrades;
 $('jMode').onchange = renderTrades;
+$('jStatus').onchange = renderTrades;
 
 function renderTrades() {
   const q = $('jSearch').value.toLowerCase();
-  const m = $('jMode').value;
+  const m = $('jMode').value, st = $('jStatus').value;
   const arr = trades
-    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m))
+    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && (!st || (st === 'open') === !isClosed(t)))
     .sort((a, b) => toTs(b.tDate || b.created) - toTs(a.tDate || a.created));
 
   $('tList').innerHTML = arr.map(t => {
@@ -904,7 +1032,7 @@ function renderTrades() {
       ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}</span>`
       : `<span class="badge warn">À clôturer</span>`;
     return `
-      <div class="item" data-t="${t.id}">
+      <div class="item" tabindex="0" role="button" data-t="${t.id}">
         <div class="row" style="margin-top:0;justify-content:space-between">
           <b>${esc(t.tInstrument || 'Sans instrument')} · ${esc(t.tDirection || '—')} · ${esc(t.tMode || '—')}</b>
           ${badgeHtml}
@@ -941,14 +1069,16 @@ function showT(id) {
   if (!t) return;
   const d = $('tDetail');
   d.classList.remove('hide');
+  $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
+  window.scrollTo(0, 0);
   d.innerHTML = `
     <div class="row" style="justify-content:space-between">
       <h2>${esc(t.tInstrument)} · ${esc(t.tDirection)}</h2>
-      <button type="button" class="ghost small-btn" id="closeTD">Fermer</button>
+      <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
     </div>
 
     <div class="grid">
-      <div><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" value="${esc(t.close?.pnl ?? '')}"></div>
+      <div><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
       <div>
         <label>Respect du plan</label>
         <select id="cPlan">
@@ -1006,7 +1136,7 @@ function showT(id) {
   $('cProud').value = t.close?.proud || '';
   $('cAnt').value = t.close?.anticipation || '';
 
-  $('closeTD').onclick = () => d.classList.add('hide');
+  $('closeTD').onclick = () => closeDetail(d);
   $('editTrade').onclick = () => editT(t);
 
   $('saveClose').onclick = async () => {
@@ -1034,7 +1164,8 @@ function showT(id) {
 
     try {
       await dbPut('trades', updated);
-      await refresh();
+    upsert(trades, updated);
+    renderAll();
       showT(id);
       toast('Bilan enregistré.');
     } catch (err) {
@@ -1052,7 +1183,8 @@ function showT(id) {
       updated: new Date().toISOString()
     };
     await dbPut('trades', updated);
-    await refresh();
+    upsert(trades, updated);
+    renderAll();
     showT(id);
     toast(imgs.length + ' capture(s) ajoutée(s).');
   });
@@ -1070,7 +1202,7 @@ function showT(id) {
     $('cancelDelT').onclick = () => $('tDeleteConfirm').innerHTML = '';
     $('confirmDelT').onclick = async () => {
       await dbDel('trades', id);
-      d.classList.add('hide');
+      closeDetail(d);
       await refresh();
       toast('Position supprimée.');
     };
@@ -1109,33 +1241,28 @@ function metric(label, val, sub = '') {
   return `<div class="stat"><b>${val}</b><small>${label}${sub ? ' · ' + sub : ''}</small></div>`;
 }
 
-function drawChart(canvasId, vals, options = {}) {
+function drawChart(canvasId, vals, options = {}, hover = -1) {
   const c = $(canvasId);
+  c._chart = { vals, options };
   const dpr = window.devicePixelRatio || 1;
   const rect = c.getBoundingClientRect();
-  const cssW = rect.width || 860;
-  const cssH = 210;
+  const cssW = rect.width || 860, cssH = 210;
   c.width = Math.round(cssW * dpr);
   c.height = Math.round(cssH * dpr);
-
   const ctx = c.getContext('2d');
   ctx.scale(dpr, dpr);
   ctx.clearRect(0, 0, cssW, cssH);
 
   const padL = 44, padR = 14, padT = 16, padB = 22;
-  const plotW = cssW - padL - padR;
-  const plotH = cssH - padT - padB;
+  const plotW = cssW - padL - padR, plotH = cssH - padT - padB;
+  const dec = options.decimals ?? 0;
 
   ctx.strokeStyle = '#24364d';
   ctx.lineWidth = 1;
   for (let i = 0; i <= 4; i++) {
     const y = padT + (i * plotH) / 4;
-    ctx.beginPath();
-    ctx.moveTo(padL, y);
-    ctx.lineTo(cssW - padR, y);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(cssW - padR, y); ctx.stroke();
   }
-
   if (!vals.length) {
     ctx.fillStyle = '#9dafc5';
     ctx.font = '12px system-ui';
@@ -1147,41 +1274,62 @@ function drawChart(canvasId, vals, options = {}) {
   const maxVal = options.max !== undefined ? options.max : Math.max(1, ...vals);
   const range = maxVal - minVal || 1;
   const toY = v => padT + plotH - ((v - minVal) / range) * plotH;
+  const toX = i => padL + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
 
   if (minVal < 0 && maxVal > 0) {
-    const y0 = toY(0);
     ctx.strokeStyle = '#4f6d91';
     ctx.setLineDash([4, 4]);
-    ctx.beginPath();
-    ctx.moveTo(padL, y0);
-    ctx.lineTo(cssW - padR, y0);
-    ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(padL, toY(0)); ctx.lineTo(cssW - padR, toY(0)); ctx.stroke();
     ctx.setLineDash([]);
   }
-
   ctx.fillStyle = '#9dafc5';
   ctx.font = '11px system-ui';
-  ctx.fillText(maxVal.toFixed(options.decimals ?? 0), 6, padT + 4);
-  ctx.fillText(minVal.toFixed(options.decimals ?? 0), 6, padT + plotH + 4);
+  ctx.fillText(maxVal.toFixed(dec), 6, padT + 4);
+  ctx.fillText(minVal.toFixed(dec), 6, padT + plotH + 4);
 
-  ctx.strokeStyle = options.color || '#76b8ff';
+  const color = options.color || '#76b8ff';
+  ctx.strokeStyle = color;
   ctx.lineWidth = 2.5;
   ctx.beginPath();
-  vals.forEach((v, i) => {
-    const px = padL + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
-    const py = toY(v);
-    i ? ctx.lineTo(px, py) : ctx.moveTo(px, py);
-  });
+  vals.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
   ctx.stroke();
+  ctx.fillStyle = color;
+  vals.forEach((v, i) => { ctx.beginPath(); ctx.arc(toX(i), toY(v), i === hover ? 5 : 3, 0, Math.PI * 2); ctx.fill(); });
 
-  ctx.fillStyle = options.color || '#76b8ff';
-  vals.forEach((v, i) => {
-    const px = padL + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
-    const py = toY(v);
-    ctx.beginPath();
-    ctx.arc(px, py, 3, 0, Math.PI * 2);
-    ctx.fill();
-  });
+  if (hover >= 0 && hover < vals.length) {
+    const x = toX(hover), y = toY(vals[hover]);
+    ctx.strokeStyle = 'rgba(255,255,255,.25)';
+    ctx.lineWidth = 1;
+    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
+    const l1 = (options.labels && options.labels[hover]) || 'Point ' + (hover + 1);
+    const l2 = (options.valueLabel || 'Valeur') + ' : ' + vals[hover].toFixed(dec);
+    ctx.font = '12px system-ui';
+    const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16, h = 40;
+    const bx = Math.max(4, Math.min(cssW - w - 4, x - w / 2));
+    const by = y - h - 10 < 2 ? y + 12 : y - h - 10;
+    ctx.fillStyle = '#17273d';
+    ctx.strokeStyle = '#456791';
+    ctx.beginPath(); ctx.roundRect(bx, by, w, h, 8); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = '#edf4fc';
+    ctx.fillText(l1, bx + 8, by + 16);
+    ctx.fillStyle = color;
+    ctx.fillText(l2, bx + 8, by + 32);
+  }
+}
+function bindChart(id) {
+  const c = $(id);
+  const at = e => {
+    const ch = c._chart;
+    if (!ch || !ch.vals.length) return;
+    const r = c.getBoundingClientRect();
+    const plotW = r.width - 44 - 14;
+    const n = ch.vals.length;
+    const i = n === 1 ? 0 : Math.round(((e.clientX - r.left - 44) / plotW) * (n - 1));
+    drawChart(id, ch.vals, ch.options, Math.max(0, Math.min(n - 1, i)));
+  };
+  c.onpointerdown = at;
+  c.onpointermove = at;
+  c.onpointerleave = e => { if (e.pointerType === 'mouse' && c._chart) drawChart(id, c._chart.vals, c._chart.options); };
 }
 
 function renderEvolution() {
@@ -1208,13 +1356,17 @@ function renderEvolution() {
     metric('Fierté d’exécution', done.length ? (100 * proudOk / done.length).toFixed(1) + '%' : '—', nStr);
 
   let cum = 0;
-  drawChart('pnl', pnls.map(v => cum += v), { decimals: 1, color: '#4b9af5' });
-  const actVals = sortedTrades
-    .map(t => t.tActivation !== '' && t.tActivation !== undefined ? Number(t.tActivation) : NaN)
-    .filter(Number.isFinite);
-  drawChart('activationChart', actVals, { min: 0, max: 10, decimals: 0, color: '#3bc78b' });
+  const fmtD = t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?') + ' · ' + t.close.pnl;
+  drawChart('pnl', pnls.map(v => cum += v), { decimals: 1, color: '#4b9af5', valueLabel: 'Cumul', labels: done.map(fmtD) });
+  const actT = sortedTrades.filter(t => t.tActivation !== '' && t.tActivation !== undefined && Number.isFinite(Number(t.tActivation)));
+  drawChart('activationChart', actT.map(t => Number(t.tActivation)), { min: 0, max: 10, decimals: 0, color: '#3bc78b', valueLabel: 'Activation', labels: actT.map(t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?')) });
 
+  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '—';
+  const pOk = done.filter(t => t.close.plan === 'yes').map(t => Number(t.close.pnl) || 0);
+  const pKo = done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial').map(t => Number(t.close.pnl) || 0);
   $('insights').innerHTML = `
+    <p>Résultat moyen · plan respecté : <b>${avg(pOk)}</b> (n = ${pOk.length}) · plan non ou partiellement respecté : <b>${avg(pKo)}</b> (n = ${pKo.length})</p>
+    <p>Positions dont le lot réel dépasse le lot prévu : <b>${trades.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length}</b></p>
     <p>Anticipations trop précoces : <b>${done.filter(t => t.close.anticipation === 'Anticipation trop précoce').length}</b></p>
     <p>Plans non respectés : <b>${done.filter(t => t.close.plan === 'no').length}</b></p>
     <p>Fiches incomplètes (lot, risque, contexte ou exécution manquant) : <b>${trades.filter(t => !t.tLotPlan || !t.tRisk || !t.tContext || !t.tExecution).length}</b></p>
@@ -1227,7 +1379,11 @@ function renderHome() {
   $('homeStats').innerHTML =
     metric('Positions', trades.length) +
     metric('Analyses', analyses.length) +
-    metric('À compléter', open);
+    metric('À clôturer', open);
+  const lk = $('homeStats').lastElementChild;
+  lk.classList.add('link');
+  lk.title = 'Voir les positions à clôturer';
+  lk.onclick = () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); };
 
   const recentItems = [
     ...trades.map(t => ({ ts: toTs(t.updated || t.created), date: t.updated || t.created, label: 'Position · ' + (t.tInstrument || 'Sans instrument') })),
@@ -1250,6 +1406,9 @@ function syncLinks() {
 
 function renderAll() {
   renderActs();
+  renderInstChips();
+  renderSession();
+  renderQA();
   renderAnalyses();
   renderTrades();
   syncLinks();
@@ -1269,7 +1428,7 @@ function downloadBlob(blob, filename) {
 }
 
 $('export').onclick = () => {
-  const payload = { version: 2, exported: new Date().toISOString(), trades, analyses, acts };
+  const payload = { version: 2, exported: new Date().toISOString(), trades, analyses, acts, settings };
   downloadBlob(new Blob([JSON.stringify(payload)], { type: 'application/json' }), 'trading-pilotage-backup.json');
   toast('Sauvegarde JSON exportée.');
 };
@@ -1327,7 +1486,9 @@ $('import').onchange = async e => {
       for (const a of (data.analyses || [])) await dbPut('analyses', a);
       const nextActs = data.acts || data.activations || [];
       await dbPut('meta', { id: 'acts', items: nextActs });
+      if (data.settings) await dbPut('meta', data.settings);
       $('importConfirmArea').innerHTML = '';
+      await loadSettings();
       await refresh();
       toast('Restauration terminée.');
     };
@@ -1340,13 +1501,226 @@ $('import').onchange = async e => {
 /* ==========================================================================
    12. INITIALISATION
    ========================================================================== */
+/* ==========================================================================
+   13. ERGONOMIE : retour liste, helpers, coller une capture, brouillon auto
+   ========================================================================== */
+function upsert(arr, rec) { const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
+function closeDetail(d) { d.classList.add('hide'); $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.remove('hide'); }
+
+const setHH = () => document.documentElement.style.setProperty('--hh', $('hdr').offsetHeight + 'px');
+new ResizeObserver(setHH).observe($('hdr'));
+setHH();
+$('headerActBadge').onclick = () => go('activation');
+setInterval(updateHeaderBadge, 60000);
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && e.target.matches('.item[role=button], #headerActBadge')) e.target.click();
+});
+
+document.addEventListener('paste', async e => {
+  const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
+  if (!files.length) return;
+  const onA = $('analyses').classList.contains('active'), onT = $('prepare').classList.contains('active');
+  if (!onA && !onT) return;
+  e.preventDefault();
+  const arr = onA ? newA : newT;
+  arr.push(...await processImages(files));
+  renderUploadPreview(onA ? 'aPreview' : 'tPreview', arr);
+  toast(files.length + ' capture(s) collée(s).');
+});
+
+bindChart('pnl');
+bindChart('activationChart');
+let rz;
+addEventListener('resize', () => {
+  clearTimeout(rz);
+  rz = setTimeout(() => { if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
+});
+
+let dTimer;
+$('prepare').addEventListener('input', () => {
+  if ($('tId').value) return;
+  clearTimeout(dTimer);
+  dTimer = setTimeout(() => {
+    if (!db) return;
+    const d = { id: 'draftT' };
+    TF.forEach(k => d[k] = $(k).value);
+    ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);
+    dbPut('meta', d).catch(() => {});
+  }, 600);
+});
+
+async function restoreDraft() {
+  const d = await dbGet('meta', 'draftT');
+  if (!d || !(d.tInstrument || d.tContext || d.tReason || d.tStop)) return;
+  TF.forEach(k => $(k).value = d[k] ?? '');
+  ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
+  $('tActivationRange').value = d.tActivation || 5;
+  $('tUrgeRange').value = d.tUrge || 2;
+  updatePrepareStatus();
+  toast('Brouillon de position restauré (onglet Préparer).');
+}
+
+/* ==========================================================================
+   14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
+   ========================================================================== */
+const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '' };
+let settings = { ...DEF };
+let qaTags = new Set();
+const cfgN = k => Number(settings[k]) || DEF[k];
+const cfg0 = k => Number(settings[k]) || 0;
+const actAge = () => acts.length ? (Date.now() - toTs(acts[0].date)) / 60000 : Infinity;
+const isRed = a => !!a && (a.level >= cfgN('red') || a.urge >= cfgN('red'));
+const pauseLeft = () => isRed(acts[0]) ? Math.max(0, Math.ceil(cfgN('pause') - actAge())) : 0;
+function pvMap() {
+  const m = {};
+  String(settings.pv || '').split(/[\n;]+/).forEach(l => { const [k, v] = l.split('='); const n = num(v); if (k && Number.isFinite(n)) m[k.trim().toUpperCase()] = n; });
+  return m;
+}
+
+async function loadSettings() {
+  const st = await dbGet('meta', 'settings');
+  if (st) settings = { ...DEF, ...st };
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
+}
+$('saveSettings').onclick = async () => {
+  const n = { id: 'settings' };
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => n[k] = $(id).value.trim());
+  try {
+    await dbPut('meta', n);
+    settings = { ...DEF, ...n };
+    renderInstChips(); renderSession(); renderQA(); updatePrepareStatus();
+    toast('Réglages enregistrés.');
+  } catch (err) { toast('Erreur : ' + err.message, true); }
+};
+
+/* --- relevé d'état en 1 geste --- */
+async function quickAct(level, urge) {
+  const left = pauseLeft();
+  if (left > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${left} min avant un relevé plus bas.`, true); return; }
+  const entry = { date: new Date().toISOString(), level, urge, triggers: [...qaTags], note: '' };
+  const next = [entry, ...acts];
+  try {
+    await dbPut('meta', { id: 'acts', items: next });
+    acts = next;
+    qaTags.clear();
+    $('tActivation').value = $('tActivationRange').value = level;
+    $('tUrge').value = $('tUrgeRange').value = urge;
+    renderActs(); updateHeaderBadge(); renderQA(); renderSession();
+    toast(isRed(entry) ? `État chaud enregistré : pause de ${cfgN('pause')} min.` : 'État enregistré.');
+  } catch (err) { toast('Erreur : ' + err.message, true); }
+}
+document.querySelectorAll('.qs').forEach(b => b.onclick = () => quickAct(+b.dataset.l, +b.dataset.u));
+$('qaTags').onclick = e => {
+  const b = e.target.closest('[data-tag]');
+  if (!b) return;
+  qaTags.has(b.dataset.tag) ? qaTags.delete(b.dataset.tag) : qaTags.add(b.dataset.tag);
+  renderQA();
+};
+function renderQA() {
+  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
+  $('quickAct').classList.toggle('red', left > 0);
+  $('quickAct').classList.toggle('stale', stale && !left);
+  $('qaInfo').textContent = !a ? 'Aucun relevé : fais-le avant d’entrer.' : left > 0 ? `Pause : encore ${left} min` : `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale ? ' — à refaire' : ''}`;
+  $('qaTags').innerHTML = TAGS.map(t => `<button type="button" class="chip${qaTags.has(t) ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
+}
+function onEnterPrepare() {
+  if (!$('tId').value && acts.length && actAge() <= cfgN('fresh')) {
+    const a = acts[0];
+    $('tActivation').value = $('tActivationRange').value = a.level;
+    $('tUrge').value = $('tUrgeRange').value = a.urge;
+  }
+  renderQA();
+  updatePrepareStatus();
+}
+
+/* --- bandeau de session --- */
+function dayStats() {
+  const k = new Date().toLocaleDateString('sv');
+  const today = trades.filter(t => (t.tDate || '').slice(0, 10) === k);
+  return {
+    n: today.length,
+    pnl: today.filter(isClosed).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
+    moved: today.filter(t => t.stopInit && t.tStop && String(t.stopInit).trim() !== String(t.tStop).trim()).length,
+    over: today.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length
+  };
+}
+function renderSession() {
+  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), a = acts[0], left = pauseLeft();
+  const pc = loss && -d.pnl >= loss ? 'bad' : loss && -d.pnl >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
+  const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
+  const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
+  const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${a.level >= cfgN('red') ? 'chaud' : a.level >= 6 ? 'tendu' : 'calme'} · ${ago(a.date)}`;
+  $('sessionBar').innerHTML = [
+    `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)}</span>`,
+    `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
+    `<span class="badge ${pc}">Jour ${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? ' / −' + loss : ''}</span>`,
+    `<span class="badge ${d.moved ? 'bad' : ''}">Stops déplacés ${d.moved}</span>`,
+    `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
+  ].join('');
+}
+$('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) go('prepare'); };
+setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000);
+
+/* --- saisie rapide --- */
+function syncSeg() {
+  document.querySelectorAll('.seg').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
+  const cur = $('tInstrument').value.trim().toUpperCase();
+  document.querySelectorAll('#instChips .chip').forEach(c => c.classList.toggle('on', c.dataset.v.toUpperCase() === cur));
+}
+document.querySelectorAll('.seg').forEach(g => g.onclick = e => {
+  const b = e.target.closest('button');
+  if (!b) return;
+  const sel = $(g.dataset.for);
+  sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
+  sel.dispatchEvent(new Event('change'));
+});
+function renderInstChips() {
+  const favs = String(settings.favs || '').split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
+  const rec = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created)).map(t => (t.tInstrument || '').trim()).filter(Boolean);
+  const all = [...new Map([...favs, ...rec].map(x => [x.toUpperCase(), x])).values()].slice(0, 10);
+  $('instChips').innerHTML = all.map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+  syncSeg();
+}
+$('instChips').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (!b) return;
+  $('tInstrument').value = b.dataset.v;
+  updatePrepareStatus();
+};
+$('tCheck').onclick = e => {
+  const b = e.target.closest('[data-lot]');
+  if (b) { $('tLotPlan').value = b.dataset.lot; updatePrepareStatus(); }
+};
+
+const TPL = {
+  anti: { tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Anticipation : entrée sur le niveau, sans confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' },
+  conf: { tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Confirmation attendue (clôture, rejet, cassure) : \nEntrée seulement après confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' }
+};
+$('tTpl').onchange = () => {
+  const t = TPL[$('tTpl').value];
+  if (t) Object.entries(t).forEach(([k, txt]) => { if (!$(k).value.trim()) $(k).value = txt; });
+  $('tTpl').value = '';
+  $('tContext').closest('details').open = true;
+};
+$('dupLast').onclick = () => {
+  const last = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created))[0];
+  if (!last) { toast('Aucune position à dupliquer.', true); return; }
+  ['tInstrument', 'tDirection', 'tMode', 'tUT1', 'tUT2', 'tUT3', 'tLotPlan', 'tRisk', 'tManagement'].forEach(k => $(k).value = last[k] || '');
+  updatePrepareStatus();
+  toast('Réglages de la dernière position repris. Entrée, stop et objectif à saisir.');
+};
+
 (async () => {
   $('aDate').value = now();
   $('tDate').value = now();
   updatePrepareStatus();
   try {
     db = await openDB();
+    await loadSettings();
     await refresh();
+    await restoreDraft();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
