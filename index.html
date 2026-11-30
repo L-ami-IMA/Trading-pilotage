@@ -190,7 +190,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div id="recent"></div>
     </div>
     <div class="actions">
-      <button type="button" class="secondary" onclick="newAnalysis()">＋ Nouvelle analyse</button>
       <button type="button" class="ghost" onclick="go('activation')">Journal d'activation</button>
     </div>
     <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
@@ -248,42 +247,14 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
   <!-- ANALYSES -->
   <section id="analyses" class="page">
     <div class="xseg" style="margin:0 0 10px"><button type="button" class="" onclick="go('journal')">📒 Positions</button><button type="button" class="on" onclick="go('analyses')">🔎 Analyses</button></div>
-    <div class="card">
-      <div class="card-head">
-        <div>
-          <h2 id="aHeading">Nouvelle analyse de marché</h2>
-          <p class="intro">Espace indépendant des positions : conserve tes lectures et captures, même sans trade.</p>
-        </div>
-      </div>
-      <input type="hidden" id="aId">
-      <div class="grid">
-        <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
-        <div><label>Instrument</label><input id="aInstrument" placeholder="BTC, US30, DAX…"></div>
-        <div><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…"></div>
-        <div><label>Type</label>
-          <select id="aType">
-            <option>Contexte global</option>
-            <option>Configuration intermédiaire</option>
-            <option>Déclencheur / exécution</option>
-            <option>Suivi de marché</option>
-            <option>Revue après coup</option>
-          </select>
-        </div>
-        <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea></div>
-        <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea></div>
-        <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
-        <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
-        <div class="full"><label>Position liée (facultatif)</label><select id="aLink"></select></div>
-      </div>
-      <div class="actions">
-        <button id="saveA">Enregistrer l'analyse</button>
-        <button class="secondary" onclick="clearA()">Vider le formulaire</button>
-      </div>
-    </div>
-
     <div class="card" id="aListCard">
       <h3>Analyses enregistrées</h3>
-      <input id="aSearch" placeholder="Filtrer par instrument ou UT">
+      <div class="grid">
+        <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes"></div>
+        <div><label>Type</label><select id="aTypeF"><option value="">Tous les types</option><option>Contexte global</option><option>Configuration intermédiaire</option><option>Déclencheur / exécution</option><option>Suivi de marché</option><option>Revue après coup</option></select></div>
+        <div><label>Période</label><select id="aPeriod"><option value="">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select></div>
+      </div>
+      <div id="aCount" class="hint"></div>
       <div id="aList"></div>
     </div>
 
@@ -292,6 +263,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- PREPARER -->
   <section id="prepare" class="page">
+    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button></div>
+    <div id="prepPos">
     <div class="card">
       <div class="card-head">
         <div>
@@ -386,6 +359,41 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
         </div>
       </details>
+    </div>
+    </div>
+    <div id="prepAna" class="hide">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="aHeading">Nouvelle analyse de marché</h2>
+          <p class="intro">Espace indépendant des positions : conserve tes lectures et captures, même sans trade.</p>
+        </div>
+      </div>
+      <input type="hidden" id="aId">
+      <div class="grid">
+        <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
+        <div><label>Instrument</label><input id="aInstrument" placeholder="BTC, US30, DAX…"></div>
+        <div><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…"></div>
+        <div><label>Type</label>
+          <select id="aType">
+            <option>Contexte global</option>
+            <option>Configuration intermédiaire</option>
+            <option>Déclencheur / exécution</option>
+            <option>Suivi de marché</option>
+            <option>Revue après coup</option>
+          </select>
+        </div>
+        <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea></div>
+        <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea></div>
+        <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
+        <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
+        <div class="full"><label>Position liée (facultatif)</label><select id="aLink"></select></div>
+      </div>
+      <div class="actions">
+        <button id="saveA">Enregistrer l'analyse</button>
+        <button class="secondary" onclick="clearA()">Vider le formulaire</button>
+      </div>
+    </div>
     </div>
   </section>
 
@@ -725,7 +733,7 @@ function go(pageId, fromPop) {
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
   const tab = { analyses: 'journal', activation: 'home' }[pageId] || pageId;
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === tab));
-  $('prepareStickyBar').classList.toggle('hide', pageId !== 'prepare');
+  $('prepareStickyBar').classList.toggle('hide', pageId !== 'prepare' || prepTab !== 'pos');
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
@@ -818,7 +826,8 @@ function clearA() {
 
 function newAnalysis() {
   clearA();
-  go('analyses');
+  go('prepare');
+  setPrepTab('ana');
 }
 
 async function saveAnalysis() {
@@ -845,20 +854,25 @@ async function saveAnalysis() {
 
 $('saveA').onclick = saveAnalysis;
 $('aSearch').oninput = renderAnalyses;
+$('aTypeF').onchange = renderAnalyses;
+$('aPeriod').onchange = renderAnalyses;
 
 function renderAnalyses() {
-  const q = $('aSearch').value.toLowerCase();
+  const q = $('aSearch').value.toLowerCase().trim(), ty = $('aTypeF').value, per = Number($('aPeriod').value) || 0;
   const arr = analyses
-    .filter(a => (a.aInstrument || '').toLowerCase().includes(q) || (a.aUT || '').toLowerCase().includes(q))
+    .filter(a => !q || [a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote].some(x => String(x || '').toLowerCase().includes(q)))
+    .filter(a => !ty || a.aType === ty)
+    .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5)
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
+  $('aCount').textContent = analyses.length ? `${arr.length} analyse(s) sur ${analyses.length}` : '';
 
   $('aList').innerHTML = arr.map(a => `
     <div class="item" tabindex="0" role="button" data-a="${a.id}">
-      <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}</b>
+      <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}${a.link ? ' · 🔗' : ''}</b>
       <small>${esc(a.aDate)} · ${esc(a.aType)} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
     </div>
-  `).join('') || '<div class="empty">Aucune analyse. Commence par une lecture H4, H1 ou une autre UT.</div>';
+  `).join('') || (analyses.length ? '<div class="empty">Aucune analyse ne correspond à ce filtre.</div>' : '<div class="empty">Aucune analyse enregistrée. Prépare-en une depuis l’onglet Préparer.</div>');
 
   document.querySelectorAll('[data-a]').forEach(el => {
     el.onclick = () => showA(el.dataset.a);
@@ -902,7 +916,8 @@ function showA(id, fromPop) {
     newA = [];
     renderUploadPreview('aPreview', newA);
     $('aHeading').textContent = 'Modifier une analyse';
-    go('analyses');
+    go('prepare');
+    setPrepTab('ana');
   };
 
   $('addAI').onclick = () => pickFiles(async files => {
@@ -1053,6 +1068,7 @@ function clearT() {
 function newTrade() {
   clearT();
   go('prepare');
+  setPrepTab('pos');
 }
 
 $('tFiles').onchange = async e => {
@@ -1165,6 +1181,7 @@ function editT(t) {
   $('tHeading').textContent = 'Modifier une position';
   updatePrepareStatus();
   go('prepare');
+  setPrepTab('pos');
 }
 
 function showT(id, fromPop) {
@@ -1561,8 +1578,9 @@ function renderHome() {
   /* 2. action principale */
   const n = nextAction();
   $('hNext').className = 'card s-' + n.tone;
-  $('hNext').innerHTML = `<p style="margin:0 0 ${n.btn ? 10 : 0}px;font-size:16px"><b>${esc(n.text)}</b></p>${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}`;
+  $('hNext').innerHTML = `<p style="margin:0 0 10px;font-size:16px"><b>${esc(n.text)}</b></p><div class="actions" style="margin-top:0">${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}<button type="button" id="hNextBtn2" class="secondary">＋ Préparer une analyse</button></div>`;
   if (n.btn) $('hNextBtn').onclick = n.run;
+  $('hNextBtn2').onclick = newAnalysis;
 
   /* 3. à traiter */
   const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
@@ -1768,7 +1786,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onA = $('analyses').classList.contains('active'), onT = $('prepare').classList.contains('active');
+  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos';
   if (!onA && !onT) return;
   e.preventDefault();
   const arr = onA ? newA : newT;
@@ -2293,6 +2311,20 @@ function renderRemind() {
   };
   if (eb) eb.onclick = () => $('export').click();
 }
+
+var prepTab = 'pos';
+function setPrepTab(tab) {
+  prepTab = tab;
+  $('prepPos').classList.toggle('hide', tab !== 'pos');
+  $('prepAna').classList.toggle('hide', tab !== 'ana');
+  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
+  $('prepareStickyBar').classList.toggle('hide', !($('prepare').classList.contains('active') && tab === 'pos'));
+  window.scrollTo(0, 0);
+}
+$('prepTabs').onclick = e => {
+  const b = e.target.closest('[data-pt]');
+  if (b) setPrepTab(b.dataset.pt);
+};
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
