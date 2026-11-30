@@ -169,8 +169,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
 <nav id="nav">
   <button class="active" data-page="home" data-i="🏠">Accueil</button>
-  <button data-page="activation" data-i="🌡️">Activation</button>
-  <button data-page="analyses" data-i="🔎">Analyses</button>
   <button data-page="prepare" data-i="🎯">Préparer</button>
   <button data-page="journal" data-i="📒">Journal</button>
   <button data-page="evolution" data-i="📈">Évolution</button>
@@ -186,6 +184,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
     <div class="card hide" id="hTodo"></div>
     <div class="card" id="hDay"></div>
     <div class="card hide" id="hAlert"></div>
+    <div class="card hide" id="hRemind"></div>
     <div class="card">
       <h3 style="margin-top:0">Activité récente</h3>
       <div id="recent"></div>
@@ -248,6 +247,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- ANALYSES -->
   <section id="analyses" class="page">
+    <div class="xseg" style="margin:0 0 10px"><button type="button" class="" onclick="go('journal')">📒 Positions</button><button type="button" class="on" onclick="go('analyses')">🔎 Analyses</button></div>
     <div class="card">
       <div class="card-head">
         <div>
@@ -391,6 +391,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- JOURNAL -->
   <section id="journal" class="page">
+    <div class="xseg" style="margin:0 0 10px"><button type="button" class="on" onclick="go('journal')">📒 Positions</button><button type="button" class="" onclick="go('analyses')">🔎 Analyses</button></div>
     <div class="card" id="jListCard">
       <h2>Journal des positions</h2>
       <p class="intro">Ouvre une fiche pour modifier la préparation, ajouter des captures et compléter le bilan.</p>
@@ -407,6 +408,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
+    <div class="card" id="weekCard"></div>
     <div class="card">
       <h2>Évolution</h2>
       <p class="intro">Indicateurs descriptifs, pas une preuve de rentabilité. Interprète-les selon la taille de l'échantillon.</p>
@@ -721,7 +723,8 @@ function go(pageId, fromPop) {
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
-  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === pageId));
+  const tab = { analyses: 'journal', activation: 'home' }[pageId] || pageId;
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === tab));
   $('prepareStickyBar').classList.toggle('hide', pageId !== 'prepare');
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
@@ -1497,6 +1500,7 @@ function bindChart(id) {
 }
 
 function renderEvolution() {
+  renderWeek();
   const sortedTrades = trades.slice().sort((a, b) => toTs(a.tDate || a.created) - toTs(b.tDate || b.created));
   const done = sortedTrades.filter(t => t.close && t.close.pnl !== '' && t.close.pnl !== undefined);
   const pnls = done.map(t => Number(t.close.pnl) || 0);
@@ -1551,7 +1555,8 @@ function renderHome() {
       <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
       <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
       <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
-    </div>`;
+    </div>
+    <div class="row" style="margin-top:8px"><button type="button" class="ghost small-btn" onclick="go('activation')">Historique et détail de l’activation</button></div>`;
 
   /* 2. action principale */
   const n = nextAction();
@@ -1573,10 +1578,11 @@ function renderHome() {
   renderSession();
 
   /* 5. point à surveiller */
-  const w = topWeakness();
-  $('hAlert').classList.toggle('hide', !w);
-  $('hAlert').className = 'card s-warn' + (w ? '' : ' hide');
-  if (w) $('hAlert').innerHTML = `<b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p>`;
+  const w = topWeakness(), cm = String(settings.weekly || '').trim();
+  $('hAlert').className = 'card s-warn' + (w || cm ? '' : ' hide');
+  $('hAlert').innerHTML = (w ? `<b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p>` : '') + (cm ? `<p style="margin:${w ? 10 : 0}px 0 0"><b>🎯 Mon engagement :</b> ${esc(cm)}</p>` : '');
+
+  renderRemind();
 
   /* 6. activité récente */
   const items = [
@@ -1620,6 +1626,9 @@ function downloadBlob(blob, filename) {
 }
 
 $('export').onclick = () => {
+  settings.lastExport = new Date().toISOString();
+  dbPut('meta', { ...settings, id: 'settings' }).catch(() => {});
+  setTimeout(renderHome, 0);
   const payload = { version: 2, exported: new Date().toISOString(), trades, analyses, acts, settings };
   downloadBlob(new Blob([JSON.stringify(payload)], { type: 'application/json' }), 'trading-pilotage-backup.json');
   toast('Sauvegarde JSON exportée.');
@@ -1824,7 +1833,7 @@ async function loadSettings() {
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
 }
 $('saveSettings').onclick = async () => {
-  const n = { id: 'settings' };
+  const n = { id: 'settings', weekly: settings.weekly || '', lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   try {
     await dbPut('meta', n);
@@ -2211,6 +2220,79 @@ $('recent').onclick = e => {
   if (!it) return;
   if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
 };
+
+/* ==========================================================================
+   17. BILAN DES 7 DERNIERS JOURS
+   ========================================================================== */
+const WEAK = [
+  ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne plus déplacer le stop après l’entrée sans le noter dans le bilan.'],
+  ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
+  ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped', 'Attendre le signal de confirmation noté dans la fiche avant d’entrer.'],
+  ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan), 'Appliquer le lot prévu, sans l’augmenter.'],
+  ['position renforcée', t => Number(t.tAdds) > 0, 'Un seul ordre par scénario : pas de renforcement.'],
+  ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Attendre le niveau et le moment notés avant d’exécuter.'],
+  ['clôture en état chaud', t => t.close?.emo === 'hot', 'Ne rien décider en état chaud : relevé d’état avant toute clôture non prévue.']
+];
+const inDays = (a, b) => trades.filter(t => { const ts = toTs(t.tDate || t.created); return ts >= Date.now() - a * 864e5 && ts < Date.now() - b * 864e5; });
+const sumPnl = arr => arr.filter(isClosed).reduce((x, t) => x + (Number(t.close.pnl) || 0), 0);
+const sumR = arr => arr.filter(t => isClosed(t) && Number(t.tRisk) > 0).reduce((x, t) => x + Number(t.close.pnl) / Number(t.tRisk), 0);
+const sg = v => (v > 0 ? '+' : '') + v.toFixed(2);
+
+function renderWeek() {
+  const wk = inDays(7, -1), prev = inDays(14, 7);
+  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev), cl = wk.filter(isClosed);
+  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal de confirmation donné', 'confirm', 'given']]
+    .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
+    .filter(Boolean).sort((a, b) => b.p - a.p);
+  const goodRate = rates.find(x => x.p >= 0.7);
+  const moved = wk.filter(WEAK[0][1]).length;
+  const good = goodRate ? `${goodRate.l} : ${goodRate.g} / ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
+  let worst = null;
+  WEAK.forEach(([label, f, act]) => { const m = wk.filter(f); if (m.length && (!worst || m.length > worst.n)) worst = { label, act, n: m.length, cost: sumPnl(m) }; });
+  const commit = String(settings.weekly || '');
+  $('weekCard').innerHTML = `
+    <h2 style="margin-top:0">Bilan des 7 derniers jours</h2>
+    <div class="row" style="margin-top:0">
+      <span class="badge">${wk.length} position(s)</span>
+      <span class="badge ${pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : ''}">Résultat ${sg(pnl)}</span>
+      <span class="badge ${r > 0 ? 'ok' : r < 0 ? 'bad' : ''}">${sg(r)} R</span>
+      <span class="badge ${r > rPrev ? 'ok' : r < rPrev ? 'warn' : ''}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R vs semaine précédente</span>
+    </div>
+    ${wk.length ? `
+      <p class="okline">✅ Ce qui va bien : ${good ? esc(good) : 'pas encore assez de verdicts pour conclure.'}</p>
+      <p class="${worst ? 'warnline' : 'okline'}">⚠ Ce qui coûte : ${worst ? `${esc(worst.label)} — ${worst.n} fois (${sg(worst.cost)} sur ces positions).` : 'aucun écart repéré.'}</p>
+      <p class="hintline">🎯 Piste : ${worst ? esc(worst.act) : 'garde exactement la même discipline.'}</p>`
+    : '<p class="hint">Aucune position sur les 7 derniers jours.</p>'}
+    <label>Mon engagement pour la semaine prochaine</label>
+    <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : 'Une règle précise, simple à vérifier.')}">${esc(commit)}</textarea>
+    <div class="actions"><button type="button" id="weekSave">Enregistrer mon engagement</button></div>`;
+  $('weekSave').onclick = async () => {
+    settings.weekly = $('weekCommit').value.trim();
+    try {
+      await dbPut('meta', { ...settings, id: 'settings' });
+      toast('Engagement enregistré.');
+      renderHome();
+    } catch (err) { toast('Erreur : ' + err.message, true); }
+  };
+}
+
+function renderRemind() {
+  const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
+  if (inDays(7, -1).length && days(settings.lastReview) >= 7)
+    items.push('<p style="margin:0 0 8px"><b>📋 Relecture de la semaine</b> : parcours ton bilan et fixe ton engagement.</p><button type="button" class="small-btn" id="hReviewBtn">Faire ma relecture</button>');
+  if (trades.length + analyses.length && days(settings.lastExport) >= 7)
+    items.push(`<p style="margin:0 0 8px"><b>💾 Sauvegarde</b> : ${settings.lastExport ? 'dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'aucun export enregistré'}. Les données sont uniquement sur cet appareil.</p><button type="button" class="small-btn" id="hExportBtn">Exporter maintenant</button>`);
+  const box = $('hRemind');
+  box.className = 'card s-warn' + (items.length ? '' : ' hide');
+  box.innerHTML = items.join('<hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">');
+  const rb = $('hReviewBtn'), eb = $('hExportBtn');
+  if (rb) rb.onclick = async () => {
+    settings.lastReview = new Date().toISOString();
+    try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+    go('evolution');
+  };
+  if (eb) eb.onclick = () => $('export').click();
+}
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
