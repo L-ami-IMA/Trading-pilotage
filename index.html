@@ -136,6 +136,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .xc-panel{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px;width:100%}
 .dayh{display:flex;justify-content:space-between;margin:14px 2px 4px;color:var(--muted);font-size:13px;text-transform:capitalize}
 #prepare.fast .adv{display:none}
+.card.s-ok{border-left:4px solid var(--green)}
+.card.s-warn{border-left:4px solid var(--amber)}
+.card.s-bad{border-left:4px solid var(--red)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -178,31 +181,27 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 <main>
   <!-- ACCUEIL -->
   <section id="home" class="page active">
+    <div class="card" id="hState"></div>
+    <div class="card" id="hNext"></div>
+    <div class="card hide" id="hTodo"></div>
+    <div class="card" id="hDay"></div>
+    <div class="card hide" id="hAlert"></div>
     <div class="card">
-      <h2>Vue d'ensemble</h2>
-      <p class="intro">Lis le marché avant de chercher une entrée. Prépare le scénario, le risque et la taille du lot avant d'agir.</p>
-      <div id="homeStats" class="statgrid"></div>
-      <div class="actions">
-        <button onclick="newAnalysis()">＋ Nouvelle analyse</button>
-        <button class="secondary" onclick="newTrade()">＋ Préparer une position</button>
-        <button class="ghost" onclick="go('activation')">Évaluer mon activation</button>
-      </div>
+      <h3 style="margin-top:0">Activité récente</h3>
+      <div id="recent"></div>
     </div>
-
-    <div class="card">
-      <h3>Lecture fractale</h3>
+    <div class="actions">
+      <button type="button" class="secondary" onclick="newAnalysis()">＋ Nouvelle analyse</button>
+      <button type="button" class="ghost" onclick="go('activation')">Journal d'activation</button>
+    </div>
+    <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
       <div class="grid">
         <div><b>1 · Contexte global</b><p class="hint">Grandes UT : structure, tendance/range, zones majeures.</p></div>
         <div><b>2 · Configuration</b><p class="hint">UT intermédiaires : correction, continuation, rupture, réaction.</p></div>
         <div><b>3 · Exécution</b><p class="hint">Petites UT : déclencheur, confirmation, entrée, invalidation.</p></div>
         <div><b>Relation entre UT</b><p class="hint">Le mouvement inférieur se lit dans la structure supérieure ; les UT peuvent diverger temporairement.</p></div>
       </div>
-    </div>
-
-    <div class="card">
-      <h3>Activité récente</h3>
-      <div id="recent"></div>
-    </div>
+    </details>
   </section>
 
   <!-- ACTIVATION -->
@@ -727,6 +726,7 @@ function go(pageId, fromPop) {
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
+  $('sessionBar').classList.toggle('hide', pageId === 'home');
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
   document.querySelector('nav button.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
@@ -1539,27 +1539,55 @@ function renderEvolution() {
 }
 
 function renderHome() {
-  const open = trades.filter(t => !t.close || t.close.pnl === '' || t.close.pnl === undefined).length;
-  $('homeStats').innerHTML =
-    metric('Positions', trades.length) +
-    metric('Analyses', analyses.length) +
-    metric('À clôturer', open);
-  const lk = $('homeStats').lastElementChild;
-  lk.classList.add('link');
-  lk.title = 'Voir les positions à clôturer';
-  lk.onclick = () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); };
+  /* 1. état */
+  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
+  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
+  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : 'Calme';
+  $('hState').className = 'card s-' + tone;
+  $('hState').innerHTML = `
+    <div class="qa-head"><b style="font-size:17px">État · ${esc(word)}</b><span class="hint">${a ? `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' — à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</span></div>
+    ${left > 0 ? `<div class="warnline" style="margin-bottom:8px">Pause : encore ${left} min.</div>` : ''}
+    <div class="qa-states">
+      <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
+      <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
+      <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
+    </div>`;
 
-  const recentItems = [
-    ...trades.map(t => ({ ts: toTs(t.updated || t.created), date: t.updated || t.created, label: 'Position · ' + (t.tInstrument || 'Sans instrument') })),
-    ...analyses.map(a => ({ ts: toTs(a.updated || a.created), date: a.updated || a.created, label: 'Analyse · ' + (a.aInstrument || 'Sans instrument') }))
-  ].sort((a, b) => b.ts - a.ts).slice(0, 5);
+  /* 2. action principale */
+  const n = nextAction();
+  $('hNext').className = 'card s-' + n.tone;
+  $('hNext').innerHTML = `<p style="margin:0 0 ${n.btn ? 10 : 0}px;font-size:16px"><b>${esc(n.text)}</b></p>${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}`;
+  if (n.btn) $('hNextBtn').onclick = n.run;
 
-  $('recent').innerHTML = recentItems.map(x => `
-    <div class="item">
-      <b>${esc(x.label)}</b>
+  /* 3. à traiter */
+  const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
+  $('hTodo').classList.toggle('hide', !open.length);
+  $('hTodo').innerHTML = open.length ? `<h3 style="margin-top:0">À traiter maintenant</h3>` + open.slice(0, 5).map(t => `
+    <div class="item ${itemCls(t)}" data-open-t="${t.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
+      <small>${esc(t.tDate)} · entrée ${esc(t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
+      ${xcHtml(t)}
+    </div>`).join('') + (open.length > 5 ? `<p class="hint">+ ${open.length - 5} autre(s) dans le journal.</p>` : '') : '';
+
+  /* 4. jour */
+  renderSession();
+
+  /* 5. point à surveiller */
+  const w = topWeakness();
+  $('hAlert').classList.toggle('hide', !w);
+  $('hAlert').className = 'card s-warn' + (w ? '' : ' hide');
+  if (w) $('hAlert').innerHTML = `<b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p>`;
+
+  /* 6. activité récente */
+  const items = [
+    ...trades.map(t => ({ k: 't', id: t.id, date: t.updated || t.created, cls: itemCls(t), label: `${t.tInstrument || 'Sans instrument'} · ${t.tDirection || '—'}`, badge: statusBadge(t) })),
+    ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, cls: '', label: 'Analyse · ' + (x.aInstrument || 'Sans instrument') + (x.aUT ? ' · ' + x.aUT : ''), badge: '' }))
+  ].sort((x, y) => toTs(y.date) - toTs(x.date)).slice(0, 6);
+  $('recent').innerHTML = items.map(x => `
+    <div class="item ${x.cls}" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.label)}</b>${x.badge}</div>
       <small>${new Date(x.date).toLocaleString('fr-FR')}</small>
-    </div>
-  `).join('') || '<div class="empty">Aucune activité enregistrée. Crée une première analyse.</div>';
+    </div>`).join('') || '<div class="empty">Aucune activité enregistrée. Prépare ta première position ou fais une analyse.</div>';
 }
 
 function syncLinks() {
@@ -1818,7 +1846,7 @@ async function quickAct(level, urge) {
     qaTags.clear();
     $('tActivation').value = $('tActivationRange').value = level;
     $('tUrge').value = $('tUrgeRange').value = urge;
-    renderActs(); updateHeaderBadge(); renderQA(); renderSession();
+    renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
     toast(isRed(entry) ? `État chaud enregistré : pause de ${cfgN('pause')} min.` : 'État enregistré.');
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
@@ -1863,13 +1891,15 @@ function renderSession() {
   const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
   const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
   const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${a.level >= cfgN('red') ? 'chaud' : a.level >= 6 ? 'tendu' : 'calme'} · ${ago(a.date)}`;
-  $('sessionBar').innerHTML = [
+  const chips = [
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)}</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     `<span class="badge ${pc}">Jour ${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? ' / −' + loss : ''}</span>`,
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops déplacés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
-  ].join('');
+  ];
+  $('sessionBar').innerHTML = chips.join('');
+  $('hDay').innerHTML = `<h3 style="margin:0 0 8px">Aujourd’hui</h3><div class="row" style="margin-top:0">${chips.slice(1).join('')}</div>`;
 }
 $('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) go('prepare'); };
 setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000);
@@ -2093,7 +2123,7 @@ function xcHtml(t) {
     </div>
   </div>`;
 }
-$('tList').addEventListener('click', async e => {
+const xcHandler = async e => {
   const op = e.target.closest('[data-xc-open]');
   if (op) {
     op.closest('.xc').querySelectorAll('.xc-panel').forEach(p => p.dataset.panel === op.dataset.xcOpen ? p.classList.toggle('hide') : p.classList.add('hide'));
@@ -2126,7 +2156,61 @@ $('tList').addEventListener('click', async e => {
     renderAll();
     toast(msg);
   } catch (err) { toast('Erreur : ' + err.message, true); }
+};
+$('tList').addEventListener('click', xcHandler);
+$('hTodo').addEventListener('click', xcHandler);
+
+/* --- accueil --- */
+function dirHtml(t) {
+  const c = t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : '';
+  return `<span class="${c}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
+}
+function statusBadge(t) {
+  if (isClosed(t)) {
+    const v = Number(t.close.pnl);
+    return `<span class="badge ${v > 0 ? 'ok' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${esc(t.close.pnl)}${Number(t.tRisk) > 0 ? ' · ' + (v / Number(t.tRisk)).toFixed(1) + ' R' : ''}</span>`;
+  }
+  return String(t.tEntryActual || '').trim() ? '<span class="badge warn">À clôturer</span>' : '<span class="badge">Préparée</span>';
+}
+function nextAction() {
+  const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
+  const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
+  if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
+  if (loss && -d.pnl >= loss) return { tone: 'bad', text: `Limite de perte du jour atteinte (${d.pnl.toFixed(0)} / −${loss}). Stop pour aujourd’hui.`, btn: 'Relire mes positions du jour', run: today };
+  if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
+  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
+  return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
+}
+function topWeakness() {
+  const since = Date.now() - 30 * 864e5;
+  const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
+  const defs = [
+    ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()],
+    ['plan non respecté', t => t.close?.plan === 'no'],
+    ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped'],
+    ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan)],
+    ['position renforcée', t => Number(t.tAdds) > 0],
+    ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok']
+  ];
+  let best = null;
+  defs.forEach(([label, f]) => { const n = rec.filter(f).length; if (n >= 2 && (!best || n > best.n)) best = { label, n }; });
+  return best ? { ...best, total: rec.length } : null;
+}
+$('hState').onclick = async e => {
+  const b = e.target.closest('[data-l]');
+  if (b) await quickAct(+b.dataset.l, +b.dataset.u);
+};
+$('hTodo').addEventListener('click', e => {
+  const it = e.target.closest('[data-open-t]');
+  if (it && !e.target.closest('.xc')) { go('journal'); showT(it.dataset.openT); }
 });
+$('recent').onclick = e => {
+  const it = e.target.closest('[data-rk]');
+  if (!it) return;
+  if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
+};
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
