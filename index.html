@@ -145,6 +145,17 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 @media(prefers-reduced-motion:reduce){.slide-l,.slide-r{animation:none}}
 .cta-yellow{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:10px;padding:14px 12px;border:0;border-radius:12px;background:#f2c14e;color:#1b1403;font-size:16px}
 .cta-yellow small{color:#4a3a0c;font-size:12px}
+.scn{font-size:15px;padding:10px 20px;border-width:2px}
+.scn-orange{border-color:#e08a1e;color:#f7c57c}.scn-orange.on{background:#e08a1e;color:#1a1004}
+.scn-green{border-color:#2e9e6a;color:#7de3b5}.scn-green.on{background:#2e9e6a;color:#fff}
+.btn-orange{background:#e08a1e!important;color:#1a1004!important}
+.btn-green{background:#2e9e6a!important;color:#fff!important}
+#prepareStickyBar button{flex:1;font-size:14px;padding:12px 6px}
+.checks-box{border:2px solid var(--amber);border-radius:14px;padding:12px;background:#17120a}
+.checks-box.done{border-color:var(--green);background:#0d1f16}
+.chk-big{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.35}
+.chk-big input{width:24px;height:24px;flex:none}
+.chk-big.on{border-color:var(--green);background:#0f2a1c}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -279,7 +290,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         </div>
         <div class="actions" style="margin-top:0">
           <span id="tStatusBadge" class="badge">Brouillon</span>
-          <button type="button" class="secondary small-btn" id="importLastActBtn">Importer dernier relevé d'activation</button>
+          
         </div>
       </div>
       <input type="hidden" id="tId">
@@ -305,25 +316,25 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       </div>
 
       <div class="grid">
-        <div class="full row" style="margin-top:0">
-          <select id="tTpl" style="max-width:260px"><option value="">Modèle de scénario…</option><option value="anti">Support/résistance · anticipation</option><option value="conf">Support/résistance · confirmation</option></select>
-          <button type="button" class="secondary small-btn" id="dupLast">Dupliquer la dernière position</button>
+        <div class="full"><b>Choix du scénario :</b>
+          <div class="chips" id="scnChips" style="margin-top:6px"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div>
+          <button type="button" class="ghost small-btn" id="dupLast" style="margin-top:8px">Dupliquer la dernière position</button>
         </div>
         <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, US30…" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
         <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
-        <div class="full"><label>Type d'entrée</label><div class="seg" data-for="tEntryType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div><select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select></div>
+        <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
         <div><label>Entrée prévue</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
         <div><label>Stop / invalidation</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
         <div><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
         <div><label>Risque maximal (€ / $)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
         <div class="full"><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
 
-        <div class="full">
-          <label>Contrôles avant entrée</label>
-          <label class="check"><input id="tNoMiss" type="checkbox"> Sans opportunité manquée juste avant, je prendrais quand même ce trade.</label>
-          <label class="check"><input id="tQuality" type="checkbox"> La configuration atteint mon seuil habituel de qualité.</label>
-          <label class="check"><input id="tPlan" type="checkbox"> Scénario, risque et lot définis avant l'entrée.</label>
+        <div class="full checks-box" id="ctrlBox">
+          <div class="row" style="margin:0 0 6px;justify-content:space-between"><b style="font-size:16px">🛡 Contrôles avant entrée</b><span class="badge warn" id="ctrlCount">0 / 3</span></div>
+          <label class="chk-big"><input id="tNoMiss" type="checkbox"><span>Sans l’opportunité manquée juste avant, je prendrais quand même ce trade.</span></label>
+          <label class="chk-big"><input id="tQuality" type="checkbox"><span>La configuration atteint mon seuil habituel de qualité.</span></label>
+          <label class="chk-big"><input id="tPlan" type="checkbox"><span>Scénario, risque et lot sont définis avant l’entrée.</span></label>
         </div>
       </div>
 
@@ -393,7 +404,33 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea></div>
         <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
         <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
-        <div class="full"><label>Position liée (facultatif)</label><select id="aLink"></select></div>
+        <div class="full checks-box" id="aNextBox" style="border-color:var(--blue);background:#0e1a2b">
+          <b style="font-size:16px">➜ Suite à donner à cette analyse</b>
+          <p class="hint" style="margin:4px 0 8px">Tout découle de l’analyse : une opportunité proche, ou une attente.</p>
+          <input type="hidden" id="aNextKind">
+          <div class="seg" data-for="aNextKind"><button type="button" data-v="opp">🟢 Opportunité proche</button><button type="button" data-v="wait">🟠 Attente / incompréhension</button></div>
+          <div id="aOpp" class="hide" style="margin-top:12px">
+            <label>Direction</label>
+            <input type="hidden" id="aOppDir">
+            <div class="seg" data-for="aOppDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div>
+            <label style="margin-top:8px">Scénario</label>
+            <input type="hidden" id="aOppType">
+            <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
+            <div class="grid" style="margin-top:8px">
+              <div><label>Entrée prévue</label><input id="aOppEntry" inputmode="decimal" autocomplete="off"></div>
+              <div><label>Stop (SL)</label><input id="aOppStop" inputmode="decimal" autocomplete="off"></div>
+              <div><label>Objectif (TP)</label><input id="aOppTarget" inputmode="decimal" autocomplete="off"></div>
+              <div><label>Lot prévu</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal"></div>
+              <div><label>Risque max (€ / $)</label><input id="aOppRisk" type="number" step="0.01" inputmode="decimal"></div>
+              <div class="full"><label>Condition de déclenchement</label><textarea id="aOppCond" placeholder="Qu’est-ce qui doit se passer pour entrer ?"></textarea></div>
+            </div>
+          </div>
+          <div id="aWait" class="hide grid" style="margin-top:12px">
+            <div class="full"><label>Ce que j’attends / ce que je ne comprends pas</label><textarea id="aWaitWhat"></textarea></div>
+            <div class="full"><label>Jusqu’où j’attends (niveau, heure, structure)</label><textarea id="aWaitUntil"></textarea></div>
+            <div class="full"><label>Scénario qui lèverait le doute</label><textarea id="aWaitScenario"></textarea></div>
+          </div>
+        </div>
       </div>
       <div class="actions">
         <button id="saveA">Enregistrer l'analyse</button>
@@ -481,8 +518,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
 <!-- BARRE D'ACTION STICKY POUR PREPARATION -->
 <div id="prepareStickyBar" class="sticky-bar hide">
-  <button type="button" onclick="saveTrade()">Enregistrer la position</button>
-  <button type="button" class="secondary" onclick="clearT()">Nouvelle fiche</button>
+  <button type="button" id="stSave" onclick="saveTrade()">Enregistrer</button>
+  <button type="button" id="stDeepen" class="btn-green">Approfondir</button>
+  <button type="button" id="stNew" class="ghost" onclick="clearT()">Nouvelle fiche</button>
 </div>
 
 <div id="bilanStickyBar" class="sticky-bar hide">
@@ -519,7 +557,7 @@ const TF = [
   'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds'
 ];
 
-const AF = ['aDate','aInstrument','aUT','aType','aReading','aScenario','aNote'];
+const AF = ['aDate','aInstrument','aUT','aType','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
 
 /* ==========================================================================
    2. UTILITAIRES (DATES, ÉCHAPPEMENT, TOASTS, SYNCHRONISATION SLIDERS)
@@ -829,7 +867,8 @@ function clearA() {
   $('aId').value = '';
   AF.forEach(k => $(k).value = '');
   $('aDate').value = now();
-  $('aLink').value = '';
+  syncNext();
+  syncSeg();
   newA = [];
   renderUploadPreview('aPreview', newA);
   $('aHeading').textContent = 'Nouvelle analyse de marché';
@@ -849,15 +888,18 @@ async function saveAnalysis() {
   record.images = [...(old?.images || []), ...newA];
   record.created = old?.created || new Date().toISOString();
   record.updated = new Date().toISOString();
-  record.link = $('aLink').value;
+  record.link = old?.link || '';
+  record.updates = [...(old?.updates || []), { date: record.updated, label: old ? 'Mise à jour' : 'Création', kind: record.aNextKind || '' }];
 
   try {
     await dbPut('analyses', record);
     upsert(analyses, record);
     clearA();
-    closeDetail($('aDetail'));
+    hideDetailUI($('aDetail'));
     renderAll();
     toast('Analyse enregistrée.');
+    go('analyses');
+    showA(id);
   } catch (err) {
     toast('Erreur sauvegarde analyse : ' + err.message, true);
   }
@@ -879,7 +921,7 @@ function renderAnalyses() {
 
   $('aList').innerHTML = arr.map(a => `
     <div class="item" tabindex="0" role="button" data-a="${a.id}">
-      <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}${a.link ? ' · 🔗' : ''}</b>
+      <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}${anaMark(a)}</b>
       <small>${esc(a.aDate)} · ${esc(a.aType)} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
     </div>
@@ -905,13 +947,14 @@ function showA(id, fromPop) {
       <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
     </div>
     <small>${esc(a.aDate)} · ${esc(a.aType)}</small>
+    ${nextHtml(a)}
     <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
     <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
     ${a.aNote ? `<h3>Notes</h3><p>${esc(a.aNote)}</p>` : ''}
     <h3>Captures</h3>
     <div class="grid" id="aImgs"></div>
     <div class="actions">
-      <button type="button" id="editA">Modifier</button>
+      <button type="button" id="editA">Mettre à jour</button>
       <button type="button" id="addAI" class="secondary">Ajouter captures</button>
       <button type="button" id="deleteA" class="danger">Supprimer</button>
     </div>
@@ -919,11 +962,15 @@ function showA(id, fromPop) {
   `;
 
   $('closeAD').onclick = () => closeDetail(d);
+  $('aToPos')?.addEventListener('click', () => positionFromAnalysis(a.id));
+  $('aUpd')?.addEventListener('click', () => $('editA').click());
+  d.querySelectorAll('[data-pos]').forEach(el => el.onclick = () => { go('journal'); showT(el.dataset.pos); });
 
   $('editA').onclick = () => {
     $('aId').value = a.id;
     AF.forEach(k => $(k).value = a[k] || '');
-    $('aLink').value = a.link || '';
+    syncNext();
+    syncSeg();
     newA = [];
     renderUploadPreview('aPreview', newA);
     $('aHeading').textContent = 'Modifier une analyse';
@@ -993,7 +1040,9 @@ function updatePrepareStatus() {
   if (!v('tLotPlan')) missing.push('lot prévu');
   if (!v('tRisk')) missing.push('risque max');
   if (!v('tStop')) missing.push('stop');
-  if (!$('tPlan').checked) missing.push('plan validé');
+  if (!$('tNoMiss').checked) missing.push('contrôle opportunité manquée');
+  if (!$('tQuality').checked) missing.push('contrôle qualité');
+  if (!$('tPlan').checked) missing.push('contrôle plan');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) missing.push(`pause ${left} min`);
   else if (isNew && actAge() > cfgN('fresh')) missing.push('relevé d’état');
@@ -1028,6 +1077,8 @@ function updatePrepareStatus() {
       lines.push(['hint', `Valeur du point inconnue pour ${v('tInstrument')} : renseigne-la dans Sauvegarde › Réglages pour obtenir le lot suggéré.`]);
     }
   }
+  const attached = [...$('tLinks').selectedOptions].map(o => o.textContent);
+  if (attached.length) lines.push(['hint', '🔗 Rattachée à l’analyse : ' + attached.join(' ; ')]);
   if (!isNew) {
     const old = trades.find(x => x.id === $('tId').value);
     if (old?.stopInit && v('tStop') && old.stopInit.trim() !== v('tStop')) lines.push(['warn', `Stop déplacé : ${old.stopInit} → ${v('tStop')}.`]);
@@ -1041,30 +1092,23 @@ function updatePrepareStatus() {
   box.classList.toggle('hide', !lines.length);
   box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
   prepMissing = missing;
-  const sb = $('prepareStickyBar').querySelector('button');
-  sb.textContent = !isNew ? 'Enregistrer les modifications' : missing.length ? 'Enregistrer (incomplet)' : 'Enregistrer et figer ✓';
-  sb.classList.toggle('secondary', isNew && missing.length > 0);
+  const sb = $('stSave');
+  sb.textContent = !isNew ? 'Enregistrer les modifs' : missing.length ? 'Enregistrer incomplet' : 'Enregistrer et figer ✓';
+  sb.classList.toggle('btn-orange', isNew && missing.length > 0);
+  let nc = 0;
+  ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => { const on = $(k).checked; if (on) nc++; $(k).closest('.chk-big').classList.toggle('on', on); });
+  $('ctrlCount').textContent = nc + ' / 3';
+  $('ctrlCount').className = 'badge ' + (nc === 3 ? 'ok' : 'warn');
+  $('ctrlBox').classList.toggle('done', nc === 3);
   syncSeg();
   applyFast();
 }
 
-['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
+['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
   $(id).addEventListener('input', updatePrepareStatus);
   $(id).addEventListener('change', updatePrepareStatus);
 });
 
-$('importLastActBtn').onclick = () => {
-  if (!acts.length) {
-    toast('Aucun relevé d’activation disponible.', true);
-    return;
-  }
-  const last = acts[0];
-  $('tActivation').value = last.level;
-  $('tActivationRange').value = last.level;
-  $('tUrge').value = last.urge;
-  $('tUrgeRange').value = last.urge;
-  toast(`Relevé importé (${last.level}/10 · envie ${last.urge}/10).`);
-};
 
 function clearT() {
   clearTimeout(dTimer);
@@ -1595,14 +1639,20 @@ function renderHome() {
   /* 2. action principale */
   const n = nextAction();
   $('hNext').className = 'card s-' + n.tone;
-  $('hNext').innerHTML = `<p style="margin:0 0 10px;font-size:16px"><b>${esc(n.text)}</b></p><div class="actions" style="margin-top:0">${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}<button type="button" id="hNextBtn2" class="secondary">＋ Préparer une analyse</button></div>`;
+  $('hNext').innerHTML = `<p style="margin:0 0 10px;font-size:16px"><b>${esc(n.text)}</b></p><div class="actions" style="margin-top:0">${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}<button type="button" id="hNextBtn2" class="btn-green">＋ Préparer une analyse</button></div>`;
   if (n.btn) $('hNextBtn').onclick = n.run;
   $('hNextBtn2').onclick = newAnalysis;
 
   /* 3. à traiter */
   const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
-  $('hTodo').classList.toggle('hide', !open.length);
-  $('hTodo').innerHTML = open.length ? `<h3 style="margin-top:0">À traiter maintenant</h3>` + open.slice(0, 5).map(t => `
+  const ana = analyses.filter(a => a.aNextKind === 'wait' || (a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)))).slice(0, 3);
+  const anaHtml = ana.map(a => `
+    <div class="item ${a.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${a.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${a.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(a.aInstrument || '')} ${esc(a.aUT || '')}</b><span class="badge ${a.aNextKind === 'opp' ? 'ok' : 'warn'}">${a.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
+      <small>${a.aNextKind === 'opp' ? esc(`${a.aOppDir || ''} · entrée ${a.aOppEntry || '—'} · SL ${a.aOppStop || '—'} · TP ${a.aOppTarget || '—'}`) : esc(String(a.aWaitUntil || a.aWaitWhat || '').slice(0, 110))}</small>
+    </div>`).join('');
+  $('hTodo').classList.toggle('hide', !(open.length || ana.length));
+  $('hTodo').innerHTML = (open.length || ana.length) ? `<h3 style="margin-top:0">À traiter maintenant</h3>` + anaHtml + open.slice(0, 5).map(t => `
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
       <small>${esc(t.tDate)} · entrée ${esc(t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
@@ -1632,8 +1682,6 @@ function renderHome() {
 }
 
 function syncLinks() {
-  $('aLink').innerHTML = '<option value="">Aucune — analyse indépendante</option>' +
-    trades.map(t => `<option value="${t.id}">${esc(t.tInstrument)} · ${esc(t.tDate)}</option>`).join('');
   $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(a.aInstrument)} · ${esc(a.aUT)} · ${esc(a.aDate)}</option>`).join('');
 }
 
@@ -1955,6 +2003,8 @@ setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000
 
 /* --- saisie rapide --- */
 function syncSeg() {
+  const et = $('tEntryType').value;
+  document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
   const cur = $('tInstrument').value.trim().toUpperCase();
   document.querySelectorAll('#instChips .chip').forEach(c => c.classList.toggle('on', c.dataset.v.toUpperCase() === cur));
@@ -1989,12 +2039,11 @@ const TPL = {
   anti: { tEntryType: 'Anticipation', tAnticip: 'Mouvement attendu depuis ce niveau : ', tConfirm: 'Aucune : entrée sur le niveau.', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Anticipation : entrée sur le niveau, sans confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' },
   conf: { tEntryType: 'Confirmation', tAnticip: 'Mouvement attendu après le signal : ', tConfirm: 'Signal attendu (clôture, rejet, cassure) : ', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Confirmation attendue (clôture, rejet, cassure) : \nEntrée seulement après confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' }
 };
-$('tTpl').onchange = () => {
-  const t = TPL[$('tTpl').value];
-  if (t) Object.entries(t).forEach(([k, txt]) => { if (!$(k).value.trim()) $(k).value = txt; });
-  $('tTpl').value = '';
+$('scnChips').onclick = e => {
+  const b = e.target.closest('[data-sc]');
+  if (!b) return;
+  Object.entries(TPL[b.dataset.sc]).forEach(([k, txt]) => { if (k === 'tEntryType') $(k).value = txt; else if (!$(k).value.trim()) $(k).value = txt; });
   updatePrepareStatus();
-  $('tContext').closest('details').open = true;
 };
 $('dupLast').onclick = () => {
   const last = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created))[0];
@@ -2235,6 +2284,8 @@ function nextAction() {
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  const opp = analyses.find(a => a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)));
+  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${opp.aInstrument || ''} ${opp.aUT || ''}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
@@ -2260,6 +2311,8 @@ $('hState').onclick = async e => {
 $('hTodo').addEventListener('click', e => {
   const it = e.target.closest('[data-open-t]');
   if (it && !e.target.closest('.xc')) { go('journal'); showT(it.dataset.openT); }
+  const ia = e.target.closest('[data-open-a]');
+  if (ia) { go('analyses'); showA(ia.dataset.openA); }
 });
 $('recent').onclick = e => {
   const it = e.target.closest('[data-rk]');
@@ -2463,6 +2516,77 @@ document.addEventListener('touchend', e => {
   gotoScreen(n, dx < 0 ? 1 : -1);
 }, { passive: true });
 document.addEventListener('touchcancel', () => { if (swDrag) resetDrag(true); swEl = null; swDrag = false; }, { passive: true });
+
+/* ==========================================================================
+   19. ANALYSE → OPPORTUNITÉ / ATTENTE → POSITIONS RATTACHÉES
+   ========================================================================== */
+function syncNext() {
+  const k = $('aNextKind').value;
+  $('aOpp').classList.toggle('hide', k !== 'opp');
+  $('aWait').classList.toggle('hide', k !== 'wait');
+}
+$('aNextKind').addEventListener('change', syncNext);
+
+const posOf = a => trades.filter(t => (t.links || []).includes(a.id));
+function anaMark(a) {
+  const n = posOf(a).length;
+  return (a.aNextKind === 'opp' ? ' · 🟢' : a.aNextKind === 'wait' ? ' · 🟠' : '') + (n ? ` · ➜ ${n} pos.` : '');
+}
+function nextHtml(a) {
+  const dir = a.aOppDir === 'Achat' ? '▲ Achat' : a.aOppDir === 'Vente' ? '▼ Vente' : '';
+  let box = '';
+  if (a.aNextKind === 'opp') {
+    box = `<div class="card s-ok" style="margin:10px 0">
+      <b>🟢 Opportunité proche</b> <span class="${a.aOppDir === 'Achat' ? 'dir-buy' : a.aOppDir === 'Vente' ? 'dir-sell' : ''}">${esc(dir)}</span> · ${esc(a.aOppType || '')}
+      <small>Entrée ${esc(a.aOppEntry || '—')} · SL ${esc(a.aOppStop || '—')} · TP ${esc(a.aOppTarget || '—')} · lot ${esc(a.aOppLot || '—')} · risque ${esc(a.aOppRisk || '—')}</small>
+      ${a.aOppCond ? `<small>Condition : ${esc(a.aOppCond)}</small>` : ''}
+      <div class="actions"><button type="button" id="aToPos" class="btn-green">＋ Préparer une position depuis cette analyse</button></div>
+    </div>`;
+  } else if (a.aNextKind === 'wait') {
+    box = `<div class="card s-warn" style="margin:10px 0">
+      <b>🟠 Attente / lecture incomplète</b>
+      ${a.aWaitWhat ? `<small>À comprendre : ${esc(a.aWaitWhat)}</small>` : ''}
+      ${a.aWaitUntil ? `<small>Jusqu’où : ${esc(a.aWaitUntil)}</small>` : ''}
+      ${a.aWaitScenario ? `<small>Scénario qui lèverait le doute : ${esc(a.aWaitScenario)}</small>` : ''}
+      <div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div>
+    </div>`;
+  } else {
+    box = `<div class="card" style="margin:10px 0"><small>Aucune suite définie : opportunité ou attente ?</small><div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div></div>`;
+  }
+  const ps = posOf(a);
+  const posHtml = `<h3>Positions issues de cette analyse (${ps.length})</h3>` + (ps.length ? ps.map(t => `
+    <div class="item ${itemCls(t)}" tabindex="0" role="button" data-pos="${t.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
+      <small>${esc(t.tDate)}</small>
+    </div>`).join('') : '<div class="empty">Aucune position rattachée pour l’instant.</div>');
+  const ups = (a.updates || []);
+  const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
+  return box + posHtml + upHtml;
+}
+function positionFromAnalysis(id) {
+  const a = analyses.find(x => x.id === id);
+  if (!a) return;
+  clearT();
+  const set = (k, v) => { if (v) $(k).value = v; };
+  set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
+  set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
+  set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk);
+  set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
+  [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
+  go('prepare');
+  setPrepTab('pos');
+  updatePrepareStatus();
+  toast('Position préparée depuis l’analyse : complète, puis enregistre.');
+}
+$('stDeepen').onclick = () => {
+  fastMode = false;
+  applyFast();
+  const det = $('tContext').closest('details');
+  det.open = true;
+  const target = ['tContext', 'tSetup', 'tAnticip', 'tConfirm', 'tExecution', 'tReason'].map($).find(el => !el.value.trim()) || $('tContext');
+  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  setTimeout(() => target.focus({ preventScroll: true }), 350);
+};
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
