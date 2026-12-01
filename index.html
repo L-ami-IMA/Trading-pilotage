@@ -143,6 +143,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 @keyframes inR{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
 .slide-l{animation:inL .18s ease-out}.slide-r{animation:inR .18s ease-out}
 @media(prefers-reduced-motion:reduce){.slide-l,.slide-r{animation:none}}
+.cta-yellow{display:flex;flex-direction:column;align-items:center;gap:2px;width:100%;margin-top:10px;padding:14px 12px;border:0;border-radius:12px;background:#f2c14e;color:#1b1403;font-size:16px}
+.cta-yellow small{color:#4a3a0c;font-size:12px}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -776,7 +778,11 @@ $('saveAct').onclick = async () => {
     document.querySelectorAll('.trigger').forEach(x => x.checked = false);
     renderActs();
     updateHeaderBadge();
+    renderQA();
+    renderSession();
+    renderHome();
     toast('Relevé d’activation enregistré.');
+    setTimeout(() => { go('prepare'); setPrepTab('pos'); }, 700);
   } catch (err) {
     toast('Erreur lors de l’enregistrement : ' + err.message, true);
   }
@@ -1584,7 +1590,7 @@ function renderHome() {
       <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
       <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
     </div>
-    <div class="row" style="margin-top:8px"><button type="button" class="ghost small-btn" onclick="go('activation')">Historique et détail de l’activation</button></div>`;
+    <button type="button" class="cta-yellow" onclick="go('activation')"><b>Faire mon relevé détaillé</b><small>Activation, envie d’agir, déclencheurs, note · avec l’historique</small></button>`;
 
   /* 2. action principale */
   const n = nextAction();
@@ -1899,6 +1905,7 @@ $('qaTags').onclick = e => {
 };
 function renderQA() {
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
+  $('quickAct').classList.toggle('hide', !!a && actAge() < 10);
   $('quickAct').classList.toggle('red', left > 0);
   $('quickAct').classList.toggle('stale', stale && !left);
   $('qaInfo').textContent = !a ? 'Aucun relevé : fais-le avant d’entrer.' : left > 0 ? `Pause : encore ${left} min` : `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale ? ' — à refaire' : ''}`;
