@@ -139,6 +139,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .card.s-ok{border-left:4px solid var(--green)}
 .card.s-warn{border-left:4px solid var(--amber)}
 .card.s-bad{border-left:4px solid var(--red)}
+@keyframes inL{from{opacity:.2;transform:translateX(28px)}to{opacity:1;transform:none}}
+@keyframes inR{from{opacity:.2;transform:translateX(-28px)}to{opacity:1;transform:none}}
+.slide-l{animation:inL .18s ease-out}.slide-r{animation:inR .18s ease-out}
+@media(prefers-reduced-motion:reduce){.slide-l,.slide-r{animation:none}}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -456,6 +460,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
         <div><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="US30, BTC, EURUSD"></div>
         <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="US30=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
+        <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
       </div>
       <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
     </div>
@@ -986,10 +991,13 @@ function updatePrepareStatus() {
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) missing.push(`pause ${left} min`);
   else if (isNew && actAge() > cfgN('fresh')) missing.push('relevé d’état');
-  if (isNew && cfg0('loss') && -ds.pnl >= cfg0('loss')) missing.push('limite de perte du jour');
+  if (isNew && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) missing.push('limite de perte du jour');
   if (isNew && cfg0('maxPos') && ds.n >= cfg0('maxPos')) missing.push('max positions du jour');
+  const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
+  if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) missing.push('risque du lot > max');
+  if (isNew && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
   const badge = $('tStatusBadge');
-  badge.textContent = missing.length ? 'Manque : ' + missing.join(', ') : 'Prêt pour exécution';
+  badge.textContent = missing.length ? 'Manque : ' + missing.join(', ') : 'Conforme à tes règles';
   badge.className = 'badge ' + (missing.length ? 'warn' : 'ok');
 
   const lines = [];
@@ -1005,8 +1013,11 @@ function updatePrepareStatus() {
   if (Number.isFinite(e) && Number.isFinite(st) && e !== st && risk > 0) {
     if (pv) {
       const sug = Math.floor(risk / (Math.abs(e - st) * pv) * 100) / 100;
-      lines.push(['ok', `Lot suggéré : <b>${sug}</b><button type="button" class="linkbtn" data-lot="${sug}">Appliquer</button>`, true]);
-      if (lp > sug) lines.push(['warn', `Lot prévu (${lp}) au-dessus du lot suggéré (${sug}) : le risque dépasse ${risk}.`]);
+      lines.push([settings.pvOk ? 'ok' : 'warn', `Lot suggéré : <b>${sug}</b> (point = ${pv}${settings.pvOk ? '' : ', valeur non vérifiée auprès du courtier'})<button type="button" class="linkbtn" data-lot="${sug}">Appliquer</button>`, true]);
+      if (Number.isFinite(lp)) {
+        const rl = lp * Math.abs(e - st) * pv;
+        lines.push([rl > risk * 1.001 ? 'warn' : 'ok', `Risque du lot prévu : ${rl.toFixed(2)} pour ${risk} max.`]);
+      }
     } else if (v('tInstrument')) {
       lines.push(['hint', `Valeur du point inconnue pour ${v('tInstrument')} : renseigne-la dans Sauvegarde › Réglages pour obtenir le lot suggéré.`]);
     }
@@ -1694,7 +1705,7 @@ $('import').onchange = async e => {
   if (!f) return;
   try {
     const data = JSON.parse(await f.text());
-    if (!Array.isArray(data.trades)) throw new Error('Format JSON invalide.');
+    validateBackup(data);
     $('importConfirmArea').innerHTML = `
       <div class="confirm-box">
         <p>Importer <b>${data.trades.length}</b> position(s) et <b>${(data.analyses || []).length}</b> analyse(s) ? Cela remplacera les données locales actuelles.</p>
@@ -1706,13 +1717,13 @@ $('import').onchange = async e => {
     `;
     $('cancelImportBtn').onclick = () => $('importConfirmArea').innerHTML = '';
     $('confirmImportBtn').onclick = async () => {
-      await dbClear('trades');
-      await dbClear('analyses');
-      for (const t of data.trades) await dbPut('trades', t);
-      for (const a of (data.analyses || [])) await dbPut('analyses', a);
-      const nextActs = data.acts || data.activations || [];
-      await dbPut('meta', { id: 'acts', items: nextActs });
-      if (data.settings) await dbPut('meta', data.settings);
+      try {
+        downloadBlob(new Blob([JSON.stringify({ version: 2, exported: new Date().toISOString(), trades, analyses, acts, settings })], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
+        await dbRestore(data);
+      } catch (err) {
+        toast('Restauration annulée, tes données actuelles sont conservées : ' + err.message, true);
+        return;
+      }
       $('importConfirmArea').innerHTML = '';
       await loadSettings();
       await refresh();
@@ -1849,10 +1860,12 @@ async function loadSettings() {
   const st = await dbGet('meta', 'settings');
   if (st) settings = { ...DEF, ...st };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
+  $('sPvOk').checked = !!settings.pvOk;
 }
 $('saveSettings').onclick = async () => {
   const n = { id: 'settings', weekly: settings.weekly || '', lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => n[k] = $(id).value.trim());
+  n.pvOk = $('sPvOk').checked;
   try {
     await dbPut('meta', n);
     settings = { ...DEF, ...n };
@@ -1909,12 +1922,13 @@ function dayStats() {
     n: today.length,
     pnl: today.filter(isClosed).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
     moved: today.filter(t => t.stopInit && t.tStop && String(t.stopInit).trim() !== String(t.tStop).trim()).length,
-    over: today.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length
+    over: today.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length,
+    exposed: trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).reduce((a, t) => a + (Number(t.tRisk) || 0), 0)
   };
 }
 function renderSession() {
   const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), a = acts[0], left = pauseLeft();
-  const pc = loss && -d.pnl >= loss ? 'bad' : loss && -d.pnl >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
+  const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
   const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
   const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
   const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${a.level >= cfgN('red') ? 'chaud' : a.level >= 6 ? 'tendu' : 'calme'} · ${ago(a.date)}`;
@@ -1922,6 +1936,7 @@ function renderSession() {
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)}</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     `<span class="badge ${pc}">Jour ${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? ' / −' + loss : ''}</span>`,
+    ...(d.exposed > 0 ? [`<span class="badge ${pc}">Risque engagé ${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops déplacés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
   ];
@@ -2093,6 +2108,12 @@ function qualityInsights(done) {
     row('Lecture fausse ou partielle mais exécution correcte', cnt(done.filter(t => (rd(t) === 'ko' || rd(t) === 'partial') && exOk(t)).length, 'warn')) +
     avgRow('Résultat moyen · entrées en anticipation', ant) +
     avgRow('Résultat moyen · entrées sur confirmation', conf) +
+    (() => {
+      const w = trades.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0);
+      if (!w.length) return '';
+      const m = w.reduce((a, t) => a + (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100, 0) / w.length;
+      return row('Écart moyen lot réel vs prévu', [`${m > 0 ? '+' : ''}${m.toFixed(1)} % (n = ${w.length})`, Math.abs(m) <= 5 ? 'ok' : Math.abs(m) <= 20 ? 'warn' : 'bad']);
+    })() +
     row('Positions renforcées', cnt(trades.filter(t => Number(t.tAdds) > 0).length)) +
     row('Stops modifiés après la préparation', cnt(stopsMoved, 'bad')) +
     row('Photographies prises avant exécution', [`${pre} / ${withSnap.length}`, withSnap.length && pre === withSnap.length ? 'ok' : 'warn']) +
@@ -2203,7 +2224,7 @@ function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
   if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
-  if (loss && -d.pnl >= loss) return { tone: 'bad', text: `Limite de perte du jour atteinte (${d.pnl.toFixed(0)} / −${loss}). Stop pour aujourd’hui.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
@@ -2325,6 +2346,116 @@ $('prepTabs').onclick = e => {
   const b = e.target.closest('[data-pt]');
   if (b) setPrepTab(b.dataset.pt);
 };
+
+function dayLoss(d) { return Math.max(0, -d.pnl) + d.exposed; }
+
+function validateBackup(d) {
+  const okRec = x => x && typeof x === 'object' && typeof x.id === 'string' && x.id.length > 0;
+  if (!d || !Array.isArray(d.trades) || !d.trades.every(okRec)) throw new Error('Fichier invalide : positions illisibles.');
+  if (d.analyses !== undefined && (!Array.isArray(d.analyses) || !d.analyses.every(okRec))) throw new Error('Fichier invalide : analyses illisibles.');
+  const a = d.acts || d.activations || [];
+  if (!Array.isArray(a)) throw new Error('Fichier invalide : relevés illisibles.');
+}
+function dbRestore(data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Écriture impossible'));
+    tx.onabort = () => reject(tx.error || new Error('Transaction annulée'));
+    const T = tx.objectStore('trades'), A = tx.objectStore('analyses'), M = tx.objectStore('meta');
+    T.clear();
+    A.clear();
+    data.trades.forEach(t => T.put(t));
+    (data.analyses || []).forEach(x => A.put(x));
+    M.put({ id: 'acts', items: data.acts || data.activations || [] });
+    if (data.settings) M.put({ ...data.settings, id: 'settings' });
+  });
+}
+
+/* ==========================================================================
+   18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
+   ========================================================================== */
+const SCREENS = [
+  { page: 'home' },
+  { page: 'prepare', tab: 'pos' },
+  { page: 'prepare', tab: 'ana' },
+  { page: 'journal' },
+  { page: 'analyses' },
+  { page: 'evolution' }
+];
+function curScreen() {
+  if (curPage === 'prepare') return prepTab === 'ana' ? 2 : 1;
+  return SCREENS.findIndex(x => x.page === curPage);
+}
+function gotoScreen(i, dir) {
+  const sc = SCREENS[i];
+  if (sc.page !== curPage) go(sc.page);
+  if (sc.tab) setPrepTab(sc.tab);
+  const el = $(sc.page);
+  el.classList.remove('slide-l', 'slide-r');
+  void el.offsetWidth;
+  el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+}
+function hScrollable(el) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+}
+let swX = 0, swY = 0, swT = 0, swEl = null, swOK = false, swDrag = false;
+function swipeAllowed(el, x) {
+  if (x < 24 || x > innerWidth - 24) return false;
+  const f = el.closest('input, textarea, select');
+  if (f && (f.type === 'range' || f === document.activeElement)) return false;
+  if (el.closest('canvas, .lb, .sess, nav, [data-noswipe]') || hScrollable(el)) return false;
+  if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
+  return curScreen() >= 0;
+}
+function resetDrag(animate) {
+  const pg = document.querySelector('.page.active');
+  if (!pg) return;
+  pg.style.transition = animate ? 'transform .15s ease-out, opacity .15s ease-out' : 'none';
+  pg.style.transform = '';
+  pg.style.opacity = '';
+  setTimeout(() => { pg.style.transition = ''; }, 170);
+}
+document.addEventListener('touchstart', e => {
+  swDrag = false;
+  if (e.touches.length !== 1) { swEl = null; return; }
+  const t = e.touches[0];
+  swX = t.clientX; swY = t.clientY; swT = Date.now(); swEl = e.target;
+  swOK = swipeAllowed(swEl, swX);
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!swEl || !swOK) return;
+  const t = e.touches[0], dx = t.clientX - swX, dy = t.clientY - swY;
+  if (!swDrag) {
+    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) swDrag = true; else return;
+  }
+  const pg = document.querySelector('.page.active');
+  if (!pg) return;
+  const n = curScreen() + (dx < 0 ? 1 : -1);
+  const k = n < 0 || n >= SCREENS.length ? 0.12 : 0.4;
+  pg.style.transition = 'none';
+  pg.style.transform = `translateX(${dx * k}px)`;
+  pg.style.opacity = String(1 - Math.min(Math.abs(dx) / 500, 0.35));
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swEl) return;
+  const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY, dur = Date.now() - swT;
+  const ok = swOK, dragged = swDrag;
+  swEl = null; swDrag = false;
+  if (!ok) return;
+  const far = Math.abs(dx) >= 56 || (Math.abs(dx) >= 36 && dur < 250);
+  const n = curScreen() + (dx < 0 ? 1 : -1);
+  if (!far || Math.abs(dx) < Math.abs(dy) * 1.5 || dur > 900 || n < 0 || n >= SCREENS.length || String(getSelection()).length) {
+    if (dragged) resetDrag(true);
+    return;
+  }
+  resetDrag(false);
+  gotoScreen(n, dx < 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener('touchcancel', () => { if (swDrag) resetDrag(true); swEl = null; swDrag = false; }, { passive: true });
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
