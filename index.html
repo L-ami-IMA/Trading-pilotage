@@ -296,8 +296,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="tId">
       <div id="tCheck" class="confirm-box hide"></div>
 
-      <div class="row" style="margin:6px 0"><button type="button" class="chip on" id="fastToggle">⚡ Mode rapide</button></div>
-
       <div id="quickAct" class="qa">
         <div class="qa-head"><b>État maintenant</b><span id="qaInfo" class="hint"></span></div>
         <div class="hint" style="margin:0 0 8px">Coche ce qui joue (facultatif), puis touche ton état.</div>
@@ -2180,21 +2178,8 @@ function qualityInsights(done) {
    16. CLÔTURE EXPRESS, MODE RAPIDE
    ========================================================================== */
 var prepMissing = [];
-var fastMode = true;
-try { fastMode = localStorage.getItem('fast') !== '0'; } catch {}
-function applyFast() {
-  const on = fastMode && !$('tId').value;
-  $('prepare').classList.toggle('fast', on);
-  const b = $('fastToggle');
-  b.classList.toggle('on', on);
-  b.textContent = on ? '⚡ Mode rapide : essentiel (toucher pour tout afficher)' : '☰ Mode complet (toucher pour le mode rapide)';
-}
-$('fastToggle').onclick = () => {
-  fastMode = !fastMode;
-  try { localStorage.setItem('fast', fastMode ? '1' : '0'); } catch {}
-  applyFast();
-};
-applyFast();
+var fastMode = false;
+function applyFast() { $('prepare').classList.remove('fast'); }
 
 function passStatus(t, st) {
   if (!st) return true;
@@ -2583,7 +2568,9 @@ $('stDeepen').onclick = () => {
   applyFast();
   const det = $('tContext').closest('details');
   det.open = true;
-  const target = ['tContext', 'tSetup', 'tAnticip', 'tConfirm', 'tExecution', 'tReason'].map($).find(el => !el.value.trim()) || $('tContext');
+  const order = ['tUT1', 'tUT2', 'tUT3', 'tContext', 'tSetup', 'tFractal', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'];
+  const target = order.map(k => $(k)).find(el => !el.value.trim());
+  if (!target) { toast('Lecture, anticipation, confirmation et exécution sont déjà remplies.'); return; }
   target.scrollIntoView({ behavior: 'smooth', block: 'center' });
   setTimeout(() => target.focus({ preventScroll: true }), 350);
 };
