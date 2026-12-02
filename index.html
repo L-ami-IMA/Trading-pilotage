@@ -157,6 +157,13 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .chk-big input{width:24px;height:24px;flex:none}
 .chk-big.on{border-color:var(--green);background:#0f2a1c}
 .seg.wide button{flex:1 1 46%;text-align:left;font-size:14px}
+.tabbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
+.tabbar button{flex:1 1 30%;min-width:96px;background:#1a2b42;border:1px solid var(--line);padding:12px 6px;font-size:14px}
+.tabbar button.on{background:#28619a;border-color:var(--blue);font-weight:600}
+.tabbar button.done::after{content:' ✓';color:#7de3b5}
+.seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
+.seg button.on[data-tone=warn]{background:#5a3f10;border-color:var(--amber)}
+.seg button.on[data-tone=bad]{background:#5c1f29;border-color:var(--red)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -1282,73 +1289,80 @@ function showT(id, fromPop) {
       <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
     </div>
 
-    <div class="grid">
-      <div><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
-      <div>
-        <label>Respect du plan</label>
-        <select id="cPlan">
-          <option value="">Non renseigné</option>
-          <option value="yes">Oui</option>
-          <option value="partial">Partiellement</option>
-          <option value="no">Non</option>
-        </select>
+    <div class="tabbar" id="tTabs">
+      <button type="button" data-tab="result">📊 Résultat réalisé</button>
+      <button type="button" data-tab="exec">⚡ Exécution réelle</button>
+      <button type="button" data-tab="shots">📎 Ajout de capture</button>
+      <button type="button" data-tab="verdicts">🧠 Verdicts</button>
+      <button type="button" data-tab="notes">✍️ Notes et leçon</button>
+      <button type="button" data-tab="history">🕘 Historique</button>
+    </div>
+
+    <div class="tpanel" data-p="result">
+      <div class="grid">
+        <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
+        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
+        <div class="full"><label>Je suis fier de mes décisions ?</label><select id="cProud" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="no">Non</option></select><div class="seg " data-for="cProud"><button type="button" data-v="yes">👍 Oui</button><button type="button" data-v="no">👎 Non</button></div></div>
+        <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
       </div>
-      <div>
-        <label>Fier des décisions ?</label>
-        <select id="cProud">
-          <option value="">Non renseigné</option>
-          <option value="yes">Oui</option>
-          <option value="no">Non</option>
-        </select>
+      <div class="actions"><button type="button" id="saveClose">Enregistrer le bilan</button></div>
+    </div>
+
+    <div class="tpanel hide" data-p="exec">
+      <div class="grid">
+        <div><label>Entrée réelle</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+        <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
+        <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
+        <div><label>Stop final (dernier stop posé)</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
+        <div><label>Objectif final</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
+        <div><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
+        <div class="full row" style="margin-top:0"><button type="button" class="secondary small-btn" id="execNow">⚡ J’ai exécuté maintenant</button><span class="hint" id="execAtInfo" style="margin:0">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Heure d’exécution non enregistrée'}</span></div>
+        <div class="full hint">Le stop et le lot prévus restent figés dans la photographie : la comparaison s’affiche ci-dessous pendant la saisie.</div>
+        <div class="full" id="cmpLive"></div>
       </div>
-      <div class="full"><details class="dt" open><summary>Exécution réelle · comparée à la préparation</summary>
-        <div class="grid">
-          <div><label>Entrée réelle</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
-          <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
-          <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
-          <div><label>Stop final (dernier stop posé)</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
-          <div><label>Objectif final</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
-          <div><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
-          <div class="full row" style="margin-top:0"><button type="button" class="secondary small-btn" id="execNow">⚡ J’ai exécuté maintenant</button><span class="hint" id="execAtInfo" style="margin:0">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Heure d’exécution non enregistrée'}</span></div>
-          <div class="full hint">Le stop et le lot prévus restent figés dans la photographie : la comparaison s’affiche ci-dessous pendant la saisie.</div>
-          <div class="full" id="cmpLive"></div>
-        </div>
-      </details></div>
-      <div><label>État à la clôture</label><select id="cEmo"><option value="">Non renseigné</option><option value="calm">😌 Calme</option><option value="tense">😬 Tendu</option><option value="hot">🔥 Chaud</option></select></div>
-      <div><label>1. Lecture globale</label><select id="cRead"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select></div>
-      <div><label>2. Anticipation du mouvement</label><select id="cAnticip"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select></div>
-      <div><label>3. Confirmation</label><select id="cConfirm"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select></div>
-      <div><label>4. Exécution (endroit et moment)</label><select id="cExec"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi (lot / stop)</option></select></div>
-      ${t.close?.anticipation ? `<div class="full hint">Ancien champ « Anticipation / exécution » : ${esc(t.close.anticipation)}</div>` : ''}
-      <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
-      <div class="full"><label>Écart au plan / raison</label><textarea id="cDeviation">${esc(t.close?.deviation || '')}</textarea></div>
-      <div class="full"><label>Point à retenir</label><textarea id="cLesson">${esc(t.close?.lesson || '')}</textarea></div>
-      <div class="full"><label>Ajouter une note chronologique</label><textarea id="cNote" placeholder="Ex: Sortie anticipée sur signal H1..."></textarea></div>
+      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="actions">
-      <button type="button" id="saveClose">Enregistrer le bilan</button>
+    <div class="tpanel hide" data-p="shots">
+      <div class="actions" style="margin-top:0"><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
+      <div class="grid" id="tImgs" style="margin-top:12px"></div>
+      <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="row" style="justify-content:space-between;margin-top:16px">
-      <h3 style="margin:0">Captures de la position</h3>
-      <button type="button" id="addTI" class="secondary small-btn">+ Ajouter des captures</button>
+    <div class="tpanel hide" data-p="verdicts">
+      <div class="grid">
+        <div class="full"><label>1. Lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
+        <div class="full"><label>2. Anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
+        <div class="full"><label>3. Confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">Signal donné</button><button type="button" data-v="notgiven">Signal non donné</button><button type="button" data-v="skipped">Entrée sans attendre le signal</button><button type="button" data-v="na">Sans objet</button></div></div>
+        <div class="full"><label>4. Exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">Bon endroit, bon moment</button><button type="button" data-v="early">Trop tôt</button><button type="button" data-v="late">Trop tard</button><button type="button" data-v="level">Mauvais niveau</button><button type="button" data-v="plan">Plan non suivi (lot / stop)</button></div></div>
+      </div>
+      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
-    <div class="grid" id="tImgs"></div>
 
-    <div class="actions" style="margin-top:14px">
-      <button type="button" id="saveClose2">Enregistrer le bilan</button>
+    <div class="tpanel hide" data-p="notes">
+      <div class="grid">
+        ${t.close?.anticipation ? `<div class="full hint">Ancien champ « Anticipation / exécution » : ${esc(t.close.anticipation)}</div>` : ''}
+        <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
+        <div class="full"><label>Écart au plan / raison</label><textarea id="cDeviation">${esc(t.close?.deviation || '')}</textarea></div>
+        <div class="full"><label>Point à retenir</label><textarea id="cLesson">${esc(t.close?.lesson || '')}</textarea></div>
+        <div class="full"><label>Ajouter une note chronologique</label><textarea id="cNote" placeholder="Ex: Sortie anticipée sur signal H1..."></textarea></div>
+      </div>
+      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
 
-    <details class="dt"><summary>Préparation initiale vs exécution</summary><div id="snapBox"></div></details>
-    <details class="dt"><summary>Analyses liées</summary><div id="linked"></div></details>
-    <details class="dt"><summary>Chronologie</summary><div id="timeline" class="timeline"></div></details>
-
-    <div class="actions" style="margin-top:14px">
-      <button type="button" id="editTrade" class="secondary">Modifier la préparation</button>
-      <button type="button" id="deleteT" class="danger">Supprimer la position</button>
+    <div class="tpanel hide" data-p="history">
+      <h3>Préparation initiale vs exécution</h3>
+      <div id="snapBox"></div>
+      <h3>Analyses liées</h3>
+      <div id="linked"></div>
+      <h3>Chronologie</h3>
+      <div id="timeline" class="timeline"></div>
+      <div class="actions" style="margin-top:14px">
+        <button type="button" id="editTrade" class="secondary">Modifier la préparation</button>
+        <button type="button" id="deleteT" class="danger">Supprimer la position</button>
+      </div>
+      <div id="tDeleteConfirm"></div>
     </div>
-    <div id="tDeleteConfirm"></div>
   `;
 
   $('cPlan').value = t.close?.plan || '';
@@ -1359,6 +1373,7 @@ function showT(id, fromPop) {
   $('cExec').value = t.close?.exec || '';
   $('cEmo').value = t.close?.emo || '';
   tintSelects();
+  bindDetailSegs(d);
 
   $('closeTD').onclick = () => closeDetail(d);
   $('bilanStickyBar').classList.remove('hide');
@@ -1416,6 +1431,27 @@ function showT(id, fromPop) {
   saveBilanFn = saveBilan;
   $('saveClose').onclick = saveBilan;
   $('saveClose2').onclick = saveBilan;
+  d.querySelectorAll('[data-save]').forEach(b => b.onclick = saveBilan);
+
+  const markTabs = () => {
+    const ok = {
+      result: $('cPnl').value.trim() !== '' && !!$('cPlan').value && !!$('cProud').value,
+      exec: !!$('cEntry').value.trim(),
+      shots: (cur().images || []).length > 0,
+      verdicts: ['cRead', 'cAnticip', 'cConfirm', 'cExec'].every(k => !!$(k).value),
+      notes: !!$('cLesson').value.trim()
+    };
+    d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.tab]));
+  };
+  const setTTab = tab => {
+    d.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('hide', p.dataset.p !== tab));
+    d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  };
+  $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTTab(b.dataset.tab); };
+  d.oninput = markTabs;
+  d.onchange = markTabs;
+  setTTab(String(t.tEntryActual || '').trim() ? 'result' : 'exec');
+  markTabs();
 
   $('execNow').onclick = async () => {
     const t0 = cur(), nowIso = new Date().toISOString();
@@ -1450,7 +1486,7 @@ function showT(id, fromPop) {
       return false;
     }
   };
-  const drawImgs = () => renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote);
+  const drawImgs = () => { renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote); markTabs(); };
 
   $('addTI').onclick = () => pickFiles(async files => {
     const imgs = await processImages(files);
@@ -2727,6 +2763,22 @@ async function restoreDraftA() {
   syncNext();
   syncSeg();
   toast('Brouillon d’analyse restauré (Préparer › Analyse).');
+}
+
+function bindDetailSegs(root) {
+  const sync = () => root.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
+  root.querySelectorAll('.seg[data-for]').forEach(g => {
+    [...g.children].forEach(b => { b.dataset.tone = TONES[b.dataset.v] || ''; });
+    g.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const sel = $(g.dataset.for);
+      sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sync();
+    };
+  });
+  sync();
 }
 
 (async () => {
