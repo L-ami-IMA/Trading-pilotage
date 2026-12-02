@@ -156,6 +156,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .chk-big{display:flex;gap:12px;align-items:flex-start;padding:12px;margin:8px 0;border:1px solid var(--line);border-radius:10px;font-size:15px;line-height:1.35}
 .chk-big input{width:24px;height:24px;flex:none}
 .chk-big.on{border-color:var(--green);background:#0f2a1c}
+.seg.wide button{flex:1 1 46%;text-align:left;font-size:14px}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -318,7 +319,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="chips" id="scnChips" style="margin-top:6px"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div>
           <button type="button" class="ghost small-btn" id="dupLast" style="margin-top:8px">Dupliquer la dernière position</button>
         </div>
-        <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, US30…" autocomplete="off"><div id="instChips" class="chips"></div></div>
+        <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, DJ…" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
         <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
@@ -339,9 +340,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <details class="dt adv"><summary>Lecture · Anticipation · Confirmation · Exécution</summary>
         <div class="grid">
           <div class="full"><h3>1. Lecture</h3><p class="hint" style="margin:0">Ai-je compris la structure globale ?</p></div>
-          <div><label>UT contexte</label><input id="tUT1" placeholder="H4"></div>
-          <div><label>UT configuration</label><input id="tUT2" placeholder="H1"></div>
-          <div><label>UT exécution</label><input id="tUT3" placeholder="M5"></div>
+          <div><label>UT contexte</label><input id="tUT1" placeholder="H4" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT1" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="tUT1" data-val="H4">H4</button></div></div>
+          <div><label>UT configuration</label><input id="tUT2" placeholder="H1" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT2" data-val="H4">H4</button><button type="button" class="chip" data-fill-to="tUT2" data-val="H1">H1</button></div></div>
+          <div><label>UT exécution</label><input id="tUT3" placeholder="M5" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT3" data-val="M15">M15</button><button type="button" class="chip" data-fill-to="tUT3" data-val="M5">M5</button><button type="button" class="chip" data-fill-to="tUT3" data-val="M1">M1</button></div></div>
           <div class="full"><label>Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
           <div class="full"><label>Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
           <div class="full"><label>Lecture fractale / relation entre UT</label><textarea id="tFractal"></textarea></div>
@@ -387,19 +388,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="aId">
       <div class="grid">
         <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
-        <div><label>Instrument</label><input id="aInstrument" placeholder="BTC, US30, DAX…"></div>
-        <div><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…"></div>
-        <div><label>Type</label>
-          <select id="aType">
-            <option>Contexte global</option>
-            <option>Configuration intermédiaire</option>
-            <option>Déclencheur / exécution</option>
-            <option>Suivi de marché</option>
-            <option>Revue après coup</option>
-          </select>
-        </div>
-        <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea></div>
-        <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea></div>
+        <div class="full"><label>Instrument</label><input id="aInstrument" placeholder="BTC, DJ, DAX…" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
+        <div class="full"><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="aUT" data-val="W1">W1</button><button type="button" class="chip" data-fill-to="aUT" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="aUT" data-val="H4">H4</button><button type="button" class="chip" data-fill-to="aUT" data-val="H1">H1</button><button type="button" class="chip" data-fill-to="aUT" data-val="M15">M15</button><button type="button" class="chip" data-fill-to="aUT" data-val="M5">M5</button></div></div>
+        <div class="full"><label>Nature de l’analyse</label><select id="aType" class="hide"><option>Contexte global</option><option>Configuration intermédiaire</option><option>Déclencheur / exécution</option><option>Suivi de marché</option><option>Revue après coup</option></select><div class="seg wide" data-for="aType"><button type="button" data-v="Contexte global">🌍 Vue d’ensemble (grandes UT)</button><button type="button" data-v="Configuration intermédiaire">🧭 Où ça en est (UT intermédiaires)</button><button type="button" data-v="Déclencheur / exécution">🎯 Point d’entrée (petites UT)</button><button type="button" data-v="Suivi de marché">👀 Suivi du jour</button><button type="button" data-v="Revue après coup">🔁 Revue après coup</button></div></div>
+        <div class="full"><label>Biais actuel</label><input type="hidden" id="aBias"><div class="seg " data-for="aBias"><button type="button" data-v="Haussier">▲ Haussier</button><button type="button" data-v="Baissier">▼ Baissier</button><button type="button" data-v="Range">↔ Range</button><button type="button" data-v="Incertain">? Incertain</button></div></div>
+        <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
+        <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
         <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
         <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
         <div class="full checks-box" id="aNextBox" style="border-color:var(--blue);background:#0e1a2b">
@@ -516,8 +510,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div><label>Relevé valable (min)</label><input id="sFresh" type="number" min="1" inputmode="numeric"></div>
         <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
-        <div><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="US30, BTC, EURUSD"></div>
-        <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="US30=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
+        <div><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="DJ, BTC, EURUSD"></div>
+        <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
         <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
       </div>
       <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
@@ -576,7 +570,7 @@ const TF = [
   'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds'
 ];
 
-const AF = ['aDate','aInstrument','aUT','aType','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
+const AF = ['aDate','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
 
 /* ==========================================================================
    2. UTILITAIRES (DATES, ÉCHAPPEMENT, TOASTS, SYNCHRONISATION SLIDERS)
@@ -808,7 +802,11 @@ function go(pageId, fromPop) {
 }
 
 document.querySelectorAll('nav button').forEach(b => {
-  b.onclick = () => go(b.dataset.page);
+  b.onclick = () => {
+    const pg = b.dataset.page, was = curPage;
+    go(pg);
+    if (pg === 'prepare' && was !== 'prepare') setPrepTab('ana');
+  };
 });
 
 /* ==========================================================================
@@ -885,6 +883,9 @@ $('aFiles').onchange = async e => {
 function clearA() {
   $('aId').value = '';
   AF.forEach(k => $(k).value = '');
+  $('aType').value = 'Contexte global';
+  clearTimeout(aDraftT);
+  if (db) dbDel('meta', 'draftA').catch(() => {});
   $('aDate').value = now();
   syncNext();
   syncSeg();
@@ -894,7 +895,8 @@ function clearA() {
 }
 
 function newAnalysis() {
-  clearA();
+  const inProgress = !$('aId').value && ['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim());
+  if (inProgress) toast('Brouillon en cours repris.'); else clearA();
   go('prepare');
   setPrepTab('ana');
 }
@@ -941,7 +943,7 @@ function renderAnalyses() {
   $('aList').innerHTML = arr.map(a => `
     <div class="item" tabindex="0" role="button" data-a="${a.id}">
       <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}${anaMark(a)}</b>
-      <small>${esc(a.aDate)} · ${esc(a.aType)} · ${(a.images || []).length} capture(s)</small>
+      <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · ' + esc(a.aBias) : ''} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
     </div>
   `).join('') || (analyses.length ? '<div class="empty">Aucune analyse ne correspond à ce filtre.</div>' : '<div class="empty">Aucune analyse enregistrée. Prépare-en une depuis l’onglet Préparer.</div>');
@@ -965,7 +967,7 @@ function showA(id, fromPop) {
       <h2>${esc(a.aInstrument)} · ${esc(a.aUT)}</h2>
       <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
     </div>
-    <small>${esc(a.aDate)} · ${esc(a.aType)}</small>
+    <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · biais ' + esc(a.aBias) : ''}</small>
     ${nextHtml(a)}
     <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
     <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
@@ -2024,6 +2026,7 @@ setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000
 
 /* --- saisie rapide --- */
 function syncSeg() {
+  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
   const et = $('tEntryType').value;
   document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
@@ -2039,12 +2042,13 @@ document.querySelectorAll('.seg').forEach(g => g.onclick = e => {
   updatePrepareStatus();
 });
 function renderInstChips() {
-  const favs = String(settings.favs || '').split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
-  const rec = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created)).map(t => (t.tInstrument || '').trim()).filter(Boolean);
-  const all = [...new Map([...favs, ...rec].map(x => [x.toUpperCase(), x])).values()].slice(0, 10);
+  const favs = (String(settings.favs || '').trim() ? String(settings.favs) : 'BTC, DJ, DAX, NASDAQ, EURUSD, XAUUSD').split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
+  const rec = [...trades.map(t => [t.created, t.tInstrument]), ...analyses.map(a => [a.created || a.aDate, a.aInstrument])].sort((a, b) => toTs(b[0]) - toTs(a[0])).map(x => String(x[1] || '').trim()).filter(Boolean);
+  const all = [...new Map([...favs, ...rec].map(x => [x.toUpperCase(), x])).values()].slice(0, 12);
   const chipsHtml = all.map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('');
   $('instChips').innerHTML = chipsHtml;
   $('xInstChips').innerHTML = chipsHtml;
+  $('aInstChips').innerHTML = chipsHtml;
   syncSeg();
 }
 $('instChips').onclick = e => {
@@ -2675,6 +2679,56 @@ $('xSave').onclick = saveExecuted;
 $('xClear').onclick = clearExec;
 clearExec();
 
+/* ==========================================================================
+   21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
+   ========================================================================== */
+$('aInstChips').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (b) { $('aInstrument').value = b.dataset.v; syncSeg(); }
+};
+$('xInstChips').addEventListener('click', syncSeg);
+$('aInstrument').addEventListener('input', syncSeg);
+$('xInstrument').addEventListener('input', syncSeg);
+document.addEventListener('click', e => {
+  const f = e.target.closest('[data-fill-to]');
+  if (f) {
+    const el = $(f.dataset.fillTo);
+    el.value = f.dataset.val;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    [...f.parentNode.children].forEach(x => x.classList.toggle('on', x === f));
+    return;
+  }
+  const t = e.target.closest('[data-starter-to]');
+  if (t) {
+    const el = $(t.dataset.starterTo);
+    el.value += (el.value && !el.value.endsWith('\n') ? '\n' : '') + t.dataset.text;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
+  }
+});
+var aDraftT;
+const saveDraftA = () => {
+  if ($('aId').value) return;
+  clearTimeout(aDraftT);
+  aDraftT = setTimeout(() => {
+    if (!db) return;
+    const d = { id: 'draftA' };
+    AF.forEach(k => d[k] = $(k).value);
+    dbPut('meta', d).catch(() => {});
+  }, 600);
+};
+$('prepAna').addEventListener('input', saveDraftA);
+$('prepAna').addEventListener('change', saveDraftA);
+async function restoreDraftA() {
+  const d = await dbGet('meta', 'draftA');
+  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote)) return;
+  AF.forEach(k => $(k).value = d[k] ?? '');
+  syncNext();
+  syncSeg();
+  toast('Brouillon d’analyse restauré (Préparer › Analyse).');
+}
+
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('aDate').value = now();
@@ -2686,6 +2740,7 @@ clearExec();
     await refresh();
     await ensureSnapshots();
     await restoreDraft();
+    await restoreDraftA();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
