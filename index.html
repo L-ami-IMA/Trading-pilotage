@@ -164,6 +164,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
 .seg button.on[data-tone=warn]{background:#5a3f10;border-color:var(--amber)}
 .seg button.on[data-tone=bad]{background:#5c1f29;border-color:var(--red)}
+.ppanel,.apanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.sec-title{margin:0 0 12px;font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line)}
+#pTabs,#aFormTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
+@media(min-width:701px){#pTabs,#aFormTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -275,9 +279,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
     <div class="card" id="aListCard">
       <h3>Analyses enregistrées</h3>
       <div class="grid">
-        <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes"></div>
-        <div><label>Type</label><select id="aTypeF"><option value="">Tous les types</option><option>Contexte global</option><option>Configuration intermédiaire</option><option>Déclencheur / exécution</option><option>Suivi de marché</option><option>Revue après coup</option></select></div>
-        <div><label>Période</label><select id="aPeriod"><option value="">Toutes</option><option value="7">7 derniers jours</option><option value="30">30 derniers jours</option><option value="90">90 derniers jours</option></select></div>
+        <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes" autocomplete="off"><div id="aListInstChips" class="chips"></div></div>
+        <div class="full"><label>Suite donnée</label><select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select><div class="seg " data-for="aSuiteF"><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div></div>
+        <div class="full"><label>Nature</label><select id="aTypeF" class="hide"><option value="">Tous</option><option value="Contexte global">Contexte global</option><option value="Configuration intermédiaire">Configuration intermédiaire</option><option value="Déclencheur / exécution">Déclencheur / exécution</option><option value="Suivi de marché">Suivi de marché</option><option value="Revue après coup">Revue après coup</option></select><div class="seg wide" data-for="aTypeF"><button type="button" data-v="Contexte global">🌍 Vue d’ensemble</button><button type="button" data-v="Configuration intermédiaire">🧭 Où ça en est</button><button type="button" data-v="Déclencheur / exécution">🎯 Point d’entrée</button><button type="button" data-v="Suivi de marché">👀 Suivi du jour</button><button type="button" data-v="Revue après coup">🔁 Revue après coup</button></div></div>
+        <div class="full"><label>Période</label><select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg " data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div></div>
       </div>
       <div id="aCount" class="hint"></div>
       <div id="aList"></div>
@@ -304,6 +309,16 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="tId">
       <div id="tCheck" class="confirm-box hide"></div>
 
+      <div class="tabbar" id="pTabs">
+        <button type="button" data-ptab="state">🧭 État et scénario</button>
+        <button type="button" data-ptab="levels">🎯 Niveaux</button>
+        <button type="button" data-ptab="read">🧠 Lecture</button>
+        <button type="button" data-ptab="ctrl">🛡 Contrôles</button>
+        <button type="button" data-ptab="shots">📎 Captures</button>
+        <button type="button" data-ptab="after">⚡ Après exécution</button>
+      </div>
+
+      <div class="ppanel" data-pp="state">
       <div id="quickAct" class="qa">
         <div class="qa-head"><b>État maintenant</b><span id="qaInfo" class="hint"></span></div>
         <div class="hint" style="margin:0 0 8px">Coche ce qui joue (facultatif), puis touche ton état.</div>
@@ -320,12 +335,16 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           </div>
         </details>
       </div>
-
-      <div class="grid">
+        <div class="grid" style="margin-top:12px">
         <div class="full"><b>Choix du scénario :</b>
           <div class="chips" id="scnChips" style="margin-top:6px"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div>
           <button type="button" class="ghost small-btn" id="dupLast" style="margin-top:8px">Dupliquer la dernière position</button>
         </div>
+        </div>
+      </div>
+
+      <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Niveaux</h3>
+        <div class="grid">
         <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, DJ…" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
         <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
@@ -336,15 +355,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div><label>Risque maximal (€ / $)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
         <div class="full"><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
 
-        <div class="full checks-box" id="ctrlBox">
-          <div class="row" style="margin:0 0 6px;justify-content:space-between"><b style="font-size:16px">🛡 Contrôles avant entrée</b><span class="badge warn" id="ctrlCount">0 / 3</span></div>
-          <label class="chk-big"><input id="tNoMiss" type="checkbox"><span>Sans l’opportunité manquée juste avant, je prendrais quand même ce trade.</span></label>
-          <label class="chk-big"><input id="tQuality" type="checkbox"><span>La configuration atteint mon seuil habituel de qualité.</span></label>
-          <label class="chk-big"><input id="tPlan" type="checkbox"><span>Scénario, risque et lot sont définis avant l’entrée.</span></label>
         </div>
       </div>
 
-      <details class="dt adv"><summary>Lecture · Anticipation · Confirmation · Exécution</summary>
+      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Lecture · Anticipation · Confirmation · Exécution</h3>
         <div class="grid">
           <div class="full"><h3>1. Lecture</h3><p class="hint" style="margin:0">Ai-je compris la structure globale ?</p></div>
           <div><label>UT contexte</label><input id="tUT1" placeholder="H4" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT1" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="tUT1" data-val="H4">H4</button></div></div>
@@ -363,9 +377,25 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement"></textarea></div>
           <div class="full"><label>Analyses de marché liées (sélection multiple)</label><select id="tLinks" multiple size="4"></select></div>
         </div>
-      </details>
+      </div>
 
-      <details class="dt adv"><summary>Après exécution</summary>
+      <div class="ppanel" data-pp="ctrl">
+                <div class="full checks-box" id="ctrlBox">
+          <div class="row" style="margin:0 0 6px;justify-content:space-between"><b style="font-size:16px">🛡 Contrôles avant entrée</b><span class="badge warn" id="ctrlCount">0 / 3</span></div>
+          <label class="chk-big"><input id="tNoMiss" type="checkbox"><span>Sans l’opportunité manquée juste avant, je prendrais quand même ce trade.</span></label>
+          <label class="chk-big"><input id="tQuality" type="checkbox"><span>La configuration atteint mon seuil habituel de qualité.</span></label>
+          <label class="chk-big"><input id="tPlan" type="checkbox"><span>Scénario, risque et lot sont définis avant l’entrée.</span></label>
+        </div>
+      </div>
+
+      <div class="ppanel" data-pp="shots"><h3 class="sec-title">📎 Captures et notes</h3>
+        <div class="grid">
+          <div class="full"><label>Captures de préparation (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
+          <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
+        </div>
+      </div>
+
+      <div class="ppanel" data-pp="after"><h3 class="sec-title">⚡ Après exécution</h3>
         <div class="grid">
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
           <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
@@ -374,14 +404,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div><label>Prix de sortie réel</label><input id="tExitActual" inputmode="decimal" autocomplete="off"></div>
           <div><label>Renforcements (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
         </div>
-      </details>
-
-      <details class="dt adv"><summary>Captures et notes</summary>
-        <div class="grid">
-          <div class="full"><label>Captures de préparation (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
-          <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
-        </div>
-      </details>
+      </div>
     </div>
     </div>
     <div id="prepAna" class="hide">
@@ -393,16 +416,28 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         </div>
       </div>
       <input type="hidden" id="aId">
-      <div class="grid">
+      <div class="tabbar" id="aFormTabs">
+        <button type="button" data-atab="base">📝 Base</button>
+        <button type="button" data-atab="read">🔎 Lecture</button>
+        <button type="button" data-atab="scen">🧭 Scénario</button>
+        <button type="button" data-atab="next">➜ Suite</button>
+        <button type="button" data-atab="shots">📎 Captures</button>
+      </div>
+      <div class="apanel" data-pa="base"><h3 class="sec-title">📝 Base</h3><div class="grid">
         <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
         <div class="full"><label>Instrument</label><input id="aInstrument" placeholder="BTC, DJ, DAX…" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
         <div class="full"><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="aUT" data-val="W1">W1</button><button type="button" class="chip" data-fill-to="aUT" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="aUT" data-val="H4">H4</button><button type="button" class="chip" data-fill-to="aUT" data-val="H1">H1</button><button type="button" class="chip" data-fill-to="aUT" data-val="M15">M15</button><button type="button" class="chip" data-fill-to="aUT" data-val="M5">M5</button></div></div>
         <div class="full"><label>Nature de l’analyse</label><select id="aType" class="hide"><option>Contexte global</option><option>Configuration intermédiaire</option><option>Déclencheur / exécution</option><option>Suivi de marché</option><option>Revue après coup</option></select><div class="seg wide" data-for="aType"><button type="button" data-v="Contexte global">🌍 Vue d’ensemble (grandes UT)</button><button type="button" data-v="Configuration intermédiaire">🧭 Où ça en est (UT intermédiaires)</button><button type="button" data-v="Déclencheur / exécution">🎯 Point d’entrée (petites UT)</button><button type="button" data-v="Suivi de marché">👀 Suivi du jour</button><button type="button" data-v="Revue après coup">🔁 Revue après coup</button></div></div>
         <div class="full"><label>Biais actuel</label><input type="hidden" id="aBias"><div class="seg " data-for="aBias"><button type="button" data-v="Haussier">▲ Haussier</button><button type="button" data-v="Baissier">▼ Baissier</button><button type="button" data-v="Range">↔ Range</button><button type="button" data-v="Incertain">? Incertain</button></div></div>
+      </div></div>
+      <div class="apanel" data-pa="read"><h3 class="sec-title">🔎 Lecture</h3><div class="grid">
         <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
+      </div></div>
+      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Scénario</h3><div class="grid">
         <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
         <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
-        <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
+      </div></div>
+      <div class="apanel" data-pa="next"><div class="grid">
         <div class="full checks-box" id="aNextBox" style="border-color:var(--blue);background:#0e1a2b">
           <b style="font-size:16px">➜ Suite à donner à cette analyse</b>
           <p class="hint" style="margin:4px 0 8px">Tout découle de l’analyse : une opportunité proche, ou une attente.</p>
@@ -429,8 +464,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div class="full"><label>Jusqu’où j’attends (niveau, heure, structure)</label><textarea id="aWaitUntil"></textarea></div>
             <div class="full"><label>Scénario qui lèverait le doute</label><textarea id="aWaitScenario"></textarea></div>
           </div>
-        </div>
-      </div>
+        </div>      </div></div>
+      <div class="apanel" data-pa="shots"><h3 class="sec-title">📎 Captures</h3><div class="grid">
+        <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
+      </div></div>
       <div class="actions">
         <button id="saveA">Enregistrer l'analyse</button>
         <button class="secondary" onclick="clearA()">Vider le formulaire</button>
@@ -467,9 +504,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <h2>Journal des positions</h2>
       <p class="intro">Ouvre une fiche pour modifier la préparation, ajouter des captures et compléter le bilan.</p>
       <div class="grid">
-        <div class="full"><label>Statut</label><select id="jStatus"><option value="">Toutes</option><option value="open">À clôturer</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option></select></div>
-        <div><label>Instrument</label><input id="jSearch" placeholder="Filtrer"></div>
-        <div><label>Mode</label><select id="jMode"><option value="">Tous</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
+        <div class="full"><label>Statut</label><select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">À clôturer</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="retro">Non préparées</option></select><div class="seg wide" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="open">🟠 À clôturer</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="retro">⚠ Non préparées</button></div></div>
+        <div class="full"><label>Instrument</label><input id="jSearch" placeholder="Filtrer ou toucher une bulle" autocomplete="off"><div id="jInstChips" class="chips"></div></div>
+        <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option><option value="Autre">Autre</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
       </div>
       <div id="jSummary" class="row" style="margin-top:0"></div>
       <div id="tList"></div>
@@ -891,6 +928,7 @@ function clearA() {
   $('aId').value = '';
   AF.forEach(k => $(k).value = '');
   $('aType').value = 'Contexte global';
+  setATab('base');
   clearTimeout(aDraftT);
   if (db) dbDel('meta', 'draftA').catch(() => {});
   $('aDate').value = now();
@@ -937,12 +975,15 @@ $('saveA').onclick = saveAnalysis;
 $('aSearch').oninput = renderAnalyses;
 $('aTypeF').onchange = renderAnalyses;
 $('aPeriod').onchange = renderAnalyses;
+$('aSuiteF').onchange = renderAnalyses;
 
 function renderAnalyses() {
-  const q = $('aSearch').value.toLowerCase().trim(), ty = $('aTypeF').value, per = Number($('aPeriod').value) || 0;
+  syncSeg();
+  const q = $('aSearch').value.toLowerCase().trim(), ty = $('aTypeF').value, su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
   const arr = analyses
     .filter(a => !q || [a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote].some(x => String(x || '').toLowerCase().includes(q)))
     .filter(a => !ty || a.aType === ty)
+    .filter(a => !su || (su === 'none' ? !a.aNextKind : a.aNextKind === su))
     .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5)
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
   $('aCount').textContent = analyses.length ? `${arr.length} analyse(s) sur ${analyses.length}` : '';
@@ -975,21 +1016,37 @@ function showA(id, fromPop) {
       <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
     </div>
     <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · biais ' + esc(a.aBias) : ''}</small>
-    ${nextHtml(a)}
-    <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
-    <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
-    ${a.aNote ? `<h3>Notes</h3><p>${esc(a.aNote)}</p>` : ''}
-    <h3>Captures</h3>
-    <div class="grid" id="aImgs"></div>
-    <div class="actions">
-      <button type="button" id="editA">Mettre à jour</button>
-      <button type="button" id="addAI" class="secondary">Ajouter captures</button>
-      <button type="button" id="deleteA" class="danger">Supprimer</button>
+    <div class="tabbar" id="aTabs">
+      <button type="button" data-tab="next">➜ Suite donnée</button>
+      <button type="button" data-tab="read">🔎 Lecture et scénario</button>
+      <button type="button" data-tab="shots">📎 Captures</button>
+      <button type="button" data-tab="manage">⚙️ Gérer</button>
     </div>
-    <div id="aDeleteConfirm"></div>
+    <div class="tpanel" data-p="next">${nextHtml(a)}</div>
+    <div class="tpanel hide" data-p="read">
+      <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
+      <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
+      ${a.aNote ? `<h3>Notes</h3><p>${esc(a.aNote)}</p>` : ''}
+    </div>
+    <div class="tpanel hide" data-p="shots">
+      <div class="actions" style="margin-top:0"><button type="button" id="addAI" class="btn-green">📎 Ajouter des captures</button></div>
+      <div class="grid" id="aImgs" style="margin-top:12px"></div>
+    </div>
+    <div class="tpanel hide" data-p="manage">
+      <div class="actions"><button type="button" id="editA">Mettre à jour</button><button type="button" id="deleteA" class="danger">Supprimer</button></div>
+      <div id="aDeleteConfirm"></div>
+    </div>
   `;
 
   $('closeAD').onclick = () => closeDetail(d);
+  const setATabD = tab => {
+    d.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('hide', p.dataset.p !== tab));
+    d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+  };
+  $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab); };
+  setATabD('next');
+  const okA = { next: !!a.aNextKind, read: !!String(a.aReading || '').trim(), shots: (a.images || []).length > 0 };
+  d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('done', !!okA[b.dataset.tab]));
   $('aToPos')?.addEventListener('click', () => positionFromAnalysis(a.id));
   $('aUpd')?.addEventListener('click', () => $('editA').click());
   d.querySelectorAll('[data-pos]').forEach(el => el.onclick = () => { go('journal'); showT(el.dataset.pos); });
@@ -1002,6 +1059,7 @@ function showA(id, fromPop) {
     newA = [];
     renderUploadPreview('aPreview', newA);
     $('aHeading').textContent = 'Modifier une analyse';
+    setATab('base');
     go('prepare');
     setPrepTab('ana');
   };
@@ -1130,6 +1188,7 @@ function updatePrepareStatus() {
   $('ctrlBox').classList.toggle('done', nc === 3);
   syncSeg();
   applyFast();
+  markPTabs();
 }
 
 ['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
@@ -1139,6 +1198,7 @@ function updatePrepareStatus() {
 
 
 function clearT() {
+  setPTab('state');
   clearTimeout(dTimer);
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
@@ -1158,6 +1218,7 @@ function newTrade() {
   clearT();
   go('prepare');
   setPrepTab('pos');
+  setPTab('state');
 }
 
 $('tFiles').onchange = async e => {
@@ -1211,6 +1272,7 @@ $('jMode').onchange = renderTrades;
 $('jStatus').onchange = renderTrades;
 
 function renderTrades() {
+  syncSeg();
   const q = $('jSearch').value.toLowerCase();
   const m = $('jMode').value, st = $('jStatus').value;
   const arr = trades
@@ -1272,6 +1334,7 @@ function editT(t) {
   updatePrepareStatus();
   go('prepare');
   setPrepTab('pos');
+  setTimeout(() => setPTab('levels', true), 80);
 }
 
 function showT(id, fromPop) {
@@ -2062,7 +2125,7 @@ setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000
 
 /* --- saisie rapide --- */
 function syncSeg() {
-  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
+  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument'], ['#jInstChips', 'jSearch'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
   const et = $('tEntryType').value;
   document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
@@ -2085,6 +2148,9 @@ function renderInstChips() {
   $('instChips').innerHTML = chipsHtml;
   $('xInstChips').innerHTML = chipsHtml;
   $('aInstChips').innerHTML = chipsHtml;
+  const filterChips = [...new Map(rec.map(x => [x.toUpperCase(), x])).values()].slice(0, 12).map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('');
+  $('jInstChips').innerHTML = filterChips;
+  $('aListInstChips').innerHTML = filterChips;
   syncSeg();
 }
 $('instChips').onclick = e => {
@@ -2261,7 +2327,9 @@ function applyFast() { $('prepare').classList.remove('fast'); }
 
 function passStatus(t, st) {
   if (!st) return true;
-  if (st === 'open') return !isClosed(t);
+  if (st === 'open') return !isClosed(t) && !!String(t.tEntryActual || '').trim();
+  if (st === 'prep') return !isClosed(t) && !String(t.tEntryActual || '').trim();
+  if (st === 'retro') return t.source === 'retro';
   if (st === 'done') return isClosed(t);
   if (st === 'today') return (t.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv');
   return true;
@@ -2645,14 +2713,12 @@ function positionFromAnalysis(id) {
   [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
   go('prepare');
   setPrepTab('pos');
+  setTimeout(() => setPTab('levels', true), 80);
   updatePrepareStatus();
   toast('Position préparée depuis l’analyse : complète, puis enregistre.');
 }
 $('stDeepen').onclick = () => {
-  fastMode = false;
-  applyFast();
-  const det = $('tContext').closest('details');
-  det.open = true;
+  setPTab('read');
   const order = ['tUT1', 'tUT2', 'tUT3', 'tContext', 'tSetup', 'tFractal', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'];
   const target = order.map(k => $(k)).find(el => !el.value.trim());
   if (!target) { toast('Lecture, anticipation, confirmation et exécution sont déjà remplies.'); return; }
@@ -2780,6 +2846,77 @@ function bindDetailSegs(root) {
   });
   sync();
 }
+
+/* ==========================================================================
+   22. BULLES DE SECTION : Position et Analyse
+   ========================================================================== */
+var pTab = 'state', aTab = 'base';
+function setPTab(tab, scroll) {
+  pTab = tab;
+  $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
+  if (scroll) $('prepPos').querySelector(`[data-pp="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function setATab(tab, scroll) {
+  aTab = tab;
+  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
+  if (scroll) $('prepAna').querySelector(`[data-pa="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function markPTabs() {
+  const v = k => $(k).value.trim();
+  const ok = {
+    state: !!v('tEntryType') && actAge() <= cfgN('fresh'),
+    levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
+    read: ['tContext', 'tAnticip', 'tConfirm', 'tExecution'].every(v),
+    ctrl: ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked),
+    shots: newT.length > 0,
+    after: !!v('tEntryActual')
+  };
+  $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
+}
+function markATabs() {
+  const v = k => $(k).value.trim();
+  const ok = { base: !!v('aInstrument') && !!v('aUT'), read: !!v('aReading'), scen: !!v('aScenario'), next: !!v('aNextKind'), shots: newA.length > 0 };
+  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
+}
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
+$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
+['input', 'change'].forEach(ev => {
+  $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
+  $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
+});
+setPTab('state');
+setATab('base');
+function spyPanels(sel, attr, bar, battr) {
+  const ps = [...document.querySelectorAll(sel)];
+  if (!ps.length) return;
+  let cur = ps[0];
+  ps.forEach(p => { if (p.getBoundingClientRect().top <= 190) cur = p; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = ps[ps.length - 1];
+  bar.querySelectorAll('[data-' + battr + ']').forEach(b => b.classList.toggle('on', b.dataset[battr] === cur.dataset[attr]));
+}
+let spyBusy = false;
+addEventListener('scroll', () => {
+  if (spyBusy) return;
+  spyBusy = true;
+  requestAnimationFrame(() => {
+    spyBusy = false;
+    if (!$('prepare').classList.contains('active')) return;
+    if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
+    if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
+  });
+}, { passive: true });
+
+/* ==========================================================================
+   23. LISTES : filtres en bulles
+   ========================================================================== */
+const toggleFilter = (inputId, chipVal, render) => {
+  const el = $(inputId);
+  el.value = el.value.trim().toUpperCase() === chipVal.toUpperCase() ? '' : chipVal;
+  render();
+  syncSeg();
+};
+$('jInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('jSearch', b.dataset.v, renderTrades); };
+$('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('aSearch', b.dataset.v, renderAnalyses); };
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
