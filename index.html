@@ -170,6 +170,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 @media(min-width:701px){#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel,.xpanel,.epanel,.tpanel,.dayh{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
 #jJump:empty{display:none}
 .dayh{scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.chip.pos.on{background:#14573a;border-color:var(--green)}
+.chip.neg.on{background:#5c1f29;border-color:var(--red)}
+.badline{color:var(--red);font-size:13px;margin:3px 0}
+.phase-h{grid-column:1/-1;margin-top:8px;color:var(--muted)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -351,11 +355,14 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
         <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
-        <div><label>Entrée prévue</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Stop / invalidation</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Risque maximal (€ / $)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
-        <div class="full"><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
+        <div><label>Entrée prévue (prix)</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
+        <div><label>Stop (prix)</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Perte au stop ($)</label><input id="tLoss" type="number" step="0.01" inputmode="decimal"></div>
+        <div><label>Objectif / TP (prix)</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
+        <div><label>Gain visé ($)</label><input id="tGain" type="number" step="0.01" inputmode="decimal"></div>
+        <div class="full" id="tCalcHint"></div>
+        <div class="full"><label>Risque maximal autorisé ($)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
 
         </div>
       </div>
@@ -392,7 +399,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
       <div class="ppanel" data-pp="shots"><h3 class="sec-title">📎 Captures et notes</h3>
         <div class="grid">
-          <div class="full"><label>Captures de préparation (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
+          <div class="full"><label>Ces captures sont…</label><input type="hidden" id="tPhase" value="before"><div class="seg" data-for="tPhase"><button type="button" data-v="before">Avant position</button><button type="button" data-v="during">Pendant</button><button type="button" data-v="after">Après</button></div><label style="margin-top:10px">Captures (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
           <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
         </div>
       </div>
@@ -495,9 +502,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div class="full"><label>Instrument</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
             <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg" data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
             <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg" data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
-            <div><label>Entrée réelle</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div>
-            <div><label>Stop posé</label><input id="xStop" inputmode="decimal" autocomplete="off"></div>
-            <div class="full"><label>Objectif (facultatif)</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Entrée réelle (prix)</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Stop posé (prix)</label><input id="xStop" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Perte au stop ($)</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div>
+            <div><label>Objectif (prix)</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Gain visé ($)</label><input id="xGain" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full" id="xCalcHint"></div>
           </div>
         </div>
 
@@ -505,19 +515,23 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="grid">
             <div><label>Prix de sortie</label><input id="xExit" inputmode="decimal" autocomplete="off"></div>
             <div><label>Résultat € / $</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
+            <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
           </div>
         </div>
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 Contexte</h3>
           <div class="grid">
             <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg" data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+            <div class="full"><label>Qu’est-ce qui a dirigé cette position ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
+            <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
             <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
           </div>
         </div>
 
         <div class="xpanel" data-px="shots"><h3 class="sec-title">📎 Captures</h3>
           <div class="grid">
-            <div class="full"><input id="xFiles" type="file" accept="image/*" multiple><div id="xPreview" class="grid"></div></div>
+            <div class="full"><label>Ces captures sont…</label><input type="hidden" id="xPhase" value="during"><div class="seg" data-for="xPhase"><button type="button" data-v="during">Pendant la position</button><button type="button" data-v="after">Après la position</button></div><input id="xFiles" type="file" accept="image/*" multiple style="margin-top:10px"><div id="xPreview" class="grid"></div></div>
           </div>
         </div>
 
@@ -649,7 +663,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain'
 ];
 
 const AF = ['aDate','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
@@ -749,7 +763,7 @@ async function refresh() {
 /* ==========================================================================
    4. GESTION DES IMAGES & GALERIES ANNOTABLES (FACTORISÉES)
    ========================================================================== */
-async function processImages(files) {
+async function processImages(files, phase = '') {
   const out = [];
   for (const f of files) {
     try {
@@ -770,7 +784,8 @@ async function processImages(files) {
               date: new Date().toISOString(),
               name: f.name,
               data: canvas.toDataURL('image/jpeg', 0.76),
-              note: ''
+              note: '',
+              phase
             });
           };
           im.src = reader.result;
@@ -785,18 +800,20 @@ async function processImages(files) {
   return out;
 }
 
-function renderUploadPreview(containerId, arr) {
+function renderUploadPreview(containerId, arr, phases) {
   const el = $(containerId);
   el.innerHTML = arr.map((im, i) => `
     <div>
       <img class="thumb" loading="lazy" decoding="async" src="${im.data}" alt="${esc(im.name)}">
+      ${phases ? `<div class="xseg" style="margin:4px 0">${phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <button type="button" class="ghost small-btn" data-remove="${i}">Retirer</button>
     </div>
   `).join('');
+  el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { arr[Number(b.dataset.i)].phase = b.dataset.ph; renderUploadPreview(containerId, arr, phases); });
   el.querySelectorAll('[data-remove]').forEach(btn => {
     btn.onclick = () => {
       arr.splice(Number(btn.dataset.remove), 1);
-      renderUploadPreview(containerId, arr);
+      renderUploadPreview(containerId, arr, phases);
     };
   });
 }
@@ -818,19 +835,31 @@ function openLightbox(im) {
   navPush({ ...(history.state || { page: curPage }), lb: 1 });
 }
 
-function renderAnnotatedGallery(containerEl, imagesList, onSaveNote) {
+function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) {
   if (!imagesList || !imagesList.length) {
     containerEl.innerHTML = '<div class="empty">Aucune capture.</div>';
     return;
   }
-  containerEl.innerHTML = imagesList.map((im, i) => `
+  const shot = (im, i) => `
     <div class="shot">
       <img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}">
       <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
+      ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
       <span class="hint" data-img-fb="${i}" style="margin:0"></span>
-    </div>
-  `).join('');
+    </div>`;
+  if (opts.phases) {
+    containerEl.innerHTML = [...opts.phases, ''].map(ph => {
+      const items = imagesList.map((im, i) => [im, i]).filter(([im]) => (opts.phases.includes(im.phase) ? im.phase : '') === ph);
+      if (!items.length) return '';
+      return `<div class="full phase-h"><b>${ph ? PH[ph] : 'Non classées'}</b> · ${items.length}</div>` + items.map(([im, i]) => shot(im, i)).join('');
+    }).join('');
+    containerEl.querySelectorAll('[data-phase]').forEach(b => b.onclick = async () => {
+      if (await opts.onPhase(Number(b.dataset.i), b.dataset.phase)) opts.redraw();
+    });
+  } else {
+    containerEl.innerHTML = imagesList.map(shot).join('');
+  }
 
   const grow = el => { el.style.height = 'auto'; el.style.height = Math.max(84, el.scrollHeight) + 'px'; };
   containerEl.querySelectorAll('[data-img-note]').forEach(el => {
@@ -1227,6 +1256,7 @@ function updatePrepareStatus() {
   syncSeg();
   applyFast();
   markPTabs();
+  refreshPairs('pos', true);
 }
 
 ['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
@@ -1237,6 +1267,7 @@ function updatePrepareStatus() {
 
 function clearT() {
   setPTab('state');
+  resetPairs('pos');
   clearTimeout(dTimer);
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
@@ -1260,8 +1291,8 @@ function newTrade() {
 }
 
 $('tFiles').onchange = async e => {
-  newT.push(...await processImages(e.target.files));
-  renderUploadPreview('tPreview', newT);
+  newT.push(...await processImages(e.target.files, $('tPhase').value || 'before'));
+  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
   e.target.value = '';
 };
 
@@ -1282,6 +1313,11 @@ async function saveTrade() {
   record.created = old?.created || new Date().toISOString();
   record.tExecAt = old?.tExecAt || '';
   record.source = old?.source || '';
+  record.tSelf = old?.tSelf || [];
+  record.tHonest = old?.tHonest || '';
+  record.tLatent = old?.tLatent || '';
+  record.tPeak = old?.tPeak || '';
+  record.tSecure = old?.tSecure || '';
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
@@ -1406,6 +1442,7 @@ function showT(id, fromPop) {
     <div class="tpanel" data-p="result"><h3 class="sec-title">📊 Résultat réalisé</h3>
       <div class="grid">
         <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
+        <div class="full" id="cCalcHint"></div>
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
         <div class="full"><label>Je suis fier de mes décisions ?</label><select id="cProud" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="no">Non</option></select><div class="seg " data-for="cProud"><button type="button" data-v="yes">👍 Oui</button><button type="button" data-v="no">👎 Non</button></div></div>
         <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
@@ -1429,7 +1466,8 @@ function showT(id, fromPop) {
     </div>
 
     <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
-      <div class="actions" style="margin-top:0"><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
+      <label>Cette capture est…</label><input type="hidden" id="cPhase"><div class="seg" data-for="cPhase"><button type="button" data-v="before">Avant position</button><button type="button" data-v="during">Pendant</button><button type="button" data-v="after">Après</button></div>
+      <div class="actions" style="margin-top:8px"><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
       <div class="grid" id="tImgs" style="margin-top:12px"></div>
       <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
     </div>
@@ -1440,6 +1478,10 @@ function showT(id, fromPop) {
         <div class="full"><label>2. Anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
         <div class="full"><label>3. Confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">Signal donné</button><button type="button" data-v="notgiven">Signal non donné</button><button type="button" data-v="skipped">Entrée sans attendre le signal</button><button type="button" data-v="na">Sans objet</button></div></div>
         <div class="full"><label>4. Exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">Bon endroit, bon moment</button><button type="button" data-v="early">Trop tôt</button><button type="button" data-v="late">Trop tard</button><button type="button" data-v="level">Mauvais niveau</button><button type="button" data-v="plan">Plan non suivi (lot / stop)</button></div></div>
+        <div class="full"><label>5. A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
+        <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
+        <div class="full"><label>6. Qu’est-ce qui a dirigé cette position ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
+        <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
       </div>
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
@@ -1477,6 +1519,11 @@ function showT(id, fromPop) {
   $('cConfirm').value = t.close?.confirm || '';
   $('cExec').value = t.close?.exec || '';
   $('cEmo').value = t.close?.emo || '';
+  $('cLatent').value = t.tLatent || '';
+  $('cSecure').value = t.tSecure || '';
+  $('cHonest').value = t.tHonest || '';
+  $('cPhase').value = t.source === 'retro' ? (isClosed(t) ? 'after' : 'during') : !String(t.tEntryActual || '').trim() ? 'before' : isClosed(t) ? 'after' : 'during';
+  if (t.source === 'retro') d.querySelector('[data-for="cPhase"] [data-v="before"]')?.remove();
   tintSelects();
   bindDetailSegs(d);
 
@@ -1503,6 +1550,11 @@ function showT(id, fromPop) {
       tStop: stopNew || t0.tStop,
       tTarget: $('cTargetF').value.trim(),
       tAdds: $('cAdds').value.trim(),
+      tLatent: $('cLatent').value,
+      tPeak: $('cPeak').value.trim(),
+      tSecure: $('cSecure').value,
+      tHonest: $('cHonest').value,
+      tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
       stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
       close: {
         pnl: $('cPnl').value,
@@ -1537,6 +1589,18 @@ function showT(id, fromPop) {
   $('saveClose').onclick = saveBilan;
   $('saveClose2').onclick = saveBilan;
   d.querySelectorAll('[data-save]').forEach(b => b.onclick = saveBilan);
+
+  const dctx = { entry: () => num($('cEntry').value), lot: () => num($('cLot').value), dir: () => cur().tDirection, inst: () => String(cur().tInstrument || '').trim(), raw: () => $('cEntry').value, hintEl: () => $('cCalcHint'), after: () => markTabs() };
+  let dLast = null;
+  const dSync = (from, silent) => syncPairGeneric('exit', $('cExit'), $('cPnl'), from, dctx, false, silent);
+  $('cExit').addEventListener('input', e => { if (e.isTrusted) { dLast = 'p'; dSync('p'); latentMsg('cPeak', 'cPnl', 'cLatentMsg'); } });
+  $('cPnl').addEventListener('input', e => { if (e.isTrusted) { dLast = 'm'; dSync('m'); } });
+  ['cEntry', 'cLot'].forEach(i => $(i).addEventListener('input', () => { if (dLast) { dSync(dLast); latentMsg('cPeak', 'cPnl', 'cLatentMsg'); } }));
+  const syncLat = () => $('cLatentBox').classList.toggle('hide', $('cLatent').value !== 'profit');
+  $('cLatent').addEventListener('change', syncLat);
+  ['cPeak', 'cPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('cPeak', 'cPnl', 'cLatentMsg')));
+  syncLat();
+  latentMsg('cPeak', 'cPnl', 'cLatentMsg');
 
   const markTabs = () => {
     const ok = {
@@ -1592,10 +1656,18 @@ function showT(id, fromPop) {
       return false;
     }
   };
-  const drawImgs = () => { renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote); markTabs(); };
+  const savePhase = async (idx, phase) => {
+    const t0 = cur();
+    const updated = { ...t0, images: withNotes(t0.images).map((im, i) => i === idx ? { ...im, phase } : im), updated: new Date().toISOString() };
+    try { await dbPut('trades', updated); upsert(trades, updated); return true; } catch (err) { toast('Erreur : ' + err.message, true); return false; }
+  };
+  const drawImgs = () => {
+    renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote, { phases: t.source === 'retro' ? ['during', 'after'] : ['before', 'during', 'after'], onPhase: savePhase, redraw: drawImgs });
+    markTabs();
+  };
 
   $('addTI').onclick = () => pickFiles(async files => {
-    const imgs = await processImages(files);
+    const imgs = await processImages(files, $('cPhase').value || (cur().source === 'retro' ? 'during' : 'before'));
     if (!imgs.length) return;
     const t0 = cur();
     const updated = {
@@ -1984,7 +2056,7 @@ addEventListener('popstate', e => {
   go(st.page || 'home', true);
   if (st.detail) (st.detail.k === 'a' ? showA : showT)(st.detail.id, true);
 });
-const TONES = { ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad' };
+const TONES = { ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
 function tintSelects() {
   ['cRead', 'cAnticip', 'cConfirm', 'cExec', 'cPlan', 'cEmo'].forEach(i => {
     const el = $(i);
@@ -2020,8 +2092,8 @@ document.addEventListener('paste', async e => {
   if (!onA && !onT && !onX) return;
   e.preventDefault();
   const arr = onA ? newA : onX ? newX : newT;
-  arr.push(...await processImages(files));
-  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr);
+  arr.push(...await processImages(files, onX ? ($('xPhase').value || 'during') : onT ? ($('tPhase').value || 'before') : ''));
+  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr, onA ? null : onX ? ['during', 'after'] : ['before', 'during', 'after']);
   if (onX) markXTabs();
   toast(files.length + ' capture(s) collée(s).');
 });
@@ -2232,7 +2304,7 @@ $('dupLast').onclick = () => {
 const SNAP_LABELS = {
   tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
-  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
+  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
   tReason: 'Pourquoi du capital', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée'
 };
@@ -2356,6 +2428,16 @@ function qualityInsights(done) {
         avgRow('Résultat moyen · non préparées', done.filter(t => t.source === 'retro')) +
         '<p class="hint">Cette comparaison montre une tendance, elle ne prouve pas une causalité.</p>';
     })() +
+    (() => {
+      const lat = trades.filter(t => t.tLatent === 'profit');
+      const neg = ['casino', 'dominated', 'revenge', 'fomo', 'impulse'], pos = ['think', 'control', 'patient'];
+      const hasNeg = t => (t.tSelf || []).some(k => neg.includes(k)), hasPos = t => (t.tSelf || []).some(k => pos.includes(k));
+      const tagged = trades.filter(t => (t.tSelf || []).length);
+      if (!lat.length && !tagged.length) return '';
+      const kept = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
+      return (lat.length ? row('Positions passées en profit latent', String(lat.length)) + row('… avec break even posé', [`${kept} / ${lat.length}`, kept / lat.length >= 0.5 ? 'ok' : 'warn']) + row('… profit rendu au marché', cnt(gave, 'bad')) : '') +
+        (tagged.length ? avgRow('Résultat moyen · casino / dominé / impulsif', done.filter(hasNeg)) + avgRow('Résultat moyen · réfléchi / maîtrise / patient', done.filter(t => hasPos(t) && !hasNeg(t))) + row('Honnêteté : « je me mens »', cnt(trades.filter(t => t.tHonest === 'no').length)) : '');
+    })() +
     row('Positions renforcées', cnt(trades.filter(t => Number(t.tAdds) > 0).length)) +
     row('Stops modifiés après la préparation', cnt(stopsMoved, 'bad')) +
     row('Photographies prises avant exécution', [`${pre} / ${withSnap.length}`, withSnap.length && pre === withSnap.length ? 'ok' : 'warn']) +
@@ -2471,6 +2553,8 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
+    ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
+    ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k))],
     ['position non préparée', t => t.source === 'retro'],
     ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()],
     ['plan non respecté', t => t.close?.plan === 'no'],
@@ -2503,6 +2587,8 @@ $('recent').onclick = e => {
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
 const WEAK = [
+  ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
+  ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
   ['position non préparée', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
   ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne plus déplacer le stop après l’entrée sans le noter dans le bilan.'],
   ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
@@ -2775,10 +2861,15 @@ $('stDeepen').onclick = () => {
    ========================================================================== */
 var newX = [];
 function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState'].forEach(k => $(k).value = '');
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest'].forEach(k => $(k).value = '');
   $('xDate').value = now();
   newX.length = 0;
   $('xPreview').innerHTML = '';
+  $('xSelf').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
+  $('xLatentBox').classList.add('hide');
+  $('xLatentMsg').innerHTML = '';
+  $('xPhase').value = 'during';
+  resetPairs('exec');
   setXTab('pos');
   markXTabs();
   syncSeg();
@@ -2805,7 +2896,9 @@ async function saveExecuted() {
     tDate: v('xDate') || now(), tInstrument: v('xInstrument'), tDirection: v('xDir'), tMode: v('xMode'),
     tEntryActual: v('xEntry'), tLotActual: v('xLot'), tStop: v('xStop'), tTarget: v('xTarget'), tExitActual: v('xExit'),
     tReason: v('xNote'), tExecAt: execAt,
-    tRisk: pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : ''
+    tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
+    tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
+    tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
   const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
@@ -2989,7 +3082,7 @@ function setXTab(tab, scroll) {
 }
 function markXTabs() {
   const v = k => $(k).value.trim();
-  const ok = { pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v), res: v('xPnl') !== '', ctx: !!v('xState') || !!v('xNote'), shots: newX.length > 0 };
+  const ok = { pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v), res: v('xPnl') !== '', ctx: !!v('xState') || !!v('xNote') || !!$('xSelf').querySelector('.on'), shots: newX.length > 0 };
   $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
 }
 $('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
@@ -2997,9 +3090,9 @@ $('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) se
 $('xFiles').onchange = async () => {
   const files = [...$('xFiles').files];
   if (!files.length) return;
-  newX.push(...await processImages(files));
+  newX.push(...await processImages(files, $('xPhase').value || 'during'));
   $('xFiles').value = '';
-  renderUploadPreview('xPreview', newX);
+  renderUploadPreview('xPreview', newX, ['during', 'after']);
   markXTabs();
 };
 setXTab('pos');
@@ -3021,6 +3114,93 @@ $('jJump').onclick = e => {
   const h = [...document.querySelectorAll('#tList .dayh')].find(x => x.dataset.bucket === b.dataset.jb);
   if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
+
+/* ==========================================================================
+   26. CALCUL PRIX ↔ $ (valeur du point), ÉTAT D'ESPRIT, PROFIT LATENT
+   ========================================================================== */
+var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
+var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
+var SELF = [['casino', '🎰 Mode casino', 'neg'], ['think', '🧠 Mode réfléchi', 'pos'], ['dominated', '😤 Dominé', 'neg'], ['control', '🎯 Maîtrise', 'pos'], ['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['impulse', '⚡ Impulsif', 'neg'], ['patient', '🧘 Patient', 'pos']];
+function selfChips(list) {
+  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
+}
+const sgn = d => d === 'Achat' ? 1 : d === 'Vente' ? -1 : 0;
+const decOf = v => Math.max((String(v).trim().split(/[.,]/)[1] || '').length, 2);
+
+function syncPairGeneric(k, P, M, from, ctx, onlyEmpty, silent) {
+  const inst = ctx.inst(), pv = pvMap()[inst.toUpperCase()], hint = ctx.hintEl && ctx.hintEl();
+  if (hint) hint.innerHTML = inst && !pv ? `<div class="hintline">Valeur du point inconnue pour ${esc(inst)} : <button type="button" class="linkbtn" data-setpv="${esc(inst)}">Renseigner</button> pour calculer prix ↔ $ automatiquement.</div>` : '';
+  const e = ctx.entry(), lot = ctx.lot(), s = sgn(ctx.dir());
+  if (!pv || !Number.isFinite(e) || !Number.isFinite(lot) || lot <= 0) return;
+  if (from === 'p') {
+    const price = num(P.value);
+    if (!P.value.trim() || !Number.isFinite(price) || (onlyEmpty && M.value.trim())) return;
+    if (k === 'exit' && !s) return;
+    const d = k === 'exit' ? s * (price - e) : Math.abs(price - e);
+    M.value = (d * lot * pv).toFixed(2);
+  } else {
+    const m = num(M.value);
+    if (!M.value.trim() || !Number.isFinite(m) || (onlyEmpty && P.value.trim()) || !s) return;
+    const dist = m / (lot * pv);
+    P.value = (k === 'stop' ? e - s * dist : e + s * dist).toFixed(decOf(ctx.raw()));
+  }
+  if (!silent && ctx.after) ctx.after();
+}
+var CTX = {
+  pos: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => updatePrepareStatus() },
+  exec: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), raw: () => $('xEntry').value, hintEl: () => $('xCalcHint'), after: () => markXTabs() }
+};
+var PAIRS = [
+  { c: 'pos', p: 'tStop', m: 'tLoss', k: 'stop', last: null }, { c: 'pos', p: 'tTarget', m: 'tGain', k: 'target', last: null },
+  { c: 'exec', p: 'xStop', m: 'xLoss', k: 'stop', last: null }, { c: 'exec', p: 'xTarget', m: 'xGain', k: 'target', last: null }, { c: 'exec', p: 'xExit', m: 'xPnl', k: 'exit', last: null }
+];
+function resetPairs(c) { (PAIRS || []).filter(p => p.c === c).forEach(p => { p.last = null; }); }
+function refreshPairs(c, silent) {
+  (PAIRS || []).filter(p => p.c === c).forEach(pr => {
+    const f = (from, onlyEmpty) => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], onlyEmpty, silent);
+    if (pr.last) f(pr.last, false); else { f('p', true); f('m', true); }
+  });
+}
+PAIRS.forEach(pr => {
+  const run = from => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], false, false);
+  $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
+  $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
+});
+['xEntry', 'xLot', 'xInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('exec')));
+$('xDir').addEventListener('change', () => refreshPairs('exec'));
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-setpv]');
+  if (!b) return;
+  const inst = b.dataset.setpv;
+  const v = num(prompt(`Valeur d’1 point de prix pour 1,00 lot (€ / $) sur ${inst} ?`));
+  if (!Number.isFinite(v) || v <= 0) return;
+  const lines = String(settings.pv || '').split('\n').filter(l => l.trim() && l.split('=')[0].trim().toUpperCase() !== inst.toUpperCase());
+  lines.push(`${inst.toUpperCase()}=${v}`);
+  settings.pv = lines.join('\n');
+  try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+  $('sPv').value = settings.pv;
+  refreshPairs('pos');
+  refreshPairs('exec');
+  toast(`Valeur du point enregistrée pour ${inst}.`);
+});
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-self]');
+  if (!c) return;
+  c.classList.toggle('on');
+  if (c.closest('#xSelf')) markXTabs();
+});
+function latentMsg(peakId, pnlId, msgId) {
+  const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
+  if (!Number.isFinite(pk) || pk <= 0 || !Number.isFinite(pn)) { el.innerHTML = ''; return; }
+  const back = pk - pn, pct = Math.round(back / pk * 100);
+  el.innerHTML = back <= 0 ? `<div class="okline">Tu as encaissé ${pn.toFixed(2)} pour un pic de ${pk.toFixed(2)}.</div>`
+    : pn < 0 ? `<div class="badline">Tu étais à +${pk.toFixed(2)} et tu finis à ${pn.toFixed(2)} : ${back.toFixed(2)} rendus (${pct} % du pic).</div>`
+    : `<div class="warnline">Tu as rendu ${back.toFixed(2)} sur ${pk.toFixed(2)} de profit latent (${pct} %).</div>`;
+}
+$('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'));
+['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
