@@ -164,10 +164,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
 .seg button.on[data-tone=warn]{background:#5a3f10;border-color:var(--amber)}
 .seg button.on[data-tone=bad]{background:#5c1f29;border-color:var(--red)}
-.ppanel,.apanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.ppanel,.apanel,.xpanel,.epanel,.tpanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
 .sec-title{margin:0 0 12px;font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-#pTabs,#aFormTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
-@media(min-width:701px){#pTabs,#aFormTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
+#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
+@media(min-width:701px){#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel,.xpanel,.epanel,.tpanel,.dayh{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
+#jJump:empty{display:none}
+.dayh{scroll-margin-top:calc(var(--hh,56px) + 100px)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -478,20 +480,47 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="card">
         <h2 style="margin-top:0">Position déjà exécutée</h2>
         <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Non préparée » : ton journal reste honnête.</p>
-        <div class="grid">
-          <div><label>Date et heure d’exécution</label><input id="xDate" type="datetime-local"></div>
-          <div><label>Lot réel</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div>
-          <div class="full"><label>Instrument</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
-          <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg" data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
-          <div><label>Entrée réelle</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div>
-          <div><label>Stop posé</label><input id="xStop" inputmode="decimal" autocomplete="off"></div>
-          <div><label>Objectif (facultatif)</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div>
-          <div><label>Prix de sortie (si clôturée)</label><input id="xExit" inputmode="decimal" autocomplete="off"></div>
-          <div class="full"><label>Résultat € / $ (si clôturée)</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div>
-          <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg" data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
-          <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg" data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-          <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
+
+        <div class="tabbar" id="xTabs">
+          <button type="button" data-xtab="pos">🎯 Position</button>
+          <button type="button" data-xtab="res">📊 Résultat</button>
+          <button type="button" data-xtab="ctx">🧠 Contexte</button>
+          <button type="button" data-xtab="shots">📎 Captures</button>
         </div>
+
+        <div class="xpanel" data-px="pos"><h3 class="sec-title">🎯 Position</h3>
+          <div class="grid">
+            <div><label>Date et heure d’exécution</label><input id="xDate" type="datetime-local"></div>
+            <div><label>Lot réel</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full"><label>Instrument</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
+            <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg" data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
+            <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg" data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
+            <div><label>Entrée réelle</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Stop posé</label><input id="xStop" inputmode="decimal" autocomplete="off"></div>
+            <div class="full"><label>Objectif (facultatif)</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div>
+          </div>
+        </div>
+
+        <div class="xpanel" data-px="res"><h3 class="sec-title">📊 Résultat (si clôturée)</h3>
+          <div class="grid">
+            <div><label>Prix de sortie</label><input id="xExit" inputmode="decimal" autocomplete="off"></div>
+            <div><label>Résultat € / $</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div>
+          </div>
+        </div>
+
+        <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 Contexte</h3>
+          <div class="grid">
+            <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg" data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+            <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
+          </div>
+        </div>
+
+        <div class="xpanel" data-px="shots"><h3 class="sec-title">📎 Captures</h3>
+          <div class="grid">
+            <div class="full"><input id="xFiles" type="file" accept="image/*" multiple><div id="xPreview" class="grid"></div></div>
+          </div>
+        </div>
+
         <div class="actions"><button type="button" id="xSave">Enregistrer la position</button><button type="button" class="ghost" id="xClear">Vider</button></div>
       </div>
     </div>
@@ -509,6 +538,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option><option value="Autre">Autre</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
       </div>
       <div id="jSummary" class="row" style="margin-top:0"></div>
+      <div id="jJump" class="tabbar"></div>
       <div id="tList"></div>
     </div>
     <div id="tDetail" class="card hide"></div>
@@ -516,16 +546,24 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
-    <div class="card" id="weekCard"></div>
-    <div class="card">
-      <h2>Évolution</h2>
+    <div class="tabbar" id="eTabs">
+      <button type="button" data-etab="week">📅 Bilan 7 jours</button>
+      <button type="button" data-etab="stats">📊 Chiffres</button>
+      <button type="button" data-etab="curves">📈 Courbes</button>
+      <button type="button" data-etab="marks">🧠 Repères</button>
+    </div>
+    <div class="epanel" data-pe="week" id="weekCard"></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres clés</h3>
       <p class="intro">Indicateurs descriptifs, pas une preuve de rentabilité. Interprète-les selon la taille de l'échantillon.</p>
       <div id="metrics" class="statgrid"></div>
+    </div>
+    <div class="epanel" data-pe="curves"><h3 class="sec-title">📈 Courbes</h3>
       <h3>Résultat cumulé</h3>
       <canvas id="pnl"></canvas>
       <h3>Activation par position</h3>
       <canvas id="activationChart"></canvas>
-      <h3>Repères à surveiller</h3>
+    </div>
+    <div class="epanel" data-pe="marks"><h3 class="sec-title">🧠 Repères à surveiller</h3>
       <div id="insights"></div>
     </div>
   </section>
@@ -1022,28 +1060,28 @@ function showA(id, fromPop) {
       <button type="button" data-tab="shots">📎 Captures</button>
       <button type="button" data-tab="manage">⚙️ Gérer</button>
     </div>
-    <div class="tpanel" data-p="next">${nextHtml(a)}</div>
-    <div class="tpanel hide" data-p="read">
+    <div class="tpanel" data-p="next"><h3 class="sec-title">➜ Suite donnée</h3>${nextHtml(a)}</div>
+    <div class="tpanel" data-p="read"><h3 class="sec-title">🔎 Lecture et scénario</h3>
       <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
       <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
       ${a.aNote ? `<h3>Notes</h3><p>${esc(a.aNote)}</p>` : ''}
     </div>
-    <div class="tpanel hide" data-p="shots">
+    <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
       <div class="actions" style="margin-top:0"><button type="button" id="addAI" class="btn-green">📎 Ajouter des captures</button></div>
       <div class="grid" id="aImgs" style="margin-top:12px"></div>
     </div>
-    <div class="tpanel hide" data-p="manage">
+    <div class="tpanel" data-p="manage"><h3 class="sec-title">⚙️ Gérer</h3>
       <div class="actions"><button type="button" id="editA">Mettre à jour</button><button type="button" id="deleteA" class="danger">Supprimer</button></div>
       <div id="aDeleteConfirm"></div>
     </div>
   `;
 
   $('closeAD').onclick = () => closeDetail(d);
-  const setATabD = tab => {
-    d.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('hide', p.dataset.p !== tab));
+  const setATabD = (tab, scroll) => {
     d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    if (scroll) d.querySelector(`.tpanel[data-p="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab); };
+  $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab, true); };
   setATabD('next');
   const okA = { next: !!a.aNextKind, read: !!String(a.aReading || '').trim(), shots: (a.images || []).length > 0 };
   d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('done', !!okA[b.dataset.tab]));
@@ -1287,13 +1325,17 @@ function renderTrades() {
   const byDay = {};
   arr.forEach(t => { const k = (t.tDate || '').slice(0, 10); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0 }; b.n++; if (isClosed(t)) b.pnl += Number(t.close.pnl) || 0; });
   let lastDay = null;
+  const todayK = new Date().toLocaleDateString('sv'), yestK = new Date(Date.now() - 864e5).toLocaleDateString('sv'), weekT = Date.now() - 7 * 864e5;
+  const bucketOf = k => k === todayK ? "Aujourd'hui" : k === yestK ? 'Hier' : (k && new Date(k + 'T12:00').getTime() >= weekT) ? 'Cette semaine' : 'Plus ancien';
+  const buckets = [...new Set(Object.keys(byDay).map(bucketOf))];
+  $('jJump').innerHTML = buckets.length > 1 ? buckets.map(b => `<button type="button" data-jb="${esc(b)}">${esc(b)}</button>`).join('') : '';
   const dayHead = t => {
     const k = (t.tDate || '').slice(0, 10);
     if (k === lastDay) return '';
     lastDay = k;
     const b = byDay[k];
     const label = k ? new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sans date';
-    return `<div class="dayh"><b>${esc(label)}</b><span class="${b.pnl > 0 ? 'tc-ok' : b.pnl < 0 ? 'tc-bad' : ''}">${b.n} pos. · ${b.pnl > 0 ? '+' : ''}${b.pnl.toFixed(2)}</span></div>`;
+    return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(label)}</b><span class="${b.pnl > 0 ? 'tc-ok' : b.pnl < 0 ? 'tc-bad' : ''}">${b.n} pos. · ${b.pnl > 0 ? '+' : ''}${b.pnl.toFixed(2)}</span></div>`;
   };
   $('tList').innerHTML = arr.map(t => {
     const hasPnl = t.close?.pnl !== undefined && t.close.pnl !== '';
@@ -1361,7 +1403,7 @@ function showT(id, fromPop) {
       <button type="button" data-tab="history">🕘 Historique</button>
     </div>
 
-    <div class="tpanel" data-p="result">
+    <div class="tpanel" data-p="result"><h3 class="sec-title">📊 Résultat réalisé</h3>
       <div class="grid">
         <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
@@ -1371,7 +1413,7 @@ function showT(id, fromPop) {
       <div class="actions"><button type="button" id="saveClose">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="tpanel hide" data-p="exec">
+    <div class="tpanel" data-p="exec"><h3 class="sec-title">⚡ Exécution réelle</h3>
       <div class="grid">
         <div><label>Entrée réelle</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
@@ -1386,13 +1428,13 @@ function showT(id, fromPop) {
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="tpanel hide" data-p="shots">
+    <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
       <div class="actions" style="margin-top:0"><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
       <div class="grid" id="tImgs" style="margin-top:12px"></div>
       <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="tpanel hide" data-p="verdicts">
+    <div class="tpanel" data-p="verdicts"><h3 class="sec-title">🧠 Verdicts</h3>
       <div class="grid">
         <div class="full"><label>1. Lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
         <div class="full"><label>2. Anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
@@ -1402,7 +1444,7 @@ function showT(id, fromPop) {
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="tpanel hide" data-p="notes">
+    <div class="tpanel" data-p="notes"><h3 class="sec-title">✍️ Notes et leçon</h3>
       <div class="grid">
         ${t.close?.anticipation ? `<div class="full hint">Ancien champ « Anticipation / exécution » : ${esc(t.close.anticipation)}</div>` : ''}
         <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
@@ -1413,7 +1455,7 @@ function showT(id, fromPop) {
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
 
-    <div class="tpanel hide" data-p="history">
+    <div class="tpanel" data-p="history"><h3 class="sec-title">🕘 Historique</h3>
       <h3>Préparation initiale vs exécution</h3>
       <div id="snapBox"></div>
       <h3>Analyses liées</h3>
@@ -1506,14 +1548,15 @@ function showT(id, fromPop) {
     };
     d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.tab]));
   };
-  const setTTab = tab => {
-    d.querySelectorAll('.tpanel').forEach(p => p.classList.toggle('hide', p.dataset.p !== tab));
+  const setTTab = (tab, scroll) => {
     d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
+    if (scroll) d.querySelector(`.tpanel[data-p="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
   };
-  $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTTab(b.dataset.tab); };
+  $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTTab(b.dataset.tab, true); };
   d.oninput = markTabs;
   d.onchange = markTabs;
-  setTTab(String(t.tEntryActual || '').trim() ? 'result' : 'exec');
+  setTTab('result');
+  if (!String(t.tEntryActual || '').trim()) setTimeout(() => setTTab('exec', true), 80);
   markTabs();
 
   $('execNow').onclick = async () => {
@@ -1973,12 +2016,13 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos';
-  if (!onA && !onT) return;
+  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos', onX = onP && prepTab === 'exec';
+  if (!onA && !onT && !onX) return;
   e.preventDefault();
-  const arr = onA ? newA : newT;
+  const arr = onA ? newA : onX ? newX : newT;
   arr.push(...await processImages(files));
-  renderUploadPreview(onA ? 'aPreview' : 'tPreview', arr);
+  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr);
+  if (onX) markXTabs();
   toast(files.length + ' capture(s) collée(s).');
 });
 
@@ -2729,9 +2773,14 @@ $('stDeepen').onclick = () => {
 /* ==========================================================================
    20. POSITION DÉJÀ EXÉCUTÉE (saisie rapide, non préparée)
    ========================================================================== */
+var newX = [];
 function clearExec() {
   ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState'].forEach(k => $(k).value = '');
   $('xDate').value = now();
+  newX.length = 0;
+  $('xPreview').innerHTML = '';
+  setXTab('pos');
+  markXTabs();
   syncSeg();
 }
 function newExecuted() {
@@ -2761,7 +2810,7 @@ async function saveExecuted() {
   const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
   Object.assign(rec, {
-    noMiss: false, quality: false, plan: false, images: [], links: [],
+    noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
     events: [{ date: nowIso, label: 'Saisie après exécution (non préparée)' }],
     close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: '' } : {},
     created: nowIso, updated: nowIso, stopInit: v('xStop')
@@ -2900,9 +2949,22 @@ addEventListener('scroll', () => {
   spyBusy = true;
   requestAnimationFrame(() => {
     spyBusy = false;
+    if ($('evolution').classList.contains('active')) { spyPanels('#evolution .epanel', 'pe', $('eTabs'), 'etab'); return; }
+    if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { spyPanels('#tDetail .tpanel', 'p', $('tTabs'), 'tab'); return; }
+    if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
+    if ($('journal').classList.contains('active') && !$('jListCard').classList.contains('hide')) {
+      const heads = [...document.querySelectorAll('#tList .dayh')];
+      if (heads.length) {
+        let cur = heads[0];
+        heads.forEach(h => { if (h.getBoundingClientRect().top <= 190) cur = h; });
+        $('jJump').querySelectorAll('[data-jb]').forEach(b => b.classList.toggle('on', b.dataset.jb === cur.dataset.bucket));
+      }
+      return;
+    }
     if (!$('prepare').classList.contains('active')) return;
     if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
     if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
+    if (!$('prepExec').classList.contains('hide')) spyPanels('#prepExec .xpanel', 'px', $('xTabs'), 'xtab');
   });
 }, { passive: true });
 
@@ -2917,6 +2979,48 @@ const toggleFilter = (inputId, chipVal, render) => {
 };
 $('jInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('jSearch', b.dataset.v, renderTrades); };
 $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('aSearch', b.dataset.v, renderAnalyses); };
+
+/* ==========================================================================
+   24. POSITION DÉJÀ EXÉCUTÉE : même logique de bulles
+   ========================================================================== */
+function setXTab(tab, scroll) {
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === tab));
+  if (scroll) $('prepExec').querySelector(`[data-px="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+}
+function markXTabs() {
+  const v = k => $(k).value.trim();
+  const ok = { pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v), res: v('xPnl') !== '', ctx: !!v('xState') || !!v('xNote'), shots: newX.length > 0 };
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
+}
+$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
+['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(markXTabs, 0)));
+$('xFiles').onchange = async () => {
+  const files = [...$('xFiles').files];
+  if (!files.length) return;
+  newX.push(...await processImages(files));
+  $('xFiles').value = '';
+  renderUploadPreview('xPreview', newX);
+  markXTabs();
+};
+setXTab('pos');
+markXTabs();
+
+/* ==========================================================================
+   25. ÉVOLUTION ET JOURNAL : bulles de saut
+   ========================================================================== */
+$('eTabs').onclick = e => {
+  const b = e.target.closest('[data-etab]');
+  if (!b) return;
+  $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x === b));
+  $('evolution').querySelector(`[data-pe="${b.dataset.etab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('eTabs').firstElementChild.classList.add('on');
+$('jJump').onclick = e => {
+  const b = e.target.closest('[data-jb]');
+  if (!b) return;
+  const h = [...document.querySelectorAll('#tList .dayh')].find(x => x.dataset.bucket === b.dataset.jb);
+  if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
