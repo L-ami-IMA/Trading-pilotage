@@ -164,10 +164,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
 .seg button.on[data-tone=warn]{background:#5a3f10;border-color:var(--amber)}
 .seg button.on[data-tone=bad]{background:#5c1f29;border-color:var(--red)}
-.ppanel,.apanel,.xpanel,.epanel,.tpanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.ppanel,.apanel,.xpanel,.epanel,.tpanel,.hpanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
 .sec-title{margin:0 0 12px;font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
-@media(min-width:701px){#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel,.xpanel,.epanel,.tpanel,.dayh{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
+#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs,#hTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
+@media(min-width:701px){#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs,#hTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel,.xpanel,.epanel,.tpanel,.hpanel,.dayh{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
 #jJump:empty{display:none}
 .dayh{scroll-margin-top:calc(var(--hh,56px) + 100px)}
 .chip.pos.on{background:#14573a;border-color:var(--green)}
@@ -181,6 +181,33 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .psug{display:block;color:#f7c57c;font-size:12px;margin-top:2px}
 .pgrid .seg{flex-wrap:nowrap}
 .pgrid .seg button{flex:0 0 54px;min-width:0;padding:10px 0;font-size:20px}
+.kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+@media(min-width:701px){.kpis{grid-template-columns:repeat(3,1fr)}}
+.kpi{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;background:#0f1a2b}
+.kpi small{display:block;color:var(--muted);font-size:12px}
+.kpi b{display:block;font-size:22px;margin:2px 0}
+.kpi span{display:block;font-size:12px;color:var(--muted)}
+.kpi.k-ok{border-left-color:var(--green)}.kpi.k-ok b{color:#7de3b5}
+.kpi.k-warn{border-left-color:var(--amber)}.kpi.k-warn b{color:#f7c57c}
+.kpi.k-bad{border-left-color:var(--red)}.kpi.k-bad b{color:#ff9aa6}
+.brow{display:grid;grid-template-columns:minmax(110px,40%) 1fr 58px;gap:8px;align-items:center;margin:9px 0;font-size:14px}
+.bt{height:12px;background:#1a2b42;border-radius:99px;overflow:hidden}
+.bt i{display:block;height:100%;border-radius:99px;background:#4b6a91}
+.bt i.b-ok{background:var(--green)}.bt i.b-warn{background:var(--amber)}.bt i.b-bad{background:var(--red)}
+.bv{text-align:right;font-weight:600;font-size:13px}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14px}
+.kv:last-child{border-bottom:0}
+.esub{margin:16px 0 4px;font-size:15px;color:#cfe0f5}
+.hero{border:1px solid var(--line);border-left:6px solid var(--line);border-radius:14px;padding:14px;background:#0f1a2b}
+.hero.s-ok{border-left-color:var(--green)}.hero.s-warn{border-left-color:var(--amber)}.hero.s-bad{border-left-color:var(--red)}
+.hero-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hero-word{font-size:26px;font-weight:700;line-height:1.2}
+.note-box{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;background:#0f1a2b}
+.note-box.s-ok{border-left-color:var(--green)}.note-box.s-warn{border-left-color:var(--amber)}.note-box.s-bad{border-left-color:var(--red)}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:12px}
+.tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:12px;border:1px solid var(--line);background:#1a2b42;color:var(--txt)}
+.tile b{font-size:15px}.tile small{font-size:11px;color:var(--muted);text-align:center}
+.tile.t-pos{border-color:var(--blue)}.tile.t-ana{border-color:#2e9e6a;background:#12301f}.tile.t-exe{border-color:#6b4f24;background:#241c0c}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -221,19 +248,33 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 <main>
   <!-- ACCUEIL -->
   <section id="home" class="page active">
-    <div class="card" id="hState"></div>
-    <div class="card" id="hNext"></div>
-    <div class="card hide" id="hTodo"></div>
-    <div class="card" id="hDay"></div>
-    <div class="card hide" id="hAlert"></div>
-    <div class="card hide" id="hRemind"></div>
-    <div class="card">
-      <h3 style="margin-top:0">Activité récente</h3>
-      <div id="recent"></div>
+    <div class="tabbar" id="hTabs">
+      <button type="button" data-htab="now">🧭 Maintenant</button>
+      <button type="button" data-htab="todo">📋 À traiter</button>
+      <button type="button" data-htab="day">📅 Aujourd’hui</button>
+      <button type="button" data-htab="cap">🎯 Mon cap</button>
+      <button type="button" data-htab="recent">🕘 Récent</button>
     </div>
-    <div class="actions">
-      <button type="button" class="ghost" onclick="go('activation')">Journal d'activation</button>
+
+    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
+      <div id="hState"></div>
+      <div id="hNext"></div>
+      <div class="tiles">
+        <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
+        <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
+        <button type="button" class="tile t-exe" id="hTileExe"><b>⏱ Exécutée</b><small>Déjà prise</small></button>
+      </div>
     </div>
+
+    <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter maintenant</h3><div id="hTodo"></div></div>
+
+    <div class="hpanel" data-ph="day"><h3 class="sec-title">📅 Aujourd’hui</h3><div id="hDay"></div></div>
+
+    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap</h3><div id="hAlert"></div><div id="hRemind"></div></div>
+
+    <div class="hpanel" data-ph="recent"><h3 class="sec-title">🕘 Activité récente</h3><div id="recent"></div></div>
+
+    <div class="actions"><button type="button" class="ghost" onclick="go('activation')">Journal d'activation</button></div>
     <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
       <div class="grid">
         <div><b>1 · Contexte global</b><p class="hint">Grandes UT : structure, tendance/range, zones majeures.</p></div>
@@ -577,26 +618,31 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
+    <div class="row" style="margin:0 0 8px"><b>Période</b>
+      <div class="chips" id="ePer" style="margin-top:0">
+        <button type="button" class="chip" data-days="7">7 jours</button>
+        <button type="button" class="chip" data-days="30">30 jours</button>
+        <button type="button" class="chip" data-days="90">90 jours</button>
+        <button type="button" class="chip on" data-days="0">Tout</button>
+      </div>
+    </div>
     <div class="tabbar" id="eTabs">
-      <button type="button" data-etab="week">📅 Bilan 7 jours</button>
+      <button type="button" data-etab="week">📅 Bilan</button>
       <button type="button" data-etab="stats">📊 Chiffres</button>
       <button type="button" data-etab="curves">📈 Courbes</button>
-      <button type="button" data-etab="marks">🧠 Repères</button>
+      <button type="button" data-etab="process">⚙️ Processus</button>
+      <button type="button" data-etab="mind">🧠 Mental</button>
+      <button type="button" data-etab="disc">🛡 Discipline</button>
     </div>
     <div class="epanel" data-pe="week" id="weekCard"></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres clés</h3>
-      <p class="intro">Indicateurs descriptifs, pas une preuve de rentabilité. Interprète-les selon la taille de l'échantillon.</p>
-      <div id="metrics" class="statgrid"></div>
-    </div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres clés</h3><div id="eKpis" class="kpis"></div></div>
     <div class="epanel" data-pe="curves"><h3 class="sec-title">📈 Courbes</h3>
-      <h3>Résultat cumulé</h3>
-      <canvas id="pnl"></canvas>
-      <h3>Activation par position</h3>
-      <canvas id="activationChart"></canvas>
+      <h3 style="margin-top:0">Résultat cumulé</h3><canvas id="pnl"></canvas>
+      <h3>Activation à chaque position</h3><canvas id="activationChart"></canvas>
     </div>
-    <div class="epanel" data-pe="marks"><h3 class="sec-title">🧠 Repères à surveiller</h3>
-      <div id="insights"></div>
-    </div>
+    <div class="epanel" data-pe="process"><h3 class="sec-title">⚙️ Processus de décision</h3><div id="eProcess"></div></div>
+    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eMind"></div></div>
+    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline</h3><div id="eDisc"></div></div>
   </section>
 
   <!-- SAUVEGARDE -->
@@ -1867,100 +1913,190 @@ function bindChart(id) {
   c.onpointerleave = e => { if (e.pointerType === 'mouse' && c._chart) drawChart(id, c._chart.vals, c._chart.options); };
 }
 
+var ePer = 0;
 function renderEvolution() {
   renderWeek();
-  const sortedTrades = trades.slice().sort((a, b) => toTs(a.tDate || a.created) - toTs(b.tDate || b.created));
-  const done = sortedTrades.filter(t => t.close && t.close.pnl !== '' && t.close.pnl !== undefined);
-  const pnls = done.map(t => Number(t.close.pnl) || 0);
-  const sum = pnls.reduce((a, b) => a + b, 0);
-  const wins = pnls.filter(v => v > 0).length;
-  const planOk = done.filter(t => t.close.plan === 'yes').length;
-  const proudOk = done.filter(t => t.close.proud === 'yes').length;
+  const now = Date.now(), DAY = 864e5;
+  const tsOf = t => toTs(t.tDate || t.created);
+  const P = trades.filter(t => !ePer || tsOf(t) >= now - ePer * DAY).sort((a, b) => tsOf(a) - tsOf(b));
+  const prevP = ePer ? trades.filter(t => tsOf(t) >= now - 2 * ePer * DAY && tsOf(t) < now - ePer * DAY) : [];
+  const done = P.filter(isClosed), prevDone = prevP.filter(isClosed);
+  const pnlOf = t => Number(t.close.pnl) || 0;
+  const sumP = a => a.reduce((x, t) => x + pnlOf(t), 0);
+  const rOf = t => Number(t.tRisk) > 0 ? pnlOf(t) / Number(t.tRisk) : null;
+  const rs = a => a.map(rOf).filter(v => v !== null);
+  const pct = (n, d) => d ? Math.round(100 * n / d) : null;
+  const tone3 = p => p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'warn' : 'bad';
+  const kpi = (l, v, sub, tone) => `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
+  const bar = (l, p, txt, tone) => `<div class="brow"><div>${l}</div><div class="bt"><i class="${tone ? 'b-' + tone : ''}" style="width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%"></i></div><div class="bv">${txt}</div></div>`;
+  const kv = (l, v, tone) => `<div class="kv"><span>${l}</span><b class="${tone ? 'tc-' + tone : ''}">${v}</b></div>`;
+  const empty = '<p class="hint">Pas encore assez de données sur cette période.</p>';
+  const avgOf = a => a.length ? a.reduce((x, t) => x + pnlOf(t), 0) / a.length : NaN;
+  const avgKv = (l, a) => { const v = avgOf(a); return kv(l, Number.isFinite(v) ? `${sg(v)} (n = ${a.length})` : '—', v > 0 ? 'ok' : v < 0 ? 'bad' : ''); };
 
-  const rList = done
-    .filter(t => Number(t.tRisk) > 0)
-    .map(t => (Number(t.close.pnl) || 0) / Number(t.tRisk));
-  const avgR = rList.length ? (rList.reduce((a, b) => a + b, 0) / rList.length).toFixed(2) + ' R' : '—';
+  /* chiffres clés */
+  const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
+  const wins = done.filter(t => pnlOf(t) > 0).length;
+  const planSet = done.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
+  const prepared = P.filter(t => t.source !== 'retro').length;
+  const anaN = analyses.filter(a => !ePer || toTs(a.aDate || a.created) >= now - ePer * DAY).length;
+  $('eKpis').innerHTML = [
+    kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs période précédente` : `n = ${done.length}`, sum > 0 ? 'ok' : sum < 0 ? 'bad' : ''),
+    kpi('Total R', nR ? sg(rTot) + ' R' : '—', nR ? `moyenne ${sg(rTot / nR)} R · n = ${nR}` : 'risque non renseigné', rTot > 0 ? 'ok' : rTot < 0 ? 'bad' : ''),
+    kpi('Taux de gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins} / ${done.length}`, ''),
+    kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes} / ${planSet.length}`, tone3(pct(planYes, planSet.length))),
+    kpi('Préparées avant entrée', P.length ? pct(prepared, P.length) + ' %' : '—', `${prepared} / ${P.length} positions`, tone3(pct(prepared, P.length))),
+    kpi('Positions · analyses', `${P.length} · ${anaN}`, `${done.length} clôturée(s)`, '')
+  ].join('');
 
-  const nStr = `n = ${done.length}`;
-  $('metrics').innerHTML =
-    metric('Positions / Analyses', `${trades.length} / ${analyses.length}`) +
-    metric('Résultat cumulé', sum.toFixed(2), nStr) +
-    metric('Espérance moyenne (R)', avgR, rList.length ? `n = ${rList.length}` : '') +
-    metric('Taux de gains', done.length ? (100 * wins / done.length).toFixed(1) + '%' : '—', nStr) +
-    metric('Plan respecté', done.length ? (100 * planOk / done.length).toFixed(1) + '%' : '—', nStr) +
-    metric('Fierté d’exécution', done.length ? (100 * proudOk / done.length).toFixed(1) + '%' : '—', nStr);
-
+  /* courbes */
   let cum = 0;
   const fmtD = t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?') + ' · ' + t.close.pnl;
-  drawChart('pnl', pnls.map(v => cum += v), { decimals: 1, color: '#4b9af5', valueLabel: 'Cumul', labels: done.map(fmtD) });
-  const actT = sortedTrades.filter(t => t.tActivation !== '' && t.tActivation !== undefined && Number.isFinite(Number(t.tActivation)));
+  drawChart('pnl', done.map(t => cum += pnlOf(t)), { decimals: 1, color: '#4b9af5', valueLabel: 'Cumul', labels: done.map(fmtD) });
+  const actT = P.filter(t => t.tActivation !== '' && t.tActivation !== undefined && Number.isFinite(Number(t.tActivation)));
   drawChart('activationChart', actT.map(t => Number(t.tActivation)), { min: 0, max: 10, decimals: 0, color: '#3bc78b', valueLabel: 'Activation', labels: actT.map(t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?')) });
 
-  const avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(2) : '—';
-  const pOk = done.filter(t => t.close.plan === 'yes').map(t => Number(t.close.pnl) || 0);
-  const pKo = done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial').map(t => Number(t.close.pnl) || 0);
-  $('insights').innerHTML = `
-    <p>Résultat moyen · plan respecté : <b>${avg(pOk)}</b> (n = ${pOk.length}) · plan non ou partiellement respecté : <b>${avg(pKo)}</b> (n = ${pKo.length})</p>
-    <p>Positions dont le lot réel dépasse le lot prévu : <b>${trades.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length}</b></p>
-    ${qualityInsights(done)}
-    <p>Plans non respectés : <b>${done.filter(t => t.close.plan === 'no').length}</b></p>
-    <p>Fiches incomplètes (lot, risque, contexte ou exécution manquant) : <b>${trades.filter(t => !t.tLotPlan || !t.tRisk || !t.tContext || !t.tExecution).length}</b></p>
-    <p class="hint">Un gain ne valide pas automatiquement une mauvaise décision. Évalue séparément lecture, anticipation, exécution et résultat.</p>
-  `;
+  /* processus */
+  const rate = (l, key, good) => {
+    const rt = done.filter(t => t.close[key] && t.close[key] !== 'na');
+    if (!rt.length) return bar(l, 0, '—', '');
+    const g = rt.filter(t => good.includes(t.close[key])).length, p = pct(g, rt.length);
+    return bar(l, p / 100, `${g}/${rt.length}`, tone3(p));
+  };
+  const exOk = t => t.close.exec === 'ok';
+  const prideRows = PRIDE.map(([k, short]) => {
+    const r = done.filter(t => t.close.pride?.[k]);
+    if (!r.length) return null;
+    const g = r.filter(t => t.close.pride[k] === 'good').length;
+    return { short, n: r.length, g, p: g / r.length };
+  }).filter(Boolean);
+  const best = [...prideRows].sort((a, b) => b.p - a.p)[0], worst = [...prideRows].sort((a, b) => a.p - b.p)[0];
+  const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
+  $('eProcess').innerHTML = !done.length ? empty : `
+    <div class="esub" style="margin-top:0">Parcours de décision</div>
+    ${rate('Lecture juste', 'read', ['ok'])}${rate('Anticipation juste, bien timée', 'anticip', ['ok'])}${rate('Confirmation donnée', 'confirm', ['given'])}${rate('Exécution correcte', 'exec', ['ok'])}${rate('Plan respecté', 'plan', ['yes'])}
+    ${kv('Bonne lecture, exécution ratée', done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length, done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length ? 'warn' : 'ok')}
+    ${kv('Entrées sans attendre le signal', done.filter(t => t.close.confirm === 'skipped').length, done.filter(t => t.close.confirm === 'skipped').length ? 'bad' : 'ok')}
+    <div class="esub">Ce dont je suis fier, ou pas</div>
+    ${prideRows.length ? prideRows.map(r => bar(r.short, r.p, `${r.g}/${r.n}`, tone3(Math.round(r.p * 100)))).join('') + (prideRows.length > 1 && best.short !== worst.short ? kv('Mon point fort', best.short, 'ok') + kv('À travailler en priorité', worst.short, 'bad') : '') : '<p class="hint">Réponds à la grille « Suis-je fier… ? » à la clôture.</p>'}
+    <div class="esub">Type d’entrée</div>
+    ${avgKv('Résultat moyen · anticipation', ant)}${avgKv('Résultat moyen · confirmation', conf)}
+    <div class="esub">Plan et préparation</div>
+    ${avgKv('Résultat moyen · plan respecté', done.filter(t => t.close.plan === 'yes'))}${avgKv('Résultat moyen · plan non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
+    ${avgKv('Résultat moyen · préparées', done.filter(t => t.source !== 'retro'))}${avgKv('Résultat moyen · saisies après coup', done.filter(t => t.source === 'retro'))}
+    <p class="hint">Ces comparaisons montrent une tendance, elles ne prouvent pas une causalité.</p>`;
+
+  /* mental */
+  const tagRows = (list, field) => {
+    const rows = list.map(([k, l, tone]) => {
+      const all = P.filter(t => (t[field] || []).includes(k)), cl = all.filter(isClosed);
+      return { l, n: all.length, avg: avgOf(cl), tone };
+    }).filter(r => r.n);
+    const max = Math.max(1, ...rows.map(r => r.n));
+    return rows.length ? rows.map(r => bar(r.l, r.n / max, `${r.n}${Number.isFinite(r.avg) ? ' · ' + sg(r.avg) : ''}`, r.tone === 'neg' ? 'bad' : 'ok')).join('') : '<p class="hint">Pas encore de réponses.</p>';
+  };
+  const cnt3 = (arr, f, vals, labels, tones) => { const max = Math.max(1, ...vals.map(v => arr.filter(t => f(t) === v).length)); return vals.map((v, i) => { const n = arr.filter(t => f(t) === v).length; return bar(labels[i], n / max, n, tones[i]); }).join(''); };
+  const negE = ['casino', 'dominated', 'revenge', 'fomo', 'impulse'], posE = ['think', 'control', 'patient'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'], posG = ['discipline', 'cool', 'patience'];
+  const has = (t, f, list) => (t[f] || []).some(k => list.includes(k));
+  $('eMind').innerHTML = !P.length ? empty : `
+    <div class="esub" style="margin-top:0">Ce qui a dirigé mon entrée</div>${tagRows(SELF, 'tSelf')}
+    <div class="esub">Ce qui a dirigé ma gestion</div>${tagRows(SELFG, 'tSelfG')}
+    <div class="esub">Honnêteté avec moi-même</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 À moitié', '🙈 Je me mens'], ['ok', 'warn', 'bad'])}
+    <div class="esub">État à l’entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
+    <div class="esub">État à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
+    <div class="esub">Résultat moyen selon le mental</div>
+    ${avgKv('Entrée casino / dominé / impulsif', done.filter(t => has(t, 'tSelf', negE)))}${avgKv('Entrée réfléchie / maîtrisée / patiente', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
+    ${avgKv('Gestion cupidité / ego / peur', done.filter(t => has(t, 'tSelfG', negG)))}${avgKv('Gestion disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
+    ${avgKv('Positions impulsives (hors app)', done.filter(t => t.tPrep === 'impulse'))}${avgKv('Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}`;
+
+  /* discipline */
+  const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
+  const lotOver = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
+  const adds = P.filter(t => Number(t.tAdds) > 0).length;
+  const retro = P.filter(t => t.source === 'retro').length, impulse = P.filter(t => t.tPrep === 'impulse').length;
+  const lat = P.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
+  const withSnap = P.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
+  const drift = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
+  const dAvg = drift.length ? drift.reduce((a, b) => a + b, 0) / drift.length : null;
+  const zero = (n, label, sub, bad = 'bad') => kpi(label, n, sub, n > 0 ? bad : 'ok');
+  $('eDisc').innerHTML = !P.length ? empty : `<div class="kpis">${[
+    zero(stopMoved, 'Stops déplacés', `sur ${P.length} positions`),
+    zero(lotOver, 'Lots au-dessus du plan', dAvg === null ? '—' : `écart moyen ${dAvg > 0 ? '+' : ''}${dAvg.toFixed(1)} %`),
+    zero(adds, 'Positions renforcées', 'un ordre par scénario', 'warn'),
+    zero(retro, 'Saisies après coup', `dont ${impulse} impulsive(s)`, 'warn'),
+    kpi('Break even posé', lat.length ? `${be} / ${lat.length}` : '—', 'quand le trade a été en profit', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''),
+    zero(gave, 'Profit rendu au marché', `sur ${lat.length} en profit latent`),
+    kpi('Photos avant exécution', withSnap.length ? `${pre} / ${withSnap.length}` : '—', 'préparation figée avant d’entrer', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '')
+  ].join('')}</div>`;
 }
 
+function kpiCard(l, v, sub, tone) {
+  return `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
+}
 function renderHome() {
-  /* 1. état */
+  const n = nextAction();
+
+  /* 1. maintenant : état, verdict, action */
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
   const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
   const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : 'Calme';
-  $('hState').className = 'card s-' + tone;
+  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : '😌';
+  const verdict = { ok: ['ok', '✅ Conforme'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
+  $('hState').className = 'hero s-' + tone;
   $('hState').innerHTML = `
-    <div class="qa-head"><b style="font-size:17px">État · ${esc(word)}</b><span class="hint">${a ? `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' — à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</span></div>
-    ${left > 0 ? `<div class="warnline" style="margin-bottom:8px">Pause : encore ${left} min.</div>` : ''}
-    <div class="qa-states">
+    <div class="hero-top">
+      <div><div class="hero-word">${emoji} ${esc(word)}</div><small class="hint">${a ? `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' — à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</small></div>
+      <span class="badge ${verdict[0]}">${verdict[1]}</span>
+    </div>
+    ${left > 0 ? `<div class="warnline" style="margin:8px 0 0">Pause : encore ${left} min.</div>` : ''}
+    <div class="qa-states" style="margin-top:12px">
       <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
       <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
       <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
     </div>
     <button type="button" class="cta-yellow" onclick="go('activation')"><b>Faire mon relevé détaillé</b><small>Activation, envie d’agir, déclencheurs, note · avec l’historique</small></button>`;
+  const showBtn = n.btn && n.run !== newTrade;
+  $('hNext').innerHTML = `<div class="note-box s-${n.tone}"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions" style="margin-top:8px"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>`;
+  if (showBtn) $('hNextBtn').onclick = n.run;
 
-  /* 2. action principale */
-  const n = nextAction();
-  $('hNext').className = 'card s-' + n.tone;
-  $('hNext').innerHTML = `<p style="margin:0 0 10px;font-size:16px"><b>${esc(n.text)}</b></p><div class="actions" style="margin-top:0">${n.btn ? `<button type="button" id="hNextBtn">${esc(n.btn)}</button>` : ''}<button type="button" id="hNextBtn2" class="btn-green">＋ Préparer une analyse</button><button type="button" id="hNextBtn3" class="secondary">⏱ Enregistrer une position exécutée</button></div>`;
-  if (n.btn) $('hNextBtn').onclick = n.run;
-  $('hNextBtn2').onclick = newAnalysis;
-  $('hNextBtn3').onclick = newExecuted;
-
-  /* 3. à traiter */
+  /* 2. à traiter */
   const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
-  const ana = analyses.filter(a => a.aNextKind === 'wait' || (a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)))).slice(0, 3);
-  const anaHtml = ana.map(a => `
-    <div class="item ${a.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${a.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${a.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(a.aInstrument || '')} ${esc(a.aUT || '')}</b><span class="badge ${a.aNextKind === 'opp' ? 'ok' : 'warn'}">${a.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
-      <small>${a.aNextKind === 'opp' ? esc(`${a.aOppDir || ''} · entrée ${a.aOppEntry || '—'} · SL ${a.aOppStop || '—'} · TP ${a.aOppTarget || '—'}`) : esc(String(a.aWaitUntil || a.aWaitWhat || '').slice(0, 110))}</small>
+  const ana = analyses.filter(x => x.aNextKind === 'wait' || (x.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(x.id)))).slice(0, 3);
+  const anaHtml = ana.map(x => `
+    <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${x.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(x.aInstrument || '')} ${esc(x.aUT || '')}</b><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
+      <small>${x.aNextKind === 'opp' ? esc(`${x.aOppDir || ''} · entrée ${x.aOppEntry || '—'} · SL ${x.aOppStop || '—'} · TP ${x.aOppTarget || '—'}`) : esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>
     </div>`).join('');
-  $('hTodo').classList.toggle('hide', !(open.length || ana.length));
-  $('hTodo').innerHTML = (open.length || ana.length) ? `<h3 style="margin-top:0">À traiter maintenant</h3>` + anaHtml + open.slice(0, 5).map(t => `
+  const nTodo = ana.length + open.length;
+  $('hTodoTitle').textContent = '📋 À traiter maintenant' + (nTodo ? ' · ' + nTodo : '');
+  $('hTodo').innerHTML = nTodo ? anaHtml + open.slice(0, 5).map(t => `
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
       <small>${esc(t.tDate)} · entrée ${esc(t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
       ${xcHtml(t)}
-    </div>`).join('') + (open.length > 5 ? `<p class="hint">+ ${open.length - 5} autre(s) dans le journal.</p>` : '') : '';
+    </div>`).join('') + (open.length > 5 ? `<p class="hint">+ ${open.length - 5} autre(s) dans le journal.</p>` : '') : '<div class="empty">Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
-  /* 4. jour */
+  /* 3. aujourd'hui */
+  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos');
+  const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
+  const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
+  $('hDay').innerHTML = `<div class="kpis">${[
+    kpiCard('Positions du jour', `${d.n}${mp ? ' / ' + mp : ''}`, mp ? 'maximum fixé' : '', nc),
+    kpiCard('Résultat du jour', (d.pnl > 0 ? '+' : '') + d.pnl.toFixed(0), loss ? `limite −${loss}` : '', pc || (d.pnl > 0 ? 'ok' : '')),
+    kpiCard('Risque engagé', d.exposed.toFixed(0), 'positions ouvertes', d.exposed > 0 ? 'warn' : ''),
+    kpiCard('Stops déplacés', d.moved, '', d.moved ? 'bad' : 'ok'),
+    kpiCard('Lots au-dessus du plan', d.over, '', d.over ? 'bad' : 'ok')
+  ].join('')}</div>`;
   renderSession();
 
-  /* 5. point à surveiller */
+  /* 4. mon cap : point à surveiller, engagement, rappels */
   const w = topWeakness(), cm = String(settings.weekly || '').trim();
-  $('hAlert').className = 'card s-warn' + (w || cm ? '' : ' hide');
-  $('hAlert').innerHTML = (w ? `<b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p>` : '') + (cm ? `<p style="margin:${w ? 10 : 0}px 0 0"><b>🎯 Mon engagement :</b> ${esc(cm)}</p>` : '');
-
+  $('hAlert').innerHTML =
+    (w ? `<div class="note-box s-warn" style="margin-top:0"><b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p></div>` : '') +
+    (cm ? `<div class="note-box s-ok"><b>🎯 Mon engagement</b><p style="margin:6px 0 0">${esc(cm)}</p></div>` : `<div class="note-box"><b>🎯 Mon engagement</b><p class="hint" style="margin:6px 0 8px">Pas encore d’engagement pour la semaine.</p><button type="button" class="ghost small-btn" onclick="go('evolution')">Le fixer dans le bilan</button></div>`);
   renderRemind();
 
-  /* 6. activité récente */
+  /* 5. activité récente */
   const items = [
     ...trades.map(t => ({ k: 't', id: t.id, date: t.updated || t.created, cls: itemCls(t), label: `${t.tInstrument || 'Sans instrument'} · ${t.tDirection || '—'}`, badge: statusBadge(t) })),
     ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, cls: '', label: 'Analyse · ' + (x.aInstrument || 'Sans instrument') + (x.aUT ? ' · ' + x.aUT : ''), badge: '' }))
@@ -2288,7 +2424,6 @@ function renderSession() {
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
   ];
   $('sessionBar').innerHTML = chips.join('');
-  $('hDay').innerHTML = `<h3 style="margin:0 0 8px">Aujourd’hui</h3><div class="row" style="margin-top:0">${chips.slice(1).join('')}</div>`;
 }
 $('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) go('prepare'); };
 setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000);
@@ -2744,7 +2879,7 @@ function renderRemind() {
   if (trades.length + analyses.length && days(settings.lastExport) >= 7)
     items.push(`<p style="margin:0 0 8px"><b>💾 Sauvegarde</b> : ${settings.lastExport ? 'dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'aucun export enregistré'}. Les données sont uniquement sur cet appareil.</p><button type="button" class="small-btn" id="hExportBtn">Exporter maintenant</button>`);
   const box = $('hRemind');
-  box.className = 'card s-warn' + (items.length ? '' : ' hide');
+  box.className = 'note-box s-warn' + (items.length ? '' : ' hide');
   box.innerHTML = items.join('<hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">');
   const rb = $('hReviewBtn'), eb = $('hExportBtn');
   if (rb) rb.onclick = async () => {
@@ -3142,6 +3277,7 @@ addEventListener('scroll', () => {
   spyBusy = true;
   requestAnimationFrame(() => {
     spyBusy = false;
+    if ($('home').classList.contains('active')) { spyPanels('#home .hpanel', 'ph', $('hTabs'), 'htab'); return; }
     if ($('evolution').classList.contains('active')) { spyPanels('#evolution .epanel', 'pe', $('eTabs'), 'etab'); return; }
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { spyPanels('#tDetail .tpanel', 'p', $('tTabs'), 'tab'); return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
@@ -3207,6 +3343,13 @@ markXTabs();
 /* ==========================================================================
    25. ÉVOLUTION ET JOURNAL : bulles de saut
    ========================================================================== */
+$('ePer').onclick = e => {
+  const b = e.target.closest('[data-days]');
+  if (!b) return;
+  ePer = Number(b.dataset.days);
+  $('ePer').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  renderEvolution();
+};
 $('eTabs').onclick = e => {
   const b = e.target.closest('[data-etab]');
   if (!b) return;
@@ -3352,6 +3495,17 @@ $('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('
 ['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
 
 var PRIDE = [['entry', 'prise de position'], ['flow', 'déroulé de la position'], ['secure', 'sécurisation du capital'], ['exit', 'sortie'], ['risk', 'respect du risque (lot et stop)']];
+
+$('hTabs').onclick = e => {
+  const b = e.target.closest('[data-htab]');
+  if (!b) return;
+  $('hTabs').querySelectorAll('[data-htab]').forEach(x => x.classList.toggle('on', x === b));
+  $('home').querySelector(`[data-ph="${b.dataset.htab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+};
+$('hTabs').firstElementChild.classList.add('on');
+$('hTilePos').onclick = newTrade;
+$('hTileAna').onclick = newAnalysis;
+$('hTileExe').onclick = newExecuted;
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
