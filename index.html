@@ -174,6 +174,13 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .chip.neg.on{background:#5c1f29;border-color:var(--red)}
 .badline{color:var(--red);font-size:13px;margin:3px 0}
 .phase-h{grid-column:1/-1;margin-top:8px;color:var(--muted)}
+.pgrid{border:1px solid var(--line);border-radius:12px;padding:2px 10px;margin-top:6px}
+.prow{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center;padding:10px 0;border-bottom:1px solid var(--line)}
+.prow:last-child{border-bottom:0}
+.pq{font-size:15px;display:block}
+.psug{display:block;color:#f7c57c;font-size:12px;margin-top:2px}
+.pgrid .seg{flex-wrap:nowrap}
+.pgrid .seg button{flex:0 0 54px;min-width:0;padding:10px 0;font-size:20px}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -486,7 +493,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
     <div id="prepExec" class="hide">
       <div class="card">
         <h2 style="margin-top:0">Position déjà exécutée</h2>
-        <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Non préparée » : ton journal reste honnête.</p>
+        <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Saisie après coup » : dis-nous si elle était réfléchie ou impulsive, ton journal reste honnête.</p>
 
         <div class="tabbar" id="xTabs">
           <button type="button" data-xtab="pos">🎯 Position</button>
@@ -517,13 +524,16 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div><label>Résultat € / $</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div>
             <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
             <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
+            <div class="full"><label>Suis-je fier… ? (si clôturée) <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
           </div>
         </div>
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 Contexte</h3>
           <div class="grid">
+            <div class="full"><label>Cette position était…</label><input type="hidden" id="xPrep"><div class="seg wide" data-for="xPrep"><button type="button" data-v="thought">🧠 Réfléchie, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié réfléchie</button><button type="button" data-v="impulse">⚡ Impulsive, non réfléchie</button></div></div>
             <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg" data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-            <div class="full"><label>Qu’est-ce qui a dirigé cette position ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
+            <div class="full"><label>Dans l’exécution : qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
+            <div class="full"><label>Dans la gestion : qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
             <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
             <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
           </div>
@@ -547,7 +557,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <h2>Journal des positions</h2>
       <p class="intro">Ouvre une fiche pour modifier la préparation, ajouter des captures et compléter le bilan.</p>
       <div class="grid">
-        <div class="full"><label>Statut</label><select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">À clôturer</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="retro">Non préparées</option></select><div class="seg wide" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="open">🟠 À clôturer</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="retro">⚠ Non préparées</button></div></div>
+        <div class="full"><label>Statut</label><select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">À clôturer</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="retro">Hors app</option><option value="impulse">Impulsives</option></select><div class="seg wide" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="open">🟠 À clôturer</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="retro">⚠ Hors app</button><button type="button" data-v="impulse">⚡ Impulsives</button></div></div>
         <div class="full"><label>Instrument</label><input id="jSearch" placeholder="Filtrer ou toucher une bulle" autocomplete="off"><div id="jInstChips" class="chips"></div></div>
         <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option><option value="Autre">Autre</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
       </div>
@@ -1318,6 +1328,8 @@ async function saveTrade() {
   record.tLatent = old?.tLatent || '';
   record.tPeak = old?.tPeak || '';
   record.tSecure = old?.tSecure || '';
+  record.tSelfG = old?.tSelfG || [];
+  record.tPrep = old?.tPrep || '';
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
@@ -1444,7 +1456,8 @@ function showT(id, fromPop) {
         <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
         <div class="full" id="cCalcHint"></div>
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
-        <div class="full"><label>Je suis fier de mes décisions ?</label><select id="cProud" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="no">Non</option></select><div class="seg " data-for="cProud"><button type="button" data-v="yes">👍 Oui</button><button type="button" data-v="no">👎 Non</button></div></div>
+        ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
+        <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
       </div>
       <div class="actions"><button type="button" id="saveClose">Enregistrer le bilan</button></div>
@@ -1474,13 +1487,15 @@ function showT(id, fromPop) {
 
     <div class="tpanel" data-p="verdicts"><h3 class="sec-title">🧠 Verdicts</h3>
       <div class="grid">
+        ${t.source === 'retro' ? `<div class="full"><label>0. Avant d’entrer, cette position était…</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg wide" data-for="cPrep"><button type="button" data-v="thought">🧠 Réfléchie, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié réfléchie</button><button type="button" data-v="impulse">⚡ Impulsive, non réfléchie</button></div></div>` : ''}
         <div class="full"><label>1. Lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
         <div class="full"><label>2. Anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
         <div class="full"><label>3. Confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">Signal donné</button><button type="button" data-v="notgiven">Signal non donné</button><button type="button" data-v="skipped">Entrée sans attendre le signal</button><button type="button" data-v="na">Sans objet</button></div></div>
         <div class="full"><label>4. Exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">Bon endroit, bon moment</button><button type="button" data-v="early">Trop tôt</button><button type="button" data-v="late">Trop tard</button><button type="button" data-v="level">Mauvais niveau</button><button type="button" data-v="plan">Plan non suivi (lot / stop)</button></div></div>
         <div class="full"><label>5. A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
-        <div class="full"><label>6. Qu’est-ce qui a dirigé cette position ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
+        <div class="full"><label>6. Dans l’exécution : qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
+        <div class="full"><label>7. Dans la gestion : qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
       </div>
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
@@ -1513,7 +1528,12 @@ function showT(id, fromPop) {
   `;
 
   $('cPlan').value = t.close?.plan || '';
-  $('cProud').value = t.close?.proud || '';
+  const pr = t.close?.pride || {};
+  $('cPrEntry').value = pr.entry || '';
+  $('cPrFlow').value = pr.flow || '';
+  $('cPrSecure').value = pr.secure || '';
+  $('cPrExit').value = pr.exit || '';
+  $('cPrRisk').value = pr.risk || '';
   $('cRead').value = t.close?.read || '';
   $('cAnticip').value = t.close?.anticip || '';
   $('cConfirm').value = t.close?.confirm || '';
@@ -1522,6 +1542,7 @@ function showT(id, fromPop) {
   $('cLatent').value = t.tLatent || '';
   $('cSecure').value = t.tSecure || '';
   $('cHonest').value = t.tHonest || '';
+  if ($('cPrep')) $('cPrep').value = t.tPrep || '';
   $('cPhase').value = t.source === 'retro' ? (isClosed(t) ? 'after' : 'during') : !String(t.tEntryActual || '').trim() ? 'before' : isClosed(t) ? 'after' : 'during';
   if (t.source === 'retro') d.querySelector('[data-for="cPhase"] [data-v="before"]')?.remove();
   tintSelects();
@@ -1555,11 +1576,14 @@ function showT(id, fromPop) {
       tSecure: $('cSecure').value,
       tHonest: $('cHonest').value,
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
+      tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
+      tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
       stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
       close: {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
-        proud: $('cProud').value,
+        proud: t0.close?.proud || '',
+        pride: { entry: $('cPrEntry').value, flow: $('cPrFlow').value, secure: $('cPrSecure').value, exit: $('cPrExit').value, risk: $('cPrRisk').value },
         anticipation: t0.close?.anticipation || '',
         read: $('cRead').value,
         anticip: $('cAnticip').value,
@@ -1601,10 +1625,19 @@ function showT(id, fromPop) {
   ['cPeak', 'cPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('cPeak', 'cPnl', 'cLatentMsg')));
   syncLat();
   latentMsg('cPeak', 'cPnl', 'cLatentMsg');
+  const updHints = () => {
+    const t0 = cur(), sf = t0.snapshot?.fields || {};
+    const sug = prideSuggest({ hasPlan: t0.source !== 'retro', lot: num($('cLot').value), lotPlan: num(sf.tLotPlan), stop: $('cStopF').value.trim(), stopPlan: String(sf.tStop || ''), adds: Number($('cAdds').value) || 0, latent: $('cLatent').value, secure: $('cSecure').value, entered: !!$('cEntry').value.trim() && !!$('cLot').value.trim() });
+    showPrideHint('cPrRiskHint', sug.risk);
+    showPrideHint('cPrSecureHint', sug.secure);
+  };
+  ['cLot', 'cStopF', 'cAdds', 'cEntry'].forEach(i => $(i).addEventListener('input', updHints));
+  ['cLatent', 'cSecure'].forEach(i => $(i).addEventListener('change', updHints));
+  updHints();
 
   const markTabs = () => {
     const ok = {
-      result: $('cPnl').value.trim() !== '' && !!$('cPlan').value && !!$('cProud').value,
+      result: $('cPnl').value.trim() !== '' && !!$('cPlan').value && ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk'].every(k => !!$(k).value),
       exec: !!$('cEntry').value.trim(),
       shots: (cur().images || []).length > 0,
       verdicts: ['cRead', 'cAnticip', 'cConfirm', 'cExec'].every(k => !!$(k).value),
@@ -2056,7 +2089,7 @@ addEventListener('popstate', e => {
   go(st.page || 'home', true);
   if (st.detail) (st.detail.k === 'a' ? showA : showT)(st.detail.id, true);
 });
-const TONES = { ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
+const TONES = { ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
 function tintSelects() {
   ['cRead', 'cAnticip', 'cConfirm', 'cExec', 'cPlan', 'cEmo'].forEach(i => {
     const el = $(i);
@@ -2425,7 +2458,7 @@ function qualityInsights(done) {
         row('Positions saisies après exécution', cnt(retro.length)) +
         row('Fiches de préparation complètes', [`${c} / ${prep.length}`, prep.length ? (pc >= 0.7 ? 'ok' : pc >= 0.4 ? 'warn' : 'bad') : '']) +
         avgRow('Résultat moyen · préparées', done.filter(t => t.source !== 'retro')) +
-        avgRow('Résultat moyen · non préparées', done.filter(t => t.source === 'retro')) +
+        avgRow('Résultat moyen · saisies après coup', done.filter(t => t.source === 'retro')) +
         '<p class="hint">Cette comparaison montre une tendance, elle ne prouve pas une causalité.</p>';
     })() +
     (() => {
@@ -2437,6 +2470,28 @@ function qualityInsights(done) {
       const kept = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
       return (lat.length ? row('Positions passées en profit latent', String(lat.length)) + row('… avec break even posé', [`${kept} / ${lat.length}`, kept / lat.length >= 0.5 ? 'ok' : 'warn']) + row('… profit rendu au marché', cnt(gave, 'bad')) : '') +
         (tagged.length ? avgRow('Résultat moyen · casino / dominé / impulsif', done.filter(hasNeg)) + avgRow('Résultat moyen · réfléchi / maîtrise / patient', done.filter(t => hasPos(t) && !hasNeg(t))) + row('Honnêteté : « je me mens »', cnt(trades.filter(t => t.tHonest === 'no').length)) : '');
+    })() +
+    (() => {
+      const rows = PRIDE.map(([k, short]) => {
+        const r = done.filter(t => t.close.pride?.[k]);
+        if (!r.length) return null;
+        const g = r.filter(t => t.close.pride[k] === 'good').length;
+        return { label: short, n: r.length, g, p: g / r.length };
+      }).filter(Boolean);
+      if (!rows.length) return '';
+      const best = [...rows].sort((a, b) => b.p - a.p)[0], worst = [...rows].sort((a, b) => a.p - b.p)[0];
+      return '<h3 style="margin-top:14px">Ce dont je suis fier, ou pas</h3>' +
+        rows.map(r => row('Fier · ' + r.label, [`${r.g} / ${r.n}`, r.p >= 0.7 ? 'ok' : r.p >= 0.4 ? 'warn' : 'bad'])).join('') +
+        (rows.length > 1 && best.label !== worst.label ? row('Mon point fort', [best.label, 'ok']) + row('À travailler en priorité', [worst.label, 'bad']) : '');
+    })() +
+    (() => {
+      const gneg = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'], gpos = ['discipline', 'cool', 'patience'];
+      const hasN = t => (t.tSelfG || []).some(k => gneg.includes(k)), hasP = t => (t.tSelfG || []).some(k => gpos.includes(k));
+      const imp = trades.filter(t => t.tPrep === 'impulse'), th = trades.filter(t => t.tPrep === 'thought');
+      let out = '';
+      if (trades.some(t => (t.tSelfG || []).length)) out += avgRow('Résultat moyen · gestion dictée par cupidité / ego / peur', done.filter(hasN)) + avgRow('Résultat moyen · gestion disciplinée', done.filter(t => hasP(t) && !hasN(t)));
+      if (imp.length || th.length) out += row('Positions impulsives (hors app)', cnt(imp.length, 'bad')) + avgRow('Résultat moyen · impulsives', done.filter(t => t.tPrep === 'impulse')) + avgRow('Résultat moyen · réfléchies hors app', done.filter(t => t.tPrep === 'thought'));
+      return out;
     })() +
     row('Positions renforcées', cnt(trades.filter(t => Number(t.tAdds) > 0).length)) +
     row('Stops modifiés après la préparation', cnt(stopsMoved, 'bad')) +
@@ -2456,6 +2511,7 @@ function passStatus(t, st) {
   if (st === 'open') return !isClosed(t) && !!String(t.tEntryActual || '').trim();
   if (st === 'prep') return !isClosed(t) && !String(t.tEntryActual || '').trim();
   if (st === 'retro') return t.source === 'retro';
+  if (st === 'impulse') return t.tPrep === 'impulse';
   if (st === 'done') return isClosed(t);
   if (st === 'today') return (t.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv');
   return true;
@@ -2527,7 +2583,7 @@ function dirHtml(t) {
   return `<span class="${c}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
 }
 function statusBadge(t) {
-  return (t.source === 'retro' ? '<span class="badge warn">Non préparée</span> ' : '') + statusBadgeCore(t);
+  return prepBadge(t) + statusBadgeCore(t);
 }
 function statusBadgeCore(t) {
   if (isClosed(t)) {
@@ -2553,9 +2609,16 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
+    ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
+    ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
+    ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad'],
+    ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad'],
+    ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad'],
     ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
     ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k))],
-    ['position non préparée', t => t.source === 'retro'],
+    ['position saisie après coup', t => t.source === 'retro'],
+    ['position impulsive', t => t.tPrep === 'impulse'],
+    ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'].includes(k))],
     ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()],
     ['plan non respecté', t => t.close?.plan === 'no'],
     ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped'],
@@ -2587,9 +2650,16 @@ $('recent').onclick = e => {
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
 const WEAK = [
+  ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
+  ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
+  ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que le profit latent le permet.'],
+  ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad', 'Écrire la sortie (objectif, invalidation) avant d’entrer.'],
+  ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad', 'Ne pas dépasser le lot suggéré.'],
   ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
   ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
-  ['position non préparée', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
+  ['position saisie après coup', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
+  ['position impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite : relevé d’état puis fiche.'],
+  ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
   ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne plus déplacer le stop après l’entrée sans le noter dans le bilan.'],
   ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
   ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped', 'Attendre le signal de confirmation noté dans la fiche avant d’entrer.'],
@@ -2608,7 +2678,12 @@ function renderWeek() {
   const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev), cl = wk.filter(isClosed);
   const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal de confirmation donné', 'confirm', 'given']]
     .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
-    .filter(Boolean).sort((a, b) => b.p - a.p);
+    .filter(Boolean);
+  PRIDE.forEach(([k, short]) => {
+    const rt = cl.filter(t => t.close.pride?.[k]);
+    if (rt.length >= 2) { const g = rt.filter(t => t.close.pride[k] === 'good').length; rates.push({ l: 'fier de ' + short, p: g / rt.length, n: rt.length, g }); }
+  });
+  rates.sort((a, b) => b.p - a.p);
   const goodRate = rates.find(x => x.p >= 0.7);
   const moved = wk.filter(WEAK[0][1]).length;
   const good = goodRate ? `${goodRate.l} : ${goodRate.g} / ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
@@ -2861,15 +2936,16 @@ $('stDeepen').onclick = () => {
    ========================================================================== */
 var newX = [];
 function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest'].forEach(k => $(k).value = '');
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xPrep', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
   $('xDate').value = now();
   newX.length = 0;
   $('xPreview').innerHTML = '';
-  $('xSelf').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
   $('xLatentBox').classList.add('hide');
   $('xLatentMsg').innerHTML = '';
   $('xPhase').value = 'during';
   resetPairs('exec');
+  xHints();
   setXTab('pos');
   markXTabs();
   syncSeg();
@@ -2898,14 +2974,16 @@ async function saveExecuted() {
     tReason: v('xNote'), tExecAt: execAt,
     tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
     tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
+    tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
+    tPrep: v('xPrep'),
     tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
   const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
   Object.assign(rec, {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
-    events: [{ date: nowIso, label: 'Saisie après exécution (non préparée)' }],
-    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: '' } : {},
+    events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
+    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: '', pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
     created: nowIso, updated: nowIso, stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
@@ -2914,7 +2992,7 @@ async function saveExecuted() {
     upsert(trades, rec);
     clearExec();
     renderAll();
-    toast('Position enregistrée (non préparée). Ajoute captures et bilan depuis sa fiche.');
+    toast('Position enregistrée (saisie après coup). Ajoute captures et bilan depuis sa fiche.');
     go('journal');
     showT(rec.id);
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
@@ -3082,7 +3160,7 @@ function setXTab(tab, scroll) {
 }
 function markXTabs() {
   const v = k => $(k).value.trim();
-  const ok = { pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v), res: v('xPnl') !== '', ctx: !!v('xState') || !!v('xNote') || !!$('xSelf').querySelector('.on'), shots: newX.length > 0 };
+  const ok = { pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v), res: v('xPnl') !== '', ctx: !!v('xState') || !!v('xNote') || !!v('xPrep') || !!$('xSelf').querySelector('.on') || !!$('xSelfG').querySelector('.on'), shots: newX.length > 0 };
   $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
 }
 $('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
@@ -3124,6 +3202,44 @@ var SELF = [['casino', '🎰 Mode casino', 'neg'], ['think', '🧠 Mode réfléc
 function selfChips(list) {
   return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
 }
+var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
+function selfGChips(list) {
+  return SELFG.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-selfg="${k}">${l}</button>`).join('');
+}
+function prepBadge(t) {
+  if (t.source !== 'retro') return '';
+  const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[t.tPrep] || ['warn', 'Saisie après coup'];
+  return `<span class="badge ${m[0]}">${m[1]}</span> `;
+}
+function showPrideHint(id, sug) {
+  const el = $(id);
+  if (el) el.textContent = sug ? `💡 Suggéré : ${sug[0] === 'good' ? '👍' : '👎'} · ${sug[1]}` : '';
+}
+function prideSuggest(x) {
+  const out = {};
+  if (x.hasPlan) {
+    const why = [];
+    if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan) && x.lot > x.lotPlan) why.push(`lot ${x.lot} au-dessus du prévu ${x.lotPlan}`);
+    if (x.stopPlan && x.stop && x.stopPlan.trim() !== x.stop.trim()) why.push('stop déplacé');
+    if (x.adds > 0) why.push('position renforcée');
+    if (why.length) out.risk = ['bad', why.join(', ')];
+    else if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan)) out.risk = ['good', 'lot et stop conformes au plan'];
+  } else if (x.entered) {
+    out.risk = x.stop ? ['good', 'stop posé'] : ['bad', 'aucun stop posé'];
+  }
+  if (x.latent === 'profit') {
+    if (['be', 'part', 'gain'].includes(x.secure)) out.secure = ['good', { be: 'break even posé', part: 'profit sécurisé en partie', gain: 'sorti en gain' }[x.secure]];
+    else if (['gave', 'lost'].includes(x.secure)) out.secure = ['bad', x.secure === 'gave' ? 'profit rendu au marché' : 'retourné en perte'];
+  }
+  return out;
+}
+function xHints() {
+  const sug = prideSuggest({ hasPlan: false, stop: $('xStop').value.trim(), entered: !!$('xEntry').value.trim() && !!$('xLot').value.trim(), latent: $('xLatent').value, secure: $('xSecure').value });
+  showPrideHint('xPrRiskHint', sug.risk);
+  showPrideHint('xPrSecureHint', sug.secure);
+}
+['xStop', 'xEntry', 'xLot'].forEach(i => $(i).addEventListener('input', xHints));
+['xLatent', 'xSecure'].forEach(i => $(i).addEventListener('change', xHints));
 const sgn = d => d === 'Achat' ? 1 : d === 'Vente' ? -1 : 0;
 const decOf = v => Math.max((String(v).trim().split(/[.,]/)[1] || '').length, 2);
 
@@ -3186,10 +3302,10 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-self]');
+  const c = e.target.closest('[data-self], [data-selfg]');
   if (!c) return;
   c.classList.toggle('on');
-  if (c.closest('#xSelf')) markXTabs();
+  if (c.closest('#xSelf, #xSelfG')) markXTabs();
 });
 function latentMsg(peakId, pnlId, msgId) {
   const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
@@ -3201,6 +3317,8 @@ function latentMsg(peakId, pnlId, msgId) {
 }
 $('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'));
 ['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
+
+var PRIDE = [['entry', 'prise de position'], ['flow', 'déroulé de la position'], ['secure', 'sécurisation du capital'], ['exit', 'sortie'], ['risk', 'respect du risque (lot et stop)']];
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
