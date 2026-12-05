@@ -394,6 +394,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="chips" id="scnChips" style="margin-top:6px"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div>
           <button type="button" class="ghost small-btn" id="dupLast" style="margin-top:8px">Dupliquer la dernière position</button>
         </div>
+        <div class="full"><label>Ai-je un vrai avantage ?</label><input type="hidden" id="tProba"><div class="seg wide" data-for="tProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
         </div>
       </div>
 
@@ -568,9 +569,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 À l’entrée</h3>
           <div class="grid">
-            <div class="full"><label>Cette position était… <span class="hint">(plusieurs choix possibles)</span></label><div class="chips" id="xPrepTags"><button type="button" class="chip pos" data-pt="thought">🧠 Réfléchie, préparée hors app</button><button type="button" class="chip neu" data-pt="mixed">🤔 À moitié réfléchie</button><button type="button" class="chip neg" data-pt="impulse">⚡ Impulsive, non réfléchie</button><button type="button" class="chip pos" data-pt="high">📈 À forte proba</button><button type="button" class="chip neg" data-pt="low">📉 À faible proba</button><button type="button" class="chip neg" data-pt="casino">🎲 Casino 50/50</button></div></div>
+            <div class="full"><label>Avant d’entrer, l’avais-je préparée ?</label><input type="hidden" id="xPrep"><div class="seg wide" data-for="xPrep"><button type="button" data-v="thought">🧠 Oui, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié</button><button type="button" data-v="impulse">⚡ Non, coup de tête</button></div></div>
+            <div class="full"><label>Ai-je un vrai avantage ?</label><input type="hidden" id="xProba"><div class="seg wide" data-for="xProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
             <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg " data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-            <div class="full"><label>Qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip neg" data-self="impatience">🕐 Impatience</button><button type="button" class="chip neu" data-self="anticipation">🔮 Anticipation</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
+            <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé par l’émotion</button><button type="button" class="chip neg" data-self="impatience">🕐 Impatience</button><button type="button" class="chip neg" data-self="bored">😴 Ennui</button><button type="button" class="chip neg" data-self="quickgain">🤑 Envie de gagner vite</button><button type="button" class="chip neu" data-self="anticipation">🔮 J’ai anticipé, sans confirmation</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button><button type="button" class="chip pos" data-self="plan">📋 Je suivais mon plan</button></div></div>
             <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
             <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
           </div>
@@ -726,7 +728,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba'
 ];
 
 const AF = ['aDate','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
@@ -1383,7 +1385,6 @@ async function saveTrade() {
   record.tSecure = old?.tSecure || '';
   record.tSelfG = old?.tSelfG || [];
   record.tPrep = old?.tPrep || '';
-  record.tPrepTags = old?.tPrepTags || [];
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
@@ -1532,9 +1533,10 @@ function showT(id, fromPop) {
 
     <div class="tpanel" data-p="entry"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
-        <div class="full"><label>${t.source === 'retro' ? 'Cette position était…' : 'Probabilité de cette position'} <span class="hint">(plusieurs choix possibles)</span></label><div class="chips" id="cPrepTags">${prepChips(prepTagsOf(t), t.source === 'retro')}</div></div>
+        ${t.source === 'retro' ? `<div class="full"><label>Avant d’entrer, l’avais-je préparée ?</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg wide" data-for="cPrep"><button type="button" data-v="thought">🧠 Oui, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié</button><button type="button" data-v="impulse">⚡ Non, coup de tête</button></div></div>` : ''}
+        <div class="full"><label>Ai-je un vrai avantage ?</label><select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
         <div class="full"><label>Mon état à l’entrée</label><select id="cState" class="hide"><option value="">-</option><option value="calm">calm</option><option value="tense">tense</option><option value="hot">hot</option></select><div class="seg " data-for="cState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-        <div class="full"><label>Qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
+        <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
       </div>
       <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
@@ -1607,6 +1609,8 @@ function showT(id, fromPop) {
   $('cSecure').value = t.tSecure || '';
   $('cHonest').value = t.tHonest || '';
   $('cState').value = stateOf(t);
+  $('cProba').value = t.tProba || '';
+  if ($('cPrep')) $('cPrep').value = t.tPrep || '';
   $('cPhase').value = t.source === 'retro' ? (isClosed(t) ? 'after' : 'during') : !String(t.tEntryActual || '').trim() ? 'before' : isClosed(t) ? 'after' : 'during';
   if (t.source === 'retro') d.querySelector('[data-for="cPhase"] [data-v="before"]')?.remove();
   tintSelects();
@@ -1641,8 +1645,8 @@ function showT(id, fromPop) {
       tHonest: $('cHonest').value,
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
       tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-      tPrepTags: $('cPrepTags') ? [...$('cPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt) : (t0.tPrepTags || []),
-      tPrep: $('cPrepTags') ? prepMain([...$('cPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt)) : (t0.tPrep || ''),
+      tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
+      tProba: $('cProba').value,
       tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 2, tense: 5, hot: 8 }[$('cState').value]) : t0.tActivation,
       tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 1, tense: 4, hot: 7 }[$('cState').value]) : t0.tUrge,
       stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
@@ -1706,7 +1710,7 @@ function showT(id, fromPop) {
     const ok = {
       exec: !!$('cEntry').value.trim(),
       shots: (cur().images || []).length > 0,
-      entry: !!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || !!d.querySelector('#cPrepTags .on'),
+      entry: !!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || !!$('cProba').value || (!!$('cPrep') && !!$('cPrep').value),
       mgmt: !!$('cLatent').value || !!d.querySelector('#cSelfG .on'),
       close: $('cPnl').value.trim() !== '' && !!$('cPlan').value && ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk'].every(k => !!$(k).value),
       notes: !!$('cLesson').value.trim()
@@ -1997,7 +2001,7 @@ function renderEvolution() {
     return rows.length ? rows.map(r => bar(r.l, r.n / max, `${r.n}${Number.isFinite(r.avg) ? ' · ' + sg(r.avg) : ''}`, r.tone === 'neg' ? 'bad' : r.tone === 'neu' ? '' : 'ok')).join('') : '<p class="hint">Pas encore de réponses.</p>';
   };
   const cnt3 = (arr, f, vals, labels, tones) => { const max = Math.max(1, ...vals.map(v => arr.filter(t => f(t) === v).length)); return vals.map((v, i) => { const n = arr.filter(t => f(t) === v).length; return bar(labels[i], n / max, n, tones[i]); }).join(''); };
-  const negE = ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'], posE = ['think', 'control', 'patient'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
+  const negE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], posE = ['control', 'patient', 'plan'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
   const has = (t, f, list) => (t[f] || []).some(k => list.includes(k));
   const aP = acts.filter(a => !ePer || toTs(a.date) >= now - ePer * DAY);
   const trigCount = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]);
@@ -2015,10 +2019,10 @@ function renderEvolution() {
     <div class="esub">État à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
     ${relevesHtml}
     <div class="esub">Résultat moyen selon le mental</div>
-    ${avgKv('Entrée casino / dominé / impulsif', done.filter(t => has(t, 'tSelf', negE)))}${avgKv('Entrée réfléchie / maîtrisée / patiente', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
+    ${avgKv('Entrée dictée par revanche / peur / impatience', done.filter(t => has(t, 'tSelf', negE)))}${avgKv('Entrée maîtrisée / patiente / selon le plan', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
     ${avgKv('Gestion cupidité / ego / peur', done.filter(t => has(t, 'tSelfG', negG)))}${avgKv('Gestion disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
     ${avgKv('Positions impulsives (hors app)', done.filter(t => t.tPrep === 'impulse'))}${avgKv('Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}
-    ${avgKv('📈 À forte proba', done.filter(t => prepTagsOf(t).includes('high')))}${avgKv('📉 À faible proba', done.filter(t => prepTagsOf(t).includes('low')))}${avgKv('🎲 Casino 50/50', done.filter(t => prepTagsOf(t).includes('casino')))}`;
+    ${avgKv('📈 À forte proba', done.filter(t => t.tProba === 'high'))}${avgKv('📉 À faible proba', done.filter(t => t.tProba === 'low'))}${avgKv('⚖️ Proba moyenne', done.filter(t => t.tProba === 'mid'))}${avgKv('🎲 Casino 50/50', done.filter(t => t.tProba === 'casino'))}`;
 
   /* discipline */
   const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
@@ -2500,7 +2504,7 @@ $('dupLast').onclick = () => {
 const SNAP_LABELS = {
   tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
-  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
+  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
   tReason: 'Pourquoi du capital', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée'
 };
@@ -2772,14 +2776,14 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
-    ['position à faible proba / casino 50/50', t => prepTagsOf(t).some(k => ['low', 'casino'].includes(k))],
+    ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba)],
     ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
     ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
     ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad'],
     ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad'],
     ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad'],
     ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
-    ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'].includes(k))],
+    ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k))],
     ['position saisie après coup', t => t.source === 'retro'],
     ['position impulsive', t => t.tPrep === 'impulse'],
     ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k))],
@@ -2814,14 +2818,14 @@ $('recent').onclick = e => {
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
 const WEAK = [
-  ['position à faible proba / casino 50/50', t => prepTagsOf(t).some(k => ['low', 'casino'].includes(k)), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
+  ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
   ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
   ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
   ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que le profit latent le permet.'],
   ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad', 'Écrire la sortie (objectif, invalidation) avant d’entrer.'],
   ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad', 'Ne pas dépasser le lot suggéré.'],
   ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
-  ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
+  ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
   ['position saisie après coup', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
   ['position impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite : relevé d’état puis fiche.'],
   ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
@@ -3101,11 +3105,11 @@ $('stDeepen').onclick = () => {
    ========================================================================== */
 var newX = [];
 function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrep', 'xProba', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
   $('xDate').value = now();
   newX.length = 0;
   $('xPreview').innerHTML = '';
-  document.querySelectorAll('#xSelf .on, #xSelfG .on, #xPrepTags .on').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
   $('xLatentBox').classList.add('hide');
   $('xLatentMsg').innerHTML = '';
   $('xPhase').value = 'during';
@@ -3140,8 +3144,8 @@ async function saveExecuted() {
     tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
     tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
     tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-    tPrepTags: [...$('xPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt),
-    tPrep: prepMain([...$('xPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt)),
+    tPrep: v('xPrep'),
+    tProba: v('xProba'),
     tAdds: v('xAdds'),
     tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
@@ -3341,7 +3345,7 @@ function markXTabs() {
   const ok = {
     pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v),
     shots: newX.length > 0,
-    ctx: !!$('xPrepTags').querySelector('.on') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
+    ctx: !!v('xPrep') || !!v('xProba') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
     mgmt: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
     res: v('xPnl') !== ''
   };
@@ -3389,7 +3393,7 @@ $('jJump').onclick = e => {
    ========================================================================== */
 var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
 var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
-var SELF = [['casino', '🎰 Mode casino', 'neg'], ['think', '🧠 Mode réfléchi', 'pos'], ['dominated', '😤 Dominé', 'neg'], ['control', '🎯 Maîtrise', 'pos'], ['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['impulse', '⚡ Impulsif', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['anticipation', '🔮 Anticipation', 'neu'], ['patient', '🧘 Patient', 'pos']];
+var SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 J’ai anticipé, sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Je suivais mon plan', 'pos']];
 function selfChips(list) {
   return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
 }
@@ -3402,22 +3406,36 @@ function stateOf(t) {
   if (t.tActivation === undefined || t.tActivation === '' || !Number.isFinite(a)) return '';
   return a >= 7 ? 'hot' : a >= 4 ? 'tense' : 'calm';
 }
-var PREPTAGS = [['thought', '🧠 Réfléchie, préparée hors app', 'pos'], ['mixed', '🤔 À moitié réfléchie', 'neu'], ['impulse', '⚡ Impulsive, non réfléchie', 'neg'], ['high', '📈 À forte proba', 'pos'], ['low', '📉 À faible proba', 'neg'], ['casino', '🎲 Casino 50/50', 'neg']];
-function prepChips(list, all) {
-  return PREPTAGS.filter(([k]) => all || ['high', 'low', 'casino'].includes(k)).map(([k, l, tn]) => `<button type="button" class="chip ${tn}${(list || []).includes(k) ? ' on' : ''}" data-pt="${k}">${l}</button>`).join('');
-}
-function prepTagsOf(t) { return Array.isArray(t.tPrepTags) && t.tPrepTags.length ? t.tPrepTags : (t.tPrep ? [t.tPrep] : []); }
-function prepMain(tags) { return tags.includes('impulse') ? 'impulse' : tags.includes('mixed') ? 'mixed' : tags.includes('thought') ? 'thought' : ''; }
+var PROBA = { high: ['ok', '📈 Forte proba'], mid: ['', '⚖️ Proba moyenne'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
 function prepBadge(t) {
-  const tags = prepTagsOf(t);
   let out = '';
   if (t.source === 'retro') {
-    const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[prepMain(tags)] || ['warn', 'Saisie après coup'];
+    const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[t.tPrep] || ['warn', 'Saisie après coup'];
     out += `<span class="badge ${m[0]}">${m[1]}</span> `;
   }
-  const pm = { high: ['ok', '📈 Forte proba'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
-  tags.forEach(k => { if (pm[k]) out += `<span class="badge ${pm[k][0]}">${pm[k][1]}</span> `; });
+  const pm = PROBA[t.tProba];
+  if (pm && t.tProba !== 'mid') out += `<span class="badge ${pm[0]}">${pm[1]}</span> `;
   return out;
+}
+async function migrateEntry() {
+  let changed = false;
+  for (const t of trades) {
+    let ch = false;
+    const tags = Array.isArray(t.tPrepTags) ? t.tPrepTags : [], sf = t.tSelf || [];
+    if (!t.tProba) {
+      const pr = tags.includes('casino') || sf.includes('casino') ? 'casino' : tags.includes('low') ? 'low' : tags.includes('high') ? 'high' : '';
+      if (pr) { t.tProba = pr; ch = true; }
+    }
+    if (t.source === 'retro' && !t.tPrep) {
+      const q = sf.includes('impulse') ? 'impulse' : sf.includes('think') ? 'thought' : '';
+      if (q) { t.tPrep = q; ch = true; }
+    }
+    const clean = sf.filter(k => !['casino', 'think', 'impulse'].includes(k));
+    if (clean.length !== sf.length) { t.tSelf = clean; ch = true; }
+    if (tags.length) { t.tPrepTags = []; ch = true; }
+    if (ch) { await dbPut('trades', t); changed = true; }
+  }
+  if (changed) renderAll();
 }
 function showPrideHint(id, sug) {
   const el = $(id);
@@ -3510,10 +3528,10 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-self], [data-selfg], [data-pt]');
+  const c = e.target.closest('[data-self], [data-selfg]');
   if (!c) return;
   c.classList.toggle('on');
-  if (c.closest('#xSelf, #xSelfG, #xPrepTags')) markXTabs();
+  if (c.closest('#xSelf, #xSelfG')) markXTabs();
 });
 function latentMsg(peakId, pnlId, msgId) {
   const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
@@ -3610,6 +3628,7 @@ document.addEventListener('change', e => {
     await loadSettings();
     await refresh();
     await ensureSnapshots();
+    await migrateEntry();
     await restoreDraft();
     await restoreDraftA();
   } catch (e) {
