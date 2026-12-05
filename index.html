@@ -157,8 +157,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .chk-big input{width:24px;height:24px;flex:none}
 .chk-big.on{border-color:var(--green);background:#0f2a1c}
 .seg.wide button{flex:1 1 46%;text-align:left;font-size:14px}
-.tabbar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px}
-.tabbar button{flex:1 1 30%;min-width:96px;background:#1a2b42;border:1px solid var(--line);padding:12px 6px;font-size:14px}
+.tabbar{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px;margin-bottom:12px;scrollbar-width:none}
+.tabbar::-webkit-scrollbar{display:none}
+.tabbar button{flex:0 0 auto;min-width:0;white-space:nowrap;background:#1a2b42;border:1px solid var(--line);padding:10px 14px;font-size:14px}
 .tabbar button.on{background:#28619a;border-color:var(--blue);font-weight:600}
 .tabbar button.done::after{content:' ✓';color:#7de3b5}
 .seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
@@ -208,6 +209,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .tile{display:flex;flex-direction:column;align-items:center;gap:2px;padding:14px 6px;border-radius:12px;border:1px solid var(--line);background:#1a2b42;color:var(--txt)}
 .tile b{font-size:15px}.tile small{font-size:11px;color:var(--muted);text-align:center}
 .tile.t-pos{border-color:var(--blue)}.tile.t-ana{border-color:#2e9e6a;background:#12301f}.tile.t-exe{border-color:#6b4f24;background:#241c0c}
+.chip.neu.on{background:#203b5b;border-color:var(--blue)}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -274,7 +276,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
     <div class="hpanel" data-ph="recent"><h3 class="sec-title">🕘 Activité récente</h3><div id="recent"></div></div>
 
-    <div class="actions"><button type="button" class="ghost" onclick="go('activation')">Journal d'activation</button></div>
     <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
       <div class="grid">
         <div><b>1 · Contexte global</b><p class="hint">Grandes UT : structure, tendance/range, zones majeures.</p></div>
@@ -375,13 +376,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="ppanel" data-pp="state">
       <div id="quickAct" class="qa">
         <div class="qa-head"><b>État maintenant</b><span id="qaInfo" class="hint"></span></div>
-        <div class="hint" style="margin:0 0 8px">Coche ce qui joue (facultatif), puis touche ton état.</div>
-        <div id="qaTags" class="chips" style="margin:0 0 10px"></div>
         <div class="qa-states">
           <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
           <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
           <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
         </div>
+        <div id="relDetailP"></div>
         <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Réglage fin (activation / envie)</summary>
           <div class="grid" style="margin-top:8px">
             <div><label>Activation (0–10)</label><div class="slider-row"><input id="tActivationRange" type="range" min="0" max="10" value="5"><input id="tActivation" type="number" min="0" max="10" placeholder="0-10"></div></div>
@@ -568,9 +568,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 À l’entrée</h3>
           <div class="grid">
-            <div class="full"><label>Cette position était…</label><input type="hidden" id="xPrep"><div class="seg wide" data-for="xPrep"><button type="button" data-v="thought">🧠 Réfléchie, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié réfléchie</button><button type="button" data-v="impulse">⚡ Impulsive, non réfléchie</button></div></div>
+            <div class="full"><label>Cette position était… <span class="hint">(plusieurs choix possibles)</span></label><div class="chips" id="xPrepTags"><button type="button" class="chip pos" data-pt="thought">🧠 Réfléchie, préparée hors app</button><button type="button" class="chip neu" data-pt="mixed">🤔 À moitié réfléchie</button><button type="button" class="chip neg" data-pt="impulse">⚡ Impulsive, non réfléchie</button><button type="button" class="chip pos" data-pt="high">📈 À forte proba</button><button type="button" class="chip neg" data-pt="low">📉 À faible proba</button><button type="button" class="chip neg" data-pt="casino">🎲 Casino 50/50</button></div></div>
             <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg " data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-            <div class="full"><label>Qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
+            <div class="full"><label>Qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="casino">🎰 Mode casino</button><button type="button" class="chip pos" data-self="think">🧠 Mode réfléchi</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="impulse">⚡ Impulsif</button><button type="button" class="chip neg" data-self="impatience">🕐 Impatience</button><button type="button" class="chip neu" data-self="anticipation">🔮 Anticipation</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button></div></div>
             <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
             <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
           </div>
@@ -578,7 +578,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
         <div class="xpanel" data-px="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
           <div class="grid">
-            <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
+            <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
             <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
             <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
             <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
@@ -1171,7 +1171,7 @@ function showA(id, fromPop) {
   $('closeAD').onclick = () => closeDetail(d);
   const setATabD = (tab, scroll) => {
     d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    if (scroll) d.querySelector(`.tpanel[data-p="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) scrollToPanel(d.querySelector(`.tpanel[data-p="${tab}"]`), d.querySelector('.tabbar'));
   };
   $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab, true); };
   setATabD('next');
@@ -1383,6 +1383,7 @@ async function saveTrade() {
   record.tSecure = old?.tSecure || '';
   record.tSelfG = old?.tSelfG || [];
   record.tPrep = old?.tPrep || '';
+  record.tPrepTags = old?.tPrepTags || [];
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
@@ -1531,7 +1532,7 @@ function showT(id, fromPop) {
 
     <div class="tpanel" data-p="entry"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
-        ${t.source === 'retro' ? `<div class="full"><label>Cette position était…</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg wide" data-for="cPrep"><button type="button" data-v="thought">🧠 Réfléchie, préparée hors app</button><button type="button" data-v="mixed">🤔 À moitié réfléchie</button><button type="button" data-v="impulse">⚡ Impulsive, non réfléchie</button></div></div>` : ''}
+        <div class="full"><label>${t.source === 'retro' ? 'Cette position était…' : 'Probabilité de cette position'} <span class="hint">(plusieurs choix possibles)</span></label><div class="chips" id="cPrepTags">${prepChips(prepTagsOf(t), t.source === 'retro')}</div></div>
         <div class="full"><label>Mon état à l’entrée</label><select id="cState" class="hide"><option value="">-</option><option value="calm">calm</option><option value="tense">tense</option><option value="hot">hot</option></select><div class="seg " data-for="cState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
         <div class="full"><label>Qu’est-ce qui a dirigé mon entrée ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
@@ -1606,7 +1607,6 @@ function showT(id, fromPop) {
   $('cSecure').value = t.tSecure || '';
   $('cHonest').value = t.tHonest || '';
   $('cState').value = stateOf(t);
-  if ($('cPrep')) $('cPrep').value = t.tPrep || '';
   $('cPhase').value = t.source === 'retro' ? (isClosed(t) ? 'after' : 'during') : !String(t.tEntryActual || '').trim() ? 'before' : isClosed(t) ? 'after' : 'during';
   if (t.source === 'retro') d.querySelector('[data-for="cPhase"] [data-v="before"]')?.remove();
   tintSelects();
@@ -1641,7 +1641,8 @@ function showT(id, fromPop) {
       tHonest: $('cHonest').value,
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
       tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-      tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
+      tPrepTags: $('cPrepTags') ? [...$('cPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt) : (t0.tPrepTags || []),
+      tPrep: $('cPrepTags') ? prepMain([...$('cPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt)) : (t0.tPrep || ''),
       tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 2, tense: 5, hot: 8 }[$('cState').value]) : t0.tActivation,
       tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 1, tense: 4, hot: 7 }[$('cState').value]) : t0.tUrge,
       stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
@@ -1705,7 +1706,7 @@ function showT(id, fromPop) {
     const ok = {
       exec: !!$('cEntry').value.trim(),
       shots: (cur().images || []).length > 0,
-      entry: !!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || (!!$('cPrep') && !!$('cPrep').value),
+      entry: !!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || !!d.querySelector('#cPrepTags .on'),
       mgmt: !!$('cLatent').value || !!d.querySelector('#cSelfG .on'),
       close: $('cPnl').value.trim() !== '' && !!$('cPlan').value && ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk'].every(k => !!$(k).value),
       notes: !!$('cLesson').value.trim()
@@ -1714,7 +1715,7 @@ function showT(id, fromPop) {
   };
   const setTTab = (tab, scroll) => {
     d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    if (scroll) d.querySelector(`.tpanel[data-p="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+    if (scroll) scrollToPanel(d.querySelector(`.tpanel[data-p="${tab}"]`), d.querySelector('.tabbar'));
   };
   $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTTab(b.dataset.tab, true); };
   d.oninput = markTabs;
@@ -1993,21 +1994,31 @@ function renderEvolution() {
       return { l, n: all.length, avg: avgOf(cl), tone };
     }).filter(r => r.n);
     const max = Math.max(1, ...rows.map(r => r.n));
-    return rows.length ? rows.map(r => bar(r.l, r.n / max, `${r.n}${Number.isFinite(r.avg) ? ' · ' + sg(r.avg) : ''}`, r.tone === 'neg' ? 'bad' : 'ok')).join('') : '<p class="hint">Pas encore de réponses.</p>';
+    return rows.length ? rows.map(r => bar(r.l, r.n / max, `${r.n}${Number.isFinite(r.avg) ? ' · ' + sg(r.avg) : ''}`, r.tone === 'neg' ? 'bad' : r.tone === 'neu' ? '' : 'ok')).join('') : '<p class="hint">Pas encore de réponses.</p>';
   };
   const cnt3 = (arr, f, vals, labels, tones) => { const max = Math.max(1, ...vals.map(v => arr.filter(t => f(t) === v).length)); return vals.map((v, i) => { const n = arr.filter(t => f(t) === v).length; return bar(labels[i], n / max, n, tones[i]); }).join(''); };
-  const negE = ['casino', 'dominated', 'revenge', 'fomo', 'impulse'], posE = ['think', 'control', 'patient'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'], posG = ['discipline', 'cool', 'patience'];
+  const negE = ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'], posE = ['think', 'control', 'patient'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
   const has = (t, f, list) => (t[f] || []).some(k => list.includes(k));
-  $('eMind').innerHTML = !P.length ? empty : `
+  const aP = acts.filter(a => !ePer || toTs(a.date) >= now - ePer * DAY);
+  const trigCount = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]);
+  const trigMax = Math.max(1, ...trigCount.map(x => x[1]));
+  const relevesHtml = aP.length ? `
+    <div class="esub">Ce qui me pousse (déclencheurs)</div>
+    ${trigCount.length ? trigCount.map(([t, n]) => bar(esc(t), n / trigMax, n, 'warn')).join('') : '<p class="hint">Aucun déclencheur renseigné.</p>'}
+    <div class="esub">Derniers relevés</div>
+    ${aP.slice(0, 8).map(a => kv(`${new Date(a.date).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${isRed(a) ? '🔥 Chaud' : a.level >= 6 ? '😬 Tendu' : '😌 Calme'} · envie ${a.urge}/10${a.note ? ' · ' + esc(a.note) : ''}`, (a.triggers || []).length ? esc((a.triggers || []).join(', ')) : '—', isRed(a) ? 'bad' : a.level >= 6 ? 'warn' : 'ok')).join('')}` : '';
+  $('eMind').innerHTML = !P.length && !acts.length ? empty : `
     <div class="esub" style="margin-top:0">Ce qui a dirigé mon entrée</div>${tagRows(SELF, 'tSelf')}
     <div class="esub">Ce qui a dirigé ma gestion</div>${tagRows(SELFG, 'tSelfG')}
     <div class="esub">Honnêteté avec moi-même</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 À moitié', '🙈 Je me mens'], ['ok', 'warn', 'bad'])}
     <div class="esub">État à l’entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
     <div class="esub">État à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
+    ${relevesHtml}
     <div class="esub">Résultat moyen selon le mental</div>
     ${avgKv('Entrée casino / dominé / impulsif', done.filter(t => has(t, 'tSelf', negE)))}${avgKv('Entrée réfléchie / maîtrisée / patiente', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
     ${avgKv('Gestion cupidité / ego / peur', done.filter(t => has(t, 'tSelfG', negG)))}${avgKv('Gestion disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
-    ${avgKv('Positions impulsives (hors app)', done.filter(t => t.tPrep === 'impulse'))}${avgKv('Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}`;
+    ${avgKv('Positions impulsives (hors app)', done.filter(t => t.tPrep === 'impulse'))}${avgKv('Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}
+    ${avgKv('📈 À forte proba', done.filter(t => prepTagsOf(t).includes('high')))}${avgKv('📉 À faible proba', done.filter(t => prepTagsOf(t).includes('low')))}${avgKv('🎲 Casino 50/50', done.filter(t => prepTagsOf(t).includes('casino')))}`;
 
   /* discipline */
   const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
@@ -2054,10 +2065,11 @@ function renderHome() {
       <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
       <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
     </div>
-    <button type="button" class="cta-yellow" onclick="go('activation')"><b>Faire mon relevé détaillé</b><small>Activation, envie d’agir, déclencheurs, note · avec l’historique</small></button>`;
+    <div id="relDetailH"></div>`;
   const showBtn = n.btn && n.run !== newTrade;
   $('hNext').innerHTML = `<div class="note-box s-${n.tone}"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions" style="margin-top:8px"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>`;
   if (showBtn) $('hNextBtn').onclick = n.run;
+  renderRelDetail();
 
   /* 2. à traiter */
   const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
@@ -2268,7 +2280,7 @@ $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 const setHH = () => document.documentElement.style.setProperty('--hh', $('hdr').offsetHeight + 'px');
 new ResizeObserver(setHH).observe($('hdr'));
 setHH();
-$('headerActBadge').onclick = () => go('activation');
+$('headerActBadge').onclick = () => go('home');
 setInterval(updateHeaderBadge, 60000);
 
 document.addEventListener('keydown', e => {
@@ -2360,11 +2372,12 @@ $('saveSettings').onclick = async () => {
 async function quickAct(level, urge) {
   const left = pauseLeft();
   if (left > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${left} min avant un relevé plus bas.`, true); return; }
-  const entry = { date: new Date().toISOString(), level, urge, triggers: [...qaTags], note: '' };
+  const entry = { date: new Date().toISOString(), level, urge, triggers: [], note: '' };
   const next = [entry, ...acts];
   try {
     await dbPut('meta', { id: 'acts', items: next });
     acts = next;
+    relDetail = entry.date;
     qaTags.clear();
     $('tActivation').value = $('tActivationRange').value = level;
     $('tUrge').value = $('tUrgeRange').value = urge;
@@ -2373,19 +2386,13 @@ async function quickAct(level, urge) {
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
 document.querySelectorAll('.qs').forEach(b => b.onclick = () => quickAct(+b.dataset.l, +b.dataset.u));
-$('qaTags').onclick = e => {
-  const b = e.target.closest('[data-tag]');
-  if (!b) return;
-  qaTags.has(b.dataset.tag) ? qaTags.delete(b.dataset.tag) : qaTags.add(b.dataset.tag);
-  renderQA();
-};
 function renderQA() {
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
-  $('quickAct').classList.toggle('hide', !!a && actAge() < 10);
+  $('quickAct').classList.toggle('hide', !!a && actAge() < 10 && !detailPending());
+  renderRelDetail();
   $('quickAct').classList.toggle('red', left > 0);
   $('quickAct').classList.toggle('stale', stale && !left);
   $('qaInfo').textContent = !a ? 'Aucun relevé : fais-le avant d’entrer.' : left > 0 ? `Pause : encore ${left} min` : `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale ? ' — à refaire' : ''}`;
-  $('qaTags').innerHTML = TAGS.map(t => `<button type="button" class="chip${qaTags.has(t) ? ' on' : ''}" data-tag="${esc(t)}">${esc(t)}</button>`).join('');
 }
 function onEnterPrepare() {
   if (!$('tId').value && acts.length && actAge() <= cfgN('fresh')) {
@@ -2619,7 +2626,7 @@ function qualityInsights(done) {
     })() +
     (() => {
       const lat = trades.filter(t => t.tLatent === 'profit');
-      const neg = ['casino', 'dominated', 'revenge', 'fomo', 'impulse'], pos = ['think', 'control', 'patient'];
+      const neg = ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'], pos = ['think', 'control', 'patient'];
       const hasNeg = t => (t.tSelf || []).some(k => neg.includes(k)), hasPos = t => (t.tSelf || []).some(k => pos.includes(k));
       const tagged = trades.filter(t => (t.tSelf || []).length);
       if (!lat.length && !tagged.length) return '';
@@ -2641,7 +2648,7 @@ function qualityInsights(done) {
         (rows.length > 1 && best.label !== worst.label ? row('Mon point fort', [best.label, 'ok']) + row('À travailler en priorité', [worst.label, 'bad']) : '');
     })() +
     (() => {
-      const gneg = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'], gpos = ['discipline', 'cool', 'patience'];
+      const gneg = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], gpos = ['discipline', 'cool', 'patience'];
       const hasN = t => (t.tSelfG || []).some(k => gneg.includes(k)), hasP = t => (t.tSelfG || []).some(k => gpos.includes(k));
       const imp = trades.filter(t => t.tPrep === 'impulse'), th = trades.filter(t => t.tPrep === 'thought');
       let out = '';
@@ -2765,16 +2772,17 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
+    ['position à faible proba / casino 50/50', t => prepTagsOf(t).some(k => ['low', 'casino'].includes(k))],
     ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
     ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
     ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad'],
     ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad'],
     ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad'],
     ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
-    ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k))],
+    ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'].includes(k))],
     ['position saisie après coup', t => t.source === 'retro'],
     ['position impulsive', t => t.tPrep === 'impulse'],
-    ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'].includes(k))],
+    ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k))],
     ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()],
     ['plan non respecté', t => t.close?.plan === 'no'],
     ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped'],
@@ -2806,16 +2814,17 @@ $('recent').onclick = e => {
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
 const WEAK = [
+  ['position à faible proba / casino 50/50', t => prepTagsOf(t).some(k => ['low', 'casino'].includes(k)), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
   ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
   ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
   ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que le profit latent le permet.'],
   ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad', 'Écrire la sortie (objectif, invalidation) avant d’entrer.'],
   ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad', 'Ne pas dépasser le lot suggéré.'],
   ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
-  ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
+  ['mode casino / dominé / impulsif', t => (t.tSelf || []).some(k => ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
   ['position saisie après coup', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
   ['position impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite : relevé d’état puis fiche.'],
-  ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
+  ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
   ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne plus déplacer le stop après l’entrée sans le noter dans le bilan.'],
   ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
   ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped', 'Attendre le signal de confirmation noté dans la fiche avant d’entrer.'],
@@ -3092,11 +3101,11 @@ $('stDeepen').onclick = () => {
    ========================================================================== */
 var newX = [];
 function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xPrep', 'xEmo', 'xAdds', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
   $('xDate').value = now();
   newX.length = 0;
   $('xPreview').innerHTML = '';
-  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
+  document.querySelectorAll('#xSelf .on, #xSelfG .on, #xPrepTags .on').forEach(b => b.classList.remove('on'));
   $('xLatentBox').classList.add('hide');
   $('xLatentMsg').innerHTML = '';
   $('xPhase').value = 'during';
@@ -3131,7 +3140,8 @@ async function saveExecuted() {
     tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
     tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
     tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-    tPrep: v('xPrep'),
+    tPrepTags: [...$('xPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt),
+    tPrep: prepMain([...$('xPrepTags').querySelectorAll('.on')].map(b => b.dataset.pt)),
     tAdds: v('xAdds'),
     tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
@@ -3231,12 +3241,12 @@ var pTab = 'state', aTab = 'base';
 function setPTab(tab, scroll) {
   pTab = tab;
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
-  if (scroll) $('prepPos').querySelector(`[data-pp="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll) scrollToPanel($('prepPos').querySelector(`[data-pp="${tab}"]`), $('pTabs'));
 }
 function setATab(tab, scroll) {
   aTab = tab;
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
-  if (scroll) $('prepAna').querySelector(`[data-pa="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll) scrollToPanel($('prepAna').querySelector(`[data-pa="${tab}"]`), $('aFormTabs'));
 }
 function markPTabs() {
   const v = k => $(k).value.trim();
@@ -3263,6 +3273,15 @@ $('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b
 });
 setPTab('state');
 setATab('base');
+function scrollToPanel(el, bar) {
+  if (!el || !bar) return;
+  const stack = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;
+  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - stack, behavior: 'smooth' });
+}
+function centerTab(bar) {
+  const b = bar.querySelector('.on');
+  if (b) bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+}
 function spyPanels(sel, attr, bar, battr) {
   const ps = [...document.querySelectorAll(sel)];
   if (!ps.length) return;
@@ -3270,6 +3289,7 @@ function spyPanels(sel, attr, bar, battr) {
   ps.forEach(p => { if (p.getBoundingClientRect().top <= 190) cur = p; });
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = ps[ps.length - 1];
   bar.querySelectorAll('[data-' + battr + ']').forEach(b => b.classList.toggle('on', b.dataset[battr] === cur.dataset[attr]));
+  if (bar._cur !== cur) { bar._cur = cur; centerTab(bar); }
 }
 let spyBusy = false;
 addEventListener('scroll', () => {
@@ -3314,14 +3334,14 @@ $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if 
    ========================================================================== */
 function setXTab(tab, scroll) {
   $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === tab));
-  if (scroll) $('prepExec').querySelector(`[data-px="${tab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (scroll) scrollToPanel($('prepExec').querySelector(`[data-px="${tab}"]`), $('xTabs'));
 }
 function markXTabs() {
   const v = k => $(k).value.trim();
   const ok = {
     pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v),
     shots: newX.length > 0,
-    ctx: !!v('xPrep') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
+    ctx: !!$('xPrepTags').querySelector('.on') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
     mgmt: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
     res: v('xPnl') !== ''
   };
@@ -3354,14 +3374,14 @@ $('eTabs').onclick = e => {
   const b = e.target.closest('[data-etab]');
   if (!b) return;
   $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x === b));
-  $('evolution').querySelector(`[data-pe="${b.dataset.etab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToPanel($('evolution').querySelector(`[data-pe="${b.dataset.etab}"]`), $('eTabs'));
 };
 $('eTabs').firstElementChild.classList.add('on');
 $('jJump').onclick = e => {
   const b = e.target.closest('[data-jb]');
   if (!b) return;
   const h = [...document.querySelectorAll('#tList .dayh')].find(x => x.dataset.bucket === b.dataset.jb);
-  if (h) h.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  if (h) scrollToPanel(h, $('jJump'));
 };
 
 /* ==========================================================================
@@ -3369,11 +3389,11 @@ $('jJump').onclick = e => {
    ========================================================================== */
 var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
 var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
-var SELF = [['casino', '🎰 Mode casino', 'neg'], ['think', '🧠 Mode réfléchi', 'pos'], ['dominated', '😤 Dominé', 'neg'], ['control', '🎯 Maîtrise', 'pos'], ['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['impulse', '⚡ Impulsif', 'neg'], ['patient', '🧘 Patient', 'pos']];
+var SELF = [['casino', '🎰 Mode casino', 'neg'], ['think', '🧠 Mode réfléchi', 'pos'], ['dominated', '😤 Dominé', 'neg'], ['control', '🎯 Maîtrise', 'pos'], ['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['impulse', '⚡ Impulsif', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['anticipation', '🔮 Anticipation', 'neu'], ['patient', '🧘 Patient', 'pos']];
 function selfChips(list) {
   return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
 }
-var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
+var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
 function selfGChips(list) {
   return SELFG.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-selfg="${k}">${l}</button>`).join('');
 }
@@ -3382,10 +3402,22 @@ function stateOf(t) {
   if (t.tActivation === undefined || t.tActivation === '' || !Number.isFinite(a)) return '';
   return a >= 7 ? 'hot' : a >= 4 ? 'tense' : 'calm';
 }
+var PREPTAGS = [['thought', '🧠 Réfléchie, préparée hors app', 'pos'], ['mixed', '🤔 À moitié réfléchie', 'neu'], ['impulse', '⚡ Impulsive, non réfléchie', 'neg'], ['high', '📈 À forte proba', 'pos'], ['low', '📉 À faible proba', 'neg'], ['casino', '🎲 Casino 50/50', 'neg']];
+function prepChips(list, all) {
+  return PREPTAGS.filter(([k]) => all || ['high', 'low', 'casino'].includes(k)).map(([k, l, tn]) => `<button type="button" class="chip ${tn}${(list || []).includes(k) ? ' on' : ''}" data-pt="${k}">${l}</button>`).join('');
+}
+function prepTagsOf(t) { return Array.isArray(t.tPrepTags) && t.tPrepTags.length ? t.tPrepTags : (t.tPrep ? [t.tPrep] : []); }
+function prepMain(tags) { return tags.includes('impulse') ? 'impulse' : tags.includes('mixed') ? 'mixed' : tags.includes('thought') ? 'thought' : ''; }
 function prepBadge(t) {
-  if (t.source !== 'retro') return '';
-  const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[t.tPrep] || ['warn', 'Saisie après coup'];
-  return `<span class="badge ${m[0]}">${m[1]}</span> `;
+  const tags = prepTagsOf(t);
+  let out = '';
+  if (t.source === 'retro') {
+    const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[prepMain(tags)] || ['warn', 'Saisie après coup'];
+    out += `<span class="badge ${m[0]}">${m[1]}</span> `;
+  }
+  const pm = { high: ['ok', '📈 Forte proba'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
+  tags.forEach(k => { if (pm[k]) out += `<span class="badge ${pm[k][0]}">${pm[k][1]}</span> `; });
+  return out;
 }
 function showPrideHint(id, sug) {
   const el = $(id);
@@ -3478,10 +3510,10 @@ document.addEventListener('click', async e => {
 });
 
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-self], [data-selfg]');
+  const c = e.target.closest('[data-self], [data-selfg], [data-pt]');
   if (!c) return;
   c.classList.toggle('on');
-  if (c.closest('#xSelf, #xSelfG')) markXTabs();
+  if (c.closest('#xSelf, #xSelfG, #xPrepTags')) markXTabs();
 });
 function latentMsg(peakId, pnlId, msgId) {
   const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
@@ -3500,12 +3532,73 @@ $('hTabs').onclick = e => {
   const b = e.target.closest('[data-htab]');
   if (!b) return;
   $('hTabs').querySelectorAll('[data-htab]').forEach(x => x.classList.toggle('on', x === b));
-  $('home').querySelector(`[data-ph="${b.dataset.htab}"]`).scrollIntoView({ behavior: 'smooth', block: 'start' });
+  scrollToPanel($('home').querySelector(`[data-ph="${b.dataset.htab}"]`), $('hTabs'));
 };
 $('hTabs').firstElementChild.classList.add('on');
 $('hTilePos').onclick = newTrade;
 $('hTileAna').onclick = newAnalysis;
 $('hTileExe').onclick = newExecuted;
+
+/* ==========================================================================
+   27. RELEVÉ EN DEUX TEMPS : état en un geste, puis détail facultatif (surtout pendant la pause)
+   ========================================================================== */
+var relDetail = null;
+function detailPending() {
+  const a = acts[0];
+  return !!a && ((relDetail && a.date === relDetail) || (pauseLeft() > 0 && !((a.triggers || []).length || a.note)));
+}
+function relDetailHtml() {
+  const a = acts[0];
+  if (!a || !detailPending()) return '';
+  const left = pauseLeft();
+  const urges = [[1, '😴 Aucune'], [3, '🙂 Faible'], [5, '😐 Moyenne'], [7, '😬 Forte'], [9, '🔥 Irrésistible']];
+  const near = urges.reduce((b, u) => Math.abs(u[0] - a.urge) < Math.abs(b[0] - a.urge) ? u : b, urges[0]);
+  return `<div class="note-box s-${left > 0 ? 'bad' : 'ok'}">
+    <b>${left > 0 ? `⏸ Pause · encore ${left} min : mets des mots sur ce qui se passe` : 'Précise si tu veux (30 secondes)'}</b>
+    <div class="esub">Qu’est-ce qui te pousse ?</div>
+    <div class="chips">${TAGS.map(t => `<button type="button" class="chip${(a.triggers || []).includes(t) ? ' on' : ''}" data-rtag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="esub">Envie d’agir</div>
+    <div class="xseg">${urges.map(u => `<button type="button" class="${u === near ? 'on' : ''}" data-rurge="${u[0]}">${u[1]}</button>`).join('')}</div>
+    <input data-rnote placeholder="Une ligne : qu’est-ce qui se passe ?" value="${esc(a.note || '')}" style="margin-top:8px">
+    ${left > 0 ? '' : '<div class="actions"><button type="button" class="ghost small-btn" data-rpass>Passer</button></div>'}
+  </div>`;
+}
+function renderRelDetail() {
+  ['relDetailH', 'relDetailP'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT' && el.contains(ae)) return;
+    el.innerHTML = relDetailHtml();
+  });
+}
+async function updateLastAct(patch) {
+  const a0 = acts[0];
+  if (!a0) return;
+  const merged = { ...a0, ...patch };
+  if (!isRed(a0) && isRed(merged)) {
+    merged.date = new Date().toISOString();
+    if (relDetail === a0.date) relDetail = merged.date;
+  }
+  const next = [merged, ...acts.slice(1)];
+  try { await dbPut('meta', { id: 'acts', items: next }); acts = next; } catch (err) { toast('Erreur : ' + err.message, true); return; }
+  renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
+}
+document.addEventListener('click', e => {
+  const tg = e.target.closest('[data-rtag]');
+  if (tg) {
+    const cur = (acts[0]?.triggers) || [], t = tg.dataset.rtag;
+    updateLastAct({ triggers: cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t] });
+    return;
+  }
+  const ug = e.target.closest('[data-rurge]');
+  if (ug) { updateLastAct({ urge: Number(ug.dataset.rurge) }); return; }
+  if (e.target.closest('[data-rpass]')) { relDetail = null; renderQA(); renderHome(); }
+});
+document.addEventListener('change', e => {
+  const n = e.target.closest('[data-rnote]');
+  if (n) updateLastAct({ note: n.value.trim() });
+});
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
