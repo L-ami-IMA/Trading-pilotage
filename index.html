@@ -210,6 +210,14 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .tile b{font-size:15px}.tile small{font-size:11px;color:var(--muted);text-align:center}
 .tile.t-pos{border-color:var(--blue)}.tile.t-ana{border-color:#2e9e6a;background:#12301f}.tile.t-exe{border-color:#6b4f24;background:#241c0c}
 .chip.neu.on{background:#203b5b;border-color:var(--blue)}
+.addbox{border:1px dashed var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0c1626}
+.srow{display:flex;gap:8px;align-items:stretch;margin:8px 0}
+.thumb-s{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;flex:none}
+.annot-s,.annot-view{flex:1;min-height:84px;margin:0}
+.annot-view{white-space:pre-wrap;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0c1626}
+.utblock{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0c1626}
+.utblock.has{border-color:#2e6a52}
+.ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -336,7 +344,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="grid">
         <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes" autocomplete="off"><div id="aListInstChips" class="chips"></div></div>
         <div class="full"><label>Suite donnée</label><select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select><div class="seg " data-for="aSuiteF"><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div></div>
-        <div class="full"><label>Nature</label><select id="aTypeF" class="hide"><option value="">Tous</option><option value="Contexte global">Contexte global</option><option value="Configuration intermédiaire">Configuration intermédiaire</option><option value="Déclencheur / exécution">Déclencheur / exécution</option><option value="Suivi de marché">Suivi de marché</option><option value="Revue après coup">Revue après coup</option></select><div class="seg wide" data-for="aTypeF"><button type="button" data-v="Contexte global">🌍 Vue d’ensemble</button><button type="button" data-v="Configuration intermédiaire">🧭 Où ça en est</button><button type="button" data-v="Déclencheur / exécution">🎯 Point d’entrée</button><button type="button" data-v="Suivi de marché">👀 Suivi du jour</button><button type="button" data-v="Revue après coup">🔁 Revue après coup</button></div></div>
+        
         <div class="full"><label>Période</label><select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg " data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div></div>
       </div>
       <div id="aCount" class="hint"></div>
@@ -367,10 +375,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="tabbar" id="pTabs">
         <button type="button" data-ptab="state">🧭 État et scénario</button>
         <button type="button" data-ptab="levels">🎯 Niveaux</button>
-        <button type="button" data-ptab="read">🧠 Lecture</button>
-        <button type="button" data-ptab="ctrl">🛡 Contrôles</button>
-        <button type="button" data-ptab="shots">📎 Captures</button>
-        <button type="button" data-ptab="after">⚡ Après exécution</button>
+        <button type="button" data-ptab="uts">🔭 Unités de temps</button>
+        <button type="button" data-ptab="read">🧠 Scénario</button>
+        <button type="button" data-ptab="test">🧪 Test de travail</button>
+        <button type="button" data-ptab="go">⏳ Exécution</button>
       </div>
 
       <div class="ppanel" data-pp="state">
@@ -395,7 +403,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <button type="button" class="ghost small-btn" id="dupLast" style="margin-top:8px">Dupliquer la dernière position</button>
         </div>
         <div class="full"><label>Ai-je un vrai avantage ?</label><input type="hidden" id="tProba"><div class="seg wide" data-for="tProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
+        <div class="full hide" id="convBox"><label>Séquence à risque + avantage faible : quels éléments de convergence habituels sont réellement présents ici ? (3 minimum)</label><textarea id="tConv"></textarea></div>
         </div>
+      <div class="actions"><button type="button" class="ghost small-btn" onclick="clearT()">Vider la fiche</button></div>
       </div>
 
       <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Niveaux</h3>
@@ -414,47 +424,58 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="full"><label>Risque maximal autorisé ($)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
 
         </div>
+      <div class="actions"><button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button></div>
       </div>
 
-      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Lecture · Anticipation · Confirmation · Exécution</h3>
+      <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
+        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : ta lecture, puis tes captures avec l’annotation à côté. Touche une miniature pour l’agrandir.</p>
+        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Capture</button></div><textarea data-putnote="W1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Capture</button></div><textarea data-putnote="D1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Capture</button></div><textarea data-putnote="H4" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Capture</button></div><textarea data-putnote="H1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Capture</button></div><textarea data-putnote="M15" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Capture</button></div><textarea data-putnote="M5" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="M5"></div></div>
+      </div>
+
+      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse, anticipation, confirmation, exécution</h3>
         <div class="grid">
-          <div class="full"><h3>1. Lecture</h3><p class="hint" style="margin:0">Ai-je compris la structure globale ?</p></div>
-          <div><label>UT contexte</label><input id="tUT1" placeholder="H4" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT1" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="tUT1" data-val="H4">H4</button></div></div>
-          <div><label>UT configuration</label><input id="tUT2" placeholder="H1" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT2" data-val="H4">H4</button><button type="button" class="chip" data-fill-to="tUT2" data-val="H1">H1</button></div></div>
-          <div><label>UT exécution</label><input id="tUT3" placeholder="M5" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="tUT3" data-val="M15">M15</button><button type="button" class="chip" data-fill-to="tUT3" data-val="M5">M5</button><button type="button" class="chip" data-fill-to="tUT3" data-val="M1">M1</button></div></div>
-          <div class="full"><label>Contexte — grandes UT</label><textarea id="tContext"></textarea></div>
-          <div class="full"><label>Configuration — UT intermédiaires</label><textarea id="tSetup"></textarea></div>
-          <div class="full"><label>Lecture fractale / relation entre UT</label><textarea id="tFractal"></textarea></div>
-          <div class="full"><h3>2. Anticipation</h3><p class="hint" style="margin:0">Quel mouvement j'attends, et pourquoi ?</p></div>
+          <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext"></textarea></div>
           <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip"></textarea></div>
           <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason"></textarea></div>
-          <div class="full"><h3>3. Confirmation</h3><p class="hint" style="margin:0">Quel signal le marché doit-il donner ?</p></div>
           <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm"></textarea></div>
-          <div class="full"><h3>4. Exécution</h3><p class="hint" style="margin:0">Où et quand j'agis, et quand je sors.</p></div>
-          <div class="full"><label>Endroit et moment d'entrée — petites UT</label><textarea id="tExecution"></textarea></div>
+          <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution"></textarea></div>
           <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement"></textarea></div>
-          <div class="full"><label>Analyses de marché liées (sélection multiple)</label><select id="tLinks" multiple size="4"></select></div>
+          <div class="full"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
+          <div class="full addbox"><b>➕ Capture de mon scénario</b><p class="hint" style="margin:4px 0 8px">Une capture avec une annotation à côté. Touche une miniature pour l’agrandir.</p><input id="tFiles" type="file" accept="image/*" multiple></div>
+          <div class="full addbox"><b>🖼 Captures ajoutées<span id="tPreviewCount"></span></b><div id="tPreview" class="srows" style="margin-top:8px"></div></div>
+          <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
+          <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea></div>
         </div>
       </div>
 
-      <div class="ppanel" data-pp="ctrl">
-                <div class="full checks-box" id="ctrlBox">
+      <div class="ppanel" data-pp="test"><h3 class="sec-title">🧪 Test de travail : ai-je fait mon travail, et suis-je honnête ?</h3>
+        <p class="hint" style="margin:0 0 8px">À remplir AVANT d’exécuter. Réponds franchement : c’est ici que tu te vérifies.</p>
+        
+                <div id="ctrlStats"></div>
+        <div class="full checks-box" id="ctrlBox">
           <div class="row" style="margin:0 0 6px;justify-content:space-between"><b style="font-size:16px">🛡 Contrôles avant entrée</b><span class="badge warn" id="ctrlCount">0 / 3</span></div>
           <label class="chk-big"><input id="tNoMiss" type="checkbox"><span>Sans l’opportunité manquée juste avant, je prendrais quand même ce trade.</span></label>
           <label class="chk-big"><input id="tQuality" type="checkbox"><span>La configuration atteint mon seuil habituel de qualité.</span></label>
           <label class="chk-big"><input id="tPlan" type="checkbox"><span>Scénario, risque et lot sont définis avant l’entrée.</span></label>
         </div>
+      
+        <div class="full" style="margin-top:12px"><label>Qu’est-ce qui me pousse à entrer ?</label><div class="chips" id="tSelfP"></div></div>
+        <div class="full" style="margin-top:12px"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="tHonest"><div class="seg" data-for="tHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
+        <div id="workTest" style="margin-top:12px"></div>
+        <div class="actions"><button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button></div>
       </div>
 
-      <div class="ppanel" data-pp="shots"><h3 class="sec-title">📎 Captures et notes</h3>
-        <div class="grid">
-          <div class="full"><label>Ces captures sont…</label><input type="hidden" id="tPhase" value="before"><div class="seg" data-for="tPhase"><button type="button" data-v="before">Avant position</button><button type="button" data-v="during">Pendant</button><button type="button" data-v="after">Après</button></div><label style="margin-top:10px">Captures (Ctrl+V pour coller)</label><input id="tFiles" type="file" accept="image/*" multiple><div id="tPreview" class="grid"></div></div>
-          <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
+      <div class="ppanel" data-pp="go"><h3 class="sec-title">⏳ Exécution</h3>
+        <div class="note-box s-warn" style="margin-top:0"><b>⏳ Attends.</b><p style="margin:6px 0 0">N’agis que si tout est réuni : ton plan, tes indicateurs, une forte probabilité et le bon timing. Sinon, tu ne fais rien.</p></div>
+        <div id="gates" style="margin-top:10px"></div>
+        <label class="chk-big" style="margin-top:10px"><input id="tTiming" type="checkbox"><span>Le timing est là : mon signal est apparu, maintenant.</span></label>
+        <div class="grid" style="margin-top:10px">
+          <div><label>Entrée réelle</label><input id="tGoEntry" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
         </div>
-      </div>
-
-      <div class="ppanel" data-pp="after"><h3 class="sec-title">⚡ Après exécution</h3>
-        <div class="grid">
+        <div class="actions"><button type="button" id="btnExecuted" class="btn-green" disabled>✅ C’est exécuté</button></div>
+        <details class="dt"><summary>Corrections après exécution</summary>
+          <div class="grid">
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
           <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
           <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
@@ -462,6 +483,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div><label>Prix de sortie réel</label><input id="tExitActual" inputmode="decimal" autocomplete="off"></div>
           <div><label>Renforcements (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
         </div>
+      
+        </details>
       </div>
     </div>
     </div>
@@ -476,24 +499,25 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="aId">
       <div class="tabbar" id="aFormTabs">
         <button type="button" data-atab="base">📝 Base</button>
-        <button type="button" data-atab="read">🔎 Lecture</button>
+        <button type="button" data-atab="uts">🔭 Unités de temps</button>
         <button type="button" data-atab="scen">🧭 Scénario</button>
         <button type="button" data-atab="next">➜ Suite</button>
-        <button type="button" data-atab="shots">📎 Captures</button>
       </div>
       <div class="apanel" data-pa="base"><h3 class="sec-title">📝 Base</h3><div class="grid">
         <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
         <div class="full"><label>Instrument</label><input id="aInstrument" placeholder="BTC, DJ, DAX…" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
-        <div class="full"><label>UT observée</label><input id="aUT" placeholder="H4, H1, M15, M5…" autocomplete="off"><div class="chips"><button type="button" class="chip" data-fill-to="aUT" data-val="W1">W1</button><button type="button" class="chip" data-fill-to="aUT" data-val="D1">D1</button><button type="button" class="chip" data-fill-to="aUT" data-val="H4">H4</button><button type="button" class="chip" data-fill-to="aUT" data-val="H1">H1</button><button type="button" class="chip" data-fill-to="aUT" data-val="M15">M15</button><button type="button" class="chip" data-fill-to="aUT" data-val="M5">M5</button></div></div>
-        <div class="full"><label>Nature de l’analyse</label><select id="aType" class="hide"><option>Contexte global</option><option>Configuration intermédiaire</option><option>Déclencheur / exécution</option><option>Suivi de marché</option><option>Revue après coup</option></select><div class="seg wide" data-for="aType"><button type="button" data-v="Contexte global">🌍 Vue d’ensemble (grandes UT)</button><button type="button" data-v="Configuration intermédiaire">🧭 Où ça en est (UT intermédiaires)</button><button type="button" data-v="Déclencheur / exécution">🎯 Point d’entrée (petites UT)</button><button type="button" data-v="Suivi de marché">👀 Suivi du jour</button><button type="button" data-v="Revue après coup">🔁 Revue après coup</button></div></div>
-        <div class="full"><label>Biais actuel</label><input type="hidden" id="aBias"><div class="seg " data-for="aBias"><button type="button" data-v="Haussier">▲ Haussier</button><button type="button" data-v="Baissier">▼ Baissier</button><button type="button" data-v="Range">↔ Range</button><button type="button" data-v="Incertain">? Incertain</button></div></div>
+        <div class="full"><label>Biais actuel</label><input type="hidden" id="aBias"><div class="seg" data-for="aBias"><button type="button" data-v="Haussier">▲ Haussier</button><button type="button" data-v="Baissier">▼ Baissier</button><button type="button" data-v="Range">↔ Range</button><button type="button" data-v="Incertain">? Incertain</button></div></div>
+        <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
       </div></div>
-      <div class="apanel" data-pa="read"><h3 class="sec-title">🔎 Lecture</h3><div class="grid">
-        <div class="full"><label>Lecture / structure</label><textarea id="aReading" placeholder="Structure, tendance/range, niveaux, zones…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
-      </div></div>
-      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Scénario</h3><div class="grid">
-        <div class="full"><label>Anticipation / scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
-        <div class="full"><label>Notes</label><textarea id="aNote"></textarea></div>
+      <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
+        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : ta lecture, puis tes captures avec l’annotation à côté. Touche une miniature pour l’agrandir.</p>
+        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Capture</button></div><textarea data-utnote="W1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Capture</button></div><textarea data-utnote="D1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Capture</button></div><textarea data-utnote="H4" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Capture</button></div><textarea data-utnote="H1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Capture</button></div><textarea data-utnote="M15" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Capture</button></div><textarea data-utnote="M5" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="M5"></div></div>
+      </div>
+      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario</h3><div class="grid">
+        <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
+        <div class="full"><label>Scénario principal, alternative, invalidation</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
+        <div class="full addbox"><b>🖼 Mon scénario futur (capture)</b><p class="hint" style="margin:4px 0 8px">Une capture où tu traces ton scénario, avec une annotation à côté.</p><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="srows"></div></div>
+        <div class="full"><label>Bilan / notes</label><textarea id="aNote"></textarea></div>
       </div></div>
       <div class="apanel" data-pa="next"><div class="grid">
         <div class="full checks-box" id="aNextBox" style="border-color:var(--blue);background:#0e1a2b">
@@ -523,9 +547,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div class="full"><label>Scénario qui lèverait le doute</label><textarea id="aWaitScenario"></textarea></div>
           </div>
         </div>      </div></div>
-      <div class="apanel" data-pa="shots"><h3 class="sec-title">📎 Captures</h3><div class="grid">
-        <div class="full"><label>Captures d'écran</label><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="grid"></div></div>
-      </div></div>
       <div class="actions">
         <button id="saveA">Enregistrer l'analyse</button>
         <button class="secondary" onclick="clearA()">Vider le formulaire</button>
@@ -562,9 +583,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         </div>
 
         <div class="xpanel" data-px="shots"><h3 class="sec-title">📎 Captures</h3>
-          <div class="grid">
-            <div class="full"><label>Ces captures sont…</label><input type="hidden" id="xPhase" value="during"><div class="seg" data-for="xPhase"><button type="button" data-v="during">Pendant la position</button><button type="button" data-v="after">Après la position</button></div><input id="xFiles" type="file" accept="image/*" multiple style="margin-top:10px"><div id="xPreview" class="grid"></div></div>
-          </div>
+          <div class="addbox"><b>➕ Ajouter une capture</b><p class="hint" style="margin:4px 0 8px">Touche le champ ou colle une image (Ctrl+V). Tu choisis Avant, Pendant ou Après sous chaque capture.</p><input id="xFiles" type="file" accept="image/*" multiple></div>
+          <div class="addbox"><b>🖼 Captures ajoutées<span id="xPreviewCount"></span></b><div id="xPreview" class="grid" style="margin-top:8px"></div></div>
         </div>
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 À l’entrée</h3>
@@ -668,6 +688,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="grid">
         <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
         <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Pause après une perte (min)</label><input id="sLossPause" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Fenêtre « séquence à risque » (min)</label><input id="sRecMin" type="number" min="10" inputmode="numeric"></div>
         <div><label>Relevé valable (min)</label><input id="sFresh" type="number" min="1" inputmode="numeric"></div>
         <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
@@ -691,11 +713,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 </main>
 
 <!-- BARRE D'ACTION STICKY POUR PREPARATION -->
-<div id="prepareStickyBar" class="sticky-bar hide">
-  <button type="button" id="stSave" onclick="saveTrade()">Enregistrer</button>
-  <button type="button" id="stDeepen" class="btn-green">Approfondir</button>
-  <button type="button" id="stNew" class="ghost" onclick="clearT()">Nouvelle fiche</button>
-</div>
+<div id="prepareStickyBar" hidden></div>
 
 <div id="bilanStickyBar" class="sticky-bar hide">
   <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
@@ -728,7 +746,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest'
 ];
 
 const AF = ['aDate','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
@@ -867,6 +885,14 @@ async function processImages(files, phase = '') {
 
 function renderUploadPreview(containerId, arr, phases) {
   const el = $(containerId);
+  if (containerId === 'aPreview' || containerId === 'tPreview') {
+    const cn0 = $(containerId + 'Count');
+    if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
+    renderShotRows(el, arr, { onRemove: true, onChange: () => { if (containerId === 'aPreview') markATabs(); else markPTabs(); } });
+    return;
+  }
+  const cn = $(containerId + 'Count');
+  if (cn) cn.textContent = arr.length ? ' · ' + arr.length : '';
   el.innerHTML = arr.map((im, i) => `
     <div>
       <img class="thumb" loading="lazy" decoding="async" src="${im.data}" alt="${esc(im.name)}">
@@ -1059,7 +1085,9 @@ $('aFiles').onchange = async e => {
 function clearA() {
   $('aId').value = '';
   AF.forEach(k => $(k).value = '');
-  $('aType').value = 'Contexte global';
+  $('aType').value = 'Multi-UT';
+  newUT = emptyUT();
+  renderAllUT();
   setATab('base');
   clearTimeout(aDraftT);
   if (db) dbDel('meta', 'draftA').catch(() => {});
@@ -1072,18 +1100,20 @@ function clearA() {
 }
 
 function newAnalysis() {
-  const inProgress = !$('aId').value && ['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim());
+  const inProgress = !$('aId').value && (['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim()) || UTS.some(([k]) => newUT[k].note.trim() || newUT[k].images.length));
   if (inProgress) toast('Brouillon en cours repris.'); else clearA();
   go('prepare');
   setPrepTab('ana');
 }
 
 async function saveAnalysis() {
+  $('aUT').value = utLabel(newUT) || $('aUT').value;
   const id = $('aId').value || crypto.randomUUID();
   const old = analyses.find(a => a.id === id);
   const record = { id };
   AF.forEach(k => record[k] = $(k).value);
-  record.images = [...(old?.images || []), ...newA];
+  record.uts = cloneUT(newUT);
+  record.images = newA.slice();
   record.created = old?.created || new Date().toISOString();
   record.updated = new Date().toISOString();
   record.link = old?.link || '';
@@ -1105,16 +1135,14 @@ async function saveAnalysis() {
 
 $('saveA').onclick = saveAnalysis;
 $('aSearch').oninput = renderAnalyses;
-$('aTypeF').onchange = renderAnalyses;
 $('aPeriod').onchange = renderAnalyses;
 $('aSuiteF').onchange = renderAnalyses;
 
 function renderAnalyses() {
   syncSeg();
-  const q = $('aSearch').value.toLowerCase().trim(), ty = $('aTypeF').value, su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
+  const q = $('aSearch').value.toLowerCase().trim(), su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
   const arr = analyses
-    .filter(a => !q || [a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote].some(x => String(x || '').toLowerCase().includes(q)))
-    .filter(a => !ty || a.aType === ty)
+    .filter(a => !q || [a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote, ...Object.values(a.uts || {}).map(u => u.note)].some(x => String(x || '').toLowerCase().includes(q)))
     .filter(a => !su || (su === 'none' ? !a.aNextKind : a.aNextKind === su))
     .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5)
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
@@ -1150,19 +1178,17 @@ function showA(id, fromPop) {
     <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · biais ' + esc(a.aBias) : ''}</small>
     <div class="tabbar" id="aTabs">
       <button type="button" data-tab="next">➜ Suite donnée</button>
-      <button type="button" data-tab="read">🔎 Lecture et scénario</button>
-      <button type="button" data-tab="shots">📎 Captures</button>
+      <button type="button" data-tab="uts">🔭 Unités de temps</button>
+      <button type="button" data-tab="read">🧭 Synthèse et scénario</button>
       <button type="button" data-tab="manage">⚙️ Gérer</button>
     </div>
     <div class="tpanel" data-p="next"><h3 class="sec-title">➜ Suite donnée</h3>${nextHtml(a)}</div>
-    <div class="tpanel" data-p="read"><h3 class="sec-title">🔎 Lecture et scénario</h3>
-      <h3>Lecture</h3><p>${esc(a.aReading || '—')}</p>
+    <div class="tpanel" data-p="uts"><h3 class="sec-title">🔭 Unités de temps</h3>${utsHtml(a)}</div>
+    <div class="tpanel" data-p="read"><h3 class="sec-title">🧭 Synthèse et scénario</h3>
+      <h3>Synthèse</h3><p>${esc(a.aReading || '—')}</p>
       <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
-      ${a.aNote ? `<h3>Notes</h3><p>${esc(a.aNote)}</p>` : ''}
-    </div>
-    <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
-      <div class="actions" style="margin-top:0"><button type="button" id="addAI" class="btn-green">📎 Ajouter des captures</button></div>
-      <div class="grid" id="aImgs" style="margin-top:12px"></div>
+      ${a.aNote ? `<h3>Bilan / notes</h3><p>${esc(a.aNote)}</p>` : ''}
+      <h3>Mon scénario futur</h3><div id="aScnRows"></div>
     </div>
     <div class="tpanel" data-p="manage"><h3 class="sec-title">⚙️ Gérer</h3>
       <div class="actions"><button type="button" id="editA">Mettre à jour</button><button type="button" id="deleteA" class="danger">Supprimer</button></div>
@@ -1177,7 +1203,7 @@ function showA(id, fromPop) {
   };
   $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab, true); };
   setATabD('next');
-  const okA = { next: !!a.aNextKind, read: !!String(a.aReading || '').trim(), shots: (a.images || []).length > 0 };
+  const okA = { next: !!a.aNextKind, uts: UTS.some(([k]) => (a.uts?.[k]?.note || a.uts?.[k]?.images?.length)), read: !!String(a.aReading || '').trim() || (a.images || []).length > 0 };
   d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('done', !!okA[b.dataset.tab]));
   $('aToPos')?.addEventListener('click', () => positionFromAnalysis(a.id));
   $('aUpd')?.addEventListener('click', () => $('editA').click());
@@ -1188,25 +1214,15 @@ function showA(id, fromPop) {
     AF.forEach(k => $(k).value = a[k] || '');
     syncNext();
     syncSeg();
-    newA = [];
+    newA = (a.images || []).map(i => ({ ...i }));
     renderUploadPreview('aPreview', newA);
+    newUT = cloneUT(a.uts);
+    renderAllUT();
     $('aHeading').textContent = 'Modifier une analyse';
     setATab('base');
     go('prepare');
     setPrepTab('ana');
   };
-
-  $('addAI').onclick = () => pickFiles(async files => {
-    const added = await processImages(files);
-    if (!added.length) return;
-    const a0 = analyses.find(x => x.id === id) || a;
-    const updated = { ...a0, images: [...(a0.images || []), ...added], updated: new Date().toISOString() };
-    await dbPut('analyses', updated);
-    upsert(analyses, updated);
-    renderAll();
-    showA(id);
-    toast(added.length + ' capture(s) ajoutée(s).');
-  });
 
   $('deleteA').onclick = () => {
     $('aDeleteConfirm').innerHTML = `
@@ -1227,19 +1243,8 @@ function showA(id, fromPop) {
     };
   };
 
-  renderAnnotatedGallery($('aImgs'), a.images || [], async (idx, noteVal) => {
-    const a0 = analyses.find(x => x.id === id) || a;
-    const nextImgs = (a0.images || []).map((img, i) => i === idx ? { ...img, note: noteVal } : img);
-    const updated = { ...a0, images: nextImgs, updated: new Date().toISOString() };
-    try {
-      await dbPut('analyses', updated);
-      upsert(analyses, updated);
-      return true;
-    } catch (err) {
-      toast('Erreur annotation : ' + err.message, true);
-      return false;
-    }
-  });
+  UTS.forEach(([k]) => { const el = d.querySelector(`[data-vut="${k}"]`); if (el) renderShotRows(el, ((a.uts || {})[k] || {}).images || [], { readonly: true }); });
+  renderShotRows($('aScnRows'), a.images || [], { readonly: true, empty: 'Aucune capture de scénario.' });
 }
 
 /* ==========================================================================
@@ -1261,6 +1266,8 @@ function updatePrepareStatus() {
   if (!$('tNoMiss').checked) missing.push('contrôle opportunité manquée');
   if (!$('tQuality').checked) missing.push('contrôle qualité');
   if (!$('tPlan').checked) missing.push('contrôle plan');
+  if (!$('tProba').value) missing.push('avantage');
+  if (!$('tHonest').value) missing.push('honnêteté');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) missing.push(`pause ${left} min`);
   else if (isNew && actAge() > cfgN('fresh')) missing.push('relevé d’état');
@@ -1269,6 +1276,8 @@ function updatePrepareStatus() {
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) missing.push('risque du lot > max');
   if (isNew && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
+  const rk = riskLogic(isNew);
+  missing.push(...rk.missing);
   const badge = $('tStatusBadge');
   badge.textContent = missing.length ? 'Manque : ' + missing.join(', ') : 'Conforme à tes règles';
   badge.className = 'badge ' + (missing.length ? 'warn' : 'ok');
@@ -1305,14 +1314,16 @@ function updatePrepareStatus() {
   const last = acts[0];
   if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
+  lines.unshift(...rk.lines);
   if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
   const box = $('tCheck');
   box.classList.toggle('hide', !lines.length);
   box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
   prepMissing = missing;
-  const sb = $('stSave');
-  sb.textContent = !isNew ? 'Enregistrer les modifs' : missing.length ? 'Enregistrer incomplet' : 'Enregistrer et figer ✓';
-  sb.classList.toggle('btn-orange', isNew && missing.length > 0);
+  document.querySelectorAll('.btn-save-pos').forEach(sb => {
+    sb.textContent = !isNew ? 'Enregistrer les modifs' : missing.length ? 'Enregistrer incomplet' : 'Enregistrer ✓';
+    sb.classList.toggle('btn-orange', isNew && missing.length > 0);
+  });
   let nc = 0;
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => { const on = $(k).checked; if (on) nc++; $(k).closest('.chk-big').classList.toggle('on', on); });
   $('ctrlCount').textContent = nc + ' / 3';
@@ -1321,10 +1332,11 @@ function updatePrepareStatus() {
   syncSeg();
   applyFast();
   markPTabs();
+  renderWork();
   refreshPairs('pos', true);
 }
 
-['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
+['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tConv', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual'].forEach(id => {
   $(id).addEventListener('input', updatePrepareStatus);
   $(id).addEventListener('change', updatePrepareStatus);
 });
@@ -1333,6 +1345,12 @@ function updatePrepareStatus() {
 function clearT() {
   setPTab('state');
   resetPairs('pos');
+  $('tSelfP').innerHTML = selfChips([]);
+  newPUT = emptyUT();
+  renderAllPUT();
+  $('tTiming').checked = false;
+  $('tGoEntry').value = '';
+  $('tGoLot').value = '';
   clearTimeout(dTimer);
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
@@ -1356,14 +1374,14 @@ function newTrade() {
 }
 
 $('tFiles').onchange = async e => {
-  newT.push(...await processImages(e.target.files, $('tPhase').value || 'before'));
+  newT.push(...await processImages(e.target.files, 'before'));
   renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
   e.target.value = '';
 };
 
-async function saveTrade() {
+async function saveTrade(opts = {}) {
   updatePrepareStatus();
-  if (!$('tId').value && prepMissing.length && !confirm('Fiche incomplète (' + prepMissing.join(', ') + ') : la photographie sera figée telle quelle. Enregistrer quand même ?')) return;
+  if (!opts.executed && !$('tId').value && prepMissing.length && !confirm('Fiche incomplète (' + prepMissing.join(', ') + ') : la photographie sera figée telle quelle. Enregistrer quand même ?')) return;
   const id = $('tId').value || crypto.randomUUID();
   const old = trades.find(t => t.id === id);
   const record = { id };
@@ -1378,21 +1396,29 @@ async function saveTrade() {
   record.created = old?.created || new Date().toISOString();
   record.tExecAt = old?.tExecAt || '';
   record.source = old?.source || '';
-  record.tSelf = old?.tSelf || [];
-  record.tHonest = old?.tHonest || '';
+  record.tSelf = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
+  record.uts = cloneUT(newPUT);
   record.tLatent = old?.tLatent || '';
   record.tPeak = old?.tPeak || '';
   record.tSecure = old?.tSecure || '';
   record.tSelfG = old?.tSelfG || [];
   record.tPrep = old?.tPrep || '';
+  record.closedAt = old?.closedAt || '';
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
   record.updated = new Date().toISOString();
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
+  if (opts.executed) {
+    record.tEntryActual = opts.executed.entry;
+    record.tLotActual = opts.executed.lot;
+    record.tExecAt = record.updated;
+    record.events.push({ date: record.updated, label: `Exécutée à ${opts.executed.entry}${opts.executed.lot ? ' · lot ' + opts.executed.lot : ''}` });
+  }
 
   try {
     await dbPut('trades', record);
     upsert(trades, record);
+    if (opts.executed) { clearT(); renderAll(); toast('Position exécutée : suivi en cours.'); go('journal'); showT(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();
@@ -1476,6 +1502,9 @@ function editT(t) {
   renderUploadPreview('tPreview', newT);
   [...$('tLinks').options].forEach(o => o.selected = (t.links || []).includes(o.value));
   $('tHeading').textContent = 'Modifier une position';
+  $('tSelfP').innerHTML = selfChips(t.tSelf || []);
+  newPUT = cloneUT(t.uts);
+  renderAllPUT();
   updatePrepareStatus();
   go('prepare');
   setPrepTab('pos');
@@ -1524,9 +1553,8 @@ function showT(id, fromPop) {
 
 
     <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
-      <label>Cette capture est…</label><input type="hidden" id="cPhase"><div class="seg" data-for="cPhase"><button type="button" data-v="before">Avant position</button><button type="button" data-v="during">Pendant</button><button type="button" data-v="after">Après</button></div>
-      <div class="actions" style="margin-top:8px"><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
-      <div class="grid" id="tImgs" style="margin-top:12px"></div>
+      <div class="addbox"><b>➕ Ajouter une capture</b><p class="hint" style="margin:4px 0 8px">Tu choisis Avant, Pendant ou Après sous chaque capture.</p><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
+      <div class="addbox"><b>🖼 Captures ajoutées<span id="tImgsCount"></span></b><div class="grid" id="tImgs" style="margin-top:8px"></div></div>
       <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
     </div>
 
@@ -1544,6 +1572,7 @@ function showT(id, fromPop) {
 
     <div class="tpanel" data-p="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
       <div class="grid">
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-box s-warn" style="margin-top:0"><b>⏱ Position en cours : suivi</b><div class="esub">Mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="2,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="5,4" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip" data-cp="be">🔒 Break even posé</button><button type="button" class="chip" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="stop">↗ Stop déplacé</button><button type="button" class="chip" data-cp="add">➕ Renfort</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button></div></div>` : ''}
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
@@ -1553,6 +1582,7 @@ function showT(id, fromPop) {
 
     <div class="tpanel" data-p="close"><h3 class="sec-title">📊 Clôture</h3>
       <div class="grid">
+<div class="full" id="cMirror"></div>
         <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
         <div class="full" id="cCalcHint"></div>
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
@@ -1611,8 +1641,7 @@ function showT(id, fromPop) {
   $('cState').value = stateOf(t);
   $('cProba').value = t.tProba || '';
   if ($('cPrep')) $('cPrep').value = t.tPrep || '';
-  $('cPhase').value = t.source === 'retro' ? (isClosed(t) ? 'after' : 'during') : !String(t.tEntryActual || '').trim() ? 'before' : isClosed(t) ? 'after' : 'during';
-  if (t.source === 'retro') d.querySelector('[data-for="cPhase"] [data-v="before"]')?.remove();
+
   tintSelects();
   bindDetailSegs(d);
 
@@ -1639,6 +1668,7 @@ function showT(id, fromPop) {
       tStop: stopNew || t0.tStop,
       tTarget: $('cTargetF').value.trim(),
       tAdds: $('cAdds').value.trim(),
+      closedAt: t0.closedAt || ($('cPnl').value.trim() !== '' ? nowIso : ''),
       tLatent: $('cLatent').value,
       tPeak: $('cPeak').value.trim(),
       tSecure: $('cSecure').value,
@@ -1705,6 +1735,14 @@ function showT(id, fromPop) {
   ['cLot', 'cStopF', 'cAdds', 'cEntry'].forEach(i => $(i).addEventListener('input', updHints));
   ['cLatent', 'cSecure'].forEach(i => $(i).addEventListener('change', updHints));
   updHints();
+  const mirror = () => {
+    const ts = toTs(t.tExecAt || t.tDate || t.created), ctx = riskContext(ts, t.id), pr = $('cProba').value, low = ['low', 'casino'].includes(pr);
+    if (!ctx.length) { $('cMirror').innerHTML = ''; return; }
+    const mins = Math.round((ts - ctx[0].ts) / 60000), why = [...new Set(ctx.map(c => c.label))].join(' + ');
+    $('cMirror').innerHTML = `<div class="note-box s-${low ? 'bad' : 'warn'}"><b>Contexte réel à l’entrée</b><p style="margin:6px 0 0">Prise ${mins} min après ${esc(why)}${low ? ` avec un avantage ${pr === 'casino' ? '50/50' : 'faible'}. Ce n’est pas un échec de lecture : c’est une baisse de sélectivité.` : '.'}</p></div>`;
+  };
+  $('cProba').addEventListener('change', mirror);
+  mirror();
 
   const markTabs = () => {
     const ok = {
@@ -1767,12 +1805,13 @@ function showT(id, fromPop) {
     try { await dbPut('trades', updated); upsert(trades, updated); return true; } catch (err) { toast('Erreur : ' + err.message, true); return false; }
   };
   const drawImgs = () => {
-    renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote, { phases: t.source === 'retro' ? ['during', 'after'] : ['before', 'during', 'after'], onPhase: savePhase, redraw: drawImgs });
+    renderAnnotatedGallery($('tImgs'), cur().images || [], saveNote, { phases: ['before', 'during', 'after'], onPhase: savePhase, redraw: drawImgs });
+    $('tImgsCount').textContent = (cur().images || []).length ? ' · ' + cur().images.length : '';
     markTabs();
   };
 
   $('addTI').onclick = () => pickFiles(async files => {
-    const imgs = await processImages(files, $('cPhase').value || (cur().source === 'retro' ? 'during' : 'before'));
+    const imgs = await processImages(files, !String(cur().tEntryActual || '').trim() ? 'before' : isClosed(cur()) ? 'after' : 'during');
     if (!imgs.length) return;
     const t0 = cur();
     const updated = {
@@ -1813,11 +1852,41 @@ function showT(id, fromPop) {
     .map(a => `<div class="item"><b>${esc(a.aInstrument)} · ${esc(a.aUT)}</b><small>${esc(a.aReading)}</small></div>`)
     .join('') || '<p class="hint">Aucune analyse liée.</p>';
 
-  $('timeline').innerHTML = (t.events || [])
-    .slice()
-    .sort((a, b) => toTs(a.date) - toTs(b.date))
-    .map(e => `<div class="event"><b>${esc(e.label)}</b><small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`)
-    .join('');
+  const drawTimeline = () => {
+    $('timeline').innerHTML = (cur().events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date))
+      .map(e => `<div class="event"><b>${esc(e.label)}</b><small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
+  };
+  drawTimeline();
+
+  const patchTrade = async (patch, label) => {
+    const t0 = cur(), nowIso = new Date().toISOString();
+    const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }], updated: nowIso };
+    try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return false; }
+    drawTimeline();
+    renderAll();
+    return true;
+  };
+  d.querySelectorAll('[data-fl]').forEach(b => b.onclick = async () => {
+    const [l, u] = b.dataset.fl.split(',').map(Number);
+    await quickAct(l, u);
+    if (await patchTrade({}, `État pendant la position : ${b.dataset.lbl}`)) toast('État noté dans la chronologie.');
+  });
+  d.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
+    const k = b.dataset.cp, t0 = cur();
+    if (k === 'be' || k === 'part') {
+      const sec = k === 'be' ? 'be' : 'part';
+      if (await patchTrade({ tSecure: sec, tLatent: 'profit' }, k === 'be' ? 'Break even posé' : 'Profit sécurisé en partie')) { $('cLatent').value = 'profit'; $('cSecure').value = sec; bindDetailSegs(d); syncLat(); updHints(); toast('Noté dans la chronologie.'); }
+    } else if (k === 'stop') {
+      const v = prompt('Nouveau stop (prix) ?');
+      if (!v || !v.trim()) return;
+      if (await patchTrade({ tStop: v.trim() }, `Stop déplacé : ${t0.tStop || '—'} → ${v.trim()}`)) { $('cStopF').value = v.trim(); updHints(); toast('Stop déplacé noté.'); }
+    } else if (k === 'add') {
+      const n = (Number(t0.tAdds) || 0) + 1;
+      if (await patchTrade({ tAdds: String(n) }, `Renfort n°${n}`)) { $('cAdds').value = String(n); updHints(); toast('Renfort noté.'); }
+    } else if (k === 'peak') {
+      if (await patchTrade({ tLatent: 'profit' }, 'Position passée en profit')) { $('cLatent').value = 'profit'; bindDetailSegs(d); syncLat(); toast('Profit latent noté.'); }
+    }
+  });
 }
 
 /* ==========================================================================
@@ -2033,8 +2102,12 @@ function renderEvolution() {
   const withSnap = P.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
   const drift = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
   const dAvg = drift.length ? drift.reduce((a, b) => a + b, 0) / drift.length : null;
+  const rec = P.filter(t => riskContext(entryTs(t), t.id).length), recDone = rec.filter(isClosed);
+  const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
+  const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
   const zero = (n, label, sub, bad = 'bad') => kpi(label, n, sub, n > 0 ? bad : 'ok');
   $('eDisc').innerHTML = !P.length ? empty : `<div class="kpis">${[
+    zero(rec.length, 'Trades de récupération', `coût ${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R · dont ${recLow} à faible avantage`),
     zero(stopMoved, 'Stops déplacés', `sur ${P.length} positions`),
     zero(lotOver, 'Lots au-dessus du plan', dAvg === null ? '—' : `écart moyen ${dAvg > 0 ? '+' : ''}${dAvg.toFixed(1)} %`),
     zero(adds, 'Positions renforcées', 'un ordre par scénario', 'warn'),
@@ -2298,8 +2371,8 @@ document.addEventListener('paste', async e => {
   if (!onA && !onT && !onX) return;
   e.preventDefault();
   const arr = onA ? newA : onX ? newX : newT;
-  arr.push(...await processImages(files, onX ? ($('xPhase').value || 'during') : onT ? ($('tPhase').value || 'before') : ''));
-  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr, onA ? null : onX ? ['during', 'after'] : ['before', 'during', 'after']);
+  arr.push(...await processImages(files, onX ? 'during' : onT ? 'before' : ''));
+  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr, onA ? null : ['before', 'during', 'after']);
   if (onX) markXTabs();
   toast(files.length + ' capture(s) collée(s).');
 });
@@ -2309,7 +2382,7 @@ bindChart('activationChart');
 let rz;
 addEventListener('resize', () => {
   clearTimeout(rz);
-  rz = setTimeout(() => { if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
+  rz = setTimeout(() => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
 });
 
 let dTimer;
@@ -2321,6 +2394,8 @@ $('prepare').addEventListener('input', () => {
     const d = { id: 'draftT' };
     TF.forEach(k => d[k] = $(k).value);
     ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);
+    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].note]));
+    d.selfP = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
     dbPut('meta', d).catch(() => {});
   }, 600);
 });
@@ -2330,6 +2405,9 @@ async function restoreDraft() {
   if (!d || !(d.tInstrument || d.tContext || d.tReason || d.tStop)) return;
   TF.forEach(k => $(k).value = d[k] ?? '');
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
+  if (d.utsN) UTS.forEach(([k]) => { newPUT[k].note = d.utsN[k] || ''; });
+  renderAllPUT();
+  $('tSelfP').innerHTML = selfChips(d.selfP || []);
   $('tActivationRange').value = d.tActivation || 5;
   $('tUrgeRange').value = d.tUrge || 2;
   updatePrepareStatus();
@@ -2340,7 +2418,7 @@ async function restoreDraft() {
    14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
    ========================================================================== */
 const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
-const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '' };
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10 };
 let settings = { ...DEF };
 let qaTags = new Set();
 const cfgN = k => Number(settings[k]) || DEF[k];
@@ -2357,12 +2435,12 @@ function pvMap() {
 async function loadSettings() {
   const st = await dbGet('meta', 'settings');
   if (st) settings = { ...DEF, ...st };
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
   $('sPvOk').checked = !!settings.pvOk;
 }
 $('saveSettings').onclick = async () => {
   const n = { id: 'settings', weekly: settings.weekly || '', lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv' }).forEach(([k, id]) => n[k] = $(id).value.trim());
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   try {
     await dbPut('meta', n);
@@ -2504,7 +2582,7 @@ $('dupLast').onclick = () => {
 const SNAP_LABELS = {
   tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
-  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
+  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tConv: 'Convergence déclarée', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
   tReason: 'Pourquoi du capital', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée'
 };
@@ -2527,6 +2605,7 @@ async function makeSnapshot(src, legacy) {
     fields,
     checks: { noMiss: !!src.noMiss, quality: !!src.quality, plan: !!src.plan },
     imgCount: (src.images || []).length,
+    uts: Object.fromEntries(Object.entries(src.uts || {}).map(([k, v]) => [k, (v && v.note) || '']).filter(([, n]) => n)),
     preExec: !String(src.tLotActual || '').trim() && !String(src.tEntryActual || '').trim(),
     legacy: !!legacy
   };
@@ -2731,7 +2810,7 @@ const xcHandler = async e => {
     const pnl = panel.querySelector('[data-f=pnl]').value.trim();
     const plan = panel.querySelector('[data-g=plan] .on')?.dataset.v || '', emo = panel.querySelector('[data-g=emo] .on')?.dataset.v || '';
     if (pnl === '' || !plan) { toast('Résultat et plan respecté requis.', true); return; }
-    updated = { ...t0, close: { ...(t0.close || {}), pnl, plan, emo }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' }], updated: nowIso };
+    updated = { ...t0, closedAt: nowIso, close: { ...(t0.close || {}), pnl, plan, emo }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' }], updated: nowIso };
     msg = 'Position clôturée.';
   }
   try {
@@ -2763,10 +2842,14 @@ function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
   if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
+  const llp = lossPauseLeft();
+  if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  const rcx = riskContext(Date.now(), '');
+  if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). Ton cerveau cherche à récupérer : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)));
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${opp.aInstrument || ''} ${opp.aUT || ''}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
@@ -2776,6 +2859,7 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
+    ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0],
     ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba)],
     ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
     ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
@@ -2818,6 +2902,7 @@ $('recent').onclick = e => {
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
 const WEAK = [
+  ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0, 'Après une perte ou une frustration : pause, relevé d’état, puis seulement un trade à fort avantage.'],
   ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
   ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
   ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
@@ -2843,6 +2928,7 @@ const sumR = arr => arr.filter(t => isClosed(t) && Number(t.tRisk) > 0).reduce((
 const sg = v => (v > 0 ? '+' : '') + v.toFixed(2);
 
 function renderWeek() {
+  if (document.activeElement && document.activeElement.id === 'weekCommit') return;
   const wk = inDays(7, -1), prev = inDays(14, 7);
   const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev), cl = wk.filter(isClosed);
   const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal de confirmation donné', 'confirm', 'given']]
@@ -3083,6 +3169,9 @@ function positionFromAnalysis(id) {
   set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
   set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
   set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk);
+  newPUT = cloneUT(null);
+  UTS.forEach(([k]) => { newPUT[k].note = ((a.uts || {})[k] || {}).note || ''; });
+  renderAllPUT();
   set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
   [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
   go('prepare');
@@ -3091,14 +3180,6 @@ function positionFromAnalysis(id) {
   updatePrepareStatus();
   toast('Position préparée depuis l’analyse : complète, puis enregistre.');
 }
-$('stDeepen').onclick = () => {
-  setPTab('read');
-  const order = ['tUT1', 'tUT2', 'tUT3', 'tContext', 'tSetup', 'tFractal', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'];
-  const target = order.map(k => $(k)).find(el => !el.value.trim());
-  if (!target) { toast('Lecture, anticipation, confirmation et exécution sont déjà remplies.'); return; }
-  target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-  setTimeout(() => target.focus({ preventScroll: true }), 350);
-};
 
 /* ==========================================================================
    20. POSITION DÉJÀ EXÉCUTÉE (saisie rapide, non préparée)
@@ -3112,7 +3193,7 @@ function clearExec() {
   document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
   $('xLatentBox').classList.add('hide');
   $('xLatentMsg').innerHTML = '';
-  $('xPhase').value = 'during';
+  $('xPreviewCount').textContent = '';
   resetPairs('exec');
   xHints();
   setXTab('pos');
@@ -3155,7 +3236,7 @@ async function saveExecuted() {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
     close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
-    created: nowIso, updated: nowIso, stopInit: v('xStop')
+    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? nowIso : '', stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
   try {
@@ -3208,6 +3289,7 @@ const saveDraftA = () => {
     if (!db) return;
     const d = { id: 'draftA' };
     AF.forEach(k => d[k] = $(k).value);
+    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].note]));
     dbPut('meta', d).catch(() => {});
   }, 600);
 };
@@ -3215,8 +3297,10 @@ $('prepAna').addEventListener('input', saveDraftA);
 $('prepAna').addEventListener('change', saveDraftA);
 async function restoreDraftA() {
   const d = await dbGet('meta', 'draftA');
-  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote)) return;
+  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || Object.values(d.uts || {}).some(Boolean))) return;
   AF.forEach(k => $(k).value = d[k] ?? '');
+  if (d.uts) UTS.forEach(([k]) => { newUT[k].note = d.uts[k] || ''; });
+  renderAllUT();
   syncNext();
   syncSeg();
   toast('Brouillon d’analyse restauré (Préparer › Analyse).');
@@ -3255,18 +3339,18 @@ function setATab(tab, scroll) {
 function markPTabs() {
   const v = k => $(k).value.trim();
   const ok = {
-    state: !!v('tEntryType') && actAge() <= cfgN('fresh'),
+    state: !!v('tProba') && !!v('tEntryType') && actAge() <= cfgN('fresh'),
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
-    read: ['tContext', 'tAnticip', 'tConfirm', 'tExecution'].every(v),
-    ctrl: ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked),
-    shots: newT.length > 0,
-    after: !!v('tEntryActual')
+    uts: UTS.some(([k]) => newPUT[k].note.trim() || newPUT[k].images.length),
+    read: ['tAnticip', 'tConfirm', 'tExecution'].every(v),
+    test: ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && !!v('tHonest'),
+    go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
 }
 function markATabs() {
   const v = k => $(k).value.trim();
-  const ok = { base: !!v('aInstrument') && !!v('aUT'), read: !!v('aReading'), scen: !!v('aScenario'), next: !!v('aNextKind'), shots: newA.length > 0 };
+  const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => newUT[k].note.trim() || newUT[k].images.length), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
 }
 $('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
@@ -3356,9 +3440,9 @@ $('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) se
 $('xFiles').onchange = async () => {
   const files = [...$('xFiles').files];
   if (!files.length) return;
-  newX.push(...await processImages(files, $('xPhase').value || 'during'));
+  newX.push(...await processImages(files, 'during'));
   $('xFiles').value = '';
-  renderUploadPreview('xPreview', newX, ['during', 'after']);
+  renderUploadPreview('xPreview', newX, ['before', 'during', 'after']);
   markXTabs();
 };
 setXTab('pos');
@@ -3532,6 +3616,7 @@ document.addEventListener('click', e => {
   if (!c) return;
   c.classList.toggle('on');
   if (c.closest('#xSelf, #xSelfG')) markXTabs();
+  if (c.closest('#tSelfP')) updatePrepareStatus();
 });
 function latentMsg(peakId, pnlId, msgId) {
   const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
@@ -3617,6 +3702,211 @@ document.addEventListener('change', e => {
   const n = e.target.closest('[data-rnote]');
   if (n) updateLastAct({ note: n.value.trim() });
 });
+
+/* ==========================================================================
+   28. SÉQUENCE À RISQUE : frustration, perte, profit rendu, puis trade à faible avantage
+   ========================================================================== */
+var TRIG_RISK = ['Opportunité manquée', 'Perte / frustration'];
+const closedTs = t => toTs(t.closedAt || t.updated || t.created);
+const entryTs = t => toTs(t.tExecAt || t.tDate || t.created);
+function riskContext(atTs, excludeId) {
+  const win = (Number(settings.recMin) || 120) * 60000, out = [];
+  acts.forEach(a => {
+    const ts = toTs(a.date), hit = (a.triggers || []).filter(x => TRIG_RISK.includes(x));
+    if (hit.length && ts <= atTs && atTs - ts <= win) out.push({ k: 'act', ts, label: hit.join(' + ').toLowerCase() });
+  });
+  trades.forEach(t => {
+    if (t.id === excludeId || !isClosed(t)) return;
+    const ts = closedTs(t);
+    if (ts > atTs || atTs - ts > win) return;
+    const gave = ['gave', 'lost'].includes(t.tSecure);
+    if (Number(t.close.pnl) < 0 || gave) out.push({ k: 'trade', ts, label: gave ? 'profit rendu au marché' : 'perte' });
+  });
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function lossPauseLeft() {
+  const mins = cfgN('lossPause');
+  let last = 0;
+  trades.forEach(t => { if (isClosed(t) && Number(t.close.pnl) < 0) last = Math.max(last, closedTs(t)); });
+  return last ? Math.max(0, Math.ceil(mins - (Date.now() - last) / 60000)) : 0;
+}
+function riskLogic(isNew) {
+  const out = { missing: [], lines: [] };
+  const pr = $('tProba').value, low = ['low', 'casino'].includes(pr);
+  const ctx = isNew ? riskContext(Date.now(), '') : [];
+  const ll = isNew ? lossPauseLeft() : 0;
+  if (ll > 0) { out.missing.push(`pause après perte ${ll} min`); out.lines.push(['bad', `Pause après une perte : encore ${ll} min. Fais un relevé d’état avant la prochaine entrée.`]); }
+  if (ctx.length) {
+    const why = [...new Set(ctx.map(c => c.label))].join(' + ');
+    out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). Ton cerveau cherche à récupérer. Exigence maximale : aucun trade à faible avantage.`]);
+    if (low) {
+      out.missing.push('avantage faible après séquence à risque');
+      if (($('tConv').value || '').trim().length < 15) out.missing.push('justification écrite');
+    } else if (pr === 'mid') out.lines.push(['warn', 'Avantage « moyen » juste après une séquence à risque : est-ce vraiment un trade de ton plan ?']);
+  }
+  $('convBox').classList.toggle('hide', !(ctx.length && low));
+  if ($('tQuality').checked && ['mid', 'low', 'casino'].includes(pr)) {
+    out.missing.push('contradiction qualité / avantage');
+    out.lines.push(['bad', 'Contradiction : tu as coché « seuil habituel de qualité » tout en notant un avantage moyen, faible ou 50/50.']);
+  }
+  if ($('tNoMiss').checked && ctx.some(c => c.k === 'act' && /opportunité/i.test(c.label))) out.lines.push(['warn', 'Tu as coché « sans l’opportunité manquée » alors qu’un relevé récent la mentionne.']);
+  const lows = trades.filter(t => isClosed(t) && ['low', 'casino'].includes(t.tProba));
+  const sum = lows.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
+  $('ctrlStats').innerHTML = lows.length ? `<div class="${sum < 0 ? 'badline' : 'okline'}" style="margin:0 0 8px">📊 Tes trades à faible avantage ou casino : ${lows.length} · résultat total ${sg(sum)} · moyenne ${sg(sum / lows.length)}</div>` : '';
+  return out;
+}
+
+/* ==========================================================================
+   29. ANALYSE MULTI-UT : six unités de temps, miniatures et annotations à côté
+   ========================================================================== */
+var UTS = [['W1', '📅 Hebdo'], ['D1', '📆 Journalier'], ['H4', '🕓 H4'], ['H1', '🕐 H1'], ['M15', '⏱ 15 min'], ['M5', '⚡ 5 min']];
+function emptyUT() { const o = {}; UTS.forEach(([k]) => { o[k] = { note: '', images: [] }; }); return o; }
+function cloneUT(u) {
+  const o = emptyUT();
+  UTS.forEach(([k]) => { const x = u && u[k]; if (x) o[k] = { note: x.note || '', images: (x.images || []).map(i => ({ ...i })) }; });
+  return o;
+}
+function utLabel(u) { return UTS.filter(([k]) => u[k] && (u[k].note.trim() || u[k].images.length)).map(([k]) => k).join(' › '); }
+function utsHtml(a) {
+  const u = a.uts || {};
+  const used = UTS.filter(([k]) => u[k] && (String(u[k].note || '').trim() || (u[k].images || []).length));
+  if (!used.length) return '<div class="empty">Aucune lecture par unité de temps (analyse créée avant cette organisation).</div>';
+  return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b></div>${u[k].note ? `<p style="margin:0 0 6px;white-space:pre-wrap">${esc(u[k].note)}</p>` : ''}<div class="srows" data-vut="${k}"></div></div>`).join('');
+}
+function renderShotRows(el, list, opts = {}) {
+  if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
+  el.innerHTML = list.map((im, i) => `<div class="srow"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
+    const i = Number(img.dataset.zoom), ta = el.querySelector(`textarea[data-i="${i}"]`);
+    openLightbox({ ...list[i], note: ta ? ta.value : list[i].note });
+  });
+  el.querySelectorAll('textarea[data-i]').forEach(ta => {
+    ta.oninput = () => { list[Number(ta.dataset.i)].note = ta.value; };
+    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
+  });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    list.splice(Number(b.dataset.rm), 1);
+    renderShotRows(el, list, opts);
+    if (opts.onChange) opts.onChange();
+  });
+}
+var newUT = emptyUT();
+function renderUT(k) {
+  const box = document.querySelector(`[data-utshots="${k}"]`);
+  if (!box) return;
+  renderShotRows(box, newUT[k].images, { onRemove: true, onChange: () => { renderUT(k); markATabs(); } });
+  const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
+  if (blk) blk.classList.toggle('has', !!(newUT[k].note.trim() || newUT[k].images.length));
+}
+function renderAllUT() {
+  UTS.forEach(([k]) => {
+    const ta = document.querySelector(`[data-utnote="${k}"]`);
+    if (ta) ta.value = newUT[k].note;
+    renderUT(k);
+  });
+  markATabs();
+}
+$('prepAna').addEventListener('input', e => {
+  const n = e.target.closest('[data-utnote]');
+  if (!n) return;
+  const k = n.dataset.utnote;
+  newUT[k].note = n.value;
+  document.querySelector(`.utblock[data-ut="${k}"]`).classList.toggle('has', !!(n.value.trim() || newUT[k].images.length));
+  markATabs();
+});
+$('prepAna').addEventListener('click', e => {
+  const b = e.target.closest('[data-utadd]');
+  if (!b) return;
+  const k = b.dataset.utadd;
+  pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    newUT[k].images.push(...imgs);
+    renderUT(k);
+    markATabs();
+  });
+});
+renderAllUT();
+
+/* ==========================================================================
+   30. POSITION : unités de temps, test de travail, « C'est exécuté »
+   ========================================================================== */
+var newPUT = emptyUT();
+function renderPUT(k) {
+  const box = document.querySelector(`[data-putshots="${k}"]`);
+  if (!box) return;
+  renderShotRows(box, newPUT[k].images, { onRemove: true, onChange: () => { renderPUT(k); markPTabs(); } });
+  const blk = document.querySelector(`.utblock[data-put="${k}"]`);
+  if (blk) blk.classList.toggle('has', !!(newPUT[k].note.trim() || newPUT[k].images.length));
+}
+function renderAllPUT() {
+  UTS.forEach(([k]) => {
+    const ta = document.querySelector(`[data-putnote="${k}"]`);
+    if (ta) ta.value = newPUT[k].note;
+    renderPUT(k);
+  });
+  markPTabs();
+}
+$('prepPos').addEventListener('input', e => {
+  const n = e.target.closest('[data-putnote]');
+  if (!n) return;
+  const k = n.dataset.putnote;
+  newPUT[k].note = n.value;
+  document.querySelector(`.utblock[data-put="${k}"]`).classList.toggle('has', !!(n.value.trim() || newPUT[k].images.length));
+  markPTabs();
+});
+$('prepPos').addEventListener('click', e => {
+  const b = e.target.closest('[data-putadd]');
+  if (!b) return;
+  const k = b.dataset.putadd;
+  pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    newPUT[k].images.push(...imgs);
+    renderPUT(k);
+    markPTabs();
+  });
+});
+$('tSelfP').innerHTML = selfChips([]);
+$('tTiming').addEventListener('change', updatePrepareStatus);
+
+function renderWork() {
+  const v = k => $(k).value.trim();
+  const pr = v('tProba'), isNew = !$('tId').value;
+  const fresh = actAge() <= cfgN('fresh'), red = isRed(acts[0]);
+  const low = ['low', 'casino'].includes(pr);
+  const ctx = isNew ? riskContext(Date.now(), '') : [];
+  const work = [
+    ['État relevé à jour, sans excès', fresh && !red, !acts[0] ? 'aucun relevé' : !fresh ? 'relevé à refaire' : red ? 'état chaud' : ''],
+    ['Plan complet (instrument, direction, entrée, stop, lot)', ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan'].every(v), ''],
+    ['Avantage déclaré', !!pr, 'à choisir dans État et scénario'],
+    ['Contrôles faits (3 sur 3)', ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked), ''],
+    ['Honnêteté répondue', !!v('tHonest') && v('tHonest') !== 'no', v('tHonest') === 'no' ? 'tu te mens : ne prends pas cette position' : ''],
+    ['Aucune séquence à risque ignorée', !(ctx.length && low), 'séquence à risque + avantage faible'],
+    ['Pas de pause après une perte', !isNew || lossPauseLeft() === 0, 'pause en cours']
+  ];
+  const workOk = work.every(x => x[1]);
+  $('workTest').innerHTML = `<div class="note-box s-${workOk ? 'ok' : 'warn'}" style="margin-top:0"><b>${workOk ? '✅ Travail fait : tu peux attendre ton signal.' : '⚠ Travail à finir avant d’exécuter'}</b>${work.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('')}</div>`;
+  const gates = [
+    ['Mon plan est respecté (contrôle « plan »)', $('tPlan').checked, ''],
+    ['Mes indicateurs sont au rendez-vous (contrôle « qualité »)', $('tQuality').checked, ''],
+    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans État et scénario'],
+    ['Le test de travail est réussi', workOk, ''],
+    ['Le timing est là', $('tTiming').checked, ''],
+    ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
+  ];
+  const can = gates.every(g => g[1]);
+  $('gates').innerHTML = gates.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('');
+  $('btnExecuted').disabled = !can;
+  $('tGoEntry').placeholder = v('tEntryPlan') || 'Prix d’entrée';
+  $('tGoLot').placeholder = v('tLotPlan') || 'Lot';
+}
+$('btnExecuted').onclick = async () => {
+  if ($('btnExecuted').disabled) return;
+  const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
+  await saveTrade({ executed: { entry, lot } });
+};
+renderAllPUT();
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
