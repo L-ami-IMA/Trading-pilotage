@@ -218,6 +218,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .utblock{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0c1626}
 .utblock.has{border-color:#2e6a52}
 .ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
+.thumb-s.ph{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);background:transparent;color:var(--muted);font-size:26px;cursor:pointer;padding:0}
+.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:70px;font-size:36px;line-height:1;background:rgba(0,0,0,.5);border:0;color:#fff;z-index:61;padding:0}
+.lb-prev{left:4px}.lb-next{right:4px}
+.lb-label{color:var(--muted);font-size:13px}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -428,8 +432,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       </div>
 
       <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
-        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : ta lecture, puis tes captures avec l’annotation à côté. Touche une miniature pour l’agrandir.</p>
-        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Capture</button></div><textarea data-putnote="W1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Capture</button></div><textarea data-putnote="D1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Capture</button></div><textarea data-putnote="H4" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Capture</button></div><textarea data-putnote="H1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Capture</button></div><textarea data-putnote="M15" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Capture</button></div><textarea data-putnote="M5" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-putshots="M5"></div></div>
+        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : la capture à gauche, ce que tu en lis à droite. Touche une miniature pour l’agrandir, puis fais glisser pour passer à la suivante.</p>
+        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Ajouter une capture</button></div><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Ajouter une capture</button></div><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Ajouter une capture</button></div><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Ajouter une capture</button></div><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Ajouter une capture</button></div><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Ajouter une capture</button></div><div class="srows" data-putshots="M5"></div></div>
       </div>
 
       <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse, anticipation, confirmation, exécution</h3>
@@ -504,14 +508,15 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <button type="button" data-atab="next">➜ Suite</button>
       </div>
       <div class="apanel" data-pa="base"><h3 class="sec-title">📝 Base</h3><div class="grid">
-        <div><label>Date / heure</label><input id="aDate" type="datetime-local"></div>
+        <div class="full"><label>Nom de l’analyse</label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
+        <input type="hidden" id="aDate">
         <div class="full"><label>Instrument</label><input id="aInstrument" placeholder="BTC, DJ, DAX…" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
         <div class="full"><label>Biais actuel</label><input type="hidden" id="aBias"><div class="seg" data-for="aBias"><button type="button" data-v="Haussier">▲ Haussier</button><button type="button" data-v="Baissier">▼ Baissier</button><button type="button" data-v="Range">↔ Range</button><button type="button" data-v="Incertain">? Incertain</button></div></div>
         <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
       </div></div>
       <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
-        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : ta lecture, puis tes captures avec l’annotation à côté. Touche une miniature pour l’agrandir.</p>
-        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Capture</button></div><textarea data-utnote="W1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Capture</button></div><textarea data-utnote="D1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Capture</button></div><textarea data-utnote="H4" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Capture</button></div><textarea data-utnote="H1" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Capture</button></div><textarea data-utnote="M15" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Capture</button></div><textarea data-utnote="M5" placeholder="Ce que dit cette UT : structure, niveaux, tendance…"></textarea><div class="srows" data-utshots="M5"></div></div>
+        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : la capture à gauche, ce que tu en lis à droite. Touche une miniature pour l’agrandir, puis fais glisser pour passer à la suivante.</p>
+        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Ajouter une capture</button></div><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Ajouter une capture</button></div><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Ajouter une capture</button></div><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Ajouter une capture</button></div><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Ajouter une capture</button></div><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Ajouter une capture</button></div><div class="srows" data-utshots="M5"></div></div>
       </div>
       <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario</h3><div class="grid">
         <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
@@ -596,6 +601,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
             <div class="full"><label>Pourquoi j’ai pris cette position</label><textarea id="xNote"></textarea></div>
           </div>
+          <div class="actions"><button type="button" data-xsave="1">Enregistrer la position</button></div>
         </div>
 
         <div class="xpanel" data-px="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
@@ -605,6 +611,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
             <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
           </div>
+          <div class="actions"><button type="button" data-xsave="1">Enregistrer la position</button></div>
         </div>
 
         <div class="xpanel" data-px="res"><h3 class="sec-title">📊 Clôture (si clôturée)</h3>
@@ -749,7 +756,7 @@ const TF = [
   'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest'
 ];
 
-const AF = ['aDate','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
+const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
 
 /* ==========================================================================
    2. UTILITAIRES (DATES, ÉCHAPPEMENT, TOASTS, SYNCHRONISATION SLIDERS)
@@ -888,7 +895,7 @@ function renderUploadPreview(containerId, arr, phases) {
   if (containerId === 'aPreview' || containerId === 'tPreview') {
     const cn0 = $(containerId + 'Count');
     if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
-    renderShotRows(el, arr, { onRemove: true, onChange: () => { if (containerId === 'aPreview') markATabs(); else markPTabs(); } });
+    renderShotRows(el, arr, { onRemove: true, gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else markPTabs(); } });
     return;
   }
   const cn = $(containerId + 'Count');
@@ -909,18 +916,32 @@ function renderUploadPreview(containerId, arr, phases) {
   });
 }
 
-function openLightbox(im) {
+function openLightbox(arg, start = 0) {
+  const items = (Array.isArray(arg) ? arg : [arg]).filter(x => x && x.data);
+  if (!items.length) return;
+  let i = Math.max(0, Math.min(start, items.length - 1)), sx = 0;
   const lb = document.createElement('div');
   lb.className = 'lb';
-  lb.innerHTML = `<img src="${im.data}" alt="${esc(im.name)}">${im.note ? `<p>${esc(im.note)}</p>` : ''}<button type="button" class="secondary small-btn">Fermer</button>`;
-  const onKey = e => { if (e.key === 'Escape') close(); };
+  const draw = () => {
+    const it = items[i];
+    lb.innerHTML = `${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="secondary small-btn lb-close">Fermer</button>`;
+  };
+  const step = d => { i = (i + d + items.length) % items.length; draw(); };
+  const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
   const close = fromPop => {
     lb.remove();
     document.removeEventListener('keydown', onKey);
     if (fromPop !== true && history.state?.lb) { ignorePop++; history.back(); }
   };
   lb._close = close;
-  lb.onclick = e => { if (e.target.tagName !== 'IMG') close(); };
+  lb.onclick = e => {
+    const n = e.target.closest('[data-d]');
+    if (n) { step(Number(n.dataset.d)); return; }
+    if (e.target.tagName !== 'IMG') close();
+  };
+  lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
+  lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (items.length > 1 && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }, { passive: true });
+  draw();
   document.addEventListener('keydown', onKey);
   document.body.appendChild(lb);
   navPush({ ...(history.state || { page: curPage }), lb: 1 });
@@ -969,7 +990,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   containerEl.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const i = Number(img.dataset.zoom);
     const el = containerEl.querySelector(`[data-img-note="${i}"]`);
-    openLightbox({ ...imagesList[i], note: el ? el.value : imagesList[i].note });
+    openLightbox(imagesList.map((x, j) => ({ ...x, note: j === i && el ? el.value : x.note })), i);
   });
 }
 
@@ -1100,7 +1121,7 @@ function clearA() {
 }
 
 function newAnalysis() {
-  const inProgress = !$('aId').value && (['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim()) || UTS.some(([k]) => newUT[k].note.trim() || newUT[k].images.length));
+  const inProgress = !$('aId').value && (['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim()) || UTS.some(([k]) => utHas(newUT[k])));
   if (inProgress) toast('Brouillon en cours repris.'); else clearA();
   go('prepare');
   setPrepTab('ana');
@@ -1112,7 +1133,7 @@ async function saveAnalysis() {
   const old = analyses.find(a => a.id === id);
   const record = { id };
   AF.forEach(k => record[k] = $(k).value);
-  record.uts = cloneUT(newUT);
+  record.uts = finalizeUT(newUT);
   record.images = newA.slice();
   record.created = old?.created || new Date().toISOString();
   record.updated = new Date().toISOString();
@@ -1142,7 +1163,7 @@ function renderAnalyses() {
   syncSeg();
   const q = $('aSearch').value.toLowerCase().trim(), su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
   const arr = analyses
-    .filter(a => !q || [a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote, ...Object.values(a.uts || {}).map(u => u.note)].some(x => String(x || '').toLowerCase().includes(q)))
+    .filter(a => !q || [a.aName, a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote, ...Object.values(a.uts || {}).map(u => u.note)].some(x => String(x || '').toLowerCase().includes(q)))
     .filter(a => !su || (su === 'none' ? !a.aNextKind : a.aNextKind === su))
     .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5)
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
@@ -1150,7 +1171,7 @@ function renderAnalyses() {
 
   $('aList').innerHTML = arr.map(a => `
     <div class="item" tabindex="0" role="button" data-a="${a.id}">
-      <b>${esc(a.aInstrument || 'Sans instrument')} · ${esc(a.aUT || 'UT ?')}${anaMark(a)}</b>
+      <b>${esc(anaTitle(a))}${anaMark(a)}</b>
       <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · ' + esc(a.aBias) : ''} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
     </div>
@@ -1172,7 +1193,7 @@ function showA(id, fromPop) {
   window.scrollTo(0, 0);
   d.innerHTML = `
     <div class="row" style="justify-content:space-between">
-      <h2>${esc(a.aInstrument)} · ${esc(a.aUT)}</h2>
+      <h2>${esc(anaTitle(a))}</h2>
       <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
     </div>
     <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · biais ' + esc(a.aBias) : ''}</small>
@@ -1203,7 +1224,7 @@ function showA(id, fromPop) {
   };
   $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab, true); };
   setATabD('next');
-  const okA = { next: !!a.aNextKind, uts: UTS.some(([k]) => (a.uts?.[k]?.note || a.uts?.[k]?.images?.length)), read: !!String(a.aReading || '').trim() || (a.images || []).length > 0 };
+  const okA = { next: !!a.aNextKind, uts: UTS.some(([k]) => rowsOf((a.uts || {})[k]).some(rowFilled)), read: !!String(a.aReading || '').trim() || (a.images || []).length > 0 };
   d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('done', !!okA[b.dataset.tab]));
   $('aToPos')?.addEventListener('click', () => positionFromAnalysis(a.id));
   $('aUpd')?.addEventListener('click', () => $('editA').click());
@@ -1243,8 +1264,14 @@ function showA(id, fromPop) {
     };
   };
 
-  UTS.forEach(([k]) => { const el = d.querySelector(`[data-vut="${k}"]`); if (el) renderShotRows(el, ((a.uts || {})[k] || {}).images || [], { readonly: true }); });
-  renderShotRows($('aScnRows'), a.images || [], { readonly: true, empty: 'Aucune capture de scénario.' });
+  const utRows = {};
+  UTS.forEach(([k]) => { utRows[k] = rowsOf((a.uts || {})[k]).filter(rowFilled); });
+  const galA = () => {
+    const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+    return [...UTS.flatMap(([k, l]) => utRows[k].filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...(a.images || []).filter(r => r.data).map(r => mk(r, 'Scénario futur'))];
+  };
+  UTS.forEach(([k]) => { const el = d.querySelector(`[data-vut="${k}"]`); if (el) renderUTRows(el, utRows[k], { readonly: true, gallery: galA }); });
+  renderShotRows($('aScnRows'), a.images || [], { readonly: true, empty: 'Aucune capture de scénario.', gallery: galA });
 }
 
 /* ==========================================================================
@@ -1397,7 +1424,7 @@ async function saveTrade(opts = {}) {
   record.tExecAt = old?.tExecAt || '';
   record.source = old?.source || '';
   record.tSelf = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
-  record.uts = cloneUT(newPUT);
+  record.uts = finalizeUT(newPUT);
   record.tLatent = old?.tLatent || '';
   record.tPeak = old?.tPeak || '';
   record.tSecure = old?.tSecure || '';
@@ -1849,7 +1876,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
 
   $('linked').innerHTML = analyses
     .filter(a => (t.links || []).includes(a.id))
-    .map(a => `<div class="item"><b>${esc(a.aInstrument)} · ${esc(a.aUT)}</b><small>${esc(a.aReading)}</small></div>`)
+    .map(a => `<div class="item"><b>${esc(anaTitle(a))}</b><small>${esc(a.aReading)}</small></div>`)
     .join('') || '<p class="hint">Aucune analyse liée.</p>';
 
   const drawTimeline = () => {
@@ -2153,7 +2180,7 @@ function renderHome() {
   const ana = analyses.filter(x => x.aNextKind === 'wait' || (x.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(x.id)))).slice(0, 3);
   const anaHtml = ana.map(x => `
     <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${x.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(x.aInstrument || '')} ${esc(x.aUT || '')}</b><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${x.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(anaTitle(x))}</b><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
       <small>${x.aNextKind === 'opp' ? esc(`${x.aOppDir || ''} · entrée ${x.aOppEntry || '—'} · SL ${x.aOppStop || '—'} · TP ${x.aOppTarget || '—'}`) : esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>
     </div>`).join('');
   const nTodo = ana.length + open.length;
@@ -2188,7 +2215,7 @@ function renderHome() {
   /* 5. activité récente */
   const items = [
     ...trades.map(t => ({ k: 't', id: t.id, date: t.updated || t.created, cls: itemCls(t), label: `${t.tInstrument || 'Sans instrument'} · ${t.tDirection || '—'}`, badge: statusBadge(t) })),
-    ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, cls: '', label: 'Analyse · ' + (x.aInstrument || 'Sans instrument') + (x.aUT ? ' · ' + x.aUT : ''), badge: '' }))
+    ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, cls: '', label: 'Analyse · ' + anaTitle(x), badge: '' }))
   ].sort((x, y) => toTs(y.date) - toTs(x.date)).slice(0, 6);
   $('recent').innerHTML = items.map(x => `
     <div class="item ${x.cls}" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}">
@@ -2198,7 +2225,7 @@ function renderHome() {
 }
 
 function syncLinks() {
-  $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(a.aInstrument)} · ${esc(a.aUT)} · ${esc(a.aDate)}</option>`).join('');
+  $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(anaTitle(a))}</option>`).join('');
 }
 
 function renderAll() {
@@ -2394,7 +2421,7 @@ $('prepare').addEventListener('input', () => {
     const d = { id: 'draftT' };
     TF.forEach(k => d[k] = $(k).value);
     ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);
-    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].note]));
+    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].images.map(r => r.note || '')]));
     d.selfP = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
     dbPut('meta', d).catch(() => {});
   }, 600);
@@ -2405,7 +2432,7 @@ async function restoreDraft() {
   if (!d || !(d.tInstrument || d.tContext || d.tReason || d.tStop)) return;
   TF.forEach(k => $(k).value = d[k] ?? '');
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
-  if (d.utsN) UTS.forEach(([k]) => { newPUT[k].note = d.utsN[k] || ''; });
+  if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newPUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
   renderAllPUT();
   $('tSelfP').innerHTML = selfChips(d.selfP || []);
   $('tActivationRange').value = d.tActivation || 5;
@@ -2851,7 +2878,7 @@ function nextAction() {
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). Ton cerveau cherche à récupérer : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)));
-  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${opp.aInstrument || ''} ${opp.aUT || ''}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
+  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
@@ -3170,7 +3197,7 @@ function positionFromAnalysis(id) {
   set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
   set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk);
   newPUT = cloneUT(null);
-  UTS.forEach(([k]) => { newPUT[k].note = ((a.uts || {})[k] || {}).note || ''; });
+  UTS.forEach(([k]) => { newPUT[k].images = rowsOf((a.uts || {})[k]).filter(r => String(r.note || '').trim()).map(r => ({ note: r.note })); });
   renderAllPUT();
   set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
   [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
@@ -3250,6 +3277,7 @@ async function saveExecuted() {
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
 }
 $('xSave').onclick = saveExecuted;
+document.querySelectorAll('[data-xsave]').forEach(b => { b.onclick = saveExecuted; });
 $('xClear').onclick = clearExec;
 clearExec();
 
@@ -3289,7 +3317,7 @@ const saveDraftA = () => {
     if (!db) return;
     const d = { id: 'draftA' };
     AF.forEach(k => d[k] = $(k).value);
-    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].note]));
+    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => r.note || '')]));
     dbPut('meta', d).catch(() => {});
   }, 600);
 };
@@ -3297,9 +3325,9 @@ $('prepAna').addEventListener('input', saveDraftA);
 $('prepAna').addEventListener('change', saveDraftA);
 async function restoreDraftA() {
   const d = await dbGet('meta', 'draftA');
-  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || Object.values(d.uts || {}).some(Boolean))) return;
+  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || Object.values(d.uts || {}).some(v => Array.isArray(v) ? v.some(Boolean) : !!v))) return;
   AF.forEach(k => $(k).value = d[k] ?? '');
-  if (d.uts) UTS.forEach(([k]) => { newUT[k].note = d.uts[k] || ''; });
+  if (d.uts) UTS.forEach(([k]) => { const v = d.uts[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
   renderAllUT();
   syncNext();
   syncSeg();
@@ -3341,7 +3369,7 @@ function markPTabs() {
   const ok = {
     state: !!v('tProba') && !!v('tEntryType') && actAge() <= cfgN('fresh'),
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
-    uts: UTS.some(([k]) => newPUT[k].note.trim() || newPUT[k].images.length),
+    uts: UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tAnticip', 'tConfirm', 'tExecution'].every(v),
     test: ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && !!v('tHonest'),
     go: !!v('tEntryActual')
@@ -3350,7 +3378,7 @@ function markPTabs() {
 }
 function markATabs() {
   const v = k => $(k).value.trim();
-  const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => newUT[k].note.trim() || newUT[k].images.length), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
+  const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
 }
 $('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
@@ -3760,25 +3788,38 @@ function riskLogic(isNew) {
    29. ANALYSE MULTI-UT : six unités de temps, miniatures et annotations à côté
    ========================================================================== */
 var UTS = [['W1', '📅 Hebdo'], ['D1', '📆 Journalier'], ['H4', '🕓 H4'], ['H1', '🕐 H1'], ['M15', '⏱ 15 min'], ['M5', '⚡ 5 min']];
-function emptyUT() { const o = {}; UTS.forEach(([k]) => { o[k] = { note: '', images: [] }; }); return o; }
-function cloneUT(u) {
-  const o = emptyUT();
-  UTS.forEach(([k]) => { const x = u && u[k]; if (x) o[k] = { note: x.note || '', images: (x.images || []).map(i => ({ ...i })) }; });
+function rowFilled(r) { return !!(r && (r.data || String(r.note || '').trim())); }
+function utHas(u) { return !!u && (u.images || []).some(rowFilled); }
+function legacyRows(x) {
+  const imgs = (x.images || []).map(i => ({ ...i })), n = String(x.note || '').trim();
+  if (!n) return imgs;
+  if (!imgs.length) return [{ note: n }];
+  imgs[0].note = [n, imgs[0].note].filter(Boolean).join('\n');
+  return imgs;
+}
+function rowsOf(x) { return x ? (x.v2 ? (x.images || []) : legacyRows(x)) : []; }
+function emptyUT() { const o = {}; UTS.forEach(([k]) => { o[k] = { v2: true, note: '', images: [] }; }); return o; }
+function cloneUT(u) { const o = emptyUT(); UTS.forEach(([k]) => { const x = u && u[k]; if (x) o[k].images = rowsOf(x).map(r => ({ ...r })); }); return o; }
+function finalizeUT(u) {
+  const o = {};
+  UTS.forEach(([k]) => { const rows = (u[k].images || []).filter(rowFilled).map(r => ({ ...r })); o[k] = { v2: true, images: rows, note: rows.map(r => r.note || '').filter(Boolean).join('\n') }; });
   return o;
 }
-function utLabel(u) { return UTS.filter(([k]) => u[k] && (u[k].note.trim() || u[k].images.length)).map(([k]) => k).join(' › '); }
+function utLabel(u) { return UTS.filter(([k]) => utHas(u[k])).map(([k]) => k).join(' › '); }
+function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}${a.aUT ? ' · ' + a.aUT : ''}`; }
 function utsHtml(a) {
   const u = a.uts || {};
-  const used = UTS.filter(([k]) => u[k] && (String(u[k].note || '').trim() || (u[k].images || []).length));
+  const used = UTS.filter(([k]) => rowsOf(u[k]).some(rowFilled));
   if (!used.length) return '<div class="empty">Aucune lecture par unité de temps (analyse créée avant cette organisation).</div>';
-  return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b></div>${u[k].note ? `<p style="margin:0 0 6px;white-space:pre-wrap">${esc(u[k].note)}</p>` : ''}<div class="srows" data-vut="${k}"></div></div>`).join('');
+  return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b></div><div class="srows" data-vut="${k}"></div></div>`).join('');
 }
 function renderShotRows(el, list, opts = {}) {
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
   el.innerHTML = list.map((im, i) => `<div class="srow"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
-    const i = Number(img.dataset.zoom), ta = el.querySelector(`textarea[data-i="${i}"]`);
-    openLightbox({ ...list[i], note: ta ? ta.value : list[i].note });
+    const row = list[Number(img.dataset.zoom)];
+    const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
+    openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
   });
   el.querySelectorAll('textarea[data-i]').forEach(ta => {
     ta.oninput = () => { list[Number(ta.dataset.i)].note = ta.value; };
@@ -3790,30 +3831,51 @@ function renderShotRows(el, list, opts = {}) {
     if (opts.onChange) opts.onChange();
   });
 }
+function renderUTRows(el, rows, opts = {}) {
+  if (!opts.readonly && !rows.length) rows.push({ note: '' });
+  const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
+  el.innerHTML = rows.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : (opts.readonly ? '' : `<button type="button" class="thumb-s ph" data-pick="${i}" title="Ajouter une capture">📎</button>`)}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
+    const row = rows[Number(img.dataset.zoom)];
+    const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
+    openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
+  });
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    const i = Number(b.dataset.pick);
+    rows[i] = { ...rows[i], ...imgs[0], note: rows[i].note || '' };
+    rows.splice(i + 1, 0, ...imgs.slice(1));
+    renderUTRows(el, rows, opts);
+    if (opts.onChange) opts.onChange();
+  }));
+  el.querySelectorAll('textarea[data-i]').forEach(ta => {
+    ta.oninput = () => { rows[Number(ta.dataset.i)].note = ta.value; };
+    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
+  });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    rows.splice(Number(b.dataset.rm), 1);
+    renderUTRows(el, rows, opts);
+    if (opts.onChange) opts.onChange();
+  });
+}
+function addImagesToRows(rows, imgs) {
+  imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
+}
+function galleryItems(kind) {
+  const uts = kind === 'a' ? newUT : newPUT, extra = kind === 'a' ? newA : newT;
+  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+  return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
+}
 var newUT = emptyUT();
 function renderUT(k) {
   const box = document.querySelector(`[data-utshots="${k}"]`);
   if (!box) return;
-  renderShotRows(box, newUT[k].images, { onRemove: true, onChange: () => { renderUT(k); markATabs(); } });
   const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
-  if (blk) blk.classList.toggle('has', !!(newUT[k].note.trim() || newUT[k].images.length));
+  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); } });
+  if (blk) blk.classList.toggle('has', utHas(newUT[k]));
 }
-function renderAllUT() {
-  UTS.forEach(([k]) => {
-    const ta = document.querySelector(`[data-utnote="${k}"]`);
-    if (ta) ta.value = newUT[k].note;
-    renderUT(k);
-  });
-  markATabs();
-}
-$('prepAna').addEventListener('input', e => {
-  const n = e.target.closest('[data-utnote]');
-  if (!n) return;
-  const k = n.dataset.utnote;
-  newUT[k].note = n.value;
-  document.querySelector(`.utblock[data-ut="${k}"]`).classList.toggle('has', !!(n.value.trim() || newUT[k].images.length));
-  markATabs();
-});
+function renderAllUT() { UTS.forEach(([k]) => renderUT(k)); markATabs(); }
 $('prepAna').addEventListener('click', e => {
   const b = e.target.closest('[data-utadd]');
   if (!b) return;
@@ -3821,7 +3883,7 @@ $('prepAna').addEventListener('click', e => {
   pickFiles(async files => {
     const imgs = await processImages(files, '');
     if (!imgs.length) return;
-    newUT[k].images.push(...imgs);
+    addImagesToRows(newUT[k].images, imgs);
     renderUT(k);
     markATabs();
   });
@@ -3835,26 +3897,11 @@ var newPUT = emptyUT();
 function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
-  renderShotRows(box, newPUT[k].images, { onRemove: true, onChange: () => { renderPUT(k); markPTabs(); } });
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  if (blk) blk.classList.toggle('has', !!(newPUT[k].note.trim() || newPUT[k].images.length));
+  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); } });
+  if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
 }
-function renderAllPUT() {
-  UTS.forEach(([k]) => {
-    const ta = document.querySelector(`[data-putnote="${k}"]`);
-    if (ta) ta.value = newPUT[k].note;
-    renderPUT(k);
-  });
-  markPTabs();
-}
-$('prepPos').addEventListener('input', e => {
-  const n = e.target.closest('[data-putnote]');
-  if (!n) return;
-  const k = n.dataset.putnote;
-  newPUT[k].note = n.value;
-  document.querySelector(`.utblock[data-put="${k}"]`).classList.toggle('has', !!(n.value.trim() || newPUT[k].images.length));
-  markPTabs();
-});
+function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); markPTabs(); }
 $('prepPos').addEventListener('click', e => {
   const b = e.target.closest('[data-putadd]');
   if (!b) return;
@@ -3862,7 +3909,7 @@ $('prepPos').addEventListener('click', e => {
   pickFiles(async files => {
     const imgs = await processImages(files, '');
     if (!imgs.length) return;
-    newPUT[k].images.push(...imgs);
+    addImagesToRows(newPUT[k].images, imgs);
     renderPUT(k);
     markPTabs();
   });
