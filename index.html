@@ -1321,11 +1321,17 @@ function updatePrepareStatus() {
   const badge = $('tStatusBadge');
   badge.textContent = missing.length ? 'Manque : ' + missing.join(', ') : 'Conforme à tes règles';
   badge.className = 'badge ' + (missing.length ? 'warn' : 'ok');
+  const levelFields = new Set(['instrument', 'direction', 'lot prévu', 'risque max', 'stop']);
+  const guardMissing = missing.filter(m => !levelFields.has(m));
   const sb = $('stickyGuardStatus');
   if (sb) {
-    sb.textContent = missing.length ? `⛔ ${missing.length} blocage(s)` : '✅ Conforme';
-    sb.className = 'badge small-btn ' + (missing.length ? 'bad' : 'ok');
-    sb.onclick = () => setPTab('guard', true);
+    sb.textContent = guardMissing.length
+      ? `⛔ ${guardMissing.length} blocage(s)`
+      : missing.length
+        ? `⚠ ${missing.length} champ(s) niveau`
+        : '✅ Conforme';
+    sb.className = 'badge small-btn ' + (guardMissing.length ? 'bad' : missing.length ? 'warn' : 'ok');
+    sb.onclick = () => setPTab(guardMissing.length ? 'guard' : 'levels', true);
   }
 
   const lines = [];
@@ -1362,9 +1368,11 @@ function updatePrepareStatus() {
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
   lines.unshift(...rk.lines);
   if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
+  const rkTexts = new Set(rk.lines.map(([, txt]) => txt));
+  const boxLines = lines.filter(([k, m]) => !(k === 'warn' && rkTexts.has(m)));
   const box = $('tCheck');
-  box.classList.toggle('hide', !lines.length);
-  box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
+  box.classList.toggle('hide', !boxLines.length);
+  box.innerHTML = boxLines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
   prepMissing = missing;
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
     sb.textContent = !isNew ? 'Enregistrer les modifs' : missing.length ? 'Enregistrer incomplet' : 'Enregistrer ✓';
