@@ -269,6 +269,13 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .wk-hero small{color:var(--muted);font-size:12px}
 .wk-num{font-size:38px;font-weight:800;line-height:1.1}
 .wk-side{display:flex;gap:6px;flex-wrap:wrap}
+.duo{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.trio{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.fld{min-width:0}
+.fld label{display:block;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.fld input{width:100%;min-width:0;padding-left:8px;padding-right:8px}
+.fld-usd label{color:#7de3b5}
+.fld-usd input{border-color:#2e6a52;background:#0f2a1c}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -463,16 +470,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="grid">
         <div class="full"><label>Instrument</label><input id="tInstrument" placeholder="BTC, DJ…" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
-        <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option><option>Autre</option></select></div>
+        <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select></div>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
-        <div><label>Entrée prévue (prix)</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div>
-        <div><label>Stop (prix)</label><input id="tStop" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Perte au stop ($)</label><input id="tLoss" type="number" step="0.01" inputmode="decimal"></div>
-        <div><label>Objectif / TP (prix)</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div>
-        <div><label>Gain visé ($)</label><input id="tGain" type="number" step="0.01" inputmode="decimal"></div>
+        <div class="full trio"><div class="fld"><label>Entrée</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Lot</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div><div class="fld fld-usd"><label>💲 Risque max</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full duo"><div class="fld"><label>Stop</label><input id="tStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="tLoss" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full duo"><div class="fld"><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="tGain" type="number" step="0.01" inputmode="decimal"></div></div>
         <div class="full" id="tCalcHint"></div>
-        <div class="full"><label>Risque maximal autorisé ($)</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div>
 
         </div>
       <div class="actions"><button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button></div>
@@ -585,14 +588,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
             <input type="hidden" id="aOppType">
             <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
             <div class="grid" style="margin-top:8px">
-              <div><label>Entrée prévue (prix)</label><input id="aOppEntry" inputmode="decimal" autocomplete="off"></div>
-              <div><label>Lot prévu</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal"></div>
-              <div><label>Stop (prix)</label><input id="aOppStop" inputmode="decimal" autocomplete="off"></div>
-              <div><label>Perte au stop ($)</label><input id="aOppLoss" type="number" step="0.01" inputmode="decimal"></div>
-              <div><label>Objectif / TP (prix)</label><input id="aOppTarget" inputmode="decimal" autocomplete="off"></div>
-              <div><label>Gain visé ($)</label><input id="aOppGain" type="number" step="0.01" inputmode="decimal"></div>
-              <div class="full" id="aCalcHint"></div>
-              <div class="full"><label>Risque maximal autorisé ($)</label><input id="aOppRisk" type="number" step="0.01" inputmode="decimal"></div>
+              <div class="full trio"><div class="fld"><label>Entrée</label><input id="aOppEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Lot</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal"></div><div class="fld fld-usd"><label>💲 Risque max</label><input id="aOppRisk" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full duo"><div class="fld"><label>Stop</label><input id="aOppStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="aOppLoss" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full duo"><div class="fld"><label>Objectif / TP</label><input id="aOppTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="aOppGain" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full" id="aCalcHint"></div>
               <div class="full"><label>Condition de déclenchement</label><textarea id="aOppCond" placeholder="Qu’est-ce qui doit se passer pour entrer ?"></textarea></div>
             </div>
           </div>
@@ -623,16 +622,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
         <div class="xpanel" data-px="pos"><h3 class="sec-title">🎯 Prise de position</h3>
           <div class="grid">
-            <div><label>Date et heure d’exécution</label><input id="xDate" type="datetime-local"></div>
-            <div><label>Lot réel</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full duo"><div class="fld"><label>Date et heure</label><input id="xDate" type="datetime-local"></div><div class="fld"><label>Lot</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full"><label>Instrument</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
             <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
-            <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button><button type="button" data-v="Autre">Autre</button></div></div>
-            <div><label>Entrée réelle (prix)</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div>
-            <div><label>Stop posé (prix)</label><input id="xStop" inputmode="decimal" autocomplete="off"></div>
-            <div><label>Perte au stop ($)</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div>
-            <div><label>Objectif (prix)</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div>
-            <div><label>Gain visé ($)</label><input id="xGain" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button></div></div>
+            <div class="full trio"><div class="fld"><label>Entrée</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Stop</label><input id="xStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div></div>
+            <div class="full duo"><div class="fld"><label>Objectif</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="xGain" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full" id="xCalcHint"></div>
           </div>
         </div>
@@ -666,8 +661,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
         <div class="xpanel" data-px="res"><h3 class="sec-title">📊 Clôture (si clôturée)</h3>
           <div class="grid">
-            <div><label>Prix de sortie</label><input id="xExit" inputmode="decimal" autocomplete="off"></div>
-            <div><label>Résultat € / $</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div>
+            <div class="full duo"><div class="fld"><label>Prix de sortie</label><input id="xExit" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Résultat</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
             <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
           </div>
