@@ -234,6 +234,41 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .phs{display:flex;gap:4px}
 .phs button{padding:2px 9px;font-size:11px;line-height:1.5;min-height:0;border-radius:99px;background:#1a2b42;border:1px solid var(--line);color:var(--txt)}
 .phs button.on{background:#28619a;border-color:var(--blue);font-weight:600}
+.evhero{border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:10px;background:linear-gradient(135deg,#14304f,#0f1a2b)}
+.evtitle{font-size:22px;font-weight:800}
+.evhead{margin:6px 0 12px;font-size:14px;color:#cfe0f5;line-height:1.55}
+.evhead b{color:#fff}
+.headline{border-radius:12px;padding:10px 12px;margin:0 0 12px;font-size:14px;line-height:1.55;border:1px solid var(--line);background:#0f1a2b}
+.headline.ok{border-color:#26634d;background:#0f2a1c}.headline.warn{border-color:#6b4f24;background:#241c0c}.headline.bad{border-color:#6e313b;background:#241319}
+.rings{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ring{display:flex;flex-direction:column;align-items:center;text-align:center;gap:2px;padding:10px 4px;border:1px solid var(--line);border-radius:14px;background:#0f1a2b}
+.ring b{font-size:12.5px;line-height:1.25}.ring small{font-size:11px;color:var(--muted)}
+.rbg{fill:none;stroke:#1a2b42;stroke-width:7}.rfg{fill:none;stroke:#4b6a91;stroke-width:7;stroke-linecap:round}
+.rtx{fill:#edf4fc;font-size:15px;font-weight:700}
+.ring.r-ok .rfg{stroke:var(--green)}.ring.r-warn .rfg{stroke:var(--amber)}.ring.r-bad .rfg{stroke:var(--red)}
+.duel-cap{margin:12px 0 2px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.duel{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center}
+.duel-t{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:8px 10px;background:#0f1a2b}
+.duel-t small{display:block;color:var(--muted);font-size:12px}.duel-t b{font-size:20px}.duel-t span{font-size:11px;color:var(--muted)}
+.duel-t.ok{border-left-color:var(--green)}.duel-t.ok b{color:#7de3b5}.duel-t.bad{border-left-color:var(--red)}.duel-t.bad b{color:#ff9aa6}
+.duel-vs{color:var(--muted);font-size:12px}
+.stack{display:flex;height:22px;border-radius:99px;overflow:hidden;background:#1a2b42}
+.stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#06121f;min-width:22px}
+.stack-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:6px 0 10px}
+.stack-leg u{display:inline-block;width:9px;height:9px;border-radius:99px;margin-right:4px;text-decoration:none}
+.bg-ok{background:var(--green)}.bg-warn{background:var(--amber)}.bg-bad{background:var(--red)}
+.tagc-wrap{display:flex;flex-wrap:wrap;gap:8px}
+.tagc{display:inline-flex;align-items:center;gap:6px;padding:7px 12px;border-radius:99px;border:1px solid var(--line);background:#1a2b42;font-size:13px}
+.tagc.neg{border-color:#6e313b;background:#241319}.tagc.pos{border-color:#26634d;background:#0f2a1c}.tagc.neu{border-color:#2a4a78;background:#0e1a2b}
+.tagc i{font-style:normal;font-size:12px}
+.insight{display:flex;gap:12px;align-items:flex-start;border-radius:14px;padding:12px 14px;margin-top:10px;border:1px solid var(--line);background:#0f1a2b}
+.insight small{display:block;color:var(--muted);font-size:12px;margin-bottom:2px;text-transform:uppercase;letter-spacing:.04em}
+.ins-ic{font-size:26px;line-height:1}
+.insight.ok{border-color:#26634d;background:#0f2a1c}.insight.warn{border-color:#6b4f24;background:#241c0c}.insight.bad{border-color:#6e313b;background:#241319}.insight.info{border-color:#2a4a78;background:#0e1a2b}
+.wk-hero{display:flex;justify-content:space-between;align-items:flex-end;gap:10px;flex-wrap:wrap}
+.wk-hero small{color:var(--muted);font-size:12px}
+.wk-num{font-size:38px;font-weight:800;line-height:1.1}
+.wk-side{display:flex;gap:6px;flex-wrap:wrap}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -662,7 +697,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
-    <div class="row" style="margin:0 0 8px"><b>Période</b>
+    <div class="evhero">
+      <div class="evtitle">📈 Mon évolution</div>
+      <div id="eHead" class="evhead"></div>
       <div class="chips" id="ePer" style="margin-top:0">
         <button type="button" class="chip" data-days="7">7 jours</button>
         <button type="button" class="chip" data-days="30">30 jours</button>
@@ -671,22 +708,17 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       </div>
     </div>
     <div class="tabbar" id="eTabs">
+      <button type="button" data-etab="disc">🛡 Discipline</button>
       <button type="button" data-etab="week">📅 Bilan</button>
       <button type="button" data-etab="stats">📊 Chiffres</button>
-      <button type="button" data-etab="curves">📈 Courbes</button>
       <button type="button" data-etab="process">⚙️ Processus</button>
       <button type="button" data-etab="mind">🧠 Mental</button>
-      <button type="button" data-etab="disc">🛡 Discipline</button>
     </div>
+    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline</h3><div id="eDisc"></div></div>
     <div class="epanel" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres clés</h3><div id="eKpis" class="kpis"></div></div>
-    <div class="epanel" data-pe="curves"><h3 class="sec-title">📈 Courbes</h3>
-      <h3 style="margin-top:0">Résultat cumulé</h3><canvas id="pnl"></canvas>
-      <h3>Activation à chaque position</h3><canvas id="activationChart"></canvas>
-    </div>
     <div class="epanel" data-pe="process"><h3 class="sec-title">⚙️ Processus de décision</h3><div id="eProcess"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eMind"></div></div>
-    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline</h3><div id="eDisc"></div></div>
   </section>
 
   <!-- SAUVEGARDE -->
@@ -2033,6 +2065,7 @@ function bindChart(id) {
 }
 
 var ePer = 0;
+var ePer = 0;
 function renderEvolution() {
   renderWeek();
   const now = Date.now(), DAY = 864e5;
@@ -2047,13 +2080,53 @@ function renderEvolution() {
   const pct = (n, d) => d ? Math.round(100 * n / d) : null;
   const tone3 = p => p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'warn' : 'bad';
   const kpi = (l, v, sub, tone) => `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
-  const bar = (l, p, txt, tone) => `<div class="brow"><div>${l}</div><div class="bt"><i class="${tone ? 'b-' + tone : ''}" style="width:${Math.round(Math.max(0, Math.min(1, p)) * 100)}%"></i></div><div class="bv">${txt}</div></div>`;
-  const kv = (l, v, tone) => `<div class="kv"><span>${l}</span><b class="${tone ? 'tc-' + tone : ''}">${v}</b></div>`;
-  const empty = '<p class="hint">Pas encore assez de données sur cette période.</p>';
   const avgOf = a => a.length ? a.reduce((x, t) => x + pnlOf(t), 0) / a.length : NaN;
-  const avgKv = (l, a) => { const v = avgOf(a); return kv(l, Number.isFinite(v) ? `${sg(v)} (n = ${a.length})` : '—', v > 0 ? 'ok' : v < 0 ? 'bad' : ''); };
+  const empty = '<p class="hint">Pas encore assez de données sur cette période.</p>';
+  const ring = (p, label, sub, tone) => {
+    const Rr = 26, C = 2 * Math.PI * Rr;
+    return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`;
+  };
+  const duel = (cap, la, a, lb, b) => {
+    const tile = (l, arr) => { const v = avgOf(arr); return `<div class="duel-t ${Number.isFinite(v) ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ''}"><small>${l}</small><b>${Number.isFinite(v) ? sg(v) : '—'}</b><span>n = ${arr.length}</span></div>`; };
+    return `<div class="duel-cap">${cap}</div><div class="duel">${tile(la, a)}<span class="duel-vs">vs</span>${tile(lb, b)}</div>`;
+  };
+  const stack = parts => {
+    const tot = parts.reduce((x, q) => x + q[1], 0);
+    if (!tot) return '<p class="hint" style="margin:0 0 8px">Pas encore de réponses.</p>';
+    return `<div class="stack">${parts.filter(q => q[1]).map(([l, n, tn]) => `<i class="bg-${tn}" style="flex:${n}" title="${esc(l)}">${n}</i>`).join('')}</div><div class="stack-leg">${parts.map(([l, n, tn]) => `<span><u class="bg-${tn}"></u>${l} ${n}</span>`).join('')}</div>`;
+  };
+  const headline = (tone, html) => `<div class="headline ${tone}">${html}</div>`;
 
-  /* chiffres clés */
+  /* ---------- discipline (en premier) ---------- */
+  const entryTsT = t => toTs(t.tExecAt || t.tDate || t.created);
+  const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
+  const lotOver = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
+  const adds = P.filter(t => Number(t.tAdds) > 0).length;
+  const retro = P.filter(t => t.source === 'retro').length, impulse = P.filter(t => t.tPrep === 'impulse').length;
+  const lat = P.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
+  const withSnap = P.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
+  const drift = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
+  const dAvg = drift.length ? drift.reduce((a, b) => a + b, 0) / drift.length : null;
+  const rec = P.filter(t => riskContext(entryTsT(t), t.id).length), recDone = rec.filter(isClosed);
+  const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
+  const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
+  const dcards = [
+    ['🧭', 'Stops déplacés', stopMoved, `sur ${P.length} positions`, stopMoved ? 'bad' : 'ok'],
+    ['⚖️', 'Lots au-dessus du plan', lotOver, dAvg === null ? '—' : `écart moyen ${dAvg > 0 ? '+' : ''}${dAvg.toFixed(1)} %`, lotOver ? 'bad' : 'ok'],
+    ['🔁', 'Trades de récupération', rec.length, `coût ${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R · ${recLow} à faible avantage`, rec.length ? 'bad' : 'ok'],
+    ['💸', 'Profit rendu au marché', gave, `sur ${lat.length} en profit latent`, gave ? 'bad' : 'ok'],
+    ['➕', 'Positions renforcées', adds, 'un ordre par scénario', adds ? 'warn' : 'ok'],
+    ['⏱', 'Saisies après coup', retro, `dont ${impulse} impulsive(s)`, retro ? 'warn' : 'ok'],
+    ['🔒', 'Break even posé', lat.length ? `${be} / ${lat.length}` : '—', 'quand le trade a été en profit', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
+    ['📸', 'Préparation figée avant exécution', withSnap.length ? `${pre} / ${withSnap.length}` : '—', 'photographie prise avant d’entrer', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
+  ];
+  const rank = { bad: 0, warn: 1, ok: 2, '': 3 };
+  const alerts = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
+  const dTone = alerts.some(c => c[4] === 'bad') ? 'bad' : alerts.length ? 'warn' : 'ok';
+  $('eDisc').innerHTML = !P.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length} point(s) à surveiller</b> : ${alerts.map(c => `${c[1].toLowerCase()} (${c[2]})`).join(' · ')}` : '✅ <b>Aucune alerte de discipline</b> sur la période. Continue comme ça.') +
+    `<div class="kpis">${[...dcards].sort((a, b) => rank[a[4]] - rank[b[4]]).map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div>`;
+
+  /* ---------- chiffres clés ---------- */
   const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
   const wins = done.filter(t => pnlOf(t) > 0).length;
   const planSet = done.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
@@ -2068,99 +2141,71 @@ function renderEvolution() {
     kpi('Positions · analyses', `${P.length} · ${anaN}`, `${done.length} clôturée(s)`, '')
   ].join('');
 
-  /* courbes */
-  let cum = 0;
-  const fmtD = t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?') + ' · ' + t.close.pnl;
-  drawChart('pnl', done.map(t => cum += pnlOf(t)), { decimals: 1, color: '#4b9af5', valueLabel: 'Cumul', labels: done.map(fmtD) });
-  const actT = P.filter(t => t.tActivation !== '' && t.tActivation !== undefined && Number.isFinite(Number(t.tActivation)));
-  drawChart('activationChart', actT.map(t => Number(t.tActivation)), { min: 0, max: 10, decimals: 0, color: '#3bc78b', valueLabel: 'Activation', labels: actT.map(t => new Date(t.tDate || t.created).toLocaleDateString('fr-FR') + ' · ' + (t.tInstrument || '?')) });
+  /* ---------- en-tête ---------- */
+  $('eHead').innerHTML = P.length
+    ? `<b>${sg(sum)}</b> sur ${done.length} clôture(s) · plan respecté <b>${planSet.length ? pct(planYes, planSet.length) + ' %' : '—'}</b> · ${alerts.length ? `<b>${alerts.length}</b> alerte(s) de discipline` : 'aucune alerte de discipline'}`
+    : 'Aucune position sur cette période : enregistre-en une pour voir ton évolution.';
 
-  /* processus */
-  const rate = (l, key, good) => {
+  /* ---------- processus ---------- */
+  const rateOf = (label, key, good) => {
     const rt = done.filter(t => t.close[key] && t.close[key] !== 'na');
-    if (!rt.length) return bar(l, 0, '—', '');
-    const g = rt.filter(t => good.includes(t.close[key])).length, p = pct(g, rt.length);
-    return bar(l, p / 100, `${g}/${rt.length}`, tone3(p));
+    if (!rt.length) return { l: label, p: null, n: 0, g: 0 };
+    const g = rt.filter(t => good.includes(t.close[key])).length;
+    return { l: label, p: pct(g, rt.length), n: rt.length, g };
   };
-  const exOk = t => t.close.exec === 'ok';
-  const prideRows = PRIDE.map(([k, short]) => {
+  const PRS = { entry: 'Prise de position', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Respect du risque' };
+  const decR = [rateOf('Lecture', 'read', ['ok']), rateOf('Anticipation', 'anticip', ['ok']), rateOf('Confirmation', 'confirm', ['given']), rateOf('Exécution', 'exec', ['ok']), rateOf('Plan respecté', 'plan', ['yes'])];
+  const prideR = PRIDE.map(([k]) => {
     const r = done.filter(t => t.close.pride?.[k]);
-    if (!r.length) return null;
+    if (!r.length) return { l: PRS[k], p: null, n: 0, g: 0 };
     const g = r.filter(t => t.close.pride[k] === 'good').length;
-    return { short, n: r.length, g, p: g / r.length };
-  }).filter(Boolean);
-  const best = [...prideRows].sort((a, b) => b.p - a.p)[0], worst = [...prideRows].sort((a, b) => a.p - b.p)[0];
+    return { l: PRS[k], p: pct(g, r.length), n: r.length, g };
+  });
+  const scored = [...decR, ...prideR].filter(x => x.p !== null);
+  const best = [...scored].sort((a, b) => b.p - a.p)[0], worstR = [...scored].sort((a, b) => a.p - b.p)[0];
+  const exOk = t => t.close.exec === 'ok';
+  const readNoExec = done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length;
+  const noSignal = done.filter(t => t.close.confirm === 'skipped').length;
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
-  $('eProcess').innerHTML = !done.length ? empty : `
-    <div class="esub" style="margin-top:0">Parcours de décision</div>
-    ${rate('Lecture juste', 'read', ['ok'])}${rate('Anticipation juste, bien timée', 'anticip', ['ok'])}${rate('Confirmation donnée', 'confirm', ['given'])}${rate('Exécution correcte', 'exec', ['ok'])}${rate('Plan respecté', 'plan', ['yes'])}
-    ${kv('Bonne lecture, exécution ratée', done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length, done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length ? 'warn' : 'ok')}
-    ${kv('Entrées sans attendre le signal', done.filter(t => t.close.confirm === 'skipped').length, done.filter(t => t.close.confirm === 'skipped').length ? 'bad' : 'ok')}
-    <div class="esub">Ce dont je suis fier, ou pas</div>
-    ${prideRows.length ? prideRows.map(r => bar(r.short, r.p, `${r.g}/${r.n}`, tone3(Math.round(r.p * 100)))).join('') + (prideRows.length > 1 && best.short !== worst.short ? kv('Mon point fort', best.short, 'ok') + kv('À travailler en priorité', worst.short, 'bad') : '') : '<p class="hint">Réponds à la grille « Suis-je fier… ? » à la clôture.</p>'}
-    <div class="esub">Type d’entrée</div>
-    ${avgKv('Résultat moyen · anticipation', ant)}${avgKv('Résultat moyen · confirmation', conf)}
-    <div class="esub">Plan et préparation</div>
-    ${avgKv('Résultat moyen · plan respecté', done.filter(t => t.close.plan === 'yes'))}${avgKv('Résultat moyen · plan non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
-    ${avgKv('Résultat moyen · préparées', done.filter(t => t.source !== 'retro'))}${avgKv('Résultat moyen · saisies après coup', done.filter(t => t.source === 'retro'))}
+  $('eProcess').innerHTML = !done.length ? empty :
+    headline(scored.length > 1 && best.l !== worstR.l ? tone3(worstR.p) === 'bad' ? 'warn' : 'ok' : '', scored.length > 1 && best.l !== worstR.l ? `🏆 Point fort : <b>${best.l}</b> (${best.p} %) · 🎯 À travailler : <b>${worstR.l}</b> (${worstR.p} %)` : scored.length ? 'Continue à répondre aux verdicts : la comparaison apparaît dès deux réponses différentes.' : 'Réponds aux verdicts à la clôture pour voir ta progression ici.') + `
+    <div class="esub" style="margin-top:0">Ma décision, de la lecture à l’exécution</div>
+    <div class="rings">${decR.map(x => ring(x.p, x.l, x.n ? `${x.g} / ${x.n}` : 'aucune donnée', tone3(x.p))).join('')}</div>
+    <div class="esub">Ce dont je suis fier</div>
+    <div class="rings">${prideR.map(x => ring(x.p, x.l, x.n ? `${x.g} / ${x.n}` : 'aucune donnée', tone3(x.p))).join('')}</div>
+    ${readNoExec || noSignal ? `<div class="chips" style="margin-top:12px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Bonne lecture, exécution ratée : ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--red)">Entrées sans le signal : ${noSignal}</span>` : ''}</div>` : ''}
+    <div class="esub">Qu’est-ce qui marche pour moi ?</div>
+    ${duel('Type d’entrée', 'Anticipation', ant, 'Confirmation', conf)}
+    ${duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
+    ${duel('Préparation', 'Préparées', done.filter(t => t.source !== 'retro'), 'Saisies après coup', done.filter(t => t.source === 'retro'))}
+    ${duel('Avantage déclaré', 'Forte proba', done.filter(t => t.tProba === 'high'), 'Faible ou casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}
     <p class="hint">Ces comparaisons montrent une tendance, elles ne prouvent pas une causalité.</p>`;
 
-  /* mental */
-  const tagRows = (list, field) => {
-    const rows = list.map(([k, l, tone]) => {
-      const all = P.filter(t => (t[field] || []).includes(k)), cl = all.filter(isClosed);
-      return { l, n: all.length, avg: avgOf(cl), tone };
-    }).filter(r => r.n);
-    const max = Math.max(1, ...rows.map(r => r.n));
-    return rows.length ? rows.map(r => bar(r.l, r.n / max, `${r.n}${Number.isFinite(r.avg) ? ' · ' + sg(r.avg) : ''}`, r.tone === 'neg' ? 'bad' : r.tone === 'neu' ? '' : 'ok')).join('') : '<p class="hint">Pas encore de réponses.</p>';
-  };
-  const cnt3 = (arr, f, vals, labels, tones) => { const max = Math.max(1, ...vals.map(v => arr.filter(t => f(t) === v).length)); return vals.map((v, i) => { const n = arr.filter(t => f(t) === v).length; return bar(labels[i], n / max, n, tones[i]); }).join(''); };
+  /* ---------- mental ---------- */
+  const tagRows = (list, field) => list.map(([k, l, tone]) => {
+    const all = P.filter(t => (t[field] || []).includes(k));
+    return { l, n: all.length, avg: avgOf(all.filter(isClosed)), tone };
+  }).filter(r => r.n).sort((a, b) => b.n - a.n);
+  const tagChips = rows => rows.length ? `<div class="tagc-wrap">${rows.map(r => `<span class="tagc ${r.tone}"><span>${r.l}</span><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<i class="${r.avg > 0 ? 'tc-ok' : r.avg < 0 ? 'tc-bad' : ''}">${sg(r.avg)}</i>` : ''}</span>`).join('')}</div>` : '<p class="hint" style="margin:0">Pas encore de réponses.</p>';
+  const eRows = tagRows(SELF, 'tSelf'), gRows = tagRows(SELFG, 'tSelfG');
+  const cnt3 = (arr, f, vals, labels, tones) => stack(vals.map((v, i) => [labels[i], arr.filter(t => f(t) === v).length, tones[i]]));
   const negE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], posE = ['control', 'patient', 'plan'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
   const has = (t, f, list) => (t[f] || []).some(k => list.includes(k));
   const aP = acts.filter(a => !ePer || toTs(a.date) >= now - ePer * DAY);
-  const trigCount = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]);
-  const trigMax = Math.max(1, ...trigCount.map(x => x[1]));
-  const relevesHtml = aP.length ? `
-    <div class="esub">Ce qui me pousse (déclencheurs)</div>
-    ${trigCount.length ? trigCount.map(([t, n]) => bar(esc(t), n / trigMax, n, 'warn')).join('') : '<p class="hint">Aucun déclencheur renseigné.</p>'}
-    <div class="esub">Derniers relevés</div>
-    ${aP.slice(0, 8).map(a => kv(`${new Date(a.date).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' })} · ${isRed(a) ? '🔥 Chaud' : a.level >= 6 ? '😬 Tendu' : '😌 Calme'} · envie ${a.urge}/10${a.note ? ' · ' + esc(a.note) : ''}`, (a.triggers || []).length ? esc((a.triggers || []).join(', ')) : '—', isRed(a) ? 'bad' : a.level >= 6 ? 'warn' : 'ok')).join('')}` : '';
-  $('eMind').innerHTML = !P.length && !acts.length ? empty : `
-    <div class="esub" style="margin-top:0">Ce qui a dirigé mon entrée</div>${tagRows(SELF, 'tSelf')}
-    <div class="esub">Ce qui a dirigé ma gestion</div>${tagRows(SELFG, 'tSelfG')}
+  const trig = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
+  const topE = eRows.find(r => r.tone === 'neg'), topG = gRows.find(r => r.tone === 'neg');
+  $('eMind').innerHTML = !P.length && !acts.length ? empty :
+    headline(topE || topG ? 'warn' : 'ok', topE || topG ? `${topE ? `🔁 Ce qui te pousse le plus à entrer : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Ce qui dérègle le plus ta gestion : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '✅ Aucun moteur émotionnel dominant repéré sur la période.') + `
+    <div class="esub" style="margin-top:0">Ce qui m’a poussé à entrer</div>${tagChips(eRows)}
+    <div class="esub">Ce qui a dirigé ma gestion</div>${tagChips(gRows)}
     <div class="esub">Honnêteté avec moi-même</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 À moitié', '🙈 Je me mens'], ['ok', 'warn', 'bad'])}
-    <div class="esub">État à l’entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
-    <div class="esub">État à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
-    ${relevesHtml}
-    <div class="esub">Résultat moyen selon le mental</div>
-    ${avgKv('Entrée dictée par revanche / peur / impatience', done.filter(t => has(t, 'tSelf', negE)))}${avgKv('Entrée maîtrisée / patiente / selon le plan', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
-    ${avgKv('Gestion cupidité / ego / peur', done.filter(t => has(t, 'tSelfG', negG)))}${avgKv('Gestion disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
-    ${avgKv('Positions impulsives (hors app)', done.filter(t => t.tPrep === 'impulse'))}${avgKv('Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}
-    ${avgKv('📈 À forte proba', done.filter(t => t.tProba === 'high'))}${avgKv('📉 À faible proba', done.filter(t => t.tProba === 'low'))}${avgKv('⚖️ Proba moyenne', done.filter(t => t.tProba === 'mid'))}${avgKv('🎲 Casino 50/50', done.filter(t => t.tProba === 'casino'))}`;
-
-  /* discipline */
-  const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
-  const lotOver = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
-  const adds = P.filter(t => Number(t.tAdds) > 0).length;
-  const retro = P.filter(t => t.source === 'retro').length, impulse = P.filter(t => t.tPrep === 'impulse').length;
-  const lat = P.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
-  const withSnap = P.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
-  const drift = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
-  const dAvg = drift.length ? drift.reduce((a, b) => a + b, 0) / drift.length : null;
-  const rec = P.filter(t => riskContext(entryTs(t), t.id).length), recDone = rec.filter(isClosed);
-  const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
-  const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
-  const zero = (n, label, sub, bad = 'bad') => kpi(label, n, sub, n > 0 ? bad : 'ok');
-  $('eDisc').innerHTML = !P.length ? empty : `<div class="kpis">${[
-    zero(rec.length, 'Trades de récupération', `coût ${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R · dont ${recLow} à faible avantage`),
-    zero(stopMoved, 'Stops déplacés', `sur ${P.length} positions`),
-    zero(lotOver, 'Lots au-dessus du plan', dAvg === null ? '—' : `écart moyen ${dAvg > 0 ? '+' : ''}${dAvg.toFixed(1)} %`),
-    zero(adds, 'Positions renforcées', 'un ordre par scénario', 'warn'),
-    zero(retro, 'Saisies après coup', `dont ${impulse} impulsive(s)`, 'warn'),
-    kpi('Break even posé', lat.length ? `${be} / ${lat.length}` : '—', 'quand le trade a été en profit', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''),
-    zero(gave, 'Profit rendu au marché', `sur ${lat.length} en profit latent`),
-    kpi('Photos avant exécution', withSnap.length ? `${pre} / ${withSnap.length}` : '—', 'préparation figée avant d’entrer', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '')
-  ].join('')}</div>`;
+    <div class="esub">Mon état à l’entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
+    <div class="esub">Mon état à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
+    <div class="esub">Qu’est-ce que ça me coûte ?</div>
+    ${duel('Entrée', 'Dictée par l’émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
+    ${duel('Gestion', 'Émotionnelle', done.filter(t => has(t, 'tSelfG', negG)), 'Disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
+    ${duel('Préparation', 'Impulsives', done.filter(t => t.tPrep === 'impulse'), 'Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}
+    ${aP.length ? `<div class="esub">Ce qui me pousse (relevés d’état)</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">Aucun déclencheur renseigné.</p>'}` : ''}`;
 }
 
 function kpiCard(l, v, sub, tone) {
@@ -2422,8 +2467,6 @@ document.addEventListener('paste', async e => {
   toast(files.length + ' capture(s) collée(s).');
 });
 
-bindChart('pnl');
-bindChart('activationChart');
 let rz;
 addEventListener('resize', () => {
   clearTimeout(rz);
@@ -2988,26 +3031,29 @@ function renderWeek() {
   rates.sort((a, b) => b.p - a.p);
   const goodRate = rates.find(x => x.p >= 0.7);
   const moved = wk.filter(WEAK[0][1]).length;
-  const good = goodRate ? `${goodRate.l} : ${goodRate.g} / ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
+  const good = goodRate ? `${goodRate.l} : ${goodRate.g} sur ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
   let worst = null;
   WEAK.forEach(([label, f, act]) => { const m = wk.filter(f); if (m.length && (!worst || m.length > worst.n)) worst = { label, act, n: m.length, cost: sumPnl(m) }; });
   const commit = String(settings.weekly || '');
+  const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
   $('weekCard').innerHTML = `
-    <h2 style="margin-top:0">Bilan des 7 derniers jours</h2>
-    <div class="row" style="margin-top:0">
-      <span class="badge">${wk.length} position(s)</span>
-      <span class="badge ${pnl > 0 ? 'ok' : pnl < 0 ? 'bad' : ''}">Résultat ${sg(pnl)}</span>
-      <span class="badge ${r > 0 ? 'ok' : r < 0 ? 'bad' : ''}">${sg(r)} R</span>
-      <span class="badge ${r > rPrev ? 'ok' : r < rPrev ? 'warn' : ''}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R vs semaine précédente</span>
+    <h3 class="sec-title">📅 Bilan des 7 derniers jours</h3>
+    <div class="wk-hero">
+      <div><small>Résultat</small><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</div></div>
+      <div class="wk-side">
+        <span class="badge ${r > 0 ? 'ok' : r < 0 ? 'bad' : ''}">${sg(r)} R</span>
+        <span class="badge ${r >= rPrev ? 'ok' : 'warn'}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R vs semaine précédente</span>
+        <span class="badge">${wk.length} position(s)</span>
+      </div>
     </div>
     ${wk.length ? `
-      <p class="okline">✅ Ce qui va bien : ${good ? esc(good) : 'pas encore assez de verdicts pour conclure.'}</p>
-      <p class="${worst ? 'warnline' : 'okline'}">⚠ Ce qui coûte : ${worst ? `${esc(worst.label)} — ${worst.n} fois (${sg(worst.cost)} sur ces positions).` : 'aucun écart repéré.'}</p>
-      <p class="hintline">🎯 Piste : ${worst ? esc(worst.act) : 'garde exactement la même discipline.'}</p>`
+      ${ins('ok', '✅', 'Ça va bien', good ? `<b>${esc(good)}</b>` : 'Pas encore assez de verdicts pour conclure.')}
+      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Ça coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n} fois<br><span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)} sur ces positions</span>` : 'Aucun écart repéré.')}
+      ${ins('info', '🎯', 'Ta piste', esc(worst ? worst.act : 'Garde exactement la même discipline.'))}`
     : '<p class="hint">Aucune position sur les 7 derniers jours.</p>'}
-    <label>Mon engagement pour la semaine prochaine</label>
-    <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : 'Une règle précise, simple à vérifier.')}">${esc(commit)}</textarea>
-    <div class="actions"><button type="button" id="weekSave">Enregistrer mon engagement</button></div>`;
+    <div class="insight info" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0"><small>Mon engagement pour la semaine prochaine</small>
+      <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : 'Une règle précise, simple à vérifier.')}">${esc(commit)}</textarea>
+      <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">Enregistrer mon engagement</button></div></div></div>`;
   $('weekSave').onclick = async () => {
     settings.weekly = $('weekCommit').value.trim();
     try {
