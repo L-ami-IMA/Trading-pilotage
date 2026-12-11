@@ -765,10 +765,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 </main>
 
 <!-- BARRE D'ACTION STICKY POUR PREPARATION -->
-<div id="prepareStickyBar" class="sticky-bar hide">
-  <button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button>
-  <button type="button" class="ghost" onclick="clearT()">Vider</button>
-</div>
+<div id="prepareStickyBar" hidden></div>
 
 <div id="bilanStickyBar" class="sticky-bar hide">
   <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
@@ -2068,6 +2065,7 @@ function bindChart(id) {
 }
 
 var ePer = 0;
+var ePer = 0;
 function renderEvolution() {
   renderWeek();
   const now = Date.now(), DAY = 864e5;
@@ -2690,180 +2688,241 @@ async function sha256(str) {
     return [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('');
   } catch { return null; }
 }
-async function makeSnapshot(t, legacy = false) {
+async function makeSnapshot(src, legacy) {
   const fields = {};
-  SNAP_FIELDS.forEach(k => fields[k] = String(t[k] ?? ''));
-  const body = { takenAt: legacy ? (t.created || new Date().toISOString()) : new Date().toISOString(), legacy, preExec: !legacy && !String(t.tEntryActual || '').trim(), fields, checks: { noMiss: !!t.noMiss, quality: !!t.quality, plan: !!t.plan }, links: [...(t.links || [])] };
-  body.hash = await sha256(canon({ takenAt: body.takenAt, fields: body.fields, checks: body.checks, links: body.links }));
-  return body;
+  SNAP_FIELDS.forEach(k => fields[k] = String(src[k] ?? ''));
+  const snap = {
+    takenAt: new Date().toISOString(),
+    fields,
+    checks: { noMiss: !!src.noMiss, quality: !!src.quality, plan: !!src.plan },
+    imgCount: (src.images || []).length,
+    uts: Object.fromEntries(Object.entries(src.uts || {}).map(([k, v]) => [k, (v && v.note) || '']).filter(([, n]) => n)),
+    preExec: !String(src.tLotActual || '').trim() && !String(src.tEntryActual || '').trim(),
+    legacy: !!legacy
+  };
+  snap.hash = await sha256(canon(snap));
+  return snap;
 }
-function diffSnap(s, t) {
-  const f = s.fields || {}, out = [];
-  SNAP_FIELDS.forEach(k => { const a = String(f[k] ?? '').trim(), b = String(t[k] ?? '').trim(); if (a !== b) out.push([SNAP_LABELS[k], a, b]); });
-  return out;
+async function verifySnap(snap) {
+  if (!snap?.hash) return null;
+  const { hash, ...rest } = snap;
+  const h = await sha256(canon(rest));
+  return h === null ? null : h === hash;
 }
-async function renderSnap(t, targetId = 'snapBox', live = false) {
-  const box = $(targetId);
+async function ensureSnapshots() {
+  try {
+    for (const t of trades.filter(x => !x.snapshot)) {
+      t.snapshot = await makeSnapshot(t, true);
+      await dbPut('trades', t);
+    }
+  } catch (err) { console.error('Photographies :', err); }
+}
+async function renderSnap(t, boxId = 'snapBox', compact = false) {
+  const box = $(boxId);
   if (!box) return;
-  const s = t.snapshot || await makeSnapshot(t, true);
-  const f = s.fields || {};
-  const valid = s.hash ? await sha256(canon({ takenAt: s.takenAt, fields: s.fields, checks: s.checks, links: s.links })) === s.hash : null;
-  const fStop = String(f.tStop || '').trim(), cStop = String(t.tStop || '').trim();
-  const fLot = String(f.tLotPlan || '').trim(), cLot = String(t.tLotActual || '').trim(), cLotP = String(t.tLotPlan || '').trim();
-  const fEnt = String(f.tEntryPlan || '').trim(), cEnt = String(t.tEntryActual || '').trim();
-  const rows = [
-    ['Entrée', fEnt, cEnt, false],
-    ['Lot', fLot, cLot ? cLot + ' (réel)' : cLotP !== fLot ? cLotP + ' (prévu)' : '', !!cLot && !!fLot && Number(cLot) > Number(fLot)],
-    ['Stop', fStop, cStop, !!fStop && !!cStop && fStop !== cStop],
-    ['Objectif', String(f.tTarget || '').trim(), String(t.tTarget || '').trim(), false],
-    ['Sortie réelle', '—', String(t.tExitActual || '').trim(), false],
-    ['Renforcements', '0', String(t.tAdds || '').trim(), Number(t.tAdds) > 0]
-  ];
-  const diffs = diffSnap(s, t).filter(([k]) => !['Entrée prévue', 'Lot prévu', 'Stop', 'Objectif'].includes(k));
-  const status = t.source === 'retro' ? ['warn', 'Saisie après coup · pas de photographie avant entrée'] : s.legacy ? ['warn', 'Photographie reconstituée (fiche antérieure au verrouillage)'] : s.preExec ? ['ok', 'Préparation figée avant exécution'] : ['warn', 'Figée après saisie de l’entrée réelle'];
-  box.innerHTML = `<div class="qa">
-    ${live ? '' : `<div class="row" style="margin-top:0;justify-content:space-between"><span class="badge ${status[0]}">${status[1]}</span><small>${new Date(s.takenAt).toLocaleString('fr-FR')}${valid === true ? ' · intégrité vérifiée' : valid === false ? ' · modifiée hors application' : ''}</small></div>`}
-    ${rows.map(([l, a, b, bad]) => `<div class="row" style="margin:4px 0;justify-content:space-between"><b>${esc(l)}</b><span>prévu : ${esc(a || '—')} · réel : <b class="${bad ? 'tc-bad' : b && b !== a ? 'tc-warn' : ''}">${esc(b || '—')}</b></span></div>`).join('')}
-    ${diffs.length ? `<details class="dt" style="margin-top:8px"><summary>${diffs.length} champ(s) de préparation modifié(s) après coup</summary>${diffs.map(([l, a, b]) => `<p class="hint"><b>${esc(l)} :</b> « ${esc(a || '—')} » → « ${esc(b || '—')} »</p>`).join('')}</details>` : ''}
-    ${live ? '' : `<details class="dt" style="margin-top:8px"><summary>Relire toute la photographie figée (${esc(f.tEntryType || 'type non précisé')})</summary>${SNAP_FIELDS.filter(k => f[k]).map(k => `<p class="hint"><b>${esc(SNAP_LABELS[k])} :</b> ${esc(f[k])}</p>`).join('')}</details>`}
+  const sn = t.snapshot;
+  if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
+  const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
+  const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
+  const ea = num(f.tEntryPlan), er = num(t.tEntryActual);
+  const slip = Number.isFinite(ea) && Number.isFinite(er) ? ` · écart ${(er - ea).toFixed(2)} (${((er - ea) / ea * 100).toFixed(2)} %)` : '';
+  const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
+  const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
+  const lotOver = Number(t.tLotActual) > Number(f.tLotPlan);
+  const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
+  const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
+  const riskOver = Number.isFinite(realRisk) && realRisk > Number(f.tRisk) * 1.05;
+  const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
+  const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
+  box.innerHTML =
+    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
+    row('Entrée', `Prévue : ${esc(f.tEntryPlan || '—')} · réelle : ${esc(t.tEntryActual || '—')}${slip}${execInfo}`) +
+    row('Stop', `Initial : ${esc(f.tStop || '—')} · actuel : ${esc(t.tStop || '—')}`, moved ? ['bad', 'déplacé'] : '') +
+    row('Objectif', `Initial : ${esc(f.tTarget || '—')} · actuel : ${esc(t.tTarget || '—')}`) +
+    row('Lot', `Prévu : ${esc(f.tLotPlan || '—')} · réel : ${esc(t.tLotActual || '—')}`, lotOver ? ['bad', 'lot > plan'] : '') +
+    row('Risque à l’entrée', `Prévu : ${esc(f.tRisk || '—')} · estimé : ${Number.isFinite(realRisk) ? realRisk.toFixed(2) : '—'}`, riskOver ? ['bad', 'risque > plan'] : '') +
+    row('Sortie et renforcements', `Sortie réelle : ${esc(t.tExitActual || '—')} · renforcements : ${esc(t.tAdds || '0')}`, Number(t.tAdds) > 0 ? ['warn', 'position renforcée'] : '') +
+    (!compact && changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
+    (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => f[k].trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
+  if (compact) return;
+  const ok = await verifySnap(sn), b = $('snapInt');
+  if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? 'intégrité vérifiée' : 'altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); }
+}
+
+function qualityInsights(done) {
+  const rated = key => done.filter(t => t.close[key] && t.close[key] !== 'na');
+  const ratio = (key, f, good = true) => {
+    const r = rated(key);
+    if (!r.length) return ['—', ''];
+    const n = r.filter(t => f(t.close[key])).length, p = n / r.length;
+    const tone = good ? (p >= 0.7 ? 'ok' : p >= 0.4 ? 'warn' : 'bad') : (n === 0 ? 'ok' : p <= 0.2 ? 'warn' : 'bad');
+    return [`${n} / ${r.length}`, tone];
+  };
+  const row = (l, v, tone) => { const [txt, tn] = Array.isArray(v) ? v : [v, tone || '']; return `<p>${l} : <b class="${tn ? 'tc-' + tn : ''}">${txt}</b></p>`; };
+  const avgOf = a => a.length ? a.reduce((x, t) => x + (Number(t.close.pnl) || 0), 0) / a.length : NaN;
+  const avgRow = (l, a) => { const v = avgOf(a); return row(l, [Number.isFinite(v) ? `${v.toFixed(2)} (n = ${a.length})` : '—', v > 0 ? 'ok' : v < 0 ? 'bad' : ''] ); };
+  const cnt = (n, bad = 'warn') => [String(n), n > 0 ? bad : 'ok'];
+  const exOk = t => t.close.exec === 'ok', rd = t => t.close.read;
+  const withSnap = trades.filter(t => t.snapshot);
+  const stopsMoved = withSnap.filter(t => t.snapshot.fields.tStop.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
+  const legacyEarly = done.filter(t => t.close.anticipation === 'Anticipation trop précoce').length;
+  const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
+  const pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
+  return `<h3 style="margin-top:14px">Lecture · anticipation · confirmation · exécution</h3>` +
+    row('Lecture juste', ratio('read', v => v === 'ok')) +
+    row('Anticipation juste et bien timée', ratio('anticip', v => v === 'ok')) +
+    row('Anticipation juste mais mal timée', ratio('anticip', v => v === 'early' || v === 'late', false)) +
+    row('Signal de confirmation donné', ratio('confirm', v => v === 'given')) +
+    row('Entrées sans attendre le signal', ratio('confirm', v => v === 'skipped', false)) +
+    row('Exécution correcte', ratio('exec', v => v === 'ok')) +
+    row('Bonne lecture mais exécution ratée', cnt(done.filter(t => rd(t) === 'ok' && t.close.exec && !exOk(t)).length)) +
+    row('Lecture fausse ou partielle mais exécution correcte', cnt(done.filter(t => (rd(t) === 'ko' || rd(t) === 'partial') && exOk(t)).length, 'warn')) +
+    avgRow('Résultat moyen · entrées en anticipation', ant) +
+    avgRow('Résultat moyen · entrées sur confirmation', conf) +
+    (() => {
+      const w = trades.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0);
+      if (!w.length) return '';
+      const m = w.reduce((a, t) => a + (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100, 0) / w.length;
+      return row('Écart moyen lot réel vs prévu', [`${m > 0 ? '+' : ''}${m.toFixed(1)} % (n = ${w.length})`, Math.abs(m) <= 5 ? 'ok' : Math.abs(m) <= 20 ? 'warn' : 'bad']);
+    })() +
+    (() => {
+      if (!trades.length) return '';
+      const prep = trades.filter(t => t.source !== 'retro'), retro = trades.filter(t => t.source === 'retro');
+      const keys = ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'];
+      const full = t => keys.every(k => String(t.snapshot?.fields?.[k] || '').trim()) && t.snapshot?.checks?.noMiss && t.snapshot?.checks?.quality && t.snapshot?.checks?.plan;
+      const c = prep.filter(full).length, pc = prep.length ? c / prep.length : 0;
+      return row('Positions préparées avant entrée', [`${prep.length} / ${trades.length}`, prep.length === trades.length ? 'ok' : 'warn']) +
+        row('Positions saisies après exécution', cnt(retro.length)) +
+        row('Fiches de préparation complètes', [`${c} / ${prep.length}`, prep.length ? (pc >= 0.7 ? 'ok' : pc >= 0.4 ? 'warn' : 'bad') : '']) +
+        avgRow('Résultat moyen · préparées', done.filter(t => t.source !== 'retro')) +
+        avgRow('Résultat moyen · saisies après coup', done.filter(t => t.source === 'retro')) +
+        '<p class="hint">Cette comparaison montre une tendance, elle ne prouve pas une causalité.</p>';
+    })() +
+    (() => {
+      const lat = trades.filter(t => t.tLatent === 'profit');
+      const neg = ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'], pos = ['think', 'control', 'patient'];
+      const hasNeg = t => (t.tSelf || []).some(k => neg.includes(k)), hasPos = t => (t.tSelf || []).some(k => pos.includes(k));
+      const tagged = trades.filter(t => (t.tSelf || []).length);
+      if (!lat.length && !tagged.length) return '';
+      const kept = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
+      return (lat.length ? row('Positions passées en profit latent', String(lat.length)) + row('… avec break even posé', [`${kept} / ${lat.length}`, kept / lat.length >= 0.5 ? 'ok' : 'warn']) + row('… profit rendu au marché', cnt(gave, 'bad')) : '') +
+        (tagged.length ? avgRow('Résultat moyen · casino / dominé / impulsif', done.filter(hasNeg)) + avgRow('Résultat moyen · réfléchi / maîtrise / patient', done.filter(t => hasPos(t) && !hasNeg(t))) + row('Honnêteté : « je me mens »', cnt(trades.filter(t => t.tHonest === 'no').length)) : '');
+    })() +
+    (() => {
+      const rows = PRIDE.map(([k, short]) => {
+        const r = done.filter(t => t.close.pride?.[k]);
+        if (!r.length) return null;
+        const g = r.filter(t => t.close.pride[k] === 'good').length;
+        return { label: short, n: r.length, g, p: g / r.length };
+      }).filter(Boolean);
+      if (!rows.length) return '';
+      const best = [...rows].sort((a, b) => b.p - a.p)[0], worst = [...rows].sort((a, b) => a.p - b.p)[0];
+      return '<h3 style="margin-top:14px">Ce dont je suis fier, ou pas</h3>' +
+        rows.map(r => row('Fier · ' + r.label, [`${r.g} / ${r.n}`, r.p >= 0.7 ? 'ok' : r.p >= 0.4 ? 'warn' : 'bad'])).join('') +
+        (rows.length > 1 && best.label !== worst.label ? row('Mon point fort', [best.label, 'ok']) + row('À travailler en priorité', [worst.label, 'bad']) : '');
+    })() +
+    (() => {
+      const gneg = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], gpos = ['discipline', 'cool', 'patience'];
+      const hasN = t => (t.tSelfG || []).some(k => gneg.includes(k)), hasP = t => (t.tSelfG || []).some(k => gpos.includes(k));
+      const imp = trades.filter(t => t.tPrep === 'impulse'), th = trades.filter(t => t.tPrep === 'thought');
+      let out = '';
+      if (trades.some(t => (t.tSelfG || []).length)) out += avgRow('Résultat moyen · gestion dictée par cupidité / ego / peur', done.filter(hasN)) + avgRow('Résultat moyen · gestion disciplinée', done.filter(t => hasP(t) && !hasN(t)));
+      if (imp.length || th.length) out += row('Positions impulsives (hors app)', cnt(imp.length, 'bad')) + avgRow('Résultat moyen · impulsives', done.filter(t => t.tPrep === 'impulse')) + avgRow('Résultat moyen · réfléchies hors app', done.filter(t => t.tPrep === 'thought'));
+      return out;
+    })() +
+    row('Positions renforcées', cnt(trades.filter(t => Number(t.tAdds) > 0).length)) +
+    row('Stops modifiés après la préparation', cnt(stopsMoved, 'bad')) +
+    row('Photographies prises avant exécution', [`${pre} / ${withSnap.length}`, withSnap.length && pre === withSnap.length ? 'ok' : 'warn']) +
+    (legacyEarly ? row('Anticipations trop précoces (ancien champ)', legacyEarly) : '');
+}
+
+/* ==========================================================================
+   16. CLÔTURE EXPRESS, MODE RAPIDE
+   ========================================================================== */
+var prepMissing = [];
+var fastMode = false;
+function applyFast() { $('prepare').classList.remove('fast'); }
+
+function passStatus(t, st) {
+  if (!st) return true;
+  if (st === 'open') return !isClosed(t) && !!String(t.tEntryActual || '').trim();
+  if (st === 'prep') return !isClosed(t) && !String(t.tEntryActual || '').trim();
+  if (st === 'retro') return t.source === 'retro';
+  if (st === 'impulse') return t.tPrep === 'impulse';
+  if (st === 'done') return isClosed(t);
+  if (st === 'today') return (t.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv');
+  return true;
+}
+
+function xcHtml(t) {
+  const noExec = !String(t.tEntryActual || '').trim();
+  return `<div class="xc row" style="margin-top:8px">
+    ${noExec ? `<button type="button" class="secondary small-btn" data-xc-open="ex">Exécuté</button>` : ''}
+    <button type="button" class="small-btn" data-xc-open="cl">Clôturer</button>
+    <div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
+      <div class="grid">
+        <div><label>Entrée réelle</label><input inputmode="decimal" autocomplete="off" data-f="entry" value="${esc(t.tEntryPlan || '')}"></div>
+        <div><label>Lot réel</label><input type="number" step="0.01" inputmode="decimal" data-f="lot" value="${esc(t.tLotPlan || '')}"></div>
+      </div>
+      <button type="button" class="small-btn" data-xc-ok="ex" style="margin-top:8px">Enregistrer l’exécution</button>
+    </div>
+    <div class="xc-panel hide" data-panel="cl" data-id="${t.id}">
+      <label>Résultat (€ / $)</label>
+      <input type="number" step="0.01" inputmode="decimal" data-f="pnl">
+      <label style="margin-top:8px">Plan respecté ?</label>
+      <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">Partiellement</button><button type="button" data-v="no">Non</button></div>
+      <label>État à la clôture</label>
+      <div class="xseg" data-g="emo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div>
+      <button type="button" class="small-btn" data-xc-ok="cl">Valider la clôture</button>
+    </div>
   </div>`;
 }
-function bindDetailSegs(d) {
-  d.querySelectorAll('.seg').forEach(g => {
-    const sel = $(g.dataset.for);
-    if (!sel) return;
-    const sync = () => [...g.children].forEach(b => b.classList.toggle('on', sel.value === b.dataset.v));
-    g.onclick = e => {
-      const b = e.target.closest('button');
-      if (!b) return;
-      sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
-      sel.dispatchEvent(new Event('change'));
-      sync();
-    };
-    sync();
-  });
-}
-
-/* ==========================================================================
-   16. GARDE-FOUS D'EMBALLEMENT : séquence à risque, pause après perte, convergence
-   ========================================================================== */
-const PROBA_L = { high: 'Forte proba', mid: 'Moyenne', low: 'Faible proba', casino: 'Casino 50/50' };
-const dayLoss = ds => Math.max(0, -ds.pnl);
-const lossPauseLeft = () => {
-  const m = cfg0('lossPause');
-  if (!m) return 0;
-  const last = trades.filter(isClosed).sort((a, b) => toTs(b.closedAt || b.updated || b.tDate) - toTs(a.closedAt || a.updated || a.tDate))[0];
-  if (!last || Number(last.close.pnl) >= 0) return 0;
-  const ts = toTs(last.closedAt || last.updated || last.tDate);
-  return ts ? Math.max(0, Math.ceil(m - (Date.now() - ts) / 60000)) : 0;
+const xcHandler = async e => {
+  const op = e.target.closest('[data-xc-open]');
+  if (op) {
+    op.closest('.xc').querySelectorAll('.xc-panel').forEach(p => p.dataset.panel === op.dataset.xcOpen ? p.classList.toggle('hide') : p.classList.add('hide'));
+    return;
+  }
+  const sg = e.target.closest('.xseg button');
+  if (sg) { [...sg.parentNode.children].forEach(b => b.classList.toggle('on', b === sg)); return; }
+  const ok = e.target.closest('[data-xc-ok]');
+  if (!ok) return;
+  const panel = ok.closest('.xc-panel');
+  const t0 = trades.find(x => x.id === panel.dataset.id);
+  if (!t0) return;
+  const nowIso = new Date().toISOString();
+  let updated, msg;
+  if (ok.dataset.xcOk === 'ex') {
+    const entry = panel.querySelector('[data-f=entry]').value.trim(), lot = panel.querySelector('[data-f=lot]').value.trim();
+    if (!entry) { toast('Indique l’entrée réelle.', true); return; }
+    updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }], updated: nowIso };
+    msg = 'Exécution enregistrée.';
+  } else {
+    const pnl = panel.querySelector('[data-f=pnl]').value.trim();
+    const plan = panel.querySelector('[data-g=plan] .on')?.dataset.v || '', emo = panel.querySelector('[data-g=emo] .on')?.dataset.v || '';
+    if (pnl === '' || !plan) { toast('Résultat et plan respecté requis.', true); return; }
+    updated = { ...t0, closedAt: nowIso, close: { ...(t0.close || {}), pnl, plan, emo }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' }], updated: nowIso };
+    msg = 'Position clôturée.';
+  }
+  try {
+    await dbPut('trades', updated);
+    upsert(trades, updated);
+    renderAll();
+    toast(msg);
+  } catch (err) { toast('Erreur : ' + err.message, true); }
 };
-function riskContext(atTs, excludeId) {
-  const w = cfgN('recMin') * 60000, out = [];
-  acts.forEach(a => {
-    const ts = toTs(a.date);
-    if (ts && ts <= atTs && atTs - ts <= w && isRed(a)) out.push({ ts, label: `état chaud (${a.level}/10)` });
-  });
-  trades.filter(t => t.id !== excludeId && isClosed(t) && Number(t.close.pnl) < 0).forEach(t => {
-    const ts = toTs(t.closedAt || t.updated || t.tDate);
-    if (ts && ts <= atTs && atTs - ts <= w) out.push({ ts, label: `perte (${t.tInstrument || '?'} ${t.close.pnl})` });
-  });
-  return out.sort((a, b) => b.ts - a.ts);
-}
-function riskLogic(isNew) {
-  const missing = [], lines = [];
-  const lp = isNew ? lossPauseLeft() : 0;
-  if (lp > 0) { missing.push(`pause perte ${lp} min`); lines.push(['bad', `Pause après perte active : encore ${lp} min. Pas d’entrée avant.`]); }
-  const ctx = isNew ? riskContext(Date.now(), $('tId').value) : [];
-  const p = $('tProba').value;
-  const weak = p === 'low' || p === 'casino';
-  if (ctx.length) {
-    const mins = Math.round((Date.now() - ctx[0].ts) / 60000);
-    const why = [...new Set(ctx.map(c => c.label))].join(' + ');
-    lines.push([weak ? 'bad' : 'warn', `Séquence à risque : ${why} il y a ${mins} min.`]);
-  }
-  if (p === 'casino') lines.push(['bad', 'Tu déclares du 50/50 (casino) : ce n’est pas un avantage.']);
-  else if (p === 'low') lines.push(['warn', 'Avantage déclaré faible : attends une meilleure configuration ou exige tes convergences habituelles.']);
-  const needConv = isNew && ctx.length > 0 && weak;
-  $('convBox').classList.toggle('hide', !needConv);
-  if (needConv) {
-    const items = $('tConv').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean);
-    if (items.length < 3) missing.push(`3 convergences (${items.length}/3)`);
-  }
-  return { missing, lines };
-}
+$('tList').addEventListener('click', xcHandler);
+$('hTodo').addEventListener('click', xcHandler);
 
-/* ==========================================================================
-   17. PRUDENCE AVANT DUPLICATION / ACTION RISQUÉE : validation explicite
-   ========================================================================== */
-function validateBackup(data) {
-  if (!data || typeof data !== 'object') throw new Error('JSON invalide');
-  if (!Array.isArray(data.trades)) throw new Error('Aucune position dans ce fichier');
-  if (data.analyses !== undefined && !Array.isArray(data.analyses)) throw new Error('Liste des analyses corrompue');
-  if (data.acts !== undefined && !Array.isArray(data.acts)) throw new Error('Liste des relevés corrompue');
-  for (const t of data.trades) if (!t || typeof t !== 'object' || !t.id) throw new Error('Position sans identifiant');
-  for (const a of data.analyses || []) if (!a || typeof a !== 'object' || !a.id) throw new Error('Analyse sans identifiant');
+/* --- accueil --- */
+function dirHtml(t) {
+  const c = t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : '';
+  return `<span class="${c}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
 }
-function dbRestore(data) {
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
-    tx.oncomplete = resolve;
-    tx.onerror = () => reject(tx.error || new Error('Écriture refusée'));
-    tx.onabort = () => reject(tx.error || new Error('Transaction annulée'));
-    tx.objectStore('trades').clear();
-    tx.objectStore('analyses').clear();
-    data.trades.forEach(t => tx.objectStore('trades').put(t));
-    (data.analyses || []).forEach(a => tx.objectStore('analyses').put(a));
-    if (data.acts) tx.objectStore('meta').put({ id: 'acts', items: data.acts });
-    if (data.settings) tx.objectStore('meta').put({ ...data.settings, id: 'settings' });
-  });
-}
-
-/* ==========================================================================
-   18. RAPPELS DOUX ET PRÉCISION DU RELEVÉ D'ÉTAT (dans l'action, sans friction)
-   ========================================================================== */
-let relDetail = null;
-const detailPending = () => !!relDetail && acts[0]?.date === relDetail && Date.now() - toTs(relDetail) < 600000;
-function renderRelDetail() {
-  const show = detailPending();
-  ['relDetailH', 'relDetailP'].forEach(id => {
-    const el = $(id);
-    if (!el) return;
-    if (!show) { el.innerHTML = ''; return; }
-    el.innerHTML = `<div class="row" style="margin-top:8px"><small style="color:var(--muted)">Ce qui joue (facultatif) :</small></div><div class="chips" style="margin-top:4px">${TAGS.map(t => `<button type="button" class="chip ${qaTags.has(t) ? 'on' : ''}" data-qtag="${esc(t)}">${esc(t)}</button>`).join('')}<button type="button" class="ghost small-btn" data-qdone="1">OK</button></div>`;
-  });
-}
-async function toggleRelTag(tag) {
-  qaTags.has(tag) ? qaTags.delete(tag) : qaTags.add(tag);
-  if (acts[0]?.date === relDetail) {
-    acts[0].triggers = [...qaTags];
-    await dbPut('meta', { id: 'acts', items: acts }).catch(() => {});
-  }
-  renderRelDetail();
-}
-document.addEventListener('click', e => {
-  const qt = e.target.closest('[data-qtag]');
-  if (qt) { toggleRelTag(qt.dataset.qtag); return; }
-  if (e.target.closest('[data-qdone]')) { relDetail = null; renderQA(); renderHome(); }
-});
-function renderRemind() {
-  const el = $('hRemind');
-  if (!el) return;
-  const rows = [];
-  const exp = toTs(settings.lastExport);
-  if (trades.length + analyses.length >= 3 && (!exp || Date.now() - exp > 7 * 864e5))
-    rows.push(['Sauvegarde JSON : ' + (exp ? ago(settings.lastExport) : 'jamais faite'), 'Exporter', () => $('export').click()]);
-  const rev = toTs(settings.lastReview);
-  if (trades.filter(isClosed).length >= 3 && (!rev || Date.now() - rev > 7 * 864e5))
-    rows.push(['Bilan de la semaine : ' + (rev ? ago(settings.lastReview) : 'pas encore fait'), 'Ouvrir', () => go('evolution')]);
-  el.innerHTML = rows.map(([t, b], i) => `<div class="row" style="margin:6px 0;justify-content:space-between"><span>${esc(t)}</span><button type="button" class="ghost small-btn" data-rem="${i}">${esc(b)}</button></div>`).join('');
-  el.querySelectorAll('[data-rem]').forEach(b => b.onclick = rows[Number(b.dataset.rem)][2]);
-}
-
-/* ==========================================================================
-   19. ACCUEIL PILOTÉ PAR L'ÉTAT, JOURNAL SANS DÉTOUR, BILAN HEBDO
-   ========================================================================== */
-const dirHtml = t => `<span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
 function statusBadge(t) {
+  return prepBadge(t) + statusBadgeCore(t);
+}
+function statusBadgeCore(t) {
   if (isClosed(t)) {
     const v = Number(t.close.pnl);
     return `<span class="badge ${v > 0 ? 'ok' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${esc(t.close.pnl)}${Number(t.tRisk) > 0 ? ' · ' + (v / Number(t.tRisk)).toFixed(1) + ' R' : ''}</span>`;
@@ -2871,789 +2930,1163 @@ function statusBadge(t) {
   return String(t.tEntryActual || '').trim() ? '<span class="badge warn">À clôturer</span>' : '<span class="badge">Préparée</span>';
 }
 function nextAction() {
-  const pl = pauseLeft(), lp = lossPauseLeft(), d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos');
-  if (pl > 0) return { tone: 'bad', text: `Pause après état chaud : encore ${pl} min. Respire, aucune décision maintenant.` };
-  if (lp > 0) return { tone: 'bad', text: `Pause après perte : encore ${lp} min. Attends la fin du délai.` };
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite de perte du jour atteinte (${d.pnl.toFixed(0)} / −${loss}). Journée terminée.` };
-  if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum du jour atteint (${d.n} / ${mp} positions). Journée terminée.` };
-  const open = trades.filter(t => !isClosed(t));
-  const running = open.find(t => String(t.tEntryActual || '').trim());
-  if (running) return { tone: 'warn', text: `Position en cours : ${running.tInstrument || 'sans instrument'} (${running.tDirection || '—'}).`, btn: 'Clôturer / noter', run: () => { go('journal'); showT(running.id); } };
-  const ready = open[0];
-  if (ready) return { tone: 'ok', text: `Fiche prête : ${ready.tInstrument || 'sans instrument'} (${ready.tDirection || '—'}).`, btn: 'Ouvrir la fiche', run: () => { go('journal'); showT(ready.id); } };
+  const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
+  const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
+  if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
+  const llp = lossPauseLeft();
+  if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
+  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
+  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  const rcx = riskContext(Date.now(), '');
+  if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). Ton cerveau cherche à récupérer : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)));
-  if (opp) return { tone: 'ok', text: `Opportunité repérée : ${anaTitle(opp)}.`, btn: 'Préparer la position', run: () => positionFromAnalysis(opp.id) };
-  if (!acts.length || actAge() > cfgN('fresh')) return { tone: 'warn', text: acts.length ? `Dernier relevé d’état ${ago(acts[0].date)} : touche Calme, Tendu ou Chaud ci-dessus.` : 'Fais d’abord un relevé d’état ci-dessus (1 geste).' };
-  return { tone: 'ok', text: 'Rien en attente. Prépare ta prochaine position avant toute entrée.', btn: 'Préparer une position', run: newTrade };
+  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
+  if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
+  return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
 function topWeakness() {
-  const cut = Date.now() - 30 * 864e5;
-  const P = trades.filter(t => toTs(t.tDate || t.created) >= cut);
-  if (P.length < 2) return null;
-  const cl = P.filter(isClosed);
-  const w = [
-    ['stops déplacés', P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length, P.length],
-    ['lots au-dessus du plan', P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length, P.length],
-    ['entrées en séquence à risque', P.filter(t => riskContext(toTs(t.tExecAt || t.tDate || t.created), t.id).length).length, P.length],
-    ['entrées sans le signal', cl.filter(t => t.close.confirm === 'skipped').length, cl.length],
-    ['plan non respecté', cl.filter(t => t.close.plan === 'no').length, cl.length]
-  ].filter(x => x[1] > 0).sort((a, b) => b[1] / b[2] - a[1] / a[2])[0];
-  return w ? { label: w[0], n: w[1], total: w[2] } : null;
-}
-
-/* --- clôture directe depuis la liste --- */
-const xcHtml = t => `<div class="xc" data-xc="${t.id}"><div class="actions" style="margin-top:8px"><button type="button" class="secondary small-btn" data-xopen="1">Clôturer vite</button><button type="button" class="ghost small-btn" data-xfull="1">Fiche complète</button></div><div class="xc-panel hide"></div></div>`;
-function openXC(box, t) {
-  const p = box.querySelector('.xc-panel');
-  if (!p.classList.contains('hide')) { p.classList.add('hide'); return; }
-  p.classList.remove('hide');
-  p.innerHTML = `<div class="grid" style="margin-top:4px">
-    <div><label>Résultat (€ / $)</label><input class="x-pnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
-    <div><label>Prix de sortie</label><input class="x-exit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
-    <div class="full"><label>Plan respecté ?</label><input type="hidden" class="x-plan" value="${esc(t.close?.plan || '')}"><div class="xseg"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">Partiel</button><button type="button" data-v="no">Non</button></div></div>
-    <div class="full"><label>Suis-je fier du respect du risque (lot et stop) ?</label><input type="hidden" class="x-risk" value="${esc(t.close?.pride?.risk || '')}"><div class="xseg"><button type="button" data-v="good">👍 Fier</button><button type="button" data-v="mid">😐 Moyen</button><button type="button" data-v="bad">👎 Pas fier</button></div></div>
-  </div><div class="actions"><button type="button" class="small-btn" data-xsave="1">Enregistrer</button><button type="button" class="ghost small-btn" data-xcancel="1">Fermer</button></div>`;
-  p.querySelectorAll('.xseg').forEach(g => {
-    const h = g.previousElementSibling;
-    const sync = () => [...g.children].forEach(b => b.classList.toggle('on', h.value === b.dataset.v));
-    g.onclick = e => { const b = e.target.closest('button'); if (b) { h.value = h.value === b.dataset.v ? '' : b.dataset.v; sync(); } };
-    sync();
-  });
-}
-async function saveXC(box, t) {
-  const pnl = box.querySelector('.x-pnl').value.trim();
-  if (!pnl) { toast('Indique le résultat (€ / $).', true); return; }
-  const nowIso = new Date().toISOString();
-  const updated = {
-    ...t,
-    tExitActual: box.querySelector('.x-exit').value.trim() || t.tExitActual,
-    closedAt: t.closedAt || nowIso,
-    close: { ...(t.close || {}), pnl, plan: box.querySelector('.x-plan').value, pride: { ...(t.close?.pride || {}), risk: box.querySelector('.x-risk').value } },
-    events: [...(t.events || []), { date: nowIso, label: `Clôture rapide · résultat ${pnl}` }],
-    updated: nowIso
-  };
-  try { await dbPut('trades', updated); upsert(trades, updated); renderAll(); toast('Position clôturée.'); } catch (err) { toast('Erreur : ' + err.message, true); }
-}
-document.addEventListener('click', e => {
-  const b = e.target.closest('button');
-  if (!b) return;
-  const xc = b.closest('.xc');
-  if (xc) {
-    const t = trades.find(x => x.id === xc.dataset.xc);
-    if (!t) return;
-    if (b.dataset.xopen) openXC(xc, t);
-    else if (b.dataset.xfull) { go('journal'); showT(t.id); }
-    else if (b.dataset.xcancel) xc.querySelector('.xc-panel').classList.add('hide');
-    else if (b.dataset.xsave) saveXC(xc, t);
-    return;
-  }
-  const ot = b.closest('[data-open-t]');
-  if (ot) { go('journal'); showT(ot.dataset.openT); return; }
-  const oa = b.closest('[data-open-a]');
-  if (oa) { go('analyses'); showA(oa.dataset.openA); }
-});
-
-/* --- bilan hebdomadaire dans Évolution --- */
-function renderWeek() {
-  const el = $('weekCard');
-  if (!el) return;
-  const cut = Date.now() - 7 * 864e5;
-  const W = trades.filter(t => toTs(t.tDate || t.created) >= cut);
-  const cl = W.filter(isClosed);
-  const pnl = cl.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  const rSum = cl.reduce((a, t) => Number(t.tRisk) > 0 ? a + Number(t.close.pnl) / Number(t.tRisk) : a, 0);
-  const wins = cl.filter(t => Number(t.close.pnl) > 0).length;
-  const planOk = cl.filter(t => t.close.plan === 'yes').length;
-  const stopped = W.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
-  const lotOver = W.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
-  const rec = W.filter(t => riskContext(toTs(t.tExecAt || t.tDate || t.created), t.id).length).length;
-  const rev = toTs(settings.lastReview);
-  const stale = !rev || Date.now() - rev > 7 * 864e5;
-  el.innerHTML = `<h3 class="sec-title">📅 Bilan des 7 derniers jours</h3>
-    <div class="wk-hero">
-      <div><small>Résultat de la semaine</small><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${pnl > 0 ? '+' : ''}${pnl.toFixed(0)}</div></div>
-      <div class="wk-side"><span class="badge ${rSum > 0 ? 'ok' : rSum < 0 ? 'bad' : ''}">${rSum > 0 ? '+' : ''}${rSum.toFixed(1)} R</span><span class="badge">${wins} / ${cl.length} gagnantes</span><span class="badge ${stale ? 'warn' : 'ok'}">${rev ? 'revu ' + ago(settings.lastReview) : 'pas encore revu'}</span></div>
-    </div>
-    <div class="kpis" style="margin-top:12px">
-      ${kpiCard('Positions', `${W.length}`, `${cl.length} clôturée(s)`, '')}
-      ${kpiCard('Plan respecté', cl.length ? `${Math.round(100 * planOk / cl.length)} %` : '—', `${planOk} / ${cl.length}`, cl.length ? (planOk / cl.length >= 0.7 ? 'ok' : 'warn') : '')}
-      ${kpiCard('Stops déplacés', `${stopped}`, '', stopped ? 'bad' : 'ok')}
-      ${kpiCard('Lots > plan', `${lotOver}`, '', lotOver ? 'bad' : 'ok')}
-      ${kpiCard('Récupérations', `${rec}`, 'en séquence à risque', rec ? 'bad' : 'ok')}
-    </div>
-    <label style="margin-top:12px">Ma règle de vigilance pour la semaine qui vient (visible sur l’accueil)</label>
-    <input id="wkCommit" value="${esc(settings.weekly || '')}" placeholder="Ex : aucune entrée dans l’heure après une perte">
-    <div class="actions"><button type="button" id="wkSave">Valider le bilan de la semaine</button></div>`;
-  $('wkSave').onclick = async () => {
-    settings.weekly = $('wkCommit').value.trim();
-    settings.lastReview = new Date().toISOString();
-    try { await dbPut('meta', { ...settings, id: 'settings' }); renderHome(); renderWeek(); toast('Bilan validé et affiché sur l’accueil.'); } catch (err) { toast('Erreur : ' + err.message, true); }
-  };
-}
-
-/* ==========================================================================
-   20. RENDU COMPACT : une fiche = 1 écran + tiroirs · mode rapide · 1 geste
-   ========================================================================== */
-function applyFast() {
-  const fast = !$('tId').value && (pauseLeft() > 0 || lossPauseLeft() > 0 || riskContext(Date.now(), '').length > 0);
-  $('prepare').classList.toggle('fast', fast);
-}
-
-function passStatus(t, st) {
-  if (!st) return true;
-  if (st === 'prep') return !isClosed(t) && !String(t.tEntryActual || '').trim();
-  if (st === 'open') return !isClosed(t) && !!String(t.tEntryActual || '').trim();
-  if (st === 'done') return isClosed(t);
-  if (st === 'today') return (t.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv');
-  if (st === 'retro') return t.source === 'retro';
-  if (st === 'impulse') return t.tPrep === 'impulse';
-  return true;
-}
-
-/* --- swipe gauche/droite sur le détail d'une position ou d'une analyse --- */
-function navSibling(dir) {
-  const d = !$('tDetail').classList.contains('hide') ? $('tDetail') : !$('aDetail').classList.contains('hide') ? $('aDetail') : null;
-  if (!d) return;
-  const isT = d.id === 'tDetail';
-  const ids = [...document.querySelectorAll(isT ? '#tList [data-t]' : '#aList [data-a]')].map(e => isT ? e.dataset.t : e.dataset.a);
-  const cur = history.state?.detail?.id;
-  const i = ids.indexOf(cur);
-  if (i < 0 || !ids[i + dir]) return;
-  d.classList.remove('slide-l', 'slide-r');
-  void d.offsetWidth;
-  d.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
-  if (history.state?.detail) { ignorePop++; history.back(); }
-  setTimeout(() => (isT ? showT : showA)(ids[i + dir]), 0);
-}
-let sx = 0, sy = 0, sIgnore = false;
-document.addEventListener('touchstart', e => {
-  const t = e.touches[0];
-  sx = t.clientX; sy = t.clientY;
-  sIgnore = !!(e.target.closest('input,textarea,select,canvas,.lb,.tabbar') || sx < 24 || sx > innerWidth - 24);
-}, { passive: true });
-document.addEventListener('touchend', e => {
-  if (sIgnore || !e.changedTouches.length) return;
-  const t = e.changedTouches[0];
-  const dx = t.clientX - sx, dy = t.clientY - sy;
-  if (Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.8) return;
-  navSibling(dx < 0 ? 1 : -1);
-}, { passive: true });
-
-/* ==========================================================================
-   21. VÉRIFICATION DU TRAVAIL, CAPTURE EXÉCUTÉE, ÉVOLUTION COMPLÈTE
-   ========================================================================== */
-const SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 J’ai anticipé, sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Je suivais mon plan', 'pos']];
-const SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
-const PRIDE = [['entry', 'Ma prise de position'], ['flow', 'Le déroulé de la position'], ['secure', 'La sécurisation du capital'], ['exit', 'Ma sortie'], ['risk', 'Mon respect du risque (lot et stop)']];
-const selfChips = sel => SELF.map(([k, l, c]) => `<button type="button" class="chip ${c} ${(sel || []).includes(k) ? 'on' : ''}" data-self="${k}">${l}</button>`).join('');
-const selfGChips = sel => SELFG.map(([k, l, c]) => `<button type="button" class="chip ${c} ${(sel || []).includes(k) ? 'on' : ''}" data-selfg="${k}">${l}</button>`).join('');
-const stateOf = t => { const l = Number(t.tActivation) || 0, u = Number(t.tUrge) || 0; return l >= 8 || u >= 8 ? 'hot' : l >= 5 || u >= 5 ? 'tense' : t.tActivation !== '' && t.tActivation !== undefined ? 'calm' : ''; };
-const sg = v => (v > 0 ? '+' : '') + v.toFixed(0);
-const PH = { before: '📸 Avant · préparation', during: '⏱ Pendant · suivi', after: '📊 Après · clôture' };
-const PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
-
-/* --- onglets de Préparer & Test de travail --- */
-let pTab = 'state';
-function setPTab(tab, scroll) {
-  pTab = tab;
-  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
-  if (scroll) scrollToPanel(document.querySelector(`.ppanel[data-pp="${tab}"]`), $('pTabs'));
-  if (tab === 'test') renderWork();
-  if (tab === 'go') renderGates();
-}
-$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
-function markPTabs() {
-  const v = id => $(id).value.trim();
-  const ok = {
-    state: !!v('tProba') && (actAge() <= cfgN('fresh') || !!$('tId').value),
-    levels: !!(v('tInstrument') && v('tDirection') && v('tLotPlan') && v('tRisk') && v('tStop')),
-    uts: UTS.some(([k]) => utHas(newPUT[k])),
-    read: !!(v('tContext') || v('tAnticip') || v('tReason') || v('tExecution') || newT.length),
-    test: $('tNoMiss').checked && $('tQuality').checked && $('tPlan').checked && !!v('tHonest'),
-    go: $('tTiming').checked && !!v('tGoEntry')
-  };
-  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
-  if (pTab === 'go') renderGates();
-}
-function renderWork() {
-  const p = $('tProba').value, h = $('tHonest').value;
-  const self = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
-  const neg = self.filter(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k));
-  const ctx = riskContext(Date.now(), $('tId').value);
-  const done3 = $('tNoMiss').checked && $('tQuality').checked && $('tPlan').checked;
-  const lines = [];
-  if (!done3) lines.push(['warn', 'Contrôles incomplets : tu n’as pas coché les 3 vérifications.']);
-  if (h === 'no') lines.push(['bad', 'Tu dis « je me mens » : n’entre pas tant que la réponse n’est pas franche.']);
-  else if (h === 'half') lines.push(['warn', 'À moitié franc : relis ce qui te pousse à entrer.']);
-  if (p === 'casino') lines.push(['bad', 'Avantage 50/50 : sans avantage, tu joues au hasard.']);
-  else if (p === 'low') lines.push(['warn', 'Avantage faible : es-tu sûr que cette position mérite ton capital ?']);
-  if (neg.length) lines.push(['bad', 'Moteur émotionnel repéré : ' + neg.map(k => SELF.find(x => x[0] === k)[1]).join(', ') + '.']);
-  if (ctx.length && (p === 'low' || p === 'casino')) lines.push(['bad', 'Séquence à risque + faible avantage : c’est exactement le schéma de récupération.']);
-  const tone = lines.some(x => x[0] === 'bad') ? 'bad' : lines.length ? 'warn' : (done3 && p && h === 'yes') ? 'ok' : '';
-  const head = !tone ? 'Réponds franchement ci-dessus.' : tone === 'ok' ? '✅ Travail fait et honnête. Tu peux passer à Exécution.' : '⚠ Pause et relis ce qui cloche avant d’exécuter :';
-  $('workTest').innerHTML = `<div class="note-box ${tone ? 's-' + tone : ''}" style="margin-top:0"><b>${head}</b>${lines.map(([, m]) => `<p style="margin:6px 0 0">${esc(m)}</p>`).join('')}</div>`;
-  const rec = trades.filter(t => riskContext(toTs(t.tExecAt || t.tDate || t.created), t.id).length);
-  const cl = rec.filter(isClosed), sum = cl.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  const wins = cl.filter(t => Number(t.close.pnl) > 0).length;
-  $('ctrlStats').innerHTML = rec.length ? `<div class="note-box s-warn" style="margin:0 0 10px"><b>Dans ton historique</b><p style="margin:6px 0 0">Tes <b>${rec.length}</b> position(s) prise(s) juste après une perte ou un état chaud : <b>${wins} / ${cl.length}</b> gagnante(s), résultat <b>${sg(sum)}</b>.</p></div>` : '';
-}
-function renderGates() {
-  const v = id => $(id).value.trim(), isNew = !$('tId').value;
-  const stateOk = pauseLeft() === 0 && lossPauseLeft() === 0 && (!isNew || actAge() <= cfgN('fresh'));
-  const planOk = !!(v('tInstrument') && v('tDirection') && v('tLotPlan') && v('tRisk') && v('tStop'));
-  const probaOk = ['high', 'mid'].includes(v('tProba'));
-  const workOk = $('tNoMiss').checked && $('tQuality').checked && $('tPlan').checked && v('tHonest') === 'yes';
-  const rows = [
-    [stateOk, 'Mon état est calme et aucune pause n’est active', 'state'],
-    [planOk, 'Niveaux complets : instrument, direction, entrée, stop, risque et lot', 'levels'],
-    [probaOk, `Avantage réel (${PROBA_L[v('tProba')] || 'non renseigné'})`, 'state'],
-    [workOk, 'Test de travail validé et honnête', 'test'],
-    [$('tTiming').checked, 'Timing : mon signal est apparu maintenant', null]
+  const since = Date.now() - 30 * 864e5;
+  const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
+  const defs = [
+    ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0],
+    ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba)],
+    ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
+    ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
+    ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad'],
+    ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad'],
+    ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad'],
+    ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
+    ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k))],
+    ['position saisie après coup', t => t.source === 'retro'],
+    ['position impulsive', t => t.tPrep === 'impulse'],
+    ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k))],
+    ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()],
+    ['plan non respecté', t => t.close?.plan === 'no'],
+    ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped'],
+    ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan)],
+    ['position renforcée', t => Number(t.tAdds) > 0],
+    ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok']
   ];
-  $('gates').innerHTML = rows.map(([ok, l, go2]) => `<div class="row" style="margin:6px 0;justify-content:space-between"><span>${ok ? '✅' : '⏳'} ${esc(l)}</span>${!ok && go2 ? `<button type="button" class="ghost small-btn" data-gto="${go2}">Compléter</button>` : ''}</div>`).join('');
-  if (!$('tGoEntry').value && v('tEntryPlan')) $('tGoEntry').value = v('tEntryPlan');
-  if (!$('tGoLot').value && v('tLotPlan')) $('tGoLot').value = v('tLotPlan');
-  $('btnExecuted').disabled = !rows.every(r => r[0]) || !v('tGoEntry');
+  let best = null;
+  defs.forEach(([label, f]) => { const n = rec.filter(f).length; if (n >= 2 && (!best || n > best.n)) best = { label, n }; });
+  return best ? { ...best, total: rec.length } : null;
 }
-$('gates').onclick = e => { const b = e.target.closest('[data-gto]'); if (b) setPTab(b.dataset.gto, true); };
-$('tTiming').onchange = () => { renderGates(); markPTabs(); };
-$('tGoEntry').oninput = () => { renderGates(); markPTabs(); };
-$('btnExecuted').onclick = () => saveTrade({ executed: { entry: $('tGoEntry').value.trim(), lot: $('tGoLot').value.trim() } });
+$('hState').onclick = async e => {
+  const b = e.target.closest('[data-l]');
+  if (b) await quickAct(+b.dataset.l, +b.dataset.u);
+};
+$('hTodo').addEventListener('click', e => {
+  const it = e.target.closest('[data-open-t]');
+  if (it && !e.target.closest('.xc')) { go('journal'); showT(it.dataset.openT); }
+  const ia = e.target.closest('[data-open-a]');
+  if (ia) { go('analyses'); showA(ia.dataset.openA); }
+});
+$('recent').onclick = e => {
+  const it = e.target.closest('[data-rk]');
+  if (!it) return;
+  if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
+};
 
-/* --- sous-onglets de Préparer (Position / Analyse / Position exécutée) --- */
-let prepTab = 'pos', newX = [];
+/* ==========================================================================
+   17. BILAN DES 7 DERNIERS JOURS
+   ========================================================================== */
+const WEAK = [
+  ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0, 'Après une perte ou une frustration : pause, relevé d’état, puis seulement un trade à fort avantage.'],
+  ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
+  ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
+  ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
+  ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que le profit latent le permet.'],
+  ['pas fier de ma sortie', t => t.close?.pride?.exit === 'bad', 'Écrire la sortie (objectif, invalidation) avant d’entrer.'],
+  ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad', 'Ne pas dépasser le lot suggéré.'],
+  ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
+  ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
+  ['position saisie après coup', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
+  ['position impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite : relevé d’état puis fiche.'],
+  ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
+  ['stop déplacé après la préparation', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne plus déplacer le stop après l’entrée sans le noter dans le bilan.'],
+  ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
+  ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped', 'Attendre le signal de confirmation noté dans la fiche avant d’entrer.'],
+  ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan), 'Appliquer le lot prévu, sans l’augmenter.'],
+  ['position renforcée', t => Number(t.tAdds) > 0, 'Un seul ordre par scénario : pas de renforcement.'],
+  ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Attendre le niveau et le moment notés avant d’exécuter.'],
+  ['clôture en état chaud', t => t.close?.emo === 'hot', 'Ne rien décider en état chaud : relevé d’état avant toute clôture non prévue.']
+];
+const inDays = (a, b) => trades.filter(t => { const ts = toTs(t.tDate || t.created); return ts >= Date.now() - a * 864e5 && ts < Date.now() - b * 864e5; });
+const sumPnl = arr => arr.filter(isClosed).reduce((x, t) => x + (Number(t.close.pnl) || 0), 0);
+const sumR = arr => arr.filter(t => isClosed(t) && Number(t.tRisk) > 0).reduce((x, t) => x + Number(t.close.pnl) / Number(t.tRisk), 0);
+const sg = v => (v > 0 ? '+' : '') + v.toFixed(2);
+
+function renderWeek() {
+  if (document.activeElement && document.activeElement.id === 'weekCommit') return;
+  const wk = inDays(7, -1), prev = inDays(14, 7);
+  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev), cl = wk.filter(isClosed);
+  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal de confirmation donné', 'confirm', 'given']]
+    .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
+    .filter(Boolean);
+  PRIDE.forEach(([k, short]) => {
+    const rt = cl.filter(t => t.close.pride?.[k]);
+    if (rt.length >= 2) { const g = rt.filter(t => t.close.pride[k] === 'good').length; rates.push({ l: 'fier de ' + short, p: g / rt.length, n: rt.length, g }); }
+  });
+  rates.sort((a, b) => b.p - a.p);
+  const goodRate = rates.find(x => x.p >= 0.7);
+  const moved = wk.filter(WEAK[0][1]).length;
+  const good = goodRate ? `${goodRate.l} : ${goodRate.g} sur ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
+  let worst = null;
+  WEAK.forEach(([label, f, act]) => { const m = wk.filter(f); if (m.length && (!worst || m.length > worst.n)) worst = { label, act, n: m.length, cost: sumPnl(m) }; });
+  const commit = String(settings.weekly || '');
+  const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
+  $('weekCard').innerHTML = `
+    <h3 class="sec-title">📅 Bilan des 7 derniers jours</h3>
+    <div class="wk-hero">
+      <div><small>Résultat</small><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</div></div>
+      <div class="wk-side">
+        <span class="badge ${r > 0 ? 'ok' : r < 0 ? 'bad' : ''}">${sg(r)} R</span>
+        <span class="badge ${r >= rPrev ? 'ok' : 'warn'}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R vs semaine précédente</span>
+        <span class="badge">${wk.length} position(s)</span>
+      </div>
+    </div>
+    ${wk.length ? `
+      ${ins('ok', '✅', 'Ça va bien', good ? `<b>${esc(good)}</b>` : 'Pas encore assez de verdicts pour conclure.')}
+      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Ça coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n} fois<br><span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)} sur ces positions</span>` : 'Aucun écart repéré.')}
+      ${ins('info', '🎯', 'Ta piste', esc(worst ? worst.act : 'Garde exactement la même discipline.'))}`
+    : '<p class="hint">Aucune position sur les 7 derniers jours.</p>'}
+    <div class="insight info" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0"><small>Mon engagement pour la semaine prochaine</small>
+      <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : 'Une règle précise, simple à vérifier.')}">${esc(commit)}</textarea>
+      <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">Enregistrer mon engagement</button></div></div></div>`;
+  $('weekSave').onclick = async () => {
+    settings.weekly = $('weekCommit').value.trim();
+    try {
+      await dbPut('meta', { ...settings, id: 'settings' });
+      toast('Engagement enregistré.');
+      renderHome();
+    } catch (err) { toast('Erreur : ' + err.message, true); }
+  };
+}
+
+function renderRemind() {
+  const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
+  if (inDays(7, -1).length && days(settings.lastReview) >= 7)
+    items.push('<p style="margin:0 0 8px"><b>📋 Relecture de la semaine</b> : parcours ton bilan et fixe ton engagement.</p><button type="button" class="small-btn" id="hReviewBtn">Faire ma relecture</button>');
+  if (trades.length + analyses.length && days(settings.lastExport) >= 7)
+    items.push(`<p style="margin:0 0 8px"><b>💾 Sauvegarde</b> : ${settings.lastExport ? 'dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'aucun export enregistré'}. Les données sont uniquement sur cet appareil.</p><button type="button" class="small-btn" id="hExportBtn">Exporter maintenant</button>`);
+  const box = $('hRemind');
+  box.className = 'note-box s-warn' + (items.length ? '' : ' hide');
+  box.innerHTML = items.join('<hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">');
+  const rb = $('hReviewBtn'), eb = $('hExportBtn');
+  if (rb) rb.onclick = async () => {
+    settings.lastReview = new Date().toISOString();
+    try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+    go('evolution');
+  };
+  if (eb) eb.onclick = () => $('export').click();
+}
+
+var prepTab = 'pos';
 function setPrepTab(tab) {
   prepTab = tab;
-  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
   $('prepPos').classList.toggle('hide', tab !== 'pos');
   $('prepAna').classList.toggle('hide', tab !== 'ana');
   $('prepExec').classList.toggle('hide', tab !== 'exec');
-  $('prepareStickyBar').classList.toggle('hide', !(curPage === 'prepare' && tab === 'pos'));
-  if (tab === 'exec' && !$('xDate').value) { $('xDate').value = now(); markXTabs(); }
+  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
+  $('prepareStickyBar').classList.toggle('hide', !($('prepare').classList.contains('active') && tab === 'pos'));
+  window.scrollTo(0, 0);
 }
-$('prepTabs').onclick = e => { const b = e.target.closest('[data-pt]'); if (b) setPrepTab(b.dataset.pt); };
-$('hTilePos').onclick = () => newTrade();
-$('hTileAna').onclick = () => newAnalysis();
-$('hTileExe').onclick = () => { go('prepare'); setPrepTab('exec'); };
-
-/* --- saisie position déjà exécutée --- */
-$('xInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { $('xInstrument').value = b.dataset.v; syncSeg(); markXTabs(); } };
-$('xInstrument').oninput = () => { syncSeg(); markXTabs(); };
-$('xLatent').onchange = () => { $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'); updXHints(); markXTabs(); };
-['xLot', 'xAdds'].forEach(i => $(i).addEventListener('input', updXHints));
-['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => { latentMsg('xPeak', 'xPnl', 'xLatentMsg'); updXHints(); }));
-$('xSecure').addEventListener('change', updXHints);
-$('xFiles').onchange = async e => {
-  newX.push(...await processImages(e.target.files, 'during'));
-  renderUploadPreview('xPreview', newX, ['before', 'during', 'after']);
-  markXTabs();
-  e.target.value = '';
+$('prepTabs').onclick = e => {
+  const b = e.target.closest('[data-pt]');
+  if (b) setPrepTab(b.dataset.pt);
 };
-function clearX() {
-  ['xInstrument', 'xDir', 'xMode', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xLoss', 'xGain', 'xExit', 'xPnl', 'xAdds', 'xPrep', 'xProba', 'xState', 'xHonest', 'xNote', 'xLatent', 'xPeak', 'xSecure', 'xEmo', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(i => $(i).value = '');
-  $('xDate').value = now();
-  $('xLatentBox').classList.add('hide');
-  $('xLatentMsg').innerHTML = '';
-  $('xPrSecureHint').textContent = '';
-  $('xPrRiskHint').textContent = '';
-  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
-  newX = [];
-  renderUploadPreview('xPreview', newX);
-  resetPairs('exec');
-  setXTab('pos');
-  syncSeg();
-  markXTabs();
-}
-$('xClear').onclick = clearX;
-async function saveExec() {
-  const inst = $('xInstrument').value.trim(), dir = $('xDir').value;
-  if (!inst || !dir) { toast('Indique au moins l’instrument et la direction.', true); return; }
-  const id = crypto.randomUUID(), nowIso = new Date().toISOString();
-  const st = $('xState').value;
-  const act = { calm: ['2', '1'], tense: ['5', '4'], hot: ['8', '7'] }[st] || ['', ''];
-  const pnl = $('xPnl').value.trim();
-  const pride = { entry: $('xPrEntry').value, flow: $('xPrFlow').value, secure: $('xPrSecure').value, exit: $('xPrExit').value, risk: $('xPrRisk').value };
-  const record = {
-    id, source: 'retro',
-    tDate: $('xDate').value || now(),
-    tInstrument: inst, tDirection: dir, tMode: $('xMode').value,
-    tLotPlan: $('xLot').value, tLotActual: $('xLot').value,
-    tEntryPlan: $('xEntry').value, tEntryActual: $('xEntry').value,
-    tStop: $('xStop').value, stopInit: $('xStop').value, tTarget: $('xTarget').value, tLoss: $('xLoss').value, tGain: $('xGain').value,
-    tExitActual: $('xExit').value, tAdds: $('xAdds').value,
-    tActivation: act[0], tUrge: act[1],
-    tPrep: $('xPrep').value, tProba: $('xProba').value, tHonest: $('xHonest').value,
-    tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
-    tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-    tLatent: $('xLatent').value, tPeak: $('xPeak').value, tSecure: $('xSecure').value,
-    tReason: $('xNote').value, tNotes: '',
-    tContext: '', tSetup: '', tFractal: '', tAnticip: '', tConfirm: '', tExecution: '', tManagement: '', tEntryType: '', tUT1: '', tUT2: '', tUT3: '', tRisk: $('xLoss').value, tConv: '',
-    noMiss: false, quality: false, plan: false,
-    images: newX.slice(), links: [],
-    tExecAt: $('xDate').value ? new Date($('xDate').value).toISOString() : nowIso,
-    closedAt: pnl !== '' ? nowIso : '',
-    close: pnl !== '' ? { pnl, plan: '', proud: '', pride, anticipation: '', read: '', anticip: '', confirm: '', exec: '', emo: $('xEmo').value, compare: '', deviation: '', lesson: '' } : {},
-    events: [{ date: nowIso, label: 'Saisie après coup' }],
-    created: nowIso, updated: nowIso
-  };
-  record.snapshot = await makeSnapshot(record, true);
-  try {
-    await dbPut('trades', record);
-    upsert(trades, record);
-    clearX();
-    renderAll();
-    toast('Position enregistrée.');
-    go('journal');
-    showT(id);
-  } catch (err) { toast('Erreur : ' + err.message, true); }
-}
-$('xSave').onclick = saveExec;
-$('prepExec').addEventListener('click', e => { if (e.target.closest('[data-xsave]')) saveExec(); });
 
-/* --- toggle des pastilles "ce qui me pousse / dirige" --- */
-document.addEventListener('click', e => {
-  const c = e.target.closest('[data-self],[data-selfg]');
-  if (!c) return;
-  c.classList.toggle('on');
-  if (c.closest('#tSelfP')) { renderWork(); markPTabs(); }
-  if (c.closest('#xSelf')) markXTabs();
-});
+function dayLoss(d) { return Math.max(0, -d.pnl) + d.exposed; }
+
+function validateBackup(d) {
+  const okRec = x => x && typeof x === 'object' && typeof x.id === 'string' && x.id.length > 0;
+  if (!d || !Array.isArray(d.trades) || !d.trades.every(okRec)) throw new Error('Fichier invalide : positions illisibles.');
+  if (d.analyses !== undefined && (!Array.isArray(d.analyses) || !d.analyses.every(okRec))) throw new Error('Fichier invalide : analyses illisibles.');
+  const a = d.acts || d.activations || [];
+  if (!Array.isArray(a)) throw new Error('Fichier invalide : relevés illisibles.');
+}
+function dbRestore(data) {
+  return new Promise((resolve, reject) => {
+    const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
+    tx.oncomplete = () => resolve();
+    tx.onerror = () => reject(tx.error || new Error('Écriture impossible'));
+    tx.onabort = () => reject(tx.error || new Error('Transaction annulée'));
+    const T = tx.objectStore('trades'), A = tx.objectStore('analyses'), M = tx.objectStore('meta');
+    T.clear();
+    A.clear();
+    data.trades.forEach(t => T.put(t));
+    (data.analyses || []).forEach(x => A.put(x));
+    M.put({ id: 'acts', items: data.acts || data.activations || [] });
+    if (data.settings) M.put({ ...data.settings, id: 'settings' });
+  });
+}
 
 /* ==========================================================================
-   22. ANNEAUX PAR UT, ANALYSE ORIENTÉE SUITE, RÈGLES DE FIERTÉ & SÉCURISATION
+   18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
-const UTS = [['W1', '📅 Hebdo'], ['D1', '📆 Journalier'], ['H4', '🕓 H4'], ['H1', '🕐 H1'], ['M15', '⏱ 15 min'], ['M5', '⚡ 5 min']];
-const TREND_L = { up: '▲ Haussier', down: '▼ Baissier', range: '⇄ Range', unsure: '? Incertain' };
-const emptyUT = () => Object.fromEntries(UTS.map(([k]) => [k, { trend: '', images: [] }]));
-let newUT = emptyUT(), newPUT = emptyUT();
-const utHas = u => !!u && (!!u.trend || (u.images || []).some(r => r.data || String(r.note || '').trim()));
-const rowFilled = r => !!r && (!!r.data || !!String(r.note || '').trim());
-const rowsOf = u => {
-  if (!u) return [];
-  if (Array.isArray(u.images)) return u.images.map(r => ({ data: r.data || '', name: r.name || '', note: r.note || '', trend: r.trend || '' }));
-  const out = [];
-  if (u.image?.data) out.push({ data: u.image.data, name: u.image.name || '', note: u.note || '' });
-  else if (String(u.note || '').trim()) out.push({ data: '', name: '', note: u.note });
-  return out;
-};
-const cloneUT = src => Object.fromEntries(UTS.map(([k]) => [k, { trend: src?.[k]?.trend || '', images: rowsOf(src?.[k]) }]));
-const finalizeUT = src => Object.fromEntries(UTS.map(([k]) => [k, { trend: src[k].trend || '', images: (src[k].images || []).filter(rowFilled).map(r => ({ data: r.data || '', name: r.name || '', note: r.note || '' })) }]));
-
-function renderUTRows(el, list, opts = {}) {
-  const ro = !!opts.readonly;
-  if (!list.length) {
-    el.innerHTML = ro ? '' : `<div class="srow"><button type="button" class="thumb-s ph" data-rpick="0" title="Ajouter une capture">+</button><textarea class="annot-s" data-rnote="0" placeholder="Ce que tu lis sur cette UT…"></textarea></div>`;
-    if (!ro) {
-      el.querySelector('[data-rpick]').onclick = () => opts.onPick && opts.onPick(0);
-      el.querySelector('[data-rnote]').oninput = e => { list[0] = { data: '', name: '', note: e.target.value }; opts.onChange && opts.onChange(); };
-    }
+const SCREENS = [
+  { page: 'home' },
+  { page: 'prepare', tab: 'pos' },
+  { page: 'prepare', tab: 'ana' },
+  { page: 'prepare', tab: 'exec' },
+  { page: 'journal' },
+  { page: 'analyses' },
+  { page: 'evolution' }
+];
+function curScreen() {
+  if (curPage === 'prepare') return prepTab === 'ana' ? 2 : prepTab === 'exec' ? 3 : 1;
+  return SCREENS.findIndex(x => x.page === curPage);
+}
+function gotoScreen(i, dir) {
+  const sc = SCREENS[i];
+  if (sc.page !== curPage) go(sc.page);
+  if (sc.tab) setPrepTab(sc.tab);
+  const el = $(sc.page);
+  el.classList.remove('slide-l', 'slide-r');
+  void el.offsetWidth;
+  el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
+}
+function hScrollable(el) {
+  for (; el && el !== document.body; el = el.parentElement) {
+    if (el.scrollWidth > el.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) return true;
+  }
+  return false;
+}
+let swX = 0, swY = 0, swT = 0, swEl = null, swOK = false, swDrag = false;
+function swipeAllowed(el, x) {
+  if (x < 24 || x > innerWidth - 24) return false;
+  const f = el.closest('input, textarea, select');
+  if (f && (f.type === 'range' || f === document.activeElement)) return false;
+  if (el.closest('canvas, .lb, .sess, nav, [data-noswipe]') || hScrollable(el)) return false;
+  if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
+  return curScreen() >= 0;
+}
+function resetDrag(animate) {
+  const pg = document.querySelector('.page.active');
+  if (!pg) return;
+  pg.style.transition = animate ? 'transform .15s ease-out, opacity .15s ease-out' : 'none';
+  pg.style.transform = '';
+  pg.style.opacity = '';
+  setTimeout(() => { pg.style.transition = ''; }, 170);
+}
+document.addEventListener('touchstart', e => {
+  swDrag = false;
+  if (e.touches.length !== 1) { swEl = null; return; }
+  const t = e.touches[0];
+  swX = t.clientX; swY = t.clientY; swT = Date.now(); swEl = e.target;
+  swOK = swipeAllowed(swEl, swX);
+}, { passive: true });
+document.addEventListener('touchmove', e => {
+  if (!swEl || !swOK) return;
+  const t = e.touches[0], dx = t.clientX - swX, dy = t.clientY - swY;
+  if (!swDrag) {
+    if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) swDrag = true; else return;
+  }
+  const pg = document.querySelector('.page.active');
+  if (!pg) return;
+  const n = curScreen() + (dx < 0 ? 1 : -1);
+  const k = n < 0 || n >= SCREENS.length ? 0.12 : 0.4;
+  pg.style.transition = 'none';
+  pg.style.transform = `translateX(${dx * k}px)`;
+  pg.style.opacity = String(1 - Math.min(Math.abs(dx) / 500, 0.35));
+}, { passive: true });
+document.addEventListener('touchend', e => {
+  if (!swEl) return;
+  const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY, dur = Date.now() - swT;
+  const ok = swOK, dragged = swDrag;
+  swEl = null; swDrag = false;
+  if (!ok) return;
+  const far = Math.abs(dx) >= 56 || (Math.abs(dx) >= 36 && dur < 250);
+  const n = curScreen() + (dx < 0 ? 1 : -1);
+  if (!far || Math.abs(dx) < Math.abs(dy) * 1.5 || dur > 900 || n < 0 || n >= SCREENS.length || String(getSelection()).length) {
+    if (dragged) resetDrag(true);
     return;
   }
-  el.innerHTML = list.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" src="${r.data}" data-rz="${i}" alt="">` : ro ? '' : `<button type="button" class="thumb-s ph" data-rpick="${i}" title="Ajouter une capture">+</button>`}${ro ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-rnote="${i}" placeholder="Ce que tu lis sur cette capture…">${esc(r.note)}</textarea><button type="button" class="ghost small-btn" data-rdel="${i}" aria-label="Retirer">×</button>`}</div>`).join('');
-  el.querySelectorAll('[data-rz]').forEach(img => img.onclick = () => {
-    const i = Number(img.dataset.rz), r = list[i];
-    if (opts.gallery) { const items = opts.gallery(), idx = items.findIndex(x => x.ref === r); openLightbox(items, idx >= 0 ? idx : 0); }
-    else openLightbox({ ...r, label: opts.label || '' });
-  });
-  if (ro) return;
-  el.querySelectorAll('[data-rpick]').forEach(b => b.onclick = () => opts.onPick && opts.onPick(Number(b.dataset.rpick)));
-  el.querySelectorAll('[data-rnote]').forEach(ta => ta.oninput = () => { list[Number(ta.dataset.rnote)].note = ta.value; opts.onChange && opts.onChange(); });
-  el.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { list.splice(Number(b.dataset.rdel), 1); renderUTRows(el, list, opts); opts.onChange && opts.onChange(); });
-}
+  resetDrag(false);
+  gotoScreen(n, dx < 0 ? 1 : -1);
+}, { passive: true });
+document.addEventListener('touchcancel', () => { if (swDrag) resetDrag(true); swEl = null; swDrag = false; }, { passive: true });
 
-function renderShotRows(el, list, opts = {}) {
-  const ro = !!opts.readonly;
-  if (!list.length) { el.innerHTML = ro ? `<p class="hint">${esc(opts.empty || 'Aucune capture.')}</p>` : ''; return; }
-  el.innerHTML = list.map((r, i) => `<div class="srow"><img class="thumb-s" src="${r.data}" data-rz="${i}" alt=""><div class="scol">${opts.phases ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-rph="${p}" data-i="${i}" class="${r.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${ro ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-rnote="${i}" placeholder="Annotation…">${esc(r.note || '')}</textarea>`}</div>${!ro && opts.onRemove ? `<button type="button" class="ghost small-btn" data-rdel="${i}" aria-label="Retirer">×</button>` : ''}</div>`).join('');
-  el.querySelectorAll('[data-rz]').forEach(img => img.onclick = () => {
-    const i = Number(img.dataset.rz), r = list[i];
-    if (opts.gallery) { const items = opts.gallery(), idx = items.findIndex(x => x.ref === r); openLightbox(items, idx >= 0 ? idx : 0); }
-    else openLightbox(r);
-  });
-  if (ro) return;
-  el.querySelectorAll('[data-rph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.rph; renderShotRows(el, list, opts); opts.onChange && opts.onChange(); });
-  el.querySelectorAll('[data-rnote]').forEach(ta => ta.oninput = () => { list[Number(ta.dataset.rnote)].note = ta.value; opts.onChange && opts.onChange(); });
-  el.querySelectorAll('[data-rdel]').forEach(b => b.onclick = () => { list.splice(Number(b.dataset.rdel), 1); renderShotRows(el, list, opts); opts.onChange && opts.onChange(); });
-}
-
-function galleryItems(mode) {
-  const ut = mode === 'a' ? newUT : newPUT, extra = mode === 'a' ? newA : mode === 'x' ? newX : newT;
-  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
-  return [...(mode === 'x' ? [] : UTS.flatMap(([k, l]) => (ut[k].images || []).filter(r => r.data).map(r => mk(r, `${l} · ${k}`)))), ...extra.filter(r => r.data).map(r => mk(r, mode === 'a' ? 'Scénario futur' : PH[r.phase] || 'Capture'))];
-}
-
-function renderUTBlock(mode, k) {
-  const ut = mode === 'a' ? newUT : newPUT, blk = document.querySelector(`[data-${mode === 'a' ? 'ut' : 'put'}="${k}"]`), el = blk.querySelector('.srows');
-  blk.classList.toggle('has', utHas(ut[k]));
-  blk.querySelectorAll('[data-trend]').forEach(b => b.classList.toggle('on', ut[k].trend === b.dataset.trend));
-  const label = `${UTS.find(x => x[0] === k)[1]} · ${k}`;
-  const after = () => { blk.classList.toggle('has', utHas(ut[k])); mode === 'a' ? markATabs() : markPTabs(); };
-  renderUTRows(el, ut[k].images, { label, gallery: () => galleryItems(mode), onChange: after, onPick: idx => pickFiles(async files => {
-    const imgs = await processImages(files);
-    if (!imgs.length) return;
-    const prev = ut[k].images[idx]?.note || '';
-    ut[k].images[idx] = { data: imgs[0].data, name: imgs[0].name, note: prev };
-    imgs.slice(1).forEach(im => ut[k].images.push({ data: im.data, name: im.name, note: '' }));
-    renderUTBlock(mode, k); after();
-  }) });
-}
-const renderAllUT = () => UTS.forEach(([k]) => renderUTBlock('a', k));
-const renderAllPUT = () => UTS.forEach(([k]) => renderUTBlock('p', k));
-const utLabel = ut => UTS.filter(([k]) => utHas(ut[k])).map(([k]) => k).join(' · ');
-function biasOf(ut) {
-  const ts = UTS.slice(0, 4).map(([k]) => ut[k].trend).filter(Boolean);
-  if (!ts.length) return '';
-  if (ts.every(t => t === 'up')) return 'Haussier';
-  if (ts.every(t => t === 'down')) return 'Baissier';
-  if (ts.every(t => t === 'range')) return 'Range';
-  return 'Divergent';
-}
-
-document.addEventListener('click', e => {
-  const tb = e.target.closest('.trends button');
-  if (tb) {
-    const row = tb.closest('.trends'), mode = row.dataset.trends, k = row.dataset.ut, ut = mode === 'a' ? newUT : newPUT;
-    ut[k].trend = ut[k].trend === tb.dataset.trend ? '' : tb.dataset.trend;
-    renderUTBlock(mode, k);
-    mode === 'a' ? markATabs() : markPTabs();
-    return;
-  }
-  const ab = e.target.closest('[data-utadd],[data-putadd]');
-  if (!ab) return;
-  const mode = ab.dataset.utadd ? 'a' : 'p', k = ab.dataset.utadd || ab.dataset.putadd, ut = mode === 'a' ? newUT : newPUT;
-  pickFiles(async files => {
-    const imgs = await processImages(files);
-    if (!imgs.length) return;
-    if (ut[k].images.length === 1 && !ut[k].images[0].data && !ut[k].images[0].note) ut[k].images = [];
-    imgs.forEach(im => ut[k].images.push({ data: im.data, name: im.name, note: '' }));
-    renderUTBlock(mode, k);
-    mode === 'a' ? markATabs() : markPTabs();
-  });
-});
-
-/* --- titres, badges et suite d'une analyse --- */
-const anaTitle = a => String(a.aName || '').trim() || [a.aInstrument, a.aUT || utLabel(a.uts || {})].filter(Boolean).join(' · ') || 'Analyse sans titre';
-function anaMark(a) {
-  if (a.aNextKind === 'opp') return trades.some(t => (t.links || []).includes(a.id)) ? ' · <span class="badge ok">Position préparée</span>' : ' · <span class="badge ok">🟢 Opportunité</span>';
-  if (a.aNextKind === 'wait') return ' · <span class="badge warn">🟠 Attente</span>';
-  return '';
-}
+/* ==========================================================================
+   19. ANALYSE → OPPORTUNITÉ / ATTENTE → POSITIONS RATTACHÉES
+   ========================================================================== */
 function syncNext() {
   const k = $('aNextKind').value;
   $('aOpp').classList.toggle('hide', k !== 'opp');
   $('aWait').classList.toggle('hide', k !== 'wait');
-  $('aNextBox').classList.toggle('done', !!k);
 }
-$('aNextKind').addEventListener('change', () => { syncNext(); markATabs(); });
-$('aInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) { $('aInstrument').value = b.dataset.v; syncSeg(); markATabs(); } };
-$('aInstrument').oninput = () => { syncSeg(); markATabs(); };
+$('aNextKind').addEventListener('change', syncNext);
 
-function utsHtml(a) {
-  const u = a.uts || {}, filled = UTS.filter(([k]) => rowsOf(u[k]).some(rowFilled) || u[k]?.trend);
-  if (!filled.length) return '<p class="hint">Aucune lecture par unité de temps.</p>';
-  return filled.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k]?.trend ? `<span class="badge">${esc(TREND_L[u[k].trend] || '')}</span>` : ''}</div><div class="srows" data-vut="${k}"></div></div>`).join('');
+const posOf = a => trades.filter(t => (t.links || []).includes(a.id));
+function anaMark(a) {
+  const n = posOf(a).length;
+  return (a.aNextKind === 'opp' ? ' · 🟢' : a.aNextKind === 'wait' ? ' · 🟠' : '') + (n ? ` · ➜ ${n} pos.` : '');
 }
 function nextHtml(a) {
-  const linked = trades.filter(t => (t.links || []).includes(a.id));
-  const lHtml = linked.map(t => `<div class="item ${itemCls(t)}" data-pos="${t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b>${statusBadge(t)}</div><small>${esc(t.tDate)}</small></div>`).join('');
+  const dir = a.aOppDir === 'Achat' ? '▲ Achat' : a.aOppDir === 'Vente' ? '▼ Vente' : '';
+  let box = '';
   if (a.aNextKind === 'opp') {
-    const lv = [['Entrée', a.aOppEntry], ['Stop', a.aOppStop], ['Objectif', a.aOppTarget], ['Lot', a.aOppLot], ['Risque max', a.aOppRisk], ['Perte au stop', a.aOppLoss], ['Gain visé', a.aOppGain]].filter(([, v]) => String(v || '').trim());
-    return `<div class="note-box s-ok" style="margin-top:0"><b>🟢 Opportunité proche · ${esc(a.aOppDir || '—')}${a.aOppType ? ' · ' + esc(a.aOppType) : ''}</b>${lv.length ? `<p style="margin:6px 0 0">${lv.map(([k, v]) => `${k} : <b>${esc(v)}</b>`).join(' · ')}</p>` : ''}${a.aOppCond ? `<p style="margin:6px 0 0">Condition : ${esc(a.aOppCond)}</p>` : ''}<div class="actions" style="margin-top:10px"><button type="button" id="aToPos">🎯 Préparer la position</button></div></div>${lHtml ? `<h3>Positions liées</h3>${lHtml}` : ''}`;
+    box = `<div class="card s-ok" style="margin:10px 0">
+      <b>🟢 Opportunité proche</b> <span class="${a.aOppDir === 'Achat' ? 'dir-buy' : a.aOppDir === 'Vente' ? 'dir-sell' : ''}">${esc(dir)}</span> · ${esc(a.aOppType || '')}
+      <small>Entrée ${esc(a.aOppEntry || '—')} · SL ${esc(a.aOppStop || '—')} · TP ${esc(a.aOppTarget || '—')} · lot ${esc(a.aOppLot || '—')}</small><small>Perte au stop ${esc(a.aOppLoss || '—')} · gain visé ${esc(a.aOppGain || '—')} · risque max ${esc(a.aOppRisk || '—')}</small>
+      ${a.aOppCond ? `<small>Condition : ${esc(a.aOppCond)}</small>` : ''}
+      <div class="actions"><button type="button" id="aToPos" class="btn-green">＋ Préparer une position depuis cette analyse</button></div>
+    </div>`;
+  } else if (a.aNextKind === 'wait') {
+    box = `<div class="card s-warn" style="margin:10px 0">
+      <b>🟠 Attente / lecture incomplète</b>
+      ${a.aWaitWhat ? `<small>À comprendre : ${esc(a.aWaitWhat)}</small>` : ''}
+      ${a.aWaitUntil ? `<small>Jusqu’où : ${esc(a.aWaitUntil)}</small>` : ''}
+      ${a.aWaitScenario ? `<small>Scénario qui lèverait le doute : ${esc(a.aWaitScenario)}</small>` : ''}
+      <div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div>
+    </div>`;
+  } else {
+    box = `<div class="card" style="margin:10px 0"><small>Aucune suite définie : opportunité ou attente ?</small><div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div></div>`;
   }
-  if (a.aNextKind === 'wait') return `<div class="note-box s-warn" style="margin-top:0"><b>🟠 Attente / incompréhension</b>${a.aWaitWhat ? `<p style="margin:6px 0 0"><b>Ce que j’attends :</b> ${esc(a.aWaitWhat)}</p>` : ''}${a.aWaitUntil ? `<p style="margin:6px 0 0"><b>Jusqu’où :</b> ${esc(a.aWaitUntil)}</p>` : ''}${a.aWaitScenario ? `<p style="margin:6px 0 0"><b>Scénario attendu :</b> ${esc(a.aWaitScenario)}</p>` : ''}<div class="actions" style="margin-top:10px"><button type="button" id="aUpd" class="secondary">Mettre à jour quand c’est clair</button></div></div>${lHtml ? `<h3>Positions liées</h3>${lHtml}` : ''}`;
-  return `<p class="hint">Aucune suite choisie.</p>${lHtml ? `<h3>Positions liées</h3>${lHtml}` : ''}`;
+  const ps = posOf(a);
+  const posHtml = `<h3>Positions issues de cette analyse (${ps.length})</h3>` + (ps.length ? ps.map(t => `
+    <div class="item ${itemCls(t)}" tabindex="0" role="button" data-pos="${t.id}">
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
+      <small>${esc(t.tDate)}</small>
+    </div>`).join('') : '<div class="empty">Aucune position rattachée pour l’instant.</div>');
+  const ups = (a.updates || []);
+  const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
+  return box + posHtml + upHtml;
 }
 function positionFromAnalysis(id) {
   const a = analyses.find(x => x.id === id);
   if (!a) return;
   clearT();
-  $('tInstrument').value = a.aInstrument || '';
-  if (a.aOppDir) $('tDirection').value = a.aOppDir;
-  if (a.aOppType) $('tEntryType').value = a.aOppType;
-  if (a.aOppEntry) $('tEntryPlan').value = a.aOppEntry;
-  if (a.aOppStop) $('tStop').value = a.aOppStop;
-  if (a.aOppTarget) $('tTarget').value = a.aOppTarget;
-  if (a.aOppLot) $('tLotPlan').value = a.aOppLot;
-  if (a.aOppRisk) $('tRisk').value = a.aOppRisk;
-  if (a.aOppLoss) $('tLoss').value = a.aOppLoss;
-  if (a.aOppGain) $('tGain').value = a.aOppGain;
-  if (a.aOppCond) $('tConfirm').value = a.aOppCond;
-  if (a.aReading) $('tContext').value = a.aReading;
-  if (a.aScenario) $('tAnticip').value = a.aScenario;
-  [...$('tLinks').options].forEach(o => o.selected = o.value === id);
-  newPUT = cloneUT(a.uts);
+  const set = (k, v) => { if (v) $(k).value = v; };
+  set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
+  set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
+  set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk); set('tLoss', a.aOppLoss); set('tGain', a.aOppGain);
+  newPUT = cloneUT(null);
+  UTS.forEach(([k]) => { const x = (a.uts || {})[k]; newPUT[k].images = rowsOf(x).filter(rowFilled).map(r => ({ ...r })); newPUT[k].trend = (x && x.trend) || ''; });
+  newT = (a.images || []).map(i => ({ ...i, phase: 'before' }));
+  renderUploadPreview('tPreview', newT);
   renderAllPUT();
-  if (a.images?.length) newT = a.images.map(im => ({ ...im, id: crypto.randomUUID(), phase: 'before' }));
-  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
+  set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
+  [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
   go('prepare');
   setPrepTab('pos');
-  setPTab('state');
+  setTimeout(() => setPTab('levels', true), 80);
   updatePrepareStatus();
-  toast('Données de l’analyse reprises dans la position.');
-}
-
-/* --- règles d'évaluation : sécurisation du profit et fierté --- */
-function latentMsg(peakId, pnlId, msgId) {
-  const el = $(msgId);
-  if (!el) return;
-  const pk = num($(peakId)?.value), pn = num($(pnlId)?.value);
-  if (Number.isFinite(pk) && pk > 0 && Number.isFinite(pn) && pn <= 0) {
-    el.innerHTML = `<div class="note-box s-bad" style="margin-top:8px"><b>⚠ Profit latent non sécurisé</b><p style="margin:6px 0 0">La position a atteint <b>+${pk} $</b> puis a clôturé à <b>${pn} $</b> : tu as rendu ton profit au marché. Sécuriser ses gains (break even ou prise partielle) est une règle.</p></div>`;
-  } else el.innerHTML = '';
-}
-function prideSuggest(ctx) {
-  const out = {};
-  if (!ctx.hasPlan) out.risk = ['bad', 'Saisie après coup : pas de plan défini avant entrée'];
-  else if (ctx.entered) {
-    const lotOver = Number.isFinite(ctx.lotPlan) && ctx.lotPlan > 0 && Number.isFinite(ctx.lot) && ctx.lot > ctx.lotPlan;
-    const stopMoved = ctx.stopPlan.trim() && ctx.stop.trim() && ctx.stopPlan.trim() !== ctx.stop.trim();
-    if (lotOver) out.risk = ['bad', `Lot réel (${ctx.lot}) supérieur au plan (${ctx.lotPlan})`];
-    else if (stopMoved) out.risk = ['bad', `Stop déplacé (${ctx.stopPlan} → ${ctx.stop})`];
-    else if (ctx.adds > 0) out.risk = ['warn', `${ctx.adds} renfort(s) ajouté(s)`];
-    else out.risk = ['ok', 'Lot et stop respectés'];
-  }
-  if (ctx.latent === 'profit') {
-    if (ctx.secure === 'gave') out.secure = ['bad', 'Profit rendu au marché'];
-    else if (ctx.secure === 'lost') out.secure = ['bad', 'En profit puis retourné en perte'];
-    else if (ctx.secure === 'be' || ctx.secure === 'part' || ctx.secure === 'gain') out.secure = ['ok', 'Profit sécurisé'];
-  }
-  return out;
-}
-function showPrideHint(id, sug) {
-  const el = $(id);
-  if (!el) return;
-  if (!sug) { el.textContent = ''; return; }
-  el.textContent = (sug[0] === 'ok' ? '✓ ' : '⚠ ') + sug[1];
-  el.className = 'psug ' + (sug[0] === 'ok' ? 'tc-ok' : sug[0] === 'bad' ? 'tc-bad' : '');
-}
-function updXHints() {
-  const sug = prideSuggest({ hasPlan: $('xPrep').value === 'thought', lot: num($('xLot').value), lotPlan: NaN, stop: $('xStop').value.trim(), stopPlan: '', adds: Number($('xAdds').value) || 0, latent: $('xLatent').value, secure: $('xSecure').value, entered: !!$('xEntry').value.trim() && !!$('xLot').value.trim() });
-  showPrideHint('xPrRiskHint', sug.risk);
-  showPrideHint('xPrSecureHint', sug.secure);
+  toast('Position préparée depuis l’analyse : complète, puis enregistre.');
 }
 
 /* ==========================================================================
-   23. NAVIGATION PAR SECTION SUR TOUS LES ÉCRANS, DÉCIMALES AUTO, PRIX ↔ $
+   20. POSITION DÉJÀ EXÉCUTÉE (saisie rapide, non préparée)
    ========================================================================== */
-function scrollToPanel(panel, bar) {
-  if (!panel) return;
-  const sticky = [ $('hdr'), document.querySelector('#nav'), $('sessionBar'), bar ].filter(el => el && el.offsetParent && getComputedStyle(el).position === 'sticky');
-  const top = sticky.reduce((m, el) => Math.max(m, el.getBoundingClientRect().bottom), 0) + 8;
-  scrollTo({ top: Math.max(0, scrollY + panel.getBoundingClientRect().top - top), behavior: 'smooth' });
+var newX = [];
+function clearExec() {
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrep', 'xProba', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
+  $('xDate').value = now();
+  newX.length = 0;
+  $('xPreview').innerHTML = '';
+  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
+  $('xLatentBox').classList.add('hide');
+  $('xLatentMsg').innerHTML = '';
+  $('xPreviewCount').textContent = '';
+  resetPairs('exec');
+  xHints();
+  setXTab('pos');
+  markXTabs();
+  syncSeg();
 }
-
-/* --- défilement libre + surbrillance de l'onglet visible (comme dans la fiche) --- */
-const spyMap = new Map();
-function spyPanels(barId, panelSel, attr, onEnter) {
-  const bar = $(barId);
-  if (!bar) return;
-  const panels = [...document.querySelectorAll(panelSel)];
-  const obs = new IntersectionObserver(entries => {
-    entries.forEach(en => { if (en.isIntersecting) spyMap.set(en.target, en.intersectionRatio); else spyMap.delete(en.target); });
-    let best = null, r = 0;
-    panels.forEach(p => { const v = spyMap.get(p) || 0; if (v > r) { r = v; best = p; } });
-    if (!best) return;
-    const v = best.dataset[attr];
-    bar.querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset[attr] === v));
-    onEnter && onEnter(v);
-  }, { rootMargin: '-25% 0px -55% 0px', threshold: [0, 0.25, 0.5, 0.75, 1] });
-  panels.forEach(p => obs.observe(p));
+function newExecuted() {
+  clearExec();
+  go('prepare');
+  setPrepTab('exec');
 }
-
-/* --- onglets des écrans sans navigation : Analyse, Exécutée, Évolution --- */
-function setATab(tab, scroll) {
-  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
-  if (scroll) scrollToPanel(document.querySelector(`.apanel[data-pa="${tab}"]`), $('aFormTabs'));
-}
-$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
-function markATabs() {
-  const v = id => $(id).value.trim();
-  const ok = {
-    base: !!(v('aName') || v('aInstrument')),
-    uts: UTS.some(([k]) => utHas(newUT[k])),
-    scen: !!(v('aReading') || v('aScenario') || newA.length),
-    next: !!v('aNextKind')
-  };
-  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
-}
-['aName', 'aReading', 'aScenario', 'aNote', 'aOppEntry', 'aOppStop', 'aOppTarget', 'aOppCond', 'aWaitWhat', 'aWaitUntil'].forEach(i => $(i)?.addEventListener('input', markATabs));
-
-let xTab = 'pos';
-function setXTab(tab, scroll) {
-  xTab = tab;
-  document.querySelectorAll('#xTabs [data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === tab));
-  if (scroll) scrollToPanel(document.querySelector(`.xpanel[data-px="${tab}"]`), $('xTabs'));
-  if (tab === 'res') updXHints();
-}
-$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
-function markXTabs() {
-  const v = id => $(id).value.trim();
-  const ok = {
-    pos: !!(v('xInstrument') && v('xDir') && v('xLot') && v('xEntry')),
-    shots: newX.length > 0,
-    ctx: !!(v('xPrep') && v('xProba') && v('xHonest')),
-    mgmt: !!(v('xLatent') || document.querySelector('#xSelfG .on')),
-    res: !!(v('xPnl') && ['xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].every(k => !!$(k).value))
-  };
-  document.querySelectorAll('#xTabs [data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
-}
-['xLot', 'xEntry', 'xStop', 'xTarget', 'xLoss', 'xGain', 'xExit', 'xPnl', 'xNote'].forEach(i => $(i)?.addEventListener('input', markXTabs));
-['xDir', 'xMode', 'xPrep', 'xProba', 'xState', 'xHonest', 'xEmo', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(i => $(i)?.addEventListener('change', markXTabs));
-document.addEventListener('click', e => { if (e.target.closest('#xSelfG [data-selfg]')) markXTabs(); });
-
-function setETab(tab, scroll) {
-  document.querySelectorAll('#eTabs [data-etab]').forEach(b => b.classList.toggle('on', b.dataset.etab === tab));
-  if (scroll) scrollToPanel(document.querySelector(`.epanel[data-pe="${tab}"]`), $('eTabs'));
-}
-$('eTabs').onclick = e => { const b = e.target.closest('[data-etab]'); if (b) setETab(b.dataset.etab, true); };
-setETab('disc');
-$('#ePer').onclick = e => {
-  const b = e.target.closest('[data-days]');
-  if (!b) return;
-  ePer = Number(b.dataset.days) || 0;
-  document.querySelectorAll('#ePer .chip').forEach(c => c.classList.toggle('on', c === b));
-  renderEvolution();
-};
-
-function setHTab(tab, scroll) {
-  document.querySelectorAll('#hTabs [data-htab]').forEach(b => b.classList.toggle('on', b.dataset.htab === tab));
-  if (scroll) scrollToPanel(document.querySelector(`.hpanel[data-ph="${tab}"]`), $('hTabs'));
-}
-$('hTabs').onclick = e => { const b = e.target.closest('[data-htab]'); if (b) setHTab(b.dataset.htab, true); };
-setHTab('now');
-
-/* --- filtres bulles et saut de période dans le journal et les analyses --- */
-$('jInstChips').onclick = e => {
+$('xInstChips').onclick = e => {
   const b = e.target.closest('[data-v]');
-  if (!b) return;
-  $('jSearch').value = $('jSearch').value.trim().toUpperCase() === b.dataset.v.toUpperCase() ? '' : b.dataset.v;
-  renderTrades();
+  if (b) $('xInstrument').value = b.dataset.v;
 };
-$('aListInstChips').onclick = e => {
-  const b = e.target.closest('[data-v]');
-  if (!b) return;
-  $('aSearch').value = $('aSearch').value.trim().toUpperCase() === b.dataset.v.toUpperCase() ? '' : b.dataset.v;
-  renderAnalyses();
-};
-$('jJump').onclick = e => {
-  const b = e.target.closest('[data-jb]');
-  if (!b) return;
-  scrollToPanel([...document.querySelectorAll('#tList .dayh')].find(h => h.dataset.bucket === b.dataset.jb), $('jJump'));
-};
+async function saveExecuted() {
+  const v = id => $(id).value.trim();
+  if (!v('xInstrument') || !v('xDir') || !v('xEntry') || !v('xLot')) { toast('Instrument, direction, entrée et lot sont requis.', true); return; }
+  const nowIso = new Date().toISOString();
+  const execAt = v('xDate') ? new Date(v('xDate')).toISOString() : nowIso;
+  const e = num(v('xEntry')), st = num(v('xStop')), lot = num(v('xLot')), pv = pvMap()[v('xInstrument').toUpperCase()];
+  const rec = {};
+  TF.forEach(k => rec[k] = '');
+  Object.assign(rec, {
+    id: crypto.randomUUID(), source: 'retro',
+    tDate: v('xDate') || now(), tInstrument: v('xInstrument'), tDirection: v('xDir'), tMode: v('xMode'),
+    tEntryActual: v('xEntry'), tLotActual: v('xLot'), tStop: v('xStop'), tTarget: v('xTarget'), tExitActual: v('xExit'),
+    tReason: v('xNote'), tExecAt: execAt,
+    tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
+    tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
+    tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
+    tPrep: v('xPrep'),
+    tProba: v('xProba'),
+    tAdds: v('xAdds'),
+    tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
+  });
+  const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
+  if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
+  Object.assign(rec, {
+    noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
+    events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
+    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
+    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
+  });
+  rec.snapshot = await makeSnapshot(rec, false);
+  try {
+    await dbPut('trades', rec);
+    upsert(trades, rec);
+    clearExec();
+    renderAll();
+    toast('Position enregistrée (saisie après coup). Ajoute captures et bilan depuis sa fiche.');
+    go('journal');
+    showT(rec.id);
+  } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
+}
+$('xSave').onclick = saveExecuted;
+document.querySelectorAll('[data-xsave]').forEach(b => { b.onclick = saveExecuted; });
+$('xClear').onclick = clearExec;
+clearExec();
 
-/* --- amorces sur les notes d'analyse --- */
+/* ==========================================================================
+   21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
+   ========================================================================== */
+$('aInstChips').onclick = e => {
+  const b = e.target.closest('[data-v]');
+  if (b) { $('aInstrument').value = b.dataset.v; syncSeg(); }
+};
+$('xInstChips').addEventListener('click', syncSeg);
+$('aInstrument').addEventListener('input', syncSeg);
+$('xInstrument').addEventListener('input', syncSeg);
 document.addEventListener('click', e => {
-  const s = e.target.closest('[data-starter-to]');
-  if (!s) return;
-  const ta = $(s.dataset.starterTo);
-  if (!ta) return;
-  const v = ta.value;
-  ta.value = v && !v.endsWith('\n') ? v + '\n' + s.dataset.text : v + s.dataset.text;
-  ta.focus();
-  ta.selectionStart = ta.selectionEnd = ta.value.length;
-  markATabs();
-});
-
-/* --- synchronisation bidirectionnelle prix <-> montant $ (stop, TP, sortie) --- */
-const priceDec = raw => { const m = String(raw ?? '').trim().match(/[.,](\d+)/); return m ? Math.min(6, m[1].length) : 2; };
-const signOf = dir => dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0;
-function syncPairGeneric(kind, pEl, mEl, from, ctx, negSign, silent) {
-  const e = ctx.entry(), lot = ctx.lot(), dir = ctx.dir(), inst = ctx.inst().toUpperCase(), pv = pvMap()[inst], hint = ctx.hintEl();
-  if (!pv) {
-    if (hint) hint.innerHTML = inst ? `<span class="hintline">Valeur du point inconnue pour ${esc(inst)} : renseigne-la dans Sauvegarde › Réglages pour convertir prix ↔ $.</span>` : '';
+  const f = e.target.closest('[data-fill-to]');
+  if (f) {
+    const el = $(f.dataset.fillTo);
+    el.value = f.dataset.val;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    [...f.parentNode.children].forEach(x => x.classList.toggle('on', x === f));
     return;
   }
-  if (hint) hint.innerHTML = '';
-  if (!Number.isFinite(e) || !Number.isFinite(lot) || lot <= 0) return;
-  const dec = priceDec(ctx.raw());
-  if (from === 'p') {
-    const p = num(pEl.value);
-    if (!Number.isFinite(p)) return;
-    const mag = Math.abs(p - e) * lot * pv;
-    const s = kind === 'exit' ? signOf(dir) : 0;
-    const val = kind === 'exit' ? (s ? (p - e) * s * lot * pv : mag) : (negSign ? -mag : mag);
-    mEl.value = val.toFixed(2);
-  } else if (from === 'm') {
-    const m = num(mEl.value);
-    if (!Number.isFinite(m) || !dir) return;
-    const s = signOf(dir), dist = Math.abs(m) / (lot * pv);
-    const p = kind === 'stop' ? e - s * dist : kind === 'tp' ? e + s * dist : e + s * (m / (lot * pv));
-    pEl.value = p.toFixed(dec);
+  const t = e.target.closest('[data-starter-to]');
+  if (t) {
+    const el = $(t.dataset.starterTo);
+    el.value += (el.value && !el.value.endsWith('\n') ? '\n' : '') + t.dataset.text;
+    el.dispatchEvent(new Event('input', { bubbles: true }));
+    el.focus();
+    el.setSelectionRange(el.value.length, el.value.length);
   }
-  if (!silent && ctx.after) ctx.after();
-}
-
-const PAIRS = {
-  pos: {
-    ctx: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => updatePrepareStatus() },
-    items: [['stop', 'tStop', 'tLoss', true], ['tp', 'tTarget', 'tGain', false]],
-    triggers: ['tEntryPlan', 'tLotPlan', 'tDirection', 'tInstrument']
-  },
-  ana: {
-    ctx: { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), raw: () => $('aOppEntry').value, hintEl: () => $('aCalcHint'), after: () => markATabs() },
-    items: [['stop', 'aOppStop', 'aOppLoss', true], ['tp', 'aOppTarget', 'aOppGain', false]],
-    triggers: ['aOppEntry', 'aOppLot', 'aOppDir', 'aInstrument']
-  },
-  exec: {
-    ctx: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), raw: () => $('xEntry').value, hintEl: () => $('xCalcHint'), after: () => markXTabs() },
-    items: [['stop', 'xStop', 'xLoss', true], ['tp', 'xTarget', 'xGain', false], ['exit', 'xExit', 'xPnl', false]],
-    triggers: ['xEntry', 'xLot', 'xDir', 'xInstrument']
-  }
-};
-const pairLast = {};
-function resetPairs(g) { PAIRS[g].items.forEach(([, p]) => { pairLast[p] = null; }); }
-function refreshPairs(g, silent) {
-  const G = PAIRS[g];
-  G.items.forEach(([k, p, m, neg]) => { if (pairLast[p]) syncPairGeneric(k, $(p), $(m), pairLast[p], G.ctx, neg, silent); });
-}
-Object.entries(PAIRS).forEach(([g, G]) => {
-  G.items.forEach(([k, p, m, neg]) => {
-    $(p).addEventListener('input', e => { if (e.isTrusted) { pairLast[p] = 'p'; syncPairGeneric(k, $(p), $(m), 'p', G.ctx, neg); } });
-    $(m).addEventListener('input', e => { if (e.isTrusted) { pairLast[p] = 'm'; syncPairGeneric(k, $(p), $(m), 'm', G.ctx, neg); } });
-  });
-  G.triggers.forEach(i => $(i).addEventListener('input', () => refreshPairs(g)));
 });
-
-/* --- brouillon automatique de l'analyse --- */
-let aDraftT;
-$('prepAna').addEventListener('input', () => {
+var aDraftT;
+const saveDraftA = () => {
   if ($('aId').value) return;
   clearTimeout(aDraftT);
   aDraftT = setTimeout(() => {
     if (!db) return;
     const d = { id: 'draftA' };
     AF.forEach(k => d[k] = $(k).value);
-    d.uts = Object.fromEntries(UTS.map(([k]) => [k, { trend: newUT[k].trend, notes: newUT[k].images.map(r => r.note || '') }]));
+    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => r.note || '')]));
+    d.trends = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].trend]));
     dbPut('meta', d).catch(() => {});
   }, 600);
-});
+};
+$('prepAna').addEventListener('input', saveDraftA);
+$('prepAna').addEventListener('change', saveDraftA);
 async function restoreDraftA() {
   const d = await dbGet('meta', 'draftA');
-  if (!d || !(d.aName || d.aInstrument || d.aReading || d.aScenario || UTS.some(([k]) => d.uts?.[k]?.trend || (d.uts?.[k]?.notes || []).some(Boolean)))) return;
+  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || Object.values(d.uts || {}).some(v => Array.isArray(v) ? v.some(Boolean) : !!v))) return;
   AF.forEach(k => $(k).value = d[k] ?? '');
-  if (d.uts) UTS.forEach(([k]) => { newUT[k] = { trend: d.uts[k]?.trend || '', images: (d.uts[k]?.notes || []).map(n => ({ data: '', name: '', note: n })) }; });
+  if (d.trends) UTS.forEach(([k]) => { newUT[k].trend = d.trends[k] || ''; });
+  if (d.uts) UTS.forEach(([k]) => { const v = d.uts[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
   renderAllUT();
-  syncNext(); syncSeg(); markATabs();
-  toast('Brouillon d’analyse restauré (onglet Préparer › Analyse).');
+  syncNext();
+  syncSeg();
+  toast('Brouillon d’analyse restauré (Préparer › Analyse).');
 }
 
-/* --- activation des observateurs de sections --- */
-spyPanels('pTabs', '.ppanel', 'ptab', v => { pTab = v; if (v === 'test') renderWork(); if (v === 'go') renderGates(); });
-spyPanels('aFormTabs', '.apanel', 'atab');
-spyPanels('xTabs', '.xpanel', 'xtab', v => { xTab = v; if (v === 'res') updXHints(); });
-spyPanels('eTabs', '.epanel', 'etab');
-spyPanels('hTabs', '.hpanel', 'htab');
+function bindDetailSegs(root) {
+  const sync = () => root.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
+  root.querySelectorAll('.seg[data-for]').forEach(g => {
+    [...g.children].forEach(b => { b.dataset.tone = TONES[b.dataset.v] || ''; });
+    g.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      const sel = $(g.dataset.for);
+      sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
+      sel.dispatchEvent(new Event('change', { bubbles: true }));
+      sync();
+    };
+  });
+  sync();
+}
+
+/* ==========================================================================
+   22. BULLES DE SECTION : Position et Analyse
+   ========================================================================== */
+var pTab = 'state', aTab = 'base';
+function setPTab(tab, scroll) {
+  pTab = tab;
+  $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
+  if (scroll) scrollToPanel($('prepPos').querySelector(`[data-pp="${tab}"]`), $('pTabs'));
+}
+function setATab(tab, scroll) {
+  aTab = tab;
+  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
+  if (scroll) scrollToPanel($('prepAna').querySelector(`[data-pa="${tab}"]`), $('aFormTabs'));
+}
+function markPTabs() {
+  const v = k => $(k).value.trim();
+  const ok = {
+    state: !!v('tProba') && !!v('tEntryType') && actAge() <= cfgN('fresh'),
+    levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
+    uts: UTS.some(([k]) => utHas(newPUT[k])),
+    read: ['tAnticip', 'tConfirm', 'tExecution'].every(v),
+    test: ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && !!v('tHonest'),
+    go: !!v('tEntryActual')
+  };
+  $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
+}
+function markATabs() {
+  const v = k => $(k).value.trim();
+  const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
+  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
+}
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
+$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
+['input', 'change'].forEach(ev => {
+  $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
+  $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
+});
+setPTab('state');
+setATab('base');
+function scrollToPanel(el, bar) {
+  if (!el || !bar) return;
+  const stack = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;
+  window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - stack, behavior: 'smooth' });
+}
+function centerTab(bar) {
+  const b = bar.querySelector('.on');
+  if (b) bar.scrollTo({ left: b.offsetLeft - (bar.clientWidth - b.offsetWidth) / 2, behavior: 'smooth' });
+}
+function spyPanels(sel, attr, bar, battr) {
+  const ps = [...document.querySelectorAll(sel)];
+  if (!ps.length) return;
+  let cur = ps[0];
+  ps.forEach(p => { if (p.getBoundingClientRect().top <= 190) cur = p; });
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = ps[ps.length - 1];
+  bar.querySelectorAll('[data-' + battr + ']').forEach(b => b.classList.toggle('on', b.dataset[battr] === cur.dataset[attr]));
+  if (bar._cur !== cur) { bar._cur = cur; centerTab(bar); }
+}
+let spyBusy = false;
+addEventListener('scroll', () => {
+  if (spyBusy) return;
+  spyBusy = true;
+  requestAnimationFrame(() => {
+    spyBusy = false;
+    if ($('home').classList.contains('active')) { spyPanels('#home .hpanel', 'ph', $('hTabs'), 'htab'); return; }
+    if ($('evolution').classList.contains('active')) { spyPanels('#evolution .epanel', 'pe', $('eTabs'), 'etab'); return; }
+    if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { spyPanels('#tDetail .tpanel', 'p', $('tTabs'), 'tab'); return; }
+    if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
+    if ($('journal').classList.contains('active') && !$('jListCard').classList.contains('hide')) {
+      const heads = [...document.querySelectorAll('#tList .dayh')];
+      if (heads.length) {
+        let cur = heads[0];
+        heads.forEach(h => { if (h.getBoundingClientRect().top <= 190) cur = h; });
+        $('jJump').querySelectorAll('[data-jb]').forEach(b => b.classList.toggle('on', b.dataset.jb === cur.dataset.bucket));
+      }
+      return;
+    }
+    if (!$('prepare').classList.contains('active')) return;
+    if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
+    if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
+    if (!$('prepExec').classList.contains('hide')) spyPanels('#prepExec .xpanel', 'px', $('xTabs'), 'xtab');
+  });
+}, { passive: true });
+
+/* ==========================================================================
+   23. LISTES : filtres en bulles
+   ========================================================================== */
+const toggleFilter = (inputId, chipVal, render) => {
+  const el = $(inputId);
+  el.value = el.value.trim().toUpperCase() === chipVal.toUpperCase() ? '' : chipVal;
+  render();
+  syncSeg();
+};
+$('jInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('jSearch', b.dataset.v, renderTrades); };
+$('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('aSearch', b.dataset.v, renderAnalyses); };
+
+/* ==========================================================================
+   24. POSITION DÉJÀ EXÉCUTÉE : même logique de bulles
+   ========================================================================== */
+function setXTab(tab, scroll) {
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === tab));
+  if (scroll) scrollToPanel($('prepExec').querySelector(`[data-px="${tab}"]`), $('xTabs'));
+}
+function markXTabs() {
+  const v = k => $(k).value.trim();
+  const ok = {
+    pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v),
+    shots: newX.length > 0,
+    ctx: !!v('xPrep') || !!v('xProba') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
+    mgmt: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
+    res: v('xPnl') !== ''
+  };
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
+}
+$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
+['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(markXTabs, 0)));
+$('xFiles').onchange = async () => {
+  const files = [...$('xFiles').files];
+  if (!files.length) return;
+  newX.push(...await processImages(files, 'during'));
+  $('xFiles').value = '';
+  renderUploadPreview('xPreview', newX, ['before', 'during', 'after']);
+  markXTabs();
+};
+setXTab('pos');
+markXTabs();
+
+/* ==========================================================================
+   25. ÉVOLUTION ET JOURNAL : bulles de saut
+   ========================================================================== */
+$('ePer').onclick = e => {
+  const b = e.target.closest('[data-days]');
+  if (!b) return;
+  ePer = Number(b.dataset.days);
+  $('ePer').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
+  renderEvolution();
+};
+$('eTabs').onclick = e => {
+  const b = e.target.closest('[data-etab]');
+  if (!b) return;
+  $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x === b));
+  scrollToPanel($('evolution').querySelector(`[data-pe="${b.dataset.etab}"]`), $('eTabs'));
+};
+$('eTabs').firstElementChild.classList.add('on');
+$('jJump').onclick = e => {
+  const b = e.target.closest('[data-jb]');
+  if (!b) return;
+  const h = [...document.querySelectorAll('#tList .dayh')].find(x => x.dataset.bucket === b.dataset.jb);
+  if (h) scrollToPanel(h, $('jJump'));
+};
+
+/* ==========================================================================
+   26. CALCUL PRIX ↔ $ (valeur du point), ÉTAT D'ESPRIT, PROFIT LATENT
+   ========================================================================== */
+var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
+var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
+var SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 J’ai anticipé, sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Je suivais mon plan', 'pos']];
+function selfChips(list) {
+  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
+}
+var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
+function selfGChips(list) {
+  return SELFG.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-selfg="${k}">${l}</button>`).join('');
+}
+function stateOf(t) {
+  const a = Number(t.tActivation);
+  if (t.tActivation === undefined || t.tActivation === '' || !Number.isFinite(a)) return '';
+  return a >= 7 ? 'hot' : a >= 4 ? 'tense' : 'calm';
+}
+var PROBA = { high: ['ok', '📈 Forte proba'], mid: ['', '⚖️ Proba moyenne'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
+function prepBadge(t) {
+  let out = '';
+  if (t.source === 'retro') {
+    const m = { thought: ['', 'Hors app · réfléchie'], mixed: ['warn', 'Hors app · à moitié réfléchie'], impulse: ['bad', 'Impulsive · hors app'] }[t.tPrep] || ['warn', 'Saisie après coup'];
+    out += `<span class="badge ${m[0]}">${m[1]}</span> `;
+  }
+  const pm = PROBA[t.tProba];
+  if (pm && t.tProba !== 'mid') out += `<span class="badge ${pm[0]}">${pm[1]}</span> `;
+  return out;
+}
+async function migrateEntry() {
+  let changed = false;
+  for (const t of trades) {
+    let ch = false;
+    const tags = Array.isArray(t.tPrepTags) ? t.tPrepTags : [], sf = t.tSelf || [];
+    if (!t.tProba) {
+      const pr = tags.includes('casino') || sf.includes('casino') ? 'casino' : tags.includes('low') ? 'low' : tags.includes('high') ? 'high' : '';
+      if (pr) { t.tProba = pr; ch = true; }
+    }
+    if (t.source === 'retro' && !t.tPrep) {
+      const q = sf.includes('impulse') ? 'impulse' : sf.includes('think') ? 'thought' : '';
+      if (q) { t.tPrep = q; ch = true; }
+    }
+    const clean = sf.filter(k => !['casino', 'think', 'impulse'].includes(k));
+    if (clean.length !== sf.length) { t.tSelf = clean; ch = true; }
+    if (tags.length) { t.tPrepTags = []; ch = true; }
+    if (ch) { await dbPut('trades', t); changed = true; }
+  }
+  if (changed) renderAll();
+}
+function showPrideHint(id, sug) {
+  const el = $(id);
+  if (el) el.textContent = sug ? `💡 Suggéré : ${sug[0] === 'good' ? '👍' : '👎'} · ${sug[1]}` : '';
+}
+function prideSuggest(x) {
+  const out = {};
+  if (x.hasPlan) {
+    const why = [];
+    if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan) && x.lot > x.lotPlan) why.push(`lot ${x.lot} au-dessus du prévu ${x.lotPlan}`);
+    if (x.stopPlan && x.stop && x.stopPlan.trim() !== x.stop.trim()) why.push('stop déplacé');
+    if (x.adds > 0) why.push('position renforcée');
+    if (why.length) out.risk = ['bad', why.join(', ')];
+    else if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan)) out.risk = ['good', 'lot et stop conformes au plan'];
+  } else if (x.entered) {
+    out.risk = x.stop ? ['good', 'stop posé'] : ['bad', 'aucun stop posé'];
+  }
+  if (x.latent === 'profit') {
+    if (['be', 'part', 'gain'].includes(x.secure)) out.secure = ['good', { be: 'break even posé', part: 'profit sécurisé en partie', gain: 'sorti en gain' }[x.secure]];
+    else if (['gave', 'lost'].includes(x.secure)) out.secure = ['bad', x.secure === 'gave' ? 'profit rendu au marché' : 'retourné en perte'];
+  }
+  return out;
+}
+function xHints() {
+  const sug = prideSuggest({ hasPlan: false, stop: $('xStop').value.trim(), entered: !!$('xEntry').value.trim() && !!$('xLot').value.trim(), latent: $('xLatent').value, secure: $('xSecure').value });
+  showPrideHint('xPrRiskHint', sug.risk);
+  showPrideHint('xPrSecureHint', sug.secure);
+}
+['xStop', 'xEntry', 'xLot'].forEach(i => $(i).addEventListener('input', xHints));
+['xLatent', 'xSecure'].forEach(i => $(i).addEventListener('change', xHints));
+const sgn = d => d === 'Achat' ? 1 : d === 'Vente' ? -1 : 0;
+const decOf = v => Math.max((String(v).trim().split(/[.,]/)[1] || '').length, 2);
+
+function syncPairGeneric(k, P, M, from, ctx, onlyEmpty, silent) {
+  const inst = ctx.inst(), pv = pvMap()[inst.toUpperCase()], hint = ctx.hintEl && ctx.hintEl();
+  if (hint) hint.innerHTML = inst && !pv ? `<div class="hintline">Valeur du point inconnue pour ${esc(inst)} : <button type="button" class="linkbtn" data-setpv="${esc(inst)}">Renseigner</button> pour calculer prix ↔ $ automatiquement.</div>` : '';
+  const e = ctx.entry(), lot = ctx.lot(), s = sgn(ctx.dir());
+  if (!pv || !Number.isFinite(e) || !Number.isFinite(lot) || lot <= 0) return;
+  if (from === 'p') {
+    const price = num(P.value);
+    if (!P.value.trim() || !Number.isFinite(price) || (onlyEmpty && M.value.trim())) return;
+    if (k === 'exit' && !s) return;
+    const d = k === 'exit' ? s * (price - e) : Math.abs(price - e);
+    M.value = (d * lot * pv).toFixed(2);
+  } else {
+    const m = num(M.value);
+    if (!M.value.trim() || !Number.isFinite(m) || (onlyEmpty && P.value.trim()) || !s) return;
+    const dist = m / (lot * pv);
+    P.value = (k === 'stop' ? e - s * dist : e + s * dist).toFixed(decOf(ctx.raw()));
+  }
+  if (!silent && ctx.after) ctx.after();
+}
+var CTX = {
+  pos: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => updatePrepareStatus() },
+  exec: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), raw: () => $('xEntry').value, hintEl: () => $('xCalcHint'), after: () => markXTabs() }
+};
+var PAIRS = [
+  { c: 'pos', p: 'tStop', m: 'tLoss', k: 'stop', last: null }, { c: 'pos', p: 'tTarget', m: 'tGain', k: 'target', last: null },
+  { c: 'exec', p: 'xStop', m: 'xLoss', k: 'stop', last: null }, { c: 'exec', p: 'xTarget', m: 'xGain', k: 'target', last: null }, { c: 'exec', p: 'xExit', m: 'xPnl', k: 'exit', last: null }
+];
+function resetPairs(c) { (PAIRS || []).filter(p => p.c === c).forEach(p => { p.last = null; }); }
+function refreshPairs(c, silent) {
+  (PAIRS || []).filter(p => p.c === c).forEach(pr => {
+    const f = (from, onlyEmpty) => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], onlyEmpty, silent);
+    if (pr.last) f(pr.last, false); else { f('p', true); f('m', true); }
+  });
+}
+PAIRS.forEach(pr => {
+  const run = from => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], false, false);
+  $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
+  $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
+});
+['xEntry', 'xLot', 'xInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('exec')));
+$('xDir').addEventListener('change', () => refreshPairs('exec'));
+
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-setpv]');
+  if (!b) return;
+  const inst = b.dataset.setpv;
+  const v = num(prompt(`Valeur d’1 point de prix pour 1,00 lot (€ / $) sur ${inst} ?`));
+  if (!Number.isFinite(v) || v <= 0) return;
+  const lines = String(settings.pv || '').split('\n').filter(l => l.trim() && l.split('=')[0].trim().toUpperCase() !== inst.toUpperCase());
+  lines.push(`${inst.toUpperCase()}=${v}`);
+  settings.pv = lines.join('\n');
+  try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+  $('sPv').value = settings.pv;
+  refreshPairs('pos');
+  refreshPairs('exec');
+  refreshPairs('ana');
+  toast(`Valeur du point enregistrée pour ${inst}.`);
+});
+
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-self], [data-selfg]');
+  if (!c) return;
+  c.classList.toggle('on');
+  if (c.closest('#xSelf, #xSelfG')) markXTabs();
+  if (c.closest('#tSelfP')) updatePrepareStatus();
+});
+function latentMsg(peakId, pnlId, msgId) {
+  const pk = num($(peakId).value), pn = num($(pnlId).value), el = $(msgId);
+  if (!Number.isFinite(pk) || pk <= 0 || !Number.isFinite(pn)) { el.innerHTML = ''; return; }
+  const back = pk - pn, pct = Math.round(back / pk * 100);
+  el.innerHTML = back <= 0 ? `<div class="okline">Tu as encaissé ${pn.toFixed(2)} pour un pic de ${pk.toFixed(2)}.</div>`
+    : pn < 0 ? `<div class="badline">Tu étais à +${pk.toFixed(2)} et tu finis à ${pn.toFixed(2)} : ${back.toFixed(2)} rendus (${pct} % du pic).</div>`
+    : `<div class="warnline">Tu as rendu ${back.toFixed(2)} sur ${pk.toFixed(2)} de profit latent (${pct} %).</div>`;
+}
+$('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'));
+['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
+
+var PRIDE = [['entry', 'prise de position'], ['flow', 'déroulé de la position'], ['secure', 'sécurisation du capital'], ['exit', 'sortie'], ['risk', 'respect du risque (lot et stop)']];
+
+$('hTabs').onclick = e => {
+  const b = e.target.closest('[data-htab]');
+  if (!b) return;
+  $('hTabs').querySelectorAll('[data-htab]').forEach(x => x.classList.toggle('on', x === b));
+  scrollToPanel($('home').querySelector(`[data-ph="${b.dataset.htab}"]`), $('hTabs'));
+};
+$('hTabs').firstElementChild.classList.add('on');
+$('hTilePos').onclick = newTrade;
+$('hTileAna').onclick = newAnalysis;
+$('hTileExe').onclick = newExecuted;
+
+/* ==========================================================================
+   27. RELEVÉ EN DEUX TEMPS : état en un geste, puis détail facultatif (surtout pendant la pause)
+   ========================================================================== */
+var relDetail = null;
+function detailPending() {
+  const a = acts[0];
+  return !!a && ((relDetail && a.date === relDetail) || (pauseLeft() > 0 && !((a.triggers || []).length || a.note)));
+}
+function relDetailHtml() {
+  const a = acts[0];
+  if (!a || !detailPending()) return '';
+  const left = pauseLeft();
+  const urges = [[1, '😴 Aucune'], [3, '🙂 Faible'], [5, '😐 Moyenne'], [7, '😬 Forte'], [9, '🔥 Irrésistible']];
+  const near = urges.reduce((b, u) => Math.abs(u[0] - a.urge) < Math.abs(b[0] - a.urge) ? u : b, urges[0]);
+  return `<div class="note-box s-${left > 0 ? 'bad' : 'ok'}">
+    <b>${left > 0 ? `⏸ Pause · encore ${left} min : mets des mots sur ce qui se passe` : 'Précise si tu veux (30 secondes)'}</b>
+    <div class="esub">Qu’est-ce qui te pousse ?</div>
+    <div class="chips">${TAGS.map(t => `<button type="button" class="chip${(a.triggers || []).includes(t) ? ' on' : ''}" data-rtag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="esub">Envie d’agir</div>
+    <div class="xseg">${urges.map(u => `<button type="button" class="${u === near ? 'on' : ''}" data-rurge="${u[0]}">${u[1]}</button>`).join('')}</div>
+    <input data-rnote placeholder="Une ligne : qu’est-ce qui se passe ?" value="${esc(a.note || '')}" style="margin-top:8px">
+    ${left > 0 ? '' : '<div class="actions"><button type="button" class="ghost small-btn" data-rpass>Passer</button></div>'}
+  </div>`;
+}
+function renderRelDetail() {
+  ['relDetailH', 'relDetailP'].forEach(id => {
+    const el = $(id);
+    if (!el) return;
+    const ae = document.activeElement;
+    if (ae && ae.tagName === 'INPUT' && el.contains(ae)) return;
+    el.innerHTML = relDetailHtml();
+  });
+}
+async function updateLastAct(patch) {
+  const a0 = acts[0];
+  if (!a0) return;
+  const merged = { ...a0, ...patch };
+  if (!isRed(a0) && isRed(merged)) {
+    merged.date = new Date().toISOString();
+    if (relDetail === a0.date) relDetail = merged.date;
+  }
+  const next = [merged, ...acts.slice(1)];
+  try { await dbPut('meta', { id: 'acts', items: next }); acts = next; } catch (err) { toast('Erreur : ' + err.message, true); return; }
+  renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
+}
+document.addEventListener('click', e => {
+  const tg = e.target.closest('[data-rtag]');
+  if (tg) {
+    const cur = (acts[0]?.triggers) || [], t = tg.dataset.rtag;
+    updateLastAct({ triggers: cur.includes(t) ? cur.filter(x => x !== t) : [...cur, t] });
+    return;
+  }
+  const ug = e.target.closest('[data-rurge]');
+  if (ug) { updateLastAct({ urge: Number(ug.dataset.rurge) }); return; }
+  if (e.target.closest('[data-rpass]')) { relDetail = null; renderQA(); renderHome(); }
+});
+document.addEventListener('change', e => {
+  const n = e.target.closest('[data-rnote]');
+  if (n) updateLastAct({ note: n.value.trim() });
+});
+
+/* ==========================================================================
+   28. SÉQUENCE À RISQUE : frustration, perte, profit rendu, puis trade à faible avantage
+   ========================================================================== */
+var TRIG_RISK = ['Opportunité manquée', 'Perte / frustration'];
+const closedTs = t => toTs(t.closedAt || t.tExecAt || t.tDate || t.created);
+const entryTs = t => toTs(t.tExecAt || t.tDate || t.created);
+function riskContext(atTs, excludeId) {
+  const win = (Number(settings.recMin) || 120) * 60000, out = [];
+  acts.forEach(a => {
+    const ts = toTs(a.date), hit = (a.triggers || []).filter(x => TRIG_RISK.includes(x));
+    if (hit.length && ts <= atTs && atTs - ts <= win) out.push({ k: 'act', ts, label: hit.join(' + ').toLowerCase() });
+  });
+  trades.forEach(t => {
+    if (t.id === excludeId || !isClosed(t)) return;
+    const ts = closedTs(t);
+    if (ts > atTs || atTs - ts > win) return;
+    const gave = ['gave', 'lost'].includes(t.tSecure);
+    if (Number(t.close.pnl) < 0 || gave) out.push({ k: 'trade', ts, label: gave ? 'profit rendu au marché' : 'perte' });
+  });
+  return out.sort((a, b) => b.ts - a.ts);
+}
+function lossPauseLeft() {
+  const mins = cfgN('lossPause');
+  let last = 0;
+  trades.forEach(t => { if (isClosed(t) && Number(t.close.pnl) < 0) last = Math.max(last, closedTs(t)); });
+  return last ? Math.max(0, Math.ceil(mins - (Date.now() - last) / 60000)) : 0;
+}
+function riskLogic(isNew) {
+  const out = { missing: [], lines: [] };
+  const pr = $('tProba').value, low = ['low', 'casino'].includes(pr);
+  const ctx = isNew ? riskContext(Date.now(), '') : [];
+  const ll = isNew ? lossPauseLeft() : 0;
+  if (ll > 0) { out.missing.push(`pause après perte ${ll} min`); out.lines.push(['bad', `Pause après une perte : encore ${ll} min. Fais un relevé d’état avant la prochaine entrée.`]); }
+  if (ctx.length) {
+    const why = [...new Set(ctx.map(c => c.label))].join(' + ');
+    out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). Ton cerveau cherche à récupérer. Exigence maximale : aucun trade à faible avantage.`]);
+    if (low) {
+      out.missing.push('avantage faible après séquence à risque');
+      if (($('tConv').value || '').trim().length < 15) out.missing.push('justification écrite');
+    } else if (pr === 'mid') out.lines.push(['warn', 'Avantage « moyen » juste après une séquence à risque : est-ce vraiment un trade de ton plan ?']);
+  }
+  $('convBox').classList.toggle('hide', !(ctx.length && low));
+  if ($('tQuality').checked && ['mid', 'low', 'casino'].includes(pr)) {
+    out.missing.push('contradiction qualité / avantage');
+    out.lines.push(['bad', 'Contradiction : tu as coché « seuil habituel de qualité » tout en notant un avantage moyen, faible ou 50/50.']);
+  }
+  if ($('tNoMiss').checked && ctx.some(c => c.k === 'act' && /opportunité/i.test(c.label))) out.lines.push(['warn', 'Tu as coché « sans l’opportunité manquée » alors qu’un relevé récent la mentionne.']);
+  const lows = trades.filter(t => isClosed(t) && ['low', 'casino'].includes(t.tProba));
+  const sum = lows.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
+  $('ctrlStats').innerHTML = lows.length ? `<div class="${sum < 0 ? 'badline' : 'okline'}" style="margin:0 0 8px">📊 Tes trades à faible avantage ou casino : ${lows.length} · résultat total ${sg(sum)} · moyenne ${sg(sum / lows.length)}</div>` : '';
+  return out;
+}
+
+/* ==========================================================================
+   29. ANALYSE MULTI-UT : six unités de temps, miniatures et annotations à côté
+   ========================================================================== */
+var UTS = [['W1', '📅 Hebdo'], ['D1', '📆 Journalier'], ['H4', '🕓 H4'], ['H1', '🕐 H1'], ['M15', '⏱ 15 min'], ['M5', '⚡ 5 min']];
+function rowFilled(r) { return !!(r && (r.data || String(r.note || '').trim())); }
+function utHas(u) { return !!u && (!!u.trend || (u.images || []).some(rowFilled)); }
+function legacyRows(x) {
+  const imgs = (x.images || []).map(i => ({ ...i })), n = String(x.note || '').trim();
+  if (!n) return imgs;
+  if (!imgs.length) return [{ note: n }];
+  imgs[0].note = [n, imgs[0].note].filter(Boolean).join('\n');
+  return imgs;
+}
+function rowsOf(x) { return x ? (x.v2 ? (x.images || []) : legacyRows(x)) : []; }
+function emptyUT() { const o = {}; UTS.forEach(([k]) => { o[k] = { v2: true, note: '', trend: '', images: [] }; }); return o; }
+function cloneUT(u) { const o = emptyUT(); UTS.forEach(([k]) => { const x = u && u[k]; if (x) { o[k].images = rowsOf(x).map(r => ({ ...r })); o[k].trend = x.trend || ''; } }); return o; }
+function finalizeUT(u) {
+  const o = {};
+  UTS.forEach(([k]) => { const rows = (u[k].images || []).filter(rowFilled).map(r => ({ ...r })); o[k] = { v2: true, trend: u[k].trend || '', images: rows, note: rows.map(r => r.note || '').filter(Boolean).join('\n') }; });
+  return o;
+}
+function utLabel(u) { return UTS.filter(([k]) => utHas(u[k])).map(([k]) => k).join(' › '); }
+function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}${a.aUT ? ' · ' + a.aUT : ''}`; }
+function utsHtml(a) {
+  const u = a.uts || {};
+  const used = UTS.filter(([k]) => (u[k] && u[k].trend) || rowsOf(u[k]).some(rowFilled));
+  if (!used.length) return '<div class="empty">Aucune lecture par unité de temps (analyse créée avant cette organisation).</div>';
+  return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k] && u[k].trend ? `<span class="badge">Tendance : ${TREND[u[k].trend][0]} ${TREND[u[k].trend][1]}</span>` : ""}</div><div class="srows" data-vut="${k}"></div></div>`).join('');
+}
+function renderShotRows(el, list, opts = {}) {
+  if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
+  el.innerHTML = list.map((im, i) => `<div class="srow"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}"><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}</div>${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.ph; renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); });
+  el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
+    const row = list[Number(img.dataset.zoom)];
+    const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
+    openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
+  });
+  el.querySelectorAll('textarea[data-i]').forEach(ta => {
+    ta.oninput = () => { list[Number(ta.dataset.i)].note = ta.value; };
+    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
+  });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    list.splice(Number(b.dataset.rm), 1);
+    renderShotRows(el, list, opts);
+    if (opts.onChange) opts.onChange();
+  });
+}
+function renderUTRows(el, rows, opts = {}) {
+  if (!opts.readonly && !rows.length) rows.push({ note: '' });
+  const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
+  el.innerHTML = rows.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : (opts.readonly ? '' : `<button type="button" class="thumb-s ph" data-pick="${i}" title="Ajouter une capture">📎</button>`)}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
+    const row = rows[Number(img.dataset.zoom)];
+    const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
+    openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
+  });
+  el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    const i = Number(b.dataset.pick);
+    rows[i] = { ...rows[i], ...imgs[0], note: rows[i].note || '' };
+    rows.splice(i + 1, 0, ...imgs.slice(1));
+    renderUTRows(el, rows, opts);
+    if (opts.onChange) opts.onChange();
+  }));
+  el.querySelectorAll('textarea[data-i]').forEach(ta => {
+    ta.oninput = () => { rows[Number(ta.dataset.i)].note = ta.value; };
+    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
+  });
+  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
+    rows.splice(Number(b.dataset.rm), 1);
+    renderUTRows(el, rows, opts);
+    if (opts.onChange) opts.onChange();
+  });
+}
+function addImagesToRows(rows, imgs) {
+  imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
+}
+function galleryItems(kind) {
+  if (kind === 'x') return newX.filter(r => r.data).map(r => ({ data: r.data, name: r.name, note: r.note, label: PH[r.phase] || 'Capture', ref: r }));
+  const uts = kind === 'a' ? newUT : newPUT, extra = kind === 'a' ? newA : newT;
+  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+  return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
+}
+var newUT = emptyUT();
+function renderUT(k) {
+  const box = document.querySelector(`[data-utshots="${k}"]`);
+  if (!box) return;
+  const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
+  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); } });
+  if (blk) blk.classList.toggle('has', utHas(newUT[k]));
+}
+function renderAllUT() { UTS.forEach(([k]) => renderUT(k)); syncTrends('a'); markATabs(); }
+$('prepAna').addEventListener('click', e => {
+  const b = e.target.closest('[data-utadd]');
+  if (!b) return;
+  const k = b.dataset.utadd;
+  pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    addImagesToRows(newUT[k].images, imgs);
+    renderUT(k);
+    markATabs();
+  });
+});
+renderAllUT();
+
+/* ==========================================================================
+   30. POSITION : unités de temps, test de travail, « C'est exécuté »
+   ========================================================================== */
+var newPUT = emptyUT();
+function renderPUT(k) {
+  const box = document.querySelector(`[data-putshots="${k}"]`);
+  if (!box) return;
+  const blk = document.querySelector(`.utblock[data-put="${k}"]`);
+  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); } });
+  if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
+}
+function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); }
+$('prepPos').addEventListener('click', e => {
+  const b = e.target.closest('[data-putadd]');
+  if (!b) return;
+  const k = b.dataset.putadd;
+  pickFiles(async files => {
+    const imgs = await processImages(files, '');
+    if (!imgs.length) return;
+    addImagesToRows(newPUT[k].images, imgs);
+    renderPUT(k);
+    markPTabs();
+  });
+});
+$('tSelfP').innerHTML = selfChips([]);
+$('tTiming').addEventListener('change', updatePrepareStatus);
+
+function renderWork() {
+  const v = k => $(k).value.trim();
+  const pr = v('tProba'), isNew = !$('tId').value;
+  const fresh = actAge() <= cfgN('fresh'), red = isRed(acts[0]);
+  const low = ['low', 'casino'].includes(pr);
+  const ctx = isNew ? riskContext(Date.now(), '') : [];
+  const work = [
+    ['État relevé à jour, sans excès', fresh && !red, !acts[0] ? 'aucun relevé' : !fresh ? 'relevé à refaire' : red ? 'état chaud' : ''],
+    ['Plan complet (instrument, direction, entrée, stop, lot)', ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan'].every(v), ''],
+    ['Avantage déclaré', !!pr, 'à choisir dans État et scénario'],
+    ['Contrôles faits (3 sur 3)', ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked), ''],
+    ['Honnêteté répondue', !!v('tHonest') && v('tHonest') !== 'no', v('tHonest') === 'no' ? 'tu te mens : ne prends pas cette position' : ''],
+    ['Aucune séquence à risque ignorée', !(ctx.length && low), 'séquence à risque + avantage faible'],
+    ['Pas de pause après une perte', !isNew || lossPauseLeft() === 0, 'pause en cours']
+  ];
+  const workOk = work.every(x => x[1]);
+  $('workTest').innerHTML = `<div class="note-box s-${workOk ? 'ok' : 'warn'}" style="margin-top:0"><b>${workOk ? '✅ Travail fait : tu peux attendre ton signal.' : '⚠ Travail à finir avant d’exécuter'}</b>${work.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('')}</div>`;
+  const gates = [
+    ['Mon plan est respecté (contrôle « plan »)', $('tPlan').checked, ''],
+    ['Mes indicateurs sont au rendez-vous (contrôle « qualité »)', $('tQuality').checked, ''],
+    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans État et scénario'],
+    ['Le test de travail est réussi', workOk, ''],
+    ['Le timing est là', $('tTiming').checked, ''],
+    ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
+  ];
+  const can = gates.every(g => g[1]);
+  $('gates').innerHTML = gates.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('');
+  $('btnExecuted').disabled = !can;
+  $('tGoEntry').placeholder = v('tEntryPlan') || 'Prix d’entrée';
+  $('tGoLot').placeholder = v('tLotPlan') || 'Lot';
+}
+$('btnExecuted').onclick = async () => {
+  if ($('btnExecuted').disabled) return;
+  const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
+  await saveTrade({ executed: { entry, lot } });
+};
+renderAllPUT();
+
+/* ==========================================================================
+   31. TENDANCE PAR UT, CALCUL PRIX ↔ $ DANS L'ANALYSE
+   ========================================================================== */
+var TREND = { up: ['▲', 'Haussier'], down: ['▼', 'Baissier'], range: ['↔', 'Range'], unsure: ['?', 'Incertain'] };
+function biasOf(u) {
+  for (const [k] of UTS) { const t = u[k] && u[k].trend; if (t) return TREND[t][1]; }
+  return '';
+}
+function syncTrends(scope) {
+  const src = scope === 'a' ? newUT : newPUT;
+  document.querySelectorAll(`.trends[data-trends="${scope}"]`).forEach(g => {
+    const cur = (src[g.dataset.ut] || {}).trend || '';
+    g.querySelectorAll('[data-trend]').forEach(b => b.classList.toggle('on', b.dataset.trend === cur));
+  });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.trends [data-trend]');
+  if (!b) return;
+  const g = b.closest('.trends'), scope = g.dataset.trends, k = g.dataset.ut;
+  const obj = (scope === 'a' ? newUT : newPUT)[k];
+  obj.trend = obj.trend === b.dataset.trend ? '' : b.dataset.trend;
+  syncTrends(scope);
+  const blk = document.querySelector(scope === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`);
+  if (blk) blk.classList.toggle('has', utHas(obj));
+  if (scope === 'a') markATabs(); else markPTabs();
+});
+
+CTX.ana = { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), raw: () => $('aOppEntry').value, hintEl: () => $('aCalcHint'), after: () => markATabs() };
+const ANA_PAIRS = [
+  { c: 'ana', p: 'aOppStop', m: 'aOppLoss', k: 'stop', last: null },
+  { c: 'ana', p: 'aOppTarget', m: 'aOppGain', k: 'target', last: null }
+];
+PAIRS.push(...ANA_PAIRS);
+ANA_PAIRS.forEach(pr => {
+  const run = from => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], false, false);
+  $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
+  $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
+});
+['aOppEntry', 'aOppLot', 'aInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('ana')));
+$('aOppDir').addEventListener('change', () => refreshPairs('ana'));
+syncTrends('a');
+syncTrends('p');
+
+$('stickyGuardStatus').onclick = () => setPTab('test', true);
 
 (async () => {
+  try { history.replaceState({ page: 'home' }, ''); } catch {}
+  $('aDate').value = now();
+  $('tDate').value = now();
+  updatePrepareStatus();
   try {
     db = await openDB();
-    clearA();
-    clearT();
     await loadSettings();
     await refresh();
+    await ensureSnapshots();
+    await migrateEntry();
     await restoreDraft();
     await restoreDraftA();
-    try { history.replaceState({ page: 'home' }, ''); } catch {}
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
@@ -3661,4 +4094,3 @@ spyPanels('hTabs', '.hpanel', 'htab');
 </script>
 </body>
 </html>
-
