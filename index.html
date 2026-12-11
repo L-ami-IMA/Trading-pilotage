@@ -80,6 +80,7 @@ canvas{width:100%;height:210px;background:#0c1727;border-radius:9px;border:1px s
 .toast.err{background:#3b1b22;border-color:#8a3b47}
 .confirm-box{background:#18273c;border:1px solid #4d6e99;border-radius:11px;padding:12px;margin-top:10px}
 .confirm-box p{margin:0 0 8px;font-size:13px}
+.field-err{border-color:var(--red)!important;box-shadow:0 0 0 1px var(--red)}
 
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .stat.link{cursor:pointer}.stat.link:hover{border-color:#4b6a91}
@@ -564,6 +565,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
     <div id="prepExec" class="hide">
       <div class="card">
         <h2 style="margin-top:0">Position déjà exécutée</h2>
+        <div id="xSaveFeedback" class="confirm-box hide" style="border-color:var(--red);background:#2a1318"></div>
 
         <div class="tabbar" id="xTabs">
           <button type="button" data-xtab="pos">🎯 Position</button>
@@ -576,10 +578,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <div class="xpanel" data-px="pos"><h3 class="sec-title">🎯 Position</h3>
           <div class="grid">
             <div class="full duo"><div class="fld"><label>Date et heure</label><input id="xDate" type="datetime-local"></div><div class="fld"><label>Lot</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div></div>
-            <div class="full"><label>Instrument</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
-            <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
+            <div class="full"><label>Instrument *</label><input id="xInstrument" autocomplete="off"><div id="xInstChips" class="chips"></div></div>
+            <div class="full"><label>Direction *</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
             <div class="full"><label>Mode</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button></div></div>
-            <div class="full trio"><div class="fld"><label>Entrée</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Stop</label><input id="xStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div></div>
+            <div class="full trio"><div class="fld"><label>Entrée *</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Stop</label><input id="xStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full duo"><div class="fld"><label>Objectif</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="xGain" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full" id="xCalcHint"></div>
           </div>
@@ -1566,6 +1568,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
     </div>
 
     <div class="tpanel" data-p="notes"><h3 class="sec-title">✍️ Notes</h3>
+      ${t.tNote ? `<div class="note-box" style="margin-top:0"><b>Raison d’entrée</b><p style="margin:6px 0 0;white-space:pre-wrap">${esc(t.tNote)}</p></div>` : ''}
       <div class="grid">
         <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
         <div class="full"><label>Écart au plan</label><textarea id="cDeviation">${esc(t.close?.deviation || '')}</textarea></div>
@@ -2660,285 +2663,446 @@ $('recent').onclick = e => {
   if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
 };
 
-const WEAK = [
-  ['récupération', t => riskContext(entryTs(t), t.id).length > 0, 'Pause + relevé + fort avantage uniquement.'],
-  ['faible proba / casino', t => ['low', 'casino'].includes(t.tProba), 'Passer si l’avantage n’est pas clair.'],
-  ['pas fier · prise', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée avant d’agir.'],
-  ['pas fier · déroulé', t => t.close?.pride?.flow === 'bad', 'Fixer les règles de gestion avant l’entrée.'],
-  ['pas fier · sécurisation', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que possible.'],
-  ['pas fier · sortie', t => t.close?.pride?.exit === 'bad', 'Écrire TP et invalidation avant l’entrée.'],
-  ['pas fier · risque', t => t.close?.pride?.risk === 'bad', 'Respecter le lot suggéré.'],
-  ['profit rendu', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès le profit latent.'],
-  ['entrée émotionnelle', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k)), 'Relevé d’état avant chaque entrée.'],
-  ['hors app', t => t.source === 'retro', 'Préparer avant d’entrer.'],
-  ['impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite.'],
-  ['gestion émotionnelle', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k)), 'S’en tenir au plan de gestion.'],
-  ['stop déplacé', t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim(), 'Ne pas déplacer le stop sans raison écrite.'],
-  ['hors plan', t => t.close?.plan === 'no', 'Pas d’entrée sans plan.'],
-  ['sans signal', t => t.close?.confirm === 'skipped', 'Attendre le signal écrit.'],
-  ['lot > plan', t => Number(t.tLotActual) > Number(t.tLotPlan), 'Garder le lot prévu.'],
-  ['renforcée', t => Number(t.tAdds) > 0, 'Un ordre, un scénario.'],
-  ['bonne lecture, exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Soigner la zone d’entrée et le timing.']
-];
-function wkOf(ts) {
-  const d = new Date(ts);
-  d.setHours(0, 0, 0, 0);
-  d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
-  return d.getTime();
+function validateBackup(data) {
+  if (!data || typeof data !== 'object' || !Array.isArray(data.trades)) throw new Error('Format JSON invalide (trades manquant).');
+  if (data.analyses !== undefined && !Array.isArray(data.analyses)) throw new Error('Analyses invalides.');
+  if (data.acts !== undefined && !Array.isArray(data.acts)) throw new Error('Relevés invalides.');
+  if (data.settings !== undefined && (typeof data.settings !== 'object' || Array.isArray(data.settings))) throw new Error('Réglages invalides.');
+  for (const t of data.trades) { if (!t || typeof t.id !== 'string' || !t.id) throw new Error('Position sans identifiant.'); }
+}
+async function dbRestore(data) {
+  await dbClear('trades'); await dbClear('analyses'); await dbClear('meta');
+  for (const t of data.trades) await dbPut('trades', t);
+  for (const a of (data.analyses || [])) await dbPut('analyses', a);
+  if (Array.isArray(data.acts)) await dbPut('meta', { id: 'acts', items: data.acts });
+  if (data.settings && typeof data.settings === 'object') await dbPut('meta', { ...data.settings, id: 'settings' });
+}
+
+function setPTab(tab, scroll) {
+  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
+  if (scroll) scrollToPanel($(`#prepare .ppanel[data-pp="${tab}"]`), $('pTabs'));
+}
+function markPTabs() {
+  const v = id => $(id).value.trim();
+  const ok = {
+    state: !!v('tHonest') && !!v('tProba') && $('tNoMiss').checked && $('tQuality').checked && $('tPlan').checked,
+    uts: UTS.some(([k]) => newPUT[k].trend || newPUT[k].images.some(rowFilled)),
+    read: ['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement', 'tNotes'].some(id => !!v(id)) || newT.length > 0,
+    levels: !!v('tInstrument') && !!v('tDirection') && !!v('tLotPlan') && !!v('tRisk') && !!v('tStop'),
+    go: !!v('tEntryActual') || !!v('tGoEntry') || !!v('tExitActual')
+  };
+  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
+}
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
+
+const PRIDE = [['entry', 'Prise'], ['flow', 'Déroulé'], ['secure', 'Sécurisation'], ['exit', 'Sortie'], ['risk', 'Risque']];
+function prepBadge(t) {
+  return t.close?.plan === 'no' ? '<span class="badge warn">Hors plan</span> ' : '';
 }
 function renderWeek() {
-  const box = $('weekCard');
-  if (!box) return;
-  const w0 = wkOf(Date.now()), done = trades.filter(isClosed);
-  const inW = w => done.filter(t => wkOf(toTs(t.closedAt || t.tDate || t.created)) === w);
-  const okW = a => a.filter(t => t.close?.plan === 'yes').length;
-  const tw = inW(w0), lw = inW(w0 - 7 * 864e5);
-  const pct = a => a.length ? Math.round(100 * okW(a) / a.length) : null;
-  const p0 = pct(tw), p1 = pct(lw), dlt = p0 !== null && p1 !== null ? p0 - p1 : null;
-  const since = Date.now() - 14 * 864e5, rec = done.filter(t => toTs(t.closedAt || t.tDate || t.created) >= since);
-  const ranked = WEAK.map(([l, f, h]) => ({ l, h, n: rec.filter(f).length })).filter(x => x.n > 0).sort((a, b) => b.n - a.n);
-  const w1 = ranked[0], w2 = ranked[1], cm = String(settings.weekly || '').trim();
-  const lr = toTs(settings.lastReview), days = lr ? Math.floor((Date.now() - lr) / 864e5) : null;
-  const ins = dlt !== null ? (dlt > 0 ? ['ok', '📈', 'Progrès', `+${dlt} pts par rapport à la semaine dernière.`] : dlt < 0 ? ['bad', '📉', 'Baisse', `${dlt} pts par rapport à la semaine dernière.`] : ['info', '➡️', 'Stable', 'Même rythme que la semaine dernière.'])
-    : w1 ? ['warn', '🎯', 'Point d’attention', `${w1.l} (${w1.n}× / 14 j) — ${w1.h}`] : ['info', '🌱', 'Bilan hebdo', 'Clôture des trades avec le plan noté pour suivre ta régularité.'];
-  const pts = [4, 3, 2, 1, 0].map(i => { const a = inW(w0 - i * 7 * 864e5); return { l: i === 0 ? 'Cette sem.' : i === 1 ? 'Sem. passée' : `S−${i}`, n: a.length, ok: okW(a), p: pct(a) }; });
-  box.innerHTML = `<h3 class="sec-title">📅 Bilan</h3>
-    <div class="wk-hero"><div><small>Plan respecté · cette semaine</small><div class="wk-num ${p0 === null ? '' : p0 >= 75 ? 'tc-ok' : p0 >= 50 ? 'tc-warn' : 'tc-bad'}">${p0 === null ? '—' : p0 + '%'}</div><small>${okW(tw)} / ${tw.length} trade(s)${dlt !== null ? ` · ${dlt >= 0 ? '+' : ''}${dlt} pts vs sem. passée` : ''}</small></div>
-    <div class="wk-side"><button type="button" class="secondary small-btn" id="wkRevBtn">Bilan fait</button><button type="button" class="ghost small-btn" id="wkGoalBtn">Engagement</button></div></div>
-    <div class="hint" style="margin:6px 0 0">${days === null ? 'Aucun bilan noté' : days === 0 ? 'Bilan fait aujourd’hui' : `Dernier bilan : il y a ${days} j`}</div>
-    <div class="insight ${ins[0]}"><span class="ins-ic">${ins[1]}</span><div><small>${ins[2]}</small><div>${esc(ins[3])}</div></div></div>
-    <div class="esub">Priorités · 14 derniers jours</div>
-    ${w1 ? `<div class="kpis">${kpiCard('1 · À corriger', w1.l, `${w1.n}× · ${w1.h}`, 'bad')}${w2 ? kpiCard('2 · Ensuite', w2.l, `${w2.n}× · ${w2.h}`, 'warn') : kpiCard('2 · Ensuite', '—', 'aucun autre motif récurrent', '')}</div>` : '<p class="hint">Aucun écart récurrent sur 14 jours.</p>'}
-    <div class="esub">Engagement</div>
-    <div class="note-box ${cm ? 's-ok' : ''}" id="wkGoalBox"><div style="white-space:pre-wrap">${cm ? esc(cm) : '<span class="hint">Aucun engagement fixé.</span>'}</div><div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="wkGoalEdit">${cm ? 'Modifier' : 'Fixer'}</button></div></div>
-    <div class="esub">5 dernières semaines</div>
-    ${pts.map(x => `<div class="brow"><span>${x.l}</span><div class="bt"><i class="${x.p === null ? '' : x.p >= 75 ? 'b-ok' : x.p >= 50 ? 'b-warn' : 'b-bad'}" style="width:${x.p ?? 0}%"></i></div><span class="bv">${x.p === null ? '—' : x.p + '%'}</span></div>`).join('')}`;
-  $('wkRevBtn').onclick = async () => { settings.lastReview = new Date().toISOString(); await dbPut('meta', { ...settings, id: 'settings' }); renderWeek(); toast('Bilan noté.'); };
-  const openEd = () => { if ($('wkGoalEd')) return; $('wkGoalBox').innerHTML = `<textarea id="wkGoalEd" placeholder="Ex : un seul trade à la fois, stop jamais déplacé…">${esc(settings.weekly || '')}</textarea><div class="actions" style="margin-top:8px"><button type="button" class="small-btn" id="wkGoalSave">Enregistrer</button><button type="button" class="ghost small-btn" id="wkGoalCancel">Annuler</button></div>`; $('wkGoalSave').onclick = async () => { settings.weekly = $('wkGoalEd').value.trim(); await dbPut('meta', { ...settings, id: 'settings' }); renderWeek(); renderHome(); toast('Engagement enregistré.'); }; $('wkGoalCancel').onclick = renderWeek; };
-  $('wkGoalBtn').onclick = openEd;
-  $('wkGoalEdit').onclick = openEd;
-}
-function renderRemind() {
-  const box = $('hRemind');
-  if (!box) return;
-  const le = toTs(settings.lastExport), ed = le ? Math.floor((Date.now() - le) / 864e5) : null;
-  const lr = toTs(settings.lastReview), rd = lr ? Math.floor((Date.now() - lr) / 864e5) : null;
-  const n = new Date(), wd = (n.getDay() + 6) % 7, needRev = (rd === null || rd >= 7) && (wd >= 4 || trades.some(isClosed));
-  const needExp = (trades.length + analyses.length) > 0 && (ed === null || ed >= 7);
-  box.innerHTML = (needRev || needExp) ? `<div class="note-box s-warn"><b>Rappels</b><div class="row" style="margin-top:8px">${needRev ? `<button type="button" class="small-btn" id="rmRev">Bilan</button>` : ''}${needExp ? `<button type="button" class="secondary small-btn" id="rmExp">Exporter JSON</button>` : ''}</div></div>` : '';
-  if ($('rmRev')) $('rmRev').onclick = () => { go('evolution'); setETab('week', true); };
-  if ($('rmExp')) $('rmExp').onclick = () => $('export').click();
+  const now = Date.now(), WEEK = 7 * 864e5, DAY = 864e5;
+  const W = trades.filter(t => toTs(t.tDate || t.created) >= now - WEEK);
+  const done = W.filter(isClosed), pnl = done.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
+  const plSet = done.filter(t => t.close.plan), plYes = plSet.filter(t => t.close.plan === 'yes').length;
+  const rs = done.map(t => Number(t.tRisk) > 0 ? Number(t.close.pnl) / Number(t.tRisk) : null).filter(v => v !== null);
+  const rSum = rs.reduce((a, b) => a + b, 0);
+  const byDay = Array.from({ length: 7 }, (_, i) => {
+    const k = new Date(now - (6 - i) * DAY).toLocaleDateString('sv');
+    const dt = done.filter(t => (t.tDate || '').slice(0, 10) === k);
+    return { d: new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short' }), p: dt.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), n: dt.length };
+  });
+  const prRows = PRIDE.map(([k, l]) => {
+    const r = done.filter(t => t.close.pride?.[k]);
+    return { l, g: r.filter(t => t.close.pride[k] === 'good').length, n: r.length };
+  }).filter(x => x.n);
+  const weak = prRows.filter(x => x.g / x.n < 0.7).sort((a, b) => a.g / a.n - b.g / b.n)[0];
+  const note = String(settings.weekly || '').trim(), rev = settings.lastReview ? new Date(settings.lastReview).toLocaleDateString('fr-FR') : 'jamais';
+  const msg = !done.length ? 'Aucune position clôturée cette semaine.' : weak ? `Point à soigner : ${weak.l} (${weak.g}/${weak.n} 👍).` : 'Discipline solide sur la semaine.';
+
+  $('weekCard').innerHTML = `
+    <h3 class="sec-title">📅 Bilan</h3>
+    <div class="wk-hero">
+      <div><small>7 derniers jours · ${done.length} clôture(s)</small><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${pnl > 0 ? '+' : ''}${pnl.toFixed(2)}</div></div>
+      <div class="wk-side"><span class="badge">${rs.length ? (rSum > 0 ? '+' : '') + rSum.toFixed(1) + ' R' : '— R'}</span><span class="badge ${plSet.length && plYes / plSet.length >= 0.7 ? 'ok' : ''}">Plan ${plSet.length ? Math.round(100 * plYes / plSet.length) + '%' : '—'}</span></div>
+    </div>
+    <div class="esub">Par jour</div>
+    ${byDay.map(x => `<div class="brow"><span>${esc(x.d)} (${x.n})</span><div class="bt"><i class="${x.p > 0 ? 'b-ok' : x.p < 0 ? 'b-bad' : ''}" style="width:${Math.min(100, Math.round(100 * Math.abs(x.p) / Math.max(1, ...byDay.map(y => Math.abs(y.p)))))}%"></i></div><span class="bv ${x.p > 0 ? 'tc-ok' : x.p < 0 ? 'tc-bad' : ''}">${x.n ? (x.p > 0 ? '+' : '') + x.p.toFixed(0) : '—'}</span></div>`).join('')}
+    ${prRows.length ? `<div class="esub">Fierté</div>` + prRows.map(x => { const p = Math.round(100 * x.g / x.n); return `<div class="brow"><span>${esc(x.l)}</span><div class="bt"><i class="${p >= 70 ? 'b-ok' : p >= 40 ? 'b-warn' : 'b-bad'}" style="width:${p}%"></i></div><span class="bv">${p}%</span></div>`; }).join('') : ''}
+    <div class="note-box ${weak ? 's-warn' : 's-ok'}"><b>${esc(msg)}</b><p class="hint" style="margin:4px 0 0">Dernière revue : ${esc(rev)}</p></div>
+    <label for="wkNote">Engagement de la semaine</label>
+    <input id="wkNote" value="${esc(note)}" placeholder="Ex : couper si le signal n'est pas là">
+    <div class="actions"><button type="button" id="wkSave">Enregistrer le bilan</button></div>`;
+  $('wkSave').onclick = async () => {
+    settings.weekly = $('wkNote').value.trim();
+    settings.lastReview = new Date().toISOString();
+    await dbPut('meta', { ...settings, id: 'settings' });
+    renderHome();
+    renderWeek();
+    toast('Bilan enregistré.');
+  };
 }
 
-const SELF = [
-  ['dominated', 'Dominé par l’émotion', 'neg'], ['revenge', 'Revanche', 'neg'], ['fomo', 'Peur de rater', 'neg'],
-  ['impatience', 'Impatience', 'neg'], ['bored', 'Ennui', 'neg'], ['quickgain', 'Envie de gagner vite', 'neg'],
-  ['anticipation', 'Anticipation sans confirmation', 'neu'],
-  ['control', 'Maîtrise', 'pos'], ['patient', 'Patient', 'pos'], ['plan', 'Plan suivi', 'pos']
-];
-const SELFG = [
-  ['greed', 'Cupidité', 'neg'], ['ego', 'Ego', 'neg'], ['fear', 'Peur de perdre', 'neg'],
-  ['hope', 'Espoir', 'neg'], ['stubborn', 'Entêtement', 'neg'], ['panic', 'Panique', 'neg'],
-  ['impatience', 'Impatience', 'neg'], ['discipline', 'Discipline', 'pos'],
-  ['cool', 'Sang-froid', 'pos'], ['patience', 'Patience', 'pos']
-];
-const selfChips = sel => SELF.map(([k, l, t]) => `<button type="button" class="chip ${t} ${sel.includes(k) ? 'on' : ''}" data-self="${k}">${l}</button>`).join('');
-const selfGChips = sel => SELFG.map(([k, l, t]) => `<button type="button" class="chip ${t} ${sel.includes(k) ? 'on' : ''}" data-selfg="${k}">${l}</button>`).join('');
-const stateOf = t => t.tActivation === '' || t.tActivation === undefined ? '' : Number(t.tActivation) >= cfgN('red') ? 'hot' : Number(t.tActivation) >= 6 ? 'tense' : 'calm';
-const sg = v => (v > 0 ? '+' : '') + (Math.abs(v) >= 10 ? v.toFixed(0) : v.toFixed(2));
-const entryTs = t => toTs(t.tExecAt || t.tDate || t.created);
-const dayLoss = d => Math.max(0, -d.pnl) + (d.exposed || 0);
-function lossPauseLeft() {
-  const p = cfg0('lossPause');
-  if (!p) return 0;
-  const lastLoss = trades.filter(t => isClosed(t) && Number(t.close.pnl) < 0).sort((a, b) => toTs(b.closedAt || b.updated || b.tDate || b.created) - toTs(a.closedAt || a.updated || a.tDate || a.created))[0];
-  if (!lastLoss) return 0;
-  return Math.max(0, Math.ceil(p - (Date.now() - toTs(lastLoss.closedAt || lastLoss.updated || lastLoss.tDate || lastLoss.created)) / 60000));
-}
-function riskContext(ts, skipId) {
-  const win = (cfg0('recMin') || 120) * 60000, out = [];
-  trades.filter(t => t.id !== skipId && isClosed(t) && Number(t.close.pnl) < 0).forEach(t => { const d = ts - toTs(t.closedAt || t.updated || t.tDate || t.created); if (d >= 0 && d <= win) out.push({ label: 'perte récente', ts: toTs(t.closedAt || t.updated || t.tDate || t.created) }); });
-  trades.filter(t => t.id !== skipId && t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).forEach(t => { const d = ts - toTs(t.updated || t.tDate || t.created); if (d >= 0 && d <= win) out.push({ label: 'stop déplacé', ts: toTs(t.updated || t.tDate || t.created) }); });
-  acts.filter(a => isRed(a)).forEach(a => { const d = ts - toTs(a.date); if (d >= 0 && d <= win) out.push({ label: 'état chaud', ts: toTs(a.date) }); });
-  return out.sort((a, b) => a.ts - b.ts);
-}
+function dayLoss(d) { return Math.max(0, -d.pnl) + d.exposed; }
 function riskLogic(isNew) {
-  const rcx = riskContext(Date.now(), $('tId').value || ''), pr = $('tProba').value, conv = $('tConv').value.trim(), low = ['low', 'casino'].includes(pr);
+  const pr = $('tProba').value, hn = $('tHonest').value, act = Number($('tActivation').value) || 0, urg = Number($('tUrge').value) || 0;
+  const risks = act >= 6 || urg >= 6 || hn === 'no' || hn === 'half', low = pr === 'low' || pr === 'casino', conv = $('tConv').value.trim();
+  $('convBox').classList.toggle('hide', !(risks && low));
   const lines = [], missing = [];
-  if (rcx.length) {
-    const why = [...new Set(rcx.map(c => c.label))].join(' + ');
-    if (low) { lines.push(['bad', `Séquence à risque (${why}) + avantage ${pr === 'casino' ? '50/50' : 'faible'} : convergence réelle requise.`]); if (!conv) missing.push('convergence'); }
-    else lines.push(['warn', `Séquence à risque (${why}) : avantage fort ou moyen seul.`]);
+  if (hn === 'no') lines.push(['bad', 'Tu notes « je me mens » sur ton intention.']);
+  if (low) lines.push(['warn', pr === 'casino' ? 'Avantage 50/50.' : 'Avantage faible.']);
+  if (risks && low) {
+    if (!conv) { lines.push(['bad', 'Séquence à risque + avantage faible : convergence requise.']); if (isNew) missing.push('convergence'); }
+    else lines.push(['ok', 'Convergence notée.']);
   }
-  $('convBox').classList.toggle('hide', !(rcx.length && low));
-  const llp = lossPauseLeft();
-  if (llp > 0) lines.push(['warn', `Pause après perte : encore ${llp} min.`]);
-  const d = dayStats(), loss = cfg0('loss'), rk = num($('tRisk').value);
-  if (isNew && loss && Number.isFinite(rk) && dayLoss(d) + rk > loss && dayLoss(d) < loss) lines.push(['warn', `Ce risque (${rk}) ferait dépasser la limite journalière (${loss}).`]);
   return { lines, missing };
 }
-let relDetail = null;
-function detailPending() { return !!relDetail && !acts.some(a => a.date === relDetail && (a.note || (a.triggers && a.triggers.length))); }
-function renderRelDetail() {
-  const box = $('relDetailH') || $('relDetailP');
-  if (!box) return;
-  const a = relDetail && acts.find(x => x.date === relDetail);
-  if (!a) { box.innerHTML = ''; return; }
-  const curT = new Set(a.triggers || []);
-  box.innerHTML = `<div class="note-box" style="margin-top:10px"><b>Détail du relevé</b><div class="chips" style="margin-top:6px">${TAGS.map(t => `<button type="button" class="chip neu ${curT.has(t) ? 'on' : ''}" data-rtag="${esc(t)}">${esc(t)}</button>`).join('')}</div><input id="relNoteIn" placeholder="Ce qui se passe / ce qui te pousse…" value="${esc(a.note || '')}" style="margin-top:8px"><div class="actions" style="margin-top:8px"><button type="button" class="small-btn" id="relSave">Enregistrer</button><button type="button" class="ghost small-btn" id="relDone">Fermer</button></div></div>`;
-  const set = new Set(curT);
-  box.querySelectorAll('[data-rtag]').forEach(b => b.onclick = () => { const k = b.dataset.rtag; set.has(k) ? set.delete(k) : set.add(k); b.classList.toggle('on', set.has(k)); });
-  $('relSave').onclick = async () => {
-    const note = $('relNoteIn').value.trim(), triggers = [...set];
-    acts = acts.map(x => x.date === a.date ? { ...x, note, triggers } : x);
-    await dbPut('meta', { id: 'acts', items: acts });
-    relDetail = null; renderQA(); renderHome(); renderEvolution(); toast('Relevé complété.');
-  };
-  $('relDone').onclick = () => { relDetail = null; renderQA(); renderHome(); };
-}
-function renderCtrlStats() {
-  const n = trades.filter(t => ['low', 'casino'].includes(t.tProba)).length, w = trades.filter(t => ['low', 'casino'].includes(t.tProba) && isClosed(t) && Number(t.close.pnl) > 0).length;
-  $('ctrlStats').innerHTML = n ? `<div class="hint">Avantage faible ou casino : <b>${n}</b> position(s)${w ? ` · <b>${w}</b> en gain` : ''}.</div>` : '';
-}
-function prepBadge(t) {
-  if (t.source === 'retro') return t.tPrep === 'impulse' ? '<span class="badge bad">Impulsif</span> ' : '<span class="badge warn">Hors app</span> ';
-  const sn = t.snapshot;
-  if (!sn) return '';
-  if (sn.legacy) return '<span class="badge warn">Prépa. rétro</span> ';
-  return sn.preExec ? '<span class="badge ok">Préparé</span> ' : '<span class="badge bad">Après entrée</span> ';
-}
-const PRIDE = [['entry', 'Prise'], ['flow', 'Déroulé'], ['secure', 'Sécurisation'], ['exit', 'Sortie'], ['risk', 'Risque']];
-function prideSuggest(o) {
-  const out = {};
-  if (o.hasPlan && o.entered) {
-    const lotOk = !(o.lotPlan > 0 && o.lot > 0 && o.lot > o.lotPlan * 1.001);
-    const stopOk = !(o.stopPlan && o.stop && o.stop !== o.stopPlan);
-    if (lotOk && stopOk && o.adds === 0) out.risk = ['good', 'Lot et stop conformes, pas de renfort'];
-    else out.risk = ['bad', [!lotOk ? 'lot > prévu' : '', !stopOk ? 'stop déplacé' : '', o.adds > 0 ? 'renfort' : ''].filter(Boolean).join(', ')];
-  }
-  if (o.latent === 'profit') {
-    if (['be', 'part', 'gain'].includes(o.secure)) out.secure = ['good', 'Profit protégé ou pris'];
-    else if (['gave', 'lost'].includes(o.secure)) out.secure = ['bad', 'Profit non protégé'];
-  }
-  return out;
-}
-function showPrideHint(id, s) {
-  const el = $(id);
-  if (!el) return;
-  el.textContent = s ? `Repère : ${s[0] === 'good' ? 'Fier' : 'Pas fier'} (${s[1]})` : '';
-}
-function latentMsg(peakId, pnlId, outId) {
-  const el = $(outId);
-  if (!el) return;
-  const pk = num($(peakId)?.value), pn = num($(pnlId)?.value);
-  if (Number.isFinite(pk) && pk > 0 && Number.isFinite(pn) && pn < pk) {
-    const left = pk - pn;
-    el.innerHTML = `<div class="${pn < 0 ? 'badline' : 'warnline'}">${pn < 0 ? 'Retourné en perte' : 'Profit réduit'} : <b>${left.toFixed(2)}</b> laissés au marché (pic ${pk.toFixed(2)}).</div>`;
-  } else el.innerHTML = '';
-}
-function bindDetailSegs(root) {
-  root.querySelectorAll('.seg[data-for]').forEach(g => {
-    const sel = $(g.dataset.for);
-    if (!sel) return;
-    const sync = () => [...g.children].forEach(b => b.classList.toggle('on', b.dataset.v === sel.value));
-    sync();
-    g.onclick = e => {
-      const b = e.target.closest('button[data-v]');
-      if (!b) return;
-      sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
-      sel.dispatchEvent(new Event('change', { bubbles: true }));
-      sync();
-    };
-  });
-  root.querySelectorAll('.chips .chip').forEach(ch => ch.onclick = () => ch.classList.toggle('on'));
+
+function stateOf(t) {
+  const a = Number(t.tActivation), u = Number(t.tUrge);
+  if (Number.isFinite(a) || Number.isFinite(u)) { const m = Math.max(a || 0, u || 0); return m >= 7 ? 'hot' : m >= 4 ? 'tense' : 'calm'; }
+  return '';
 }
 
+function bindDetailSegs(d) {
+  d.querySelectorAll('.seg').forEach(g => {
+    const sel = $(g.dataset.for);
+    if (!sel) return;
+    [...g.children].forEach(b => b.classList.toggle('on', b.dataset.v === sel.value));
+    g.onclick = e => {
+      const b = e.target.closest('button');
+      if (!b) return;
+      sel.value = sel.value === b.dataset.v ? '' : b.dataset.v;
+      [...g.children].forEach(x => x.classList.toggle('on', x.dataset.v === sel.value));
+      sel.dispatchEvent(new Event('change'));
+    };
+  });
+}
+
+let relDetail = null;
+function detailPending() {
+  if (!relDetail) return false;
+  const a = acts.find(x => x.date === relDetail);
+  return !!a && !(a.triggers || []).length && !String(a.note || '').trim();
+}
+function relHtml(id) {
+  const a = acts.find(x => x.date === relDetail);
+  if (!a) return '';
+  const curT = new Set(a.triggers || []);
+  return `<div class="rel-box" style="margin-top:10px;border-top:1px dashed var(--line);padding-top:10px">
+    <div class="hintline"><b>${ago(a.date)}</b> · ${a.level}/10 · envie ${a.urge}/10 — déclencheurs ?</div>
+    <div class="chips">${TAGS.map(t => `<button type="button" class="chip ${curT.has(t) ? 'on' : ''}" data-rtag="${esc(t)}">${esc(t)}</button>`).join('')}</div>
+    <div class="row" style="margin-top:8px"><input id="${id}" value="${esc(a.note || '')}" placeholder="Note courte (optionnel)" style="flex:1;min-width:160px"><button type="button" class="small-btn" data-rsave="${id}">OK</button><button type="button" class="ghost small-btn" data-rclose="1">Fermer</button></div>
+  </div>`;
+}
+function renderRelDetail() {
+  if ($('relDetailH')) $('relDetailH').innerHTML = relDetail ? relHtml('relNoteH') : '';
+  if ($('relDetailP')) $('relDetailP').innerHTML = relDetail ? relHtml('relNoteP') : '';
+}
+const relHandler = async e => {
+  const tb = e.target.closest('[data-rtag]');
+  if (tb) {
+    const a = acts.find(x => x.date === relDetail); if (!a) return;
+    const s = new Set(a.triggers || []); s.has(tb.dataset.rtag) ? s.delete(tb.dataset.rtag) : s.add(tb.dataset.rtag);
+    a.triggers = [...s]; await dbPut('meta', { id: 'acts', items: acts }); renderRelDetail(); return;
+  }
+  const sb = e.target.closest('[data-rsave]');
+  if (sb) {
+    const a = acts.find(x => x.date === relDetail); if (!a) return;
+    a.note = ($(sb.dataset.rsave)?.value || '').trim();
+    await dbPut('meta', { id: 'acts', items: acts }); relDetail = null; renderRelDetail(); renderQA(); toast('Noté.'); return;
+  }
+  if (e.target.closest('[data-rclose]')) { relDetail = null; renderRelDetail(); renderQA(); }
+};
+$('hState').addEventListener('click', relHandler);
+$('quickAct').addEventListener('click', relHandler);
+
+const SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 Anticipation sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Plan suivi', 'pos']];
+const SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
+const selfChips = sel => SELF.map(([k, l, tn]) => `<button type="button" class="chip ${tn} ${sel.includes(k) ? 'on' : ''}" data-self="${k}">${l}</button>`).join('');
+const selfGChips = sel => SELFG.map(([k, l, tn]) => `<button type="button" class="chip ${tn} ${sel.includes(k) ? 'on' : ''}" data-selfg="${k}">${l}</button>`).join('');
+$('tSelfP').innerHTML = selfChips([]);
+$('tSelfP').onclick = e => { const b = e.target.closest('[data-self]'); if (b) b.classList.toggle('on'); };
+document.addEventListener('click', e => { const b = e.target.closest('#cSelf [data-self], #cSelfG [data-selfg]'); if (b) b.classList.toggle('on'); });
+
+function renderRemind() {
+  const days = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
+  const r = [];
+  if (days >= 7 && (trades.length || analyses.length)) r.push(['warn', `Sauvegarde : ${settings.lastExport ? Math.floor(days) + ' j' : 'jamais'}.`, 'Sauvegarder', () => go('backup')]);
+  const w = new Date(), mon = new Date(w); mon.setDate(w.getDate() - ((w.getDay() + 6) % 7)); mon.setHours(0, 0, 0, 0);
+  if (trades.some(isClosed) && toTs(settings.lastReview) < mon.getTime()) r.push(['warn', 'Bilan hebdo à faire.', 'Bilan', () => { go('evolution'); setETab('week', true); }]);
+  const nGap = trades.filter(t => isClosed(t) && !t.close?.lesson).length;
+  if (nGap >= 2) r.push(['warn', `${nGap} clôture(s) sans leçon.`, 'Voir', () => { $('jStatus').value = 'done'; renderTrades(); go('journal'); }]);
+  $('hRemind').innerHTML = r.map(([c, m, b, fn], i) => `<div class="note-box s-${c}"><b>${esc(m)}</b><div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" data-rem="${i}">${esc(b)}</button></div></div>`).join('');
+  $('hRemind').querySelectorAll('[data-rem]').forEach(el => el.onclick = () => r[Number(el.dataset.rem)][3]());
+}
+function renderWork() {
+  const v = id => $(id).value.trim(), e = num(v('tEntryPlan')), st = num(v('tStop')), tg = num(v('tTarget')), rk = num(v('tRisk')), lp = num(v('tLotPlan'));
+  const pv = pvMap()[v('tInstrument').toUpperCase()], okDir = v('tDirection') === 'Achat' ? !(st >= e || tg <= e) : v('tDirection') === 'Vente' ? !(st <= e || tg >= e) : true;
+  const rr = [e, st, tg].every(Number.isFinite) && e !== st && okDir ? Math.abs(tg - e) / Math.abs(e - st) : NaN;
+  const rLot = pv && [e, st, lp].every(Number.isFinite) && e !== st ? lp * Math.abs(e - st) * pv : NaN;
+  const items = [
+    ['Scénario', !!(v('tEntryType') && (v('tContext') || v('tAnticip') || v('tSetup')))],
+    ['Direction', !!v('tDirection') && okDir],
+    ['R/R', Number.isFinite(rr) ? [rr >= 1, rr.toFixed(2) + ' R'] : false],
+    ['Risque', Number.isFinite(rLot) && rk > 0 ? [rLot <= rk * 1.05, rLot.toFixed(0) + ' / ' + rk] : !!rk],
+    ['Invalidation', !!st]
+  ];
+  $('workTest').innerHTML = '<div class="esub" style="margin-top:0">Scénario &amp; risque</div><div class="chips">' + items.map(([l, x]) => {
+    const [ok, txt] = Array.isArray(x) ? x : [x, x ? 'OK' : '—'];
+    return `<span class="chip ${ok ? 'pos' : 'neg'}">${esc(l)} : ${esc(txt)}</span>`;
+  }).join('') + '</div>';
+}
+
+const entryTs = t => toTs(t.tExecAt || t.tDate || t.created);
+function riskContext(ts, skipId) {
+  if (!ts) return [];
+  const win = cfgN('recMin') * 60000, out = [];
+  acts.forEach(a => { const d = ts - toTs(a.date); if (d >= 0 && d <= win && isRed(a)) out.push({ ts: toTs(a.date), label: 'état chaud' }); });
+  trades.forEach(t => {
+    if (t.id === skipId || !isClosed(t) || Number(t.close.pnl) >= 0) return;
+    const ct = toTs(t.closedAt || t.updated || t.tDate || t.created), d = ts - ct;
+    if (d >= 0 && d <= win) out.push({ ts: ct, label: 'perte récente' });
+  });
+  return out.sort((a, b) => a.ts - b.ts);
+}
+function lossPauseLeft() {
+  const lp = cfg0('lossPause'); if (!lp) return 0;
+  let last = 0;
+  trades.forEach(t => { if (isClosed(t) && Number(t.close.pnl) < 0) last = Math.max(last, toTs(t.closedAt || t.updated || t.tDate || t.created)); });
+  return last ? Math.max(0, Math.ceil(lp - (Date.now() - last) / 60000)) : 0;
+}
+function renderGates() {
+  const isNew = !$('tId').value, left = pauseLeft(), llp = lossPauseLeft(), ds = dayStats(), rk = num($('tRisk').value);
+  const rcx = isNew ? riskContext(Date.now(), '') : [], conv = $('tConv').value.trim();
+  const gates = [];
+  if (left > 0) gates.push(['bad', `Pause : ${left} min`]);
+  if (llp > 0) gates.push(['bad', `Pause perte : ${llp} min`]);
+  if (isNew && actAge() > cfgN('fresh')) gates.push(['warn', 'Relevé d’état à refaire']);
+  if (isNew && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) gates.push(['bad', 'Limite perte jour atteinte']);
+  if (isNew && cfg0('maxPos') && ds.n >= cfg0('maxPos')) gates.push(['bad', 'Max positions jour atteint']);
+  if (isNew && cfg0('loss') && Number.isFinite(rk) && dayLoss(ds) + rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) gates.push(['bad', 'Risque > limite jour']);
+  if (rcx.length) gates.push(['warn', `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')}`]);
+  if (rcx.length && !conv) gates.push(['bad', 'Convergence requise']);
+  if (!$('tNoMiss').checked || !$('tQuality').checked || !$('tPlan').checked) gates.push(['warn', '3 contrôles requis']);
+  if (!$('tEntryPlan').value.trim() || !$('tStop').value.trim()) gates.push(['warn', 'Entrée et stop requis']);
+  $('gates').innerHTML = gates.length ? '<div class="chips" style="margin-top:0">' + gates.map(([c, m]) => `<span class="chip ${c === 'bad' ? 'neg' : 'neu'}">${esc(m)}</span>`).join('') + '</div>' : '<div class="okline">✅ Aucun blocage.</div>';
+  const blocked = gates.some(([c]) => c === 'bad'), warn = gates.some(([c]) => c === 'warn'), ent = $('tGoEntry').value.trim();
+  $('btnExecuted').disabled = blocked || !ent;
+  $('btnExecuted').classList.toggle('btn-orange', !blocked && !!ent && warn);
+  $('btnExecuted').classList.toggle('btn-green', !blocked && !!ent && !warn);
+}
+['tTiming', 'tGoEntry', 'tGoLot', 'tConv', 'tRisk', 'tEntryPlan', 'tStop', 'tNoMiss', 'tQuality', 'tPlan'].forEach(id => $(id).addEventListener('input', renderGates));
+['tTiming', 'tNoMiss', 'tQuality', 'tPlan'].forEach(id => $(id).addEventListener('change', renderGates));
+$('btnExecuted').onclick = () => {
+  const ent = $('tGoEntry').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
+  if (!ent) { toast('Entrée réelle requise.', true); return; }
+  if (!$('tEntryPlan').value.trim()) $('tEntryPlan').value = ent;
+  if (!$('tLotPlan').value.trim() && lot) $('tLotPlan').value = lot;
+  if (!$('tEntryActual').value.trim()) $('tEntryActual').value = ent;
+  if (!$('tLotActual').value.trim() && lot) $('tLotActual').value = lot;
+  saveTrade({ executed: { entry: ent, lot } });
+};
+const _upd = updatePrepareStatus;
+updatePrepareStatus = () => { _upd(); renderGates(); };
+
+function setATab(tab, scroll) {
+  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
+  if (scroll) scrollToPanel($(`#prepAna .apanel[data-pa="${tab}"]`), $('aFormTabs'));
+}
+function markATabs() {
+  const v = id => $(id).value.trim();
+  const ok = {
+    base: !!v('aName') || !!v('aInstrument'),
+    uts: UTS.some(([k]) => newUT[k].trend || newUT[k].images.some(rowFilled)),
+    scen: !!v('aReading') || !!v('aScenario') || !!v('aNote') || newA.length > 0,
+    next: !!v('aNextKind')
+  };
+  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
+}
+$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
+$('prepAna').addEventListener('input', markATabs);
+$('prepAna').addEventListener('change', markATabs);
+
 const UTS = [['W1', 'Hebdo'], ['D1', 'Journalier'], ['H4', 'H4'], ['H1', 'H1'], ['M15', 'M15'], ['M5', 'M5']];
-const TREND_ICO = { up: '▲', down: '▼', range: 'Range', unsure: '?' };
+const PH = { before: 'Avant entrée', during: 'Pendant', after: 'Après clôture' };
+const PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
 const emptyUT = () => Object.fromEntries(UTS.map(([k]) => [k, { trend: '', images: [] }]));
-const rowsOf = u => !u ? [] : Array.isArray(u.images) ? u.images : (u.data || u.note) ? [{ data: u.data, name: u.name, date: u.date, note: u.note || '' }] : [];
-const rowFilled = r => !!(r && (r.data || (r.note && r.note.trim())));
-const utHas = u => !!u && (!!u.trend || rowsOf(u).some(rowFilled));
-const cloneUT = raw => { const o = emptyUT(); UTS.forEach(([k]) => { const u = raw?.[k]; o[k] = { trend: u?.trend || '', images: rowsOf(u).map(r => ({ ...r })) }; }); return o; };
-const finalizeUT = u => { const o = {}; UTS.forEach(([k]) => { const imgs = rowsOf(u[k]).filter(rowFilled); if (u[k].trend || imgs.length) o[k] = { trend: u[k].trend || '', images: imgs }; }); return o; };
-const utLabel = u => UTS.filter(([k]) => utHas(u[k])).map(([k]) => k).join(' · ');
-const biasOf = u => { const c = { up: 0, down: 0 }; UTS.forEach(([k]) => { const t = u[k]?.trend; if (t === 'up' || t === 'down') c[t]++; }); return c.up > c.down ? 'Haussier' : c.down > c.up ? 'Baissier' : (c.up || c.down) ? 'Partagé' : ''; };
-const anaTitle = a => String(a.aName || '').trim() || [a.aInstrument, a.aUT].filter(Boolean).join(' · ') || 'Analyse';
-const anaMark = a => a.aNextKind === 'opp' ? ' · 🟢 Opp.' : a.aNextKind === 'wait' ? ' · 🟠 Attente' : '';
-let newUT = emptyUT(), newPUT = emptyUT();
-function renderShotRows(el, arr, opts = {}) {
-  if (!el) return;
-  const ro = !!opts.readonly, gal = typeof opts.gallery === 'function' ? opts.gallery : () => [];
-  const items = ro ? arr.filter(rowFilled) : arr;
-  if (!items.length) { el.innerHTML = ro ? `<div class="empty">${esc(opts.empty || 'Aucune capture.')}</div>` : ''; return; }
-  el.innerHTML = items.map((r, i) => {
-    const idx = ro ? arr.indexOf(r) : i;
-    const thumb = r.data ? `<img class="thumb-s" loading="lazy" decoding="async" data-z="${idx}" src="${r.data}" alt="${esc(r.name || '')}">` : (ro ? '' : `<button type="button" class="thumb-s ph" data-phadd="${idx}" title="Ajouter une image">+</button>`);
-    const note = ro ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-snote="${idx}" placeholder="Lecture, niveaux, structure…">${esc(r.note || '')}</textarea>`;
-    const phs = opts.phases ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-sph="${p}" data-si="${idx}" class="${r.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : '';
-    const acts = ro ? '' : `<div class="row" style="margin:2px 0 0">${r.data ? `<button type="button" class="ghost small-btn" data-srep="${idx}">Remplacer</button>` : ''}${opts.onRemove ? `<button type="button" class="ghost small-btn" data-sdel="${idx}">Retirer</button>` : ''}</div>`;
-    return `<div class="srow">${thumb}<div class="scol">${phs}${note}${acts}</div></div>`;
-  }).join('');
-  el.querySelectorAll('[data-z],[data-phadd]').forEach(z => z.onclick = () => {
-    const idx = Number(z.dataset.z ?? z.dataset.phadd), list = gal();
-    const pos = list.findIndex(x => x.ref === arr[idx]);
-    if (pos >= 0) openLightbox(list, pos);
-    else if (arr[idx]?.data) openLightbox([{ data: arr[idx].data, name: arr[idx].name, note: arr[idx].note, label: opts.label || '' }], 0);
-    else if (!ro && opts.onReplace) pickFiles(async fs => { const p = await processImages(fs, arr[idx]?.phase || ''); if (p[0]) { arr[idx] = { ...p[0], note: arr[idx].note || '', phase: arr[idx].phase || '' }; opts.onReplace(); } });
+let newUT = emptyUT(), newPUT = emptyUT(), newX = [];
+const cloneUT = u => { const o = emptyUT(); UTS.forEach(([k]) => { const x = u?.[k]; o[k] = x && typeof x === 'object' ? { trend: x.trend || '', images: (x.images || []).map(r => ({ ...r })) } : { trend: '', images: x ? [{ note: String(x) }] : [] }; }); return o; };
+const utHas = u => !!u && (!!u.trend || (u.images || []).some(rowFilled));
+const rowsOf = x => Array.isArray(x) ? x : x?.images ? x.images : x ? [{ note: String(x) }] : [];
+const rowFilled = r => !!(r && (r.data || (r.note || '').trim()));
+const finalizeUT = u => { const o = {}; UTS.forEach(([k]) => { const x = u[k] || {}; o[k] = { trend: x.trend || '', images: (x.images || []).filter(rowFilled) }; }); return o; };
+const TREND_LBL = { up: '▲ Haussier', down: '▼ Baissier', range: 'Range', unsure: '? Incertain' };
+const utLabel = u => UTS.filter(([k]) => u[k]?.trend).map(([k]) => `${k} ${TREND_LBL[u[k].trend]}`).join(' · ');
+const biasOf = u => { const v = UTS.map(([k]) => u[k]?.trend).filter(x => x === 'up' || x === 'down'); if (!v.length) return ''; const up = v.filter(x => x === 'up').length; return up > v.length / 2 ? 'Haussier' : v.length - up > v.length / 2 ? 'Baissier' : 'Partagé'; };
+
+function renderUTRows(el, list, opts = {}) {
+  const ro = !!opts.readonly, hasPh = !ro && Array.isArray(opts.phases);
+  el.innerHTML = '';
+  const all = opts.all || list;
+  const gal = () => (opts.gallery ? opts.gallery() : all).filter(x => x.data);
+  const openAt = it => { const g = gal(), i = g.findIndex(x => x.ref === it || x.data === it.data); openLightbox(g, i < 0 ? 0 : i); };
+  list.forEach(r => {
+    const row = document.createElement('div'); row.className = 'srow';
+    if (r.data) {
+      const img = document.createElement('img'); img.className = 'thumb-s'; img.loading = 'lazy'; img.decoding = 'async'; img.src = r.data; img.alt = r.name || '';
+      img.onclick = () => openAt(r);
+      row.appendChild(img);
+    } else if (!ro && opts.onPick) {
+      const ph = document.createElement('button'); ph.type = 'button'; ph.className = 'thumb-s ph'; ph.textContent = '+'; ph.title = 'Ajouter une capture';
+      ph.onclick = () => pickFiles(fs => opts.onPick(r, fs));
+      row.appendChild(ph);
+    }
+    if (ro) {
+      const v = document.createElement('div'); v.className = 'annot-view'; v.textContent = r.note || '';
+      row.appendChild(v);
+    } else {
+      const col = document.createElement('div'); col.className = 'scol';
+      const ta = document.createElement('textarea'); ta.className = 'annot-s'; ta.placeholder = r.data ? 'Annotation…' : 'Note UT…'; ta.value = r.note || '';
+      ta.oninput = () => { r.note = ta.value; opts.onChange?.(); };
+      col.appendChild(ta);
+      if (hasPh) {
+        const phs = document.createElement('div'); phs.className = 'phs';
+        opts.phases.forEach(p => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = PH_SHORT[p]; b.classList.toggle('on', r.phase === p);
+          b.onclick = () => { r.phase = r.phase === p ? '' : p; opts.onChange?.(); renderUTRows(el, list, opts); };
+          phs.appendChild(b);
+        });
+        col.appendChild(phs);
+      }
+      row.appendChild(col);
+      if (opts.onRemove) {
+        const del = document.createElement('button'); del.type = 'button'; del.className = 'ghost small-btn'; del.textContent = '×';
+        del.onclick = () => { list.splice(list.indexOf(r), 1); opts.onChange?.(); renderUTRows(el, list, opts); };
+        row.appendChild(del);
+      }
+    }
+    el.appendChild(row);
   });
-  if (ro) return;
-  el.querySelectorAll('[data-snote]').forEach(ta => {
-    const grow = () => { ta.style.height = 'auto'; ta.style.height = Math.max(70, ta.scrollHeight) + 'px'; };
-    grow();
-    ta.oninput = () => { arr[Number(ta.dataset.snote)].note = ta.value; grow(); opts.onChange && opts.onChange(); };
+  if (!list.length && ro && opts.empty) el.innerHTML = `<p class="hint" style="margin:4px 0">${esc(opts.empty)}</p>`;
+}
+function renderShotRows(el, list, opts = {}) {
+  const ro = !!opts.readonly, hasPh = !ro && Array.isArray(opts.phases);
+  if (!hasPh) { renderUTRows(el, list, opts); return; }
+  el.innerHTML = '';
+  const gal = () => (opts.gallery ? opts.gallery() : list).filter(x => x.data);
+  const openAt = it => { const g = gal(), i = g.findIndex(x => x.ref === it || x.data === it.data); openLightbox(g, i < 0 ? 0 : i); };
+  [...opts.phases, ''].forEach(ph => {
+    const items = list.filter(r => (opts.phases.includes(r.phase) ? r.phase : '') === ph);
+    if (!items.length) return;
+    const h = document.createElement('div'); h.className = 'phase-h'; h.innerHTML = `<b>${ph ? PH[ph] : 'Non classées'}</b> · ${items.length}`;
+    el.appendChild(h);
+    const sub = document.createElement('div');
+    renderUTRows(sub, items, { ...opts, all: list, onRemove: false });
+    sub.querySelectorAll('.srow').forEach((row, idx) => {
+      const r = items[idx], del = document.createElement('button'); del.type = 'button'; del.className = 'ghost small-btn'; del.textContent = '×';
+      del.onclick = () => { list.splice(list.indexOf(r), 1); opts.onChange?.(); renderShotRows(el, list, opts); };
+      row.appendChild(del);
+    });
+    el.appendChild(sub);
   });
-  el.querySelectorAll('[data-srep]').forEach(b => b.onclick = () => pickFiles(async fs => { const i = Number(b.dataset.srep), p = await processImages(fs, arr[i]?.phase || ''); if (p[0]) { arr[i] = { ...p[0], note: arr[i].note || '', phase: arr[i].phase || '' }; opts.onReplace && opts.onReplace(); opts.onChange && opts.onChange(); } }));
-  el.querySelectorAll('[data-sdel]').forEach(b => b.onclick = () => { arr.splice(Number(b.dataset.sdel), 1); opts.onReplace && opts.onReplace(); opts.onChange && opts.onChange(); });
-  el.querySelectorAll('[data-sph]').forEach(b => b.onclick = () => { arr[Number(b.dataset.si)].phase = b.dataset.sph; opts.onReplace && opts.onReplace(); opts.onChange && opts.onChange(); });
+  if (!list.length && ro && opts.empty) el.innerHTML = `<p class="hint" style="margin:4px 0">${esc(opts.empty)}</p>`;
 }
-const renderUTRows = (el, arr, opts = {}) => renderShotRows(el, arr, { ...opts, onRemove: !opts.readonly });
-function renderOneUT(k, store, root, onMut) {
-  const u = store[k];
-  root.querySelectorAll(`[data-ut="${k}"] [data-trend]`).forEach(b => b.classList.toggle('on', b.dataset.trend === u.trend));
-  const blk = root.querySelector(`[data-ut="${k}"], [data-put="${k}"]`);
-  if (blk) blk.classList.toggle('has', utHas(u));
-  const el = root.querySelector(`[data-utshots="${k}"], [data-putshots="${k}"]`);
-  renderUTRows(el, u.images, { label: k, onReplace: () => { renderOneUT(k, store, root, onMut); onMut && onMut(); }, onChange: onMut });
+
+function galleryItems(mode) {
+  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+  if (mode === 'a') return [...UTS.flatMap(([k, l]) => newUT[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...newA.filter(r => r.data).map(r => mk(r, 'Scénario futur'))];
+  if (mode === 'p') return [...UTS.flatMap(([k, l]) => newPUT[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...newT.filter(r => r.data).map(r => mk(r, 'Capture scénario'))];
+  return newX.filter(r => r.data).map(r => mk(r, 'Capture'));
 }
-const renderAllUT = () => { UTS.forEach(([k]) => renderOneUT(k, newUT, $('prepAna'), markATabs)); markATabs(); };
-const renderAllPUT = () => { UTS.forEach(([k]) => renderOneUT(k, newPUT, $('prepPos'), markPTabs)); markPTabs(); };
+function renderUTBlock(mode, k) {
+  const u = (mode === 'a' ? newUT : newPUT)[k], root = mode === 'a' ? $('prepAna') : $('prepPos');
+  root.querySelectorAll(`.trends[data-trends="${mode}"][data-ut="${k}"] button`).forEach(b => b.classList.toggle('on', b.dataset.trend === u.trend));
+  root.closest('.page').querySelector(`.utblock[data-${mode === 'a' ? 'ut' : 'put'}="${k}"]`)?.classList.toggle('has', utHas(u));
+  const el = root.querySelector(`[data-${mode === 'a' ? 'utshots' : 'putshots'}="${k}"]`);
+  renderUTRows(el, u.images, { onRemove: true, gallery: () => galleryItems(mode), onPick: async (r, fs) => { const p = await processImages(fs); if (!p.length) return; r.data = p[0].data; r.name = p[0].name; r.date = p[0].date; p.slice(1).forEach(x => u.images.push(x)); renderUTBlock(mode, k); mode === 'a' ? markATabs() : markPTabs(); }, onChange: () => { mode === 'a' ? markATabs() : markPTabs(); root.closest('.page').querySelector(`.utblock[data-${mode === 'a' ? 'ut' : 'put'}="${k}"]`)?.classList.toggle('has', utHas(u)); } });
+}
+function renderAllUT() { UTS.forEach(([k]) => renderUTBlock('a', k)); markATabs(); }
+function renderAllPUT() { UTS.forEach(([k]) => renderUTBlock('p', k)); markPTabs(); }
 $('prepAna').addEventListener('click', async e => {
-  const tr = e.target.closest('[data-trends="a"] [data-trend]');
-  if (tr) { const k = tr.closest('[data-ut]').dataset.ut; newUT[k].trend = newUT[k].trend === tr.dataset.trend ? '' : tr.dataset.trend; renderOneUT(k, newUT, $('prepAna'), markATabs); return; }
-  const b = e.target.closest('[data-utadd]');
-  if (!b) return;
-  const k = b.dataset.utadd;
-  pickFiles(async fs => { const imgs = await processImages(fs); if (!imgs.length) return; newUT[k].images.push(...imgs); renderOneUT(k, newUT, $('prepAna'), markATabs); toast(imgs.length + ' capture(s) ajoutée(s).'); });
+  const tb = e.target.closest('.trends[data-trends="a"] button');
+  if (tb) { const k = tb.parentNode.dataset.ut; newUT[k].trend = newUT[k].trend === tb.dataset.trend ? '' : tb.dataset.trend; renderUTBlock('a', k); return; }
+  const ab = e.target.closest('[data-utadd]');
+  if (!ab) return; const k = ab.dataset.utadd;
+  pickFiles(async fs => { const imgs = await processImages(fs); if (!imgs.length) return; newUT[k].images.push(...imgs); renderUTBlock('a', k); markATabs(); toast(imgs.length + ' capture(s) ajoutée(s).'); });
 });
-function utsHtml(a) {
-  const u = a.uts || {};
-  return UTS.filter(([k]) => utHas(u[k])).map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k].trend ? `<span class="badge">${TREND_ICO[u[k].trend]}</span>` : ''}</div><div data-vut="${k}"></div></div>`).join('') || '<div class="empty">Aucune UT renseignée.</div>';
+$('prepPos').addEventListener('click', async e => {
+  const tb = e.target.closest('.trends[data-trends="p"] button');
+  if (tb) { const k = tb.parentNode.dataset.ut; newPUT[k].trend = newPUT[k].trend === tb.dataset.trend ? '' : tb.dataset.trend; renderUTBlock('p', k); return; }
+  const ab = e.target.closest('[data-putadd]');
+  if (!ab) return; const k = ab.dataset.putadd;
+  pickFiles(async fs => { const imgs = await processImages(fs); if (!imgs.length) return; newPUT[k].images.push(...imgs); renderUTBlock('p', k); markPTabs(); toast(imgs.length + ' capture(s) ajoutée(s).'); });
+});
+renderAllUT();
+renderAllPUT();
+
+let aDraftT;
+$('prepAna').addEventListener('input', () => {
+  if ($('aId').value) return;
+  clearTimeout(aDraftT);
+  aDraftT = setTimeout(() => {
+    if (!db) return;
+    const d = { id: 'draftA' }; AF.forEach(k => d[k] = $(k).value);
+    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => r.note || '')]));
+    d.trendsA = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].trend]));
+    dbPut('meta', d).catch(() => {});
+  }, 600);
+});
+async function restoreDraftA() {
+  const d = await dbGet('meta', 'draftA');
+  if (!d || !AF.some(k => k !== 'aDate' && k !== 'aType' && (d[k] || '').trim())) return;
+  AF.forEach(k => $(k).value = d[k] ?? '');
+  if (d.trendsA) UTS.forEach(([k]) => { newUT[k].trend = d.trendsA[k] || ''; });
+  if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
+  renderAllUT(); syncNext(); syncSeg();
+}
+
+function anaTitle(a) {
+  const n = (a.aName || '').trim(), i = (a.aInstrument || '').trim();
+  return n && i && !n.toLowerCase().includes(i.toLowerCase()) ? `${i} · ${n}` : n || i || 'Analyse';
+}
+function anaMark(a) {
+  if (a.aNextKind === 'opp') return ' <span class="badge ok">🟢 Opp.</span>';
+  if (a.aNextKind === 'wait') return ' <span class="badge warn">🟠 Attente</span>';
+  return '';
 }
 function syncNext() {
   const k = $('aNextKind').value;
   $('aOpp').classList.toggle('hide', k !== 'opp');
   $('aWait').classList.toggle('hide', k !== 'wait');
+  $('aNextBox').style.borderColor = k === 'opp' ? 'var(--green)' : k === 'wait' ? 'var(--amber)' : 'var(--blue)';
+}
+$('aNextKind').addEventListener('change', syncNext);
+$('prepAna').addEventListener('click', e => {
+  const b = e.target.closest('[data-starter-to]'); if (!b) return;
+  const ta = $(b.dataset.starterTo), t = b.dataset.text;
+  ta.value = ta.value ? (ta.value.endsWith('\n') ? ta.value + t : ta.value + '\n' + t) : t;
+  ta.focus(); markATabs();
+});
+function utsHtml(a) {
+  const u = a.uts || {};
+  return UTS.map(([k, l]) => {
+    const x = u[k] || {}, tr = x.trend ? ` · ${TREND_LBL[x.trend] || x.trend}` : '';
+    const has = tr || rowsOf(x).some(rowFilled);
+    return `<div class="utblock ${has ? 'has' : ''}"><b>${l} · ${k}${esc(tr)}</b><div data-vut="${k}" style="margin-top:6px"></div></div>`;
+  }).join('');
 }
 function nextHtml(a) {
-  const linked = trades.filter(t => (t.links || []).includes(a.id));
-  const posLinks = linked.length ? `<div class="esub">Positions liées</div>` + linked.map(t => `<div class="item ${itemCls(t)}" data-pos="${t.id}"><b>${esc(t.tInstrument)} · ${esc(t.tDirection)}</b> ${statusBadge(t)}<small>${esc(t.tDate)}</small></div>`).join('') : '';
-  const actBtn = a.aNextKind === 'opp' ? `<div class="actions"><button type="button" id="aToPos">＋ Préparer cette position</button></div>` : `<div class="actions"><button type="button" class="secondary" id="aUpd">Mettre à jour</button></div>`;
+  const pos = trades.filter(t => (t.links || []).includes(a.id));
+  const posHtml = pos.length ? '<div class="esub">Positions liées</div>' + pos.map(t => `<div class="item ${itemCls(t)}" data-pos="${t.id}"><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b> ${statusBadge(t)}<small>${esc(t.tDate || '')}</small></div>`).join('') : '';
+  const updBtn = `<button type="button" class="ghost small-btn" id="aUpd">Mettre à jour</button>`;
   if (a.aNextKind === 'opp') {
-    return `<div class="item t-ok"><b>🟢 Opportunité proche</b>${a.aOppDir ? ` · <span class="badge">${esc(a.aOppDir)}</span>` : ''}${a.aOppType ? ` <span class="badge">${esc(a.aOppType)}</span>` : ''}<small>Entrée : ${esc(a.aOppEntry || '—')} · Stop : ${esc(a.aOppStop || '—')} · Obj. : ${esc(a.aOppTarget || '—')}${a.aOppLot ? ' · Lot ' + esc(a.aOppLot) : ''}${a.aOppRisk ? ' · Risque ' + esc(a.aOppRisk) : ''}</small><small>${esc(a.aOppCond || '')}</small></div>${actBtn}${posLinks}`;
+    const lvl = [a.aOppEntry && `Entrée ${a.aOppEntry}`, a.aOppStop && `Stop ${a.aOppStop}`, a.aOppTarget && `Obj. ${a.aOppTarget}`, a.aOppLot && `Lot ${a.aOppLot}`, a.aOppRisk && `Risque ${a.aOppRisk}`].filter(Boolean).join(' · ');
+    return `<div class="note-box s-ok" style="margin-top:0"><b>🟢 Opportunité proche${a.aOppDir ? ' · ' + esc(a.aOppDir) : ''}${a.aOppType ? ' · ' + esc(a.aOppType) : ''}</b>${lvl ? `<p style="margin:6px 0 0">${esc(lvl)}</p>` : ''}${a.aOppCond ? `<p style="margin:6px 0 0"><b>Condition :</b> ${esc(a.aOppCond)}</p>` : ''}</div><div class="actions"><button type="button" class="btn-green" id="aToPos">🎯 Préparer la position</button>${updBtn}</div>` + posHtml;
   }
   if (a.aNextKind === 'wait') {
-    return `<div class="item t-warn"><b>🟠 Attente</b><small>À comprendre : ${esc(a.aWaitWhat || '—')}</small><small>Jusqu’où : ${esc(a.aWaitUntil || '—')}</small><small>Déclencheur : ${esc(a.aWaitScenario || '—')}</small></div>${actBtn}${posLinks}`;
+    return `<div class="note-box s-warn" style="margin-top:0"><b>🟠 Attente</b>${a.aWaitWhat ? `<p style="margin:6px 0 0"><b>À comprendre :</b> ${esc(a.aWaitWhat)}</p>` : ''}${a.aWaitUntil ? `<p style="margin:6px 0 0"><b>Jusqu’où :</b> ${esc(a.aWaitUntil)}</p>` : ''}${a.aWaitScenario ? `<p style="margin:6px 0 0"><b>Lèverait le doute :</b> ${esc(a.aWaitScenario)}</p>` : ''}</div><div class="actions">${updBtn}</div>` + posHtml;
   }
-  return `<div class="empty">Aucune suite notée.</div>${actBtn}${posLinks}`;
+  return `<p class="hint">Aucune suite notée.</p><div class="actions">${updBtn}</div>` + posHtml;
 }
 function positionFromAnalysis(id) {
-  const a = analyses.find(x => x.id === id);
-  if (!a) return;
+  const a = analyses.find(x => x.id === id); if (!a) return;
   clearT();
   if (a.aInstrument) $('tInstrument').value = a.aInstrument;
   if (a.aOppDir) $('tDirection').value = a.aOppDir;
@@ -2948,115 +3112,101 @@ function positionFromAnalysis(id) {
   if (a.aOppTarget) $('tTarget').value = a.aOppTarget;
   if (a.aOppLot) $('tLotPlan').value = a.aOppLot;
   if (a.aOppRisk) $('tRisk').value = a.aOppRisk;
-  if (a.aOppLoss) $('tLoss').value = a.aOppLoss;
-  if (a.aOppGain) $('tGain').value = a.aOppGain;
+  const u = a.uts || {};
+  $('tUT1').value = u.W1?.note || u.D1?.note || '';
+  $('tUT2').value = u.H4?.note || u.H1?.note || '';
+  $('tUT3').value = u.M15?.note || u.M5?.note || '';
   if (a.aReading) $('tContext').value = a.aReading;
   if (a.aScenario) $('tAnticip').value = a.aScenario;
   if (a.aOppCond) $('tConfirm').value = a.aOppCond;
-  const labels = UTS.filter(([k]) => utHas((a.uts || {})[k])).map(([, l]) => l);
-  if (labels[0]) $('tUT1').value = labels[0];
-  if (labels[1]) $('tUT2').value = labels[1];
-  if (labels[2]) $('tUT3').value = labels[2];
-  if (a.uts) newPUT = cloneUT(a.uts);
-  renderAllPUT();
-  [...$('tLinks').options].forEach(o => { if (o.value === a.id) o.selected = true; });
-  updatePrepareStatus();
-  go('prepare');
-  setPrepTab('pos');
+  newPUT = cloneUT(a.uts); renderAllPUT();
+  syncLinks();
+  const opt = [...$('tLinks').options].find(o => o.value === id); if (opt) opt.selected = true;
+  go('prepare'); setPrepTab('pos'); updatePrepareStatus();
+  setTimeout(() => setPTab('levels', true), 60);
+  toast('Repris depuis l’analyse.');
 }
 
-const PH = { before: 'Avant entrée', during: 'En cours', after: 'Après clôture' }, PH_SHORT = { before: 'Avant', during: 'En cours', after: 'Après' };
-function galleryItems(mode) {
-  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
-  if (mode === 'a') return [...UTS.flatMap(([k, l]) => newUT[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...newA.filter(r => r.data).map(r => mk(r, 'Scénario futur'))];
-  if (mode === 'p') return [...UTS.flatMap(([k, l]) => newPUT[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...newT.filter(r => r.data).map(r => mk(r, 'Scénario'))];
-  return newX.filter(r => r.data).map(r => mk(r, 'Exécutée'));
-}
-let prepTab = 'pos';
+var prepTab = 'pos';
 function setPrepTab(t) {
   prepTab = t;
-  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
   $('prepPos').classList.toggle('hide', t !== 'pos');
   $('prepAna').classList.toggle('hide', t !== 'ana');
   $('prepExec').classList.toggle('hide', t !== 'exec');
-  $('prepareStickyBar').classList.toggle('hide', t !== 'pos');
-  if (t === 'pos') { renderQA(); updatePrepareStatus(); }
-  if (t === 'ana') { renderAllUT(); markATabs(); }
-  if (t === 'exec') { renderXShots(); markXTabs(); }
+  $('prepareStickyBar').classList.toggle('hide', !$('prepare').classList.contains('active') || t !== 'pos');
+  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === t));
+  if (t === 'exec') { if (!$('xDate').value) $('xDate').value = now(); renderXShots(); markXTabs(); }
 }
 $('prepTabs').onclick = e => { const b = e.target.closest('[data-pt]'); if (b) setPrepTab(b.dataset.pt); };
 $('hTilePos').onclick = () => { go('prepare'); setPrepTab('pos'); };
 $('hTileAna').onclick = () => { go('prepare'); setPrepTab('ana'); };
 $('hTileExe').onclick = () => { go('prepare'); setPrepTab('exec'); };
 
-function renderWork() {
-  const box = $('workTest');
-  if (!box) return;
-  const act = acts[0], left = pauseLeft(), llp = lossPauseLeft(), rcx = riskContext(Date.now(), $('tId').value || '');
-  const st = !act ? ['warn', 'Relevé manquant'] : left > 0 ? ['bad', `Pause ${left} min`] : isRed(act) ? ['bad', `Chaud (${act.level}/10)`] : act.level >= 6 ? ['warn', `Tendu (${act.level}/10)`] : ['ok', `Calme (${act.level}/10)`];
-  const hn = { yes: ['ok', '🪞 Franc'], half: ['warn', '🤔 À moitié'], no: ['bad', '🙈 Je me mens'] }[$('tHonest').value] || ['', 'Non notée'];
-  const nc = ['tNoMiss', 'tQuality', 'tPlan'].filter(k => $(k).checked).length;
-  const gds = nc === 3 && !left && !llp && !rcx.length ? ['ok', '3/3 · OK'] : ['warn', `${nc}/3${rcx.length ? ' · séquence à risque' : ''}`];
-  const prp = !!$('tInstrument').value.trim() && !!$('tDirection').value && !!$('tStop').value.trim() && !!$('tLotPlan').value.trim();
-  const lines = [];
-  if (!act || actAge() > cfgN('fresh')) lines.push(['warn', 'Relevé d’état ancien ou absent.']);
-  if (rcx.length) lines.push(['warn', `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')}.`]);
-  if ($('tHonest').value === 'no') lines.push(['bad', 'Tu notes « je me mens » sur ton intention.']);
-  if ($('tHonest').value === 'half') lines.push(['warn', 'Honnêteté à moitié : vérifie si tu forces.']);
-  if (nc < 3) lines.push(['warn', `Contrôles : ${nc}/3 cochés.`]);
-  if (!prp) lines.push(['warn', 'Niveaux ou lot incomplets.']);
-  box.innerHTML = `<div class="note-box"><b>🧪 Test de travail</b><div class="row" style="margin:8px 0 4px"><span class="badge ${st[0]}">État : ${st[1]}</span><span class="badge ${hn[0]}">Honnêteté : ${hn[1]}</span><span class="badge ${gds[0]}">Garde-fous : ${gds[1]}</span></div>${lines.map(([c, m]) => `<div class="${c === 'bad' ? 'badline' : 'warnline'}">${esc(m)}</div>`).join('') || '<div class="okline">Préparation et lucidité en règle.</div>'}</div>`;
-}
-function renderGates() {
-  const g = $('gates');
-  if (!g) return;
-  const d = dayStats(), left = pauseLeft(), llp = lossPauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos'), rcx = riskContext(Date.now(), $('tId').value || '');
-  const list = [];
-  if (left > 0) list.push(['bad', `Pause : ${left} min`]);
-  if (llp > 0) list.push(['bad', `Pause perte : ${llp} min`]);
-  if (loss && dayLoss(d) >= loss) list.push(['bad', `Limite jour atteinte (${loss})`]);
-  if (mp && d.n >= mp) list.push(['bad', `Max positions atteint (${mp})`]);
-  if (rcx.length) list.push(['warn', `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')}`]);
-  if (!acts.length || actAge() > cfgN('fresh')) list.push(['warn', 'Relevé d’état à refaire']);
-  if (!$('tNoMiss').checked || !$('tQuality').checked || !$('tPlan').checked) list.push(['warn', 'Contrôles avant entrée incomplets']);
-  if (!$('tHonest').value) list.push(['warn', 'Honnêteté non notée']);
-  if (!list.length) list.push(['ok', 'Aucune alerte']);
-  g.innerHTML = `<div class="row" style="margin:0">${list.map(([c, t]) => `<span class="badge ${c}">${esc(t)}</span>`).join('')}</div>`;
-}
-function syncExecBtn() {
-  const b = $('btnExecuted');
-  if (!b) return;
-  const hard = pauseLeft() > 0 || lossPauseLeft() > 0 || (cfg0('loss') && dayLoss(dayStats()) >= cfg0('loss')) || (cfg0('maxPos') && dayStats().n >= cfg0('maxPos'));
-  b.disabled = hard || !$('tTiming').checked || !$('tGoEntry').value.trim();
-}
-$('prepPos').addEventListener('click', async e => {
-  const b = e.target.closest('[data-putadd]');
-  if (b) { const k = b.dataset.putadd; pickFiles(async fs => { const imgs = await processImages(fs, 'before'); if (!imgs.length) return; newPUT[k].images.push(...imgs); renderOneUT(k, newPUT, $('prepPos'), markPTabs); toast(imgs.length + ' capture(s) ajoutée(s).'); }); return; }
-  const tr = e.target.closest('[data-trends="p"] [data-trend]');
-  if (tr) { const k = tr.closest('[data-put]').dataset.put; newPUT[k].trend = newPUT[k].trend === tr.dataset.trend ? '' : tr.dataset.trend; renderOneUT(k, newPUT, $('prepPos'), markPTabs); }
-});
-$('prepPos').addEventListener('input', () => { syncExecBtn(); renderWork(); markPTabs(); });
-$('prepPos').addEventListener('change', () => { syncExecBtn(); renderWork(); markPTabs(); });
-$('btnExecuted').onclick = () => saveTrade({ executed: { entry: $('tGoEntry').value.trim(), lot: $('tGoLot').value.trim() || $('tLotPlan').value.trim() } });
-
-let newX = [];
 function renderXShots() {
   $('xPreviewCount').textContent = newX.length ? ' · ' + newX.length : '';
-  renderShotRows($('xPreview'), newX, { onRemove: true, phases: ['before', 'during', 'after'], gallery: () => galleryItems('x'), onChange: markXTabs, onReplace: () => { renderXShots(); markXTabs(); } });
+  renderShotRows($('xPreview'), newX, { onRemove: true, phases: ['before', 'during', 'after'], gallery: () => galleryItems('x'), onChange: markXTabs });
 }
 $('xFiles').onchange = async e => { newX.push(...await processImages(e.target.files, 'during')); renderXShots(); markXTabs(); e.target.value = ''; };
 $('xLatent').addEventListener('change', () => { $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'); latentMsg('xPeak', 'xPnl', 'xLatentMsg'); });
 ['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
+
+function clearExecErr() {
+  const fb = $('xSaveFeedback');
+  if (fb) { fb.classList.add('hide'); fb.innerHTML = ''; }
+  ['xInstrument', 'xEntry'].forEach(id => $(id)?.classList.remove('field-err'));
+  document.querySelector('#prepExec .seg[data-for="xDir"]')?.classList.remove('field-err');
+}
+
+function showExecErr(missingLabels, firstEl) {
+  const fb = $('xSaveFeedback');
+  if (fb) {
+    fb.classList.remove('hide');
+    fb.innerHTML = `<div class="badline">Enregistrement impossible : renseigne <b>${esc(missingLabels.join(', '))}</b>.</div>`;
+  }
+  toast('Champs requis manquants : ' + missingLabels.join(', '), true);
+  if (firstEl) {
+    setXTab('pos', true);
+    firstEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (typeof firstEl.focus === 'function') setTimeout(() => firstEl.focus(), 120);
+  }
+}
+
 async function saveExecTrade() {
-  const inst = $('xInstrument').value.trim(), dir = $('xDir').value, ent = $('xEntry').value.trim(), lot = $('xLot').value.trim(), pnl = $('xPnl').value.trim();
-  if (!inst || !dir || !ent) { toast('Instrument, direction et entrée requises.', true); return; }
+  clearExecErr();
+  const inst = $('xInstrument').value.trim(), dir = $('xDir').value, ent = $('xEntry').value.trim(), lot = $('xLot').value.trim(), pnl = $('xPnl').value.trim(), note = $('xNote').value.trim();
+  const missing = [];
+  let firstEl = null;
+  if (!inst) {
+    missing.push('Instrument');
+    $('xInstrument').classList.add('field-err');
+    if (!firstEl) firstEl = $('xInstrument');
+  }
+  if (!dir) {
+    missing.push('Direction');
+    const dirSeg = document.querySelector('#prepExec .seg[data-for="xDir"]');
+    if (dirSeg) dirSeg.classList.add('field-err');
+    if (!firstEl) firstEl = dirSeg || $('xInstrument');
+  }
+  if (!ent) {
+    missing.push('Entrée');
+    $('xEntry').classList.add('field-err');
+    if (!firstEl) firstEl = $('xEntry');
+  }
+  if (missing.length) {
+    showExecErr(missing, firstEl);
+    return;
+  }
+
   const id = crypto.randomUUID(), nowIso = new Date().toISOString(), dt = $('xDate').value || now();
+  const events = [{ date: nowIso, label: 'Position exécutée ajoutée' }];
+  if (note) events.push({ date: nowIso, label: 'Raison : ' + note });
   const rec = {
     id, tDate: dt, tInstrument: inst, tDirection: dir, tMode: $('xMode').value || 'Day trading',
     tEntryPlan: ent, tEntryActual: ent, tExitActual: $('xExit').value.trim(),
     tLotPlan: lot, tLotActual: lot, tStop: $('xStop').value.trim(), tTarget: $('xTarget').value.trim(),
     tLoss: $('xLoss').value.trim(), tGain: $('xGain').value.trim(),
     tPrep: $('xPrep').value || 'impulse', tProba: $('xProba').value, tHonest: $('xHonest').value,
+    tNote: note,
     tSelf: [...$('xSelf .on')].map(b => b.dataset.self), tSelfG: [...$('xSelfG .on')].map(b => b.dataset.selfg),
     tLatent: $('xLatent').value, tPeak: $('xPeak').value.trim(), tSecure: $('xSecure').value, tAdds: $('xAdds').value.trim(),
     tActivation: { calm: '2', tense: '5', hot: '8' }[$('xState').value] || '',
@@ -3064,13 +3214,28 @@ async function saveExecTrade() {
     tExecAt: dt, closedAt: pnl !== '' ? nowIso : '', source: 'retro',
     images: newX.slice(), links: [],
     close: pnl !== '' ? { pnl, emo: $('xEmo').value, pride: { entry: $('xPrEntry').value, flow: $('xPrFlow').value, secure: $('xPrSecure').value, exit: $('xPrExit').value, risk: $('xPrRisk').value } } : {},
-    events: [{ date: nowIso, label: 'Position exécutée ajoutée' }], created: nowIso, updated: nowIso
+    events, created: nowIso, updated: nowIso
   };
   try {
-    await dbPut('trades', rec); upsert(trades, rec); clearExec(); renderAll(); toast('Position enregistrée.'); go('journal'); showT(id);
-  } catch (err) { toast('Erreur : ' + err.message, true); }
+    await dbPut('trades', rec);
+    upsert(trades, rec);
+  } catch (err) {
+    toast('Erreur : ' + err.message, true);
+    return;
+  }
+  clearExec();
+  try {
+    renderAll();
+  } catch (err) {
+    console.error('renderAll après saveExecTrade :', err);
+  }
+  toast('Position enregistrée.');
+  go('journal');
+  showT(id);
 }
+
 function clearExec() {
+  clearExecErr();
   ['xDate', 'xInstrument', 'xDir', 'xMode', 'xEntry', 'xStop', 'xLoss', 'xTarget', 'xGain', 'xLot', 'xPrep', 'xProba', 'xState', 'xHonest', 'xNote', 'xLatent', 'xPeak', 'xSecure', 'xAdds', 'xExit', 'xPnl', 'xEmo', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
   $('xDate').value = now();
   $('prepExec').querySelectorAll('.chip.on').forEach(b => b.classList.remove('on'));
@@ -3083,257 +3248,135 @@ $('xSave').onclick = saveExecTrade;
 $('prepExec').querySelectorAll('[data-xsave]').forEach(b => b.onclick = saveExecTrade);
 $('xClear').onclick = clearExec;
 $('prepExec').addEventListener('input', () => {
+  clearExecErr();
   const sug = prideSuggest({ hasPlan: $('xPrep').value === 'thought', lot: num($('xLot').value), lotPlan: NaN, stop: $('xStop').value.trim(), stopPlan: '', adds: Number($('xAdds').value) || 0, latent: $('xLatent').value, secure: $('xSecure').value, entered: !!$('xEntry').value.trim() && !!$('xLot').value.trim() });
   showPrideHint('xPrRiskHint', sug.risk);
   showPrideHint('xPrSecureHint', sug.secure);
   markXTabs();
 });
-$('prepExec').addEventListener('change', markXTabs);
+$('prepExec').addEventListener('click', e => {
+  const b = e.target.closest('#xSelf .chip, #xSelfG .chip');
+  if (!b) return;
+  b.classList.toggle('on');
+  markXTabs();
+});
 
-function scrollToPanel(el, bar) {
-  if (!el) return;
-  const h = $('hdr').offsetHeight + (bar ? bar.offsetHeight + 8 : 0);
-  window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - h), behavior: 'smooth' });
-}
-let pTab = 'state';
-function setPTab(t, scroll) {
-  pTab = t;
-  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === t));
-  if (scroll) scrollToPanel($(`#prepPos .ppanel[data-pp="${t}"]`), $('pTabs'));
-}
-$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
-function markPTabs() {
-  const pOk = {
-    state: !!$('tProba').value && !!$('tHonest').value && $('tNoMiss').checked && $('tQuality').checked && $('tPlan').checked,
-    uts: UTS.some(([k]) => utHas(newPUT[k])),
-    read: ['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement', 'tNotes'].some(id => !!$(id).value.trim()) || newT.length > 0,
-    levels: !!$('tInstrument').value.trim() && !!$('tDirection').value && !!$('tStop').value.trim() && !!$('tLotPlan').value.trim(),
-    go: !!$('tGoEntry').value.trim() || !!$('tEntryActual').value.trim()
-  };
-  document.querySelectorAll('#pTabs [data-ptab]').forEach(b => b.classList.toggle('done', !!pOk[b.dataset.ptab]));
-}
-
-let aTab = 'base';
-function setATab(t, scroll) {
-  aTab = t;
-  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === t));
-  if (scroll) scrollToPanel($(`#prepAna .apanel[data-pa="${t}"]`), $('aFormTabs'));
-}
-$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
-function markATabs() {
-  const aOk = {
-    base: !!$('aInstrument').value.trim(),
-    uts: UTS.some(([k]) => utHas(newUT[k])),
-    scen: !!$('aReading').value.trim() || !!$('aScenario').value.trim() || newA.length > 0 || !!$('aNote').value.trim(),
-    next: !!$('aNextKind').value
-  };
-  document.querySelectorAll('#aFormTabs [data-atab]').forEach(b => b.classList.toggle('done', !!aOk[b.dataset.atab]));
-}
-$('prepAna').addEventListener('input', markATabs);
-$('prepAna').addEventListener('change', markATabs);
-
-let xTab = 'pos';
 function setXTab(t, scroll) {
-  xTab = t;
   document.querySelectorAll('#xTabs [data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === t));
   if (scroll) scrollToPanel($(`#prepExec .xpanel[data-px="${t}"]`), $('xTabs'));
 }
-$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
 function markXTabs() {
-  const xOk = {
-    pos: !!$('xInstrument').value.trim() && !!$('xDir').value && !!$('xEntry').value.trim(),
+  const v = id => $(id).value.trim();
+  const ok = {
+    pos: !!v('xInstrument') && !!v('xDir') && !!v('xEntry'),
     shots: newX.length > 0,
-    ctx: !!$('xProba').value || !!$('xState').value || !!$('xHonest').value || !!$('prepExec #xSelf .on'),
-    mgmt: !!$('xLatent').value || !!$('prepExec #xSelfG .on'),
-    res: $('xPnl').value.trim() !== '' || !!$('xExit').value.trim()
+    ctx: !!v('xProba') || !!v('xState') || !!v('xHonest') || !!v('xNote') || !!$('prepExec #xSelf .on'),
+    mgmt: !!v('xLatent') || !!$('prepExec #xSelfG .on'),
+    res: v('xPnl') !== '' || !!v('xExit') || ['xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].some(id => !!v(id))
   };
-  document.querySelectorAll('#xTabs [data-xtab]').forEach(b => b.classList.toggle('done', !!xOk[b.dataset.xtab]));
+  document.querySelectorAll('#xTabs [data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
 }
+$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
 
-let eTab = 'disc';
+function scrollToPanel(el, bar) {
+  if (!el) return;
+  const navH = window.innerWidth <= 700 ? $('nav').offsetHeight : $('hdr').offsetHeight + $('nav').offsetHeight;
+  const extra = (bar && bar.offsetParent) ? bar.offsetHeight : 0;
+  const top = el.getBoundingClientRect().top + window.scrollY - navH - extra - 10;
+  window.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
+}
 function setETab(t, scroll) {
-  eTab = t;
   document.querySelectorAll('#eTabs [data-etab]').forEach(b => b.classList.toggle('on', b.dataset.etab === t));
   if (scroll) scrollToPanel($(`#evolution .epanel[data-pe="${t}"]`), $('eTabs'));
 }
 $('eTabs').onclick = e => { const b = e.target.closest('[data-etab]'); if (b) setETab(b.dataset.etab, true); };
-$('ePer').onclick = e => { const b = e.target.closest('[data-days]'); if (!b) return; ePer = Number(b.dataset.days); $('ePer').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b)); renderEvolution(); };
+$('ePer').onclick = e => {
+  const b = e.target.closest('[data-days]'); if (!b) return;
+  ePer = Number(b.dataset.days) || 0;
+  $('ePer').querySelectorAll('.chip').forEach(c => c.classList.toggle('on', c === b));
+  renderEvolution();
+};
 
-let hTab = 'now';
 function setHTab(t, scroll) {
-  hTab = t;
   document.querySelectorAll('#hTabs [data-htab]').forEach(b => b.classList.toggle('on', b.dataset.htab === t));
   if (scroll) scrollToPanel($(`#home .hpanel[data-ph="${t}"]`), $('hTabs'));
 }
 $('hTabs').onclick = e => { const b = e.target.closest('[data-htab]'); if (b) setHTab(b.dataset.htab, true); };
 
 $('jJump').onclick = e => {
-  const b = e.target.closest('[data-jb]');
-  if (!b) return;
-  const el = [...document.querySelectorAll('#tList .dayh')].find(d => d.dataset.bucket === b.dataset.jb);
-  if (el) scrollToPanel(el, $('jJump'));
+  const b = e.target.closest('[data-jb]'); if (!b) return;
+  const h = [...$('tList').querySelectorAll('.dayh')].find(x => x.dataset.bucket === b.dataset.jb);
+  if (h) scrollToPanel(h, $('jJump'));
 };
+[['#jInstChips', 'jSearch', renderTrades], ['#aListInstChips', 'aSearch', renderAnalyses], ['#xInstChips', 'xInstrument', null], ['#aInstChips', 'aInstrument', null]].forEach(([sel, id, fn]) => {
+  $(sel.slice(1)).onclick = e => { const b = e.target.closest('.chip'); if (!b) return; $(id).value = $(id).value.trim().toUpperCase() === b.dataset.v.toUpperCase() ? '' : b.dataset.v; syncSeg(); fn?.(); };
+});
 
-const CTX = {
-  pos: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => { if ($('tLoss').value !== '') $('tRisk').value = $('tLoss').value; updatePrepareStatus(); } },
-  ana: { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), raw: () => $('aOppEntry').value, hintEl: () => $('aCalcHint') },
-  exec: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), raw: () => $('xEntry').value, hintEl: () => $('xCalcHint') }
-};
-const PAIRS = [
-  { c: 'pos', k: 'stop', p: 'tStop', m: 'tLoss' }, { c: 'pos', k: 'gain', p: 'tTarget', m: 'tGain' },
-  { c: 'ana', k: 'stop', p: 'aOppStop', m: 'aOppLoss' }, { c: 'ana', k: 'gain', p: 'aOppTarget', m: 'aOppGain' },
-  { c: 'exec', k: 'stop', p: 'xStop', m: 'xLoss' }, { c: 'exec', k: 'gain', p: 'xTarget', m: 'xGain' }, { c: 'exec', k: 'exit', p: 'xExit', m: 'xPnl' }
-];
-function resetPairs(c) { PAIRS.filter(pr => pr.c === c).forEach(pr => pr.last = null); }
-function refreshPairs(c, silent) {
-  const list = (PAIRS || []).filter(p => p.c === c);
-  if (CTX[c]?.hintEl) {
-    const inst = CTX[c].inst(), pv = pvMap()[inst.toUpperCase()], hEl = CTX[c].hintEl();
-    if (hEl) hEl.innerHTML = inst && !pv ? `<div class="hintline">Point inconnu pour ${esc(inst)} : <button type="button" class="linkbtn" data-setpv="${esc(inst)}">Renseigner</button> pour le calcul prix ↔ $.</div>` : '';
-  }
-  list.forEach(pr => {
-    const f = (from, onlyEmpty) => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], onlyEmpty, silent);
-    if (pr.last) f(pr.last, false); else { f('p', true); f('m', true); }
-  });
+function sg(v) { return (v > 0 ? '+' : '') + v.toFixed(2); }
+function latentMsg(peakId, pnlId, outId) {
+  const out = $(outId); if (!out) return;
+  const pk = num($(peakId)?.value), pn = num($(pnlId)?.value);
+  if (!(pk > 0) || !Number.isFinite(pn)) { out.innerHTML = ''; return; }
+  const left = pk - pn;
+  out.innerHTML = `<div class="${left > pk * 0.5 ? 'warnline' : 'hintline'}">Pic ${pk.toFixed(2)} · final ${pn.toFixed(2)} (${left >= 0 ? 'laissé ' + left.toFixed(2) : 'au-delà +' + (-left).toFixed(2)})</div>`;
 }
-function syncPairGeneric(k, P, M, from, ctx, onlyEmpty, silent) {
-  const inst = ctx.inst(), pv = pvMap()[inst.toUpperCase()], hint = ctx.hintEl && ctx.hintEl();
-  if (hint) hint.innerHTML = inst && !pv ? `<div class="hintline">Point inconnu pour ${esc(inst)} : <button type="button" class="linkbtn" data-setpv="${esc(inst)}">Renseigner</button> pour le calcul prix ↔ $.</div>` : '';
-  if (!pv) return;
-  const e = ctx.entry(), l = ctx.lot(), dir = ctx.dir();
-  if (!Number.isFinite(e) || !(l > 0)) return;
-  const dec = (String(ctx.raw()).split('.')[1] || '').length;
-  const fmt = x => Number.isFinite(x) ? x.toFixed(Math.min(6, Math.max(dec, 2))) : '';
-  const sign = k === 'stop' ? -1 : 1;
-  const dSign = dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0;
-  if (from === 'p') {
-    if (onlyEmpty && M.value.trim() !== '') return;
-    const v = num(P.value);
-    if (!Number.isFinite(v)) { if (!silent) M.value = ''; return; }
-    const m = k === 'exit' ? (dSign ? (v - e) * dSign * l * pv : NaN) : Math.abs(v - e) * l * pv * sign;
-    if (Number.isFinite(m)) { M.value = m.toFixed(2); ctx.after && ctx.after(); }
-  } else {
-    if (onlyEmpty && P.value.trim() !== '') return;
-    const m = num(M.value);
-    if (!Number.isFinite(m)) { if (!silent) P.value = ''; return; }
-    if (k === 'exit') { if (dSign) { P.value = fmt(e + m / (dSign * l * pv)); ctx.after && ctx.after(); } }
-    else { const p = e + sign * m / (l * pv); if (p > 0) { P.value = fmt(p); ctx.after && ctx.after(); } }
-  }
+function prideSuggest(o) {
+  const lotOver = Number.isFinite(o.lotPlan) && o.lotPlan > 0 && Number.isFinite(o.lot) && o.lot > o.lotPlan * 1.02;
+  const stopMoved = !!(o.stopPlan && o.stop && o.stopPlan !== o.stop);
+  const risk = !o.entered ? null : (!o.stop || (o.hasPlan && (lotOver || stopMoved || o.adds > 0))) ? '👎' : '👍';
+  const secure = o.latent !== 'profit' ? null : (o.secure === 'be' || o.secure === 'part' || o.secure === 'gain') ? '👍' : (o.secure === 'gave' || o.secure === 'lost') ? '👎' : null;
+  return { risk, secure };
 }
-PAIRS.forEach(pr => {
-  const run = from => {
-    syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], false, false);
-    if (pr.k === 'stop' && pr.c === 'pos' && $(pr.m).value !== '') $('tRisk').value = $(pr.m).value;
+function showPrideHint(id, s) {
+  const el = $(id); if (!el) return;
+  el.textContent = s ? `Suggestion : ${s}` : '';
+}
+
+const lastSide = { pos: null, ana: null, exec: null };
+function resetPairs(k) { lastSide[k] = null; ['tCalcHint', 'aCalcHint', 'xCalcHint'].forEach(i => { if ($(i)) $(i).innerHTML = ''; }); }
+function syncPairGeneric(kind, pEl, mEl, from, ctx, allowNeg, silent) {
+  const pv = pvMap()[ctx.inst().toUpperCase()], e = ctx.entry(), l = ctx.lot(), dir = ctx.dir(), hint = ctx.hintEl();
+  const clearH = () => { if (hint && !silent) hint.innerHTML = ''; };
+  if (!pv) { clearH(); return; }
+  const sign = dir === 'Vente' ? -1 : 1, dist = v => kind === 'loss' ? (e - v) * sign : (v - e) * sign;
+  const priceFrom = m => {
+    if (kind === 'loss') { if (!allowNeg && m < 0) return NaN; return e - sign * (m / (l * pv)); }
+    return e + sign * (m / (l * pv));
   };
-  $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
-  $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
-});
-['tEntryPlan', 'tLotPlan', 'aOppEntry', 'aOppLot', 'xEntry', 'xLot'].forEach(id => $(id).addEventListener('input', () => {
-  const c = id.startsWith('t') ? 'pos' : id.startsWith('a') ? 'ana' : 'exec';
-  refreshPairs(c);
-}));
-['tDirection', 'tInstrument', 'aOppDir', 'aInstrument', 'xDir', 'xInstrument'].forEach(id => $(id).addEventListener('change', () => {
-  const c = id.startsWith('t') ? 'pos' : id.startsWith('a') ? 'ana' : 'exec';
-  refreshPairs(c);
-}));
-document.addEventListener('click', e => {
-  const b = e.target.closest('[data-setpv]');
-  if (!b) return;
-  const inst = b.dataset.setpv.toUpperCase();
-  const val = prompt(`Valeur d'1 point pour 1,00 lot sur ${inst} (€ / $) :`, pvMap()[inst] ?? '');
-  if (val === null) return;
-  const n = num(val);
-  if (!(n > 0)) { toast('Valeur invalide.', true); return; }
-  const lines = String(settings.pv || '').split(/[\n;]+/).map(s => s.trim()).filter(Boolean).filter(s => s.split('=')[0].trim().toUpperCase() !== inst);
-  lines.push(`${inst}=${n}`);
-  settings.pv = lines.join('\n');
-  $('sPv').value = settings.pv;
-  dbPut('meta', { ...settings, id: 'settings' }).catch(() => {});
-  refreshPairs('pos'); refreshPairs('ana'); refreshPairs('exec');
-  toast(`${inst} = ${n}/pt.`);
-});
-$('aNextKind').addEventListener('change', syncNext);
-$('tSelfP').onclick = e => { const b = e.target.closest('[data-self]'); if (!b) return; b.classList.toggle('on'); markPTabs(); };
-$('xSelf').onclick = e => { const b = e.target.closest('[data-self]'); if (!b) return; b.classList.toggle('on'); markXTabs(); };
-$('xSelfG').onclick = e => { const b = e.target.closest('[data-selfg]'); if (!b) return; b.classList.toggle('on'); markXTabs(); };
-$('tHonest').addEventListener('change', () => { renderWork(); markPTabs(); });
-$('tTiming').addEventListener('change', syncExecBtn);
-$('tGoEntry').addEventListener('input', syncExecBtn);
-
-let aDraftT;
-$('prepAna').addEventListener('input', () => {
-  if ($('aId').value) return;
-  clearTimeout(aDraftT);
-  aDraftT = setTimeout(() => {
-    if (!db) return;
-    const d = { id: 'draftA' };
-    AF.forEach(k => d[k] = $(k).value);
-    d.trendsA = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].trend]));
-    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => r.note || '')]));
-    dbPut('meta', d).catch(() => {});
-  }, 600);
-});
-async function restoreDraftA() {
-  const d = await dbGet('meta', 'draftA');
-  if (!d || !(d.aName || d.aInstrument || d.aReading || d.aScenario || d.aNote || d.aOppEntry || d.aWaitWhat)) return;
-  AF.forEach(k => $(k).value = d[k] ?? '');
-  if (d.trendsA) UTS.forEach(([k]) => { newUT[k].trend = d.trendsA[k] || ''; });
-  if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
-  renderAllUT(); syncNext(); syncSeg(); markATabs();
-  toast('Brouillon d’analyse repris.');
+  if (from === 'p') {
+    const p = num(pEl.value);
+    if (!Number.isFinite(e) || !(l > 0) || !Number.isFinite(p)) { clearH(); return; }
+    const m = dist(p) * l * pv;
+    if (!allowNeg && m < 0) { if (hint && !silent) hint.innerHTML = '<div class="warnline">Du mauvais côté de l’entrée.</div>'; return; }
+    mEl.value = m.toFixed(2);
+    if (hint && !silent) hint.innerHTML = `<div class="hintline">Calculé (${pv}/pt) : ${m.toFixed(2)}</div>`;
+  } else {
+    const m = num(mEl.value);
+    if (!Number.isFinite(e) || !(l > 0) || !Number.isFinite(m)) { clearH(); return; }
+    const p = priceFrom(m);
+    if (!Number.isFinite(p)) { if (hint && !silent) hint.innerHTML = '<div class="warnline">Valeur négative impossible ici.</div>'; return; }
+    pEl.value = p.toFixed(2);
+    if (hint && !silent) hint.innerHTML = `<div class="hintline">Calculé (${pv}/pt) : ${p.toFixed(2)}</div>`;
+  }
+  ctx.after?.();
 }
-$('aInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('aInstrument').value = b.dataset.v; refreshPairs('ana'); syncSeg(); markATabs(); };
-$('xInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('xInstrument').value = b.dataset.v; refreshPairs('exec'); syncSeg(); markXTabs(); };
-$('jInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('jSearch').value = $('jSearch').value.trim().toUpperCase() === b.dataset.v.toUpperCase() ? '' : b.dataset.v; renderTrades(); };
-$('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (!b) return; $('aSearch').value = $('aSearch').value.trim().toUpperCase() === b.dataset.v.toUpperCase() ? '' : b.dataset.v; renderAnalyses(); };
-$('prepAna').addEventListener('click', e => {
-  const b = e.target.closest('[data-starter-to]');
-  if (!b) return;
-  const ta = $(b.dataset.starterTo), line = b.dataset.text;
-  if (!ta.value.includes(line)) ta.value = (ta.value ? ta.value.replace(/\n?$/, '\n') : '') + line;
-  ta.focus();
-  markATabs();
-});
-
-function validateBackup(data) {
-  if (!data || typeof data !== 'object' || !Array.isArray(data.trades)) {
-    throw new Error('Structure JSON invalide : tableau trades manquant.');
-  }
-  for (const t of data.trades) {
-    if (!t || typeof t !== 'object' || !t.id) {
-      throw new Error('Une position dans le JSON n’a pas d’identifiant valide.');
-    }
-  }
-  if (data.analyses !== undefined && !Array.isArray(data.analyses)) {
-    throw new Error('Structure JSON invalide : analyses doit être un tableau.');
-  }
+function bindPairs(k, cfg) {
+  const pEl = $(cfg.p), mEl = $(cfg.m);
+  const run = (from, silent) => syncPairGeneric(cfg.kind, pEl, mEl, from, cfg.ctx, !!cfg.neg, silent);
+  pEl.addEventListener('input', e => { if (e.isTrusted) { lastSide[k] = 'p'; run('p'); } });
+  mEl.addEventListener('input', e => { if (e.isTrusted) { lastSide[k] = 'm'; run('m'); } });
+  return (silent = true) => { if (lastSide[k]) run(lastSide[k], silent); };
 }
-
-async function dbRestore(data) {
-  const prevT = await dbAll('trades');
-  const prevA = await dbAll('analyses');
-  const prevActs = await dbGet('meta', 'acts');
-  const prevSettings = await dbGet('meta', 'settings');
-  try {
-    await dbClear('trades');
-    await dbClear('analyses');
-    for (const t of data.trades) await dbPut('trades', t);
-    for (const a of (data.analyses || [])) await dbPut('analyses', a);
-    if (Array.isArray(data.acts)) {
-      await dbPut('meta', { id: 'acts', items: data.acts });
-    }
-    if (data.settings && typeof data.settings === 'object') {
-      await dbPut('meta', { ...data.settings, id: 'settings' });
-    }
-  } catch (err) {
-    await dbClear('trades');
-    await dbClear('analyses');
-    for (const t of prevT) await dbPut('trades', t);
-    for (const a of prevA) await dbPut('analyses', a);
-    if (prevActs) await dbPut('meta', prevActs);
-    if (prevSettings) await dbPut('meta', prevSettings);
-    throw err;
-  }
+const pLossFn = bindPairs('pos', { kind: 'loss', p: 'tStop', m: 'tLoss', ctx: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), hintEl: () => $('tCalcHint'), after: updatePrepareStatus } });
+const pGainFn = bindPairs('pos', { kind: 'gain', p: 'tTarget', m: 'tGain', ctx: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), hintEl: () => $('tCalcHint'), after: updatePrepareStatus } });
+const aLossFn = bindPairs('ana', { kind: 'loss', p: 'aOppStop', m: 'aOppLoss', ctx: { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), hintEl: () => $('aCalcHint'), after: markATabs } });
+const aGainFn = bindPairs('ana', { kind: 'gain', p: 'aOppTarget', m: 'aOppGain', ctx: { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), hintEl: () => $('aCalcHint'), after: markATabs } });
+const xLossFn = bindPairs('exec', { kind: 'loss', p: 'xStop', m: 'xLoss', ctx: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), hintEl: () => $('xCalcHint'), after: markXTabs } });
+const xGainFn = bindPairs('exec', { kind: 'gain', p: 'xTarget', m: 'xGain', ctx: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), hintEl: () => $('xCalcHint'), after: markXTabs } });
+function refreshPairs(k, silent = true) {
+  if (k === 'pos') { pLossFn(silent); pGainFn(silent); }
+  else if (k === 'ana') { aLossFn(silent); aGainFn(silent); }
+  else { xLossFn(silent); xGainFn(silent); }
 }
 
 (async function init() {
@@ -3364,126 +3407,55 @@ async function dbRestore(data) {
   const MAX_OFF_AXIS_Y = 48;
   const IGNORE_SELECTOR = 'input, textarea, select, option, canvas, .lb, .tabbar, #sessionBar, nav';
 
+  let tracking = false;
   let startX = 0;
   let startY = 0;
-  let tracking = false;
-  let targetEl = null;
 
-  function isVisible(el) {
-    if (!el || el.disabled || el.classList.contains('hide')) return false;
-    const style = getComputedStyle(el);
-    return style.display !== 'none' && style.visibility !== 'hidden' && el.offsetParent !== null;
+  function isIgnoredTarget(target) {
+    return !target || Boolean(target.closest(IGNORE_SELECTOR));
   }
 
-  function clickAndCenter(btn) {
-    if (!btn) return false;
-    btn.click();
-    btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
-    return true;
+  function currentPageIndex() {
+    const active = document.querySelector('nav button.active');
+    const pages = [...document.querySelectorAll('nav button')];
+    return Math.max(0, pages.indexOf(active));
   }
 
-  function cycleNavPages(dir) {
-    const pageOrder = ['home', 'prepare', 'journal', 'evolution'];
-    const navButtons = pageOrder
-      .map(id => document.querySelector(`nav button[data-page="${id}"]`))
-      .filter(isVisible);
-    if (navButtons.length < 2) return false;
-
-    const activePageEl = document.querySelector('.page.active');
-    const curPageId = activePageEl ? activePageEl.id : '';
-    let idx = navButtons.findIndex(b => b.dataset.page === curPageId);
-    if (idx < 0) idx = navButtons.findIndex(b => b.classList.contains('active'));
-    if (idx < 0) idx = 0;
-
-    const nextIdx = (idx + dir + navButtons.length) % navButtons.length;
-    return clickAndCenter(navButtons[nextIdx]);
-  }
-
-  function cyclePrepareSubTabs(dir) {
-    const prepBtns = Array.from(document.querySelectorAll('#prepTabs [data-pt]')).filter(isVisible);
-    if (prepBtns.length < 2) return false;
-    let idx = prepBtns.findIndex(b => b.classList.contains('on') || b.classList.contains('active'));
-    if (idx < 0) idx = 0;
-    const nextIdx = (idx + dir + prepBtns.length) % prepBtns.length;
-    return clickAndCenter(prepBtns[nextIdx]);
-  }
-
-  function cycleJournalModeTabs(dir) {
-    // Dans #journal ou #analyses, la barre en haut contient Positions (journal) et Analyses (analyses)
-    const activePage = document.querySelector('.page.active');
-    if (!activePage) return false;
-    const modeBar = Array.from(activePage.querySelectorAll('.xseg')).find(bar => {
-      if (!isVisible(bar)) return false;
-      const texts = Array.from(bar.querySelectorAll('button')).map(b => b.textContent || '');
-      return texts.some(t => t.includes('Positions')) && texts.some(t => t.includes('Analyses'));
-    });
-    if (!modeBar) return false;
-    const btns = Array.from(modeBar.querySelectorAll('button')).filter(isVisible);
-    if (btns.length < 2) return false;
-    let idx = btns.findIndex(b => b.classList.contains('on') || b.classList.contains('active'));
-    if (idx < 0) idx = activePage.id === 'analyses' ? 1 : 0;
-    const nextIdx = (idx + dir + btns.length) % btns.length;
-    return clickAndCenter(btns[nextIdx]);
-  }
-
-  function handleSwipe(dir, origin) {
-    const activePage = document.querySelector('.page.active');
-    if (!activePage) return false;
-
-    // 1. Dans Préparer : uniquement Position / Analyse / Exécuté (#prepTabs)
-    if (activePage.id === 'prepare') {
-      return cyclePrepareSubTabs(dir);
-    }
-
-    // 2. Dans Journal / Analyses : uniquement Position (Positions) / Analyse (Analyses)
-    if (activePage.id === 'journal' || activePage.id === 'analyses') {
-      const aDetail = document.getElementById('aDetail');
-      const tDetail = document.getElementById('tDetail');
-      if ((aDetail && !aDetail.classList.contains('hide') && origin.closest('#aDetail')) ||
-          (tDetail && !tDetail.classList.contains('hide') && origin.closest('#tDetail'))) {
-        return false;
-      }
-      return cycleJournalModeTabs(dir);
-    }
-
-    // 3. Sur les autres écrans (dont Accueil et Évolution) : Accueil / Préparer / Journal / Évolution
-    return cycleNavPages(dir);
+  function navigateByDelta(delta) {
+    const pages = [...document.querySelectorAll('nav button')];
+    const idx = currentPageIndex();
+    const next = pages[idx + delta];
+    if (!next) return;
+    const pg = next.dataset.page, was = curPage;
+    go(pg);
+    if (pg === 'prepare' && was !== 'prepare') setPrepTab('ana');
   }
 
   document.addEventListener('touchstart', e => {
-    if (!e.touches || e.touches.length !== 1) {
-      tracking = false;
-      return;
-    }
-    if (e.target.closest(IGNORE_SELECTOR)) {
-      tracking = false;
-      return;
-    }
+    if (e.touches.length !== 1) { tracking = false; return; }
+    if (isIgnoredTarget(e.target)) { tracking = false; return; }
     const t = e.touches[0];
     startX = t.clientX;
     startY = t.clientY;
-    targetEl = e.target;
     tracking = true;
   }, { passive: true });
 
   document.addEventListener('touchend', e => {
-    if (!tracking || !e.changedTouches || !e.changedTouches.length) {
-      tracking = false;
-      return;
-    }
+    if (!tracking || e.changedTouches.length !== 1) { tracking = false; return; }
     tracking = false;
     const t = e.changedTouches[0];
     const dx = t.clientX - startX;
     const dy = t.clientY - startY;
-
-    if (Math.abs(dx) >= MIN_SWIPE_X && Math.abs(dx) > Math.abs(dy) * 1.35 && Math.abs(dy) <= MAX_OFF_AXIS_Y) {
-      const dir = dx < 0 ? 1 : -1;
-      handleSwipe(dir, targetEl || document.body);
+    if (Math.abs(dx) >= MIN_SWIPE_X && Math.abs(dy) <= MAX_OFF_AXIS_Y) {
+      navigateByDelta(dx < 0 ? 1 : -1);
     }
-    targetEl = null;
+  }, { passive: true });
+
+  document.addEventListener('touchcancel', () => {
+    tracking = false;
   }, { passive: true });
 })();
-
 </script>
 </body>
 </html>
+
