@@ -276,6 +276,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .fld input{width:100%;min-width:0;padding-left:8px;padding-right:8px}
 .fld-usd label{color:#7de3b5}
 .fld-usd input{border-color:#2e6a52;background:#0f2a1c}
+.tabbar .tabstatus{flex:0 0 auto;padding:10px 12px;font-weight:700;border-radius:12px;border:1px solid var(--line);background:#1a2b42}
+.tabbar .tabstatus.ok{border-color:var(--green);color:#7de3b5}
+.tabbar .tabstatus.bad{border-color:var(--red);color:#ff9aa6}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -317,14 +320,12 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
   <!-- ACCUEIL -->
   <section id="home" class="page active">
     <div class="tabbar" id="hTabs">
-      <button type="button" data-htab="now">🧭 Maintenant</button>
+      <button type="button" data-htab="now">🧭 État &amp; limites</button>
       <button type="button" data-htab="todo">📋 À traiter</button>
-      <button type="button" data-htab="day">📅 Aujourd’hui</button>
-      <button type="button" data-htab="cap">🎯 Mon cap</button>
-      <button type="button" data-htab="recent">🕘 Récent</button>
+      <button type="button" data-htab="cap">🎯 Cap &amp; récent</button>
     </div>
 
-    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
+    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 État et limites</h3>
       <div id="hState"></div>
       <div id="hNext"></div>
       <div class="tiles">
@@ -332,15 +333,18 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
         <button type="button" class="tile t-exe" id="hTileExe"><b>⏱ Exécutée</b><small>Déjà prise</small></button>
       </div>
+      <div class="esub">Aujourd’hui</div>
+      <div id="hDay"></div>
     </div>
 
     <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter maintenant</h3><div id="hTodo"></div></div>
 
-    <div class="hpanel" data-ph="day"><h3 class="sec-title">📅 Aujourd’hui</h3><div id="hDay"></div></div>
+    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap et activité récente</h3>
+      <div id="hAlert"></div><div id="hRemind"></div>
+      <div class="esub">Activité récente</div>
+      <div id="recent"></div>
+    </div>
 
-    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap</h3><div id="hAlert"></div><div id="hRemind"></div></div>
-
-    <div class="hpanel" data-ph="recent"><h3 class="sec-title">🕘 Activité récente</h3><div id="recent"></div></div>
 
     <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
       <div class="grid">
@@ -430,7 +434,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="tId">
       <div id="tCheck" class="confirm-box hide"></div>
 
-      <div class="tabbar" id="pTabs">
+      <div class="tabbar" id="pTabs"><button type="button" id="stickyGuardStatus" class="tabstatus ok" title="Conforme à tes règles">✅</button>
         <button type="button" data-ptab="state">🧭 État et scénario</button>
         <button type="button" data-ptab="levels">🎯 Niveaux</button>
         <button type="button" data-ptab="uts">🔭 Unités de temps</button>
@@ -1391,6 +1395,8 @@ function updatePrepareStatus() {
   box.classList.toggle('hide', !lines.length);
   box.innerHTML = lines.map(([k, m, raw]) => `<div class="${k}line">${raw ? m : esc(m)}</div>`).join('');
   prepMissing = missing;
+  const gs = $('stickyGuardStatus');
+  if (gs) { const n = missing.length; gs.textContent = n ? `⛔ ${n}` : '✅'; gs.className = 'tabstatus ' + (n ? 'bad' : 'ok'); gs.title = n ? missing.join(', ') : 'Conforme à tes règles'; }
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
     sb.textContent = !isNew ? 'Enregistrer les modifs' : missing.length ? 'Enregistrer incomplet' : 'Enregistrer ✓';
     sb.classList.toggle('btn-orange', isNew && missing.length > 0);
@@ -2653,6 +2659,7 @@ $('scnChips').onclick = e => {
   updatePrepareStatus();
 };
 $('dupLast').onclick = () => {
+  if (pauseLeft() > 0 || lossPauseLeft() > 0 || riskContext(Date.now(), '').length) { toast('Duplication bloquée : pause ou séquence à risque en cours. Refais ta préparation depuis zéro.', true); return; }
   const last = [...trades].sort((a, b) => toTs(b.created) - toTs(a.created))[0];
   if (!last) { toast('Aucune position à dupliquer.', true); return; }
   ['tInstrument', 'tDirection', 'tMode', 'tEntryType', 'tUT1', 'tUT2', 'tUT3', 'tLotPlan', 'tRisk', 'tManagement'].forEach(k => $(k).value = last[k] || '');
@@ -4064,6 +4071,8 @@ ANA_PAIRS.forEach(pr => {
 $('aOppDir').addEventListener('change', () => refreshPairs('ana'));
 syncTrends('a');
 syncTrends('p');
+
+$('stickyGuardStatus').onclick = () => setPTab('test', true);
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
