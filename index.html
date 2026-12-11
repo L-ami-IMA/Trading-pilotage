@@ -279,6 +279,14 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .tabbar .tabstatus{flex:0 0 auto;padding:10px 12px;font-weight:700;border-radius:12px;border:1px solid var(--line);background:#1a2b42}
 .tabbar .tabstatus.ok{border-color:var(--green);color:#7de3b5}
 .tabbar .tabstatus.bad{border-color:var(--red);color:#ff9aa6}
+.evhero{padding:8px 12px 12px;background:linear-gradient(135deg,#14304f,#0f1a2b)}
+.eyes{font-size:60px;line-height:1.1;text-align:center;margin-bottom:6px;animation:gaze 7s ease-in-out infinite}
+@keyframes gaze{0%,38%{transform:translateX(0)}46%{transform:translateX(-7px)}56%{transform:translateX(7px)}66%,100%{transform:translateX(0)}}
+@media(prefers-reduced-motion:reduce){.eyes{animation:none}}
+.hist{display:flex;gap:6px;align-items:flex-end;height:112px;margin:12px 0 4px}
+.hcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%;font-size:10px;color:var(--muted)}
+.hcol i{display:block;width:100%;border-radius:6px 6px 2px 2px;min-height:3px;background:#2a3b52}
+.hcol b{font-size:11px;color:#cfe0f5}
 @media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
@@ -437,7 +445,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="tabbar" id="pTabs"><button type="button" id="stickyGuardStatus" class="tabstatus ok" title="Conforme à tes règles">✅</button>
         <button type="button" data-ptab="state">🧭 État et scénario</button>
         <button type="button" data-ptab="levels">🎯 Niveaux</button>
-        <button type="button" data-ptab="uts">🔭 Unités de temps</button>
+        <button type="button" data-ptab="uts">🔭 UT</button>
         <button type="button" data-ptab="read">🧠 Scénario</button>
         <button type="button" data-ptab="test">🧪 Test de travail</button>
         <button type="button" data-ptab="go">⏳ Exécution</button>
@@ -485,9 +493,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <div class="actions"><button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button></div>
       </div>
 
-      <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
-        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : la capture à gauche, ce que tu en lis à droite. Touche une miniature pour l’agrandir, puis fais glisser pour passer à la suivante.</p>
-        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M5"></div></div>
+      <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 UT</h3>
+        
+        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M5"></div></div>
       </div>
 
       <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse, anticipation, confirmation, exécution</h3>
@@ -499,8 +507,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
           <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution"></textarea></div>
           <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement"></textarea></div>
           <div class="full"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
-          <div class="full addbox"><b>➕ Capture de mon scénario</b><p class="hint" style="margin:4px 0 8px">Une capture avec une annotation à côté. Touche une miniature pour l’agrandir.</p><input id="tFiles" type="file" accept="image/*" multiple></div>
-          <div class="full addbox"><b>🖼 Captures ajoutées<span id="tPreviewCount"></span></b><div id="tPreview" class="srows" style="margin-top:8px"></div></div>
+          <div class="full"><div class="row" style="margin:0;justify-content:space-between"><b>🖼 Scénario<span id="tPreviewCount"></span></b><button type="button" class="secondary small-btn" id="tAddBtn">📎 Capture</button></div><input id="tFiles" type="file" accept="image/*" multiple hidden><div id="tPreview" class="srows" style="margin-top:8px"></div></div>
           <div class="full"><label>Notes</label><textarea id="tNotes"></textarea></div>
           <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea></div>
         </div>
@@ -557,7 +564,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
       <input type="hidden" id="aId">
       <div class="tabbar" id="aFormTabs">
         <button type="button" data-atab="base">📝 Base</button>
-        <button type="button" data-atab="uts">🔭 Unités de temps</button>
+        <button type="button" data-atab="uts">🔭 UT</button>
         <button type="button" data-atab="scen">🧭 Scénario</button>
         <button type="button" data-atab="next">➜ Suite</button>
       </div>
@@ -568,14 +575,14 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         <input type="hidden" id="aBias">
         <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
       </div></div>
-      <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>
-        <p class="hint" style="margin:0 0 6px">Du plus grand au plus petit. Pour chaque UT : la capture à gauche, ce que tu en lis à droite. Touche une miniature pour l’agrandir, puis fais glisser pour passer à la suivante.</p>
-        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Ajouter une capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M5"></div></div>
+      <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
+        
+        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M5"></div></div>
       </div>
       <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario</h3><div class="grid">
         <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
         <div class="full"><label>Scénario principal, alternative, invalidation</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
-        <div class="full addbox"><b>🖼 Mon scénario futur (capture)</b><p class="hint" style="margin:4px 0 8px">Une capture où tu traces ton scénario, avec une annotation à côté.</p><input id="aFiles" type="file" accept="image/*" multiple><div id="aPreview" class="srows"></div></div>
+        <div class="full"><div class="row" style="margin:0;justify-content:space-between"><b>🖼 Scénario futur<span id="aPreviewCount"></span></b><button type="button" class="secondary small-btn" id="aAddBtn">📎 Capture</button></div><input id="aFiles" type="file" accept="image/*" multiple hidden><div id="aPreview" class="srows" style="margin-top:8px"></div></div>
         <div class="full"><label>Bilan / notes</label><textarea id="aNote"></textarea></div>
       </div></div>
       <div class="apanel" data-pa="next"><div class="grid">
@@ -637,8 +644,9 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
         </div>
 
         <div class="xpanel" data-px="shots"><h3 class="sec-title">📎 Captures</h3>
-          <div class="addbox"><b>➕ Ajouter une capture</b><p class="hint" style="margin:4px 0 8px">Touche le champ ou colle une image (Ctrl+V). Avant, Pendant ou Après se choisit à côté de chaque capture.</p><input id="xFiles" type="file" accept="image/*" multiple></div>
-          <div class="addbox"><b>🖼 Captures ajoutées<span id="xPreviewCount"></span></b><div id="xPreview" class="srows" style="margin-top:8px"></div></div>
+          <div class="row" style="margin:0;justify-content:space-between"><span class="hint" id="xPreviewCount" style="margin:0"></span><button type="button" class="secondary small-btn" id="xAddBtn">📎 Capture</button></div>
+          <input id="xFiles" type="file" accept="image/*" multiple hidden>
+          <div id="xPreview" class="srows" style="margin-top:8px"></div>
         </div>
 
         <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 À l’entrée</h3>
@@ -696,12 +704,11 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
     <div class="evhero">
-      <div class="evtitle">📈 Mon évolution</div>
-      <div id="eHead" class="evhead"></div>
-      <div class="chips" id="ePer" style="margin-top:0">
-        <button type="button" class="chip" data-days="7">7 jours</button>
-        <button type="button" class="chip" data-days="30">30 jours</button>
-        <button type="button" class="chip" data-days="90">90 jours</button>
+      <div class="eyes" aria-label="Je te regarde">👀</div>
+      <div class="chips" id="ePer" style="margin-top:0;justify-content:center">
+        <button type="button" class="chip" data-days="7">7 j</button>
+        <button type="button" class="chip" data-days="30">30 j</button>
+        <button type="button" class="chip" data-days="90">90 j</button>
         <button type="button" class="chip on" data-days="0">Tout</button>
       </div>
     </div>
@@ -1246,12 +1253,12 @@ function showA(id, fromPop) {
     <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · biais ' + esc(a.aBias) : ''}</small>
     <div class="tabbar" id="aTabs">
       <button type="button" data-tab="next">➜ Suite donnée</button>
-      <button type="button" data-tab="uts">🔭 Unités de temps</button>
+      <button type="button" data-tab="uts">🔭 UT</button>
       <button type="button" data-tab="read">🧭 Synthèse et scénario</button>
       <button type="button" data-tab="manage">⚙️ Gérer</button>
     </div>
     <div class="tpanel" data-p="next"><h3 class="sec-title">➜ Suite donnée</h3>${nextHtml(a)}</div>
-    <div class="tpanel" data-p="uts"><h3 class="sec-title">🔭 Unités de temps</h3>${utsHtml(a)}</div>
+    <div class="tpanel" data-p="uts"><h3 class="sec-title">🔭 UT</h3>${utsHtml(a)}</div>
     <div class="tpanel" data-p="read"><h3 class="sec-title">🧭 Synthèse et scénario</h3>
       <h3>Synthèse</h3><p>${esc(a.aReading || '—')}</p>
       <h3>Scénario</h3><p>${esc(a.aScenario || '—')}</p>
@@ -1630,8 +1637,8 @@ function showT(id, fromPop) {
 
 
     <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
-      <div class="addbox"><b>➕ Ajouter une capture</b><p class="hint" style="margin:4px 0 8px">Tu choisis Avant, Pendant ou Après sous chaque capture.</p><button type="button" id="addTI" class="btn-green">📎 Ajouter des captures</button></div>
-      <div class="addbox"><b>🖼 Captures ajoutées<span id="tImgsCount"></span></b><div class="grid" id="tImgs" style="margin-top:8px"></div></div>
+      <div class="row" style="margin:0 0 8px;justify-content:space-between"><b>🖼 Captures<span id="tImgsCount"></span></b><button type="button" id="addTI" class="secondary small-btn">📎 Capture</button></div>
+      <div class="grid" id="tImgs"></div>
       <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
     </div>
 
@@ -2066,6 +2073,7 @@ function bindChart(id) {
 
 var ePer = 0;
 var ePer = 0;
+var ePer = 0;
 function renderEvolution() {
   renderWeek();
   const now = Date.now(), DAY = 864e5;
@@ -2081,7 +2089,7 @@ function renderEvolution() {
   const tone3 = p => p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'warn' : 'bad';
   const kpi = (l, v, sub, tone) => `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
   const avgOf = a => a.length ? a.reduce((x, t) => x + pnlOf(t), 0) / a.length : NaN;
-  const empty = '<p class="hint">Pas encore assez de données sur cette période.</p>';
+  const empty = '<p class="hint">—</p>';
   const ring = (p, label, sub, tone) => {
     const Rr = 26, C = 2 * Math.PI * Rr;
     return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`;
@@ -2092,12 +2100,12 @@ function renderEvolution() {
   };
   const stack = parts => {
     const tot = parts.reduce((x, q) => x + q[1], 0);
-    if (!tot) return '<p class="hint" style="margin:0 0 8px">Pas encore de réponses.</p>';
+    if (!tot) return '<p class="hint" style="margin:0 0 8px">—</p>';
     return `<div class="stack">${parts.filter(q => q[1]).map(([l, n, tn]) => `<i class="bg-${tn}" style="flex:${n}" title="${esc(l)}">${n}</i>`).join('')}</div><div class="stack-leg">${parts.map(([l, n, tn]) => `<span><u class="bg-${tn}"></u>${l} ${n}</span>`).join('')}</div>`;
   };
-  const headline = (tone, html) => `<div class="headline ${tone}">${html}</div>`;
+  const headline = (tone, html) => html ? `<div class="headline ${tone}">${html}</div>` : '';
 
-  /* ---------- discipline (en premier) ---------- */
+  /* ---------- discipline ---------- */
   const entryTsT = t => toTs(t.tExecAt || t.tDate || t.created);
   const stopMoved = P.filter(t => t.snapshot?.fields?.tStop?.trim() && String(t.tStop || '').trim() && t.snapshot.fields.tStop.trim() !== String(t.tStop).trim()).length;
   const lotOver = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
@@ -2111,40 +2119,35 @@ function renderEvolution() {
   const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
   const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
   const dcards = [
-    ['🧭', 'Stops déplacés', stopMoved, `sur ${P.length} positions`, stopMoved ? 'bad' : 'ok'],
-    ['⚖️', 'Lots au-dessus du plan', lotOver, dAvg === null ? '—' : `écart moyen ${dAvg > 0 ? '+' : ''}${dAvg.toFixed(1)} %`, lotOver ? 'bad' : 'ok'],
-    ['🔁', 'Trades de récupération', rec.length, `coût ${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R · ${recLow} à faible avantage`, rec.length ? 'bad' : 'ok'],
-    ['💸', 'Profit rendu au marché', gave, `sur ${lat.length} en profit latent`, gave ? 'bad' : 'ok'],
-    ['➕', 'Positions renforcées', adds, 'un ordre par scénario', adds ? 'warn' : 'ok'],
-    ['⏱', 'Saisies après coup', retro, `dont ${impulse} impulsive(s)`, retro ? 'warn' : 'ok'],
-    ['🔒', 'Break even posé', lat.length ? `${be} / ${lat.length}` : '—', 'quand le trade a été en profit', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
-    ['📸', 'Préparation figée avant exécution', withSnap.length ? `${pre} / ${withSnap.length}` : '—', 'photographie prise avant d’entrer', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
+    ['🧭', 'Stop déplacé', stopMoved, `/ ${P.length}`, stopMoved ? 'bad' : 'ok'],
+    ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
+    ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
+    ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
+    ['➕', 'Renforts', adds, '', adds ? 'warn' : 'ok'],
+    ['⏱', 'Après coup', retro, `dont ${impulse} impulsive(s)`, retro ? 'warn' : 'ok'],
+    ['🔒', 'Break even', lat.length ? `${be}/${lat.length}` : '—', '', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
+    ['📸', 'Photo avant', withSnap.length ? `${pre}/${withSnap.length}` : '—', '', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
   ];
   const rank = { bad: 0, warn: 1, ok: 2, '': 3 };
   const alerts = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
   const dTone = alerts.some(c => c[4] === 'bad') ? 'bad' : alerts.length ? 'warn' : 'ok';
-  $('eDisc').innerHTML = !P.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length} point(s) à surveiller</b> : ${alerts.map(c => `${c[1].toLowerCase()} (${c[2]})`).join(' · ')}` : '✅ <b>Aucune alerte de discipline</b> sur la période. Continue comme ça.') +
+  $('eDisc').innerHTML = !P.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length}</b> alerte(s) : ${alerts.map(c => `${c[1].toLowerCase()} ${c[2]}`).join(' · ')}` : '✅ <b>Aucune alerte</b>') +
     `<div class="kpis">${[...dcards].sort((a, b) => rank[a[4]] - rank[b[4]]).map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div>`;
 
-  /* ---------- chiffres clés ---------- */
+  /* ---------- chiffres ---------- */
   const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
   const wins = done.filter(t => pnlOf(t) > 0).length;
   const planSet = done.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
   const prepared = P.filter(t => t.source !== 'retro').length;
   const anaN = analyses.filter(a => !ePer || toTs(a.aDate || a.created) >= now - ePer * DAY).length;
   $('eKpis').innerHTML = [
-    kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs période précédente` : `n = ${done.length}`, sum > 0 ? 'ok' : sum < 0 ? 'bad' : ''),
-    kpi('Total R', nR ? sg(rTot) + ' R' : '—', nR ? `moyenne ${sg(rTot / nR)} R · n = ${nR}` : 'risque non renseigné', rTot > 0 ? 'ok' : rTot < 0 ? 'bad' : ''),
-    kpi('Taux de gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins} / ${done.length}`, ''),
-    kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes} / ${planSet.length}`, tone3(pct(planYes, planSet.length))),
-    kpi('Préparées avant entrée', P.length ? pct(prepared, P.length) + ' %' : '—', `${prepared} / ${P.length} positions`, tone3(pct(prepared, P.length))),
+    kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs préc.` : `n = ${done.length}`, sum > 0 ? 'ok' : sum < 0 ? 'bad' : ''),
+    kpi('R total', nR ? sg(rTot) + ' R' : '—', nR ? `moy. ${sg(rTot / nR)}` : '', rTot > 0 ? 'ok' : rTot < 0 ? 'bad' : ''),
+    kpi('Gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins}/${done.length}`, ''),
+    kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes}/${planSet.length}`, tone3(pct(planYes, planSet.length))),
+    kpi('Préparées', P.length ? pct(prepared, P.length) + ' %' : '—', `${prepared}/${P.length}`, tone3(pct(prepared, P.length))),
     kpi('Positions · analyses', `${P.length} · ${anaN}`, `${done.length} clôturée(s)`, '')
   ].join('');
-
-  /* ---------- en-tête ---------- */
-  $('eHead').innerHTML = P.length
-    ? `<b>${sg(sum)}</b> sur ${done.length} clôture(s) · plan respecté <b>${planSet.length ? pct(planYes, planSet.length) + ' %' : '—'}</b> · ${alerts.length ? `<b>${alerts.length}</b> alerte(s) de discipline` : 'aucune alerte de discipline'}`
-    : 'Aucune position sur cette période : enregistre-en une pour voir ton évolution.';
 
   /* ---------- processus ---------- */
   const rateOf = (label, key, good) => {
@@ -2153,8 +2156,8 @@ function renderEvolution() {
     const g = rt.filter(t => good.includes(t.close[key])).length;
     return { l: label, p: pct(g, rt.length), n: rt.length, g };
   };
-  const PRS = { entry: 'Prise de position', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Respect du risque' };
-  const decR = [rateOf('Lecture', 'read', ['ok']), rateOf('Anticipation', 'anticip', ['ok']), rateOf('Confirmation', 'confirm', ['given']), rateOf('Exécution', 'exec', ['ok']), rateOf('Plan respecté', 'plan', ['yes'])];
+  const PRS = { entry: 'Prise', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
+  const decR = [rateOf('Lecture', 'read', ['ok']), rateOf('Anticip.', 'anticip', ['ok']), rateOf('Confirm.', 'confirm', ['given']), rateOf('Exécution', 'exec', ['ok']), rateOf('Plan', 'plan', ['yes'])];
   const prideR = PRIDE.map(([k]) => {
     const r = done.filter(t => t.close.pride?.[k]);
     if (!r.length) return { l: PRS[k], p: null, n: 0, g: 0 };
@@ -2167,26 +2170,26 @@ function renderEvolution() {
   const readNoExec = done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length;
   const noSignal = done.filter(t => t.close.confirm === 'skipped').length;
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
+  const rg = x => ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p));
   $('eProcess').innerHTML = !done.length ? empty :
-    headline(scored.length > 1 && best.l !== worstR.l ? tone3(worstR.p) === 'bad' ? 'warn' : 'ok' : '', scored.length > 1 && best.l !== worstR.l ? `🏆 Point fort : <b>${best.l}</b> (${best.p} %) · 🎯 À travailler : <b>${worstR.l}</b> (${worstR.p} %)` : scored.length ? 'Continue à répondre aux verdicts : la comparaison apparaît dès deux réponses différentes.' : 'Réponds aux verdicts à la clôture pour voir ta progression ici.') + `
-    <div class="esub" style="margin-top:0">Ma décision, de la lecture à l’exécution</div>
-    <div class="rings">${decR.map(x => ring(x.p, x.l, x.n ? `${x.g} / ${x.n}` : 'aucune donnée', tone3(x.p))).join('')}</div>
-    <div class="esub">Ce dont je suis fier</div>
-    <div class="rings">${prideR.map(x => ring(x.p, x.l, x.n ? `${x.g} / ${x.n}` : 'aucune donnée', tone3(x.p))).join('')}</div>
-    ${readNoExec || noSignal ? `<div class="chips" style="margin-top:12px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Bonne lecture, exécution ratée : ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--red)">Entrées sans le signal : ${noSignal}</span>` : ''}</div>` : ''}
-    <div class="esub">Qu’est-ce qui marche pour moi ?</div>
-    ${duel('Type d’entrée', 'Anticipation', ant, 'Confirmation', conf)}
+    headline(scored.length > 1 && best.l !== worstR.l ? (tone3(worstR.p) === 'bad' ? 'warn' : 'ok') : '', scored.length > 1 && best.l !== worstR.l ? `🏆 <b>${best.l}</b> ${best.p} % · 🎯 <b>${worstR.l}</b> ${worstR.p} %` : '') + `
+    <div class="esub" style="margin-top:0">Décision</div>
+    <div class="rings">${decR.map(rg).join('')}</div>
+    <div class="esub">Fierté</div>
+    <div class="rings">${prideR.map(rg).join('')}</div>
+    ${readNoExec || noSignal ? `<div class="chips" style="margin-top:12px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Lecture ok, exécution ratée ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--red)">Sans signal ${noSignal}</span>` : ''}</div>` : ''}
+    <div class="esub">Résultat moyen</div>
+    ${duel('Entrée', 'Anticipation', ant, 'Confirmation', conf)}
     ${duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
-    ${duel('Préparation', 'Préparées', done.filter(t => t.source !== 'retro'), 'Saisies après coup', done.filter(t => t.source === 'retro'))}
-    ${duel('Avantage déclaré', 'Forte proba', done.filter(t => t.tProba === 'high'), 'Faible ou casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}
-    <p class="hint">Ces comparaisons montrent une tendance, elles ne prouvent pas une causalité.</p>`;
+    ${duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro'))}
+    ${duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}`;
 
   /* ---------- mental ---------- */
   const tagRows = (list, field) => list.map(([k, l, tone]) => {
     const all = P.filter(t => (t[field] || []).includes(k));
     return { l, n: all.length, avg: avgOf(all.filter(isClosed)), tone };
   }).filter(r => r.n).sort((a, b) => b.n - a.n);
-  const tagChips = rows => rows.length ? `<div class="tagc-wrap">${rows.map(r => `<span class="tagc ${r.tone}"><span>${r.l}</span><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<i class="${r.avg > 0 ? 'tc-ok' : r.avg < 0 ? 'tc-bad' : ''}">${sg(r.avg)}</i>` : ''}</span>`).join('')}</div>` : '<p class="hint" style="margin:0">Pas encore de réponses.</p>';
+  const tagChips = rows => rows.length ? `<div class="tagc-wrap">${rows.map(r => `<span class="tagc ${r.tone}"><span>${r.l}</span><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<i class="${r.avg > 0 ? 'tc-ok' : r.avg < 0 ? 'tc-bad' : ''}">${sg(r.avg)}</i>` : ''}</span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>';
   const eRows = tagRows(SELF, 'tSelf'), gRows = tagRows(SELFG, 'tSelfG');
   const cnt3 = (arr, f, vals, labels, tones) => stack(vals.map((v, i) => [labels[i], arr.filter(t => f(t) === v).length, tones[i]]));
   const negE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], posE = ['control', 'patient', 'plan'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
@@ -2195,17 +2198,17 @@ function renderEvolution() {
   const trig = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const topE = eRows.find(r => r.tone === 'neg'), topG = gRows.find(r => r.tone === 'neg');
   $('eMind').innerHTML = !P.length && !acts.length ? empty :
-    headline(topE || topG ? 'warn' : 'ok', topE || topG ? `${topE ? `🔁 Ce qui te pousse le plus à entrer : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Ce qui dérègle le plus ta gestion : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '✅ Aucun moteur émotionnel dominant repéré sur la période.') + `
-    <div class="esub" style="margin-top:0">Ce qui m’a poussé à entrer</div>${tagChips(eRows)}
-    <div class="esub">Ce qui a dirigé ma gestion</div>${tagChips(gRows)}
-    <div class="esub">Honnêteté avec moi-même</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 À moitié', '🙈 Je me mens'], ['ok', 'warn', 'bad'])}
-    <div class="esub">Mon état à l’entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
-    <div class="esub">Mon état à la clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌 Calme', '😬 Tendu', '🔥 Chaud'], ['ok', 'warn', 'bad'])}
-    <div class="esub">Qu’est-ce que ça me coûte ?</div>
-    ${duel('Entrée', 'Dictée par l’émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
-    ${duel('Gestion', 'Émotionnelle', done.filter(t => has(t, 'tSelfG', negG)), 'Disciplinée', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
-    ${duel('Préparation', 'Impulsives', done.filter(t => t.tPrep === 'impulse'), 'Réfléchies hors app', done.filter(t => t.tPrep === 'thought'))}
-    ${aP.length ? `<div class="esub">Ce qui me pousse (relevés d’état)</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">Aucun déclencheur renseigné.</p>'}` : ''}`;
+    headline('warn', topE || topG ? `${topE ? `🔁 Entrée n°1 : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Gestion n°1 : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '') + `
+    <div class="esub" style="margin-top:0">Entrée</div>${tagChips(eRows)}
+    <div class="esub">Gestion</div>${tagChips(gRows)}
+    <div class="esub">Honnêteté</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}
+    <div class="esub">État entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
+    <div class="esub">État clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
+    <div class="esub">Résultat moyen</div>
+    ${duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
+    ${duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
+    ${duel('Prépa', 'Impulsives', done.filter(t => t.tPrep === 'impulse'), 'Réfléchies', done.filter(t => t.tPrep === 'thought'))}
+    ${aP.length ? `<div class="esub">Déclencheurs</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>'}` : ''}`;
 }
 
 function kpiCard(l, v, sub, tone) {
@@ -3020,41 +3023,58 @@ const sg = v => (v > 0 ? '+' : '') + v.toFixed(2);
 
 function renderWeek() {
   if (document.activeElement && document.activeElement.id === 'weekCommit') return;
-  const wk = inDays(7, -1), prev = inDays(14, 7);
-  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev), cl = wk.filter(isClosed);
-  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal de confirmation donné', 'confirm', 'given']]
+  const wk = inDays(7, -1), prev = inDays(14, 7), cl = wk.filter(isClosed);
+  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev);
+  const planSet = cl.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
+  const planPct = planSet.length ? Math.round(100 * planYes / planSet.length) : null;
+  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal donné', 'confirm', 'given']]
     .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
     .filter(Boolean);
-  PRIDE.forEach(([k, short]) => {
+  const PRS = { entry: 'Prise de position', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
+  const pride = PRIDE.map(([k]) => {
     const rt = cl.filter(t => t.close.pride?.[k]);
-    if (rt.length >= 2) { const g = rt.filter(t => t.close.pride[k] === 'good').length; rates.push({ l: 'fier de ' + short, p: g / rt.length, n: rt.length, g }); }
+    if (!rt.length) return { k, l: PRS[k], p: null, n: 0 };
+    const g = rt.filter(t => t.close.pride[k] === 'good').length;
+    return { k, l: PRS[k], p: Math.round(100 * g / rt.length), n: rt.length, g };
   });
+  pride.filter(x => x.p !== null && x.n >= 2).forEach(x => rates.push({ l: 'fier : ' + x.l.toLowerCase(), p: x.p / 100, n: x.n, g: x.g }));
   rates.sort((a, b) => b.p - a.p);
   const goodRate = rates.find(x => x.p >= 0.7);
   const moved = wk.filter(WEAK[0][1]).length;
-  const good = goodRate ? `${goodRate.l} : ${goodRate.g} sur ${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé cette semaine.' : '');
+  const good = goodRate ? `${goodRate.l} ${goodRate.g}/${goodRate.n}` : (wk.length && !moved ? 'Aucun stop déplacé' : '');
   let worst = null;
   WEAK.forEach(([label, f, act]) => { const m = wk.filter(f); if (m.length && (!worst || m.length > worst.n)) worst = { label, act, n: m.length, cost: sumPnl(m) }; });
+  const weakPride = pride.filter(x => x.p !== null && x.p < 70).sort((a, b) => a.p - b.p)[0];
+  /* histogramme sur 7 jours */
+  const days = [];
+  for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push({ k: d.toLocaleDateString('sv'), w: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') }); }
+  const byDay = days.map(d => { const ts = wk.filter(t => (t.tDate || '').slice(0, 10) === d.k); return { ...d, n: ts.length, pnl: sumPnl(ts) }; });
+  const mx = Math.max(1, ...byDay.map(d => Math.abs(d.pnl)));
+  const hist = `<div class="hist">${byDay.map(d => `<div class="hcol"><b class="${d.pnl > 0 ? 'tc-ok' : d.pnl < 0 ? 'tc-bad' : ''}">${d.n ? sg(d.pnl).replace('.00', '') : ''}</b><i class="${d.pnl > 0 ? 'bg-ok' : d.pnl < 0 ? 'bg-bad' : ''}" style="height:${d.n ? Math.max(4, Math.round(Math.abs(d.pnl) / mx * 70)) : 3}px"></i><span>${esc(d.w)}</span><span>${d.n || ''}</span></div>`).join('')}</div>`;
+  const prideBars = pride.map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="${x.p === null ? '' : 'b-' + (x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad')}" style="width:${x.p || 0}%"></i></div><div class="bv">${x.p === null ? '—' : x.p + '%'}</div></div>`).join('');
   const commit = String(settings.weekly || '');
   const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
   $('weekCard').innerHTML = `
-    <h3 class="sec-title">📅 Bilan des 7 derniers jours</h3>
+    <h3 class="sec-title">📅 7 jours</h3>
     <div class="wk-hero">
-      <div><small>Résultat</small><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</div></div>
+      <div><div class="wk-num ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</div></div>
       <div class="wk-side">
         <span class="badge ${r > 0 ? 'ok' : r < 0 ? 'bad' : ''}">${sg(r)} R</span>
-        <span class="badge ${r >= rPrev ? 'ok' : 'warn'}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R vs semaine précédente</span>
-        <span class="badge">${wk.length} position(s)</span>
+        <span class="badge ${r >= rPrev ? 'ok' : 'warn'}">${r >= rPrev ? '▲' : '▼'} ${sg(r - rPrev)} R</span>
+        ${planPct !== null ? `<span class="badge ${planPct >= 70 ? 'ok' : planPct >= 40 ? 'warn' : 'bad'}">Plan ${planPct} %</span>` : ''}
+        <span class="badge">${wk.length} pos.</span>
       </div>
     </div>
+    ${hist}
     ${wk.length ? `
-      ${ins('ok', '✅', 'Ça va bien', good ? `<b>${esc(good)}</b>` : 'Pas encore assez de verdicts pour conclure.')}
-      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Ça coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n} fois<br><span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)} sur ces positions</span>` : 'Aucun écart repéré.')}
-      ${ins('info', '🎯', 'Ta piste', esc(worst ? worst.act : 'Garde exactement la même discipline.'))}`
-    : '<p class="hint">Aucune position sur les 7 derniers jours.</p>'}
-    <div class="insight info" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0"><small>Mon engagement pour la semaine prochaine</small>
-      <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : 'Une règle précise, simple à vérifier.')}">${esc(commit)}</textarea>
-      <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">Enregistrer mon engagement</button></div></div></div>`;
+      ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
+      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}× · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
+      ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
+      ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
+      <div class="esub">Fierté</div>${prideBars}` : ''}
+    <div class="insight info" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0"><small>Engagement semaine prochaine</small>
+      <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : '')}">${esc(commit)}</textarea>
+      <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">Enregistrer</button></div></div></div>`;
   $('weekSave').onclick = async () => {
     settings.weekly = $('weekCommit').value.trim();
     try {
@@ -3882,7 +3902,7 @@ function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}$
 function utsHtml(a) {
   const u = a.uts || {};
   const used = UTS.filter(([k]) => (u[k] && u[k].trend) || rowsOf(u[k]).some(rowFilled));
-  if (!used.length) return '<div class="empty">Aucune lecture par unité de temps (analyse créée avant cette organisation).</div>';
+  if (!used.length) return '<div class="empty">Aucune lecture par UT.</div>';
   return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k] && u[k].trend ? `<span class="badge">Tendance : ${TREND[u[k].trend][0]} ${TREND[u[k].trend][1]}</span>` : ""}</div><div class="srows" data-vut="${k}"></div></div>`).join('');
 }
 function renderShotRows(el, list, opts = {}) {
@@ -3905,9 +3925,8 @@ function renderShotRows(el, list, opts = {}) {
   });
 }
 function renderUTRows(el, rows, opts = {}) {
-  if (!opts.readonly && !rows.length) rows.push({ note: '' });
   const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
-  el.innerHTML = rows.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : (opts.readonly ? '' : `<button type="button" class="thumb-s ph" data-pick="${i}" title="Ajouter une capture">📎</button>`)}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -4073,6 +4092,8 @@ syncTrends('a');
 syncTrends('p');
 
 $('stickyGuardStatus').onclick = () => setPTab('test', true);
+
+['x', 't', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
