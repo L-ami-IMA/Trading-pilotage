@@ -239,6 +239,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .pcurve{display:block;width:100%;height:72px;background:#0c1626;border:1px solid var(--line);border-radius:10px}
 .pc-g{stroke:#24364d;stroke-width:1;vector-effect:non-scaling-stroke}
 .pc-leg{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:12px;color:var(--muted);margin:6px 2px 4px}
+.sc-row{margin-bottom:6px}
 .riskq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-4px}.riskq .hint{margin:0}.riskq .chip{margin:0}
 .ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .thumb-s.ph{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);background:transparent;color:var(--muted);font-size:26px;cursor:pointer;padding:0}
@@ -811,6 +812,13 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="full duo"><div class="fld"><label>Stop</label><input id="tStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="tLoss" type="number" step="0.01" inputmode="decimal"></div></div>
         <div class="full duo"><div class="fld"><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="tGain" type="number" step="0.01" inputmode="decimal"></div></div>
         <div class="full" id="tCalcHint"></div>
+        <details class="dt full" id="scaleBox"><summary>➕ Entrée fractionnée prévue <span class="hint">(facultatif)</span></summary>
+          <p class="hint" style="margin:6px 0 8px">Ordres en plus de l’entrée ci-dessus, même scénario, même stop. Écrits ici, ils sont <b>prévus</b> et figés dans la photographie. Tout renfort hors de cette liste sera « non prévu ».</p>
+          <input id="tScale" class="hide">
+          <div id="scaleRows"></div>
+          <button type="button" class="ghost small-btn" id="scaleAdd">+ Niveau</button>
+          <div id="scaleRisk"></div>
+        </details>
         </div>
       </div>
 
@@ -978,6 +986,9 @@ input[type=datetime-local]{min-width:0;max-width:100%}
             <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
             <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
             <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
+            <div class="full hide" id="xAddBox"><label>Type de renfort <span class="hint">(le pire s’il y en a eu plusieurs)</span></label><select id="xAddType" class="hide"><option value="">-</option><option value="plan">plan</option><option value="up">up</option><option value="avg">avg</option><option value="over">over</option></select><div class="seg wide" data-for="xAddType"><button type="button" data-v="plan">✅ Prévu dans ma préparation</button><button type="button" data-v="up">🟡 Non prévu, au PRU ou au-dessus</button><button type="button" data-v="avg">🔴 Moyenne non prévue (sous le PRU)</button><button type="button" data-v="over">🔴 Risque total au-delà de mon max</button></div>
+              <p class="hint" style="margin:6px 0 0">Mêmes conséquences qu’en direct : une moyenne non prévue ou un risque dépassé = violation, journée terminée. L’entrée réelle saisie est ton PRU.</p>
+              <div style="margin-top:8px"><label>Première entrée (avant renfort, facultatif)</label><input id="xEntryFirst" inputmode="decimal" autocomplete="off"></div></div>
           </div>
         </div>
 
@@ -987,6 +998,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
             <div class="full"><div class="esub" style="margin-top:6px">🏁 Gestion de la sortie</div><p class="hint" style="margin:0 0 4px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p><div id="xEm"></div></div>
             <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
             <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
+        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
           </div>
         </div>
       </div>
@@ -1069,6 +1081,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
         <div><label>Stop après N pertes d’affilée (jour)</label><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></div>
         <div><label>Risque par défaut / trade (€ / $)</label><input id="sRiskDef" type="number" min="0" inputmode="decimal" placeholder="100"></div>
+        <div><label>Tolérance de prix d’un renfort prévu (%)</label><input id="sScaleTol" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.1"></div>
         <div><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="DJ, BTC, EURUSD"></div>
         <div><label>Montants de risque rapide (€ / $, virgules)</label><input id="sRiskFavs" placeholder="50, 100, 200" inputmode="decimal"></div>
         <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
@@ -1160,7 +1173,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget',
   'tContext','tSetup','tExecution','tFractal',
-  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt'
+  'tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale'
 ];
 
 const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppLoss','aOppGain','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
@@ -1742,6 +1755,11 @@ function updatePrepareStatus() {
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
   const v = id => $(id).value.trim();
   const isNew = !$('tId').value;
+  /* Toutes les protections s’appliquent tant que la position n’est pas exécutée : une fiche préparée le matin
+     ne doit pas servir à contourner une pause, une limite ou une série de pertes survenue depuis. */
+  const oldT = isNew ? null : trades.find(t => t.id === $('tId').value);
+  const gate = isNew || !String(oldT?.tEntryActual || '').trim();
+  const selfToday = oldT && (oldT.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv') ? 1 : 0;
   const missing = [];
   if (!v('tInstrument')) missing.push('instrument');
   if (!v('tDirection')) missing.push('direction');
@@ -1757,14 +1775,21 @@ function updatePrepareStatus() {
   if (!$('tHonest').value) missing.push('honnêteté');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) missing.push(`pause ${left} min`);
-  else if (isNew && actAge() > cfgN('fresh')) missing.push('relevé d’état');
-  if (isNew && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) missing.push('limite de perte du jour');
-  if (isNew && cfg0('maxPos') && ds.n >= cfg0('maxPos')) missing.push('max positions du jour');
-  if (isNew && cfg0('streak') && lossStreak() >= cfg0('streak')) missing.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
+  else if (gate && actAge() > cfgN('fresh')) missing.push('relevé d’état');
+  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) missing.push('limite de perte du jour');
+  if (gate && cfg0('maxPos') && ds.n - selfToday >= cfg0('maxPos')) missing.push('max positions du jour');
+  if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) missing.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
+  if (gate && ds.moved > 0) missing.push('stop éloigné aujourd’hui : journée terminée');
+  if (gate && ds.addViol > 0) missing.push('renfort hors règle aujourd’hui : journée terminée');
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) missing.push('risque du lot > max');
-  if (isNew && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
-  const rk = riskLogic(isNew);
+  if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
+  const sc = scaleRisk();
+  if (sc && !sc.unknown) {
+    if (sc.beyond.length) missing.push('niveau fractionné au-delà du stop');
+    if (Number.isFinite(_rk) && sc.total > _rk * 1.05) missing.push('risque total du fractionnement > max');
+  }
+  const rk = riskLogic(gate);
   missing.push(...rk.missing);
   const badge = $('tStatusBadge');
   badge.textContent = missing.length ? `${missing.length} manque${missing.length > 1 ? 's' : ''}` : 'Conforme';
@@ -1823,6 +1848,10 @@ function updatePrepareStatus() {
   applyFast();
   applyUTFilter();
   renderRiskChips();
+  renderScale();
+  { const sc = scaleRisk(), el = $('scaleRisk');
+    el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
+      : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${sc.total.toFixed(2)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
   $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cfg0('riskDef') ? '' : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Risque par défaut</button>'}</div><p class="hint" style="margin:4px 0 10px">Fixé avant le graphique. Le lot s’en déduira de ton stop, pas l’inverse : si le stop logique coûte trop, baisse le lot ou passe.</p>`;
   markPTabs();
   renderWork();
@@ -1837,6 +1866,7 @@ function updatePrepareStatus() {
 
 function clearT() {
   setPTab('state');
+  cfSeed = Math.floor(Math.random() * 1e6);
   utShowAll = false;
   resetPairs('pos');
   $('tSelfP').innerHTML = selfChips([]);
@@ -1896,6 +1926,10 @@ async function saveTrade(opts = {}) {
   record.close = old?.close ? { ...old.close } : {};
   record.created = old?.created || new Date().toISOString();
   record.tExecAt = old?.tExecAt || '';
+  record.tEntryFirst = old?.tEntryFirst || '';
+  record.tLotFirst = old?.tLotFirst || '';
+  record.tAddType = old?.tAddType || '';
+  record.addsLog = old?.addsLog || [];
   record.source = old?.source || '';
   record.tSelf = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
   record.uts = finalizeUT(newPUT);
@@ -2022,22 +2056,97 @@ function editT(t) {
 
 /* phrase d'invalidation écrite dans la photographie (sinon la gestion prévue) */
 /* stop éloigné de l’entrée (risque augmenté) ; un stop rapproché (break even, protection) n’est pas une faute */
+/* vrai tant que la fiche ouverte n’est pas une position déjà exécutée : les protections s’appliquent */
+function notExecuted() {
+  const id = $('tId').value;
+  return !id || !String(trades.find(t => t.id === id)?.tEntryActual || '').trim();
+}
 function stopWidened(t) {
   const s0 = num(t.snapshot?.fields?.tStop || t.stopInit), s1 = num(t.tStop), d = sgn(t.tDirection);
   return Number.isFinite(s0) && Number.isFinite(s1) && !!d && d * (s1 - s0) < 0;
 }
+/* Messages de confrontation : le choc s’use s’il se répète mot pour mot.
+   Variante stable pendant une même préparation (graine tirée à chaque nouvelle fiche), différente d’un trade à l’autre. */
+var cfSeed = Math.floor(Math.random() * 1e6);
+function shock(key, variants) {
+  let h = cfSeed || 7;
+  for (const c of key) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  return variants[h % variants.length];
+}
+/* ---------- Entrée fractionnée et renforts ---------- */
+function parseScale(str) {
+  return String(str || '').split('|').map(x => x.trim()).filter(Boolean).map(x => {
+    const m = x.match(/(-?[\d.,]+)\s*[×x*@]\s*([\d.,]+)/i);
+    return m ? { px: num(m[1]), lot: num(m[2]), raw: m[1] } : null;
+  }).filter(l => l && Number.isFinite(l.px) && Number.isFinite(l.lot) && l.lot > 0);
+}
+function scaleRowsVal() {
+  return [...document.querySelectorAll('#scaleRows .sc-row')].map(r => [r.querySelector('[data-scpx]').value.trim(), r.querySelector('[data-sclot]').value.trim()]).filter(([a, b]) => a || b).map(([a, b]) => `${a} × ${b}`).join(' | ');
+}
+function renderScale(force) {
+  const box = $('scaleRows'), cur = $('tScale').value.trim();
+  if (!force && scaleRowsVal() === cur && box.children.length) return;
+  const rows = cur ? cur.split('|').map(x => x.split(/[×x*@]/i).map(y => y.trim())) : [];
+  box.innerHTML = rows.map(([a, b]) => scaleRowHtml(a, b)).join('');
+  $('scaleAdd').classList.toggle('hide', rows.length >= 3);
+  if (cur) $('scaleBox').open = true;
+}
+function scaleRowHtml(a = '', b = '') {
+  return `<div class="sc-row duo"><div><label>Prix</label><input data-scpx inputmode="decimal" autocomplete="off" value="${esc(a)}"></div><div><label>Lot</label><div style="display:flex;gap:6px"><input data-sclot inputmode="decimal" autocomplete="off" value="${esc(b)}"><button type="button" class="ghost small-btn" data-scdel aria-label="Retirer ce niveau">✕</button></div></div></div>`;
+}
+$('scaleAdd').onclick = () => { if (document.querySelectorAll('#scaleRows .sc-row').length >= 3) return; $('scaleRows').insertAdjacentHTML('beforeend', scaleRowHtml()); $('scaleAdd').classList.toggle('hide', document.querySelectorAll('#scaleRows .sc-row').length >= 3); $('scaleRows').lastElementChild.querySelector('input').focus(); };
+$('scaleRows').addEventListener('input', () => { $('tScale').value = scaleRowsVal(); updatePrepareStatus(); });
+$('scaleRows').addEventListener('click', e => { const b = e.target.closest('[data-scdel]'); if (!b) return; b.closest('.sc-row').remove(); $('tScale').value = scaleRowsVal(); $('scaleAdd').classList.remove('hide'); updatePrepareStatus(); });
+/* risque si tout le plan fractionné est exécuté, au stop commun */
+function scaleRisk() {
+  const v = k => $(k).value.trim(), d = sgn(v('tDirection')), pv = pvMap()[v('tInstrument').toUpperCase()];
+  const e = num(v('tEntryPlan')), st = num(v('tStop')), lp = num(v('tLotPlan')), lv = parseScale(v('tScale'));
+  if (!lv.length) return null;
+  if (!d || !pv || ![e, st, lp].every(Number.isFinite)) return { lv, unknown: true };
+  const beyond = lv.filter(l => d * (l.px - st) <= 0);
+  const total = Math.max(0, d * (e - st)) * lp * pv + lv.reduce((a, l) => a + Math.max(0, d * (l.px - st)) * l.lot * pv, 0);
+  const lotT = lp + lv.reduce((a, l) => a + l.lot, 0), pru = (e * lp + lv.reduce((a, l) => a + l.px * l.lot, 0)) / lotT;
+  return { lv, total, lotT, pru, beyond };
+}
+const ADD_L = { plan: '✅ fractionné prévu', up: '🟡 non prévu, au PRU ou au-dessus', avg: '🔴 moyenne non prévue (sous le PRU)' };
+function addViolation(t) { return (t.addsLog || []).some(a => a.violation) || ['avg', 'over'].includes(t.tAddType); }
+function addUnplanned(t) { return (t.addsLog || []).some(a => a.kind === 'up' && !a.violation) || t.tAddType === 'up'; }
+function addsConform(t) {
+  if (!(Number(t.tAdds) > 0)) return true;
+  if ((t.addsLog || []).length || t.tAddType) return !addViolation(t);
+  return false; /* ancien renfort sans détail : considéré non conforme, comme avant */
+}
+function lotOverPlan(t, lotPlan) { const lp = Number(lotPlan ?? t.tLotPlan), la = Number(t.tLotFirst || t.tLotActual); return lp > 0 && la > lp; }
+/* classe un renfort à partir de la position telle qu’elle est maintenant et de son plan figé */
+function classifyAdd(t, a) {
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), pv = pvMap()[String(t.tInstrument || '').trim().toUpperCase()];
+  const pru0 = num(t.tEntryActual), lot0 = num(t.tLotActual || t.tLotPlan), maxR = num(sf.tRisk || t.tRisk), st0 = num(t.tStop);
+  if (!d || ![pru0, lot0, a.lot, a.px, a.stop].every(Number.isFinite) || a.lot <= 0) return { ready: false, pru0, lot0 };
+  const lotT = lot0 + a.lot, pru1 = (pru0 * lot0 + a.px * a.lot) / lotT;
+  const used = new Set((t.addsLog || []).filter(x => x.planIdx >= 0).map(x => x.planIdx));
+  const tol = Math.max(0, Number(settings.scaleTol ?? 0.1)) / 100, sStop = num(sf.tStop);
+  const planIdx = parseScale(sf.tScale).findIndex((l, i) => !used.has(i) && Math.abs(a.px - l.px) <= Math.abs(l.px) * tol + 1e-9 && a.lot <= l.lot + 1e-9 && (!Number.isFinite(sStop) || d * (a.stop - sStop) >= -1e-9));
+  const kind = planIdx >= 0 ? 'plan' : d * (a.px - pru0) >= 0 ? 'up' : 'avg';
+  const prot = d * (a.stop - pru1) >= 0;
+  const riskNet = pv ? Math.max(0, d * (pru1 - a.stop)) * lotT * pv : NaN, riskAdd = pv ? Math.max(0, d * (a.px - a.stop)) * a.lot * pv : NaN;
+  const known = Number.isFinite(riskNet) && Number.isFinite(maxR) && maxR > 0;
+  const over = known && (riskNet > maxR * 1.02 || riskAdd > maxR * 1.02);
+  const widened = Number.isFinite(st0) && d * (a.stop - st0) < 0;
+  return { ready: true, d, pru0, lot0, lotT, pru1, planIdx, kind, prot, riskNet, riskAdd, maxR, known, over, widened, violation: kind === 'avg' || over };
+}
 /* Score de processus /5 : la qualité d'exécution, indépendante du résultat (contre le biais de résultat) */
 function processScore(t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), S = v => String(v ?? '').trim();
-  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotActual);
+  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
   const items = [
     ['Préparée avant l’entrée', t.source !== 'retro' && !!t.snapshot && !t.snapshot.legacy && !!t.snapshot.preExec],
     ['Stop jamais éloigné', !stopWidened(t)],
     ['Lot ≤ lot prévu', !(Number.isFinite(lotP) && Number.isFinite(lotA) && lotA > lotP + 1e-9)],
-    ['Aucun renfort', !(Number(t.tAdds) > 0)],
+    ['Renforts conformes', addsConform(t)],
     ['Plan respecté (bilan)', t.close?.plan === 'yes']
   ];
-  const n = items.filter(x => x[1]).length, pending = !S(t.close?.plan);
+  /* stop éloigné = violation majeure : le processus est plafonné à 2/5, quoi qu’il arrive ensuite */
+  const n = Math.min(items.filter(x => x[1]).length, stopWidened(t) || addViolation(t) ? 2 : 5), pending = !S(t.close?.plan);
   const pnl = Number(t.close?.pnl), closed = isClosed(t);
   const tag = !closed || pending ? '' : pnl < 0 && n === 5 ? ['ok', '🧼 Perte propre ✓'] : pnl > 0 && n <= 2 ? ['warn', '🎲 Gain hors process'] : pnl > 0 && n === 5 ? ['ok', '🏅 Gain mérité'] : '';
   return { n, items, pending, tone: pending ? '' : n === 5 ? 'ok' : n >= 3 ? 'warn' : 'bad', tag };
@@ -2063,7 +2172,9 @@ function procCurvesHtml(done) {
 function procBadge(t, big) {
   if (!isClosed(t)) return '';
   const p = processScore(t);
-  return `<span class="badge proc ${p.tone}" title="${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Process ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
+  const rd = t.close?.redo, pnl = Number(t.close?.pnl);
+  const redoB = rd === 'yes' && pnl < 0 ? '<span class="badge ok">♻️ Je referais</span>' : rd === 'no' && pnl > 0 ? '<span class="badge warn">🚫 À ne pas refaire</span>' : '';
+  return redoB + `<span class="badge proc ${p.tone}" title="${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Process ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
 }
 function planInvalidation(t) {
   const f = t.snapshot?.fields || t;
@@ -2102,7 +2213,7 @@ function showT(id, fromPop, mode, tab0) {
 
     <div class="tpanel" data-p="exec"><h3 class="sec-title">🎯 Prise de position (exécution réelle)</h3>
       <div class="grid">
-        <div><label>Entrée réelle</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+        <div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
         <div><label>Stop final (dernier stop posé)</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
@@ -2195,6 +2306,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   `;
 
   $('cPlan').value = t.close?.plan || '';
+  $('cRedo').value = t.close?.redo || '';
+  const redoHint = () => { const r = $('cRedo').value, p = Number($('cPnl').value); $('cRedoHint').textContent = !r ? 'Juge la décision, pas le résultat : regret émotionnel ou vraie leçon ?' : r === 'yes' && p < 0 ? 'Alors cette perte est un coût normal de ton métier. Rien à corriger, tout à accepter.' : r === 'no' && p > 0 ? 'Ce gain ne valide rien : ne le laisse pas t’apprendre la mauvaise leçon.' : r === 'yes' ? 'Décision à reproduire.' : r === 'adjust' ? 'Note l’ajustement dans tes enseignements : c’est là qu’est le progrès.' : 'Écris ce que tu changerais : c’est la vraie leçon de ce trade.'; };
+  $('cRedo').addEventListener('change', redoHint); $('cPnl').addEventListener('input', redoHint); redoHint();
   const pr = t.close?.pride || {};
   $('cPrEntry').value = pr.entry || '';
   $('cPrFlow').value = pr.flow || '';
@@ -2254,6 +2368,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
       close: {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
+        redo: $('cRedo').value,
         proud: t0.close?.proud || '',
         pride: { entry: $('cPrEntry').value, flow: $('cPrFlow').value, secure: $('cPrSecure').value, exit: $('cPrExit').value, risk: $('cPrRisk').value },
         anticipation: t0.close?.anticipation || '',
@@ -2300,7 +2415,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   latentMsg('cPeak', 'cPnl', 'cLatentMsg');
   const updHints = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    const sug = prideSuggest({ hasPlan: t0.source !== 'retro', dir: t0.tDirection, lot: num($('cLot').value), lotPlan: num(sf.tLotPlan), stop: $('cStopF').value.trim(), stopPlan: String(sf.tStop || ''), adds: Number($('cAdds').value) || 0, latent: $('cLatent').value, secure: $('cSecure').value, entered: !!$('cEntry').value.trim() && !!$('cLot').value.trim() });
+    const sug = prideSuggest({ hasPlan: t0.source !== 'retro', dir: t0.tDirection, addViol: addViolation(t0), lot: num(t0.tLotFirst || $('cLot').value), lotPlan: num(sf.tLotPlan), stop: $('cStopF').value.trim(), stopPlan: String(sf.tStop || ''), adds: Number($('cAdds').value) || 0, latent: $('cLatent').value, secure: $('cSecure').value, entered: !!$('cEntry').value.trim() && !!$('cLot').value.trim() });
     showPrideHint('cPrRiskHint', sug.risk);
     showPrideHint('cPrSecureHint', sug.secure);
   };
@@ -2496,21 +2611,49 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
       const planHtml = `<div class="cp-plan"><small>📸 Ton plan figé disait</small>${plan ? `<blockquote class="cf-quote">« ${esc(plan)} »</blockquote>` : '<p class="hint" style="margin:4px 0 0">Aucune invalidation écrite : c’est déjà un signal.</p>'}${S2(sf.tStop) ? `<small>Stop initial : <b>${esc(sf.tStop)}</b>${S2(t0.tStop) && S2(t0.tStop) !== S2(sf.tStop) ? ` · actuel : <b>${esc(t0.tStop)}</b>` : ''}</small>` : ''}</div>`;
       const why = `<label style="margin-top:10px">Pourquoi changes-tu d’avis maintenant ? (une vraie phrase)</label><textarea data-cpwhy rows="2" placeholder="Ce qui a changé dans le marché, pas dans ton ressenti…"></textarea>`;
       if (k === 'add') {
-        box.innerHTML = `<div class="cp-box bad"><b>➕ Renforcer augmente ton risque sur un scénario déjà engagé.</b>${planHtml}${why}<div class="actions"><button type="button" class="danger small-btn" data-cpgo disabled>Renforcer quand même</button><button type="button" class="ghost small-btn" data-cpx>Je garde mon plan</button></div></div>`;
+        const sc = parseScale(sf.tScale), used = new Set((t0.addsLog || []).filter(x => x.planIdx >= 0).map(x => x.planIdx));
+        const planLine = sc.length ? `<p class="hint" style="margin:6px 0 0">📸 Niveaux prévus : ${sc.map((l, i) => `<b class="${used.has(i) ? 'tc-x' : ''}">${esc(l.raw)} × ${l.lot}${used.has(i) ? ' (fait)' : ''}</b>`).join(' · ')}</p>` : '<p class="hint" style="margin:6px 0 0">📸 Aucun renfort prévu dans ta préparation : tout renfort sera « non prévu ».</p>';
+        box.innerHTML = `<div class="cp-box"><b>➕ Renfort</b>${planLine}
+          <div class="duo" style="margin-top:10px"><div><label>Lot ajouté</label><input data-addlot inputmode="decimal" autocomplete="off"></div><div><label>Prix d’entrée du renfort</label><input data-addpx inputmode="decimal" autocomplete="off"></div></div>
+          <div class="duo"><div><label>SL commun après renfort</label><input data-addsl inputmode="decimal" autocomplete="off" value="${esc(t0.tStop || '')}"></div><div><label>TP commun</label><input data-addtp inputmode="decimal" autocomplete="off" value="${esc(t0.tTarget || '')}"></div></div>
+          <div data-addrisk></div>
+          <div data-addwhyb class="hide">${planHtml}${why}</div>
+          <div class="actions"><button type="button" class="small-btn" data-cpgo disabled>Enregistrer</button><button type="button" class="ghost small-btn" data-cpx>Annuler</button></div></div>`;
       } else {
         box.innerHTML = `<div class="cp-box"><label>Nouveau stop (prix)</label><input data-cpstop inputmode="decimal" autocomplete="off" placeholder="${esc(t0.tStop || '')}"><div data-cpres></div><div class="actions"><button type="button" class="small-btn" data-cpgo disabled>Valider</button><button type="button" class="ghost small-btn" data-cpx>Annuler</button></div></div>`;
       }
       const go = box.querySelector('[data-cpgo]');
       const refresh = () => {
         const reason = (box.querySelector('[data-cpwhy]')?.value || '').trim();
-        if (k === 'add') { go.disabled = reason.length < 15; return; }
+        if (k === 'add') {
+          const t1 = cur(), q = sel => num(box.querySelector(sel).value);
+          const c = classifyAdd(t1, { lot: q('[data-addlot]'), px: q('[data-addpx]'), stop: q('[data-addsl]') });
+          const out = box.querySelector('[data-addrisk]'), wb = box.querySelector('[data-addwhyb]'), cb = box.querySelector('.cp-box');
+          if (!c.ready) { out.innerHTML = '<div class="cf-ch warn" style="margin-top:8px">Renseigne le lot, le prix et le SL commun : l’app classe ton renfort et calcule ton risque.</div>'; wb.classList.add('hide'); go.disabled = true; cb.classList.remove('bad'); return; }
+          const needWhy = c.kind !== 'plan' || c.over || c.widened || !c.known;
+          const cons = c.violation ? `<b>Violation de règle</b> : tu peux l’enregistrer (ton journal doit dire la vérité), mais processus plafonné à 2/5 et <b>journée terminée</b>.`
+            : c.kind === 'up' ? 'Non prévu : pas de sanction au score, mais il sera signalé dans tes statistiques. Explique-toi.'
+            : 'Conforme à ton plan figé : aucune pénalité.';
+          out.innerHTML = `<div class="cf-ch ${c.violation ? 'bad' : c.kind === 'up' || !c.known || c.widened ? 'warn' : 'ok'}" style="margin-top:8px">
+            <b>${ADD_L[c.kind]}</b>${c.kind === 'plan' ? ` (niveau ${c.planIdx + 1})` : ''}<br>
+            PRU ${t1.tEntryActual} → <b>${+c.pru1.toFixed(Math.max(decOf(t1.tEntryActual), 2))}</b> · ${+c.lotT.toFixed(4)} lot · ${c.prot ? '🛡 total protégé au stop' : 'perte possible au stop'}<br>
+            ${c.known ? `Risque net au stop <b>${c.riskNet.toFixed(2)}</b> · renfort seul <b>${c.riskAdd.toFixed(2)}</b> · max <b>${c.maxR}</b>${c.over ? ' → <b>dépassé</b>' : ''}` : 'Risque incalculable (valeur du point ou risque max manquant) : à justifier.'}
+            ${c.widened ? '<br>↘ Ce SL est plus éloigné que l’actuel : c’est aussi un <b>stop éloigné</b>.' : ''}
+            <br>${cons}</div>`;
+          wb.classList.toggle('hide', !needWhy);
+          cb.classList.toggle('bad', c.violation || c.widened);
+          go.disabled = needWhy && reason.length < 15;
+          go.className = c.violation || c.widened ? 'danger small-btn' : 'small-btn';
+          go.textContent = c.violation ? 'Enregistrer (violation)' : c.kind === 'plan' && !needWhy ? 'Enregistrer le renfort prévu' : 'Enregistrer';
+          return;
+        }
         const nv = num(box.querySelector('[data-cpstop]').value), cur0 = num(t0.tStop || sf.tStop), d = sgn(t0.tDirection);
         const res = box.querySelector('[data-cpres]');
         if (!Number.isFinite(nv)) { res.innerHTML = ''; go.disabled = true; return; }
         const away = Number.isFinite(cur0) && d ? d * (nv - cur0) < 0 : false;
         box.querySelector('.cp-box').classList.toggle('bad', away);
         if (away) {
-          if (!res.querySelector('[data-cpwhy]')) res.innerHTML = `<div class="cf-ch bad">↘ Tu éloignes ton stop : tu acceptes de perdre plus que prévu.</div>${planHtml}${why}`;
+          if (!res.querySelector('[data-cpwhy]')) res.innerHTML = `<div class="cf-ch bad">↘ Tu éloignes ton stop : tu acceptes de perdre plus que prévu. Conséquence fixée à froid : <b>violation de règle</b>, processus plafonné à 2/5 et <b>journée terminée</b> après cette position.</div>${planHtml}${why}`;
           const r2 = (res.querySelector('[data-cpwhy]').value || '').trim();
           go.disabled = r2.length < 15; go.className = 'danger small-btn'; go.textContent = 'Éloigner quand même';
         } else {
@@ -2519,13 +2662,26 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
         }
       };
       box.oninput = refresh;
+      if (k === 'add') refresh();
       box.querySelector('[data-cpx]').onclick = () => { box.innerHTML = ''; toast('Plan conservé.'); };
       go.onclick = async () => {
         if (go.disabled) return;
         const reason = (box.querySelector('[data-cpwhy]')?.value || '').trim(), t1 = cur();
         if (k === 'add') {
-          const n = (Number(t1.tAdds) || 0) + 1;
-          if (await patchTrade({ tAdds: String(n) }, `Renfort n°${n} · raison : ${reason}`)) { $('cAdds').value = String(n); updHints(); box.innerHTML = ''; toast('Renfort noté, avec ta raison.'); }
+          const raw = sel => box.querySelector(sel).value.trim();
+          const a0 = { lot: num(raw('[data-addlot]')), px: num(raw('[data-addpx]')), stop: num(raw('[data-addsl]')) }, c = classifyAdd(t1, a0);
+          if (!c.ready) return;
+          const n = (Number(t1.tAdds) || 0) + 1, dec = Math.max(decOf(t1.tEntryActual), decOf(raw('[data-addpx]')), 2);
+          const pru = String(+c.pru1.toFixed(dec)), lotT = String(+c.lotT.toFixed(4)), tp = raw('[data-addtp]');
+          const rec = { at: new Date().toISOString(), lot: a0.lot, px: raw('[data-addpx]'), stop: raw('[data-addsl]'), tp, pruBefore: t1.tEntryActual, pruAfter: pru, lotAfter: lotT, kind: c.kind, planIdx: c.planIdx, prot: c.prot, riskNet: c.known ? +c.riskNet.toFixed(2) : null, riskAdd: c.known ? +c.riskAdd.toFixed(2) : null, over: c.over, violation: c.violation, reason };
+          const patch = { tAdds: String(n), tLotActual: lotT, tEntryActual: pru, tEntryFirst: t1.tEntryFirst || t1.tEntryActual, tLotFirst: t1.tLotFirst || t1.tLotActual, tStop: raw('[data-addsl]'), tTarget: tp || t1.tTarget, addsLog: [...(t1.addsLog || []), rec] };
+          const label = `Renfort n°${n} (${ADD_L[c.kind].replace(/^\S+ /, '')}${c.over ? ', risque dépassé' : ''}) : +${a0.lot} lot à ${rec.px} · SL ${rec.stop}${tp ? ' · TP ' + tp : ''} · PRU ${t1.tEntryActual} → ${pru}${c.violation ? ' · VIOLATION' : ''}${reason ? ' · raison : ' + reason : ''}`;
+          if (await patchTrade(patch, label)) {
+            $('cAdds').value = String(n); $('cLot').value = lotT; $('cEntry').value = pru; $('cStopF').value = rec.stop; if (tp) $('cTargetF').value = tp;
+            updHints(); box.innerHTML = '';
+            toast(c.violation ? 'Renfort enregistré comme violation : journée terminée.' : `Renfort enregistré : PRU ${pru}, ${lotT} lot.`, c.violation);
+            if (c.violation || c.widened) renderAll();
+          }
         } else {
           const v = box.querySelector('[data-cpstop]').value.trim(), away = box.querySelector('.cp-box').classList.contains('bad');
           if (await patchTrade({ tStop: v }, `Stop ${away ? 'éloigné' : 'rapproché'} : ${t1.tStop || '—'} → ${v}${reason ? ' · raison : ' + reason : ''}`)) { $('cStopF').value = v; updHints(); box.innerHTML = ''; toast(away ? 'Stop éloigné noté, avec ta raison.' : 'Stop rapproché noté.'); }
@@ -2678,7 +2834,7 @@ function renderEvolution() {
   /* ---------- discipline ---------- */
   const entryTsT = t => toTs(t.tExecAt || t.tDate || t.created);
   const stopMoved = P.filter(stopWidened).length;
-  const lotOver = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > Number(t.tLotPlan)).length;
+  const lotOver = P.filter(t => lotOverPlan(t)).length;
   const adds = P.filter(t => Number(t.tAdds) > 0).length;
   const retro = P.filter(t => t.source === 'retro').length, impulse = P.filter(t => t.tPrep === 'impulse').length, feel = P.filter(t => t.tPrep === 'mixed').length;
   const lat = P.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
@@ -2693,7 +2849,7 @@ function renderEvolution() {
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
     ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
-    ['➕', 'Renforts', adds, '', adds ? 'warn' : 'ok'],
+    ['➕', 'Renforts', adds, (() => { const ad = P.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), P.some(addViolation) ? 'bad' : P.some(addUnplanned) ? 'warn' : 'ok'],
     ['⏱', 'Après coup', retro, `${feel} feeling · ${impulse} impulsif(s)`, retro ? 'warn' : 'ok'],
     ['🔒', 'Break even', lat.length ? `${be}/${lat.length}` : '—', '', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
     ['📸', 'Photo avant', withSnap.length ? `${pre}/${withSnap.length}` : '—', '', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
@@ -2958,7 +3114,7 @@ function renderHome() {
   $('hAlert').className = 'cap-grid';
   $('hAlert').innerHTML =
     (cm ? `<div class="cap-card ok"><h4>🎯 Mon engagement</h4><p>${esc(cm)}</p></div>` : `<div class="cap-card"><h4>🎯 Mon engagement</h4><div class="todo-row" style="padding:4px 0 0"><span class="hint">Pas encore d’engagement pour la semaine.</span><button type="button" class="small-btn" onclick="go('evolution')">Le fixer</button></div></div>`) +
-    (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> positions</p></div>` : '');
+    (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> cas concernés (${Math.round(w.rate * 100)} %)</p></div>` : '');
   renderRemind();
 
   /* 5. activité récente : frise compacte groupée par jour */
@@ -3144,7 +3300,7 @@ addEventListener('popstate', e => {
   go(st.page || 'home', true);
   if (st.detail) (st.detail.k === 'a' ? showA : showT)(st.detail.id, true);
 });
-const TONES = { thought: 'ok', mixed: 'warn', impulse: 'bad', ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
+const TONES = { adjust: 'warn', thought: 'ok', mixed: 'warn', impulse: 'bad', ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
 function tintSelects() {
   ['cRead', 'cAnticip', 'cConfirm', 'cExec', 'cPlan', 'cEmo'].forEach(i => {
     const el = $(i);
@@ -3182,7 +3338,7 @@ const stackRO = new ResizeObserver(setStack);
 ['hdr', 'nav', 'sessionBar'].forEach(id => stackRO.observe($(id)));
 addEventListener('resize', setStack);
 setStack();
-$('headerActBadge').onclick = () => go('home');
+$('headerActBadge').onclick = () => go('activation');
 setInterval(updateHeaderBadge, 60000);
 
 document.addEventListener('keydown', e => {
@@ -3243,7 +3399,7 @@ async function restoreDraft() {
    14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
    ========================================================================== */
 const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
-const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '' };
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1 };
 let settings = { ...DEF };
 let qaTags = new Set();
 const cfgN = k => Number(settings[k]) || DEF[k];
@@ -3260,12 +3416,12 @@ function pvMap() {
 async function loadSettings() {
   const st = await dbGet('meta', 'settings');
   if (st) settings = { ...DEF, ...st };
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
   $('sPvOk').checked = !!settings.pvOk;
 }
 $('saveSettings').onclick = async () => {
   const n = { id: 'settings', weekly: settings.weekly || '', lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef' }).forEach(([k, id]) => n[k] = $(id).value.trim());
+  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   try {
     await dbPut('meta', n);
@@ -3371,7 +3527,8 @@ function dayStats() {
     n: today.length,
     pnl: today.filter(isClosed).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
     moved: today.filter(stopWidened).length,
-    over: today.filter(t => Number(t.tLotActual) > Number(t.tLotPlan)).length,
+    over: today.filter(t => lotOverPlan(t)).length,
+    addViol: today.filter(addViolation).length,
     exposed: trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).reduce((a, t) => a + (Number(t.tRisk) || 0), 0)
   };
 }
@@ -3491,7 +3648,7 @@ const SNAP_LABELS = {
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
   tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tConv: 'Convergence déclarée', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
-  tReason: 'Pourquoi du capital', tAccept: 'Perte au stop acceptée', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée'
+  tReason: 'Pourquoi du capital', tAccept: 'Perte au stop acceptée', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée', tScale: 'Entrée fractionnée prévue'
 };
 const SNAP_FIELDS = Object.keys(SNAP_LABELS);
 const canon = o => Array.isArray(o) ? '[' + o.map(canon).join(',') + ']'
@@ -3540,11 +3697,11 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
   const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
-  const ea = num(f.tEntryPlan), er = num(t.tEntryActual);
+  const ea = num(f.tEntryPlan), er = num(t.tEntryFirst || t.tEntryActual);
   const slip = Number.isFinite(ea) && Number.isFinite(er) ? ` · écart ${(er - ea).toFixed(2)} (${((er - ea) / ea * 100).toFixed(2)} %)` : '';
   const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
-  const lotOver = Number(t.tLotActual) > Number(f.tLotPlan);
+  const lotOver = lotOverPlan(t, f.tLotPlan);
   const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && realRisk > Number(f.tRisk) * 1.05;
@@ -3793,13 +3950,15 @@ function nextAction() {
   const llp = lossPauseLeft();
   if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
+  if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   const ls = lossStreak(), lsMax = cfg0('streak');
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
   const rcx = riskContext(Date.now(), '');
-  if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). Ton cerveau cherche à récupérer : pas de trade à faible avantage.` };
+  if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
@@ -3813,7 +3972,7 @@ function topWeakness() {
   const since = Date.now() - 30 * 864e5;
   const rec = trades.filter(t => toTs(t.tDate || t.created) >= since);
   const defs = [
-    ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0],
+    ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0],
     ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba)],
     ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
     ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
@@ -3828,15 +3987,20 @@ function topWeakness() {
     ['stop éloigné après l’entrée', stopWidened],
     ['plan non respecté', t => t.close?.plan === 'no'],
     ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped'],
-    ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan)],
-    ['position renforcée', t => Number(t.tAdds) > 0],
+    ['lot réel au-dessus du plan', t => lotOverPlan(t)],
+    ['renfort hors règle (moyenne non prévue / risque dépassé)', addViolation],
+    ['renfort non prévu au-dessus du PRU', addUnplanned],
     ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok'],
     ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong'],
     ['stop chassé puis TP atteint', t => t.exitm?.how === 'sl' && t.exitm?.afterS === 'tp']
   ];
+  /* classement en fréquence (pas en nombre brut), sur les seules positions concernées, avec un minimum d’observations */
   let best = null;
-  defs.forEach(([label, f]) => { const n = rec.filter(f).length; if (n >= 2 && (!best || n > best.n)) best = { label, n }; });
-  return best ? { ...best, total: rec.length } : null;
+  defs.forEach(([label, f]) => {
+    const base = rec.filter(weakBase(label)), n = base.filter(f).length;
+    if (n >= 2 && base.length >= 3) { const rate = n / base.length; if (!best || rate > best.rate || (rate === best.rate && n > best.n)) best = { label, n, rate, total: base.length }; }
+  });
+  return best;
 }
 $('hState').onclick = async e => {
   const b = e.target.closest('[data-l]');
@@ -3857,8 +4021,26 @@ $('recent').onclick = e => {
 /* ==========================================================================
    17. BILAN DES 7 DERNIERS JOURS
    ========================================================================== */
+/* dénominateur pertinent : une faiblesse de gestion ne se mesure que sur les positions où elle était possible */
+function weakBase(label) {
+  if (/^pas fier de (ma prise|mon respect)/.test(label)) return t => !!t.close?.pride?.[/prise/.test(label) ? 'entry' : 'risk'];
+  if (/^pas fier du déroulé/.test(label)) return t => !!t.close?.pride?.flow;
+  if (/^pas fier de la sécurisation/.test(label)) return t => !!t.close?.pride?.secure;
+  if (/^pas fier de ma sortie/.test(label)) return t => !!t.close?.pride?.exit;
+  if (/profit latent rendu/.test(label)) return t => t.tLatent === 'profit';
+  if (/plan non respecté/.test(label)) return t => !!t.close?.plan;
+  if (/sans attendre le signal/.test(label)) return t => !!t.close?.confirm && t.close.confirm !== 'na';
+  if (/lot réel au-dessus/.test(label)) return t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0;
+  if (/bonne lecture/.test(label)) return t => t.close?.read === 'ok' && !!t.close?.exec;
+  if (/clôture en état chaud/.test(label)) return t => !!t.close?.emo;
+  if (/sortie manuelle/.test(label)) return t => ['manual', 'trail', 'be'].includes(t.exitm?.how);
+  if (/stop chassé/.test(label)) return t => t.exitm?.how === 'sl';
+  if (/^renfort/.test(label)) return t => Number(t.tAdds) > 0;
+  if (/^pas fier|gestion dictée|stop éloigné/.test(label)) return isClosed;
+  return () => true;
+}
 const WEAK = [
-  ['trade de récupération (après perte ou frustration)', t => riskContext(entryTs(t), t.id).length > 0, 'Après une perte ou une frustration : pause, relevé d’état, puis seulement un trade à fort avantage.'],
+  ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0, 'Après une perte ou une frustration : pause, relevé d’état, puis seulement un trade à fort avantage.'],
   ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
   ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
   ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
@@ -3873,8 +4055,9 @@ const WEAK = [
   ['stop éloigné après l’entrée', stopWidened, 'Le stop ne s’éloigne jamais : il se rapproche ou il est touché.'],
   ['plan non respecté', t => t.close?.plan === 'no', 'Relire le plan avant chaque entrée et ne pas entrer s’il n’est pas écrit.'],
   ['entrée sans attendre le signal', t => t.close?.confirm === 'skipped', 'Attendre le signal de confirmation noté dans la fiche avant d’entrer.'],
-  ['lot réel au-dessus du plan', t => Number(t.tLotActual) > Number(t.tLotPlan), 'Appliquer le lot prévu, sans l’augmenter.'],
-  ['position renforcée', t => Number(t.tAdds) > 0, 'Un seul ordre par scénario : pas de renforcement.'],
+  ['lot réel au-dessus du plan', t => lotOverPlan(t), 'Appliquer le lot prévu, sans l’augmenter.'],
+  ['renfort hors règle (moyenne non prévue / risque dépassé)', addViolation, 'Jamais de moyenne à la baisse hors plan : si le scénario est faux, le stop le dit.'],
+  ['renfort non prévu au-dessus du PRU', addUnplanned, 'Si tu veux renforcer, écris les niveaux dans la préparation : sinon, un seul ordre.'],
   ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Attendre le niveau et le moment notés avant d’exécuter.'],
   ['clôture en état chaud', t => t.close?.emo === 'hot', 'Ne rien décider en état chaud : relevé d’état avant toute clôture non prévue.'],
   ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong', 'Laisse travailler ton TP et ton SL : ne coupe pas sans raison écrite à l’avance.'],
@@ -3907,7 +4090,12 @@ function renderWeek() {
   const moved = wk.filter(stopWidened).length;
   const good = goodRate ? `${goodRate.l} ${goodRate.g}/${goodRate.n}` : (wk.length && !moved ? 'Aucun stop éloigné' : '');
   let worst = null;
-  WEAK.forEach(([label, f, act]) => { const m = wk.filter(f); if (m.length && (!worst || m.length > worst.n)) worst = { label, act, n: m.length, cost: sumPnl(m) }; });
+  WEAK.forEach(([label, f, act]) => {
+    const base = wk.filter(weakBase(label)), m = base.filter(f);
+    if (!m.length) return;
+    const rate = m.length / base.length;
+    if (!worst || rate > worst.rate || (rate === worst.rate && m.length > worst.n)) worst = { label, act, n: m.length, of: base.length, rate, cost: sumPnl(m) };
+  });
   const weakPride = pride.filter(x => x.p !== null && x.p < 70).sort((a, b) => a.p - b.p)[0];
   /* histogramme sur 7 jours */
   const days = [];
@@ -3932,7 +4120,7 @@ function renderWeek() {
     ${hist}
     ${wk.length ? `
       ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
-      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}× · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
+      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
       ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
       ${(() => { const c = cl.filter(t => Number(t.close.pnl) < 0 && !processScore(t).pending && processScore(t).n === 5).length; return c ? ins('ok', '🧼', 'Pertes propres', `<b>${c}</b> perte${c > 1 ? 's' : ''} encaissée${c > 1 ? 's' : ''} en respectant tout le plan : c’est de la discipline, pas un échec.`) : ''; })()}
       ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
@@ -4181,8 +4369,9 @@ function positionFromAnalysis(id) {
    ========================================================================== */
 var newX = [];
 function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrep', 'xProba', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].forEach(k => $(k).value = '');
+  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrep', 'xProba', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk', 'xAddType', 'xEntryFirst'].forEach(k => $(k).value = '');
   $('xDate').value = now();
+  if ($('xAddBox')) $('xAddBox').classList.add('hide');
   newX.length = 0;
   $('xPreview').innerHTML = '';
   document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
@@ -4209,6 +4398,7 @@ async function saveExecuted() {
   if (!v('xInstrument') || !v('xDir') || !v('xEntry') || !v('xLot')) { toast('Instrument, direction, entrée et lot sont requis.', true); return; }
   /* la saisie hors app ne doit pas devenir la sortie sans friction */
   if (!v('xPrep') || !v('xState')) { toast('Dis honnêtement comment tu es entré et dans quel état : c’est le prix d’une entrée hors app.', true); setXTab('ctx', true); return; }
+  if (Number(v('xAdds')) > 0 && !v('xAddType')) { toast('Indique le type de renfort : c’est ce qui décide s’il était dans les règles.', true); return; }
   if (v('xPnl') === '' && !v('xLoss') && !v('xStop')) { toast('Position ouverte sans stop ni perte au stop : ton exposition est inconnue. Renseigne au moins l’un des deux.', true); setXTab('pos', true); return; }
   const nowIso = new Date().toISOString();
   const execAt = v('xDate') ? new Date(v('xDate')).toISOString() : nowIso;
@@ -4226,6 +4416,8 @@ async function saveExecuted() {
     tPrep: v('xPrep'),
     tProba: v('xProba'),
     tAdds: v('xAdds'),
+    tAddType: Number(v('xAdds')) > 0 ? v('xAddType') : '',
+    tEntryFirst: Number(v('xAdds')) > 0 ? v('xEntryFirst') : '',
     tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
   const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
@@ -4251,6 +4443,7 @@ async function saveExecuted() {
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
 }
 $('xSave').onclick = saveExecuted;
+$('xAdds').addEventListener('input', () => $('xAddBox').classList.toggle('hide', !(Number($('xAdds').value) > 0)));
 document.querySelectorAll('[data-xsave]').forEach(b => { b.onclick = saveExecuted; });
 $('xClear').onclick = clearExec;
 clearExec();
@@ -4538,7 +4731,7 @@ function prideSuggest(x) {
     const why = [];
     if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan) && x.lot > x.lotPlan) why.push(`lot ${x.lot} au-dessus du prévu ${x.lotPlan}`);
     if (x.stopPlan && x.stop && x.stopPlan.trim() !== x.stop.trim() && stopWidened({ snapshot: { fields: { tStop: x.stopPlan } }, tStop: x.stop, tDirection: x.dir })) why.push('stop éloigné');
-    if (x.adds > 0) why.push('position renforcée');
+    if (x.addViol) why.push('renfort hors règle');
     if (why.length) out.risk = ['bad', why.join(', ')];
     else if (Number.isFinite(x.lot) && Number.isFinite(x.lotPlan)) out.risk = ['good', 'lot et stop conformes au plan'];
   } else if (x.entered) {
@@ -4715,7 +4908,7 @@ document.addEventListener('change', e => {
 /* ==========================================================================
    28. SÉQUENCE À RISQUE : frustration, perte, profit rendu, puis trade à faible avantage
    ========================================================================== */
-var TRIG_RISK = ['Opportunité manquée', 'Perte / frustration'];
+var TRIG_RISK = ['Opportunité manquée', 'Perte / frustration', 'Euphorie / gains'];
 const closedTs = t => toTs(t.closedAt || t.tExecAt || t.tDate || t.created);
 const entryTs = t => toTs(t.tExecAt || t.tDate || t.created);
 function riskContext(atTs, excludeId) {
@@ -4731,6 +4924,11 @@ function riskContext(atTs, excludeId) {
     const gave = ['gave', 'lost'].includes(t.tSecure);
     if (Number(t.close.pnl) < 0 || gave) out.push({ k: 'trade', ts, label: gave ? 'profit rendu au marché' : 'perte' });
   });
+  /* euphorie : au moins 2 gains d’affilée clôturés dans la fenêtre (le plus récent d’abord) */
+  const recent = trades.filter(t => t.id !== excludeId && isClosed(t) && closedTs(t) <= atTs && atTs - closedTs(t) <= win).sort((a, b) => closedTs(b) - closedTs(a));
+  let w = 0;
+  for (const t of recent) { if (Number(t.close.pnl) > 0) w++; else break; }
+  if (w >= 2) out.push({ k: 'trade', ts: closedTs(recent[0]), label: `${w} gains d’affilée (euphorie)` });
   return out.sort((a, b) => b.ts - a.ts);
 }
 function lossPauseLeft() {
@@ -4747,7 +4945,7 @@ function riskLogic(isNew) {
   if (ll > 0) { out.missing.push(`pause après perte ${ll} min`); out.lines.push(['bad', `Pause après une perte : encore ${ll} min. Fais un relevé d’état avant la prochaine entrée.`]); }
   if (ctx.length) {
     const why = [...new Set(ctx.map(c => c.label))].join(' + ');
-    out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). Ton cerveau cherche à récupérer. Exigence maximale : aucun trade à faible avantage.`]);
+    out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). C’est le moment exact où le cerveau veut se refaire : est-ce le marché qui t’appelle, ou ta perte ? Exigence maximale : aucun trade à faible avantage.`]);
     if (low) {
       out.missing.push('avantage faible après séquence à risque');
       if (($('tConv').value || '').trim().length < 15) out.missing.push('justification écrite');
@@ -4920,7 +5118,7 @@ $('tTiming').addEventListener('change', updatePrepareStatus);
 
 function renderWork() {
   const v = k => $(k).value.trim();
-  const pr = v('tProba'), isNew = !$('tId').value;
+  const pr = v('tProba'), isNew = notExecuted();
   const fresh = actAge() <= cfgN('fresh'), red = isRed(acts[0]);
   const low = ['low', 'casino'].includes(pr);
   const ctx = isNew ? riskContext(Date.now(), '') : [];
@@ -4993,7 +5191,7 @@ syncTrends('a');
 syncTrends('p');
 
 function secOf(m) {
-  return /réponse|raison écrite|honnêteté|justification|contradiction|avantage/.test(m) ? 'test' : /relevé|pause|max positions|série/.test(m) ? 'state' : 'levels';
+  return /réponse|raison écrite|honnêteté|justification|contradiction|avantage/.test(m) ? 'test' : /relevé|pause|max positions|série|journée terminée/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
   const dk = [$('prepareStickyBar'), $('execDock')].find(x => !x.classList.contains('hide'));
@@ -5076,7 +5274,7 @@ function renderXDock() {
   if (v('xPrep') === 'thought' && negOn) add('warn', 'prepneg', '« préparé » mais entrée dictée par l’émotion', 'ctx');
   if (v('xState') === 'hot' && $('xSelf').querySelector('[data-self=control].on')) add('warn', 'hotctrl', 'état chaud mais « maîtrise »', 'ctx');
   if (v('xPrep') === 'impulse' && v('xProba') === 'high') add('warn', 'imphigh', 'impulsif mais « forte proba » : vraiment ?', 'ctx');
-  if (v('xHonest') === 'no') add('warn', 'liar', 'tu dis te mentir : écris pourquoi', 'ctx');
+  if (v('xHonest') === 'no') add('warn', 'liar', 'tu admets ne pas être honnête : écris ce que tu ne voulais pas voir', 'ctx');
   if (v('xPrRisk') === 'good' && v('xEntry') && !v('xStop')) add('bad', 'riskgood', 'fier du risque sans stop posé', 'res');
   if (/manuel avant le TP/.test(rr.note)) add('info', 'early', `coupée avant le TP : ${sg(rr.real)} R au lieu de ${rr.planned.toFixed(2)} R prévus`, 'res');
   const rank = { miss: 0, bad: 1, warn: 2, info: 3 };
@@ -5151,7 +5349,7 @@ function cfStats() {
 }
 function renderConfront() {
   const v = k => $(k).value.trim(), q = x => x ? `<b>${esc(x)}</b>` : '<b class="tc-bad">?</b>';
-  const isNew = !$('tId').value, pr = v('tProba'), low = ['low', 'casino'].includes(pr);
+  const isNew = notExecuted(), pr = v('tProba'), low = ['low', 'casino'].includes(pr);
   const a = acts[0], fresh = actAge() <= cfgN('fresh'), red = isRed(a);
   const ctx = isNew ? riskContext(Date.now(), '') : [];
   const why = ctx.length ? `${[...new Set(ctx.map(c => c.label))].join(' + ')} il y a ${Math.round((Date.now() - ctx[0].ts) / 60000)} min` : '';
@@ -5168,21 +5366,21 @@ function renderConfront() {
   const rd = [], or = [];
   /* 1 */
   const aM = v('tAnsMiss');
-  if (aM === 'no') { setCh('cfChMiss', 'bad', 'Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.'); rd.push('tu ne le prendrais pas sans la perte / l’opportunité ratée'); }
+  if (aM === 'no') { setCh('cfChMiss', 'bad', shock('miss', ['Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.', 'Tu viens de le dire toi-même : sans cette perte, tu ne serais pas là. Ce n’est pas un trade, c’est une revanche. Ferme la fiche.', 'Ce n’est pas le marché qui t’appelle, c’est ce que tu as raté. Ferme la fiche avant qu’elle te coûte.'])); rd.push('tu ne le prendrais pas sans la perte / l’opportunité ratée'); }
   else if (aM === 'yes' && ctx.length) setCh('cfChMiss', 'warn', `Il y a ${Math.round((Date.now() - ctx[0].ts) / 60000)} min : ${esc([...new Set(ctx.map(c => c.label))].join(' + '))}. C’est exactement ce que répond quelqu’un qui veut se refaire. Tu es sûr ?`);
   else setCh('cfChMiss', '', '');
   if (!aM) or.push('question 1 sans réponse');
   /* 2 */
   const aQ = v('tAnsQual');
   if (aQ === 'no') { setCh('cfChQual', 'bad', 'Tu connais déjà la réponse : ce n’est pas un trade de ton plan.'); rd.push('setup sous ton seuil de qualité'); }
-  else if (aQ === 'yes' && pr && pr !== 'high') { setCh('cfChQual', 'bad', `Contradiction : tu as déclaré un avantage « ${esc((PROBA[pr] || [])[1] || pr)} ». Tes meilleurs trades n’étaient pas « moyens ».`); rd.push('qualité et avantage se contredisent'); }
+  else if (aQ === 'yes' && pr && pr !== 'high') { setCh('cfChQual', 'bad', `Contradiction : tu as déclaré un avantage « ${esc((PROBA[pr] || [])[1] || pr)} ». Tes meilleurs trades n’étaient pas « moyens ». Laquelle de tes deux réponses est fausse ?`); rd.push('qualité et avantage se contredisent'); }
   else if (aQ === 'yes' && !pr) setCh('cfChQual', 'warn', 'Déclare d’abord ton avantage (en haut de 🧪 Comportement) : on vérifiera si ça colle.');
   else setCh('cfChQual', '', '');
   if (!aQ) or.push('question 2 sans réponse');
   /* 3 */
   const aP = v('tAnsPlan');
   const holes = [['entrée', 'tEntryPlan'], ['stop', 'tStop'], ['objectif', 'tTarget'], ['lot', 'tLotPlan'], ['mouvement attendu', 'tAnticip']].filter(([, k]) => !v(k)).map(([l]) => l);
-  if (aP === 'yes' && holes.length) { setCh('cfChPlan', 'bad', `Faux : il manque ${esc(holes.join(', '))}. Tu viens de te mentir.`); rd.push('plan déclaré écrit alors qu’il manque : ' + holes.join(', ')); }
+  if (aP === 'yes' && holes.length) { setCh('cfChPlan', 'bad', `Tu as dit « Oui », mais il manque : ${esc(holes.join(', '))}. ${shock('plan', ['Oubli, incohérence, ou tu viens de te mentir ?', 'Distraction, ou tu voulais tellement entrer que tu as répondu sans vérifier ?', 'Simple oubli, ou une partie de toi a déjà décidé d’entrer ?'])} Complète, puis réponds à nouveau.`); rd.push('plan déclaré écrit alors qu’il manque : ' + holes.join(', ')); }
   else if (aP === 'no') { setCh('cfChPlan', 'warn', 'Écris-les d’abord : 🧠 Synthèse puis 🎯 Lot & prix.'); or.push('plan pas encore écrit'); }
   else setCh('cfChPlan', aP === 'yes' ? 'ok' : '', aP === 'yes' ? 'Vérifié : tout est écrit.' : '');
   if (!aP) or.push('question 3 sans réponse');
@@ -5201,16 +5399,16 @@ function renderConfront() {
   if (aA === 'no') { setCh('cfChAccept', 'bad', 'Alors ce risque est trop gros pour toi aujourd’hui. Baisse le lot ou passe ton tour.'); rd.push('perte au stop non acceptée'); }
   else if (aA === 'yes') setCh('cfChAccept', 'ok', amt ? `−${esc(amt)} : c’est le prix de ce trade. Si le stop est touché, c’est fini pour ce scénario.` : 'Perte acceptée.');
   else if (!exp.length) setCh('cfChAccept', 'warn', 'Impossible de vérifier : renseigne entrée, stop et lot (ou la perte au stop) dans 🎯 Lot & prix.');
-  else if (amt) setCh('cfChAccept', 'bad', 'Ce n’est pas le montant que tu risques. Relis ta fiche : tu dois savoir exactement ce que tu perds.');
+  else if (amt) setCh('cfChAccept', 'bad', 'Ce n’est pas ce que tu risques. Faute de frappe, ou tu allais entrer sans savoir combien tu peux perdre ? Relis ta fiche.');
   else setCh('cfChAccept', '', '');
   if (!aA) or.push('question 5 sans réponse');
   /* 6 */
-  if (negOn.length) { setCh('cfChSelf', 'bad', `${esc(negOn.map(b => b.textContent).join(', '))} : ce trade n’est pas pour le marché, il est pour toi.`); rd.push('moteur émotionnel : ' + negOn.map(b => b.textContent).join(', ')); }
+  if (negOn.length) { setCh('cfChSelf', 'bad', `${esc(negOn.map(b => b.textContent).join(', '))} : ${shock('self', ['ce trade n’est pas pour le marché, il est pour toi. Qu’est-ce que tu cherches vraiment à obtenir ?', 'c’est ton émotion qui tient la souris. Qu’est-ce que ce trade est censé réparer ?', 'tu l’as reconnu toi-même. Si tu entres maintenant, tu nourris ce moteur. C’est ce que tu veux ?'])}`); rd.push('moteur émotionnel : ' + negOn.map(b => b.textContent).join(', ')); }
   else if (!selfOn.length) { setCh('cfChSelf', '', '<span class="hint">Choisis au moins un moteur, même s’il ne te plaît pas.</span>'); or.push('moteur non choisi'); }
   else setCh('cfChSelf', '', '');
   /* 7 */
   const h = v('tHonest');
-  if (h === 'no') { setCh('cfChHonest', 'bad', 'Alors ne prends pas cette position.'); rd.push('tu dis te mentir'); }
+  if (h === 'no') { setCh('cfChHonest', 'bad', shock('honest', ['Tu viens de l’admettre : tu te racontes une histoire. Qu’est-ce que tu ne veux pas voir ? Pas de position.', 'Tu le sais déjà, tu viens de l’écrire. Qu’est-ce que tu te caches ? Pas de position.', 'Une partie de toi sait que ce n’est pas honnête. Écoute-la : pas de position.'])); rd.push('tu reconnais ne pas être honnête avec toi'); }
   else if (h === 'half') { setCh('cfChHonest', 'warn', 'À moitié, c’est non. Qu’est-ce que tu te caches ? Relis le miroir.'); or.push('honnêteté à moitié'); }
   else setCh('cfChHonest', '', '');
   if (!h) or.push('question 7 sans réponse');
@@ -5348,16 +5546,17 @@ function posLadder(t) {
 function planVsRealHtml(t) {
   const f = t.snapshot?.fields || {}, s = v => String(v ?? '').trim();
   const pv = pvMap()[s(f.tInstrument || t.tInstrument).toUpperCase()];
-  const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(f.tStop || t.stopInit);
+  const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(f.tStop || t.stopInit), er0 = num(t.tEntryFirst || t.tEntryActual);
   const row = (l, a, b, chip) => `<div class="cmprow"><span class="cl">${l}</span><span class="cv"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cv"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>`;
   const ch = (tone, txt) => `<span class="dchip ${tone}">${esc(txt)}</span>`;
   const moved = s(f.tStop) && s(t.tStop) && s(f.tStop) !== s(t.tStop);
-  const lotOver = Number(f.tLotPlan) > 0 && Number(t.tLotActual) > Number(f.tLotPlan);
+  const lotOver = lotOverPlan(t, f.tLotPlan);
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && Number(f.tRisk) > 0 && realRisk > Number(f.tRisk) * 1.05;
-  const slip = Number.isFinite(ea) && Number.isFinite(er) ? er - ea : NaN;
+  const slip = Number.isFinite(ea) && Number.isFinite(er0) ? er0 - ea : NaN;
   return '<div class="cmp">' +
-    row('Entrée', f.tEntryPlan, t.tEntryActual, Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
+    (t.tEntryFirst ? row('PRU', t.tEntryFirst, t.tEntryActual, ch('warn', `${t.tAdds || 1} renfort(s)`)) : '') +
+    row('Entrée', f.tEntryPlan, t.tEntryFirst || t.tEntryActual, Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
     row('Stop', f.tStop, t.tStop, moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
     row('Objectif', f.tTarget, t.tTarget, s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
     row('Lot', f.tLotPlan, t.tLotActual, lotOver ? ch('bad', '> plan') : Number(t.tLotActual) > 0 && Number(f.tLotPlan) > 0 ? ch('ok', 'conforme') : '') +
