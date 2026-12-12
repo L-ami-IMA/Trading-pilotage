@@ -164,12 +164,13 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .seg button.on[data-tone=ok]{background:#14573a;border-color:var(--green)}
 .seg button.on[data-tone=warn]{background:#5a3f10;border-color:var(--amber)}
 .seg button.on[data-tone=bad]{background:#5c1f29;border-color:var(--red)}
-.ppanel,.apanel,.xpanel,.epanel,.tpanel,.hpanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.ppanel,.apanel,.xpanel,.epanel,.tpanel,.hpanel{border:1px solid var(--line);border-radius:14px;padding:14px;margin:16px 0;background:#0f1a2b;scroll-margin-top:calc(var(--subtop,56px) + 64px)}
 .sec-title{margin:0 0 12px;font-size:17px;padding-bottom:8px;border-bottom:1px solid var(--line)}
-#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs,#hTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
-@media(min-width:701px){#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs,#hTabs{top:calc(var(--hh,56px) + 58px)}.ppanel,.apanel,.xpanel,.epanel,.tpanel,.hpanel,.dayh{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
+/* --subtop = hauteur réelle de tout ce qui est collé au-dessus (en-tête + nav ou bandeau de session), calculée en JS */
+#pTabs,#aFormTabs,#xTabs,#eTabs,#jJump,#tTabs,#aTabs,#hTabs{position:sticky;top:var(--subtop,56px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
+#hTabs,#eTabs{margin:0 -12px;padding:8px 12px;box-shadow:0 6px 10px -8px rgba(0,0,0,.7)}
 #jJump:empty{display:none}
-.dayh{scroll-margin-top:calc(var(--hh,56px) + 100px)}
+.dayh{scroll-margin-top:calc(var(--subtop,56px) + 64px)}
 .chip.pos.on{background:#14573a;border-color:var(--green)}
 .chip.neg.on{background:#5c1f29;border-color:var(--red)}
 .badline{color:var(--red);font-size:13px;margin:3px 0}
@@ -401,8 +402,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .modebar button.on{background:#28619a;border-color:var(--blue);font-weight:700}
 #tDetail.m-read>.tpanel,#tDetail.m-read>#tTabs{display:none!important}
 #tDetail.m-edit>.rview{display:none!important}
-#rTabs{position:sticky;top:calc(var(--hh,56px) + 36px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
-@media(min-width:701px){#rTabs{top:calc(var(--hh,56px) + 58px)}}
+#rTabs{position:sticky;top:var(--subtop,56px);z-index:8;background:var(--bg);padding:8px 0;margin:0}
 .rhero{border-radius:16px;padding:16px;background:linear-gradient(135deg,#16314f,#0f1a2b);border:1px solid var(--line);border-left:6px solid var(--line);margin:10px 0}
 .rhero.s-ok{border-left-color:var(--green)}.rhero.s-bad{border-left-color:var(--red)}.rhero.s-warn{border-left-color:var(--amber)}
 .rh-top{display:flex;justify-content:space-between;gap:12px;align-items:flex-start;flex-wrap:wrap}
@@ -414,8 +414,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .dpill{display:inline-flex;align-items:center;gap:4px;padding:3px 11px;border-radius:99px;font-size:13px;font-weight:700}
 .dpill.buy{background:#0f3a4a;color:#6dd5ed;border:1px solid #2b7a91}
 .dpill.sell{background:#2e2150;color:#c4a1ff;border:1px solid #6a4fa8}
-.rsec{border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;background:#0f1a2b;scroll-margin-top:calc(var(--hh,56px) + 100px)}
-@media(min-width:701px){.rsec{scroll-margin-top:calc(var(--hh,56px) + 130px)}}
+.rsec{border:1px solid var(--line);border-radius:16px;padding:14px;margin:14px 0;background:#0f1a2b;scroll-margin-top:calc(var(--subtop,56px) + 64px)}
 .rsec-h{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:700;margin:0 0 12px;padding-bottom:9px;border-bottom:1px solid var(--line)}
 .rsec-h small{margin-left:auto;font-weight:400;color:var(--muted);font-size:12px;text-align:right}
 .rsub{margin:16px 0 8px;font-size:12px;color:var(--muted);text-transform:uppercase;letter-spacing:.05em}
@@ -484,6 +483,25 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .bg-info{background:var(--blue)}.bg-mut{background:#8a93a3}
 .rings.r4{grid-template-columns:repeat(4,1fr)}
 @media(max-width:600px){.rings.r4{grid-template-columns:repeat(2,1fr)}}
+/* ===== ACCUEIL : lecture ===== */
+.hero-next{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
+.hero-next .actions{margin-top:10px}
+.hero-next .actions button{width:100%}
+.hero-q{margin-top:12px}
+.hero-q>small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
+.qa-states.sm .qs{padding:10px 4px;font-size:14px}
+.gauges{display:grid;gap:10px}
+@media(min-width:701px){.gauges{grid-template-columns:1fr 1fr}}
+.gauge{border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:#0f1a2b}
+.g-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;font-size:13px;color:var(--muted);margin-bottom:6px}
+.g-h b{color:var(--txt);font-size:16px}
+.gauge small{display:block;color:var(--muted);font-size:11.5px;margin-top:5px}
+.kpis.k3{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:10px}
+.kpis.k3 .kpi b{font-size:19px}
+.grp-h{display:flex;justify-content:space-between;align-items:center;margin:16px 2px 2px;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+.grp-h:first-child{margin-top:0}
+.grp-h b{font-size:12px;padding:1px 8px;border-radius:99px;background:#1d314b;color:#b8d4f6}
+.grp-h.warn b{background:#3d2d16;color:#f7c57c}.grp-h.ok b{background:#15382c;color:#7de3b5}
 /* ===== GESTION DE SORTIE ===== */
 .emq{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0f1a2b}
 .emq-q{font-size:15px;line-height:1.4;margin-bottom:8px}
@@ -514,6 +532,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 <nav id="nav">
   <button class="active" data-page="home" data-i="🏠">Accueil</button>
   <button data-page="prepare" data-i="🎯">Préparer</button>
+  <button data-page="exec" data-i="⏱">Exécutée</button>
   <button data-page="journal" data-i="📒">Journal</button>
   <button data-page="evolution" data-i="📈">Évolution</button>
   <button data-page="backup">Sauvegarde</button>
@@ -524,24 +543,24 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   <!-- ACCUEIL -->
   <section id="home" class="page active">
     <div class="tabbar" id="hTabs">
-      <button type="button" data-htab="now">🧭 État &amp; limites</button>
-      <button type="button" data-htab="todo">📋 À traiter</button>
-      <button type="button" data-htab="cap">🎯 Cap &amp; récent</button>
+      <button type="button" data-htab="now">🧭 Maintenant</button>
+      <button type="button" data-htab="todo" id="hTodoTab">📋 À traiter</button>
+      <button type="button" data-htab="cap">🎯 Cap</button>
     </div>
 
-    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 État et limites</h3>
+    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
       <div id="hState"></div>
-      <div id="hNext"></div>
-      <div class="tiles">
+      <div class="esub">📏 Mes limites du jour</div>
+      <div id="hDay"></div>
+      <div class="esub">➕ Nouvelle saisie</div>
+      <div class="tiles" style="margin-top:6px">
         <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
         <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
         <button type="button" class="tile t-exe" id="hTileExe"><b>⏱ Exécutée</b><small>Déjà prise</small></button>
       </div>
-      <div class="esub">Aujourd’hui</div>
-      <div id="hDay"></div>
     </div>
 
-    <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter maintenant</h3><div id="hTodo"></div></div>
+    <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
 
     <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap et activité récente</h3>
       <div id="hAlert"></div><div id="hRemind"></div>
@@ -622,7 +641,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
   <!-- PREPARER -->
   <section id="prepare" class="page">
-    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button><button type="button" data-pt="exec">⏱ Exécutée</button></div>
+    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button></div>
     <div id="prepPos">
     <div class="card">
       <div class="card-head">
@@ -809,7 +828,11 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       </div>
     </div>
     </div>
-    <div id="prepExec" class="hide">
+  </section>
+
+  <!-- POSITION DÉJÀ EXÉCUTÉE -->
+  <section id="exec" class="page">
+    <div id="prepExec">
       <div class="card">
         <h2 style="margin-top:0">Position déjà exécutée</h2>
         <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Saisie après coup » : dis-nous si elle était réfléchie ou impulsive, ton journal reste honnête.</p>
@@ -1284,6 +1307,7 @@ function go(pageId, fromPop) {
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
   $('sessionBar').classList.toggle('hide', pageId === 'home');
+  setStack();
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
   document.querySelector('nav button.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
@@ -2501,53 +2525,71 @@ function renderHome() {
   const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
   const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : 'Calme';
   const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : '😌';
-  const verdict = { ok: ['ok', '✅ Conforme'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
+  const verdict = { ok: ['ok', '✅ Feu vert'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
+  const showBtn = n.btn && n.run !== newTrade;
   $('hState').className = 'hero s-' + tone;
   $('hState').innerHTML = `
     <div class="hero-top">
-      <div><div class="hero-word">${emoji} ${esc(word)}</div><small class="hint">${a ? `${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' — à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</small></div>
+      <div><div class="hero-word">${emoji} ${esc(word)}</div><small class="hint">${a ? `Activation ${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' · à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</small></div>
       <span class="badge ${verdict[0]}">${verdict[1]}</span>
     </div>
-    ${left > 0 ? `<div class="warnline" style="margin:8px 0 0">Pause : encore ${left} min.</div>` : ''}
-    <div class="qa-states" style="margin-top:12px">
-      <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
-      <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
-      <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
+    <div class="hero-next"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
+    <div class="hero-q"><small>${!a || stale ? 'Fais ton relevé en un geste :' : 'Mon état a changé ?'}</small>
+      <div class="qa-states sm">
+        <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
+        <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
+        <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
+      </div>
     </div>
     <div id="relDetailH"></div>`;
-  const showBtn = n.btn && n.run !== newTrade;
-  $('hNext').innerHTML = `<div class="note-box s-${n.tone}"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions" style="margin-top:8px"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>`;
   if (showBtn) $('hNextBtn').onclick = n.run;
   renderRelDetail();
 
-  /* 2. à traiter */
-  const open = trades.filter(t => !isClosed(t)).sort((x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created));
-  const ana = analyses.filter(x => x.aNextKind === 'wait' || (x.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(x.id)))).slice(0, 3);
-  const anaHtml = ana.map(x => `
-    <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${x.aNextKind === 'opp' ? '🟢 Opportunité' : '🟠 En attente'} · ${esc(anaTitle(x))}</b><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? 'à préparer' : 'à suivre'}</span></div>
-      <small>${x.aNextKind === 'opp' ? esc(`${x.aOppDir || ''} · entrée ${x.aOppEntry || '—'} · SL ${x.aOppStop || '—'} · TP ${x.aOppTarget || '—'}`) : esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>
-    </div>`).join('');
-  const nTodo = ana.length + open.length;
-  $('hTodoTitle').textContent = '📋 À traiter maintenant' + (nTodo ? ' · ' + nTodo : '');
-  $('hTodo').innerHTML = nTodo ? anaHtml + open.slice(0, 5).map(t => `
+  /* 2. à traiter : regroupé par urgence */
+  const byDate = (x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created);
+  const live = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).sort(byDate);
+  const prepd = trades.filter(t => !isClosed(t) && !String(t.tEntryActual || '').trim()).sort(byDate);
+  const opps = analyses.filter(x => x.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(x.id)));
+  const waits = analyses.filter(x => x.aNextKind === 'wait');
+  const tItem = t => `
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
-      <small>${esc(t.tDate)} · entrée ${esc(t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
+      <small>${esc(t.tDate)} · entrée ${esc(t.tEntryActual || t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
       ${xcHtml(t)}
-    </div>`).join('') + (open.length > 5 ? `<p class="hint">+ ${open.length - 5} autre(s) dans le journal.</p>` : '') : '<div class="empty">Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
+    </div>`;
+  const aItem = x => `
+    <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
+      <b>${esc(anaTitle(x))}</b>
+      <small>${x.aNextKind === 'opp' ? esc(`${x.aOppDir || ''} · entrée ${x.aOppEntry || '—'} · SL ${x.aOppStop || '—'} · TP ${x.aOppTarget || '—'}`) : esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>
+    </div>`;
+  const grp = (title, tone, list, render, max = 4) => list.length
+    ? `<div class="grp-h ${tone}"><span>${title}</span><b>${list.length}</b></div>${list.slice(0, max).map(render).join('')}${list.length > max ? `<p class="hint" style="margin:4px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : ''}`
+    : '';
+  const nTodo = live.length + prepd.length + opps.length + waits.length;
+  $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  $('hTodo').innerHTML = nTodo
+    ? grp('⏱ Positions en cours, à clôturer', 'warn', live, tItem) +
+      grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
+      grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
+      grp('🟠 Analyses en attente', '', waits, aItem, 3)
+    : '<div class="empty">Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
-  /* 3. aujourd'hui */
-  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos');
-  const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
-  const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
-  $('hDay').innerHTML = `<div class="kpis">${[
-    kpiCard('Positions du jour', `${d.n}${mp ? ' / ' + mp : ''}`, mp ? 'maximum fixé' : '', nc),
-    kpiCard('Résultat du jour', (d.pnl > 0 ? '+' : '') + d.pnl.toFixed(0), loss ? `limite −${loss}` : '', pc || (d.pnl > 0 ? 'ok' : '')),
-    kpiCard('Risque engagé', d.exposed.toFixed(0), 'positions ouvertes', d.exposed > 0 ? 'warn' : ''),
-    kpiCard('Stops déplacés', d.moved, '', d.moved ? 'bad' : 'ok'),
-    kpiCard('Lots au-dessus du plan', d.over, '', d.over ? 'bad' : 'ok')
-  ].join('')}</div>`;
+  /* 3. limites du jour : jauges lisibles d’un coup d’œil */
+  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), dl = dayLoss(d);
+  const toneOf = r => r >= 1 ? 'bad' : r >= 0.7 ? 'warn' : 'ok';
+  const gauge = (label, val, max, sub) => max
+    ? `<div class="gauge"><div class="g-h"><span>${label}</span><b>${val} / ${max}</b></div><div class="bt"><i class="b-${toneOf(val / max)}" style="width:${Math.min(100, Math.round(val / max * 100))}%"></i></div>${sub ? `<small>${sub}</small>` : ''}</div>`
+    : `<div class="gauge"><div class="g-h"><span>${label}</span><b>${val}</b></div><small>Aucune limite fixée · <button type="button" class="linkbtn" style="margin:0" onclick="go('backup')">Fixer</button></small></div>`;
+  $('hDay').innerHTML = `<div class="gauges">
+      ${gauge('Positions prises', d.n, mp, mp ? (d.n >= mp ? 'Maximum atteint : plus d’entrée aujourd’hui.' : `Encore ${mp - d.n} possible(s).`) : '')}
+      ${gauge('Perte du jour', Math.round(dl), loss, loss ? `Perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)}` : '')}
+    </div>
+    <div class="kpis k3">${[
+      kpiCard('Résultat', (d.pnl > 0 ? '+' : '') + d.pnl.toFixed(0), 'clôturé', d.pnl > 0 ? 'ok' : d.pnl < 0 ? 'bad' : ''),
+      kpiCard('Stops déplacés', d.moved, '', d.moved ? 'bad' : 'ok'),
+      kpiCard('Lots > plan', d.over, '', d.over ? 'bad' : 'ok')
+    ].join('')}</div>`;
   renderSession();
 
   /* 4. mon cap : point à surveiller, engagement, rappels */
@@ -2739,9 +2781,20 @@ var detailMode = 'read', setModeFn = null;
 $('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) setModeFn('edit'); else if (saveBilanFn) saveBilanFn(); };
 $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 
-const setHH = () => document.documentElement.style.setProperty('--hh', $('hdr').offsetHeight + 'px');
-new ResizeObserver(setHH).observe($('hdr'));
-setHH();
+/* Hauteur réelle de la pile collée en haut : en-tête + nav (écran large) ou bandeau de session (mobile, s'il est affiché).
+   Les barres de bulles se collent juste dessous : plus de vide quand le bandeau est masqué (Accueil). */
+function setStack() {
+  const hh = $('hdr').offsetHeight, nav = $('nav'), sb = $('sessionBar');
+  const navH = getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
+  const sbH = !sb.classList.contains('hide') && getComputedStyle(sb).position === 'sticky' ? sb.offsetHeight : 0;
+  const r = document.documentElement.style;
+  r.setProperty('--hh', hh + 'px');
+  r.setProperty('--subtop', (hh + navH + sbH) + 'px');
+}
+const stackRO = new ResizeObserver(setStack);
+['hdr', 'nav', 'sessionBar'].forEach(id => stackRO.observe($(id)));
+addEventListener('resize', setStack);
+setStack();
 $('headerActBadge').onclick = () => go('home');
 setInterval(updateHeaderBadge, 60000);
 
@@ -2752,7 +2805,7 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos', onX = onP && prepTab === 'exec';
+  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos', onX = $('exec').classList.contains('active');
   if (!onA && !onT && !onX) return;
   e.preventDefault();
   const arr = onA ? newA : onX ? newX : newT;
@@ -3399,10 +3452,10 @@ function renderRemind() {
 
 var prepTab = 'pos';
 function setPrepTab(tab) {
+  if (tab === 'exec') { go('exec'); return; }
   prepTab = tab;
   $('prepPos').classList.toggle('hide', tab !== 'pos');
   $('prepAna').classList.toggle('hide', tab !== 'ana');
-  $('prepExec').classList.toggle('hide', tab !== 'exec');
   document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
   syncDock();
   window.scrollTo(0, 0);
@@ -3444,13 +3497,13 @@ const SCREENS = [
   { page: 'home' },
   { page: 'prepare', tab: 'pos' },
   { page: 'prepare', tab: 'ana' },
-  { page: 'prepare', tab: 'exec' },
+  { page: 'exec' },
   { page: 'journal' },
   { page: 'analyses' },
   { page: 'evolution' }
 ];
 function curScreen() {
-  if (curPage === 'prepare') return prepTab === 'ana' ? 2 : prepTab === 'exec' ? 3 : 1;
+  if (curPage === 'prepare') return prepTab === 'ana' ? 2 : 1;
   return SCREENS.findIndex(x => x.page === curPage);
 }
 function gotoScreen(i, dir) {
@@ -3617,8 +3670,7 @@ function clearExec() {
 }
 function newExecuted() {
   clearExec();
-  go('prepare');
-  setPrepTab('exec');
+  go('exec');
 }
 $('xInstChips').onclick = e => {
   const b = e.target.closest('[data-v]');
@@ -3793,7 +3845,8 @@ function spyPanels(sel, attr, bar, battr) {
   const ps = [...document.querySelectorAll(sel)];
   if (!ps.length) return;
   let cur = ps[0];
-  ps.forEach(p => { if (p.getBoundingClientRect().top <= 190) cur = p; });
+  const lim = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 24;
+  ps.forEach(p => { if (p.getBoundingClientRect().top <= lim) cur = p; });
   if (innerHeight + scrollY >= document.documentElement.scrollHeight - 4) cur = ps[ps.length - 1];
   bar.querySelectorAll('[data-' + battr + ']').forEach(b => b.classList.toggle('on', b.dataset[battr] === cur.dataset[attr]));
   if (bar._cur !== cur) { bar._cur = cur; centerTab(bar); }
@@ -3812,15 +3865,16 @@ addEventListener('scroll', () => {
       const heads = [...document.querySelectorAll('#tList .dayh')];
       if (heads.length) {
         let cur = heads[0];
-        heads.forEach(h => { if (h.getBoundingClientRect().top <= 190) cur = h; });
+        const lim = (parseFloat(getComputedStyle($('jJump')).top) || 0) + $('jJump').offsetHeight + 24;
+        heads.forEach(h => { if (h.getBoundingClientRect().top <= lim) cur = h; });
         $('jJump').querySelectorAll('[data-jb]').forEach(b => b.classList.toggle('on', b.dataset.jb === cur.dataset.bucket));
       }
       return;
     }
+    if ($('exec').classList.contains('active')) { spyPanels('#prepExec .xpanel', 'px', $('xTabs'), 'xtab'); return; }
     if (!$('prepare').classList.contains('active')) return;
     if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
     if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
-    if (!$('prepExec').classList.contains('hide')) spyPanels('#prepExec .xpanel', 'px', $('xTabs'), 'xtab');
   });
 }, { passive: true });
 
@@ -4393,7 +4447,7 @@ function fitDock() {
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
-  const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'prepare' && prepTab === 'exec';
+  const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'exec';
   $('prepareStickyBar').classList.toggle('hide', !pos);
   $('execDock').classList.toggle('hide', !ex);
   document.body.classList.toggle('dock-on', pos || ex);
@@ -5114,6 +5168,8 @@ $('eExit').addEventListener('click', e => { const it = e.target.closest('[data-e
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
+  $('sessionBar').classList.add('hide');
+  setStack();
   $('aDate').value = now();
   $('tDate').value = now();
   updatePrepareStatus();
