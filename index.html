@@ -58,6 +58,37 @@ input[type=range]{width:100%;accent-color:var(--blue);padding:0;border:0;backgro
 .stat small,.item small{color:var(--muted);display:block;margin-top:2px}
 .item{cursor:pointer;transition:border-color .15s}
 .item:hover{border-color:#4b6a91}
+.act-top{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.gauge-wrap{max-width:300px;margin:4px auto 0}
+#actGauge{display:block;width:100%;height:auto}
+.act-zone{text-align:center;margin:2px 0 14px}
+.act-zone b{display:block;font-size:20px;letter-spacing:.3px}
+.act-zone small{display:block;color:var(--muted);font-size:13px;max-width:320px;margin:4px auto 0;line-height:1.4}
+.act-sl{margin:14px 0 4px}
+.act-sl-h{display:flex;justify-content:space-between;align-items:baseline;font-size:14px;margin-bottom:8px}
+.act-sl-h b{font-size:20px;font-variant-numeric:tabular-nums}
+input.act-r{-webkit-appearance:none;appearance:none;width:100%;height:12px;border-radius:12px;outline:none;padding:0;border:0;background:linear-gradient(90deg,var(--blue) 0,var(--green) 30%,var(--green) 50%,var(--amber) 65%,var(--red) 85%)}
+input.act-r.urge{background:linear-gradient(90deg,#2b3b55 0,var(--green) 30%,var(--amber) 60%,var(--red) 85%)}
+.act-r::-webkit-slider-thumb{-webkit-appearance:none;width:30px;height:30px;border-radius:50%;background:#fff;border:4px solid #0b1220;box-shadow:0 2px 8px rgba(0,0,0,.5);cursor:pointer}
+.act-r::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:#fff;border:4px solid #0b1220;cursor:pointer}
+.act-r:focus-visible::-webkit-slider-thumb{outline:3px solid var(--blue)}
+.act-ticks{display:flex;justify-content:space-between;font-size:11px;color:var(--muted);margin-top:6px}
+.act-diag{margin-top:14px;padding:12px;border-radius:12px;border-left:4px solid var(--line);background:#0f1a2b;font-size:14px;line-height:1.45}
+.act-diag.ok{border-left-color:var(--green)}.act-diag.warn{border-left-color:var(--amber);background:#211b10}.act-diag.bad{border-left-color:var(--red);background:#241319}.act-diag.cold{border-left-color:var(--blue)}
+.act-trig .chip.on.risk{background:#3f1d23;border-color:#6e313b;color:#ffc2c8}
+.act-will{margin:12px 0 0;font-size:13px;color:var(--muted)}
+.act-will li{margin:3px 0}
+.act-save{width:100%;margin-top:14px;padding:15px;font-size:16px;font-weight:700;border-radius:14px}
+.act-save.z-cold{background:#1d3a66}.act-save.z-ok{background:#1f6e55}.act-save.z-warn{background:#7a5618}.act-save.z-bad{background:#7d2a33}
+.act-chart{display:block;width:100%;height:120px;background:#0c1626;border:1px solid var(--line);border-radius:10px}
+.act-leg{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 2px 0}
+.act-stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.act-st{padding:10px;border-radius:12px;background:#0f1a2b;border:1px solid var(--line);text-align:center}
+.act-st small{display:block;color:var(--muted);font-size:11.5px}.act-st b{display:block;font-size:18px;margin:4px 0 2px}.act-st span{font-size:11.5px;color:var(--muted)}
+.act-hday{font-size:12px;color:var(--muted);margin:12px 0 6px;text-transform:uppercase;letter-spacing:.5px}
+.act-hi{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid #1b2a40}
+.act-dot{flex:none;width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:14px;color:#0b1220}
+.act-hi small{display:block;color:var(--muted);font-size:12.5px;margin-top:2px}
 .bar{height:10px;border-radius:20px;background:linear-gradient(90deg,var(--blue),var(--green) 50%,var(--amber) 76%,var(--red));margin:8px 0}
 .slider-row{display:flex;align-items:center;gap:10px}
 .slider-row input[type=number]{width:74px;text-align:center;font-weight:bold}
@@ -223,8 +254,127 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .thumb-s{width:84px;height:84px;object-fit:cover;border-radius:8px;border:1px solid var(--line);cursor:zoom-in;flex:none}
 .annot-s,.annot-view{flex:1;min-height:84px;margin:0}
 .annot-view{white-space:pre-wrap;font-size:14px;padding:8px;border:1px solid var(--line);border-radius:8px;background:#0c1626}
-.utblock{border:1px solid var(--line);border-radius:12px;padding:12px;margin:10px 0;background:#0c1626}
-.utblock.has{border-color:#2e6a52}
+.utblock{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;margin:10px 0;background:#0c1626;scroll-margin-top:calc(var(--subtop,56px) + var(--tabh,54px) + 78px);transition:border-color .2s}
+.utblock[data-tr=up]{border-left-color:var(--green)}.utblock[data-tr=down]{border-left-color:var(--red)}.utblock[data-tr=range]{border-left-color:var(--amber)}.utblock[data-tr=unsure]{border-left-color:#7d8ba1}
+.utblock.flash{box-shadow:0 0 0 2px var(--blue)}
+.ut-name{display:flex;align-items:baseline;gap:6px;min-width:0}
+.ut-k{font-size:18px;font-weight:800;letter-spacing:.3px}
+.ut-name small{color:var(--muted);font-size:12px;white-space:nowrap}
+.ut-h .trends button{width:40px;height:36px;font-size:16px}
+.xstatus{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 10px;padding:10px 12px;border-radius:12px;background:#0f1d33;border:1px solid #2b4a72}
+.xstatus>span{font-size:13.5px;color:#cfe0f5}.xstatus .seg{flex:1;min-width:220px}
+#prepExec [data-xs]:not(.xs-on){display:none}
+.xsteps button{display:flex;align-items:center;gap:6px}
+.xsteps button i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:#1a2b42;font-size:12px;font-weight:700}
+.xsteps button.on i{background:var(--blue);color:#fff}.xsteps button.done i{background:#14573a;color:#bff0d6}
+.xnav{display:flex;justify-content:space-between;gap:8px;margin:4px 0 8px}
+.xnav .xnext{margin-left:auto;padding:13px 16px;font-weight:700}
+.xopen-note{margin:4px 2px 10px}
+.pxrow.pr-x{border-left:4px solid var(--blue)}
+.lad-empty{padding:16px;border:1px dashed var(--line);border-radius:12px;text-align:center;color:var(--muted);font-size:13.5px}
+.lad-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.lad-t{padding:8px 6px;border-radius:10px;background:#0f1a2b;border:1px solid var(--line);text-align:center}
+.lad-t small{display:block;font-size:11px;color:var(--muted)}.lad-t b{display:block;font-size:19px;font-variant-numeric:tabular-nums}.lad-t span{font-size:10.5px;color:var(--muted)}
+.lad-t.ok b{color:#6fe0a8}.lad-t.warn b{color:#ffd28a}.lad-t.bad{border-color:#6e313b;background:#241319}.lad-t.bad b{color:#ff9aa6}
+.lad{display:block;width:100%;height:auto;background:#0c1626;border:1px solid var(--line);border-radius:12px}
+.pxgrid{display:flex;flex-direction:column;gap:6px}
+.pxgrid.sell{flex-direction:column-reverse}
+.pxrow{display:grid;grid-template-columns:78px 1fr 1fr;gap:6px;align-items:center;padding:6px 8px;border-radius:11px;background:#0f1a2b;border:1px solid var(--line)}
+.pxrow.pr-tp{border-left:4px solid var(--green)}.pxrow.pr-sl{border-left:4px solid var(--red)}.pxrow.pr-e{border-left:4px solid #e6edf7}
+.pxlab{font-size:13px;font-weight:600;white-space:nowrap}
+.pxrow input{margin:0;min-width:0;font-size:16px;font-variant-numeric:tabular-nums}
+.pxusd{min-width:0}.pxusd input{width:100%}
+.pxnote{font-size:11.5px;color:var(--muted);text-align:center}
+.rrq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:2px}.rrq small{color:var(--muted);font-size:12px}
+.rrq button{padding:7px 11px;font-size:13px;background:#123323;border:1px solid #26634d;border-radius:20px}
+.rcard{padding:10px 12px;border-radius:12px;border:1px solid #2b4a72;background:#0f1d33}
+.rcard-h{display:flex;align-items:center;justify-content:space-between;gap:10px}.rcard-h label{margin:0;font-weight:600}.rcard-h .fld-usd{max-width:140px}.rcard-h input{margin:0;font-size:17px}
+.rcard .riskq{margin-top:8px}
+.lotsug{margin-top:8px;font-size:13.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.lotsug b{font-size:16px}
+.lotsug.warn{color:#ffd28a}.lotsug.bad{color:#ff9aa6}.lotsug.ok b{color:#6fe0a8}
+.scard{border:1px solid var(--line);border-left:5px solid var(--line);border-radius:14px;padding:12px;background:#0f1a2b}
+.scard.s-ok{border-left-color:var(--green)}.scard.s-warn{border-left-color:var(--amber)}.scard.s-bad{border-left-color:var(--red)}
+#quickAct.qa{background:none;border:0;padding:0}
+.scard.compact{padding:8px 12px}.scard.compact .qa-states{display:none}.scard.compact .hgauge{width:84px}.scard.compact .hero-word{font-size:18px}
+.qa-states.pulse-b{animation:hqpulse 2.4s ease-in-out infinite;border-radius:12px}
+@media(prefers-reduced-motion:reduce){.qa-states.pulse-b{animation:none}}
+.abridge{border:1px solid #2b4a72;border-radius:14px;padding:10px 10px 8px;margin:0 0 10px;background:linear-gradient(180deg,#0f1d33,#0c1626)}
+.abridge-h{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.abridge-h input{max-width:140px;padding:6px 10px;font-size:13px}
+.acarousel{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:8px 2px 4px;-webkit-overflow-scrolling:touch}
+.acard{flex:0 0 220px;scroll-snap-align:start;border:1px solid var(--line);border-radius:12px;padding:10px;background:#0c1626;display:flex;flex-direction:column;gap:6px}
+.acard.same{border-color:var(--blue);box-shadow:0 0 0 1px rgba(91,156,255,.25)}
+.acard-h{display:flex;align-items:center;gap:6px}.acard-h b{font-size:16px}.acard-h .hint{margin-left:auto;font-size:11px}
+.acard-t{color:#b8c9de;font-size:12.5px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:32px}
+.acard-m{display:flex;gap:4px;flex-wrap:wrap}
+.acard-lv{font-size:12px;color:#cfe0f5;font-variant-numeric:tabular-nums}
+.acard-b{display:flex;gap:6px;margin-top:auto}.acard-b button{flex:1}
+.mut{display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.mu{display:flex;flex-direction:column;align-items:center;padding:3px 0;border-radius:6px;background:#101c2e;font-size:12px;color:#4a5d78;line-height:1.1}
+.mu i{font-style:normal;font-size:9px;color:var(--muted)}
+.mu.has{color:#b8c4d6}.mu.t-up{background:#123323;color:#6fe0a8}.mu.t-down{background:#35161b;color:#ff9aa6}.mu.t-range{background:#33260f;color:#ffd28a}.mu.t-unsure{color:#b8c4d6}
+.alinked{border:1px solid #2e6a52;border-left:4px solid var(--green);border-radius:12px;padding:10px;margin:0 0 8px;background:#0c1a17}
+.alinked.warn{border-color:#6b4f24;border-left-color:var(--amber);background:#17130b}.alinked.bad{border-color:#6e313b;border-left-color:var(--red);background:#1a0f13}
+.alinked-h{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.alinked-b{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.aref{margin:0 0 10px}
+.item .aprep{float:right;margin:0 0 4px 8px}
+.scn small{display:block;font-size:10.5px;font-weight:400;opacity:.75;margin-top:1px}
+.et-stats{margin-top:8px;font-size:12.5px;line-height:1.55;color:#b8c9de}
+.fold{border:1px solid var(--line);border-radius:12px;background:#0c1626;margin:0 0 8px;overflow:hidden;transition:border-color .2s}
+.fold.filled{border-color:#2e6a52}
+.fold[data-req]:not(.filled){border-color:#6b4f24}
+.fold.open{border-color:var(--blue);background:#0f1d33}
+.fold-h{display:flex;align-items:center;gap:10px;width:100%;padding:12px;background:none;border:0;color:inherit;text-align:left;cursor:pointer;border-radius:0}
+.fold-st{flex:none;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;background:#1a2b42;color:var(--muted)}
+.fold.filled .fold-st{background:#14573a;color:#bff0d6}
+.fold[data-req]:not(.filled) .fold-st{background:#4a3410;color:#ffd28a}
+.fold-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.fold-l{font-size:14px;font-weight:600}
+.fold-p{font-size:12.5px;color:var(--muted);overflow:hidden;text-overflow:ellipsis;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.fold.filled .fold-p{color:#b8c9de}
+.fold-c{flex:none;color:var(--muted);transition:transform .2s;font-size:18px}
+.fold.open .fold-c{transform:rotate(90deg)}
+.fold-b{display:none;padding:0 12px 12px}
+.fold.open .fold-b{display:block;animation:foldin .18s ease-out}
+@keyframes foldin{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+@media(prefers-reduced-motion:reduce){.fold.open .fold-b{animation:none}}
+.fold-nav{display:flex;justify-content:space-between;gap:8px;margin-top:8px}
+.fold-prog{font-size:12px;font-weight:600;padding:2px 8px;border-radius:10px;background:#1a2b42;color:var(--muted);vertical-align:middle;margin-left:6px}
+.fold-prog.ok{background:#14573a;color:#bff0d6}
+.ut-tools{display:flex;gap:6px;margin-top:6px}
+.ut-tool{position:relative}
+.ut-tool.has-note::after{content:'';position:absolute;top:6px;right:8px;width:7px;height:7px;border-radius:50%;background:var(--green);box-shadow:0 0 0 2px #14233a}
+.ut-tool.on::after{display:none}
+.ut-n{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:#2b4a72;font-size:11px;line-height:17px;margin-left:3px}
+.ut-prev{margin:6px 0 0;padding:7px 10px;border-radius:9px;background:#101c2e;color:#b8c9de;font-size:13px;line-height:1.35;cursor:pointer;display:flex;gap:6px;transition:background .3s}
+.ut-prev.flash{animation:utflash .6s}
+@keyframes utflash{0%{background:#1f4a3a}100%{background:#101c2e}}
+.utblock.n-closed .srow.note-only{display:none}
+.utblock.n-closed .srows{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.utblock.n-closed .srow{margin:0}
+.utblock.n-closed .srow textarea,.utblock.n-closed .srow [data-rm]{display:none}
+.utblock.n-closed .srow .thumb-s{width:64px;height:64px}
+.utblock .srow textarea{transition:none}
+.ut-tool{flex:1;padding:8px 4px;font-size:13px;background:#14233a;border:1px dashed #2b4a72;border-radius:10px;color:#cfe0f5}
+.ut-tool.on{background:#1d3a66;border-style:solid}
+.ut-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.ut-tags .chip{margin:0;font-size:12.5px;padding:6px 10px}
+.utblock .srows:empty{display:none}
+.ut-strip-wrap{position:sticky;top:calc(var(--subtop,56px) + var(--tabh,54px));z-index:7;background:var(--bg,#0b1220);padding:6px 0 8px;margin:0 0 4px}
+.ut-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
+.ut-tile{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 0 5px;border-radius:10px;background:#101c2e;border:1px dashed #2a3d57;color:var(--muted);font-size:11px;cursor:pointer;min-height:58px}
+.ut-tile b{font-size:18px;line-height:1.1;color:#4a5d78}
+.ut-tile i{font-style:normal;font-size:10px;min-height:12px}
+.ut-tile.has{border-style:solid;color:#cfe0f5}
+.ut-tile.t-up{background:#123323;border-color:var(--green)}.ut-tile.t-up b{color:#6fe0a8}
+.ut-tile.t-down{background:#35161b;border-color:var(--red)}.ut-tile.t-down b{color:#ff9aa6}
+.ut-tile.t-range{background:#33260f;border-color:var(--amber)}.ut-tile.t-range b{color:#ffd28a}
+.ut-tile.t-unsure b{color:#b8c4d6}
+.ut-tile.off{opacity:.45}
+.ut-align{margin-top:6px;font-size:13px;line-height:1.4;padding:8px 10px;border-radius:10px;background:#0f1a2b;border-left:3px solid var(--line)}
+.ut-align.ok{border-left-color:var(--green)}.ut-align.warn{border-left-color:var(--amber);background:#211b10}.ut-align.bad{border-left-color:var(--red);background:#241319}
+.utblock.has{border-top-color:#2e6a52;border-right-color:#2e6a52;border-bottom-color:#2e6a52}
 .utblock.ut-off{display:none}
 .sas{border:1px solid #6e313b;border-radius:14px;padding:14px;margin:0 0 12px;background:#1d1116}
 .sas-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -532,6 +682,26 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .hero-next{margin-top:12px;padding-top:12px;border-top:1px solid var(--line);font-size:15px;line-height:1.45}
 .hero-next .actions{margin-top:10px}
 .hero-next .actions button{width:100%}
+.hstate{display:flex;gap:12px;align-items:center}
+.hgauge{flex:none;width:112px;padding:0;background:none;border:0;cursor:pointer}
+.hgauge svg{display:block;width:100%;height:auto}
+.hgauge.dim{opacity:.55}
+.hstate-txt{flex:1;min-width:0}
+.hstate-txt .hero-word{font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hstate-sub{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:4px}.hstate-sub .hint{margin:0;font-size:12px}
+.hfresh{margin-top:8px;font-size:12px;color:var(--muted)}
+.hfresh .bt{margin-bottom:4px}
+.hfresh.stale span{color:#ffd28a}
+.qa-states.hq4{grid-template-columns:repeat(4,1fr)}
+.qa-states.hq4 .qs{display:flex;flex-direction:column;align-items:center;gap:2px;padding:10px 2px;font-size:12.5px}
+.qa-states.hq4 .qs i{font-style:normal;font-size:22px;line-height:1}
+.qs.hq-more{background:#14233a;border-color:#2b4a72}
+.hero-q.pulse .qa-states{animation:hqpulse 2.4s ease-in-out infinite;border-radius:12px}
+@keyframes hqpulse{0%,100%{box-shadow:0 0 0 0 rgba(242,184,75,0)}50%{box-shadow:0 0 0 4px rgba(242,184,75,.28)}}
+@media(prefers-reduced-motion:reduce){.hero-q.pulse .qa-states{animation:none}}
+.hspark{display:flex;align-items:center;gap:10px;width:100%;margin-top:12px;padding:8px 10px;background:#0c1626;border:1px solid var(--line);border-radius:10px;cursor:pointer;color:inherit;text-align:left}
+.hspark svg{flex:none;width:96px;height:28px}
+.hspark span{font-size:12.5px;color:var(--muted)}
 .hero-q{margin-top:12px}
 .hero-q>small{display:block;color:var(--muted);font-size:12px;margin-bottom:6px}
 .qa-states.sm .qs{padding:10px 4px;font-size:14px}
@@ -674,42 +844,64 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
   <!-- ACTIVATION -->
   <section id="activation" class="page">
-    <div class="card">
-      <h2>Thermomètre d'activation</h2>
-      <p class="intro">Mesure ton état avant une décision. Ce n'est pas un signal de marché.</p>
-      <div class="slider-row">
-        <span id="actValue" class="big">5/10</span>
-        <input id="actRange" type="range" min="0" max="10" value="5">
-      </div>
-      <div class="bar"></div>
+    <div id="actSas"></div>
+    <div class="card act-hero" id="actHero">
+      <div class="act-top"><h2 style="margin:0">🌡️ Mon état</h2><span class="hint" id="actLast"></span></div>
+      <div class="gauge-wrap"><svg id="actGauge" viewBox="0 0 240 186" role="img" aria-label="Jauge d’activation"></svg></div>
+      <div class="act-zone" id="actZone"></div>
 
-      <div class="grid">
-        <div>
-          <label>Déclencheurs</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Opportunité manquée"> Opportunité manquée</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Euphorie / gains"> Euphorie / gains</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Perte / frustration"> Perte / frustration</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Ennui / envie d'agir"> Ennui / envie d'agir</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Fatigue"> Fatigue</label>
-          <label class="check"><input type="checkbox" class="trigger" value="Accumulation"> Accumulation</label>
-        </div>
-        <div>
-          <label>Envie d'agir (0–10)</label>
-          <div class="slider-row">
-            <input id="actUrgeRange" type="range" min="0" max="10" value="2">
-            <input id="actUrge" type="number" min="0" max="10" value="2">
-          </div>
-          <label>Note</label>
-          <textarea id="actNote" placeholder="Contexte personnel, clarté mentale, sommeil..."></textarea>
-        </div>
+      <div class="act-sl">
+        <div class="act-sl-h"><span>⚡ Activation émotionnelle</span><b id="actValue">5/10</b></div>
+        <input id="actRange" class="act-r" type="range" min="0" max="10" value="5" aria-label="Activation de 0 à 10">
+        <div class="act-ticks"><span>calme plat</span><span>tendu</span><span>hors de moi</span></div>
       </div>
-      <div class="actions">
-        <button id="saveAct">Enregistrer le relevé</button>
+      <div class="act-sl">
+        <div class="act-sl-h"><span>🎯 Envie d’agir, de cliquer</span><b id="actUrgeV">2/10</b></div>
+        <input id="actUrgeRange" class="act-r urge" type="range" min="0" max="10" value="2" aria-label="Envie d’agir de 0 à 10">
+        <input id="actUrge" type="number" min="0" max="10" value="2" class="hide">
+        <div class="act-ticks"><span>aucune</span><span>ça me démange</span><span>il faut que j’entre</span></div>
       </div>
+      <div id="actDiag"></div>
     </div>
 
     <div class="card">
-      <h3>Relevés récents</h3>
+      <h3 class="sec-title" style="margin-top:0">Qu’est-ce qui te travaille ?</h3>
+      <div class="chips act-trig" id="actTrig">
+        <button type="button" class="chip" data-trig="Opportunité manquée">😤 Opportunité manquée</button>
+        <button type="button" class="chip" data-trig="Perte / frustration">💢 Perte / frustration</button>
+        <button type="button" class="chip" data-trig="Euphorie / gains">🤑 Euphorie / gains</button>
+        <button type="button" class="chip" data-trig="Ennui / envie d'agir">🥱 Ennui / envie d’agir</button>
+        <button type="button" class="chip" data-trig="Fatigue">😴 Fatigue</button>
+        <button type="button" class="chip" data-trig="Accumulation">🧱 Accumulation</button>
+      </div>
+      <div id="actTrigInfo"></div>
+      <h3 class="sec-title">Contexte <span class="hint">(facultatif)</span></h3>
+      <div class="chips" id="actCtx">
+        <button type="button" class="chip" data-ctx="Mal dormi">🛌 Mal dormi</button>
+        <button type="button" class="chip" data-ctx="Pressé par le temps">⏳ Pressé</button>
+        <button type="button" class="chip" data-ctx="Distrait">📱 Distrait</button>
+        <button type="button" class="chip" data-ctx="Préoccupation perso">🧠 Préoccupé</button>
+        <button type="button" class="chip" data-ctx="Bonne énergie">🔋 Bonne énergie</button>
+        <button type="button" class="chip" data-ctx="Esprit clair">🧘 Esprit clair</button>
+      </div>
+      <textarea id="actNote" rows="2" placeholder="En une phrase : qu’est-ce qui se passe en toi ?" style="margin-top:10px"></textarea>
+      <div id="actWill"></div>
+      <button type="button" id="saveAct" class="act-save">Enregistrer</button>
+      <div id="actDone"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">📈 Ta journée</h3>
+      <div id="actDay"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">🔍 Ce que ton état te coûte</h3>
+      <div id="actInsight"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">🗂 Relevés</h3>
       <div id="actHistory"></div>
     </div>
   </section>
@@ -749,6 +941,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       </div>
       <input type="hidden" id="tId">
 
+      <div id="anaBridge"></div>
       <div class="tabbar" id="pTabs">
         <button type="button" data-ptab="state">🫀 État</button>
         <button type="button" data-ptab="uts">🔭 Lecture</button>
@@ -761,34 +954,76 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <div class="ppanel" data-pp="state"><h3 class="sec-title">🫀 Mon état, avant tout graphique</h3>
         <div id="pauseSas"></div>
         <p class="hint" style="margin:0 0 8px">D’abord toi, ensuite le marché : un état chaud colore tout ce que tu vas lire.</p>
-        <div id="riskFrame"></div>
       <div id="quickAct" class="qa">
-        <div class="qa-head"><b>État maintenant</b><span id="qaInfo" class="hint"></span></div>
-        <div class="qa-states">
-          <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
-          <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
-          <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
-        </div>
+        <span id="qaInfo" class="hide"></span>
+        <div id="pStateCard" class="scard-box"></div>
         <div id="relDetailP"></div>
-        <details style="margin-top:10px"><summary class="hint" style="cursor:pointer">Réglage fin (activation / envie)</summary>
+        <div class="hint" id="pFrozen" style="margin-top:10px"></div>
+        <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Ajuster pour cette fiche (activation / envie)</summary>
           <div class="grid" style="margin-top:8px">
             <div><label>Activation (0–10)</label><div class="slider-row"><input id="tActivationRange" type="range" min="0" max="10" value="5"><input id="tActivation" type="number" min="0" max="10" placeholder="0-10"></div></div>
             <div><label>Envie d'agir (0–10)</label><div class="slider-row"><input id="tUrgeRange" type="range" min="0" max="10" value="2"><input id="tUrge" type="number" min="0" max="10" placeholder="0-10"></div></div>
           </div>
         </details>
       </div>
+        <div id="riskFrame" style="margin-top:12px"></div>
       </div>
 
       <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture des marchés</h3>
+        <p class="hint" style="margin:-4px 0 10px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
         <div style="margin-bottom:10px"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint" style="margin:6px 0 0">Choisis le mode : seules les UT utiles s’affichent.</p></div>
-        <div id="tLinksBox" style="margin-bottom:10px"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
-        <div class="utblock" data-put="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-putadd="W1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="W1"></div></div><div class="utblock" data-put="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-putadd="D1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="D1"></div></div><div class="utblock" data-put="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-putadd="H4">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H4"></div></div><div class="utblock" data-put="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-putadd="H1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="H1"></div></div><div class="utblock" data-put="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-putadd="M15">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M15"></div></div><div class="utblock" data-put="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-putadd="M5">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="p" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-putshots="M5"></div></div>
+        <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
+        <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div>
+        <div class="utblock" data-put="W1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="W1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="W1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:W1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:W1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:W1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="D1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">D1</span><small>Journalier</small></div><div class="trends" data-trends="p" data-ut="D1"><button type="button" data-trend="up" title="Haussier" aria-label="D1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="D1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="D1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="D1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="D1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="D1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:D1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:D1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:D1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="H4">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H4</span><small>4 heures</small></div><div class="trends" data-trends="p" data-ut="H4"><button type="button" data-trend="up" title="Haussier" aria-label="H4 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H4 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H4 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H4 incertain">?</button></div></div>
+          <div class="srows" data-putshots="H4"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="H4">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:H4">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:H4">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:H4"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="H1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H1</span><small>1 heure</small></div><div class="trends" data-trends="p" data-ut="H1"><button type="button" data-trend="up" title="Haussier" aria-label="H1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="H1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="H1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:H1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:H1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:H1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="M15">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M15</span><small>15 min</small></div><div class="trends" data-trends="p" data-ut="M15"><button type="button" data-trend="up" title="Haussier" aria-label="M15 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M15 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M15 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M15 incertain">?</button></div></div>
+          <div class="srows" data-putshots="M15"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="M15">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:M15">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:M15">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:M15"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="M5">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M5</span><small>5 min</small></div><div class="trends" data-trends="p" data-ut="M5"><button type="button" data-trend="up" title="Haussier" aria-label="M5 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M5 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M5 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M5 incertain">?</button></div></div>
+          <div class="srows" data-putshots="M5"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="M5">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:M5">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:M5"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
         <button type="button" class="ghost small-btn hide" id="utMore" style="margin-top:4px"></button>
       </div>
 
-      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario</h3>
+      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario <span class="fold-prog" id="tFoldProg"></span></h3>
+        <p class="hint" style="margin:-4px 0 10px">Une idée par carte : touche pour écrire, « Suivant » pour enchaîner. Une phrase suffit.</p>
+        <div id="anaRef"></div>
         <div class="grid">
-          <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div></div>
+          <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">🎯 Sur le niveau<small>anticipation</small></button><button type="button" class="chip scn scn-green" data-sc="conf">✅ Après un signal<small>confirmation</small></button></div><div id="etInfo"></div></div>
           <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H4 en correction vers 43 700, M15 qui ralentit."></textarea></div>
           <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
           <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason" rows="2" placeholder="Ex. Zone D1 testée 3 fois, tendance de fond alignée : stop court, cible à 2 R."></textarea></div>
@@ -805,12 +1040,18 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="grid">
         <div class="full instrow"><div class="instcol"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div><div class="fld lotfld"><label>Lot</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
         <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
-        <div class="full"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select></div>
+        <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
-        <div class="full duo"><div class="fld"><label>Entrée</label><input id="tEntryPlan" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Risque max</label><input id="tRisk" type="number" step="0.01" inputmode="decimal"></div></div>
-        <div class="full riskq" id="riskChips"></div>
-        <div class="full duo"><div class="fld"><label>Stop</label><input id="tStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="tLoss" type="number" step="0.01" inputmode="decimal"></div></div>
-        <div class="full duo"><div class="fld"><label>Objectif / TP</label><input id="tTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="tGain" type="number" step="0.01" inputmode="decimal"></div></div>
+        <div class="full" id="tLadder"></div>
+        <div class="full pxgrid" id="tPxGrid">
+          <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="tTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+          <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="tEntryPlan" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="tEntryNote"></div></div>
+          <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+        </div>
+        <div class="full"><div class="rrq" data-rrctx="pos"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
+        <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max sur ce trade</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
+          <div class="riskq" id="riskChips"></div>
+          <div id="tLotSug"></div></div>
         <div class="full" id="tCalcHint"></div>
         <details class="dt full" id="scaleBox"><summary>➕ Entrée fractionnée prévue <span class="hint">(facultatif)</span></summary>
           <p class="hint" style="margin:6px 0 8px">Ordres en plus de l’entrée ci-dessus, même scénario, même stop. Écrits ici, ils sont <b>prévus</b> et figés dans la photographie. Tout renfort hors de cette liste sera « non prévu ».</p>
@@ -848,7 +1089,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <div class="ppanel" data-pp="go"><h3 class="sec-title">⏳ Déclenchement</h3>
         <div class="note-box s-warn" style="margin-top:0"><b>⏳ Attends.</b><p style="margin:6px 0 0">N’agis que si tout est réuni : ton plan, tes indicateurs, une forte probabilité et le bon timing. Sinon, tu ne fais rien.</p></div>
         <div id="gates" style="margin-top:10px"></div>
-        <label class="chk-big" style="margin-top:10px"><input id="tTiming" type="checkbox"><span>Le timing est là : mon signal est apparu, maintenant.</span></label>
+        <label class="chk-big" style="margin-top:10px"><input id="tTiming" type="checkbox"><span id="tTimingTxt">Le timing est là : mon signal est apparu, maintenant.</span></label>
         <div class="grid" style="margin-top:10px">
           <div><label>Entrée réelle</label><input id="tGoEntry" inputmode="decimal" autocomplete="off"></div>
           <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
@@ -883,7 +1124,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <button type="button" data-atab="scen">🧭 Scénario</button>
         <button type="button" data-atab="next">➜ Suite</button>
       </div>
-      <div class="apanel" data-pa="base"><h3 class="sec-title">📝 Base</h3><div class="grid">
+      <div class="apanel" data-pa="base"><div id="aStateCard" class="scard-box" style="margin-bottom:12px"></div><h3 class="sec-title">📝 Base</h3><div class="grid">
         <div class="full"><label>Nom de l’analyse</label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
         <input type="hidden" id="aDate">
         <div class="full instcol"><label>Instrument</label><input id="aInstrument" class="hide" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
@@ -892,9 +1133,52 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       </div></div>
       <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
         
-        <div class="utblock" data-ut="W1"><div class="ut-h"><b>📅 Hebdo · W1</b><button type="button" class="secondary small-btn" data-utadd="W1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="W1"></div></div><div class="utblock" data-ut="D1"><div class="ut-h"><b>📆 Journalier · D1</b><button type="button" class="secondary small-btn" data-utadd="D1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="D1"></div></div><div class="utblock" data-ut="H4"><div class="ut-h"><b>🕓 H4 · H4</b><button type="button" class="secondary small-btn" data-utadd="H4">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H4"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H4"></div></div><div class="utblock" data-ut="H1"><div class="ut-h"><b>🕐 H1 · H1</b><button type="button" class="secondary small-btn" data-utadd="H1">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="H1"></div></div><div class="utblock" data-ut="M15"><div class="ut-h"><b>⏱ 15 min · M15</b><button type="button" class="secondary small-btn" data-utadd="M15">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M15"></div></div><div class="utblock" data-ut="M5"><div class="ut-h"><b>⚡ 5 min · M5</b><button type="button" class="secondary small-btn" data-utadd="M5">📎 Capture</button></div><div class="trendrow"><span>Tendance :</span><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier">▲</button><button type="button" data-trend="down" title="Baissier">▼</button><button type="button" data-trend="range" title="Range"><svg viewBox="0 0 26 16" width="26" height="16" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain">?</button></div></div><div class="srows" data-utshots="M5"></div></div>
+        <p class="hint" style="margin:0 0 8px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
+        <div class="ut-strip-wrap"><div class="ut-strip" id="aUtStrip"></div></div><div id="aUtAlign" style="margin-bottom:6px"></div>
+        <div class="utblock" data-ut="W1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="W1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="W1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:W1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:W1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:W1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="D1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">D1</span><small>Journalier</small></div><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier" aria-label="D1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="D1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="D1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="D1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="D1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="D1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:D1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:D1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:D1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="H4">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H4</span><small>4 heures</small></div><div class="trends" data-trends="a" data-ut="H4"><button type="button" data-trend="up" title="Haussier" aria-label="H4 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H4 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H4 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H4 incertain">?</button></div></div>
+          <div class="srows" data-utshots="H4"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H4">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H4">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H4">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:H4"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="H1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H1</span><small>1 heure</small></div><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier" aria-label="H1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="H1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:H1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="M15">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M15</span><small>15 min</small></div><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier" aria-label="M15 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M15 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M15 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M15 incertain">?</button></div></div>
+          <div class="srows" data-utshots="M15"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M15">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M15">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M15">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:M15"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="M5">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M5</span><small>5 min</small></div><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier" aria-label="M5 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M5 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M5 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M5 incertain">?</button></div></div>
+          <div class="srows" data-utshots="M5"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M5">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M5">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:M5"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
       </div>
-      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario</h3><div class="grid">
+      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario <span class="fold-prog" id="aFoldProg"></span></h3><div class="grid">
         <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
         <div class="full"><label>Scénario principal, alternative, invalidation</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
         <div class="full capline"><b>🖼 Mon scénario futur</b><button type="button" class="cap-pill" id="aAddBtn">📎 Capture<span id="aPreviewCount"></span></button></div>
@@ -943,33 +1227,31 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <h2 style="margin-top:0">Position déjà exécutée</h2>
         <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Saisie après coup » : dis-nous si elle était réfléchie ou impulsive, ton journal reste honnête.</p>
 
-        <div class="tabbar" id="xTabs">
-          <button type="button" data-xtab="pos">🎯 Prise de position</button>
-          <button type="button" data-xtab="shots">📎 Captures</button>
-          <button type="button" data-xtab="ctx">🧠 À l’entrée</button>
-          <button type="button" data-xtab="mgmt">🧭 Gestion</button>
-          <button type="button" data-xtab="res">📊 Clôture</button>
+        <div class="xstatus"><span>Cette position est…</span><input type="hidden" id="xStatus" value="closed"><div class="seg" data-for="xStatus"><button type="button" data-v="open">⏱ Encore ouverte</button><button type="button" data-v="closed">✅ Clôturée</button></div></div>
+        <div class="tabbar xsteps" id="xTabs">
+          <button type="button" data-xtab="s1"><i>1</i>Entrée</button>
+          <button type="button" data-xtab="s2"><i>2</i>Gestion</button>
+          <button type="button" data-xtab="s3"><i>3</i>Clôture</button>
         </div>
 
-        <div class="xpanel" data-px="pos"><h3 class="sec-title">🎯 Prise de position</h3>
+        <div class="xpanel" data-px="pos" data-xs="s1"><h3 class="sec-title">🎯 Prise de position</h3>
           <div class="grid">
-            <div class="full"><label>Date et heure</label><input id="xDate" type="datetime-local"></div>
             <div class="full instrow"><div class="instcol"><label>Instrument</label><input id="xInstrument" class="hide" autocomplete="off"><div id="xInstChips" class="chips"></div></div><div class="fld lotfld"><label>Lot</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div></div>
             <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
             <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button></div></div>
-            <div class="full trio"><div class="fld"><label>Entrée</label><input id="xEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Stop</label><input id="xStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="xLoss" type="number" step="0.01" inputmode="decimal"></div></div>
-            <div class="full duo"><div class="fld"><label>Objectif</label><input id="xTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="xGain" type="number" step="0.01" inputmode="decimal"></div></div>
+            <div class="full" id="xLadder"></div>
+            <div class="full pxgrid" id="xPxGrid">
+              <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="xTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+              <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="xEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="xEntryNote"></div></div>
+              <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="xStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+            </div>
+            <div class="full"><div class="rrq" data-rrctx="exec"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
             <div class="full" id="xCalcHint"></div>
+            <div class="full"><label>🕒 Date et heure de l’entrée</label><input id="xDate" type="datetime-local"></div>
           </div>
         </div>
 
-        <div class="xpanel" data-px="shots">
-          <div class="capline" style="margin-top:0"><b>🖼 Mes captures</b><button type="button" class="cap-pill" id="xAddBtn">📎 Capture<span id="xPreviewCount"></span></button></div>
-          <input id="xFiles" type="file" accept="image/*" multiple hidden>
-          <div id="xPreview" class="srows"></div>
-        </div>
-
-        <div class="xpanel" data-px="ctx"><h3 class="sec-title">🧠 À l’entrée</h3>
+        <div class="xpanel" data-px="ctx" data-xs="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
           <div class="grid">
             <div class="full"><label>Comment suis-je entré ?</label><input type="hidden" id="xPrep"><div class="seg bub" data-for="xPrep"><button type="button" data-v="thought" data-tone="ok">🧠 Préparé</button><button type="button" data-v="mixed" data-tone="warn">🫀 Feeling</button><button type="button" data-v="impulse" data-tone="bad">⚡ Impulsif</button></div></div>
             <div class="full"><label>Ai-je un vrai avantage ?</label><input type="hidden" id="xProba"><div class="seg wide" data-for="xProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
@@ -980,7 +1262,15 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           </div>
         </div>
 
-        <div class="xpanel" data-px="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
+        <div class="xpanel" data-px="shots" data-xs="s1">
+          <div class="capline" style="margin-top:0"><b>🖼 Mes captures</b><button type="button" class="cap-pill" id="xAddBtn">📎 Capture<span id="xPreviewCount"></span></button></div>
+          <input id="xFiles" type="file" accept="image/*" multiple hidden>
+          <div id="xPreview" class="srows"></div>
+        </div>
+
+        <div class="xnav" data-xs="s1"><button type="button" data-xgo="s2" class="xnext">Suivant : ② Gestion ›</button></div>
+
+        <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
           <div class="grid">
             <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
             <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
@@ -992,15 +1282,21 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           </div>
         </div>
 
-        <div class="xpanel" data-px="res"><h3 class="sec-title">📊 Clôture (si clôturée)</h3>
+        <div class="xnav" data-xs="s2"><button type="button" class="ghost" data-xgo="s1">‹ Entrée</button><button type="button" data-xgo="s3" class="xnext" id="xNext2">Suivant : ③ Clôture ›</button></div>
+        <p class="hint xopen-note" data-xs="s2">⏱ Position encore ouverte : tu la clôtureras plus tard depuis sa fiche dans le Journal.</p>
+
+        <div class="xpanel" data-px="res" data-xs="s3"><h3 class="sec-title">📊 Clôture</h3>
           <div class="grid">
-            <div class="full duo"><div class="fld"><label>Prix de sortie</label><input id="xExit" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Résultat</label><input id="xPnl" type="number" step="0.01" inputmode="decimal"></div></div>
+            <div class="full" id="xLadder2"></div>
+            <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="xExit" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat"></div></div></div>
+            <div class="full rrq" id="xExitQuick"><small>Sortie</small><button type="button" data-xexit="tp">🎯 au TP</button><button type="button" data-xexit="be">⚖️ break even</button><button type="button" data-xexit="sl">⛔ au stop</button></div>
             <div class="full"><div class="esub" style="margin-top:6px">🏁 Gestion de la sortie</div><p class="hint" style="margin:0 0 4px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p><div id="xEm"></div></div>
             <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
             <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
-        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
+        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="xRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="xRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="xRedoHint" style="margin-top:6px"></div></div>
           </div>
         </div>
+        <div class="xnav" data-xs="s3"><button type="button" class="ghost" data-xgo="s2">‹ Gestion</button></div>
       </div>
     </div>
   </section>
@@ -1440,6 +1736,7 @@ function go(pageId, fromPop) {
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
+  if (pageId === 'activation') openActPage();
   $('sessionBar').classList.toggle('hide', pageId === 'home');
   setStack();
   requestAnimationFrame(growAll);
@@ -1459,36 +1756,197 @@ document.querySelectorAll('nav button').forEach(b => {
 /* ==========================================================================
    6. MODULE ACTIVATION
    ========================================================================== */
-bindSliderPair('actRange', 'actRange', 'actValue');
-bindSliderPair('actUrgeRange', 'actUrge');
+/* carte d’état réutilisable (Préparer : position et analyse) */
+function stateCardHtml(kind) {
+  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh'), z = a ? actZone(a.level) : null;
+  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : a.level <= 2 ? 'Froid' : 'Calme';
+  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : a.level <= 2 ? '🧊' : '😌';
+  const fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age)), fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
+  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
+  const freshHtml = left > 0 ? `<div class="hfresh stale"><span>⏸ Pause : encore ${left} min</span></div>` : !a ? '<div class="hfresh stale"><span>Dans quel état es-tu, là ?</span></div>'
+    : stale ? `<div class="hfresh stale"><span>⌛ Périmé (${ago(a.date)}) : refais-le.</span></div>`
+    : `<div class="hfresh"><div class="bt"><i class="b-${fLeft <= 10 ? 'warn' : 'ok'}" style="width:${fPct}%"></i></div><span>Valable encore <b>${fLeft} min</b></span></div>`;
+  let note = '';
+  if (kind === 'a' && a && !stale && a.level >= 6) note = `<div class="cf-ch ${isRed(a) ? 'bad' : 'warn'}" style="margin-top:10px">Analyse en état ${isRed(a) ? 'chaud' : 'tendu'} : tu vas voir ce que tu as envie de voir. Écris aussi ce qui invaliderait ton idée, et relis-la à froid avant d’en faire une opportunité. Elle sera marquée « faite ${isRed(a) ? 'chaud' : 'tendu'} ».</div>`;
+  else if (kind === 'a' && (!a || stale)) note = '<p class="hint" style="margin:8px 0 0">Une analyse faite tendu se relit autrement : note ton état, elle s’en souviendra.</p>';
+  const compact = kind === 'a' && a && !stale && !left && a.level < 6 && !stateCardExpanded;
+  return `<div class="scard s-${tone}${compact ? ' compact' : ''}">
+    <div class="hstate">
+      <button type="button" class="hgauge${!a || stale ? ' dim' : ''}" data-goact aria-label="Ouvrir le thermomètre">${miniGaugeSvg(a ? a.level : null, a ? a.urge : null)}</button>
+      <div class="hstate-txt">
+        <div class="hero-word" style="color:${a && !stale ? z.c : 'inherit'}">${emoji} ${esc(word)}</div>
+        ${a ? `<div class="hstate-sub"><small class="hint">${z.n.replace(/^\S+ /, '')} · envie ${a.urge}/10</small></div>` : ''}
+        ${freshHtml}
+        ${compact ? '<button type="button" class="linkbtn" data-scexp style="margin:6px 0 0">↻ Mon état a changé</button>' : ''}
+      </div>
+    </div>
+    <div class="qa-states sm hq4${!a || stale ? ' pulse-b' : ''}" style="margin-top:10px">
+      <button type="button" class="qs ok" data-l="3" data-u="1"><i>😌</i>Calme</button>
+      <button type="button" class="qs warn" data-l="6" data-u="5"><i>😬</i>Tendu</button>
+      <button type="button" class="qs bad" data-l="8" data-u="7"><i>🔥</i>Chaud</button>
+      <button type="button" class="qs hq-more" data-goact><i>🌡️</i>Précis</button>
+    </div>${note}
+  </div>`;
+}
+var stateCardExpanded = false;
+function renderStateCards() {
+  [['pStateCard', 'p'], ['aStateCard', 'a']].forEach(([id, k]) => { const el = $(id); if (!el) return; const h = stateCardHtml(k); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } });
+  const fz = $('pFrozen');
+  if (fz) { const l = $('tActivation').value, u = $('tUrge').value; fz.innerHTML = l !== '' ? `📸 Figé dans ta fiche à l’enregistrement : activation <b>${esc(l)}/10</b> · envie <b>${esc(u || '—')}/10</b>` : '📸 Ton état sera figé dans la fiche à l’enregistrement.'; }
+}
+['pStateCard', 'aStateCard'].forEach(id => $(id).addEventListener('click', async e => {
+  if (e.target.closest('[data-goact]')) { go('activation'); return; }
+  if (e.target.closest('[data-scexp]')) { stateCardExpanded = true; renderStateCards(); return; }
+  const b = e.target.closest('[data-l]');
+  if (b) { await quickAct(+b.dataset.l, +b.dataset.u); stateCardExpanded = false; renderStateCards(); }
+}));
+/* jauge compacte de l'accueil (aiguille = activation, point = envie d'agir) */
+function miniGaugeSvg(l, u) {
+  const cx = 60, cy = 58, r = 46, red = cfgN('red'), P = (v, rr = r) => { const t = Math.PI * (1 - v / 10); return [cx + rr * Math.cos(t), cy - rr * Math.sin(t)]; };
+  const arc = (a, b, col, op) => { const [x0, y0] = P(a), [x1, y1] = P(b); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="10" fill="none" opacity="${op}"/>`; };
+  const zones = [[0, 2.9, 'var(--blue)'], [2.9, 5.9, 'var(--green)'], [5.9, red - .1, 'var(--amber)'], [red - .1, 10, 'var(--red)']].filter(z => z[1] > z[0]);
+  let out = zones.map(([a, b, c]) => arc(a + .08, b - .08, c, .3)).join('');
+  if (l == null) return `<svg viewBox="0 0 120 74">${out}<text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="26" font-weight="700" fill="var(--muted)">?</text><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="9" fill="var(--muted)">touche-moi</text></svg>`;
+  const z = actZone(l), [nx, ny] = P(l, r - 14), [ux, uy] = P(u, r + 9);
+  out += arc(0, Math.max(.05, l), z.c, 1);
+  return `<svg viewBox="0 0 120 74">${out}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#e6edf7" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#e6edf7"/><circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="3.6" fill="#0b1220" stroke="${u >= red ? 'var(--red)' : u >= 6 ? 'var(--amber)' : '#8fb3e0'}" stroke-width="2"/><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="13" font-weight="700" fill="${z.c}">${l}/10</text></svg>`;
+}
+/* mini-courbe du jour, touche = thermomètre complet */
+function hDaySpark() {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const ta = acts.filter(a => toTs(a.date) >= +d0).sort((a, b) => toTs(a.date) - toTs(b.date));
+  if (!ta.length) return '';
+  const W = 200, H = 28, t0 = toTs(ta[0].date) - 10 * 6e4, t1 = Date.now() + 2 * 6e4, X = ts => 2 + (ts - t0) / (t1 - t0) * (W - 4), Y = v => H - 3 - v / 10 * (H - 6);
+  let p = ''; ta.forEach((a, i) => { const x = X(toTs(a.date)).toFixed(1), y = Y(a.level).toFixed(1); p += i ? ` H${x} V${y}` : `M${x} ${y}`; }); p += ` H${X(Date.now()).toFixed(1)}`;
+  const hi = ta.reduce((m, a) => Math.max(m, a.level), 0), last = ta[ta.length - 1], red = cfgN('red');
+  return `<button type="button" class="hspark" id="hSpark" aria-label="Voir ma journée"><svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="0" width="${W}" height="${Y(red)}" fill="var(--red)" opacity=".12"/><path d="${p}" fill="none" stroke="${actZone(last.level).c}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg><span>Aujourd’hui · ${ta.length} relevé${ta.length > 1 ? 's' : ''} · pic <b style="color:${actZone(hi).c}">${hi}/10</b> ›</span></button>`;
+}
+/* Zones d'activation : le seuil rouge suit tes réglages */
+function actZone(l) {
+  const red = cfgN('red');
+  if (l >= red) return { k: 'bad', c: 'var(--red)', n: '🔴 Zone dangereuse', d: 'Impulsivité, perte de recul, envie de se refaire ou euphorie : c’est l’émotion qui décide, pas ton plan.' };
+  if (l >= 6) return { k: 'warn', c: 'var(--amber)', n: '🟠 Vigilance', d: 'Agitation, impatience, excitation ou frustration : tu acceptes moins bien l’incertitude.' };
+  if (l >= 3) return { k: 'ok', c: 'var(--green)', n: '🟢 Zone optimale', d: 'Tu analyses sans être paralysé et tu exécutes sans précipitation.' };
+  return { k: 'cold', c: 'var(--blue)', n: '🔵 Zone froide', d: 'Peu d’engagement, hésitation : tu risques de rater tes signaux ou de sortir trop tôt.' };
+}
+/* lecture combinée activation × envie d'agir */
+function actDiag(l, u) {
+  const red = cfgN('red');
+  if (l >= red || u >= red) return ['bad', `<b>Pas de position.</b> En enregistrant ce relevé, une pause de ${cfgN('pause')} min démarre. Ton seul travail maintenant : redescendre.`];
+  if (u >= 6 && u - l >= 3) return ['warn', '<b>Envie d’agir plus forte que ton état.</b> Tu n’es pas agité, mais tu veux cliquer : c’est souvent l’ennui ou une opportunité manquée qui parle. Ton avantage doit être évident, sinon rien.'];
+  if (l >= 6) return ['warn', '<b>Vigilance.</b> Uniquement tes meilleures configurations, lot prévu, aucune improvisation. Si tu hésites, c’est non.'];
+  if (l <= 2 && u <= 2) return ['cold', '<b>Froid.</b> Ne te force pas à trader : la passivité n’est pas un problème, l’entrée forcée oui. Si un signal propre arrive, exécute-le tel qu’écrit.'];
+  return ['ok', '<b>Bonne disposition.</b> Tu peux préparer une position. Garde le même calme si le marché te contrarie.'];
+}
+function actGaugeSvg(l, u) {
+  const cx = 120, cy = 120, r = 96, red = cfgN('red'), P = v => { const t = Math.PI * (1 - v / 10); return [cx + r * Math.cos(t), cy - r * Math.sin(t)]; };
+  const arc = (a, b, col, w = 16, op = 1) => { const [x0, y0] = P(a), [x1, y1] = P(b); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="${w}" fill="none" stroke-linecap="butt" opacity="${op}"/>`;};
+  const zones = [[0, 2.9, 'var(--blue)'], [2.9, 5.9, 'var(--green)'], [5.9, red - .1, 'var(--amber)'], [red - .1, 10, 'var(--red)']].filter(z => z[1] > z[0]);
+  const z = actZone(l), t = Math.PI * (1 - l / 10), nx = cx + (r - 30) * Math.cos(t), ny = cy - (r - 30) * Math.sin(t);
+  const ut = Math.PI * (1 - u / 10), ux = cx + (r + 16) * Math.cos(ut), uy = cy - (r + 16) * Math.sin(ut);
+  return zones.map(([a, b, c]) => arc(a + .06, b - .06, c, 16, .32)).join('') + arc(0, Math.max(.05, l), z.c, 16, 1) +
+    [0, 5, 10].map(v => { const [x, y] = P(v); return `<text x="${x.toFixed(1)}" y="${(y + (v === 5 ? -14 : 18)).toFixed(1)}" text-anchor="middle" font-size="10" fill="var(--muted)">${v}</text>`; }).join('') +
+    `<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#e6edf7" stroke-width="4" stroke-linecap="round" style="transition:all .25s"/><circle cx="${cx}" cy="${cy}" r="8" fill="#e6edf7"/>` +
+    `<circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="6" fill="#0b1220" stroke="${u >= red ? 'var(--red)' : u >= 6 ? 'var(--amber)' : '#8fb3e0'}" stroke-width="3"><title>Envie d’agir ${u}/10</title></circle>` +
+    `<text x="${cx}" y="${cy + 42}" text-anchor="middle" font-size="34" font-weight="700" fill="${z.c}">${l}<tspan font-size="14" fill="var(--muted)" font-weight="400">/10</tspan></text><text x="${cx}" y="${cy + 49 + 9}" text-anchor="middle" font-size="10.5" fill="var(--muted)">aiguille : activation · ◯ : envie d’agir ${u}</text>`;
+}
+const TRIG_EMO = { 'Opportunité manquée': '😤', 'Perte / frustration': '💢', 'Euphorie / gains': '🤑', "Ennui / envie d'agir": '🥱', 'Fatigue': '😴', 'Accumulation': '🧱' };
+function actSel(box, attr) { return [...$(box).querySelectorAll(`.chip.on[${attr}]`)].map(b => b.getAttribute(attr)); }
+function renderActLive() {
+  const l = Number($('actRange').value) || 0, u = Number($('actUrgeRange').value) || 0, z = actZone(l), [dk, dt] = actDiag(l, u);
+  $('actUrge').value = u;
+  $('actValue').textContent = l + '/10'; $('actValue').style.color = z.c;
+  $('actUrgeV').textContent = u + '/10'; $('actUrgeV').style.color = actZone(u).c;
+  $('actGauge').innerHTML = actGaugeSvg(l, u);
+  $('actZone').innerHTML = `<b style="color:${z.c}">${z.n}</b><small>${z.d}</small>`;
+  $('actDiag').innerHTML = `<div class="act-diag ${dk}">${dt}</div>`;
+  const tr = actSel('actTrig', 'data-trig'), risky = tr.filter(t => TRIG_RISK.includes(t));
+  document.querySelectorAll('#actTrig [data-trig]').forEach(b => b.classList.toggle('risk', TRIG_RISK.includes(b.dataset.trig)));
+  $('actTrigInfo').innerHTML = risky.length ? `<div class="cf-ch warn" style="margin-top:8px">${esc(risky.join(' + '))} : séquence à risque pendant ${cfgN('recMin')} min. Aucun trade à faible avantage, exigence maximale.</div>` : '';
+  const will = [];
+  if (isRed({ level: l, urge: u })) will.push(`⏸ Pause de ${cfgN('pause')} min, aucune position`);
+  if (risky.length) will.push(`⚠️ Séquence à risque ${cfgN('recMin')} min`);
+  if (l < 5 && (lossPauseLeft() > 0 || riskContext(Date.now(), '').length)) will.push('🫁 30 s de respiration avant de valider (perte ou séquence récente)');
+  $('actWill').innerHTML = will.length ? `<ul class="act-will">${will.map(w => `<li>${w}</li>`).join('')}</ul>` : '';
+  const sb = $('saveAct');
+  sb.className = 'act-save z-' + (isRed({ level: l, urge: u }) ? 'bad' : z.k);
+  sb.textContent = `Enregistrer · ${l}/10 · envie ${u}/10`;
+}
+['actRange', 'actUrgeRange'].forEach(id => $(id).addEventListener('input', () => { $('actDone').innerHTML = ''; renderActLive(); }));
+$('actTrig').onclick = e => { const b = e.target.closest('[data-trig]'); if (!b) return; b.classList.toggle('on'); renderActLive(); };
+$('actCtx').onclick = e => { const b = e.target.closest('[data-ctx]'); if (b) b.classList.toggle('on'); };
+function openActPage() {
+  const a = acts[0];
+  if (a && !$('actDone').innerHTML) { $('actRange').value = a.level; $('actUrgeRange').value = a.urge; }
+  $('actLast').textContent = a ? `dernier : ${a.level}/10 · ${ago(a.date)}` : 'premier relevé';
+  $('actSas').innerHTML = pauseSasHtml();
+  renderActLive(); renderActDay(); renderActInsight();
+}
 
 $('saveAct').onclick = async () => {
-  const pl = pauseLeft();
-  if (pl > 0 && (Number($('actRange').value) || 0) < cfgN('red')) { toast(`Pause en cours : encore ${pl} min avant un relevé plus bas.`, true); return; }
-  const entry = {
-    date: new Date().toISOString(),
-    level: Number($('actRange').value) || 0,
-    urge: Number($('actUrge').value) || 0,
-    triggers: [...document.querySelectorAll('.trigger:checked')].map(x => x.value),
-    note: $('actNote').value.trim()
-  };
+  const pl = pauseLeft(), level = Number($('actRange').value) || 0, urge = Number($('actUrgeRange').value) || 0;
+  if (pl > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${pl} min avant un relevé plus bas.`, true); return; }
+  /* même règle que les boutons rapides : se déclarer apaisé juste après une perte ou en séquence à risque se mérite */
+  if (level < 5) {
+    const ll = lossPauseLeft(), rc = riskContext(Date.now(), '');
+    if (ll > 0 || rc.length) {
+      const why = ll > 0 ? `Une perte vient d’être clôturée (pause encore ${ll} min). Un relevé bas ne se coche pas en un réflexe.` : `Séquence à risque en cours : ${[...new Set(rc.map(c => c.label))].join(' + ')}. Vérifie ton calme avant de le déclarer.`;
+      if (!await breatheGate(why)) { toast('Relevé annulé.'); return; }
+    }
+  }
+  const entry = { date: new Date().toISOString(), level, urge, triggers: actSel('actTrig', 'data-trig'), ctx: actSel('actCtx', 'data-ctx'), note: $('actNote').value.trim() };
   const nextActs = [entry, ...acts];
   try {
     await dbPut('meta', { id: 'acts', items: nextActs });
     acts = nextActs;
     $('actNote').value = '';
-    document.querySelectorAll('.trigger').forEach(x => x.checked = false);
-    renderActs();
-    updateHeaderBadge();
-    renderQA();
-    renderSession();
-    renderHome();
-    toast('Relevé d’activation enregistré.');
-    setTimeout(() => { go('prepare'); setPrepTab('pos'); }, 700);
+    document.querySelectorAll('#actTrig .chip, #actCtx .chip').forEach(b => b.classList.remove('on'));
+    renderActs(); renderQA(); renderSession(); renderHome();
+    const red = isRed(entry);
+    $('actDone').innerHTML = `<div class="act-diag ${red ? 'bad' : 'ok'}" style="margin-top:12px">✓ Relevé enregistré.${red ? ` Pause de ${cfgN('pause')} min : éloigne-toi des graphiques.` : ''}<div class="actions" style="margin-top:8px">${red ? '<button type="button" class="ghost small-btn" onclick="go(\'home\')">🏠 Accueil</button>' : '<button type="button" class="small-btn" onclick="go(\'prepare\');setPrepTab(\'pos\')">🎯 Préparer une position</button><button type="button" class="ghost small-btn" onclick="go(\'home\')">🏠 Accueil</button>'}</div></div>`;
+    openActPage();
+    toast('Relevé enregistré.');
   } catch (err) {
     toast('Erreur lors de l’enregistrement : ' + err.message, true);
   }
 };
+
+/* courbe de la journée : activation (plein), envie (pointillé), entrées en position (repères) */
+function renderActDay() {
+  const d0 = new Date(); d0.setHours(0, 0, 0, 0);
+  const ta = acts.filter(a => toTs(a.date) >= +d0).sort((a, b) => toTs(a.date) - toTs(b.date));
+  const ent = trades.filter(t => String(t.tEntryActual || '').trim() && toTs(t.tExecAt || t.tDate) >= +d0);
+  if (!ta.length) { $('actDay').innerHTML = '<p class="hint" style="margin:0">Aucun relevé aujourd’hui. Fais-en un avant ta session, puis à chaque changement : tu verras ta courbe et tes entrées dessus.</p>'; return; }
+  const W = 300, H = 120, t0 = Math.min(toTs(ta[0].date), ...ent.map(t => toTs(t.tExecAt || t.tDate))) - 15 * 6e4, t1 = Date.now() + 5 * 6e4;
+  const X = ts => 8 + (ts - t0) / (t1 - t0) * (W - 16), Y = v => H - 10 - v / 10 * (H - 20), red = cfgN('red');
+  const step = (k) => { let p = ''; ta.forEach((a, i) => { const x = X(toTs(a.date)).toFixed(1), y = Y(a[k]).toFixed(1); p += i ? ` H${x} V${y}` : `M${x} ${y}`; }); return p + ` H${X(Date.now()).toFixed(1)}`; };
+  const marks = ent.map(t => { const x = X(toTs(t.tExecAt || t.tDate)).toFixed(1), p = Number(t.close?.pnl); return `<line x1="${x}" x2="${x}" y1="6" y2="${H - 6}" stroke="${!isClosed(t) ? '#8fb3e0' : p >= 0 ? 'var(--green)' : 'var(--red)'}" stroke-width="2" opacity=".75"/><text x="${x}" y="14" font-size="10" text-anchor="middle" fill="#e6edf7">▼</text>`; }).join('');
+  const hrs = []; for (let h = new Date(t0).getHours() + 1; h <= new Date(t1).getHours(); h++) { const ts = new Date(d0).setHours(h); if (ts > t0 && ts < t1) hrs.push(`<text x="${X(ts).toFixed(1)}" y="${H - 1}" font-size="9" text-anchor="middle" fill="var(--muted)">${h}h</text>`); }
+  const hi = ta.reduce((m, a) => Math.max(m, a.level), 0), last = ta[ta.length - 1];
+  $('actDay').innerHTML = `<svg class="act-chart" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><rect x="0" y="${Y(10)}" width="${W}" height="${Y(red) - Y(10)}" fill="var(--red)" opacity=".10"/><rect x="0" y="${Y(red)}" width="${W}" height="${Y(6) - Y(red)}" fill="var(--amber)" opacity=".07"/>${hrs.join('')}${marks}<path d="${step('urge')}" fill="none" stroke="#8fb3e0" stroke-width="1.6" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/><path d="${step('level')}" fill="none" stroke="${actZone(last.level).c}" stroke-width="2.6" vector-effect="non-scaling-stroke"/></svg>
+    <div class="act-leg"><span>━ activation</span><span>┅ envie d’agir</span><span>▼ entrée (vert gain, rouge perte, bleu en cours)</span></div>
+    <p class="hint" style="margin:8px 0 0">${ta.length} relevé${ta.length > 1 ? 's' : ''} · pic à <b>${hi}/10</b>${ent.length ? ` · ${ent.length} entrée${ent.length > 1 ? 's' : ''}` : ''}${ent.some(t => Number(t.tActivation) >= 6) ? ' · <b class="tc-warn">au moins une entrée prise en vigilance ou plus</b>' : ''}</p>`;
+}
+/* ce que l'état coûte vraiment, d'après tes positions clôturées */
+function renderActInsight() {
+  const cl = trades.filter(t => isClosed(t) && stateOf(t));
+  const grp = { calm: ['😌 Calme', []], tense: ['😬 Tendu', []], hot: ['🔥 Chaud', []] };
+  cl.forEach(t => grp[stateOf(t)][1].push(t));
+  const card = ([lab, ts]) => {
+    if (!ts.length) return `<div class="act-st"><small>${lab}</small><b>—</b><span>aucune position</span></div>`;
+    const pnl = ts.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), w = Math.round(100 * ts.filter(t => Number(t.close.pnl) > 0).length / ts.length);
+    const rs = ts.map(rReal).filter(Number.isFinite), r = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN;
+    return `<div class="act-st"><small>${lab}</small><b class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</b><span>${ts.length} pos. · ${w} % gagn.${Number.isFinite(r) ? ` · ${r >= 0 ? '+' : ''}${r.toFixed(2)} R moy.` : ''}</span></div>`;
+  };
+  const wk = acts.filter(a => toTs(a.date) >= Date.now() - 7 * 864e5), cnt = {};
+  wk.forEach(a => (a.triggers || []).forEach(t => cnt[t] = (cnt[t] || 0) + 1));
+  const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
+  const reds = wk.filter(isRed).length;
+  $('actInsight').innerHTML = `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>
+    <p class="hint" style="margin:8px 0 0">Selon ton état déclaré au moment de l’entrée, sur ${cl.length} position${cl.length > 1 ? 's' : ''} clôturée${cl.length > 1 ? 's' : ''}.</p>
+    <div class="act-hday">7 derniers jours</div>
+    <p style="margin:0;font-size:14px">${wk.length} relevé${wk.length > 1 ? 's' : ''} · ${reds} en zone rouge${top.length ? ` · déclencheurs : ${top.map(([k, n]) => `${TRIG_EMO[k] || ''} ${esc(k)} <b>${n}×</b>`).join(', ')}` : ''}</p>`;
+}
 
 /* « auj. 12:18 », « hier 14:18 », « mer. 10 déc. 09:00 » */
 function fmtWhen(v) {
@@ -1526,13 +1984,14 @@ function updateHeaderBadge() {
 
 function renderActs() {
   updateHeaderBadge();
-  $('actHistory').innerHTML = acts.slice(0, 20).map(a => `
-    <div class="item">
-      <b>${a.level}/10 · envie ${a.urge}/10</b>
-      <small>${new Date(a.date).toLocaleString('fr-FR')}${a.triggers?.length ? ' · ' + esc(a.triggers.join(', ')) : ''}</small>
-      ${a.note ? `<small>${esc(a.note)}</small>` : ''}
-    </div>
-  `).join('') || '<div class="empty">Aucun relevé.</div>';
+  let lastDay = '';
+  $('actHistory').innerHTML = acts.slice(0, 30).map(a => {
+    const ts = toTs(a.date), dl = dayLabel(ts), z = actZone(a.level);
+    const head = dl !== lastDay ? `<div class="act-hday">${dl}</div>` : ''; lastDay = dl;
+    const tags = [...(a.triggers || []).map(t => (TRIG_EMO[t] || '') + ' ' + t), ...(a.ctx || [])];
+    return `${head}<div class="act-hi"><div class="act-dot" style="background:${z.c}">${a.level}</div><div style="flex:1;min-width:0"><b>${z.n.replace(/^\S+ /, '')}</b> · envie ${a.urge}/10 <span class="hint">${new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${tags.length ? `<small>${esc(tags.join(' · '))}</small>` : ''}${a.note ? `<small>« ${esc(a.note)} »</small>` : ''}</div></div>`;
+  }).join('') || '<div class="empty">Aucun relevé.</div>';
+  if ($('activation').classList.contains('active')) { renderActDay(); renderActInsight(); }
 }
 
 /* ==========================================================================
@@ -1549,6 +2008,7 @@ function clearA() {
   AF.forEach(k => $(k).value = '');
   $('aType').value = 'Multi-UT';
   newUT = emptyUT();
+  if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
   renderAllUT();
   resetPairs('ana');
   setATab('base');
@@ -1581,6 +2041,8 @@ async function saveAnalysis() {
   record.created = old?.created || new Date().toISOString();
   record.updated = new Date().toISOString();
   record.link = old?.link || '';
+  /* état au moment de l’analyse (relevé valable seulement), gardé tel quel aux mises à jour */
+  record.aState = old?.aState || (acts[0] && actAge() <= cfgN('fresh') ? { level: acts[0].level, urge: acts[0].urge } : null);
   record.updates = [...(old?.updates || []), { date: record.updated, label: old ? 'Mise à jour' : 'Création', kind: record.aNextKind || '' }];
 
   try {
@@ -1693,7 +2155,8 @@ function showA(id, fromPop) {
     syncSeg();
     newA = (a.images || []).map(i => ({ ...i }));
     renderUploadPreview('aPreview', newA);
-    newUT = cloneUT(a.uts);
+    if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
+  newUT = cloneUT(a.uts);
     renderAllUT();
     refreshPairs('ana', true);
     $('aHeading').textContent = 'Modifier une analyse';
@@ -1750,6 +2213,7 @@ $('tAcceptAmt').addEventListener('input', () => { if ($('tAccept').value === 'no
 $('tAcceptNo').onclick = () => { const no = $('tAccept').value !== 'no'; $('tAccept').value = no ? 'no' : ''; if (no) $('tAcceptAmt').value = ''; updatePrepareStatus(); };
 function updatePrepareStatus() {
   requestAnimationFrame(growAll);
+  if (tplReady) { clearStubs(); applyTplHints(); renderEtInfo(); renderBridge(); renderLadderPos(); }
   syncAccept();
   $('tAcceptNo').classList.toggle('on', $('tAccept').value === 'no');
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
@@ -1847,6 +2311,7 @@ function updatePrepareStatus() {
   syncSeg();
   applyFast();
   applyUTFilter();
+  refreshFolds();
   renderRiskChips();
   renderScale();
   { const sc = scaleRisk(), el = $('scaleRisk');
@@ -1866,6 +2331,8 @@ function updatePrepareStatus() {
 
 function clearT() {
   setPTab('state');
+  bridgeQ = ''; bridgePick = false; bridgeOpen = {}; bridgeKey = '';
+  if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   cfSeed = Math.floor(Math.random() * 1e6);
   utShowAll = false;
   resetPairs('pos');
@@ -2046,6 +2513,7 @@ function editT(t) {
   [...$('tLinks').options].forEach(o => o.selected = (t.links || []).includes(o.value));
   $('tHeading').textContent = 'Modifier une position';
   $('tSelfP').innerHTML = selfChips(t.tSelf || []);
+  if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   newPUT = cloneUT(t.uts);
   renderAllPUT();
   updatePrepareStatus();
@@ -2247,7 +2715,7 @@ function showT(id, fromPop, mode, tab0) {
 
     <div class="tpanel" data-p="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
       <div class="grid">
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-box s-warn" style="margin-top:0"><b>⏱ Position en cours : suivi</b><div class="esub">Mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="2,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="5,4" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div></div>` : ''}
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-box s-warn" style="margin-top:0"><b>⏱ Position en cours : suivi</b><div class="esub">Mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div></div>` : ''}
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
@@ -2264,6 +2732,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
         <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
+        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
         <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
         <div class="full"><label>Verdict · lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
         <div class="full"><label>Verdict · anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
@@ -3031,27 +3500,40 @@ function renderHome() {
   /* 1. maintenant : état, verdict, action */
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
   const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
-  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : 'Calme';
-  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : '😌';
+  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : a.level <= 2 ? 'Froid' : 'Calme';
+  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : a.level <= 2 ? '🧊' : '😌';
   const verdict = { ok: ['ok', '✅ Feu vert'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
   const showBtn = n.btn && n.run !== newTrade;
   $('hState').className = 'hero s-' + tone;
+  const z = a ? actZone(a.level) : null, fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age));
+  const fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
+  const freshHtml = !a ? '<div class="hfresh stale"><span>L’app ne sait pas encore dans quel état tu es.</span></div>'
+    : stale ? `<div class="hfresh stale"><span>⌛ Relevé périmé (${ago(a.date)}) : refais-le avant toute entrée.</span></div>`
+    : `<div class="hfresh"><div class="bt"><i class="b-${fLeft <= 10 ? 'warn' : 'ok'}" style="width:${fPct}%"></i></div><span>Valable encore <b>${fLeft} min</b></span></div>`;
   $('hState').innerHTML = `
-    <div class="hero-top">
-      <div><div class="hero-word">${emoji} ${esc(word)}</div><small class="hint">${a ? `Activation ${a.level}/10 · envie ${a.urge}/10 · ${ago(a.date)}${stale && !left ? ' · à refaire' : ''}` : 'Fais un relevé avant de préparer une entrée'}</small></div>
-      <span class="badge ${verdict[0]}">${verdict[1]}</span>
-    </div>
-    <div class="hero-next"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
-    <div class="hero-q"><small>${!a || stale ? 'Fais ton relevé en un geste :' : 'Mon état a changé ?'}</small>
-      <div class="qa-states sm">
-        <button type="button" class="qs ok" data-l="2" data-u="1">😌 Calme</button>
-        <button type="button" class="qs warn" data-l="5" data-u="4">😬 Tendu</button>
-        <button type="button" class="qs bad" data-l="8" data-u="7">🔥 Chaud</button>
+    <div class="hstate">
+      <button type="button" class="hgauge${!a || stale ? ' dim' : ''}" id="hGauge" aria-label="Ouvrir le thermomètre">${miniGaugeSvg(a ? a.level : null, a ? a.urge : null)}</button>
+      <div class="hstate-txt">
+        <div class="hero-word" style="color:${a && !stale ? z.c : 'inherit'}">${emoji} ${esc(word)}</div>
+        <div class="hstate-sub"><span class="badge ${verdict[0]}">${verdict[1]}</span>${a ? `<small class="hint">${z.n.replace(/^\S+ /, '')} · envie ${a.urge}/10</small>` : ''}</div>
+        ${freshHtml}
       </div>
     </div>
+    <div class="hero-next"><b>${esc(n.text)}</b>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
+    <div class="hero-q${!a || stale ? ' pulse' : ''}"><small>${!a || stale ? 'Comment tu te sens, là ? Un geste suffit :' : 'Ton état a changé ?'}</small>
+      <div class="qa-states sm hq4">
+        <button type="button" class="qs ok" data-l="3" data-u="1"><i>😌</i>Calme</button>
+        <button type="button" class="qs warn" data-l="6" data-u="5"><i>😬</i>Tendu</button>
+        <button type="button" class="qs bad" data-l="8" data-u="7"><i>🔥</i>Chaud</button>
+        <button type="button" class="qs hq-more" id="hActMore"><i>🌡️</i>Précis</button>
+      </div>
+    </div>
+    ${hDaySpark()}
     <div id="pauseSasH"></div>
     <div id="relDetailH"></div>`;
   if (showBtn) $('hNextBtn').onclick = n.run;
+  $('hGauge').onclick = $('hActMore').onclick = () => go('activation');
+  if ($('hSpark')) $('hSpark').onclick = () => go('activation');
   $('pauseSasH').innerHTML = pauseSasHtml();
   renderRelDetail();
 
@@ -3068,7 +3550,7 @@ function renderHome() {
       ${xcHtml(t)}
     </div>`;
   const aItem = x => `
-    <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
+    <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">${x.aNextKind === 'opp' ? `<button type="button" class="small-btn aprep" data-prep-a="${x.id}">🎯 Préparer</button>` : ''}
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(anaTitle(x))}</b><span class="pills"><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? (x.aOppDir === 'Vente' ? '▼ ' : x.aOppDir === 'Achat' ? '▲ ' : '') + esc(x.aOppDir || 'Opportunité') : 'En attente'}</span></span></div>
       ${x.aNextKind === 'opp' ? `<div class="meta"><span>entrée ${esc(x.aOppEntry || '—')}</span><span>SL ${esc(x.aOppStop || '—')}</span><span>TP ${esc(x.aOppTarget || '—')}</span><span>${esc(ago(x.updated || x.created))}</span></div>` : `<small>${esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small><div class="meta"><span>${esc(ago(x.updated || x.created))}</span></div>`}
     </div>`;
@@ -3502,7 +3984,7 @@ function renderQA() {
   const sasH = pauseSasHtml();
   ['pauseSas', 'pauseSasH'].forEach(id => { const el = $(id); if (el && el.dataset.k !== sasH) { el.dataset.k = sasH; el.innerHTML = sasH; } });
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
-  $('quickAct').classList.toggle('hide', !!a && actAge() < 10 && !detailPending());
+  renderStateCards();
   renderRelDetail();
   $('quickAct').classList.toggle('red', left > 0);
   $('quickAct').classList.toggle('stale', stale && !left);
@@ -3625,10 +4107,199 @@ const TPL = {
   anti: { tEntryType: 'Anticipation', tAnticip: 'Mouvement attendu depuis ce niveau : ', tConfirm: 'Aucune : entrée sur le niveau.', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Anticipation : entrée sur le niveau, sans confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' },
   conf: { tEntryType: 'Confirmation', tAnticip: 'Mouvement attendu après le signal : ', tConfirm: 'Signal attendu (clôture, rejet, cassure) : ', tContext: 'Niveau clé (support/résistance) : \nTendance grandes UT : ', tSetup: 'Réaction attendue au niveau : ', tExecution: 'Confirmation attendue (clôture, rejet, cassure) : \nEntrée seulement après confirmation. \nInvalidation : ', tReason: 'Pourquoi ce niveau mérite du capital : ', tManagement: 'Sortie anticipée si : ' }
 };
+/* Le type d’entrée ne remplit plus rien : une amorce pré-écrite comptait comme une réponse (et validait un champ indispensable).
+   Il adapte seulement l’exemple en gris de chaque champ. */
+const TPL_STUBS = new Set(Object.values(TPL).flatMap(o => Object.entries(o).filter(([k]) => k !== 'tEntryType').map(([, v]) => v.trim())));
+function clearStubs() {
+  let n = 0;
+  ['tAnticip', 'tConfirm', 'tContext', 'tSetup', 'tExecution', 'tManagement', 'tReason', 'tFractal'].forEach(k => { const el = $(k); if (el && el.value.trim() && TPL_STUBS.has(el.value.trim())) { el.value = ''; n++; } });
+  return n;
+}
+function applyTplHints() {
+  const t = $('tEntryType').value === 'Anticipation' ? TPL.anti : $('tEntryType').value === 'Confirmation' ? TPL.conf : null;
+  Object.keys(TPL.anti).filter(k => k !== 'tEntryType').forEach(k => {
+    const el = $(k); if (!el) return;
+    if (el.dataset.ph0 === undefined) el.dataset.ph0 = el.placeholder || '';
+    el.placeholder = t && t[k] ? `${t[k].trim()} ${el.dataset.ph0 ? '(' + el.dataset.ph0.replace(/^Ex\.\s*/, 'ex. ') + ')' : ''}`.trim() : el.dataset.ph0;
+  });
+}
+var tplReady = true;
+/* ==========================================================================
+   ÉCHELLE DE PRIX : TP / entrée / stop à leur vraie distance, zones gain et perte, montants et R
+   ========================================================================== */
+function ladderHtml(o) {
+  const d = o.dir === 'Achat' ? 1 : o.dir === 'Vente' ? -1 : 0, e = o.e, sl = o.s, tp = o.t;
+  if (!Number.isFinite(e) || !Number.isFinite(sl) || e === sl) return `<div class="lad-empty">${!d ? 'Choisis la direction, puis' : ''} entre ton <b>entrée</b> et ton <b>stop</b> : ton trade se dessine ici.</div>`;
+  const wrongSl = d && d * (e - sl) <= 0, wrongTp = d && Number.isFinite(tp) && d * (tp - e) <= 0;
+  const dist = Math.abs(e - sl), rr = Number.isFinite(tp) ? Math.abs(tp - e) / dist : NaN;
+  const money = x => o.pv && o.lot > 0 ? x * o.lot * o.pv : NaN;
+  const risk$ = money(dist), gain$ = Number.isFinite(tp) ? money(Math.abs(tp - e)) : NaN;
+  const pts = [e, sl, tp, o.exit, ...(o.scale || []).map(l => l.px)].filter(Number.isFinite);
+  let lo = Math.min(...pts), hi = Math.max(...pts); const pad = (hi - lo) * 0.1 || dist; lo -= pad; hi += pad;
+  const W = 320, H = 170, T = 8, B = H - 8, Y = p => T + (hi - p) / (hi - lo) * (B - T), X0 = 92, X1 = 150;
+  const dec = Math.max(decOf(o.raw || ''), 0), f = p => Number(p).toLocaleString('fr-FR', { minimumFractionDigits: Math.min(dec, 5), maximumFractionDigits: Math.min(Math.max(dec, 2), 5) });
+  const line = (p, col, lab, right, dash, w = 2) => `<line x1="8" x2="${W - 8}" y1="${Y(p).toFixed(1)}" y2="${Y(p).toFixed(1)}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="4 3"' : ''}/><text x="10" y="${(Y(p) - 4).toFixed(1)}" font-size="11" fill="${col}" font-weight="600">${lab} ${f(p)}</text>${right ? `<text x="${W - 10}" y="${(Y(p) - 4).toFixed(1)}" font-size="11" text-anchor="end" fill="${col}">${right}</text>` : ''}`;
+  let g = '';
+  if (Number.isFinite(tp) && !wrongTp) g += `<rect x="${X0}" width="${X1 - X0}" y="${Math.min(Y(tp), Y(e)).toFixed(1)}" height="${Math.abs(Y(tp) - Y(e)).toFixed(1)}" fill="var(--green)" opacity=".22" rx="4"/>`;
+  if (!wrongSl) g += `<rect x="${X0}" width="${X1 - X0}" y="${Math.min(Y(sl), Y(e)).toFixed(1)}" height="${Math.abs(Y(sl) - Y(e)).toFixed(1)}" fill="var(--red)" opacity=".24" rx="4"/>`;
+  (o.scale || []).forEach((l, i) => { g += line(l.px, '#8fb3e0', `+${i + 1}`, `${l.lot} lot`, true, 1.4); });
+  const same = x => Number.isFinite(o.exit) && Number.isFinite(x) && Math.abs(o.exit - x) <= Math.abs(dist) * 1e-6;
+  const exAt = same(tp) ? 'tp' : same(sl) ? 'sl' : same(e) ? 'e' : '';
+  if (Number.isFinite(tp)) g += line(tp, wrongTp ? 'var(--red)' : '#6fe0a8', exAt === 'tp' ? '🏁 TP' : 'TP', Number.isFinite(gain$) ? `+${gain$.toFixed(2)}${Number.isFinite(rr) ? ` · ${rr.toFixed(2)} R` : ''}` : Number.isFinite(rr) ? `${rr.toFixed(2)} R` : '');
+  g += line(sl, wrongSl ? '#ff5d6c' : '#ff9aa6', exAt === 'sl' ? '🏁 SL' : 'SL', Number.isFinite(risk$) ? `−${risk$.toFixed(2)} · 1 R` : '1 R');
+  g += line(e, '#e6edf7', exAt === 'e' ? '🏁 E' : 'E', o.lot > 0 ? `${o.lot} lot` : '', false, 2.4);
+  if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#5b9cff', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${xr.toFixed(2)} R` : '', true, 2); }
+  const over = Number.isFinite(risk$) && o.riskMax > 0 && risk$ > o.riskMax * 1.001;
+  const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
+  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? rr.toFixed(2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
+  const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${risk$.toFixed(2)}, au-delà de ton maximum (${o.riskMax}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
+  return tiles + `<svg class="lad" viewBox="0 0 ${W} ${H}" role="img" aria-label="Échelle de prix du trade">${g}</svg>` + warn;
+}
+function setHtml(el, h) { if (el && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
+function renderLadderPos() {
+  const v = k => $(k).value.trim(), inst = v('tInstrument').toUpperCase();
+  setHtml($('tLadder'), ladderHtml({ dir: v('tDirection'), e: num(v('tEntryPlan')), s: num(v('tStop')), t: num(v('tTarget')), lot: num(v('tLotPlan')), pv: pvMap()[inst], riskMax: num(v('tRisk')), scale: parseScale(v('tScale')), raw: v('tEntryPlan') }));
+  $('tPxGrid').classList.toggle('sell', v('tDirection') === 'Vente');
+  /* lot qui respecte le risque max, juste sous le champ */
+  const e = num(v('tEntryPlan')), st = num(v('tStop')), rk = num(v('tRisk')), pv = pvMap()[inst], lp = num(v('tLotPlan'));
+  let h = '';
+  if (v('tInstrument') && !pv) h = `<div class="lotsug warn">🎚 Valeur du point de ${esc(v('tInstrument'))} inconnue : sans elle, pas de lot calculé.<button type="button" class="linkbtn" data-setpv="${esc(v('tInstrument'))}">Renseigner</button></div>`;
+  else if (pv && rk > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) {
+    const sug = Math.floor(rk / (Math.abs(e - st) * pv) * 100) / 100;
+    h = sug <= 0 ? `<div class="lotsug bad">🎚 Même 0,01 lot dépasse ${rk} avec ce stop : passe ton tour, ou un stop logique plus proche.</div>`
+      : `<div class="lotsug ${lp === sug ? 'ok' : ''}">🎚 Lot pour risquer ${rk} : <b>${sug}</b>${lp === sug ? ' ✓ appliqué' : `<button type="button" class="small-btn" data-lotapply="${sug}">Appliquer</button>`}${settings.pvOk ? '' : ' <span class="hint">(valeur du point non vérifiée)</span>'}</div>`;
+  } else if (!(rk > 0)) h = '<div class="lotsug">🎚 Fixe ton risque max : le lot se calcule tout seul depuis ton stop.</div>';
+  setHtml($('tLotSug'), h);
+  $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
+}
+function renderLadderExec() {
+  const v = k => $(k).value.trim();
+  setHtml($('xLadder'), ladderHtml({ dir: v('xDir'), e: num(v('xEntry')), s: num(v('xStop')), t: num(v('xTarget')), lot: num(v('xLot')), pv: pvMap()[v('xInstrument').toUpperCase()], riskMax: NaN, exit: num(v('xExit')), raw: v('xEntry') }));
+  $('xPxGrid').classList.toggle('sell', v('xDir') === 'Vente');
+  if ($('xLadder2')) setHtml($('xLadder2'), $('xLadder').innerHTML);
+  const e = num(v('xEntry')), st = num(v('xStop'));
+  $('xEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
+}
+['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(renderLadderExec, 0)));
+$('prepExec').addEventListener('click', e => { if (e.target.closest('.seg [data-v],#xInstChips')) setTimeout(renderLadderExec, 0); });
+/* TP en un geste à 1 / 1,5 / 2 / 3 R depuis l’entrée et le stop */
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-rr]'); if (!b) return;
+  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : ['xEntry', 'xStop', 'xTarget', 'xDir'];
+  const en = num($(P[0]).value), st = num($(P[1]).value), d = $(P[3]).value === 'Achat' ? 1 : $(P[3]).value === 'Vente' ? -1 : 0;
+  if (!d || !Number.isFinite(en) || !Number.isFinite(st) || en === st) { toast('Direction, entrée et stop d’abord.', true); return; }
+  if (d * (en - st) <= 0) { toast('Ton stop est du mauvais côté de l’entrée.', true); return; }
+  const dec = decOf($(P[0]).value), tp = en + d * Number(b.dataset.rr) * Math.abs(en - st);
+  $(P[2]).value = +tp.toFixed(Math.min(Math.max(dec, 0), 6));
+  const pr = PAIRS.find(x => x.c === c && x.k === 'target'); if (pr) pr.last = 'p';
+  refreshPairs(c, true);
+  if (c === 'pos') updatePrepareStatus(); else { markXTabs(); renderLadderExec(); }
+});
+document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; $('tLotPlan').value = b.dataset.lotapply; refreshPairs('pos', true); updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
+/* ==========================================================================
+   PONT ANALYSES → POSITION : suggestions visuelles, import en un geste, analyse liée toujours sous les yeux
+   ========================================================================== */
+var bridgeKey = '', bridgeQ = '', bridgePick = false, bridgeOpen = {};
+const KIND_L = { opp: ['ok', '🟢 Opportunité'], wait: ['warn', '🟠 Attente'] };
+function linkedIds() { return [...$('tLinks').selectedOptions].map(o => o.value); }
+function setLinked(id, on) { const o = [...$('tLinks').options].find(x => x.value === id); if (o) o.selected = on; updatePrepareStatus(); }
+function anaMaxAge() { return { 'Scalping': 3, 'Day trading': 24, 'Swing': 24 * 7 }[$('tMode').value] || 24; }
+function miniUt(uts) {
+  const u = uts || {}, IC = { up: '▲', down: '▼', range: '↔', unsure: '?' };
+  return `<div class="mut">${UTS.map(([k]) => { const tr = (u[k] && u[k].trend) || '', has = rowsOf(u[k]).some(rowFilled); return `<span class="mu ${tr ? 't-' + tr : has ? 'has' : ''}"><i>${k}</i>${IC[tr] || (has ? '✎' : '·')}</span>`; }).join('')}</div>`;
+}
+function anaWarnings(a) {
+  const w = [], h = (Date.now() - toTs(a.updated || a.created)) / 36e5, dir = $('tDirection').value;
+  if (h > anaMaxAge()) w.push(['warn', `Analyse d’il y a ${h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' j'} : la structure a-t-elle changé ? Revérifie tes UT avant de t’en servir.`]);
+  if (a.aNextKind === 'wait') w.push(['warn', 'Ton analyse disait d’attendre. Qu’est-ce qui a changé depuis, concrètement ?']);
+  if (a.aState && a.aState.level >= 6) w.push(['warn', `Analyse faite en état ${a.aState.level >= cfgN('red') ? 'chaud' : 'tendu'} (${a.aState.level}/10). Relis-la à froid : est-ce ce que tu vois, ou ce que tu voulais voir ?`]);
+  if (a.aOppDir && dir && a.aOppDir !== dir) w.push(['bad', `Ton analyse prévoyait ${a.aOppDir === 'Achat' ? 'un achat' : 'une vente'}, ta position est ${dir === 'Achat' ? 'un achat' : 'une vente'}. Lequel des deux s’est trompé ?`]);
+  const ae = num(a.aOppEntry), pe = num($('tEntryPlan').value), as = num(a.aOppStop);
+  if ([ae, pe, as].every(Number.isFinite) && ae !== as && Math.abs(pe - ae) > Math.abs(ae - as)) w.push(['warn', `Ton entrée (${$('tEntryPlan').value}) est à plus d’un stop de celle de l’analyse (${a.aOppEntry}) : c’est encore le même trade ?`]);
+  return w;
+}
+function anaCard(a, used) {
+  const k = KIND_L[a.aNextKind], same = $('tInstrument').value.trim() && a.aInstrument === $('tInstrument').value.trim();
+  return `<div class="acard${same ? ' same' : ''}">
+    <div class="acard-h"><b>${esc(a.aInstrument || '—')}</b>${a.aOppDir ? dirPill(a.aOppDir) : ''}<span class="hint">${esc(ago(a.updated || a.created))}</span></div>
+    <small class="acard-t">${esc(a.aName || (a.aReading || a.aScenario || '').slice(0, 60) || 'Analyse')}</small>
+    ${miniUt(a.uts)}
+    <div class="acard-m">${k ? `<span class="badge ${k[0]}">${k[1]}</span>` : '<span class="badge">Sans suite</span>'}${used ? '<span class="badge">déjà utilisée</span>' : ''}${(Date.now() - toTs(a.updated || a.created)) / 36e5 > anaMaxAge() ? '<span class="badge warn">⌛ ancienne</span>' : ''}${a.aState && a.aState.level >= 6 ? `<span class="badge ${a.aState.level >= cfgN('red') ? 'bad' : 'warn'}">${a.aState.level >= cfgN('red') ? '🔥 faite chaud' : '😬 faite tendu'}</span>` : ''}</div>
+    ${a.aNextKind === 'opp' && (a.aOppEntry || a.aOppStop) ? `<small class="acard-lv">E ${esc(a.aOppEntry || '—')} · SL ${esc(a.aOppStop || '—')} · TP ${esc(a.aOppTarget || '—')}</small>` : ''}
+    <div class="acard-b"><button type="button" class="small-btn" data-aimport="${a.id}">⬇ Importer</button><button type="button" class="ghost small-btn" data-alink="${a.id}">🔗 Lier</button></div>
+  </div>`;
+}
+function renderBridge() {
+  const box = $('anaBridge'); if (!box) return;
+  const isNew = !$('tId').value, ids = linkedIds(), inst = $('tInstrument').value.trim();
+  const key = [isNew, ids.join(','), inst, bridgeQ, bridgePick, $('tDirection').value, $('tEntryPlan').value, $('tMode').value, analyses.length, JSON.stringify(bridgeOpen)].join('|');
+  if (key === bridgeKey) return; bridgeKey = key;
+  const linked = ids.map(id => analyses.find(a => a.id === id)).filter(Boolean);
+  const usedIds = new Set(trades.flatMap(t => t.links || []));
+  let html = '';
+  if (linked.length) {
+    html += linked.map(a => {
+      const w = anaWarnings(a), open = !!bridgeOpen[a.id];
+      return `<div class="alinked${w.some(x => x[0] === 'bad') ? ' bad' : w.length ? ' warn' : ''}">
+        <div class="alinked-h"><span>🔗</span><div style="flex:1;min-width:0"><b>${esc(anaTitle(a))}</b> ${a.aOppDir ? dirPill(a.aOppDir) : ''}<small class="hint" style="display:block">${esc(ago(a.updated || a.created))}${KIND_L[a.aNextKind] ? ' · ' + KIND_L[a.aNextKind][1] : ''}</small></div><button type="button" class="ghost small-btn" data-aopen="${a.id}">${open ? 'Masquer' : '👁 Revoir'}</button><button type="button" class="ghost small-btn" data-aunlink="${a.id}" aria-label="Délier">✕</button></div>
+        ${miniUt(a.uts)}
+        ${w.map(x => `<div class="cf-ch ${x[0]}" style="margin-top:6px">${esc(x[1])}</div>`).join('')}
+        ${open ? `<div class="alinked-b">${a.aReading ? `<div class="esub">Synthèse</div><div class="rtext">${richText(a.aReading)}</div>` : ''}${a.aScenario ? `<div class="esub">Scénario</div><div class="rtext">${richText(a.aScenario)}</div>` : ''}${a.aOppCond ? `<div class="esub">Condition d’entrée</div><div class="rtext">${richText(a.aOppCond)}</div>` : ''}${a.aNextKind === 'opp' ? `<small class="acard-lv">E ${esc(a.aOppEntry || '—')} · SL ${esc(a.aOppStop || '—')} · TP ${esc(a.aOppTarget || '—')}${a.aOppType ? ' · ' + esc(a.aOppType) : ''}</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" data-aimport="${a.id}">⬇ Compléter les champs vides depuis cette analyse</button></div></div>` : ''}
+      </div>`;
+    }).join('');
+    html += `<button type="button" class="linkbtn" data-apick style="margin:2px 0 6px">${bridgePick ? '− Fermer la liste' : '＋ Lier une autre analyse'}</button>`;
+  }
+  const showList = (isNew && !linked.length) || bridgePick;
+  if (showList && analyses.length) {
+    const qq = bridgeQ.toLowerCase();
+    const list = analyses.filter(a => !ids.includes(a.id)).filter(a => !qq || [a.aInstrument, a.aName, a.aReading, a.aScenario].join(' ').toLowerCase().includes(qq))
+      .map(a => ({ a, sc: (inst && a.aInstrument === inst ? 1e13 : 0) + (a.aNextKind === 'opp' ? 5e12 : a.aNextKind === 'wait' ? 1e12 : 0) - (usedIds.has(a.id) ? 8e12 : 0) + toTs(a.updated || a.created) }))
+      .sort((x, y) => y.sc - x.sc).slice(0, 12).map(x => x.a);
+    html += `<div class="abridge"><div class="abridge-h"><b>${linked.length ? 'Lier une autre analyse' : '🔎 Partir d’une analyse ?'}</b>${analyses.length > 6 ? `<input id="bridgeQ" placeholder="Chercher…" value="${esc(bridgeQ)}" autocomplete="off">` : ''}</div>
+      ${list.length ? `<div class="acarousel">${list.map(a => anaCard(a, usedIds.has(a.id))).join('')}</div>` : '<p class="hint" style="margin:6px 0 0">Aucune analyse ne correspond.</p>'}
+      <p class="hint" style="margin:6px 0 0">⬇ Importer remplit les champs vides (UT, captures, synthèse, niveaux). 🔗 Lier garde juste l’analyse sous tes yeux.</p></div>`;
+  } else if (!linked.length) {
+    html += analyses.length ? `<button type="button" class="linkbtn" data-apick style="margin:0 0 8px">🔗 Lier une analyse</button>` : '';
+  }
+  box.innerHTML = html;
+  const q = $('bridgeQ'); if (q) q.oninput = () => { bridgeQ = q.value; const pos = q.selectionStart; renderBridge(); const q2 = $('bridgeQ'); if (q2) { q2.focus(); q2.setSelectionRange(pos, pos); } };
+  /* rappel dans Synthèse */
+  const ref = $('anaRef');
+  if (ref) ref.innerHTML = linked.map(a => `<details class="dt aref"><summary>📸 Ton analyse disait… <span class="hint">${esc(anaTitle(a))} · ${esc(ago(a.updated || a.created))}</span></summary>${a.aReading ? `<div class="esub">Synthèse</div><div class="rtext">${richText(a.aReading)}</div>` : ''}${a.aScenario ? `<div class="esub">Scénario</div><div class="rtext">${richText(a.aScenario)}</div>` : ''}${a.aOppCond ? `<div class="esub">Condition d’entrée</div><div class="rtext">${richText(a.aOppCond)}</div>` : ''}</details>`).join('');
+}
+$('anaBridge').addEventListener('click', e => {
+  const b = e.target.closest('[data-aimport],[data-alink],[data-aunlink],[data-aopen],[data-apick]'); if (!b) return;
+  if (b.dataset.aimport) { const formEmpty = !$('tInstrument').value.trim() && !$('tEntryPlan').value.trim() && !UTS.some(([k]) => utHas(newPUT[k])); bridgePick = false; positionFromAnalysis(b.dataset.aimport, !formEmpty || !!$('tId').value); return; }
+  if (b.dataset.alink) { bridgePick = false; setLinked(b.dataset.alink, true); toast('Analyse liée : elle reste visible pendant ta préparation.'); return; }
+  if (b.dataset.aunlink) { delete bridgeOpen[b.dataset.aunlink]; setLinked(b.dataset.aunlink, false); return; }
+  if (b.dataset.aopen) { bridgeOpen[b.dataset.aopen] = !bridgeOpen[b.dataset.aopen]; renderBridge(); return; }
+  if (b.hasAttribute('data-apick')) { bridgePick = !bridgePick; renderBridge(); }
+});
+/* type d’entrée : ton historique au moment de choisir + cohérence avec le signal écrit */
+function etStats(type) {
+  const ts = trades.filter(t => isClosed(t) && t.tEntryType === type);
+  if (!ts.length) return null;
+  const rs = ts.map(rReal).filter(Number.isFinite);
+  return { n: ts.length, w: Math.round(100 * ts.filter(t => Number(t.close.pnl) > 0).length / ts.length), r: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN };
+}
+function etIssue() {
+  const et = $('tEntryType').value, sig = $('tConfirm').value.trim(), noSig = !sig || /^aucun/i.test(sig);
+  if (et === 'Confirmation' && noSig) return ['bad', 'Après un signal… lequel ? Écris le signal exact dans « Signal attendu » : sinon tu entreras sur une impression.', 'signal de confirmation non écrit'];
+  if (et === 'Anticipation' && !noSig) return ['warn', `Tu entres sur le niveau, ou tu attends « ${sig.length > 60 ? sig.slice(0, 60) + '…' : sig} » ? Choisis : les deux à la fois, c’est entrer avant le signal en se racontant qu’on l’a eu.`, 'anticipation ou confirmation : à trancher'];
+  return null;
+}
+function renderEtInfo() {
+  const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R</b>` : ''} <span class="hint">(${x.n})</span>` : `${lab} <span class="hint">pas encore d’historique</span>`;
+  const a = etStats('Anticipation'), c = etStats('Confirmation'), iss = etIssue(), et = $('tEntryType').value;
+  $('etInfo').innerHTML = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
+  $('tTimingTxt').textContent = et === 'Confirmation' ? `Mon signal est apparu, là, maintenant${$('tConfirm').value.trim() ? ` : « ${$('tConfirm').value.trim().slice(0, 70)} »` : ''}. Pas « il va apparaître ».` : et === 'Anticipation' ? 'Le prix est sur mon niveau, maintenant, et mon ordre est conforme au plan.' : 'Le timing est là : mon signal est apparu, maintenant.';
+}
 $('scnChips').onclick = e => {
   const b = e.target.closest('[data-sc]');
   if (!b) return;
-  Object.entries(TPL[b.dataset.sc]).forEach(([k, txt]) => { if (k === 'tEntryType') $(k).value = txt; else if (!$(k).value.trim()) $(k).value = txt; });
+  const v = TPL[b.dataset.sc].tEntryType;
+  $('tEntryType').value = $('tEntryType').value === v ? '' : v;
+  applyTplHints();
   updatePrepareStatus();
 };
 $('dupLast').onclick = () => {
@@ -4009,6 +4680,8 @@ $('hState').onclick = async e => {
 $('hTodo').addEventListener('click', e => {
   const it = e.target.closest('[data-open-t]');
   if (it && !e.target.closest('.xc')) { go('journal'); showT(it.dataset.openT); }
+  const pa = e.target.closest('[data-prep-a]');
+  if (pa) { positionFromAnalysis(pa.dataset.prepA); return; }
   const ia = e.target.closest('[data-open-a]');
   if (ia) { go('analyses'); showA(ia.dataset.openA); }
 });
@@ -4342,26 +5015,29 @@ function nextHtml(a) {
   const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
   return box + posHtml + upHtml;
 }
-function positionFromAnalysis(id) {
+function positionFromAnalysis(id, merge) {
   const a = analyses.find(x => x.id === id);
   if (!a) return;
-  clearT();
-  const set = (k, v) => { if (v) $(k).value = v; };
+  if (!merge) clearT();
+  /* fusion : on ne remplace jamais ce que tu as déjà saisi */
+  const set = (k, v) => { if (v && !(merge && $(k).value.trim())) $(k).value = v; };
   set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
   set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
   set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk); set('tLoss', a.aOppLoss); set('tGain', a.aOppGain);
-  newPUT = cloneUT(null);
-  UTS.forEach(([k]) => { const x = (a.uts || {})[k]; newPUT[k].images = rowsOf(x).filter(rowFilled).map(r => ({ ...r })); newPUT[k].trend = (x && x.trend) || ''; });
-  newT = (a.images || []).map(i => ({ ...i, phase: 'before' }));
+  if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
+  if (!merge) newPUT = cloneUT(null);
+  UTS.forEach(([k]) => { const x = (a.uts || {})[k]; if (merge && utHas(newPUT[k])) return; newPUT[k].images = rowsOf(x).filter(rowFilled).map(r => ({ ...r })); newPUT[k].trend = (x && x.trend) || ''; });
+  newT = merge ? [...newT, ...(a.images || []).map(i => ({ ...i, phase: 'before' }))] : (a.images || []).map(i => ({ ...i, phase: 'before' }));
   renderUploadPreview('tPreview', newT);
   renderAllPUT();
   set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
-  [...$('tLinks').options].forEach(o => o.selected = o.value === a.id);
+  [...$('tLinks').options].forEach(o => { if (o.value === a.id) o.selected = true; else if (!merge) o.selected = false; });
   go('prepare');
   setPrepTab('pos');
-  setTimeout(() => setPTab('levels', true), 80);
+  /* l’état passe avant le graphique : sans relevé frais, on commence par 🫀 État */
+  setTimeout(() => setPTab(actAge() > cfgN('fresh') ? 'state' : 'levels', true), 80);
   updatePrepareStatus();
-  toast('Position préparée depuis l’analyse : complète, puis enregistre.');
+  toast(`Analyse importée : ${anaTitle(a)}. Vérifie qu’elle est toujours vraie, puis complète.`);
 }
 
 /* ==========================================================================
@@ -4381,7 +5057,8 @@ function clearExec() {
   resetPairs('exec');
   if (window.__emReady) emMount('x', {}, emCtxX);
   xHints();
-  setXTab('pos');
+  $('xStatus').value = 'closed'; $('xRedo').value = '';
+  setXTab('s1');
   markXTabs();
   syncSeg();
 }
@@ -4394,7 +5071,7 @@ $('xInstChips').onclick = e => {
   if (b) { $('xInstrument').value = b.dataset.v; $('xInstrument').dispatchEvent(new Event('input', { bubbles: true })); }
 };
 async function saveExecuted() {
-  const v = id => $(id).value.trim();
+  const v = id => xOpen() && ['xPnl', 'xExit', 'xEmo', 'xRedo'].includes(id) ? '' : $(id).value.trim();
   if (!v('xInstrument') || !v('xDir') || !v('xEntry') || !v('xLot')) { toast('Instrument, direction, entrée et lot sont requis.', true); return; }
   /* la saisie hors app ne doit pas devenir la sortie sans friction */
   if (!v('xPrep') || !v('xState')) { toast('Dis honnêtement comment tu es entré et dans quel état : c’est le prix d’une entrée hors app.', true); setXTab('ctx', true); return; }
@@ -4425,7 +5102,7 @@ async function saveExecuted() {
   Object.assign(rec, {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
-    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
+    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', redo: v('xRedo'), emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
     exitm: { ...((EMS.x && EMS.x.st) || {}) },
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
   });
@@ -4547,11 +5224,60 @@ function markPTabs() {
 }
 function markATabs() {
   const v = k => $(k).value.trim();
+  refreshFolds();
   const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
 }
-$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) setPTab(b.dataset.ptab, true); };
-$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) setATab(b.dataset.atab, true); };
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { setPTab(b.dataset.ptab, true); if (b.dataset.ptab === 'read') openFirstFold('[data-pp="read"]'); } };
+$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) { setATab(b.dataset.atab, true); if (b.dataset.atab === 'scen') openFirstFold('[data-pa="scen"]'); } };
+/* ---------- Synthèse et scénario : cartes repliables (titre + aperçu fermé, champ ouvert, « Suivant ») ---------- */
+function foldify(ids, req, progId) {
+  ids.forEach((id, i) => {
+    const ta = $(id), wrap = ta && ta.closest('.full'); if (!wrap || wrap.classList.contains('fold')) return;
+    const lab = wrap.querySelector('label');
+    wrap.classList.add('fold'); wrap.dataset.fold = id; if (req.includes(id)) wrap.dataset.req = '1'; if (progId) wrap.dataset.prog = progId;
+    const h = document.createElement('button'); h.type = 'button'; h.className = 'fold-h'; h.setAttribute('aria-expanded', 'false');
+    h.innerHTML = `<span class="fold-st"></span><span class="fold-tx"><span class="fold-l">${lab ? lab.innerHTML : ''}</span><span class="fold-p"></span></span><span class="fold-c">›</span>`;
+    if (lab) lab.classList.add('hide');
+    const body = document.createElement('div'); body.className = 'fold-b';
+    [...wrap.childNodes].filter(n => n !== lab).forEach(n => body.appendChild(n));
+    wrap.append(h, body);
+    const nx = ids[i + 1];
+    body.insertAdjacentHTML('beforeend', `<div class="fold-nav"><button type="button" class="ghost small-btn" data-foldclose="${id}">✓ Replier</button>${nx ? `<button type="button" class="small-btn" data-foldnext="${nx}">Suivant ›</button>` : ''}</div>`);
+    h.onclick = () => toggleFold(id);
+    ta.addEventListener('input', () => refreshFold(wrap));
+  });
+}
+function toggleFold(id, force) {
+  const w = document.querySelector(`[data-fold="${id}"]`); if (!w) return;
+  const open = force ?? !w.classList.contains('open');
+  w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
+  w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
+  refreshFold(w);
+  if (open) { const ta = $(id); autoGrow(ta); setTimeout(() => { ta.focus({ preventScroll: true }); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); }
+}
+function refreshFold(w) {
+  const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
+  w.classList.toggle('filled', !!v);
+  w.querySelector('.fold-st').textContent = v ? '✓' : w.dataset.req ? '!' : '+';
+  w.querySelector('.fold-p').textContent = open ? '' : v ? (v.length > 80 ? v.replace(/\s+/g, ' ').slice(0, 80) + '…' : v.replace(/\s+/g, ' ')) : (w.dataset.req ? 'à écrire · indispensable' : 'à écrire');
+  if (w.dataset.prog) {
+    const all = [...document.querySelectorAll(`.fold[data-prog="${w.dataset.prog}"]`)], n = all.filter(x => x.classList.contains('filled')).length, el = $(w.dataset.prog);
+    if (el) { el.textContent = `${n}/${all.length}`; el.className = 'fold-prog' + (n === all.length ? ' ok' : ''); }
+  }
+}
+function refreshFolds() { document.querySelectorAll('.fold').forEach(refreshFold); }
+function openFirstFold(panelSel) {
+  const p = document.querySelector(panelSel); if (!p || p.querySelector('.fold.open')) return;
+  const f = [...p.querySelectorAll('.fold')].find(x => !x.classList.contains('filled'));
+  if (f) toggleFold(f.dataset.fold, true);
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-foldclose]'); if (c) { toggleFold(c.dataset.foldclose, false); return; }
+  const n = e.target.closest('[data-foldnext]'); if (n) toggleFold(n.dataset.foldnext, true);
+});
+foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
+foldify(['aReading', 'aScenario'], ['aScenario'], 'aFoldProg');
 ['input', 'change'].forEach(ev => {
   $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
   $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
@@ -4597,7 +5323,7 @@ addEventListener('scroll', () => {
       }
       return;
     }
-    if ($('exec').classList.contains('active')) { spyPanels('#prepExec .xpanel', 'px', $('xTabs'), 'xtab'); return; }
+    if ($('exec').classList.contains('active')) return; /* étapes affichées une à une : pas de suivi au défilement */
     if (!$('prepare').classList.contains('active')) return;
     if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
     if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
@@ -4619,18 +5345,43 @@ $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if 
 /* ==========================================================================
    24. POSITION DÉJÀ EXÉCUTÉE : même logique de bulles
    ========================================================================== */
+/* Exécutée en 3 étapes, une seule affichée à la fois : Entrée · Gestion · Clôture */
+var XSTEP = { pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', s1: 's1', s2: 's2', s3: 's3' };
+var xStep = 's1';
+function xOpen() { return $('xStatus').value === 'open'; }
 function setXTab(tab, scroll) {
-  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('on', b.dataset.xtab === tab));
-  if (scroll) scrollToPanel($('prepExec').querySelector(`[data-px="${tab}"]`), $('xTabs'));
+  const MAP = XSTEP || { pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', s1: 's1', s2: 's2', s3: 's3' };
+  let st = MAP[tab] || 's1';
+  if (st === 's3' && xOpen()) st = 's2';
+  xStep = st;
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => { b.classList.toggle('on', b.dataset.xtab === st); b.classList.toggle('hide', b.dataset.xtab === 's3' && xOpen()); });
+  $('prepExec').querySelectorAll('[data-xs]').forEach(el => el.classList.toggle('xs-on', el.dataset.xs === st));
+  $('xNext2').classList.toggle('hide', xOpen());
+  $('prepExec').querySelectorAll('.xopen-note').forEach(el => el.classList.toggle('hide', !xOpen()));
+  renderLadderExec();
+  if (scroll) {
+    const el = $('prepExec').querySelector(`[data-px="${tab}"]`) || $('xTabs');
+    scrollToPanel(el === $('xTabs') ? $('prepExec').querySelector(`.xpanel[data-xs="${st}"]`) : el, $('xTabs'));
+  }
 }
+$('prepExec').addEventListener('click', e => {
+  const g = e.target.closest('[data-xgo]'); if (g) { setXTab(g.dataset.xgo, true); return; }
+  const q = e.target.closest('[data-xexit]');
+  if (q) {
+    const src = { tp: 'xTarget', be: 'xEntry', sl: 'xStop' }[q.dataset.xexit], val = $(src).value.trim();
+    if (!val) { toast(q.dataset.xexit === 'tp' ? 'Pas de TP saisi à l’étape Entrée.' : q.dataset.xexit === 'sl' ? 'Pas de stop saisi à l’étape Entrée.' : 'Pas d’entrée saisie.', true); return; }
+    $('xExit').value = val;
+    const pr = PAIRS.find(x => x.c === 'exec' && x.k === 'exit'); if (pr) pr.last = 'p';
+    refreshPairs('exec', true); markXTabs(); renderLadderExec();
+  }
+});
+$('xStatus').addEventListener('change', () => { setXTab(xStep === 's3' && xOpen() ? 's2' : xStep); markXTabs(); });
 function markXTabs() {
   const v = k => $(k).value.trim();
   const ok = {
-    pos: ['xInstrument', 'xDir', 'xEntry', 'xLot'].every(v),
-    shots: newX.length > 0,
-    ctx: !!v('xPrep') || !!v('xProba') || !!v('xState') || !!v('xNote') || !!v('xHonest') || !!$('xSelf').querySelector('.on'),
-    mgmt: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
-    res: v('xPnl') !== ''
+    s1: ['xInstrument', 'xDir', 'xEntry', 'xLot', 'xPrep', 'xState'].every(v),
+    s2: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
+    s3: v('xPnl') !== ''
   };
   $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
   renderXDock();
@@ -5013,7 +5764,7 @@ function renderShotRows(el, list, opts = {}) {
 }
 function renderUTRows(el, rows, opts = {}) {
   const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
-  el.innerHTML = rows.map((r, i) => `<div class="srow">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -5052,8 +5803,10 @@ function renderUT(k) {
   const box = document.querySelector(`[data-utshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
-  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); } });
+  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); renderUtStrip('a'); } });
   if (blk) blk.classList.toggle('has', utHas(newUT[k]));
+  utSync('a', k);
+  renderUtStrip('a');
 }
 function renderAllUT() { UTS.forEach(([k]) => renderUT(k)); syncTrends('a'); markATabs(); }
 $('prepAna').addEventListener('click', e => {
@@ -5064,6 +5817,7 @@ $('prepAna').addEventListener('click', e => {
     const imgs = await processImages(files, '');
     if (!imgs.length) return;
     addImagesToRows(newUT[k].images, imgs);
+    utOpen.add('a:' + k);
     renderUT(k);
     markATabs();
   });
@@ -5078,8 +5832,10 @@ function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); } });
+  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); renderUtStrip('p'); } });
   if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
+  utSync('p', k);
+  renderUtStrip('p');
 }
 function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); applyUTFilter(); }
 /* UT prioritaires selon le mode : moins de défilement, les autres restent à un geste */
@@ -5097,6 +5853,7 @@ function applyUTFilter() {
   const mb = $('utMore');
   mb.classList.toggle('hide', !pri || (!hidden && !utShowAll));
   mb.textContent = utShowAll ? '− Seulement les UT du mode' : `+ Autres UT (${hidden})`;
+  renderUtStrip('p');
   $('utModeHint').textContent = pri ? `${$('tMode').value} : ${pri.join(' › ')} en priorité.` : 'Choisis le mode : seules les UT utiles s’affichent.';
 }
 $('utMore').onclick = () => { utShowAll = !utShowAll; applyUTFilter(); };
@@ -5109,6 +5866,7 @@ $('prepPos').addEventListener('click', e => {
     const imgs = await processImages(files, '');
     if (!imgs.length) return;
     addImagesToRows(newPUT[k].images, imgs);
+    utOpen.add('p:' + k);
     renderPUT(k);
     markPTabs();
   });
@@ -5129,7 +5887,7 @@ function renderWork() {
     ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''],
     ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans Comportement'],
     ['La confrontation est passée (feu vert)', workOk, ''],
-    ['Le timing est là', $('tTiming').checked, ''],
+    [$('tEntryType').value === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là', $('tTiming').checked, ''],
     ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
   ];
   const can = gates.every(g => g[1]);
@@ -5160,8 +5918,109 @@ function syncTrends(scope) {
   document.querySelectorAll(`.trends[data-trends="${scope}"]`).forEach(g => {
     const cur = (src[g.dataset.ut] || {}).trend || '';
     g.querySelectorAll('[data-trend]').forEach(b => b.classList.toggle('on', b.dataset.trend === cur));
+    const blk = g.closest('.utblock'); if (blk) blk.dataset.tr = cur;
   });
+  renderUtStrip(scope);
 }
+/* ---------- notes UT repliables : ouvertes pour écrire, repliées avec un aperçu ---------- */
+var utOpen = new Set();
+function utSync(sc, k) {
+  if (!utOpen) return;
+  const blk = utBlk(sc, k); if (!blk) return;
+  const rows = ((sc === 'a' ? newUT : newPUT)[k] || {}).images || [];
+  const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
+  blk.classList.toggle('n-closed', !open);
+  const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
+  nb.classList.toggle('on', open); nb.classList.toggle('has-note', !!notes.length);
+  nb.innerHTML = open ? '✍️ Replier' : '✍️ Note';
+  cb.innerHTML = caps ? `📎 Capture <span class="ut-n">${caps}</span>` : '📎 Capture';
+  const txt = notes.join(' · ').replace(/\s+/g, ' ');
+  pv.classList.toggle('hide', open || !txt);
+  pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';
+  pv.dataset.utprev = sc + ':' + k;
+}
+function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
+function utSetOpen(sc, k, open) { const key = sc + ':' + k; open ? utOpen.add(key) : utOpen.delete(key); utSync(sc, k); }
+document.addEventListener('input', e => {
+  const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
+  if (blk && e.target.matches('textarea')) { const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', ((sc === 'a' ? newUT : newPUT)[k].images || []).some(r => String(r.note || '').trim())); }
+});
+/* ---------- bandeau multi-UT : la lecture d’un coup d’œil + alignement avec la direction ---------- */
+function utBlk(sc, k) { return document.querySelector(sc === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`); }
+function utAlignHtml(src, dir) {
+  const set = UTS.filter(([k]) => src[k] && src[k].trend).map(([k]) => [k, src[k].trend]);
+  if (!set.length) return '<div class="ut-align">Donne une tendance à chaque UT (▲ ▼ ↔ ?) : l’alignement apparaît ici.</div>';
+  const ups = set.filter(x => x[1] === 'up'), downs = set.filter(x => x[1] === 'down'), dirN = ups.length + downs.length;
+  const lst = a => a.map(x => x[0]).join(', ');
+  const d = dir === 'Achat' ? 'up' : dir === 'Vente' ? 'down' : '';
+  if (d && dirN) {
+    /* la plus grande UT directionnelle commande ; les petites UT opposées = repli à attendre, pas un veto */
+    const dset = set.filter(x => x[1] === 'up' || x[1] === 'down'), boss = dset[0], against = d === 'up' ? downs : ups, with_ = d === 'up' ? ups : downs;
+    if (boss[1] !== d) {
+      return against.length > with_.length
+        ? `<div class="ut-align bad">⛔ Tu ${d === 'up' ? 'achètes' : 'vends'} contre <b>${boss[0]}</b> et contre la majorité (${lst(against)}). Quel avantage justifie d’aller à contre-courant ?</div>`
+        : `<div class="ut-align warn">⚠ Contre-tendance : <b>${boss[0]}</b> est ${boss[1] === 'up' ? 'haussière' : 'baissière'}. Objectif court, taille réduite, ou attendre.</div>`;
+    }
+    if (against.length) return `<div class="ut-align warn">↩ Dans le sens de <b>${boss[0]}</b>, mais ${lst(against)} en repli. C’est un pullback : ton entrée attend-elle que la petite UT se retourne dans ton sens ?</div>`;
+    return `<div class="ut-align ok">✅ ${dir} dans le sens de ${lst(with_)}${set.length > dirN ? ` · ${set.length - dirN} en range / incertaine(s)` : ''}.</div>`;
+  }
+  if (ups.length && downs.length) return `<div class="ut-align warn">⚠ UT en conflit : ▲ ${lst(ups)} · ▼ ${lst(downs)}. Laquelle commande ton scénario ?</div>`;
+  if (dirN) return `<div class="ut-align ok">✅ Alignées ${ups.length ? 'à la hausse' : 'à la baisse'} : ${lst(ups.length ? ups : downs)}${set.length > dirN ? ` · ${set.length - dirN} en range / incertaine(s)` : ''}.</div>`;
+  return '<div class="ut-align">Aucune UT directionnelle : range ou incertitude partout. Patience, ou trade de range assumé.</div>';
+}
+function renderUtStrip(sc) {
+  const box = $(sc === 'a' ? 'aUtStrip' : 'pUtStrip'); if (!box) return;
+  const src = sc === 'a' ? newUT : newPUT, ICON = { up: '▲', down: '▼', range: '↔', unsure: '?' };
+  box.innerHTML = UTS.map(([k]) => {
+    const u = src[k] || {}, n = (u.images || []).filter(r => r.data).length, notes = (u.images || []).filter(r => String(r.note || '').trim()).length;
+    const blk = utBlk(sc, k), off = blk && blk.classList.contains('ut-off');
+    return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
+  }).join('');
+  const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign');
+  if (al) al.innerHTML = utAlignHtml(src, sc === 'p' ? $('tDirection').value : $('aOppDir')?.value || '');
+}
+document.addEventListener('click', e => {
+  const go = e.target.closest('[data-utgo]');
+  if (go) {
+    const [sc, k] = go.dataset.utgo.split(':'), blk = utBlk(sc, k);
+    if (blk && blk.classList.contains('ut-off')) { utShowAll = true; applyUTFilter(); }
+    if (blk) { blk.scrollIntoView({ behavior: 'smooth', block: 'start' }); blk.classList.add('flash'); setTimeout(() => blk.classList.remove('flash'), 900); }
+    return;
+  }
+  const nt = e.target.closest('[data-utnote]') || e.target.closest('[data-utprev]');
+  if (nt) {
+    const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = (sc === 'a' ? newUT : newPUT)[k].images;
+    if (utOpen.has(sc + ':' + k) && nt.dataset.utnote) {
+      /* deuxième appui : on replie, les notes vides disparaissent */
+      for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1);
+      utOpen.delete(sc + ':' + k);
+      sc === 'a' ? renderUT(k) : renderPUT(k);
+      return;
+    }
+    utOpen.add(sc + ':' + k);
+    let target = rows.find(r => !r.data) || rows[rows.length - 1];
+    if (!target) { target = { note: '' }; rows.push(target); }
+    sc === 'a' ? renderUT(k) : renderPUT(k);
+    const i = rows.indexOf(target), ta = utBlk(sc, k).querySelector(`textarea[data-i="${i}"]`);
+    if (ta) { autoGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    return;
+  }
+  const tg = e.target.closest('[data-uttagtog]');
+  if (tg) { const box = document.querySelector(`[data-uttags="${tg.dataset.uttagtog}"]`); box.classList.toggle('hide'); tg.classList.toggle('on', !box.classList.contains('hide')); return; }
+  const tag = e.target.closest('[data-uttag]');
+  if (tag) {
+    /* repère ajouté à la dernière note (ou nouvelle note) : lecture structurée en un geste, sans clavier */
+    const [sc, k] = tag.closest('[data-uttags]').dataset.uttags.split(':'), rows = (sc === 'a' ? newUT : newPUT)[k].images;
+    let r = rows[rows.length - 1];
+    if (!r) { r = { note: '' }; rows.push(r); }
+    const cur = String(r.note || '').trim(), t = tag.dataset.uttag;
+    if (new RegExp('(^|· )' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( ·|$)').test(cur)) { toast(`« ${t} » est déjà noté.`); return; }
+    r.note = cur ? `${cur} · ${t}` : t;
+    sc === 'a' ? (renderUT(k), markATabs()) : (renderPUT(k), markPTabs());
+    const pv = utBlk(sc, k).querySelector('.ut-prev'); pv.classList.remove('flash'); void pv.offsetWidth; pv.classList.add('flash');
+    tag.classList.add('on'); setTimeout(() => tag.classList.remove('on'), 400);
+  }
+});
 document.addEventListener('click', e => {
   const b = e.target.closest('.trends [data-trend]');
   if (!b) return;
@@ -5186,7 +6045,7 @@ ANA_PAIRS.forEach(pr => {
   $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
 });
 ['aOppEntry', 'aOppLot', 'aInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('ana')));
-$('aOppDir').addEventListener('change', () => refreshPairs('ana'));
+$('aOppDir').addEventListener('change', () => { refreshPairs('ana'); renderUtStrip('a'); });
 syncTrends('a');
 syncTrends('p');
 
@@ -5205,6 +6064,8 @@ function syncDock() {
   fitDock();
 }
 new ResizeObserver(fitDock).observe($('prepareStickyBar'));
+/* le bandeau UT colle juste sous la barre d’onglets, quelle que soit sa hauteur */
+['pTabs', 'aFormTabs'].forEach(id => { const el = $(id); if (el) new ResizeObserver(() => { const h = el.offsetHeight; if (h) document.documentElement.style.setProperty('--tabh', h + 'px'); }).observe(el); });
 new ResizeObserver(fitDock).observe($('execDock'));
 
 /* ---------- R prévu (TP) vs R réalisé (sortie réelle) ---------- */
@@ -5364,6 +6225,9 @@ function renderConfront() {
   $('cfStats').innerHTML = cfStats();
 
   const rd = [], or = [];
+  { const iss = etIssue(); if (iss) or.push(iss[2]); }
+  linkedIds().map(id => analyses.find(a => a.id === id)).filter(Boolean).forEach(a => anaWarnings(a).forEach(([t]) => { if (t === 'bad') or.push('position contraire à ton analyse'); }));
+  if (linkedIds().some(id => analyses.find(a => a.id === id)?.aNextKind === 'wait')) or.push('ton analyse disait d’attendre');
   /* 1 */
   const aM = v('tAnsMiss');
   if (aM === 'no') { setCh('cfChMiss', 'bad', shock('miss', ['Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.', 'Tu viens de le dire toi-même : sans cette perte, tu ne serais pas là. Ce n’est pas un trade, c’est une revanche. Ferme la fiche.', 'Ce n’est pas le marché qui t’appelle, c’est ce que tu as raté. Ferme la fiche avant qu’elle te coûte.'])); rd.push('tu ne le prendrais pas sans la perte / l’opportunité ratée'); }
