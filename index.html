@@ -41,7 +41,8 @@ h3{font-size:14px;margin:16px 0 8px;color:#c9dcf5}
 label{display:block;font-size:12px;margin:9px 0 4px;color:#c8d6e8}
 input,select,textarea{width:100%;background:#0b1626;color:var(--txt);border:1px solid #354963;border-radius:9px;padding:10px;font:inherit}
 input:focus,select:focus,textarea:focus{outline:none;border-color:var(--blue)}
-textarea{min-height:70px;resize:vertical}
+textarea{min-height:52px;resize:vertical}
+textarea::placeholder{color:#5d7392;font-size:13.5px}
 input[type=checkbox]{width:auto;accent-color:var(--blue)}
 input[type=range]{width:100%;accent-color:var(--blue);padding:0;border:0;background:transparent}
 .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
@@ -108,6 +109,13 @@ details.dt>summary{cursor:pointer;padding:12px 0;font-weight:600}
 details.dt[open]>summary{margin-bottom:6px}
 .sess{display:flex;gap:6px;flex-wrap:wrap;padding:8px 12px;max-width:960px;margin:auto;font-size:12px}
 .sess .badge{white-space:nowrap;font-size:12px;padding:4px 10px}
+.sess-sum{display:flex;align-items:center;gap:8px;width:100%;background:#13213a;border:1px solid var(--line);border-radius:999px;padding:7px 12px;font-size:13px;color:var(--txt);text-align:left;cursor:pointer}
+.sess-sum .dot{width:9px;height:9px;border-radius:50%;flex:none;background:#5b6b80}
+.sess-sum .dot.ok{background:var(--green)}.sess-sum .dot.warn{background:var(--amber)}.sess-sum .dot.bad{background:var(--red)}
+.sess-sum span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sess-sum i{font-style:normal;color:var(--muted);flex:none}
+.sess-sum.bad{border-color:#6e313b}.sess-sum.warn{border-color:#6b4f24}
+.sess-det{display:flex;flex-wrap:wrap;gap:6px;width:100%;padding-top:6px}
 .hintline{color:var(--muted);font-size:13px;margin:3px 0}
 .linkbtn{background:#203b5b;border:1px solid var(--blue);padding:5px 11px;font-size:12px;margin-left:8px}
 .shot{display:flex;flex-direction:column;gap:4px}
@@ -223,6 +231,8 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .lb-prev{left:4px}.lb-next{right:4px}
 .lb-label{color:var(--muted);font-size:13px}
 .trendrow{display:flex;align-items:center;gap:10px;margin:0 0 8px}
+.trendrow>span{flex:none;white-space:nowrap;font-size:13px;color:var(--muted)}
+.trends{flex-wrap:nowrap}
 .trends{display:flex;gap:6px}
 .trends button{width:46px;height:38px;padding:0;font-size:18px;background:#1a2b42;border:1px solid var(--line);display:flex;align-items:center;justify-content:center}
 .trends button.on[data-trend=up]{background:#14573a;border-color:var(--green)}
@@ -252,6 +262,10 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .duel-t small{display:block;color:var(--muted);font-size:12px}.duel-t b{font-size:20px}.duel-t span{font-size:11px;color:var(--muted)}
 .duel-t.ok{border-left-color:var(--green)}.duel-t.ok b{color:#7de3b5}.duel-t.bad{border-left-color:var(--red)}.duel-t.bad b{color:#ff9aa6}
 .duel-vs{color:var(--muted);font-size:12px}
+.duel-t b,.duel-t span{display:block}
+.hcol i.bg-ok{background:var(--green)}.hcol i.bg-bad{background:var(--red)}
+.hcol b.tc-ok{color:#7de3b5}.hcol b.tc-bad{color:#ff9aa6}
+.nodata{font-size:12.5px;color:var(--muted);margin:12px 2px 0;padding:8px 10px;border:1px dashed var(--line);border-radius:10px}
 .stack{display:flex;height:22px;border-radius:99px;overflow:hidden;background:#1a2b42}
 .stack i{display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:700;color:#06121f;min-width:22px}
 .stack-leg{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12px;color:var(--muted);margin:6px 0 10px}
@@ -287,7 +301,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .hcol{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:2px;height:100%;font-size:10px;color:var(--muted)}
 .hcol i{display:block;width:100%;border-radius:6px 6px 2px 2px;min-height:3px;background:#2a3b52}
 .hcol b{font-size:11px;color:#cfe0f5}
-@media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:nowrap;overflow-x:auto}}
+@media(max-width:700px){.sess{position:sticky;top:var(--hh,56px);z-index:9;background:var(--bg);flex-wrap:wrap;max-height:60vh;overflow-y:auto}}
 @media(max-width:700px){
   nav{position:fixed;top:auto;bottom:0;left:0;right:0;border-bottom:0;border-top:1px solid var(--line);padding:4px 4px calc(4px + env(safe-area-inset-bottom));justify-content:space-around;overflow:visible;z-index:12}
   nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:8px}
@@ -502,6 +516,53 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .grp-h:first-child{margin-top:0}
 .grp-h b{font-size:12px;padding:1px 8px;border-radius:99px;background:#1d314b;color:#b8d4f6}
 .grp-h.warn b{background:#3d2d16;color:#f7c57c}.grp-h.ok b{background:#15382c;color:#7de3b5}
+/* ===== PRÉPARER : questions plus compactes ===== */
+.cfq .seg button{padding:9px 6px;min-width:0}
+/* ===== JOURNAL : liste d'abord ===== */
+.jbar{display:flex;gap:8px;align-items:center;margin:0 0 10px}
+.seg.jrow{flex:1;min-width:0;flex-wrap:nowrap;overflow-x:auto;gap:6px;scrollbar-width:none;padding:1px}
+.seg.jrow::-webkit-scrollbar{display:none}
+.seg.jrow button{flex:none;min-width:0;padding:8px 13px;border-radius:999px;font-size:13.5px;white-space:nowrap}
+.jfbtn{flex:none;padding:8px 12px;border-radius:999px;font-size:13.5px;white-space:nowrap}
+.jfbtn.on{border-color:var(--blue);background:#16304f;color:#cfe3ff}
+.skip-card{border:1px solid var(--line);border-left:4px solid #5b6b80;border-radius:12px;padding:10px 12px;margin-top:8px;background:#0f1a2b}
+.skip-card .row{margin-top:0;justify-content:space-between;align-items:flex-start;flex-wrap:nowrap;gap:8px}
+.sk-r{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:6px 0 8px}
+.sk-r button{padding:10px 6px;font-size:13px;background:#1a2b42;border:1px solid var(--line)}
+.sk-r button.on{background:#28619a;border-color:var(--blue);font-weight:600}
+/* ===== LISTES : bulles groupées à droite, lignes compactes ===== */
+.pills{display:inline-flex;flex-wrap:wrap;justify-content:flex-end;gap:4px;margin-left:auto;max-width:62%}
+.pills:empty{display:none}
+.item>.row:first-child{flex-wrap:nowrap;align-items:flex-start;gap:8px}
+.item>.row:first-child>b{min-width:0}
+.meta{display:flex;flex-wrap:wrap;gap:4px 10px;color:var(--muted);font-size:12.5px;margin-top:3px}
+.meta span{white-space:nowrap}
+.tl-day{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin:14px 2px 6px}
+.tl-day:first-child{margin-top:4px}
+.tl-list{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:#0f1a2b}
+.tl{display:flex;align-items:center;gap:10px;padding:10px 12px;cursor:pointer;border-top:1px solid var(--line)}
+.tl:first-child{border-top:0}
+.tl:hover,.tl:focus-visible{background:#132238;outline:none}
+.tl-t{font-size:12px;color:var(--muted);width:38px;flex:none;font-variant-numeric:tabular-nums}
+.tl-i{width:28px;height:28px;flex:none;border-radius:8px;display:grid;place-items:center;font-size:14px;background:#17263b}
+.tl-i.ok{background:#15382c}.tl-i.bad{background:#3f1d23}.tl-i.warn{background:#3d2d16}.tl-i.open{background:#16304f}
+.tl-m{flex:1;min-width:0}
+.tl-m b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl-m small{display:block;color:var(--muted);font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tl .badge{flex:none}
+.cap-grid{display:grid;gap:10px}
+.cap-card{border:1px solid var(--line);border-radius:12px;padding:12px;background:#0f1a2b;border-left:4px solid var(--line)}
+.cap-card.ok{border-left-color:var(--green)}.cap-card.warn{border-left-color:var(--amber)}
+.cap-card h4{margin:0 0 4px;font-size:13px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.cap-card p{margin:0;font-size:15px;line-height:1.4}
+.todo-row{display:flex;align-items:center;gap:10px;padding:10px 12px;border-top:1px solid var(--line)}
+.todo-row:first-child{border-top:0}
+.todo-row>span{flex:1;font-size:14px;line-height:1.35}
+.todo-row small{display:block;color:var(--muted);font-size:12px}
+.todo-row button{flex:none}
+.rvmini{display:flex;align-items:center;gap:10px;padding:10px 12px;border:1px solid var(--line);border-radius:12px;margin-top:8px;background:#0f1a2b;border-left:4px solid var(--line)}
+.rvmini.t-win{border-left-color:var(--green)}.rvmini.t-loss{border-left-color:var(--red)}
+.rvmini>div{flex:1;min-width:0}.rvmini small{display:block;color:var(--muted);font-size:12px}
 /* ===== RELECTURE APRÈS COUP ===== */
 .rv{cursor:default}
 .rv-q{margin:10px 0 6px;font-size:14.5px;line-height:1.4}
@@ -561,12 +622,12 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <div id="hState"></div>
       <div class="esub">📏 Mes limites du jour</div>
       <div id="hDay"></div>
-      <div class="esub">➕ Nouvelle saisie</div>
+      <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
       <div class="tiles" style="margin-top:6px">
         <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
         <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
         <button type="button" class="tile t-exe" id="hTileExe"><b>⏱ Exécutée</b><small>Déjà prise</small></button>
-      </div>
+      </div></div>
     </div>
 
     <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
@@ -578,14 +639,6 @@ input[type=datetime-local]{min-width:0;max-width:100%}
     </div>
 
 
-    <details class="dt"><summary>Aide-mémoire · lecture fractale</summary>
-      <div class="grid">
-        <div><b>1 · Contexte global</b><p class="hint">Grandes UT : structure, tendance/range, zones majeures.</p></div>
-        <div><b>2 · Configuration</b><p class="hint">UT intermédiaires : correction, continuation, rupture, réaction.</p></div>
-        <div><b>3 · Exécution</b><p class="hint">Petites UT : déclencheur, confirmation, entrée, invalidation.</p></div>
-        <div><b>Relation entre UT</b><p class="hint">Le mouvement inférieur se lit dans la structure supérieure ; les UT peuvent diverger temporairement.</p></div>
-      </div>
-    </details>
   </section>
 
   <!-- ACTIVATION -->
@@ -682,12 +735,12 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario</h3>
         <div class="grid">
           <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">Anticipation</button><button type="button" class="chip scn scn-green" data-sc="conf">Confirmation</button></div></div>
-          <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext"></textarea></div>
-          <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip"></textarea></div>
-          <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason"></textarea></div>
-          <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm"></textarea></div>
-          <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution"></textarea></div>
-          <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement"></textarea></div>
+          <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H4 en correction vers 43 700, M15 qui ralentit."></textarea></div>
+          <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
+          <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason" rows="2" placeholder="Ex. Zone D1 testée 3 fois, tendance de fond alignée : stop court, cible à 2 R."></textarea></div>
+          <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm" rows="2" placeholder="Ex. Clôture M5 au-dessus de la mèche de rejet."></textarea></div>
+          <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution" rows="2" placeholder="Ex. Ordre limite à 43 705, pendant la séance US, avant 16 h."></textarea></div>
+          <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement" rows="2" placeholder="Ex. Break even à +1 R, partiel à 1,5 R, sortie si clôture H1 sous la zone."></textarea></div>
           <div class="full capline"><b>🖼 Mon scénario</b><button type="button" class="cap-pill" id="tAddBtn">📎 Capture<span id="tPreviewCount"></span></button></div>
           <div class="full" style="margin-top:-6px"><input id="tFiles" type="file" accept="image/*" multiple hidden><div id="tPreview" class="srows"></div></div>
           <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea><textarea id="tNotes"></textarea></div>
@@ -908,12 +961,15 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   <section id="journal" class="page">
     <div class="xseg" style="margin:0 0 10px"><button type="button" class="on" onclick="go('journal')">📒 Positions</button><button type="button" class="" onclick="go('analyses')">🔎 Analyses</button></div>
     <div class="card" id="jListCard">
-      <h2>Journal des positions</h2>
-      <p class="intro">Ouvre une fiche pour modifier la préparation, ajouter des captures et compléter le bilan.</p>
-      <div class="grid">
-        <div class="full"><label>Statut</label><select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">À clôturer</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="retro">Hors app</option><option value="impulse">Impulsives</option></select><div class="seg wide" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="open">🟠 À clôturer</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="retro">⚠ Hors app</button><button type="button" data-v="impulse">⚡ Impulsives</button></div></div>
+      <select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">En cours</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="review">À relire</option><option value="retro">Hors app</option><option value="impulse">Impulsives</option><option value="skip">Pas prises</option></select>
+      <div class="jbar">
+        <div class="seg jrow" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="open">🟠 En cours</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="review">🔍 À relire</button><button type="button" data-v="retro">⚠ Hors app</button><button type="button" data-v="impulse">⚡ Impulsives</button><button type="button" data-v="skip">🚫 Pas prises</button></div>
+        <button type="button" class="ghost jfbtn" id="jFiltBtn">⚙︎ Filtres</button>
+      </div>
+      <div id="jFilt" class="grid hide" style="margin-bottom:8px">
         <div class="full"><label>Instrument</label><input id="jSearch" placeholder="Filtrer ou toucher une bulle" autocomplete="off"><div id="jInstChips" class="chips"></div></div>
         <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div></div>
+        <div class="full"><button type="button" class="ghost small-btn" id="jFiltReset">Effacer les filtres</button></div>
       </div>
       <div id="jSummary" class="row" style="margin-top:0"></div>
       <div id="jJump" class="tabbar"></div>
@@ -955,7 +1011,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <h2>Sauvegarde et restauration</h2>
       <p class="intro">Le site héberge le programme, pas tes données. Les positions, analyses et captures restent dans le stockage local du navigateur.</p>
       <div class="actions">
-        <button id="export">Exporter sauvegarde complète (JSON)</button>
+        <button id="export">💾 Sauvegarder maintenant (partager ou télécharger)</button>
         <button class="secondary" id="csv">Exporter journal complet (CSV)</button>
       </div>
       <label>Restaurer un JSON</label>
@@ -1036,6 +1092,7 @@ const DB_VERSION = 1;
 
 let db = null;
 let trades = [];
+let skipped = []; /* positions préparées, pas prises : gardées à part pour ne fausser aucun compteur */
 let analyses = [];
 let acts = [];
 let newA = [];
@@ -1140,7 +1197,9 @@ const dbDel = (store, key) => dbOp(store, 'readwrite', s => s.delete(key));
 const dbClear = store => dbOp(store, 'readwrite', s => s.clear());
 
 async function refresh() {
-  trades = await dbAll('trades');
+  const allT = await dbAll('trades');
+  trades = allT.filter(t => !t.skip);
+  skipped = allT.filter(t => t.skip);
   analyses = await dbAll('analyses');
   const metaActs = await dbGet('meta', 'acts');
   acts = metaActs?.items || [];
@@ -1317,6 +1376,7 @@ function go(pageId, fromPop) {
   if (pageId === 'prepare') onEnterPrepare();
   $('sessionBar').classList.toggle('hide', pageId === 'home');
   setStack();
+  requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
   document.querySelector('nav button.active')?.scrollIntoView({ inline: 'center', block: 'nearest' });
   window.scrollTo(0, 0);
@@ -1364,6 +1424,23 @@ $('saveAct').onclick = async () => {
   }
 };
 
+/* « auj. 12:18 », « hier 14:18 », « mer. 10 déc. 09:00 » */
+function fmtWhen(v) {
+  const ts = toTs(v);
+  if (!Number.isFinite(ts) || !ts) return String(v || '—');
+  const d = new Date(ts), t = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const day = x => new Date(x).toDateString(), today = Date.now();
+  if (day(ts) === day(today)) return 'auj. ' + t;
+  if (day(ts) === day(today - 864e5)) return 'hier ' + t;
+  return d.toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' }) + ' ' + t;
+}
+function dayLabel(ts) {
+  const day = x => new Date(x).toDateString();
+  if (day(ts) === day(Date.now())) return 'Aujourd’hui';
+  if (day(ts) === day(Date.now() - 864e5)) return 'Hier';
+  const s = new Date(ts).toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  return s.charAt(0).toUpperCase() + s.slice(1);
+}
 function ago(iso) {
   const m = Math.round((Date.now() - toTs(iso)) / 60000);
   return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : m < 1440 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`;
@@ -1472,7 +1549,7 @@ function renderAnalyses() {
   $('aList').innerHTML = arr.map(a => `
     <div class="item" tabindex="0" role="button" data-a="${a.id}">
       <b>${esc(anaTitle(a))}${anaMark(a)}</b>
-      <small>${esc(a.aDate)} · ${esc(a.aType)}${a.aBias ? ' · ' + esc(a.aBias) : ''} · ${(a.images || []).length} capture(s)</small>
+      <small>${esc(fmtWhen(a.aDate))} · ${esc(a.aType)}${a.aBias ? ' · ' + esc(a.aBias) : ''} · ${(a.images || []).length} capture(s)</small>
       <small>${esc(a.aReading || '').slice(0, 130)}</small>
     </div>
   `).join('') || (analyses.length ? '<div class="empty">Aucune analyse ne correspond à ce filtre.</div>' : '<div class="empty">Aucune analyse enregistrée. Prépare-en une depuis l’onglet Préparer.</div>');
@@ -1588,6 +1665,7 @@ bindSliderPair('tUrgeRange', 'tUrge');
 
 const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
 function updatePrepareStatus() {
+  requestAnimationFrame(growAll);
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
   const v = id => $(id).value.trim();
   const isNew = !$('tId').value;
@@ -1773,6 +1851,8 @@ async function saveTrade(opts = {}) {
    9. JOURNAL & BILAN POST-TRADE
    ========================================================================== */
 $('jSearch').oninput = renderTrades;
+$('jFiltBtn').onclick = () => $('jFilt').classList.toggle('hide');
+$('jFiltReset').onclick = () => { $('jSearch').value = ''; $('jMode').value = ''; renderTrades(); };
 $('jMode').onchange = renderTrades;
 $('jStatus').onchange = renderTrades;
 
@@ -1780,6 +1860,11 @@ function renderTrades() {
   syncSeg();
   const q = $('jSearch').value.toLowerCase();
   const m = $('jMode').value, st = $('jStatus').value;
+  const nf = (q ? 1 : 0) + (m ? 1 : 0);
+  $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
+  $('jFiltBtn').classList.toggle('on', !!nf);
+  document.querySelector('.seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  if (st === 'skip') { renderSkipped(q, m); return; }
   const arr = trades
     .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st))
     .sort((a, b) => toTs(b.tDate || b.created) - toTs(a.tDate || a.created));
@@ -1814,10 +1899,10 @@ function renderTrades() {
     return `${dayHead(t)}
       <div class="item ${itemCls(t)}" tabindex="0" role="button" data-t="${t.id}">
         <div class="row" style="margin-top:0;justify-content:space-between">
-          <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span> · ${esc(t.tMode || '—')}</b>
-          <span>${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span> ' : ''}${badgeHtml}</span>
+          <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>${t.tMode ? ' · <span class="hint" style="font-weight:400">' + esc(t.tMode) + '</span>' : ''}</b>
+          <span class="pills">${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span>' : ''}${badgeHtml}</span>
         </div>
-        <small>${esc(t.tDate)} · Lot ${esc(t.tLotPlan || '—')} prévu / ${esc(t.tLotActual || '—')} réel · Risque ${esc(t.tRisk || '—')}</small>
+        <small>${esc(fmtWhen(t.tDate))} · Lot ${esc(t.tLotPlan || '—')} prévu / ${esc(t.tLotActual || '—')} réel · Risque ${esc(t.tRisk || '—')}</small>
         <small>${(t.images || []).length} capture(s) · Activation ${esc(t.tActivation || '—')}/10</small>
         ${isClosed(t) ? '' : xcHtml(t)}
       </div>
@@ -2404,16 +2489,20 @@ function renderEvolution() {
     return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`;
   };
   const duel = (cap, la, a, lb, b) => {
+    if (!a.length && !b.length) { miss.push(cap.toLowerCase() + ' (' + la.toLowerCase() + ' / ' + lb.toLowerCase() + ')'); return ''; }
     const tile = (l, arr) => { const v = avgOf(arr); return `<div class="duel-t ${Number.isFinite(v) ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ''}"><small>${l}</small><b>${Number.isFinite(v) ? sg(v) : '—'}</b><span>n = ${arr.length}</span></div>`; };
     return `<div class="duel-cap">${cap}</div><div class="duel">${tile(la, a)}<span class="duel-vs">vs</span>${tile(lb, b)}</div>`;
   };
-  const trio3 = (cap, list) => `<div class="duel-cap">${cap}</div><div class="trio">${list.map(([l, arr]) => { const v = avgOf(arr); return `<div class="duel-t ${Number.isFinite(v) ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ''}"><small>${l}</small><b>${Number.isFinite(v) ? sg(v) : '—'}</b><span>n = ${arr.length}</span></div>`; }).join('')}</div>`;
+  const trio3 = (cap, list) => !list.some(x => x[1].length) ? '' : `<div class="duel-cap">${cap}</div><div class="trio">${list.map(([l, arr]) => { const v = avgOf(arr); return `<div class="duel-t ${Number.isFinite(v) ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ''}"><small>${l}</small><b>${Number.isFinite(v) ? sg(v) : '—'}</b><span>n = ${arr.length}</span></div>`; }).join('')}</div>`;
   const stack = parts => {
     const tot = parts.reduce((x, q) => x + q[1], 0);
     if (!tot) return '<p class="hint" style="margin:0 0 8px">—</p>';
     return `<div class="stack">${parts.filter(q => q[1]).map(([l, n, tn]) => `<i class="bg-${tn}" style="flex:${n}" title="${esc(l)}">${n}</i>`).join('')}</div><div class="stack-leg">${parts.map(([l, n, tn]) => `<span><u class="bg-${tn}"></u>${l} ${n}</span>`).join('')}</div>`;
   };
   const headline = (tone, html) => html ? `<div class="headline ${tone}">${html}</div>` : '';
+  let miss = [];
+  const noData = () => { const h = miss.length ? `<div class="nodata">Pas encore de données : ${esc(miss.join(' · '))}. Elles apparaîtront quand tu rempliras ces champs dans tes bilans.</div>` : ''; miss = []; return h; };
+  const ringsOf = (list, pre = '') => { const ok = list.filter(x => x.n); list.filter(x => !x.n).forEach(x => miss.push(pre + x.l.toLowerCase())); return ok.length ? `<div class="rings">${ok.map(rg).join('')}</div>` : ''; };
 
   /* ---------- discipline ---------- */
   const entryTsT = t => toTs(t.tExecAt || t.tDate || t.created);
@@ -2483,19 +2572,20 @@ function renderEvolution() {
   const readNoExec = done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length;
   const noSignal = done.filter(t => t.close.confirm === 'skipped').length;
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
-  const rg = x => ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p));
-  $('eProcess').innerHTML = !done.length ? empty :
+  function rg(x) { return ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p)); }
+  const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = P.filter(t => t.source !== 'retro').length;
+  const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite). Orange : hésitation ou entrée manquée.</small>` : '';
+  $('eProcess').innerHTML = !done.length ? (skipHtml || empty) :
     headline(scored.length > 1 && best.l !== worstR.l ? (tone3(worstR.p) === 'bad' ? 'warn' : 'ok') : '', scored.length > 1 && best.l !== worstR.l ? `🏆 <b>${best.l}</b> ${best.p} % · 🎯 <b>${worstR.l}</b> ${worstR.p} %` : '') + `
-    <div class="esub" style="margin-top:0">Décision</div>
-    <div class="rings">${decR.map(rg).join('')}</div>
-    <div class="esub">Fierté</div>
-    <div class="rings">${prideR.map(rg).join('')}</div>
+    ${(() => { const h = ringsOf(decR); return h ? `<div class="esub" style="margin-top:0">Décision</div>${h}` : ''; })()}
+    ${(() => { const h = ringsOf(prideR, 'fierté '); return h ? `<div class="esub">Fierté</div>${h}` : ''; })()}
     ${readNoExec || noSignal ? `<div class="chips" style="margin-top:12px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Lecture ok, exécution ratée ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--red)">Sans signal ${noSignal}</span>` : ''}</div>` : ''}
     <div class="esub">Résultat moyen</div>
     ${duel('Entrée', 'Anticipation', ant, 'Confirmation', conf)}
     ${duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
     ${duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro'))}
-    ${duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}`;
+    ${duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}
+    ${skipHtml}${noData()}`;
 
   /* ---------- mental ---------- */
   const tagRows = (list, field) => list.map(([k, l, tone]) => {
@@ -2512,20 +2602,19 @@ function renderEvolution() {
   const topE = eRows.find(r => r.tone === 'neg'), topG = gRows.find(r => r.tone === 'neg');
   $('eMind').innerHTML = !P.length && !acts.length ? empty :
     headline('warn', topE || topG ? `${topE ? `🔁 Entrée n°1 : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Gestion n°1 : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '') + `
-    <div class="esub" style="margin-top:0">Entrée</div>${tagChips(eRows)}
-    <div class="esub">Gestion</div>${tagChips(gRows)}
-    <div class="esub">Honnêteté</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}
+    ${eRows.length ? `<div class="esub" style="margin-top:0">Moteurs d’entrée</div>${tagChips(eRows)}` : (miss.push('moteurs d’entrée'), '')}
+    ${gRows.length ? `<div class="esub">Moteurs de gestion</div>${tagChips(gRows)}` : (miss.push('moteurs de gestion'), '')}
+    ${P.some(t => t.tHonest) ? `<div class="esub">Honnêteté</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}` : (miss.push('honnêteté'), '')}
     <div class="esub">État entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
     <div class="esub">État clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
-    <div class="esub">Résultat moyen</div>
-    ${duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)))}
-    ${duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)))}
+    ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE))) + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG))); return md ? `<div class="esub">Résultat moyen</div>${md}` : ''; })()}
     ${P.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(P.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('Résultat moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed')], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse')]])}` : ''}
-    ${aP.length ? `<div class="esub">Déclencheurs</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>'}` : ''}`;
+    ${aP.length ? `<div class="esub">Déclencheurs</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>'}` : ''}${noData()}`;
 }
 
 /* ---------- Relecture après coup : file d'attente, progression, carte à réponse directe ---------- */
 const RV_DAYS = 30;
+let rvFocus = null;
 function afterKeyOf(how) { return ['manual', 'trail', 'be'].includes(how) ? 'afterM' : how === 'tp' ? 'afterT' : how === 'sl' ? 'afterS' : null; }
 const RV_AFTER = {
   afterM: ['Après ta sortie, le prix a d’abord touché…', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux']]],
@@ -2581,6 +2670,8 @@ function rvVerdict(c) {
   return { right: `✅ Tu as eu raison${d ? ' :' + d + ' vs laisser faire' : ''}`, wrong: `❌ Manque à gagner${d}`, missed: '🚀 Le marché a continué après ton TP', neutral: '↔ Marché neutre après ta sortie', even: '⚖️ Même résultat que ton plan' }[c.verdict] || 'Sortie relue ✓';
 }
 $('hTodo').addEventListener('click', async e => {
+  const fb = e.target.closest('[data-rv-focus]');
+  if (fb) { rvFocus = fb.dataset.rvFocus; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const card = e.target.closest('[data-rv]');
   if (!card) return;
   const t = trades.find(x => x.id === card.dataset.rv);
@@ -2639,26 +2730,30 @@ function renderHome() {
   const byDate = (x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created);
   const live = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).sort(byDate);
   const prepd = trades.filter(t => !isClosed(t) && !String(t.tEntryActual || '').trim()).sort(byDate);
-  const opps = analyses.filter(x => x.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(x.id)));
+  const opps = analyses.filter(x => x.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(x.id)));
   const waits = analyses.filter(x => x.aNextKind === 'wait');
   const tItem = t => `
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
-      <small>${esc(t.tDate)} · entrée ${esc(t.tEntryActual || t.tEntryPlan || '—')} · stop ${esc(t.tStop || '—')}</small>
+      <div class="meta"><span>${String(t.tEntryActual || '').trim() ? '⏱ ' + esc(ago(t.tExecAt || t.tDate)) : '🗓 ' + esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryActual || t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span>${S2(t.tTarget) ? `<span>TP ${esc(t.tTarget)}</span>` : ''}</div>
       ${xcHtml(t)}
     </div>`;
   const aItem = x => `
     <div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">
-      <b>${esc(anaTitle(x))}</b>
-      <small>${x.aNextKind === 'opp' ? esc(`${x.aOppDir || ''} · entrée ${x.aOppEntry || '—'} · SL ${x.aOppStop || '—'} · TP ${x.aOppTarget || '—'}`) : esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(anaTitle(x))}</b><span class="pills"><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? (x.aOppDir === 'Vente' ? '▼ ' : x.aOppDir === 'Achat' ? '▲ ' : '') + esc(x.aOppDir || 'Opportunité') : 'En attente'}</span></span></div>
+      ${x.aNextKind === 'opp' ? `<div class="meta"><span>entrée ${esc(x.aOppEntry || '—')}</span><span>SL ${esc(x.aOppStop || '—')}</span><span>TP ${esc(x.aOppTarget || '—')}</span><span>${esc(ago(x.updated || x.created))}</span></div>` : `<small>${esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small><div class="meta"><span>${esc(ago(x.updated || x.created))}</span></div>`}
     </div>`;
   const grp = (title, tone, list, render, max = 4) => list.length
     ? `<div class="grp-h ${tone}"><span>${title}</span><b>${list.length}</b></div>${list.slice(0, max).map(render).join('')}${list.length > max ? `<p class="hint" style="margin:4px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : ''}`
     : '';
   const rvq = reviewQueue();
-  const rvHtml = rvq.length ? `<div class="grp-h warn"><span>🔍 À relire après coup</span><b>${rvq.length}</b></div>${reviewIntro(reviewProgress())}${rvq.slice(0, 3).map(reviewCard).join('')}${rvq.length > 3 ? `<p class="hint" style="margin:4px 2px 0">+ ${rvq.length - 3} autre(s) : elles arrivent au fur et à mesure.</p>` : ''}` : '';
+  const rvHtml = rvq.length ? `<div class="grp-h warn"><span>🔍 À relire après coup</span><b>${rvq.length}</b></div>${reviewIntro(reviewProgress())}${(() => {
+    const f = rvq.find(t => t.id === rvFocus) || rvq[0], rest = rvq.filter(t => t !== f);
+    return reviewCard(f) + rest.slice(0, 4).map(t => `<div class="rvmini ${itemCls(t)}"><div><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small>Clôturée ${esc(ago(t.closedAt || t.tDate))} · ${reviewState(t) === 'how' ? '2 questions' : '1 question'}</small></div>${statusBadgeCore(t)}<button type="button" class="ghost small-btn" data-rv-focus="${t.id}">Relire</button></div>`).join('') + (rest.length > 4 ? `<p class="hint" style="margin:6px 2px 0">+ ${rest.length - 4} autre(s) ensuite.</p>` : '');
+  })()}` : '';
   const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTodo').innerHTML = nTodo
     ? grp('⏱ Positions en cours, à clôturer', 'warn', live, tItem) +
@@ -2687,21 +2782,31 @@ function renderHome() {
 
   /* 4. mon cap : point à surveiller, engagement, rappels */
   const w = topWeakness(), cm = String(settings.weekly || '').trim();
+  $('hAlert').className = 'cap-grid';
   $('hAlert').innerHTML =
-    (w ? `<div class="note-box s-warn" style="margin-top:0"><b>⚠ À surveiller</b><p style="margin:6px 0 0">30 derniers jours : ${esc(w.label)} — <b>${w.n} / ${w.total}</b> positions.</p></div>` : '') +
-    (cm ? `<div class="note-box s-ok"><b>🎯 Mon engagement</b><p style="margin:6px 0 0">${esc(cm)}</p></div>` : `<div class="note-box"><b>🎯 Mon engagement</b><p class="hint" style="margin:6px 0 8px">Pas encore d’engagement pour la semaine.</p><button type="button" class="ghost small-btn" onclick="go('evolution')">Le fixer dans le bilan</button></div>`);
+    (cm ? `<div class="cap-card ok"><h4>🎯 Mon engagement</h4><p>${esc(cm)}</p></div>` : `<div class="cap-card"><h4>🎯 Mon engagement</h4><div class="todo-row" style="padding:4px 0 0"><span class="hint">Pas encore d’engagement pour la semaine.</span><button type="button" class="small-btn" onclick="go('evolution')">Le fixer</button></div></div>`) +
+    (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> positions</p></div>` : '');
   renderRemind();
 
-  /* 5. activité récente */
+  /* 5. activité récente : frise compacte groupée par jour */
   const items = [
-    ...trades.map(t => ({ k: 't', id: t.id, date: t.updated || t.created, cls: itemCls(t), label: `${t.tInstrument || 'Sans instrument'} · ${t.tDirection || '—'}`, badge: statusBadge(t) })),
-    ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, cls: '', label: 'Analyse · ' + anaTitle(x), badge: '' }))
-  ].sort((x, y) => toTs(y.date) - toTs(x.date)).slice(0, 6);
-  $('recent').innerHTML = items.map(x => `
-    <div class="item ${x.cls}" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.label)}</b>${x.badge}</div>
-      <small>${new Date(x.date).toLocaleString('fr-FR')}</small>
-    </div>`).join('') || '<div class="empty">Aucune activité enregistrée. Prépare ta première position ou fais une analyse.</div>';
+    ...trades.map(t => {
+      const cl = isClosed(t), ex = !!String(t.tEntryActual || '').trim(), v = Number(t.close?.pnl);
+      const what = cl ? 'Clôturée' : ex ? 'Exécutée' : 'Préparée';
+      const extra = [t.source === 'retro' ? 'hors app' : '', cl && reviewQueue().some(q => q.id === t.id) ? '🔍 à relire' : ''].filter(Boolean).join(' · ');
+      return { k: 't', id: t.id, date: t.updated || t.created, icon: cl ? (v > 0 ? '✅' : v < 0 ? '❌' : '➖') : ex ? '⏱' : '🎯', tone: cl ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ex ? 'warn' : 'open',
+        title: `${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}`, sub: what + (extra ? ' · ' + extra : ''), pill: statusBadgeCore(t).replace('À clôturer', 'En cours') };
+    }),
+    ...analyses.map(x => ({ k: 'a', id: x.id, date: x.updated || x.created, icon: '🔎', tone: x.aNextKind === 'opp' ? 'ok' : x.aNextKind === 'wait' ? 'warn' : '',
+      title: esc(anaTitle(x)), sub: 'Analyse' + (x.aNextKind === 'opp' ? ' · opportunité' : x.aNextKind === 'wait' ? ' · en attente' : ''), pill: '' }))
+  ].sort((x, y) => toTs(y.date) - toTs(x.date)).slice(0, 8);
+  let lastDay = '', html = '';
+  items.forEach(x => {
+    const ts = toTs(x.date), dl = dayLabel(ts);
+    if (dl !== lastDay) { html += (lastDay ? '</div>' : '') + `<div class="tl-day">${dl}</div><div class="tl-list">`; lastDay = dl; }
+    html += `<div class="tl" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}"><span class="tl-t">${new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span class="tl-i ${x.tone}">${x.icon}</span><div class="tl-m"><b>${x.title}</b><small>${x.sub}</small></div>${x.pill}</div>`;
+  });
+  $('recent').innerHTML = html ? html + '</div>' : '<div class="empty">Aucune activité enregistrée. Prépare ta première position ou fais une analyse.</div>';
 }
 
 function syncLinks() {
@@ -2733,13 +2838,25 @@ function downloadBlob(blob, filename) {
 }
 
 $('export').onclick = () => {
-  settings.lastExport = new Date().toISOString();
-  dbPut('meta', { ...settings, id: 'settings' }).catch(() => {});
-  setTimeout(renderHome, 0);
-  const payload = { version: 2, exported: new Date().toISOString(), trades, analyses, acts, settings };
-  downloadBlob(new Blob([JSON.stringify(payload)], { type: 'application/json' }), 'trading-pilotage-backup.json');
-  toast('Sauvegarde JSON exportée.');
+  exportBackup();
 };
+/* Sauvegarde en un geste : menu de partage du téléphone (Fichiers, Drive, mail…) si dispo, sinon téléchargement */
+async function exportBackup() {
+  const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings };
+  const name = `trading-sauvegarde-${new Date().toLocaleDateString('sv')}.json`;
+  const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+  const mark = () => { settings.lastExport = new Date().toISOString(); dbPut('meta', { ...settings, id: 'settings' }).catch(() => {}); setTimeout(renderHome, 0); };
+  try {
+    const file = new File([blob], name, { type: 'application/json' });
+    if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      await navigator.share({ files: [file], title: 'Sauvegarde trading' });
+      mark(); toast('Sauvegarde partagée. Prochain rappel dans 7 jours.');
+      return;
+    }
+  } catch (err) { if (err && err.name === 'AbortError') { toast('Sauvegarde annulée.'); return; } }
+  downloadBlob(blob, name);
+  mark(); toast('Sauvegarde téléchargée. Prochain rappel dans 7 jours.');
+}
 
 $('csv').onclick = () => {
   const csvCols = [
@@ -2876,6 +2993,10 @@ $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 
 /* Hauteur réelle de la pile collée en haut : en-tête + nav (écran large) ou bandeau de session (mobile, s'il est affiché).
    Les barres de bulles se collent juste dessous : plus de vide quand le bandeau est masqué (Accueil). */
+/* Zones de texte : grandissent avec le contenu (plus besoin de tirer le coin) */
+function autoGrow(el) { if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return; el.style.height = 'auto'; el.style.height = Math.max(52, el.scrollHeight + 2) + 'px'; }
+const growAll = () => document.querySelectorAll('.page.active textarea, #tDetail textarea, #aDetail textarea').forEach(autoGrow);
+document.addEventListener('input', e => autoGrow(e.target));
 function setStack() {
   const hh = $('hdr').offsetHeight, nav = $('nav'), sb = $('sessionBar');
   const navH = getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
@@ -3036,16 +3157,21 @@ function renderSession() {
   const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
   const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${a.level >= cfgN('red') ? 'chaud' : a.level >= 6 ? 'tendu' : 'calme'} · ${ago(a.date)}`;
   const chips = [
-    `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)}</span>`,
+    `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     `<span class="badge ${pc}">Jour ${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? ' / −' + loss : ''}</span>`,
     ...(d.exposed > 0 ? [`<span class="badge ${pc}">Risque engagé ${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops déplacés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
   ];
-  $('sessionBar').innerHTML = chips.join('');
+  const tones = [sc, nc, pc, d.moved ? 'bad' : '', d.over ? 'bad' : ''];
+  const worst = tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'ok';
+  const em = left > 0 ? '⏸' : !a ? '❔' : a.level >= cfgN('red') ? '🔥' : a.level >= 6 ? '😬' : '😌';
+  const sum = [em + (left > 0 ? ` pause ${left} min` : !a ? ' relevé ?' : ''), `${d.n}${mp ? '/' + mp : ''} pos.`, `${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? '/−' + loss : ''}`, ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
+  $('sessionBar').innerHTML = `<button type="button" class="sess-sum ${worst === 'ok' ? '' : worst}" data-sess aria-expanded="${sessOpen}"><b class="dot ${worst}"></b><span>${esc(sum)}</span><i>${sessOpen ? '▴' : '▾'}</i></button>${sessOpen ? `<div class="sess-det">${chips.join('')}</div>` : ''}`;
 }
-$('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) go('prepare'); };
+var sessOpen = false;
+$('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) { sessOpen = false; go('prepare'); return; } if (e.target.closest('[data-sess]')) { sessOpen = !sessOpen; renderSession(); } };
 setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000);
 
 /* --- saisie rapide --- */
@@ -3284,17 +3410,45 @@ function passStatus(t, st) {
   if (st === 'open') return !isClosed(t) && !!String(t.tEntryActual || '').trim();
   if (st === 'prep') return !isClosed(t) && !String(t.tEntryActual || '').trim();
   if (st === 'retro') return t.source === 'retro';
+  if (st === 'review') return reviewQueue().some(x => x.id === t.id);
   if (st === 'impulse') return t.tPrep === 'impulse';
   if (st === 'done') return isClosed(t);
   if (st === 'today') return (t.tDate || '').slice(0, 10) === new Date().toLocaleDateString('sv');
   return true;
 }
 
+const SKIP_R = [['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['other', '↔ Autre']];
+function renderSkipped(q, m) {
+  const arr = skipped.filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m)).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at));
+  const by = SKIP_R.map(([k, l]) => [l, arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]);
+  $('jSummary').innerHTML = arr.length ? `<span class="badge">${arr.length} pas prise(s)</span>${by.map(([l, n]) => `<span class="badge">${l} · ${n}</span>`).join('')}` : '';
+  $('jJump').innerHTML = '';
+  $('tList').innerHTML = arr.map(t => `<div class="skip-card">
+      <div class="row"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b><span class="pills"><span class="badge">${esc((SKIP_R.find(r => r[0] === t.skip.reason) || ['', 'Pas prise'])[1])}</span></span></div>
+      <div class="meta"><span>🗓 ${esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span><span>TP ${esc(t.tTarget || '—')}</span></div>
+      ${S2(t.skip.note) ? `<small style="display:block;margin-top:4px">${esc(t.skip.note)}</small>` : ''}
+      <div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="ghost small-btn" data-unskip="${t.id}">↩ Remettre en préparée</button></div>
+    </div>`).join('') || '<div class="empty">Aucune position abandonnée. Quand une position préparée ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</div>';
+}
+$('tList').addEventListener('click', async e => {
+  const b = e.target.closest('[data-unskip]');
+  if (!b) return;
+  const t = skipped.find(x => x.id === b.dataset.unskip);
+  if (!t) return;
+  const nowIso = new Date().toISOString(), rec = { ...t, events: [...(t.events || []), { date: nowIso, label: 'Remise en préparée' }], updated: nowIso };
+  delete rec.skip;
+  try { await dbPut('trades', rec); skipped = skipped.filter(x => x.id !== t.id); upsert(trades, rec); renderAll(); toast('Position remise dans les préparées.'); } catch (err) { toast('Erreur : ' + err.message, true); }
+});
 function xcHtml(t) {
   const noExec = !String(t.tEntryActual || '').trim();
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec ? `<button type="button" class="secondary small-btn" data-xc-open="ex">Exécuté</button>` : ''}
-    <button type="button" class="small-btn" data-xc-open="cl">Clôturer</button>
+    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn" data-xc-open="cl">Clôturer</button>`}
+    ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
+      <label>Pourquoi ne l’as-tu pas prise ?</label>
+      <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
+      <input data-f="note" placeholder="Précision (facultatif)" autocomplete="off">
+      <button type="button" class="small-btn" data-xc-ok="sk" style="margin-top:8px">Enregistrer</button>
+    </div>` : ''}
     <div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
       <div class="grid">
         <div><label>Entrée réelle</label><input inputmode="decimal" autocomplete="off" data-f="entry" value="${esc(t.tEntryPlan || '')}"></div>
@@ -3330,6 +3484,19 @@ const xcHandler = async e => {
   if (!t0) return;
   const nowIso = new Date().toISOString();
   let updated, msg;
+  if (ok.dataset.xcOk === 'sk') {
+    const reason = panel.querySelector('[data-g=skr] .on')?.dataset.v;
+    if (!reason) { toast('Choisis une raison.', true); return; }
+    const note = panel.querySelector('[data-f=note]').value.trim();
+    const rec = { ...t0, skip: { reason, note, at: nowIso }, events: [...(t0.events || []), { date: nowIso, label: 'Pas prise · ' + (SKIP_R.find(r => r[0] === reason) || ['', ''])[1] }], updated: nowIso };
+    try {
+      await dbPut('trades', rec);
+      trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
+      renderAll();
+      toast(`Notée comme pas prise. Tu as ${skipped.length} position(s) abandonnée(s) dans Journal › 🚫 Pas prises.`);
+    } catch (err) { toast('Erreur : ' + err.message, true); }
+    return;
+  }
   if (ok.dataset.xcOk === 'ex') {
     const entry = panel.querySelector('[data-f=entry]').value.trim(), lot = panel.querySelector('[data-f=lot]').value.trim();
     if (!entry) { toast('Indique l’entrée réelle.', true); return; }
@@ -3359,7 +3526,7 @@ function dirHtml(t) {
   return `<span class="${c}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
 }
 function statusBadge(t) {
-  return prepBadge(t) + statusBadgeCore(t);
+  return `<span class="pills">${prepBadge(t).trim()}${statusBadgeCore(t)}</span>`;
 }
 function statusBadgeCore(t) {
   if (isClosed(t)) {
@@ -3380,8 +3547,10 @@ function nextAction() {
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). Ton cerveau cherche à récupérer : pas de trade à faible avantage.` };
-  const opp = analyses.find(a => a.aNextKind === 'opp' && !trades.some(t => (t.links || []).includes(a.id)));
+  const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
+  const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
+  if (trades.length + analyses.length >= 3 && bkD >= 7) return { tone: 'ok', text: `💾 ${settings.lastExport ? Math.floor(bkD) + ' jours sans sauvegarde' : 'Aucune sauvegarde encore'} : tes données ne sont que sur ce téléphone.`, btn: 'Sauvegarder en un geste', run: exportBackup };
   const rvN = reviewQueue().length;
   if (rvN) return { tone: 'ok', text: `🔍 ${rvN} sortie(s) à relire après coup : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => scrollToPanel($('home').querySelector('[data-ph="todo"]'), $('hTabs')) };
   if (actAge() > cfgN('fresh')) return { tone: 'warn', text: 'Relevé d’état à refaire avant de préparer une entrée.', btn: 'Préparer quand même', run: newTrade };
@@ -3493,7 +3662,7 @@ function renderWeek() {
   const byDay = days.map(d => { const ts = wk.filter(t => (t.tDate || '').slice(0, 10) === d.k); return { ...d, n: ts.length, pnl: sumPnl(ts) }; });
   const mx = Math.max(1, ...byDay.map(d => Math.abs(d.pnl)));
   const hist = `<div class="hist">${byDay.map(d => `<div class="hcol"><b class="${d.pnl > 0 ? 'tc-ok' : d.pnl < 0 ? 'tc-bad' : ''}">${d.n ? sg(d.pnl).replace('.00', '') : ''}</b><i class="${d.pnl > 0 ? 'bg-ok' : d.pnl < 0 ? 'bg-bad' : ''}" style="height:${d.n ? Math.max(4, Math.round(Math.abs(d.pnl) / mx * 70)) : 3}px"></i><span>${esc(d.w)}</span><span>${d.n || ''}</span></div>`).join('')}</div>`;
-  const prideBars = pride.map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="${x.p === null ? '' : 'b-' + (x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad')}" style="width:${x.p || 0}%"></i></div><div class="bv">${x.p === null ? '—' : x.p + '%'}</div></div>`).join('');
+  const prideBars = pride.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="${x.p === null ? '' : 'b-' + (x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad')}" style="width:${x.p || 0}%"></i></div><div class="bv">${x.p === null ? '—' : x.p + '%'}</div></div>`).join('');
   const commit = String(settings.weekly || '');
   const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
   $('weekCard').innerHTML = `
@@ -3513,7 +3682,7 @@ function renderWeek() {
       ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}× · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
       ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
       ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
-      <div class="esub">Fierté</div>${prideBars}` : ''}
+      ${pride.some(x => x.p !== null) ? `<div class="esub">Fierté</div>${prideBars}` : ''}` : ''}
     <div class="insight info" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0"><small>Engagement semaine prochaine</small>
       <textarea id="weekCommit" placeholder="${esc(worst ? worst.act : '')}">${esc(commit)}</textarea>
       <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">Enregistrer</button></div></div></div>`;
@@ -3530,12 +3699,13 @@ function renderWeek() {
 function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)
-    items.push('<p style="margin:0 0 8px"><b>📋 Relecture de la semaine</b> : parcours ton bilan et fixe ton engagement.</p><button type="button" class="small-btn" id="hReviewBtn">Faire ma relecture</button>');
+    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, fixe ton engagement.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
   if (trades.length + analyses.length && days(settings.lastExport) >= 7)
-    items.push(`<p style="margin:0 0 8px"><b>💾 Sauvegarde</b> : ${settings.lastExport ? 'dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'aucun export enregistré'}. Les données sont uniquement sur cet appareil.</p><button type="button" class="small-btn" id="hExportBtn">Exporter maintenant</button>`);
+    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${settings.lastExport ? 'Dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'Aucun export'} · données sur cet appareil uniquement</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');
-  box.className = 'note-box s-warn' + (items.length ? '' : ' hide');
-  box.innerHTML = items.join('<hr style="border:0;border-top:1px dashed var(--line);margin:12px 0">');
+  box.className = 'tl-list' + (items.length ? '' : ' hide');
+  box.style.marginTop = '10px';
+  box.innerHTML = items.join('');
   const rb = $('hReviewBtn'), eb = $('hExportBtn');
   if (rb) rb.onclick = async () => {
     settings.lastReview = new Date().toISOString();
@@ -3554,6 +3724,7 @@ function setPrepTab(tab) {
   document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
   syncDock();
   window.scrollTo(0, 0);
+  requestAnimationFrame(growAll);
 }
 $('prepTabs').onclick = e => {
   const b = e.target.closest('[data-pt]');
@@ -3715,7 +3886,7 @@ function nextHtml(a) {
   const posHtml = `<div class="rsub">Positions issues de cette analyse (${ps.length})</div>` + (ps.length ? ps.map(t => `
     <div class="item ${itemCls(t)}" tabindex="0" role="button" data-pos="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
-      <small>${esc(t.tDate)}</small>
+      <small>${esc(fmtWhen(t.tDate))}</small>
     </div>`).join('') : '<div class="empty">Aucune position rattachée pour l’instant.</div>');
   const ups = (a.updates || []);
   const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
@@ -5228,11 +5399,9 @@ function exitStatsHtml(done) {
   const ans = k => E.filter(x => x.st[k]), yes = k => E.filter(x => x.st[k] === 'yes');
   const trY = yes('trail'), trH = trY.filter(x => x.st.trailHit), trHY = trH.filter(x => x.st.trailHit === 'yes');
   const rings1 = [
-    ring(pct(yes('be').length, ans('be').length), 'Break even', `${yes('be').length}/${ans('be').length}`, ''),
-    ring(pct(yes('part').length, ans('part').length), 'Partiel', `${yes('part').length}/${ans('part').length}`, ''),
-    ring(pct(trY.length, ans('trail').length), 'Suiveur posé', `${trY.length}/${ans('trail').length}`, ''),
-    ring(pct(trHY.length, trH.length), 'Suiveur déclenché', `${trHY.length}/${trH.length}`, '')
-  ].join('');
+    [yes('be').length, ans('be').length, 'Break even'], [yes('part').length, ans('part').length, 'Partiel'],
+    [trY.length, ans('trail').length, 'Suiveur posé'], [trHY.length, trH.length, 'Suiveur déclenché']
+  ].filter(x => x[1]).map(([a, b, l]) => ring(pct(a, b), l, `${a}/${b}`, '')).join('');
   /* décisions de sortie (manuelle / suiveur / BE) */
   const D = E.filter(x => ['manual', 'trail', 'be'].includes(x.st.how));
   const rated = D.filter(x => ['right', 'wrong', 'even'].includes(x.c.verdict)), right = rated.filter(x => x.c.verdict === 'right');
@@ -5259,7 +5428,7 @@ function exitStatsHtml(done) {
   }).join('');
   return head +
     `<div class="esub" style="margin-top:0">Comment je clôture</div>${stack}` +
-    `<div class="esub">Protection des gains</div><div class="rings r4">${rings1}</div>` +
+    (rings1 ? `<div class="esub">Protection des gains</div><div class="rings r4">${rings1}</div>` : '') +
     (D.length ? `<div class="esub">Sorties manuelles, suiveur, BE : avais-je raison ?</div>
       <div class="rings">${ring(pct(right.length, rated.length), 'J’ai eu raison', `${right.length}/${rated.length}`, tone3(pct(right.length, rated.length)))}${ring(rated.length ? pct(D.filter(x => x.st.afterM).length, D.length) : pct(D.filter(x => x.st.afterM).length, D.length), 'Relues après coup', `${D.filter(x => x.st.afterM).length}/${D.length}`, '')}${ring(Number.isFinite(aPctTP) ? Math.max(0, Math.min(100, Math.round(aPctTP))) : null, '% du TP capté', `moy. sur ${gainEx.length} sortie(s) en gain`, Number.isFinite(aPctTP) ? (aPctTP >= 80 ? 'ok' : aPctTP >= 50 ? 'warn' : 'bad') : '')}</div>
       <div class="duel-cap">Bilan de mes interventions</div>
