@@ -837,6 +837,22 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .sty-set small{color:var(--muted);text-align:center}
 .sty-set input{padding:7px 6px;text-align:center}
 .utblock.n-closed .thumb-edit{display:none}
+/* ---------- étapes d'une position : entrée · gestion en cours · clôture · bilan ---------- */
+#tDetail.m-edit [data-ts]:not(.ts-on){display:none!important}
+#tDetail.m-read>.xnav{display:none!important}
+#tDetail .xnav{margin:2px 0 14px;flex-wrap:wrap}
+#tDetail .xnav .xnext{flex:1 1 auto}
+.phase{display:flex;align-items:center;gap:4px;flex-wrap:wrap;margin:8px 0 2px;font-size:12px}
+.phase .ph{padding:3px 8px;border-radius:999px;background:#152238;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
+.phase .ph.done{color:#9fe6c4;border-color:#1f5c43;background:#10291f}
+.phase .ph.cur{color:#fff;border-color:var(--blue);background:#1d4a78;font-weight:700}
+.phase .ph.cur.warn{border-color:var(--amber);background:#4a3510}
+.phase i{width:8px;height:2px;background:var(--line);flex:none}
+.phase-big{border:1px solid var(--line);border-radius:12px;padding:8px 10px;background:#0f1a2b;margin:8px 0 4px}
+.phase-big .phase{margin:0}
+.phase-big p{margin:6px 0 0;font-size:13px;color:var(--muted)}
+.live-box{border:1px solid #6b5420;border-left:4px solid var(--amber);border-radius:12px;padding:10px 12px;background:#17140d;margin-top:10px}
+.xc .xc-go{background:#1d4a78;border-color:var(--blue)}
 .dt-now{display:flex;gap:6px}.dt-now input{flex:1;min-width:0}.dt-now button{flex:none}
 </style>
 </head>
@@ -1280,7 +1296,12 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="tabbar xsteps" id="xTabs">
           <button type="button" data-xtab="s1"><i>1</i>Entrée</button>
           <button type="button" data-xtab="s2"><i>2</i>Gestion</button>
-          <button type="button" data-xtab="s3"><i>3</i>Clôture</button>
+          <button type="button" data-xtab="s3"><i>3</i>Clôture &amp; sortie</button>
+          <button type="button" data-xtab="s4"><i>4</i>Bilan</button>
+        </div>
+
+        <div class="xpanel" data-px="ana" data-xs="s1"><h3 class="sec-title">🔗 Analyse liée</h3>
+          <div id="xAnaBox"></div>
         </div>
 
         <div class="xpanel" data-px="pos" data-xs="s1"><h3 class="sec-title">🎯 Prise de position</h3>
@@ -1320,6 +1341,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="xnav" data-xs="s1"><button type="button" data-xgo="s2" class="xnext">Suivant : ② Gestion ›</button></div>
 
         <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
+          <p class="hint" style="margin:-4px 0 8px">Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.</p>
           <div class="grid">
             <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
             <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
@@ -1339,13 +1361,26 @@ input[type=datetime-local]{min-width:0;max-width:100%}
             <div class="full" id="xLadder2"></div>
             <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="xExit" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat"></div></div></div>
             <div class="full rrq" id="xExitQuick"><small>Sortie</small><button type="button" data-xexit="tp">🎯 au TP</button><button type="button" data-xexit="be">⚖️ break even</button><button type="button" data-xexit="sl">⛔ au stop</button></div>
-            <div class="full"><div class="esub" style="margin-top:6px">🏁 Gestion de la sortie</div><p class="hint" style="margin:0 0 4px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p><div id="xEm"></div></div>
+            <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="xExitAt" type="datetime-local"><button type="button" class="secondary small-btn" id="xExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">Avec l’heure d’entrée (étape ①), elle mesure la durée et contrôle ton style.</small></div>
+            <div class="full" id="xStyle"></div>
+          </div>
+        </div>
+        <div class="xpanel" data-px="exitm" data-xs="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
+          <p class="hint" style="margin:-4px 0 6px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p>
+          <div id="xEm"></div>
+          <div class="grid" style="margin-top:6px">
             <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+          </div>
+        </div>
+        <div class="xnav" data-xs="s3"><button type="button" class="ghost" data-xgo="s2">‹ Gestion</button><button type="button" data-xgo="s4" class="xnext">Suivant : ④ Bilan ›</button></div>
+
+        <div class="xpanel" data-px="bil" data-xs="s4"><h3 class="sec-title">🪞 Bilan</h3>
+          <div class="grid">
             <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="xRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="xRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="xRedoHint" style="margin-top:6px"></div></div>
           </div>
         </div>
-        <div class="xnav" data-xs="s3"><button type="button" class="ghost" data-xgo="s2">‹ Gestion</button></div>
+        <div class="xnav" data-xs="s4"><button type="button" class="ghost" data-xgo="s3">‹ Clôture</button></div>
       </div>
     </div>
   </section>
@@ -2747,47 +2782,29 @@ function showT(id, fromPop, mode, tab0) {
       <b style="font-size:16px">${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>
       <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
     </div>
-    <div class="modebar"><button type="button" data-mode="read">📖 Lecture</button><button type="button" data-mode="edit">✏️ Bilan &amp; modification</button></div>
+    <div id="tPhase">${phaseHtml(t, true)}</div>
+    <div class="modebar"><button type="button" data-mode="read">📖 Lecture</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
     <div class="rview">${RV.html}</div>
 
-    <div class="tabbar" id="tTabs">
-      <button type="button" data-tab="exec">🎯 Prise de position</button>
-      <button type="button" data-tab="shots">📎 Captures</button>
-      <button type="button" data-tab="entry">🧠 À l’entrée</button>
-      <button type="button" data-tab="mgmt">🧭 Gestion</button>
-      <button type="button" data-tab="close">📊 Clôture</button>
-      <button type="button" data-tab="exitm">🏁 Sortie</button>
-      <button type="button" data-tab="notes">✍️ Notes et leçon</button>
-      <button type="button" data-tab="history">🕘 Historique</button>
+    <div class="tabbar xsteps" id="tTabs">
+      <button type="button" data-tab="s1"><i>1</i>Entrée</button>
+      <button type="button" data-tab="s2"><i>2</i>Gestion en cours</button>
+      <button type="button" data-tab="s3"><i>3</i>Clôture &amp; sortie</button>
+      <button type="button" data-tab="s4"><i>4</i>Bilan</button>
+      <button type="button" data-tab="history">🕘</button>
     </div>
 
-    <div class="tpanel" data-p="exec"><h3 class="sec-title">🎯 Prise de position (exécution réelle)</h3>
+    <!-- ① ENTRÉE -->
+    <div class="tpanel" data-p="exec" data-ts="s1"><h3 class="sec-title">🎯 Prise de position</h3>
       <div class="grid">
+        <div class="full" id="cMirror"></div>
         <div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
-        <div><label>Prix de sortie réel</label><input id="cExit" inputmode="decimal" autocomplete="off" value="${esc(t.tExitActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
-        <div><label>Stop final (dernier stop posé)</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
-        <div><label>Objectif final</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
-        <div><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
-        <div class="full row" style="margin-top:0"><button type="button" class="secondary small-btn" id="execNow">⚡ J’ai exécuté maintenant</button><span class="hint" id="execAtInfo" style="margin:0">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Heure d’exécution non enregistrée'}</span></div>
-        <div><label>Heure d’entrée</label><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"></div>
-        <div><label>Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow" title="Maintenant">⏱</button></div></div>
-        <div class="full hint" style="margin-top:-4px">Ces heures mesurent la durée réelle de la position : c’est ce qui vérifie qu’un ${esc(STY_SHORT[t.snapshot?.fields?.tMode || t.tMode] || 'trade')} reste un ${esc(STY_SHORT[t.snapshot?.fields?.tMode || t.tMode] || 'trade')}.</div>
-        <div class="full hint">Le stop et le lot prévus restent figés dans la photographie : la comparaison s’affiche ci-dessous pendant la saisie.</div>
+        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>
         <div class="full" id="cmpLive"></div>
       </div>
-      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
-
-
-    <div class="tpanel" data-p="shots"><h3 class="sec-title">📎 Captures</h3>
-      <div class="row" style="margin:0 0 8px;justify-content:space-between"><b>🖼 Captures<span id="tImgsCount"></span></b><button type="button" id="addTI" class="secondary small-btn">📎 Capture</button></div>
-      <div class="grid" id="tImgs"></div>
-      <div class="actions"><button type="button" id="saveClose2">Enregistrer le bilan</button></div>
-    </div>
-
-
-    <div class="tpanel" data-p="entry"><h3 class="sec-title">🧠 À l’entrée</h3>
+    <div class="tpanel" data-p="entry" data-ts="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
         ${t.source === 'retro' ? `<div class="full"><label>Comment suis-je entré ?</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg bub" data-for="cPrep"><button type="button" data-v="thought">🧠 Préparé</button><button type="button" data-v="mixed">🫀 Feeling</button><button type="button" data-v="impulse">⚡ Impulsif</button></div></div>` : ''}
         <div class="full"><label>Ai-je un vrai avantage ?</label><select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
@@ -2795,47 +2812,72 @@ function showT(id, fromPop, mode, tab0) {
         <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
       </div>
-      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
+    <div class="tpanel" data-p="shots" data-ts="s1"><h3 class="sec-title">📎 Captures<span id="tImgsCount"></span></h3>
+      <div class="row" style="margin:-4px 0 8px;justify-content:flex-end"><button type="button" id="addTI" class="secondary small-btn">📎 Ajouter une capture</button></div>
+      <div class="grid" id="tImgs"></div>
+    </div>
+    <div class="xnav" data-ts="s1"><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s2" class="xnext">Suivant : ② Gestion en cours ›</button></div>
 
-    <div class="tpanel" data-p="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
+    <!-- ② GESTION EN COURS -->
+    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>
+      <p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>
+      <div id="cStyleM"></div>
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
+      <div class="grid" style="margin-top:10px">
+        <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></div>
+        <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
+        <div class="full"><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
+        <div class="full hint" style="margin-top:-2px">Stop et lot prévus restent figés dans la photographie : la comparaison prévu → réel est à l’étape ①.</div>
+      </div>
+    </div>
+    <div class="tpanel" data-p="mgmtpsy" data-ts="s2"><h3 class="sec-title">🧠 Pendant la position</h3>
       <div class="grid">
-        <div class="full" id="cStyleM"></div>
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-box s-warn" style="margin-top:0"><b>⏱ Position en cours : suivi</b><div class="esub">Mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div></div>` : ''}
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
       </div>
-      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
+    <div class="xnav" data-ts="s2"><button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s3" class="xnext">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🏁 Je clôture : ③ ›' : 'Suivant : ③ Clôture ›'}</button></div>
 
-    <div class="tpanel" data-p="close"><h3 class="sec-title">📊 Clôture</h3>
+    <!-- ③ CLÔTURE & SORTIE -->
+    <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
       <div class="grid">
-<div class="full" id="cMirror"></div>
-        <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
+        <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="cExit" inputmode="decimal" autocomplete="off" placeholder="prix" value="${esc(t.tExitActual ?? '')}"><div class="fld-usd pxusd"><input id="cPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat" value="${esc(t.close?.pnl ?? '')}"></div></div></div>
+        <div class="full rrq" id="cExitQuick"><small>Sortie</small><button type="button" data-cexit="tp">🎯 au TP</button><button type="button" data-cexit="be">⚖️ break even</button><button type="button" data-cexit="sl">⛔ au stop</button></div>
+        <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">L’heure réelle, même si tu remplis le bilan plus tard : elle mesure la durée et contrôle ton style.</small></div>
         <div class="full" id="cCalcHint"></div>
         <div class="full" id="cRR"></div>
         <div class="full" id="cStyle"></div>
+      </div>
+    </div>
+    <div class="tpanel" data-p="exitm" data-ts="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
+      <p class="hint" style="margin:-4px 0 6px">Comment tu es sorti (BE, sécurisation, suiveur, type de clôture), puis ce qu’a fait le marché après coup.</p>
+      <div id="cEm"></div>
+      <div class="grid" style="margin-top:6px">
+        <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+      </div>
+    </div>
+    <div class="xnav" data-ts="s3"><button type="button" class="ghost" data-tgo="s2">‹ ②</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s4" class="xnext">Suivant : ④ Bilan ›</button></div>
+
+    <!-- ④ BILAN -->
+    <div class="tpanel" data-p="bilan" data-ts="s4"><h3 class="sec-title">🪞 Bilan</h3>
+      <div class="grid">
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
         <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
-        <div class="full"><label>Mon état à la clôture</label><select id="cEmo" class="hide"><option value="">Non renseigné</option><option value="calm">Calme</option><option value="tense">Tendu</option><option value="hot">Chaud</option></select><div class="seg " data-for="cEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+      </div>
+    </div>
+    <div class="tpanel" data-p="verdict" data-ts="s4"><h3 class="sec-title">🔎 Verdicts</h3>
+      <div class="grid">
         <div class="full"><label>Verdict · lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
         <div class="full"><label>Verdict · anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
         <div class="full"><label>Verdict · confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">Signal donné</button><button type="button" data-v="notgiven">Signal non donné</button><button type="button" data-v="skipped">Entrée sans attendre le signal</button><button type="button" data-v="na">Sans objet</button></div></div>
         <div class="full"><label>Verdict · exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">Bon endroit, bon moment</button><button type="button" data-v="early">Trop tôt</button><button type="button" data-v="late">Trop tard</button><button type="button" data-v="level">Mauvais niveau</button><button type="button" data-v="plan">Plan non suivi (lot / stop)</button></div></div>
       </div>
-      <div class="actions"><button type="button" id="saveClose">Enregistrer le bilan</button></div>
     </div>
-
-    <div class="tpanel" data-p="exitm"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
-      <p class="hint" style="margin:0 0 4px">À remplir à la clôture, puis à compléter après coup avec ce qu’a fait le marché. Les calculs utilisent l’entrée, le stop et le TP figés, et ton prix de sortie.</p>
-      <div id="cEm"></div>
-      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
-    </div>
-
-    <div class="tpanel" data-p="notes"><h3 class="sec-title">✍️ Notes et leçon</h3>
+    <div class="tpanel" data-p="notes" data-ts="s4"><h3 class="sec-title">✍️ Notes et leçon</h3>
       <div class="grid">
         ${t.close?.anticipation ? `<div class="full hint">Ancien champ « Anticipation / exécution » : ${esc(t.close.anticipation)}</div>` : ''}
         <div class="full"><label>Anticipation vs réalité</label><textarea id="cCompare">${esc(t.close?.compare || '')}</textarea></div>
@@ -2843,10 +2885,10 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
         <div class="full"><label>Point à retenir</label><textarea id="cLesson">${esc(t.close?.lesson || '')}</textarea></div>
         <div class="full"><label>Ajouter une note chronologique</label><textarea id="cNote" placeholder="Ex: Sortie anticipée sur signal H1..."></textarea></div>
       </div>
-      <div class="actions"><button type="button" data-save="1">Enregistrer le bilan</button></div>
     </div>
+    <div class="xnav" data-ts="s4"><button type="button" class="ghost" data-tgo="s3">‹ ③</button><button type="button" class="xnext" id="saveClose">✅ Enregistrer le bilan</button></div>
 
-    <div class="tpanel" data-p="history"><h3 class="sec-title">🕘 Historique</h3>
+    <div class="tpanel" data-p="history" data-ts="history"><h3 class="sec-title">🕘 Historique</h3>
       <h3>Préparation initiale vs exécution</h3>
       <div id="snapBox"></div>
       <h3>Analyses liées</h3>
@@ -2958,7 +3000,6 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   };
   saveBilanFn = saveBilan;
   $('saveClose').onclick = saveBilan;
-  $('saveClose2').onclick = saveBilan;
   d.querySelectorAll('[data-save]').forEach(b => b.onclick = saveBilan);
 
   const dctx = { entry: () => num($('cEntry').value), lot: () => num($('cLot').value), dir: () => cur().tDirection, inst: () => String(cur().tInstrument || '').trim(), raw: () => $('cEntry').value, hintEl: () => $('cCalcHint'), after: () => markTabs() };
@@ -2991,22 +3032,41 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   mirror();
 
   const markTabs = () => {
+    const closedNow = $('cPnl').value.trim() !== '';
     const ok = {
-      exec: !!$('cEntry').value.trim(),
-      shots: (cur().images || []).length > 0,
-      entry: !!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || !!$('cProba').value || (!!$('cPrep') && !!$('cPrep').value),
-      mgmt: !!$('cLatent').value || !!d.querySelector('#cSelfG .on'),
-      close: $('cPnl').value.trim() !== '' && !!$('cPlan').value && ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk'].every(k => !!$(k).value),
-      exitm: !!(EMS.c && EMS.c.st.how),
-      notes: !!$('cLesson').value.trim()
+      s1: !!$('cEntry').value.trim() && !!$('cLot').value.trim() && (!!$('cHonest').value || !!$('cState').value || !!d.querySelector('#cSelf .on') || !!$('cProba').value),
+      s2: closedNow ? (!!$('cLatent').value || !!d.querySelector('#cSelfG .on')) : false,
+      s3: closedNow && !!$('cExit').value.trim() && !!(EMS.c && EMS.c.st.how),
+      s4: !!$('cPlan').value && ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk'].every(k => !!$(k).value)
     };
     d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.tab]));
+    const ph = $('tPhase'); if (ph) ph.innerHTML = phaseHtml({ ...cur(), tEntryActual: $('cEntry').value, tExitActual: $('cExit').value, close: { ...(cur().close || {}), pnl: $('cPnl').value, plan: $('cPlan').value, pride: { entry: $('cPrEntry').value, flow: $('cPrFlow').value, secure: $('cPrSecure').value, exit: $('cPrExit').value, risk: $('cPrRisk').value } }, exitm: (EMS.c && EMS.c.st) || cur().exitm }, true);
   };
+  const TSTEP = { exec: 's1', shots: 's1', entry: 's1', mgmt: 's2', mgmtpsy: 's2', close: 's3', exitm: 's3', bilan: 's4', verdict: 's4', notes: 's4', history: 'history' };
   const setTTab = (tab, scroll) => {
-    d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    if (scroll) scrollToPanel(d.querySelector(`.tpanel[data-p="${tab}"]`), d.querySelector('.tabbar'));
+    const st = TSTEP[tab] || tab;
+    d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === st));
+    d.querySelectorAll('[data-ts]').forEach(el => el.classList.toggle('ts-on', el.dataset.ts === st));
+    centerTab($('tTabs'));
+    if (scroll) {
+      const target = TSTEP[tab] ? d.querySelector(`.tpanel[data-p="${tab}"]`) : d.querySelector(`.tpanel[data-ts="${st}"]`);
+      if (TSTEP[tab] && target !== d.querySelector(`.tpanel[data-ts="${st}"]`)) scrollToPanel(target, $('tTabs'));
+      else window.scrollTo({ top: Math.max(0, $('tTabs').getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle($('tTabs')).top) || 0) - 4), behavior: 'smooth' });
+    }
   };
   $('tTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setTTab(b.dataset.tab, true); };
+  d.addEventListener('click', e => {
+    const g = e.target.closest('[data-tgo]'); if (g) { setTTab(g.dataset.tgo, true); return; }
+    const q = e.target.closest('[data-cexit]');
+    if (q) {
+      const t0 = cur(), sf = t0.snapshot?.fields || {};
+      const val = String({ tp: $('cTargetF').value || sf.tTarget, be: $('cEntry').value || sf.tEntryPlan, sl: $('cStopF').value || sf.tStop }[q.dataset.cexit] || '').trim();
+      if (!val) { toast('Prix manquant pour cette sortie.', true); return; }
+      $('cExit').value = val; dLast = 'p'; dSync('p'); latentMsg('cPeak', 'cPnl', 'cLatentMsg');
+      ['cExit', 'cPnl'].forEach(i => $(i).dispatchEvent(new Event('input', { bubbles: true })));
+      if (!$('cExitAt').value) { $('cExitAt').value = toLocalInput(new Date().toISOString()); drawStyle(); toast('Heure de sortie mise à maintenant : corrige-la si tu es sorti plus tôt.'); }
+    }
+  });
   d.oninput = markTabs;
   d.onchange = markTabs;
 
@@ -3027,7 +3087,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     $('bilanStickySave').textContent = m === 'read' ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
     if (m === 'read') { window.scrollTo(0, 0); return; }
-    if (tab) setTimeout(() => setTTab(tab, true), 60); else { setTTab('exec'); window.scrollTo(0, 0); }
+    if (tab) { setTTab(tab); setTimeout(() => setTTab(tab, true), 60); } else { setTTab('s' + Math.min(4, phaseOf(cur()).cur)); window.scrollTo(0, 0); }
   };
   setModeFn = setMode;
   d.querySelector('.modebar').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
@@ -3044,7 +3104,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   };
   if (t.snapshot) verifySnap(t.snapshot).then(ok => { const b = d.querySelector('#rSnapInt'); if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? '🔐 intégrité vérifiée' : '⚠ altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); } });
   const m0 = mode || (isOpenExec ? 'edit' : 'read');
-  setMode(m0, tab0 || (m0 === 'edit' && isOpenExec ? 'mgmt' : null));
+  setMode(m0, tab0 || (m0 === 'edit' ? 's' + Math.min(4, phaseOf(t).cur) : null));
   markTabs();
 
   $('execNow').onclick = async () => {
@@ -3658,6 +3718,7 @@ function renderHome() {
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}${t.tMode ? ` <span class="hint" style="font-weight:400">· ${esc(STY_TAG[t.tMode] || t.tMode)}</span>` : ''}</b><span class="pills"><span data-stylive="${t.id}">${styleBadge(t)}</span>${statusBadge(t)}</span></div>
       <div class="meta"><span>${String(t.tEntryActual || '').trim() ? '⏱ ' + esc(ago(t.tExecAt || t.tDate)) : '🗓 ' + esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryActual || t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span>${S2(t.tTarget) ? `<span>TP ${esc(t.tTarget)}</span>` : ''}</div>
+      ${phaseHtml(t)}
       ${xcHtml(t)}
     </div>`;
   const aItem = x => `
@@ -3678,7 +3739,7 @@ function renderHome() {
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTodo').innerHTML = nTodo
-    ? grp('⏱ Positions en cours, à clôturer', 'warn', live, tItem) +
+    ? grp('⏱ En cours : gestion, puis clôture', 'warn', live, tItem) +
       rvHtml +
       grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
       grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
@@ -3734,6 +3795,7 @@ function renderHome() {
 function syncLinks() {
   $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(anaTitle(a))}</option>`).join('');
   $('tLinksBox').classList.toggle('hide', !analyses.length);
+  renderXAna();
 }
 
 function renderAll() {
@@ -4642,7 +4704,7 @@ $('tList').addEventListener('click', async e => {
 function xcHtml(t) {
   const noExec = !String(t.tEntryActual || '').trim();
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn" data-xc-open="cl">Clôturer</button>`}
+    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">🧭 Gérer</button><button type="button" class="small-btn" data-xc-open="cl">🏁 Clôture express</button><button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
       <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
@@ -4657,8 +4719,9 @@ function xcHtml(t) {
       <button type="button" class="small-btn" data-xc-ok="ex" style="margin-top:8px">Enregistrer l’exécution</button>
     </div>
     <div class="xc-panel hide" data-panel="cl" data-id="${t.id}">
-      <label>Résultat (€ / $)</label>
-      <input type="number" step="0.01" inputmode="decimal" data-f="pnl">
+      <div class="grid"><div><label>Prix de sortie</label><input inputmode="decimal" autocomplete="off" data-f="exit"></div><div><label>Résultat (€ / $)</label><input type="number" step="0.01" inputmode="decimal" data-f="pnl"></div></div>
+      <label style="margin-top:8px">🕒 Heure de sortie</label>
+      <input type="datetime-local" data-f="exitat">
       <label style="margin-top:8px">Plan respecté ?</label>
       <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">Partiellement</button><button type="button" data-v="no">Non</button></div>
       <label>État à la clôture</label>
@@ -4670,9 +4733,12 @@ function xcHtml(t) {
   </div>`;
 }
 const xcHandler = async e => {
+  const gg = e.target.closest('[data-xc-go]');
+  if (gg) { go('journal'); showT(gg.dataset.id, false, 'edit', gg.dataset.xcGo); return; }
   const op = e.target.closest('[data-xc-open]');
   if (op) {
     op.closest('.xc').querySelectorAll('.xc-panel').forEach(p => p.dataset.panel === op.dataset.xcOpen ? p.classList.toggle('hide') : p.classList.add('hide'));
+    const ea = op.closest('.xc').querySelector('[data-panel="cl"]:not(.hide) [data-f=exitat]'); if (ea && !ea.value) ea.value = toLocalInput(new Date().toISOString());
     return;
   }
   const sg = e.target.closest('.xseg button');
@@ -4707,7 +4773,9 @@ const xcHandler = async e => {
     const plan = panel.querySelector('[data-g=plan] .on')?.dataset.v || '', emo = panel.querySelector('[data-g=emo] .on')?.dataset.v || '';
     if (pnl === '' || !plan) { toast('Résultat et plan respecté requis.', true); return; }
     const how = panel.querySelector('[data-g=how] .on')?.dataset.v || '';
-    updated = { ...t0, closedAt: nowIso, close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
+    const exitPx = panel.querySelector('[data-f=exit]').value.trim(), exitAtV = panel.querySelector('[data-f=exitat]').value;
+    const exitAt = exitAtV ? new Date(exitAtV).toISOString() : nowIso;
+    updated = { ...t0, closedAt: nowIso, tExitAt: exitAt, tExitActual: exitPx || t0.tExitActual || '', close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
     msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend dans Accueil › À traiter (🔍).';
   }
   try {
@@ -4725,6 +4793,23 @@ function dirHtml(t) {
   const c = t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : '';
   return `<span class="${c}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>`;
 }
+/* étape d'une position : ① entrée · ② gestion en cours · ③ clôture & sortie · ④ bilan */
+function phaseOf(t) {
+  const ex = !!String(t.tEntryActual || '').trim(), cl = isClosed(t);
+  const exitDone = cl && !!(t.exitm || {}).how, pr = t.close?.pride || {};
+  const bil = cl && !!t.close?.plan && ['entry', 'flow', 'secure', 'exit', 'risk'].every(k => pr[k]);
+  return { done: [ex, cl, exitDone, bil], cur: !ex ? 1 : !cl ? 2 : !exitDone ? 3 : !bil ? 4 : 5, ex, cl };
+}
+function phaseHtml(t, big) {
+  const p = phaseOf(t), L = [p.ex ? 'Entrée' : 'À exécuter', 'Gestion en cours', 'Clôture & sortie', 'Bilan'];
+  const steps = L.map((l, i) => `<span class="ph ${p.done[i] ? 'done' : p.cur === i + 1 ? 'cur' + (i >= 2 ? ' warn' : '') : ''}">${p.done[i] ? '✓' : '①②③④'[i]} ${l}</span>`).join('<i></i>');
+  if (!big) return `<div class="phase">${steps}</div>`;
+  const msg = p.cur === 1 ? 'Préparée, pas encore exécutée : à l’entrée, saisis ton prix réel et touche ⚡.'
+    : p.cur === 2 ? `Position ouverte${t.tExecAt ? ' depuis ' + fmtDur((Date.now() - toTs(t.tExecAt)) / 6e4) : ''} : tu es en gestion. Le jour où tu sors, passe à l’étape ③.`
+    : p.cur === 3 ? 'Clôturée : il reste la gestion de la sortie (comment tu es sorti, ce qu’a fait le marché).'
+    : p.cur === 4 ? 'Il reste ton bilan : plan respecté, fierté, leçon.' : 'Fiche complète.';
+  return `<div class="phase-big"><div class="phase">${steps}</div><p>${msg}</p></div>`;
+}
 function statusBadge(t) {
   return `<span class="pills">${prepBadge(t).trim()}${statusBadgeCore(t)}</span>`;
 }
@@ -4733,7 +4818,7 @@ function statusBadgeCore(t) {
     const v = Number(t.close.pnl);
     return `<span class="badge ${v > 0 ? 'ok' : v < 0 ? 'bad' : ''}">${v > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + rReal(t).toFixed(1) + ' R' : ''}</span>`;
   }
-  return String(t.tEntryActual || '').trim() ? '<span class="badge warn">À clôturer</span>' : '<span class="badge">Préparée</span>';
+  return String(t.tEntryActual || '').trim() ? '<span class="badge warn">🧭 En gestion</span>' : '<span class="badge">Préparée</span>';
 }
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
@@ -4748,7 +4833,7 @@ function nextAction() {
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
-  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) à clôturer.`, btn: 'Voir à clôturer', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) en cours : gère-la avec ton plan, puis clôture-la.`, btn: 'Voir mes positions en cours', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
@@ -5179,9 +5264,11 @@ function clearExec() {
   if (window.__emReady) emMount('x', {}, emCtxX);
   xHints();
   $('xStatus').value = 'closed'; $('xRedo').value = '';
+  $('xExitAt').value = ''; xLinks = []; xAnaPick = false;
   setXTab('s1');
   markXTabs();
   syncSeg();
+  renderXAna();
 }
 function newExecuted() {
   clearExec();
@@ -5221,11 +5308,12 @@ async function saveExecuted() {
   const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
   Object.assign(rec, {
-    noMiss: false, quality: false, plan: false, images: newX.slice(), links: [],
+    noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
     close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', redo: v('xRedo'), emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
     exitm: { ...((EMS.x && EMS.x.st) || {}) },
-    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
+    tExitAt: v('xPnl') !== '' && v('xExitAt') ? new Date(v('xExitAt')).toISOString() : '',
+    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
   try {
@@ -5432,7 +5520,7 @@ addEventListener('scroll', () => {
     spyBusy = false;
     if ($('home').classList.contains('active')) { spyPanels('#home .hpanel', 'ph', $('hTabs'), 'htab'); return; }
     if ($('evolution').classList.contains('active')) { spyPanels('#evolution .epanel', 'pe', $('eTabs'), 'etab'); return; }
-    if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } else spyPanels('#tDetail > .tpanel', 'p', $('tTabs'), 'tab'); return; }
+    if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
     if ($('journal').classList.contains('active') && !$('jListCard').classList.contains('hide')) {
       const heads = [...document.querySelectorAll('#tList .dayh')];
@@ -5467,15 +5555,15 @@ $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if 
    24. POSITION DÉJÀ EXÉCUTÉE : même logique de bulles
    ========================================================================== */
 /* Exécutée en 3 étapes, une seule affichée à la fois : Entrée · Gestion · Clôture */
-var XSTEP = { pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', s1: 's1', s2: 's2', s3: 's3' };
+var XSTEP = { ana: 's1', pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', exitm: 's3', bil: 's4', s1: 's1', s2: 's2', s3: 's3', s4: 's4' };
 var xStep = 's1';
 function xOpen() { return $('xStatus').value === 'open'; }
 function setXTab(tab, scroll) {
   const MAP = XSTEP || { pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', s1: 's1', s2: 's2', s3: 's3' };
   let st = MAP[tab] || 's1';
-  if (st === 's3' && xOpen()) st = 's2';
+  if ((st === 's3' || st === 's4') && xOpen()) st = 's2';
   xStep = st;
-  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => { b.classList.toggle('on', b.dataset.xtab === st); b.classList.toggle('hide', b.dataset.xtab === 's3' && xOpen()); });
+  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => { b.classList.toggle('on', b.dataset.xtab === st); b.classList.toggle('hide', (b.dataset.xtab === 's3' || b.dataset.xtab === 's4') && xOpen()); });
   $('prepExec').querySelectorAll('[data-xs]').forEach(el => el.classList.toggle('xs-on', el.dataset.xs === st));
   $('xNext2').classList.toggle('hide', xOpen());
   $('prepExec').querySelectorAll('.xopen-note').forEach(el => el.classList.toggle('hide', !xOpen()));
@@ -5496,18 +5584,60 @@ $('prepExec').addEventListener('click', e => {
     refreshPairs('exec', true); markXTabs(); renderLadderExec();
   }
 });
-$('xStatus').addEventListener('change', () => { setXTab(xStep === 's3' && xOpen() ? 's2' : xStep); markXTabs(); });
+$('xStatus').addEventListener('change', () => { setXTab((xStep === 's3' || xStep === 's4') && xOpen() ? 's2' : xStep); markXTabs(); });
 function markXTabs() {
   const v = k => $(k).value.trim();
   const ok = {
     s1: ['xInstrument', 'xDir', 'xEntry', 'xLot', 'xPrep', 'xState'].every(v),
     s2: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
-    s3: v('xPnl') !== ''
+    s3: v('xPnl') !== '' && !!((EMS || {}).x && EMS.x.st.how),
+    s4: ['xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].every(v)
   };
   $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
   renderXDock();
+  renderXStyle();
 }
 $('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
+function xLiveTrade() {
+  const v = k => $(k).value.trim(), iso = k => v(k) ? new Date(v(k)).toISOString() : '';
+  return { tMode: v('xMode'), tDirection: v('xDir'), tEntryActual: v('xEntry'), tEntryPlan: v('xEntry'), tStop: v('xStop'), tTarget: v('xTarget'), tExitActual: v('xExit'), tExecAt: iso('xDate'), tExitAt: iso('xExitAt'), close: { pnl: xOpen() ? '' : v('xPnl') }, exitm: ((EMS || {}).x && EMS.x.st) || {} };
+}
+function renderXStyle() {
+  if (!$('xStyle')) return;
+  const t = xLiveTrade();
+  $('xStyle').innerHTML = t.close.pnl !== '' && t.tMode ? styleBoxHtml(t, { closedAt: t.tExitAt || new Date().toISOString() }) : '';
+}
+$('xExitNow').onclick = () => { $('xExitAt').value = toLocalInput(new Date().toISOString()); markXTabs(); };
+/* analyse liée à une position saisie après coup */
+var xLinks = [], xAnaPick = false;
+function renderXAna() {
+  const box = $('xAnaBox'); if (!box) return;
+  const inst = $('xInstrument').value.trim(), used = new Set([...trades, ...skipped].flatMap(t => t.links || []));
+  const linked = xLinks.map(id => analyses.find(a => a.id === id)).filter(Boolean);
+  let html = linked.map(a => `<div class="alinked"><div class="alinked-h"><span>🔗</span><div style="flex:1;min-width:0"><b>${esc(anaTitle(a))}</b> ${a.aOppDir ? dirPill(a.aOppDir) : ''}<small class="hint" style="display:block">${esc(ago(a.updated || a.created))}${KIND_L[a.aNextKind] ? ' · ' + KIND_L[a.aNextKind][1] : ''}</small></div><button type="button" class="ghost small-btn" data-xaun="${a.id}" aria-label="Délier">✕</button></div>${miniUt(a.uts)}${a.aOppDir && $('xDir').value && a.aOppDir !== $('xDir').value ? `<div class="cf-ch bad" style="margin-top:6px">Ton analyse prévoyait ${a.aOppDir === 'Achat' ? 'un achat' : 'une vente'}, ta position est ${$('xDir').value === 'Achat' ? 'un achat' : 'une vente'}.</div>` : ''}</div>`).join('');
+  if (!analyses.length) html += '<p class="hint" style="margin:0">Aucune analyse enregistrée pour l’instant.</p>';
+  else if (xAnaPick || !linked.length) {
+    const list = analyses.filter(a => !xLinks.includes(a.id)).map(a => ({ a, sc: (inst && a.aInstrument === inst ? 1e13 : 0) - (used.has(a.id) ? 8e12 : 0) + toTs(a.updated || a.created) })).sort((x, y) => y.sc - x.sc).slice(0, 10).map(x => x.a);
+    html += !linked.length && !xAnaPick ? `<button type="button" class="linkbtn" data-xapick style="margin:0">🔗 Lier l’analyse qui a motivé cette position</button>`
+      : `<div class="acarousel">${list.map(a => `<div class="acard${inst && a.aInstrument === inst ? ' same' : ''}"><div class="acard-h"><b>${esc(a.aInstrument || '—')}</b>${a.aOppDir ? dirPill(a.aOppDir) : ''}<span class="hint">${esc(ago(a.updated || a.created))}</span></div><small class="acard-t">${esc(a.aName || (a.aReading || a.aScenario || '').slice(0, 60) || 'Analyse')}</small>${miniUt(a.uts)}<div class="acard-m">${KIND_L[a.aNextKind] ? `<span class="badge ${KIND_L[a.aNextKind][0]}">${KIND_L[a.aNextKind][1]}</span>` : ''}${used.has(a.id) ? '<span class="badge">déjà utilisée</span>' : ''}</div><div class="acard-b"><button type="button" class="small-btn" data-xalink="${a.id}">🔗 Lier</button></div></div>`).join('')}</div><button type="button" class="linkbtn" data-xapick style="margin:6px 0 0">− Fermer la liste</button>`;
+  } else html += `<button type="button" class="linkbtn" data-xapick style="margin:2px 0 0">＋ Lier une autre analyse</button>`;
+  box.innerHTML = html;
+}
+$('xAnaBox').addEventListener('click', e => {
+  const l = e.target.closest('[data-xalink]'), u = e.target.closest('[data-xaun]'), p = e.target.closest('[data-xapick]');
+  if (l) {
+    xLinks.push(l.dataset.xalink); xAnaPick = false;
+    const a = analyses.find(x => x.id === l.dataset.xalink);
+    if (a && !$('xInstrument').value.trim() && a.aInstrument) { $('xInstrument').value = a.aInstrument; $('xInstrument').dispatchEvent(new Event('input', { bubbles: true })); }
+    if (a && !$('xDir').value && a.aOppDir) { $('xDir').value = a.aOppDir; syncSeg(); }
+    toast('Analyse liée.');
+  }
+  if (u) xLinks = xLinks.filter(id => id !== u.dataset.xaun);
+  if (p) xAnaPick = !xAnaPick;
+  if (l || u || p) renderXAna();
+});
+['xInstrument', 'xDir'].forEach(i => { $(i).addEventListener('change', renderXAna); $(i).addEventListener('input', renderXAna); });
+$('xDir').closest('.grid').addEventListener('click', () => setTimeout(renderXAna, 0));
 ['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(markXTabs, 0)));
 $('xFiles').onchange = async () => {
   const files = [...$('xFiles').files];
