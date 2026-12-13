@@ -417,9 +417,31 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .pstreak small{display:block;color:var(--muted);font-size:12px}
 .pstreak.big{margin:0 0 12px;padding:12px 14px}.pstreak.big b{font-size:24px}
 #pStreak .pstreak{margin:0 0 10px}
-.xsas h2{margin-top:0}
-.xsas .xsas-prep{display:block;width:100%;margin-top:14px;padding:16px;font-size:17px;font-weight:700;background:var(--green);border-color:var(--green);color:#06210f;border-radius:14px}
-.xsas .xsas-in{display:block;width:100%;margin-top:8px;padding:12px;font-size:14px}
+.xsas{display:flex;flex-direction:column;gap:14px;min-height:calc(100dvh - 210px);padding:4px 2px 12px}
+.xsas-q{text-align:center;padding:18px 12px 6px}
+.xsas-ic{width:64px;height:64px;margin:0 auto 10px;border-radius:50%;display:grid;place-items:center;font-size:32px;background:#2a2410;border:2px solid var(--amber);animation:sasPulse 2.4s ease-in-out infinite}
+@keyframes sasPulse{0%,100%{box-shadow:0 0 0 0 rgba(245,166,35,.45)}50%{box-shadow:0 0 0 12px rgba(245,166,35,0)}}
+@media(prefers-reduced-motion:reduce){.xsas-ic{animation:none}}
+.xsas-q h2{font-size:28px;line-height:1.15;margin:0;color:#fff;letter-spacing:-.01em}
+.xsas-q p{margin:8px 0 0;color:var(--muted);font-size:14px}
+.xsas-proof .pstreak{margin:0 0 10px}
+.xsas-back{margin:8px 2px 0;font-size:13px;color:#9fe9c8}
+.xsas-choices{display:flex;flex-direction:column;gap:8px;margin-top:auto}
+.xsas-c{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:14px 16px;border-radius:16px;border:1px solid var(--line);background:var(--p);color:var(--txt);font-weight:400}
+.xsas-c > span{font-size:26px;flex:none}
+.xsas-c b{display:block;font-size:17px}
+.xsas-c small{display:block;font-size:12.5px;color:var(--muted);margin-top:2px}
+.xsas-c.prep{background:var(--green);border-color:var(--green);color:#06210f;padding:18px 16px}
+.xsas-c.prep b{font-size:19px}.xsas-c.prep small{color:#0b3a1f}
+.xsas-c.wait{border-color:#6b4f24;background:#241c0c}
+.xsas-c.in{opacity:.85}
+.xsas-wait{text-align:center;margin-top:auto}
+.xsas-wait p{color:var(--muted);font-size:14px;line-height:1.5;margin:10px 0 0}
+.xsas-ring{position:relative;width:150px;height:150px;margin:0 auto}
+.xsas-ring svg{width:150px;height:150px}
+.xsas-ring .rbg{fill:none;stroke:#1a2b42;stroke-width:9}
+.xsas-ring .rfg{fill:none;stroke:var(--amber);stroke-width:9;stroke-linecap:round;transition:stroke-dashoffset .25s linear}
+.xsas-ring b{position:absolute;inset:0;display:grid;place-items:center;font-size:40px}
 .xpanel.xp-empty{display:none !important}
 .lv-title{display:flex;flex-direction:column;gap:2px;margin:0 2px 8px}
 .lv-title b{font-size:15px}
@@ -1086,7 +1108,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
   <!-- PREPARER -->
   <section id="prepare" class="page">
-    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button></div>
+    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" data-pt="ana">🔎 Analyse</button><button type="button" class="on" data-pt="pos">🎯 Position</button></div>
     <div id="prepPos">
     <div id="pStreak"></div>
     <div id="pLive"></div>
@@ -3682,20 +3704,46 @@ function mirrorHtml() {
 function xDirty() { return ['xInstrument', 'xEntry', 'xStop', 'xLot'].some(k => $(k).value.trim()); }
 function showXSas() {
   if (xDirty()) { $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); return; }
-  $('xSas').innerHTML = `<div class="card xsas">
-    <h2>⏱ Es-tu déjà dans le marché ?</h2>
-    <p class="hint" style="margin:-4px 0 10px">Si l’ordre n’est pas encore passé, il reste un choix. Une fiche, c’est quelques minutes ; une entrée sur un coup de tête se paie souvent plus cher.</p>
-    ${streakHtml(true)}
-    ${mirrorHtml()}
-    <button type="button" class="xsas-prep" data-sas="prep">🎯 Pas encore : je prépare</button>
-    <button type="button" class="ghost xsas-in" data-sas="in">Oui, je suis déjà entré · noter la réalité</button>
-    <small class="hint" style="display:block;margin-top:8px;text-align:center">Déjà entré ? Note-la sans attendre : ton journal doit rester honnête.</small>
+  const st = prepStreak(), log = settings.sasLog || [], back = log.filter(x => x.c === 'prep').length;
+  $('xSas').innerHTML = `<div class="xsas">
+    <div class="xsas-q"><div class="xsas-ic">⏱</div><h2>Es-tu déjà<br>dans le marché&nbsp;?</h2><p>L’ordre est-il déjà passé chez ton broker&nbsp;?</p></div>
+    <div class="xsas-proof">
+      ${streakHtml(true)}
+      ${mirrorHtml()}
+      ${back ? `<p class="xsas-back">🛑 Ce sas t’a déjà ramené <b>${back}</b> fois vers une préparation.</p>` : ''}
+    </div>
+    <div class="xsas-wait hide" id="xSasWait"><div class="xsas-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="xSasArc" transform="rotate(-90 60 60)"/></svg><b id="xSasSec">60</b></div><p>Respire. Regarde ton graphique sans rien toucher.<br>Si l’opportunité est réelle, elle supportera une fiche.</p></div>
+    <div class="xsas-choices" id="xSasChoices">
+      <button type="button" class="xsas-c prep" data-sas="prep"><span>🎯</span><div><b>Non, pas encore</b><small>Je prépare ma fiche${st.n ? ` · ta série passe à ${st.cur + 1}` : ''}</small></div></button>
+      <button type="button" class="xsas-c wait" data-sas="wait"><span>⏳</span><div><b>J’hésite</b><small>60 secondes pour laisser passer l’envie</small></div></button>
+      <button type="button" class="xsas-c in" data-sas="in"><span>✅</span><div><b>Oui, j’y suis déjà</b><small>Je note la réalité${st.cur ? ` · ta série de ${st.cur} repart à 0` : ''}</small></div></button>
+    </div>
   </div>`;
-  $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock();
+  $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock(); window.scrollTo(0, 0);
 }
+async function logSas(c) {
+  const next = { ...settings, sasLog: [...(settings.sasLog || []), { at: new Date().toISOString(), c }].slice(-200) };
+  try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { /* journal du sas : sans importance si l'écriture échoue */ }
+}
+let sasTimer = null;
 $('xSas').addEventListener('click', e => {
   const b = e.target.closest('[data-sas]'); if (!b) return;
-  if (b.dataset.sas === 'prep') { go('prepare'); toast('Bon choix. Commence par ton état, puis la lecture.'); return; }
+  const k = b.dataset.sas;
+  if (k === 'prep') { logSas('prep'); try { navigator.vibrate?.(15); } catch (er) { } go('prepare'); setPrepTab('pos'); toast('Bon choix. Commence par ton état, puis la lecture.'); return; }
+  if (k === 'wait') {
+    logSas('wait');
+    $('xSasChoices').classList.add('hide'); $('xSasWait').classList.remove('hide');
+    const C = 2 * Math.PI * 52, arc = $('xSasArc'), t0 = Date.now(); arc.style.strokeDasharray = `${C} ${C}`;
+    clearInterval(sasTimer);
+    sasTimer = setInterval(() => {
+      const left = Math.max(0, 60 - (Date.now() - t0) / 1000);
+      if (!$('xSasSec')) { clearInterval(sasTimer); return; }
+      $('xSasSec').textContent = Math.ceil(left); arc.style.strokeDashoffset = String(C * (1 - left / 60));
+      if (left <= 0) { clearInterval(sasTimer); $('xSasWait').classList.add('hide'); $('xSasChoices').classList.remove('hide'); $('xSasChoices').querySelector('[data-sas="wait"]').classList.add('hide'); try { navigator.vibrate?.([20, 60, 20]); } catch (er) { } toast('60 secondes passées. Alors : tu prépares, ou tu es déjà dedans ?'); }
+    }, 250);
+    return;
+  }
+  logSas('in'); clearInterval(sasTimer);
   $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); window.scrollTo(0, 0);
 });
 function renderEvolution() {
@@ -4364,7 +4412,7 @@ async function loadSettings() {
   $('sStyNotif').checked = !!settings.styNotif;
 }
 $('saveSettings').onclick = async () => {
-  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
+  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
@@ -5474,22 +5522,27 @@ function dbRestore(data) {
    18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
 const SCREENS = [
-  { page: 'home' },
-  { page: 'prepare', tab: 'pos' },
-  { page: 'prepare', tab: 'ana' },
   { page: 'exec' },
+  { page: 'prepare', tab: 'ana' },
+  { page: 'prepare', tab: 'pos' },
+  { page: 'home' },
   { page: 'journal' },
   { page: 'analyses' },
-  { page: 'evolution' }
+  { page: 'evolution', etab: 'week' },
+  { page: 'evolution', etab: 'disc' },
+  { page: 'evolution', etab: 'stats' },
+  { page: 'evolution', etab: 'mind' }
 ];
 function curScreen() {
-  if (curPage === 'prepare') return prepTab === 'ana' ? 2 : 1;
+  if (curPage === 'prepare') return prepTab === 'ana' ? 1 : 2;
+  if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
   return SCREENS.findIndex(x => x.page === curPage);
 }
 function gotoScreen(i, dir) {
   const sc = SCREENS[i];
   if (sc.page !== curPage) go(sc.page);
   if (sc.tab) setPrepTab(sc.tab);
+  if (sc.etab) setETab(sc.etab);
   const el = $(sc.page);
   el.classList.remove('slide-l', 'slide-r');
   void el.offsetWidth;
