@@ -789,6 +789,51 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .vcard.ok{border-color:var(--green);background:#0f2a1c}.vcard.bad{border-color:var(--red);background:#241319}.vcard.warn{border-color:var(--amber);background:#241c0c}.vcard.info{border-color:#2a4a78;background:#0e1a2b}
 .vcard .vt{display:block;font-size:17px;font-weight:800;margin-bottom:4px}
 .vcard p{margin:0;font-size:14px;line-height:1.5;color:#dbe7f5}
+/* ---------- éditeur de captures ---------- */
+.tw{position:relative;flex:none;display:inline-block;line-height:0;align-self:flex-start}
+.tw .thumb-edit{position:absolute;right:3px;bottom:3px;width:26px;height:26px;padding:0;border-radius:8px;font-size:13px;line-height:26px;background:rgba(11,18,32,.82);border:1px solid #4b6a91;color:#fff}
+.shot .tw{display:block}.shot .tw .thumb{margin:7px 0}
+.shot .tw .thumb-edit{width:auto;height:30px;padding:0 10px;font-size:12.5px;right:8px;bottom:14px;line-height:30px}
+.lb-edit{position:fixed;top:12px;right:12px;z-index:62}
+.ie{position:fixed;inset:0;z-index:70;background:#050a12;display:flex;flex-direction:column;touch-action:none;user-select:none;-webkit-user-select:none}
+.ie-top,.ie-bot{display:flex;gap:6px;align-items:center;padding:8px 10px;background:#0f1a2b;border-color:var(--line);flex-wrap:wrap}
+.ie-top{border-bottom:1px solid var(--line)}
+.ie-bot{border-top:1px solid var(--line);padding-bottom:max(8px,env(safe-area-inset-bottom))}
+.ie-tools{display:flex;gap:4px;overflow-x:auto;flex:1 1 auto;scrollbar-width:none}
+.ie-tools::-webkit-scrollbar{display:none}
+.ie button{padding:7px 10px;border-radius:9px;background:#1a2a40;border:1px solid #2f4462;font-size:15px;line-height:1.1;min-width:38px;flex:none}
+.ie button.on{background:#28619a;border-color:#6aa8ef}
+.ie button:disabled{opacity:.35}
+.ie .ie-save{background:#1f6e55;border-color:#2f9a77;font-weight:700}
+.ie .ie-x.arm{background:#7d2a33;border-color:#b2454f}
+.ie-sw{width:28px;height:28px;min-width:28px!important;padding:0!important;border-radius:50%!important;border:2px solid #2f4462!important}
+.ie-sw.on{outline:2px solid #fff;outline-offset:2px}
+.ie-sep{width:1px;height:24px;background:var(--line);flex:none;margin:0 2px}
+.ie-stage{flex:1;overflow:auto;position:relative;display:flex;-webkit-overflow-scrolling:touch}
+.ie-stage canvas{margin:auto;flex:none;height:auto;border:0;border-radius:0;background:#000;touch-action:none;cursor:crosshair}
+.ie-stage canvas.sel{cursor:move}
+.ie-txt{display:flex;gap:6px;width:100%}
+.ie-txt input{flex:1;padding:8px 10px}
+.ie-hint{font-size:12px;color:var(--muted);flex:1 1 100%;margin:0}
+/* ---------- cadre de style (scalp / day / swing) ---------- */
+.sty{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:11px 12px;background:#0f1a2b;margin:8px 0}
+.sty.ok{border-left-color:var(--green)}.sty.warn{border-left-color:var(--amber);background:#1d1810}.sty.bad{border-left-color:var(--red);background:#22121a}
+.sty-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap}
+.sty-h b{font-size:14.5px}
+.sty-bar{position:relative;height:9px;border-radius:9px;background:#1b2a40;margin:9px 0 4px;overflow:hidden}
+.sty-bar i{position:absolute;left:0;top:0;bottom:0;border-radius:9px;background:var(--green);transition:width .4s}
+.sty-bar.warn i{background:var(--amber)}.sty-bar.bad i{background:var(--red)}
+.sty-bar u{position:absolute;top:-2px;bottom:-2px;width:2px;background:#fff;opacity:.55}
+.sty-leg{display:flex;justify-content:space-between;font-size:11.5px;color:var(--muted)}
+.sty ul{margin:8px 0 0;padding-left:18px;font-size:13.5px;line-height:1.45}
+.sty li{margin:3px 0}
+.sty li.bad{color:#f5b3b8}.sty li.warn{color:#f7cf92}.sty li.ok{color:#9fe6c4}.sty li.hint{color:var(--muted)}
+.sty-set{display:grid;grid-template-columns:auto repeat(4,minmax(0,1fr));gap:6px;align-items:center;font-size:12.5px}
+.sty-set b{font-size:12.5px}
+.sty-set small{color:var(--muted);text-align:center}
+.sty-set input{padding:7px 6px;text-align:center}
+.utblock.n-closed .thumb-edit{display:none}
+.dt-now{display:flex;gap:6px}.dt-now input{flex:1;min-width:0}.dt-now button{flex:none}
 </style>
 </head>
 <body>
@@ -1382,6 +1427,16 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div><label>Montants de risque rapide (€ / $, virgules)</label><input id="sRiskFavs" placeholder="50, 100, 200" inputmode="decimal"></div>
         <div class="full"><label>Valeur d'1 point de prix pour 1,00 lot (€ / $) — une ligne INSTRUMENT=valeur</label><textarea id="sPv" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
         <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
+        <div class="full"><label style="margin-top:14px">⏱ Cadre par style : durée de la position et R visé</label>
+          <p class="hint" style="margin:0 0 8px">Durées : 45m, 1h, 1h30, 12h, 2j, 1sem. Vide = pas de limite. Un trade qui sort de son cadre est signalé : en cours, à la clôture et dans Évolution.</p>
+          <div class="sty-set">
+            <span></span><small>Durée min</small><small>Durée max</small><small>R min</small><small>R max</small>
+            <b>Scalp</b><input id="sty_S_dmin" placeholder="—"><input id="sty_S_dmax" placeholder="—"><input id="sty_S_rmin" inputmode="decimal" placeholder="—"><input id="sty_S_rmax" inputmode="decimal" placeholder="—">
+            <b>Day</b><input id="sty_D_dmin" placeholder="—"><input id="sty_D_dmax" placeholder="—"><input id="sty_D_rmin" inputmode="decimal" placeholder="—"><input id="sty_D_rmax" inputmode="decimal" placeholder="—">
+            <b>Swing</b><input id="sty_W_dmin" placeholder="—"><input id="sty_W_dmax" placeholder="—"><input id="sty_W_rmin" inputmode="decimal" placeholder="—"><input id="sty_W_rmax" inputmode="decimal" placeholder="—">
+          </div>
+          <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
+        </div>
       </div>
       <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
     </div>
@@ -1613,7 +1668,7 @@ function renderUploadPreview(containerId, arr, phases) {
   if (containerId === 'aPreview' || containerId === 'tPreview' || containerId === 'xPreview') {
     const cn0 = $(containerId + 'Count');
     if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
-    renderShotRows(el, arr, { onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : containerId === 'xPreview' ? 'x' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else if (containerId === 'xPreview') markXTabs(); else markPTabs(); } });
+    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : containerId === 'xPreview' ? 'x' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else if (containerId === 'xPreview') markXTabs(); else markPTabs(); } });
     return;
   }
   const cn = $(containerId + 'Count');
@@ -1642,10 +1697,10 @@ function openLightbox(arg, start = 0) {
   lb.className = 'lb';
   const draw = () => {
     const it = items[i];
-    lb.innerHTML = `${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="secondary small-btn lb-close">Fermer</button>`;
+    lb.innerHTML = `<button type="button" class="small-btn lb-edit" data-lbedit>✏️ Annoter</button>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="secondary small-btn lb-close">Fermer</button>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
-  const onKey = e => { if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
+  const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
   const close = fromPop => {
     lb.remove();
     document.removeEventListener('keydown', onKey);
@@ -1655,6 +1710,7 @@ function openLightbox(arg, start = 0) {
   lb.onclick = e => {
     const n = e.target.closest('[data-d]');
     if (n) { step(Number(n.dataset.d)); return; }
+    if (e.target.closest('[data-lbedit]')) { const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
     if (e.target.tagName !== 'IMG') close();
   };
   lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
@@ -1672,7 +1728,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   }
   const shot = (im, i) => `
     <div class="shot">
-      <img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}">
+      <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">✏️ Annoter</button></span>
       <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
       ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
@@ -1705,6 +1761,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
       }
     };
   });
+  containerEl.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(imagesList[Number(b.dataset.ied)]) && opts.redraw) opts.redraw(); });
   containerEl.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const i = Number(img.dataset.zoom);
     const el = containerEl.querySelector(`[data-img-note="${i}"]`);
@@ -2279,6 +2336,18 @@ function updatePrepareStatus() {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${rl.toFixed(2)}</b>${risk > 0 ? ' / ' + risk : ''}`]);
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + risk : ''}`]);
+  { /* cadre de style : le R visé doit correspondre au mode annoncé */
+    const md = v('tMode'), c = md ? styCfg(md) : null;
+    if (!md) lines.push(['warn', 'Choisis Scalping, Day ou Swing : c’est le mode qui fixe la durée et le R du trade, et qui t’alertera s’il dérive.']);
+    else if (c) {
+      const rp = [e, st, t].every(Number.isFinite) && e !== st ? Math.abs(t - e) / Math.abs(e - st) : NaN;
+      const out = Number.isFinite(rp) && ((Number.isFinite(c.rmax) && rp > c.rmax + 1e-9) || (Number.isFinite(c.rmin) && rp < c.rmin - 1e-9));
+      mets.push([out ? 'warn' : Number.isFinite(rp) ? 'ok' : '', `⏱ ${STY_TAG[md]} <b>${esc(styFrameTxt(md))}</b>`, 'Cadre réglable dans Réglages']);
+      if (out) { const like = styOfR(rp); lines.push(['warn', `R ${rp.toFixed(2)} hors du cadre ${STY_SHORT[md]} (${styFrameTxt(md)})${like ? ` : c’est un objectif de ${STY_SHORT[like]}` : ''}. Soit le mode est faux, soit le TP l’est. Décide-le maintenant, pas pendant le trade.`]); }
+      const snapMode = oldT?.snapshot?.fields?.tMode;
+      if (!gate && snapMode && md !== snapMode) lines.push(['bad', `Mode changé après l’entrée : ${snapMode} → ${md}. Requalifier un trade en cours, c’est la dérive à éviter : le contrôle restera sur ${snapMode}.`]);
+    }
+  }
   const attached = [...$('tLinks').selectedOptions].map(o => o.textContent);
   if (attached.length) lines.push(['hint', '🔗 Rattachée à l’analyse : ' + attached.join(' ; ')]);
   if (!isNew) {
@@ -2408,6 +2477,9 @@ async function saveTrade(opts = {}) {
   record.closedAt = old?.closedAt || '';
   record.stopInit = old?.stopInit || old?.tStop || record.tStop;
   if (old?.tStop && record.tStop && old.tStop !== record.tStop) record.events.push({ date: new Date().toISOString(), label: `Stop déplacé : ${old.tStop} → ${record.tStop}` });
+  if (old && String(old.tEntryActual || '').trim() && (old.tMode || '') !== (record.tMode || '')) record.events.push({ date: new Date().toISOString(), label: `Mode changé après exécution : ${old.tMode || '—'} → ${record.tMode || '—'}` });
+  record.tExitAt = old?.tExitAt || '';
+  record.styleAl = old?.styleAl || {};
   record.updated = new Date().toISOString();
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
   if (opts.executed) {
@@ -2486,7 +2558,7 @@ function renderTrades() {
       <div class="item ${itemCls(t)}" tabindex="0" role="button" data-t="${t.id}">
         <div class="row" style="margin-top:0;justify-content:space-between">
           <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>${t.tMode ? ' · <span class="hint" style="font-weight:400">' + esc(t.tMode) + '</span>' : ''}</b>
-          <span class="pills">${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span>' : ''}${badgeHtml}</span>
+          <span class="pills">${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${badgeHtml}</span>
         </div>
         <small>${esc(fmtWhen(t.tDate))} · Lot ${esc(t.tLotPlan || '—')} prévu / ${esc(t.tLotActual || '—')} réel · Risque ${esc(t.tRisk || '—')}</small>
         <small>${(t.images || []).length} capture(s) · Activation ${esc(t.tActivation || '—')}/10</small>
@@ -2688,6 +2760,9 @@ function showT(id, fromPop, mode, tab0) {
         <div><label>Objectif final</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
         <div><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
         <div class="full row" style="margin-top:0"><button type="button" class="secondary small-btn" id="execNow">⚡ J’ai exécuté maintenant</button><span class="hint" id="execAtInfo" style="margin:0">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Heure d’exécution non enregistrée'}</span></div>
+        <div><label>Heure d’entrée</label><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"></div>
+        <div><label>Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow" title="Maintenant">⏱</button></div></div>
+        <div class="full hint" style="margin-top:-4px">Ces heures mesurent la durée réelle de la position : c’est ce qui vérifie qu’un ${esc(STY_SHORT[t.snapshot?.fields?.tMode || t.tMode] || 'trade')} reste un ${esc(STY_SHORT[t.snapshot?.fields?.tMode || t.tMode] || 'trade')}.</div>
         <div class="full hint">Le stop et le lot prévus restent figés dans la photographie : la comparaison s’affiche ci-dessous pendant la saisie.</div>
         <div class="full" id="cmpLive"></div>
       </div>
@@ -2715,6 +2790,7 @@ function showT(id, fromPop, mode, tab0) {
 
     <div class="tpanel" data-p="mgmt"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
       <div class="grid">
+        <div class="full" id="cStyleM"></div>
 ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-box s-warn" style="margin-top:0"><b>⏱ Position en cours : suivi</b><div class="esub">Mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div></div>` : ''}
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
@@ -2729,6 +2805,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
         <div class="full"><label>Résultat réalisé (€ / $)</label><input id="cPnl" type="number" step="0.01" inputmode="decimal" value="${esc(t.close?.pnl ?? '')}"></div>
         <div class="full" id="cCalcHint"></div>
         <div class="full" id="cRR"></div>
+        <div class="full" id="cStyle"></div>
         <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
         <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
@@ -2813,6 +2890,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
     const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
     const execEvents = [];
     if (stopNew && t0.tStop && stopNew !== String(t0.tStop).trim()) execEvents.push({ date: nowIso, label: `Stop déplacé : ${t0.tStop} → ${stopNew}` });
+    { const sc = styleCheck(t0, styleLive()), was = styleCheck(t0); if (sc.drift && sc.tag !== was.tag && sc.closed) execEvents.push({ date: nowIso, label: `Dérive de style : ${sc.tag}` }); }
     if (entNew && entNew !== String(t0.tEntryActual || '').trim()) execEvents.push({ date: nowIso, label: `Entrée réelle : ${entNew}` });
     const updated = {
       ...t0,
@@ -2822,6 +2900,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
       tStop: stopNew || t0.tStop,
       tTarget: $('cTargetF').value.trim(),
       tAdds: $('cAdds').value.trim(),
+      tExecAt: $('cExecAt').value ? new Date($('cExecAt').value).toISOString() : t0.tExecAt,
+      tExitAt: $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : (t0.tExitAt || ''),
       closedAt: t0.closedAt || (isClosed(t0) ? (t0.tExecAt || t0.tDate || t0.created) : ($('cPnl').value.trim() !== '' ? nowIso : '')),
       tLatent: $('cLatent').value,
       tPeak: $('cPeak').value.trim(),
@@ -2968,6 +3048,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
       await dbPut('trades', updated);
       upsert(trades, updated);
       $('execAtInfo').textContent = 'Exécutée le ' + new Date(nowIso).toLocaleString('fr-FR');
+      $('cExecAt').value = toLocalInput(nowIso); drawStyle();
       drawLive();
       toast('Exécution enregistrée.');
     } catch (err) { toast('Erreur : ' + err.message, true); }
@@ -2984,6 +3065,22 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full note-b
   };
   ['cEntry', 'cExit', 'cStopF', 'cTargetF', 'cAdds'].forEach(i => $(i).addEventListener('input', drawRR));
   drawRR();
+  /* cadre de style : durée et R comparés au mode annoncé, en direct */
+  function styleLive() {
+    const pn = $('cPnl').value.trim();
+    return { entry: $('cEntry').value, exit: $('cExit').value, target: $('cTargetF').value, closed: pn !== '' || isClosed(cur()), execAt: $('cExecAt').value ? new Date($('cExecAt').value).toISOString() : (cur().tExecAt || ''), exitAt: $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : '', closedAt: cur().closedAt || new Date().toISOString(), how: (EMS.c && EMS.c.st.how) || cur().exitm?.how || '' };
+  }
+  const drawStyle = () => {
+    if (!$('cStyle')) return;
+    const o = styleLive();
+    $('cStyle').innerHTML = styleBoxHtml(cur(), o);
+    $('cStyleM').innerHTML = o.closed ? '' : styleBoxHtml(cur(), o, '⏱ Cadre en cours');
+  };
+  drawStyleFn = drawStyle;
+  ['cEntry', 'cExit', 'cTargetF', 'cPnl', 'cExecAt', 'cExitAt'].forEach(i => { $(i).addEventListener('input', drawStyle); $(i).addEventListener('change', drawStyle); });
+  $('cEm').addEventListener('click', () => setTimeout(drawStyle, 0));
+  $('cExitNow').onclick = () => { $('cExitAt').value = toLocalInput(new Date().toISOString()); drawStyle(); };
+  drawStyle();
 
   const saveNote = async (idx, noteVal) => {
     const t0 = cur();
@@ -3313,7 +3410,10 @@ function renderEvolution() {
   const rec = P.filter(t => riskContext(entryTsT(t), t.id).length), recDone = rec.filter(isClosed);
   const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
   const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
+  const styC = P.filter(t => String(t.tEntryActual || '').trim()).map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode);
+  const styUp = styC.filter(([, r]) => r.dir === 'up').length, styDown = styC.filter(([, r]) => r.dir === 'down').length, styRel = styC.filter(([, r]) => r.relabel && !r.dir).length, styN = styUp + styDown + styRel;
   const dcards = [
+    ['⏱', 'Dérive de style', styN, styC.length ? `${styUp} ⤴ trop long · ${styDown} ⤵ trop court${styRel ? ` · ${styRel} requalifié(s)` : ''} / ${styC.length}` : 'mode non renseigné', styN ? (styUp + styRel ? 'bad' : 'warn') : styC.length ? 'ok' : ''],
     ['🧭', 'Stop éloigné', stopMoved, `/ ${P.length}`, stopMoved ? 'bad' : 'ok'],
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
@@ -3380,6 +3480,7 @@ function renderEvolution() {
     ${duel('Entrée', 'Anticipation', ant, 'Confirmation', conf)}
     ${duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
     ${duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro'))}
+    ${(() => { const sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur)); return sd.length ? duel('Style', 'Cadre respecté', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Dérivé', sd.filter(([, r]) => r.drift).map(x => x[0])) + trio3('Dérive', [['⤴ Trop long', sd.filter(([, r]) => r.dir === 'up').map(x => x[0])], ['⤵ Trop court', sd.filter(([, r]) => r.dir === 'down').map(x => x[0])], ['🔀 Requalifié', sd.filter(([, r]) => r.relabel).map(x => x[0])]]) : ''; })()}
     ${duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}
     ${skipHtml}${noData()}`;
 
@@ -3545,7 +3646,7 @@ function renderHome() {
   const waits = analyses.filter(x => x.aNextKind === 'wait');
   const tItem = t => `
     <div class="item ${itemCls(t)}" data-open-t="${t.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
+      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}${t.tMode ? ` <span class="hint" style="font-weight:400">· ${esc(STY_TAG[t.tMode] || t.tMode)}</span>` : ''}</b><span class="pills"><span data-stylive="${t.id}">${styleBadge(t)}</span>${statusBadge(t)}</span></div>
       <div class="meta"><span>${String(t.tEntryActual || '').trim() ? '⏱ ' + esc(ago(t.tExecAt || t.tDate)) : '🗓 ' + esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryActual || t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span>${S2(t.tTarget) ? `<span>TP ${esc(t.tTarget)}</span>` : ''}</div>
       ${xcHtml(t)}
     </div>`;
@@ -3774,6 +3875,8 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  const ie = document.querySelector('.ie');
+  if (ie) { ie._close(null, true); return; }
   const lb = document.querySelector('.lb');
   if (lb) { lb._close(true); return; }
   const st = e.state || { page: 'home' };
@@ -3900,11 +4003,19 @@ async function loadSettings() {
   if (st) settings = { ...DEF, ...st };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
   $('sPvOk').checked = !!settings.pvOk;
+  const sty = settings.sty || STY_DEF;
+  Object.entries(STY_KEY).forEach(([m, c]) => ['dmin', 'dmax', 'rmin', 'rmax'].forEach(f => { $(`sty_${c}_${f}`).value = sty[m]?.[f] ?? ''; }));
+  $('sStyNotif').checked = !!settings.styNotif;
 }
 $('saveSettings').onclick = async () => {
   const n = { id: 'settings', weekly: settings.weekly || '', lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
+  n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
+  const badDur = Object.values(n.sty).flatMap(o => [o.dmin, o.dmax]).filter(x => x && !Number.isFinite(parseDur(x)));
+  if (badDur.length) { toast(`Durée illisible : « ${badDur[0]} ». Exemples : 45m, 1h30, 12h, 2j.`, true); return; }
+  n.styNotif = $('sStyNotif').checked;
+  if (n.styNotif && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
   try {
     await dbPut('meta', n);
     settings = { ...DEF, ...n };
@@ -4915,7 +5026,7 @@ function swipeAllowed(el, x) {
   if (x < 24 || x > innerWidth - 24) return false;
   const f = el.closest('input, textarea, select');
   if (f && (f.type === 'range' || f === document.activeElement)) return false;
-  if (el.closest('canvas, .lb, .sess, nav, [data-noswipe]') || hScrollable(el)) return false;
+  if (el.closest('canvas, .lb, .ie, .sess, nav, [data-noswipe]') || hScrollable(el)) return false;
   if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
   return curScreen() >= 0;
 }
@@ -5744,9 +5855,11 @@ function utsHtml(a) {
   return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k] && u[k].trend ? `<span class="badge">Tendance : ${TREND[u[k].trend][0]} ${TREND[u[k].trend][1]}</span>` : ""}</div><div class="srows" data-vut="${k}"></div></div>`).join('');
 }
 function renderShotRows(el, list, opts = {}) {
+  if (opts.countId && $(opts.countId)) $(opts.countId).textContent = list.length ? ' · ' + list.length : '';
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
-  el.innerHTML = list.map((im, i) => `<div class="srow"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}"><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}</div>${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" title="Annoter : flèches, droites, points">✏️</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}</div>${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.ph; renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); });
+  el.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(list[Number(b.dataset.ied)])) { renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); } });
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = list[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -5764,12 +5877,13 @@ function renderShotRows(el, list, opts = {}) {
 }
 function renderUTRows(el, rows, opts = {}) {
   const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
-  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" title="Annoter : flèches, droites, points">✏️</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
     openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
   });
+  el.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(rows[Number(b.dataset.ied)])) { renderUTRows(el, rows, opts); if (opts.onChange) opts.onChange(); } });
   el.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => pickFiles(async files => {
     const imgs = await processImages(files, '');
     if (!imgs.length) return;
@@ -5803,7 +5917,7 @@ function renderUT(k) {
   const box = document.querySelector(`[data-utshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
-  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); renderUtStrip('a'); } });
+  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); utSync('a', k); renderUtStrip('a'); } });
   if (blk) blk.classList.toggle('has', utHas(newUT[k]));
   utSync('a', k);
   renderUtStrip('a');
@@ -5832,7 +5946,7 @@ function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); renderUtStrip('p'); } });
+  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
   if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
   utSync('p', k);
   renderUtStrip('p');
@@ -6631,7 +6745,7 @@ function posReadView(t) {
   /* héros */
   const hero = `<div class="rhero s-${stat[0] || 'x'}"><div class="rh-top">
     <div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')}</div>
-      <div class="rh-meta">${dirPill(t.tDirection)}${t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : ''}${t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : ''}<span class="badge ${stat[0]}">${stat[1]}</span>${prepBadge(t)}</div>
+      <div class="rh-meta">${dirPill(t.tDirection)}${t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : ''}${t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : ''}<span class="badge ${stat[0]}">${stat[1]}</span>${prepBadge(t)}${styleBadge(t)}</div>
       <small class="hint" style="display:block;margin-top:8px;text-transform:capitalize">${esc(fmtDate(t.tExecAt || t.tDate || t.created))}</small></div>
     <div class="rh-pnl">${closed ? (() => { const P = processScore(t); return `<div class="rh-duo"><div><b class="rh-proc tc-${P.tone || 'x'}">${P.n}/5</b><small>⚙ Processus${P.pending ? ' · bilan ?' : ''}</small></div><div><b class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</b><small>${r !== null ? fmtR(r) : ''}</small></div></div>${P.tag ? `<span class="badge ${P.tag[0]}" style="margin-top:6px">${P.tag[1]}</span>` : ''}<small style="display:block;margin-top:4px">${P.items.map(([l, o]) => `<span class="${o ? 'tc-ok' : 'tc-bad'}" title="${esc(l)}">${o ? '●' : '○'}</span>`).join(' ')}${t.close?.plan ? ' · ' + PLAN_L[t.close.plan][1] : ''}</small>`; })() : `<b style="font-size:19px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`}</div>
   </div></div>`;
@@ -6643,7 +6757,8 @@ function posReadView(t) {
   sec('pos', '🎯 Position', '🎯', 'Prise de position',
     (lad ? `<div class="ladwrap">${lad}</div>` : '') +
     `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '', r > 0 ? 'ok' : r < 0 ? 'bad' : '')}${mtile('Lot', `${esc(lotP || '—')} → ${esc(t.tLotActual || '—')}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', esc(sf.tRisk || t.tRisk || '—'))}${mtile('Perte au stop', esc(sf.tLoss || t.tLoss || '—'))}${mtile('Gain visé', esc(sf.tGain || t.tGain || '—'))}</div>` +
-    (t.snapshot ? `<div class="rsub">Prévu → réel</div>${planVsRealHtml(t)}` : ''),
+    (t.snapshot ? `<div class="rsub">Prévu → réel</div>${planVsRealHtml(t)}` : '') +
+    (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
     t.tExecAt ? 'exécutée ' + new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
 
   /* 2. préparation figée */
@@ -6798,6 +6913,500 @@ function exitStatsHtml(done) {
 }
 $('eExit').addEventListener('click', e => { const it = e.target.closest('[data-eopen]'); if (it) { go('journal'); showT(it.dataset.eopen); } });
 
+/* ==========================================================================
+   36. CADRE DE STYLE : un scalp reste un scalp, un swing reste un swing
+   ========================================================================== */
+const STY_DEF = {
+  'Scalping': { dmin: '', dmax: '1h', rmin: '0.8', rmax: '2.5' },
+  'Day trading': { dmin: '30m', dmax: '12h', rmin: '1.2', rmax: '5' },
+  'Swing': { dmin: '12h', dmax: '', rmin: '2', rmax: '' }
+};
+const STY_KEY = { 'Scalping': 'S', 'Day trading': 'D', 'Swing': 'W' };
+const STY_ORDER = ['Scalping', 'Day trading', 'Swing'];
+const STY_SHORT = { 'Scalping': 'scalp', 'Day trading': 'day trade', 'Swing': 'swing' };
+const STY_TAG = { 'Scalping': 'Scalp', 'Day trading': 'Day', 'Swing': 'Swing' };
+function parseDur(s) {
+  s = String(s ?? '').trim().toLowerCase().replace(',', '.').replace(/\s+/g, '');
+  if (!s) return NaN;
+  if (/^\d+(\.\d+)?$/.test(s)) return Number(s);
+  let m = s.match(/^(\d+(?:\.\d+)?)h(\d+)?(?:m(?:in)?)?$/);
+  if (m) return Number(m[1]) * 60 + (Number(m[2]) || 0);
+  m = s.match(/^(\d+(?:\.\d+)?)(m|mn|min|j|d|jour|jours|s|sem|w)$/);
+  if (!m) return NaN;
+  return Number(m[1]) * { m: 1, mn: 1, min: 1, j: 1440, d: 1440, jour: 1440, jours: 1440, s: 10080, sem: 10080, w: 10080 }[m[2]];
+}
+function fmtDur(min) {
+  if (!Number.isFinite(min)) return '—';
+  min = Math.max(0, Math.round(min));
+  if (min < 60) return min + ' min';
+  if (min < 1440) { const h = Math.floor(min / 60), r = min % 60; return h + ' h' + (r ? ' ' + String(r).padStart(2, '0') : ''); }
+  const d = Math.floor(min / 1440), h = Math.round((min % 1440) / 60);
+  return d + ' j' + (h ? ' ' + h + ' h' : '');
+}
+function styCfg(mode) {
+  const o = (settings.sty || STY_DEF)[mode] || STY_DEF[mode];
+  if (!o) return null;
+  return { dmin: parseDur(o.dmin), dmax: parseDur(o.dmax), rmin: num(o.rmin), rmax: num(o.rmax) };
+}
+function styFrameTxt(mode) {
+  const c = styCfg(mode);
+  if (!c) return '';
+  const d = Number.isFinite(c.dmin) && Number.isFinite(c.dmax) ? `${fmtDur(c.dmin)} à ${fmtDur(c.dmax)}` : Number.isFinite(c.dmax) ? `≤ ${fmtDur(c.dmax)}` : Number.isFinite(c.dmin) ? `≥ ${fmtDur(c.dmin)}` : 'durée libre';
+  const r = Number.isFinite(c.rmin) && Number.isFinite(c.rmax) ? `${c.rmin}–${c.rmax} R` : Number.isFinite(c.rmax) ? `≤ ${c.rmax} R` : Number.isFinite(c.rmin) ? `≥ ${c.rmin} R` : '';
+  return d + (r ? ' · ' + r : '');
+}
+function styFits(mode, dur) { const c = styCfg(mode); return !!c && (!Number.isFinite(c.dmin) || dur >= c.dmin) && (!Number.isFinite(c.dmax) || dur <= c.dmax); }
+function styOfDur(dur, prefer) {
+  if (prefer && styFits(prefer, dur)) return prefer;
+  return STY_ORDER.find(m => styFits(m, dur)) || (dur < (styCfg('Day trading').dmin || 0) ? 'Scalping' : 'Swing');
+}
+function styOfR(r) { return STY_ORDER.find(m => { const c = styCfg(m); return (!Number.isFinite(c.rmin) || r >= c.rmin) && (!Number.isFinite(c.rmax) || r <= c.rmax); }); }
+const toLocalInput = v => { const ts = toTs(v); return v && Number.isFinite(ts) && ts > 0 ? new Date(ts - new Date(ts).getTimezoneOffset() * 6e4).toISOString().slice(0, 16) : ''; };
+
+/* o : valeurs vivantes du formulaire (bilan) qui remplacent celles du trade */
+function styleCheck(t, o = {}) {
+  const sf = t.snapshot?.fields || {}, S = v => String(v ?? '').trim();
+  const decl = S(sf.tMode) || S(t.tMode), now = S(o.mode ?? t.tMode);
+  const exec = !!S(o.entry ?? t.tEntryActual), closed = o.closed ?? isClosed(t);
+  const res = { mode: decl, cfg: null, msgs: [], level: '', dir: '', tag: '', open: exec && !closed, exec, closed };
+  if (!decl) { res.msgs.push(['hint', 'Mode non choisi (scalp, day, swing) : aucun contrôle de dérive possible sur ce trade.']); return res; }
+  const c = res.cfg = styCfg(decl);
+  if (!c) return res;
+  const push = (tone, txt) => res.msgs.push([tone, txt]);
+  /* requalification */
+  if (exec && S(sf.tMode) && now && now !== S(sf.tMode)) {
+    res.relabel = now;
+    push('bad', `Mode changé après la photographie : ${decl} → ${now}. Le contrôle reste sur ${decl} : requalifier un trade en cours, c’est souvent justifier une position qui ne fait plus ce qui était prévu.`);
+  }
+  /* R prévu et R du TP actuel */
+  const d = t.tDirection === 'Achat' ? 1 : t.tDirection === 'Vente' ? -1 : 0;
+  const e0 = num(sf.tEntryPlan || t.tEntryPlan), s0 = num(sf.tStop || t.stopInit || t.tStop), tp0 = num(sf.tTarget || t.tTarget);
+  const risk = Number.isFinite(e0) && Number.isFinite(s0) && e0 !== s0 ? Math.abs(e0 - s0) : NaN;
+  res.rPlan = risk > 0 && Number.isFinite(tp0) ? Math.abs(tp0 - e0) / risk : NaN;
+  const tpNow = num(o.target ?? t.tTarget);
+  res.rNow = risk > 0 && Number.isFinite(tpNow) ? Math.abs(tpNow - e0) / risk : NaN;
+  const nxt = STY_ORDER[STY_ORDER.indexOf(decl) + 1], prv = STY_ORDER[STY_ORDER.indexOf(decl) - 1];
+  if (Number.isFinite(res.rPlan)) {
+    if (Number.isFinite(c.rmax) && res.rPlan > c.rmax + 1e-9) push('warn', `R prévu ${res.rPlan.toFixed(2)} pour un ${STY_SHORT[decl]} (cadre ≤ ${c.rmax} R) : c’est un objectif de ${STY_SHORT[styOfR(res.rPlan) || nxt] || 'style plus long'}.`);
+    else if (Number.isFinite(c.rmin) && res.rPlan < c.rmin - 1e-9) push('warn', `R prévu ${res.rPlan.toFixed(2)} pour un ${STY_SHORT[decl]} (cadre ≥ ${c.rmin} R) : objectif de ${STY_SHORT[styOfR(res.rPlan) || prv] || 'style plus court'}.`);
+  }
+  if (Number.isFinite(res.rNow) && Number.isFinite(tp0) && Math.abs(tpNow - tp0) > risk * 0.02) {
+    if (Number.isFinite(c.rmax) && res.rNow > c.rmax && !(res.rPlan > c.rmax)) { push('bad', `TP repoussé à ${res.rNow.toFixed(2)} R (cadre ${STY_SHORT[decl]} ≤ ${c.rmax} R) : ton ${STY_SHORT[decl]} est en train de devenir un ${STY_SHORT[nxt] || 'trade plus long'}.`); res.dir = res.dir || 'up'; }
+    else if (Number.isFinite(c.rmin) && res.rNow < c.rmin && !(res.rPlan < c.rmin)) { push('warn', `TP rapproché à ${res.rNow.toFixed(2)} R (cadre ${STY_SHORT[decl]} ≥ ${c.rmin} R) : ça ressemble à un ${STY_SHORT[prv] || 'trade plus court'}. Peur de rendre ?`); res.dir = res.dir || 'down'; }
+  }
+  /* durée */
+  const inTs = toTs(o.execAt ?? t.tExecAt);
+  const outRaw = o.exitAt ?? t.tExitAt;
+  const outTs = closed ? toTs(S(outRaw) ? outRaw : (o.closedAt ?? t.closedAt)) : Date.now();
+  res.approx = closed && !S(outRaw);
+  if (!exec) return finish(res);
+  if (!S(o.execAt ?? t.tExecAt) || !Number.isFinite(inTs) || inTs <= 0) { push('hint', 'Heure d’entrée inconnue : renseigne-la (onglet Prise de position) pour contrôler la durée.'); return finish(res); }
+  if (!Number.isFinite(outTs) || outTs < inTs) { push('hint', 'Heure de sortie inconnue ou antérieure à l’entrée : renseigne-la pour contrôler la durée.'); return finish(res); }
+  const dur = res.dur = (outTs - inTs) / 6e4;
+  res.ratio = Number.isFinite(c.dmax) && c.dmax > 0 ? dur / c.dmax : NaN;
+  res.real = styOfDur(dur, decl);
+  const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: o.exit ?? t.tExitActual });
+  const how = (o.how ?? t.exitm?.how) || '';
+  const byPlan = ['sl', 'tp'].includes(how) || /sortie au (stop|TP)|perte au-delà/.test(rr.note);
+  res.rReal = rr.real;
+  const ap = res.approx ? ' (heure de sortie non renseignée : basé sur la saisie du bilan)' : '';
+  if (res.open) {
+    if (res.ratio >= 1) { res.dir = 'up'; push('bad', `Ouverte depuis ${fmtDur(dur)} : au-delà du cadre ${STY_SHORT[decl]} (≤ ${fmtDur(c.dmax)}). Ton ${STY_SHORT[decl]} devient un ${STY_SHORT[nxt] || 'trade plus long'}. Ne change pas l’étiquette : reviens à ton invalidation et applique ta sortie.`); }
+    else if (res.ratio >= 0.75) push('warn', `${fmtDur(dur)} sur ${fmtDur(c.dmax)} : fin du cadre ${STY_SHORT[decl]} dans ${fmtDur(c.dmax - dur)}. Décide maintenant ce que tu fais à l’échéance, pas sous la pression.`);
+    else if (Number.isFinite(c.dmin) && dur < c.dmin) push('hint', `Ouverte depuis ${fmtDur(dur)}. Un ${STY_SHORT[decl]} se joue sur au moins ${fmtDur(c.dmin)} : pas de sortie manuelle prématurée sans signal écrit dans ton plan.`);
+    else push('ok', `Ouverte depuis ${fmtDur(dur)} : dans le cadre ${STY_SHORT[decl]}.`);
+  } else {
+    if (Number.isFinite(c.dmax) && dur > c.dmax) {
+      res.dir = 'up';
+      push('bad', `Tenue ${fmtDur(dur)} pour un ${STY_SHORT[decl]} (cadre ≤ ${fmtDur(c.dmax)})${ap} : ${STY_SHORT[decl]} transformé en ${STY_SHORT[res.real]}.${rr.real < 0 ? ' Et en perte : refus de couper, espoir d’un retour ?' : rr.real > 0 ? ' Le gain ne valide pas la dérive : ce n’était pas le plan.' : ''}`);
+    } else if (Number.isFinite(c.dmin) && dur < c.dmin) {
+      if (byPlan) push('ok', `Clôturée en ${fmtDur(dur)}, mais par ton ${/stop|sl/i.test(how + rr.note) ? 'stop' : 'TP'} : c’est le plan, pas une dérive.`);
+      else { res.dir = 'down'; push('bad', `Clôturée en ${fmtDur(dur)} pour un ${STY_SHORT[decl]} (cadre ≥ ${fmtDur(c.dmin)})${ap} : sortie manuelle en ${STY_SHORT[res.real]}.${Number.isFinite(rr.real) && rr.real > 0 && Number.isFinite(c.rmin) && rr.real < c.rmin ? ` ${fmtR(rr.real)} encaissé, sous le cadre (${c.rmin} R) : peur de rendre, manque de patience ?` : ' Peur, impatience ? Ce n’était pas le plan.'}`); }
+    } else push('ok', `Durée ${fmtDur(dur)}${ap} : dans le cadre ${STY_SHORT[decl]}.`);
+  }
+  return finish(res);
+  function finish(r) {
+    const rk = { bad: 3, warn: 2, ok: 1, hint: 0 };
+    r.level = r.msgs.reduce((a, [tn]) => rk[tn] > rk[a] ? tn : a, 'hint');
+    if (r.level === 'hint') r.level = '';
+    if (r.dir && r.real && r.real !== decl) r.tag = `${r.dir === 'up' ? '⤴' : '⤵'} ${STY_TAG[decl]} → ${STY_TAG[r.real]}`;
+    else if (r.dir) r.tag = `${r.dir === 'up' ? '⤴' : '⤵'} ${STY_TAG[decl]} dérivé`;
+    else if (r.relabel) r.tag = `🔀 ${STY_TAG[decl]} → ${STY_TAG[r.relabel]}`;
+    r.drift = !!(r.dir || r.relabel);
+    return r;
+  }
+}
+function styleBoxHtml(t, o = {}, title = '⏱ Cadre de style') {
+  const r = styleCheck(t, o);
+  if (!r.mode) return `<div class="sty"><div class="sty-h"><b>${title}</b><span class="badge">mode non choisi</span></div><ul><li class="hint">${esc(r.msgs[0][1])}</li></ul></div>`;
+  const bar = r.open && Number.isFinite(r.ratio) ? (() => { const tn = r.ratio >= 1 ? 'bad' : r.ratio >= 0.75 ? 'warn' : ''; const w = Math.min(100, r.ratio * 100 / 1.25); return `<div class="sty-bar ${tn}"><i style="width:${w.toFixed(1)}%"></i><u style="left:80%"></u></div><div class="sty-leg"><span>${fmtDur(r.dur)}</span><span>limite ${fmtDur(r.cfg.dmax)}</span></div>`; })() : '';
+  return `<div class="sty ${r.level}"><div class="sty-h"><b>${title} · ${esc(r.mode)}</b><span class="hint" style="margin:0;font-size:12px">${esc(styFrameTxt(r.mode))}</span></div>${r.tag ? `<span class="badge ${r.level === 'bad' ? 'bad' : 'warn'}" style="margin-top:6px">${esc(r.tag)}</span>` : ''}${bar}<ul>${r.msgs.map(([tn, m]) => `<li class="${tn}">${esc(m)}</li>`).join('')}</ul></div>`;
+}
+function styleBadge(t) {
+  const r = styleCheck(t);
+  if (!r.mode) return '';
+  if (r.open && Number.isFinite(r.dur)) {
+    const tn = r.ratio >= 1 ? 'bad' : r.ratio >= 0.75 ? 'warn' : 'ok';
+    return `<span class="badge ${tn}" title="Durée / cadre ${esc(r.mode)}">⏱ ${fmtDur(r.dur)}${Number.isFinite(r.cfg.dmax) ? ' / ' + fmtDur(r.cfg.dmax) : ''}</span>`;
+  }
+  return r.tag ? `<span class="badge ${r.level === 'bad' ? 'bad' : 'warn'}">${esc(r.tag)}</span>` : '';
+}
+
+/* alerte en direct : approche (75 %) puis dépassement de la durée du style */
+async function styleTick() {
+  if (!db) return;
+  for (const t of trades.filter(x => !isClosed(x) && String(x.tEntryActual || '').trim())) {
+    const r = styleCheck(t);
+    if (!r.mode || !Number.isFinite(r.ratio)) continue;
+    const al = t.styleAl || {}, lvl = r.ratio >= 1 ? 'over' : r.ratio >= 0.75 ? 'warn' : '';
+    if (!lvl || al[lvl] || (lvl === 'warn' && al.over)) continue;
+    const name = `${t.tInstrument || 'Position'} (${STY_SHORT[r.mode]})`;
+    const msg = lvl === 'over' ? `⛔ ${name} : ${fmtDur(r.dur)}, au-delà du cadre ${fmtDur(r.cfg.dmax)}. Il devient un ${STY_SHORT[STY_ORDER[STY_ORDER.indexOf(r.mode) + 1]] || 'trade plus long'} : applique ta sortie.` : `⏳ ${name} : ${fmtDur(r.dur)} sur ${fmtDur(r.cfg.dmax)}. Prépare ta décision de sortie.`;
+    toast(msg, lvl === 'over');
+    try { navigator.vibrate?.(lvl === 'over' ? [200, 100, 200] : 150); } catch {}
+    if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', { body: msg, tag: 'sty-' + t.id + lvl }); } catch {} }
+    t.styleAl = { ...al, [lvl]: new Date().toISOString() };
+    if (lvl === 'over') t.events = [...(t.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
+    try { await dbPut('trades', t); } catch {}
+  }
+  if (typeof drawStyleFn === 'function' && !$('tDetail').classList.contains('hide')) drawStyleFn();
+  document.querySelectorAll('[data-stylive]').forEach(el => { const t = trades.find(x => x.id === el.dataset.stylive); if (t) el.outerHTML = `<span data-stylive="${t.id}">${styleBadge(t)}</span>`; });
+}
+var drawStyleFn = null;
+setInterval(styleTick, 30000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) styleTick(); });
+
+/* ==========================================================================
+   37. ÉDITEUR DE CAPTURES : flèches, droites, niveaux, points, zones, texte
+   ========================================================================== */
+const IE_COLORS = ['#3bc78b', '#e6535b', '#4b9af5', '#f0a13b', '#ffffff', '#c084fc'];
+const IE_TOOLS = [['sel', '✋', 'Sélectionner / déplacer'], ['arrow', '➜', 'Flèche'], ['line', '╱', 'Droite'], ['ray', '⟋→', 'Demi-droite (prolongée)'], ['hline', '━', 'Niveau horizontal'], ['dot', '●', 'Point'], ['rect', '▭', 'Zone'], ['pen', '✎', 'Crayon'], ['text', 'T', 'Texte']];
+function openImageEditor(im) {
+  return new Promise(resolve => {
+    const base = new Image();
+    base.onerror = () => { toast('Image illisible.', true); resolve(null); };
+    base.onload = () => run();
+    base.src = im.orig || im.data;
+    function run() {
+      const W = base.naturalWidth, H = base.naturalHeight, u = Math.max(W, H) / 900;
+      let shapes = JSON.parse(JSON.stringify(im.marks || [])), hist = [JSON.stringify(shapes)], hi = 0;
+      let tool = 'arrow', color = IE_COLORS[0], lw = 2, dash = false, sel = -1, zoom = 1, fit = 1;
+      let drag = null, temp = null, pendingText = null, armed = false;
+      const ptrs = new Map();
+      const ov = document.createElement('div');
+      ov.className = 'ie';
+      ov.innerHTML = `<div class="ie-top">
+          <div class="ie-tools">${IE_TOOLS.map(([k, ic, l]) => `<button type="button" data-tool="${k}" title="${l}" aria-label="${l}">${ic}</button>`).join('')}</div>
+        </div>
+        <div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div>
+        <div class="ie-bot">
+          <div class="ie-txt hide"><input type="text" placeholder="Texte puis touche l’image pour le placer" maxlength="80"><button type="button" data-txtok>OK</button></div>
+          ${IE_COLORS.map(c => `<button type="button" class="ie-sw" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}
+          <span class="ie-sep"></span>
+          <button type="button" data-lw="1" title="Fin">─</button><button type="button" data-lw="2" title="Moyen" style="font-weight:700">━</button><button type="button" data-lw="3" title="Épais" style="font-size:19px;font-weight:900">━</button>
+          <button type="button" data-dash title="Pointillés">┄</button>
+          <span class="ie-sep"></span>
+          <button type="button" data-undo title="Annuler">↶</button><button type="button" data-redo title="Rétablir">↷</button><button type="button" data-del title="Supprimer la forme sélectionnée">🗑</button><button type="button" data-clear title="Tout effacer">🧹</button>
+          <span class="ie-sep"></span>
+          <button type="button" data-zoom="-1" title="Dézoomer">−</button><button type="button" data-zoom="1" title="Zoomer">＋</button>
+          <span style="flex:1"></span>
+          <button type="button" class="ie-x" data-x>✕</button><button type="button" class="ie-save" data-save>✓ Enregistrer</button>
+          <p class="ie-hint"></p>
+        </div>`;
+      document.body.appendChild(ov);
+      const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d'), stage = ov.querySelector('.ie-stage'), hintEl = ov.querySelector('.ie-hint');
+      const txtBar = ov.querySelector('.ie-txt'), txtIn = txtBar.querySelector('input');
+      const HINT = { sel: 'Touche une forme pour la sélectionner, glisse pour la déplacer ou tirer ses extrémités. Zoomé : glisse dans le vide pour te déplacer.', arrow: 'Glisse du départ vers la pointe.', line: 'Glisse d’un point à l’autre.', ray: 'Glisse sur deux points : la droite est prolongée jusqu’au bord.', hline: 'Touche le prix : la ligne traverse toute l’image.', dot: 'Touche pour poser un point.', rect: 'Glisse en diagonale pour tracer la zone.', pen: 'Dessine librement.', text: 'Écris le texte en bas, puis touche l’image pour le placer.' };
+      const W_PX = l => [0, 2, 4, 7][l] * u;
+      const layout = () => {
+        fit = Math.min((stage.clientWidth - 8) / W, (stage.clientHeight - 8) / H);
+        cv.style.width = (W * fit * zoom) + 'px';
+      };
+      const toImg = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
+      const scrPx = () => W / cv.getBoundingClientRect().width; /* px image par px écran */
+      const commit = () => { hist = hist.slice(0, hi + 1); hist.push(JSON.stringify(shapes)); hi = hist.length - 1; syncUI(); };
+      const syncUI = () => {
+        ov.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+        ov.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col === color));
+        ov.querySelectorAll('[data-lw]').forEach(b => b.classList.toggle('on', Number(b.dataset.lw) === lw));
+        ov.querySelector('[data-dash]').classList.toggle('on', dash);
+        ov.querySelector('[data-undo]').disabled = hi <= 0;
+        ov.querySelector('[data-redo]').disabled = hi >= hist.length - 1;
+        ov.querySelector('[data-del]').disabled = sel < 0;
+        ov.querySelector('[data-clear]').disabled = !shapes.length;
+        txtBar.classList.toggle('hide', tool !== 'text');
+        cv.classList.toggle('sel', tool === 'sel');
+        hintEl.textContent = HINT[tool] || '';
+        draw();
+      };
+      const rayEnd = (a, b) => {
+        const dx = b[0] - a[0], dy = b[1] - a[1];
+        if (!dx && !dy) return b;
+        const ts = [dx > 0 ? (W - a[0]) / dx : dx < 0 ? -a[0] / dx : Infinity, dy > 0 ? (H - a[1]) / dy : dy < 0 ? -a[1] / dy : Infinity];
+        const k = Math.max(1, Math.min(...ts));
+        return [a[0] + dx * k, a[1] + dy * k];
+      };
+      const fontPx = s => [0, 20, 28, 40][s.w] * u;
+      const paint = (g, s, hl) => {
+        g.save();
+        const w = W_PX(s.w);
+        g.strokeStyle = g.fillStyle = s.c;
+        g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round';
+        g.setLineDash(s.dash ? [w * 2.6, w * 2] : []);
+        g.shadowColor = 'rgba(0,0,0,.55)'; g.shadowBlur = 3 * u;
+        if (s.t === 'line' || s.t === 'arrow' || s.t === 'ray') {
+          const b = s.t === 'ray' ? rayEnd(s.a, s.b) : s.b;
+          const ang = Math.atan2(b[1] - s.a[1], b[0] - s.a[0]), hl2 = Math.max(12 * u, w * 4.2);
+          const tip = s.t === 'arrow' ? [b[0] - Math.cos(ang) * hl2 * 0.6, b[1] - Math.sin(ang) * hl2 * 0.6] : b;
+          g.beginPath(); g.moveTo(s.a[0], s.a[1]); g.lineTo(tip[0], tip[1]); g.stroke();
+          if (s.t === 'arrow') {
+            g.setLineDash([]);
+            g.beginPath(); g.moveTo(b[0], b[1]);
+            g.lineTo(b[0] - hl2 * Math.cos(ang - 0.45), b[1] - hl2 * Math.sin(ang - 0.45));
+            g.lineTo(b[0] - hl2 * Math.cos(ang + 0.45), b[1] - hl2 * Math.sin(ang + 0.45));
+            g.closePath(); g.fill();
+          }
+        } else if (s.t === 'hline') {
+          g.beginPath(); g.moveTo(0, s.y); g.lineTo(W, s.y); g.stroke();
+        } else if (s.t === 'dot') {
+          g.setLineDash([]);
+          g.beginPath(); g.arc(s.a[0], s.a[1], Math.max(7 * u, w * 2.2), 0, Math.PI * 2); g.fill();
+          g.shadowBlur = 0; g.lineWidth = Math.max(1.5, u * 1.5); g.strokeStyle = 'rgba(0,0,0,.6)'; g.stroke();
+        } else if (s.t === 'rect') {
+          const x = Math.min(s.a[0], s.b[0]), y = Math.min(s.a[1], s.b[1]), rw = Math.abs(s.b[0] - s.a[0]), rh = Math.abs(s.b[1] - s.a[1]);
+          g.globalAlpha = 0.16; g.fillRect(x, y, rw, rh); g.globalAlpha = 1; g.strokeRect(x, y, rw, rh);
+        } else if (s.t === 'pen') {
+          g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
+        } else if (s.t === 'text') {
+          const fp = fontPx(s);
+          g.font = `700 ${fp}px system-ui,-apple-system,sans-serif`; g.textBaseline = 'top';
+          const tw = g.measureText(s.s).width, pad = fp * 0.28;
+          g.shadowBlur = 0; g.fillStyle = 'rgba(5,10,18,.72)';
+          g.fillRect(s.a[0] - pad, s.a[1] - pad, tw + pad * 2, fp * 1.15 + pad * 2);
+          g.fillStyle = s.c; g.fillText(s.s, s.a[0], s.a[1]);
+        }
+        g.restore();
+        if (hl) {
+          const bb = bbox(s), m = 6 * u;
+          g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.setLineDash([5 * u, 4 * u]);
+          g.strokeRect(bb[0] - m, bb[1] - m, bb[2] - bb[0] + 2 * m, bb[3] - bb[1] + 2 * m);
+          g.setLineDash([]); g.fillStyle = '#fff';
+          handles(s).forEach(p => { g.beginPath(); g.arc(p[0], p[1], 7 * u, 0, Math.PI * 2); g.fill(); });
+          g.restore();
+        }
+      };
+      const handles = s => ['line', 'arrow', 'ray', 'rect'].includes(s.t) ? [s.a, s.b] : [];
+      const bbox = s => {
+        if (s.t === 'hline') return [0, s.y - 4 * u, W, s.y + 4 * u];
+        if (s.t === 'dot') { const r = Math.max(7 * u, W_PX(s.w) * 2.2); return [s.a[0] - r, s.a[1] - r, s.a[0] + r, s.a[1] + r]; }
+        if (s.t === 'text') { ctx.font = `700 ${fontPx(s)}px system-ui,-apple-system,sans-serif`; return [s.a[0], s.a[1], s.a[0] + ctx.measureText(s.s).width, s.a[1] + fontPx(s) * 1.15]; }
+        const pts = s.t === 'pen' ? s.pts : [s.a, s.t === 'ray' ? rayEnd(s.a, s.b) : s.b];
+        return [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
+      };
+      const dSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; const k = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); };
+      const hit = p => {
+        const tol = Math.max(14 * scrPx(), 8 * u);
+        for (let i = shapes.length - 1; i >= 0; i--) {
+          const s = shapes[i];
+          if (['line', 'arrow'].includes(s.t) && dSeg(p, s.a, s.b) < tol) return i;
+          if (s.t === 'ray' && dSeg(p, s.a, rayEnd(s.a, s.b)) < tol) return i;
+          if (s.t === 'hline' && Math.abs(p[1] - s.y) < tol) return i;
+          if (s.t === 'pen' && s.pts.some((q, j) => j && dSeg(p, s.pts[j - 1], q) < tol)) return i;
+          if (['dot', 'text', 'rect'].includes(s.t)) { const b = bbox(s); if (p[0] > b[0] - tol && p[0] < b[2] + tol && p[1] > b[1] - tol && p[1] < b[3] + tol) return i; }
+        }
+        return -1;
+      };
+      const draw = () => {
+        ctx.clearRect(0, 0, W, H);
+        ctx.drawImage(base, 0, 0, W, H);
+        shapes.forEach((s, i) => paint(ctx, s, i === sel && tool === 'sel'));
+        if (temp) paint(ctx, temp, false);
+      };
+      const mk = (t, p) => ({ t, c: color, w: lw, dash, a: p.slice(), b: p.slice() });
+      const setZoom = (z, cx, cy) => {
+        const r0 = cv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+        cx = cx ?? sr.left + sr.width / 2; cy = cy ?? sr.top + sr.height / 2;
+        const fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
+        zoom = Math.max(1, Math.min(5, z));
+        layout();
+        const r1 = cv.getBoundingClientRect();
+        stage.scrollLeft += (r1.left + fx * r1.width) - cx;
+        stage.scrollTop += (r1.top + fy * r1.height) - cy;
+      };
+      let pinch = null;
+      cv.addEventListener('pointerdown', e => {
+        e.preventDefault();
+        cv.setPointerCapture?.(e.pointerId);
+        ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+        if (ptrs.size === 2) {
+          temp = null; drag = null;
+          const [p1, p2] = [...ptrs.values()];
+          pinch = { d: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]), z: zoom, m: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] };
+          draw(); return;
+        }
+        if (ptrs.size > 2) return;
+        const p = toImg(e);
+        if (tool === 'sel') {
+          if (sel >= 0) {
+            const tol = Math.max(16 * scrPx(), 9 * u), hs = handles(shapes[sel]);
+            const hk = hs.findIndex(h => Math.hypot(p[0] - h[0], p[1] - h[1]) < tol);
+            if (hk >= 0) { drag = { k: 'h', h: hk ? 'b' : 'a', p0: p, s0: JSON.stringify(shapes[sel]) }; return; }
+          }
+          sel = hit(p);
+          drag = sel >= 0 ? { k: 'm', p0: p, s0: JSON.stringify(shapes[sel]) } : { k: 'pan', c0: [e.clientX, e.clientY], sc: [stage.scrollLeft, stage.scrollTop] };
+          syncUI(); return;
+        }
+        if (tool === 'text') {
+          const s0 = txtIn.value.trim();
+          if (!s0) { txtIn.focus(); toast('Écris d’abord le texte en bas.'); return; }
+          shapes.push({ t: 'text', c: color, w: lw, a: p, s: s0 }); txtIn.value = ''; commit(); return;
+        }
+        if (tool === 'dot') { shapes.push({ t: 'dot', c: color, w: lw, a: p }); commit(); return; }
+        if (tool === 'hline') { temp = { t: 'hline', c: color, w: lw, dash, y: p[1] }; draw(); return; }
+        if (tool === 'pen') { temp = { t: 'pen', c: color, w: lw, dash, pts: [p] }; draw(); return; }
+        temp = mk(tool, p); draw();
+      });
+      cv.addEventListener('pointermove', e => {
+        if (!ptrs.has(e.pointerId)) return;
+        ptrs.set(e.pointerId, [e.clientX, e.clientY]);
+        if (pinch && ptrs.size >= 2) {
+          const [p1, p2] = [...ptrs.values()], m = [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2];
+          setZoom(pinch.z * Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) / pinch.d, m[0], m[1]);
+          stage.scrollLeft -= m[0] - pinch.m[0]; stage.scrollTop -= m[1] - pinch.m[1]; pinch.m = m;
+          return;
+        }
+        const p = toImg(e);
+        if (drag) {
+          if (drag.k === 'pan') { stage.scrollLeft = drag.sc[0] - (e.clientX - drag.c0[0]); stage.scrollTop = drag.sc[1] - (e.clientY - drag.c0[1]); return; }
+          const s0 = JSON.parse(drag.s0), dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1], s = shapes[sel];
+          if (drag.k === 'h') s[drag.h] = [s0[drag.h][0] + dx, s0[drag.h][1] + dy];
+          else {
+            const mv = q => [q[0] + dx, q[1] + dy];
+            if (s0.a) s.a = mv(s0.a);
+            if (s0.b) s.b = mv(s0.b);
+            if (s0.pts) s.pts = s0.pts.map(mv);
+            if (s.t === 'hline') s.y = s0.y + dy;
+          }
+          drag.moved = true; draw(); return;
+        }
+        if (!temp) return;
+        if (temp.t === 'hline') temp.y = p[1];
+        else if (temp.t === 'pen') { const l = temp.pts[temp.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.5 * u) temp.pts.push(p); }
+        else temp.b = p;
+        draw();
+      });
+      const up = e => {
+        ptrs.delete(e.pointerId);
+        if (pinch) { if (ptrs.size < 2) pinch = null; return; }
+        if (drag) { if (drag.moved) commit(); drag = null; return; }
+        if (!temp) return;
+        const t0 = temp; temp = null;
+        const big = t0.t === 'hline' || (t0.t === 'pen' ? t0.pts.length > 2 : Math.hypot(t0.b[0] - t0.a[0], t0.b[1] - t0.a[1]) > 6 * u);
+        if (big) { shapes.push(t0); commit(); } else draw();
+      };
+      cv.addEventListener('pointerup', up);
+      cv.addEventListener('pointercancel', up);
+      cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+      const restyleSel = patch => { if (tool === 'sel' && sel >= 0) { Object.assign(shapes[sel], patch); commit(); } };
+      ov.addEventListener('click', e => {
+        const b = e.target.closest('button');
+        if (!b) return;
+        if (!b.hasAttribute('data-x')) { armed = false; ov.querySelector('[data-x]').classList.remove('arm'); ov.querySelector('[data-x]').textContent = '✕'; }
+        if (b.dataset.tool) { tool = b.dataset.tool; if (tool !== 'sel') sel = -1; syncUI(); if (tool === 'text') txtIn.focus(); return; }
+        if (b.dataset.col) { color = b.dataset.col; restyleSel({ c: color }); syncUI(); return; }
+        if (b.dataset.lw) { lw = Number(b.dataset.lw); restyleSel({ w: lw }); syncUI(); return; }
+        if (b.hasAttribute('data-dash')) { dash = !dash; restyleSel({ dash }); syncUI(); return; }
+        if (b.hasAttribute('data-undo') && hi > 0) { hi--; shapes = JSON.parse(hist[hi]); sel = -1; syncUI(); return; }
+        if (b.hasAttribute('data-redo') && hi < hist.length - 1) { hi++; shapes = JSON.parse(hist[hi]); sel = -1; syncUI(); return; }
+        if (b.hasAttribute('data-del') && sel >= 0) { shapes.splice(sel, 1); sel = -1; commit(); return; }
+        if (b.hasAttribute('data-clear') && shapes.length) { shapes = []; sel = -1; commit(); toast('Tout effacé. ↶ pour revenir.'); return; }
+        if (b.dataset.zoom) { setZoom(zoom * (b.dataset.zoom === '1' ? 1.5 : 1 / 1.5)); return; }
+        if (b.hasAttribute('data-txtok')) { txtIn.blur(); return; }
+        if (b.hasAttribute('data-x')) {
+          if (hi > 0 && !armed) { armed = true; b.classList.add('arm'); b.textContent = 'Abandonner ?'; return; }
+          close(null); return;
+        }
+        if (b.hasAttribute('data-save')) {
+          sel = -1;
+          if (!shapes.length) { close(im.orig ? { data: im.orig, orig: null, marks: null } : null); return; }
+          const out = document.createElement('canvas'); out.width = W; out.height = H;
+          const g = out.getContext('2d'); g.drawImage(base, 0, 0, W, H); shapes.forEach(s => paint(g, s, false));
+          close({ data: out.toDataURL('image/jpeg', 0.85), orig: im.orig || im.data, marks: shapes });
+        }
+      });
+      const onKey = e => {
+        if (e.target === txtIn) { if (e.key === 'Enter') txtIn.blur(); return; }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { shapes.splice(sel, 1); sel = -1; commit(); }
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); ov.querySelector(e.shiftKey ? '[data-redo]' : '[data-undo]').click(); }
+        else if (e.key === 'Escape') ov.querySelector('[data-x]').click();
+        e.stopPropagation();
+      };
+      document.addEventListener('keydown', onKey, true);
+      const onResize = () => layout();
+      addEventListener('resize', onResize);
+      function close(result, fromPop) {
+        document.removeEventListener('keydown', onKey, true);
+        removeEventListener('resize', onResize);
+        ov.remove();
+        if (fromPop !== true && history.state?.ie) { ignorePop++; history.back(); }
+        resolve(result);
+      }
+      ov._close = close;
+      navPush({ ...(history.state || { page: curPage }), ie: 1 });
+      layout(); syncUI();
+      if (!shapes.length) toast('Choisis un outil en haut, puis dessine sur la capture.');
+    }
+  });
+}
+
+/* applique une capture annotée partout où elle apparaît (formulaires, fiches enregistrées, vignettes) */
+async function applyImgEdit(oldData, patch, extra = []) {
+  const fix = o => { Object.assign(o, patch); if (patch.orig === null) delete o.orig; if (patch.marks === null) delete o.marks; };
+  const touched = new Set();
+  const walk = (node, rec, depth) => {
+    if (!node || typeof node !== 'object' || depth > 7) return;
+    if (Array.isArray(node)) { node.forEach(x => walk(x, rec, depth + 1)); return; }
+    if (node.data === oldData) { fix(node); if (rec) touched.add(rec); }
+    for (const k in node) { const v = node[k]; if (v && typeof v === 'object') walk(v, rec, depth + 1); }
+  };
+  [newUT, newPUT, newA, newT, newX].forEach(n => walk(n, null, 0));
+  for (const [store, list] of [['trades', trades], ['analyses', analyses], ['trades', skipped]]) {
+    for (const rec of list) {
+      const before = touched.size;
+      walk(rec, rec, 0);
+      if (touched.size > before) {
+        rec.events = store === 'trades' ? [...(rec.events || []), { date: new Date().toISOString(), label: 'Capture annotée' }] : rec.events;
+        rec.updated = new Date().toISOString();
+        try { await dbPut(store, rec); } catch (err) { toast('Erreur sauvegarde capture : ' + err.message, true); }
+      }
+    }
+  }
+  extra.forEach(o => o && o.data === oldData && fix(o));
+  document.querySelectorAll('img').forEach(img => { if (img.getAttribute('src') === oldData) img.src = patch.data; });
+  return touched.size;
+}
+function findImgObj(data) {
+  let found = null;
+  const walk = (node, depth) => {
+    if (found || !node || typeof node !== 'object' || depth > 7) return;
+    if (Array.isArray(node)) { node.forEach(x => walk(x, depth + 1)); return; }
+    if (node.data === data && (node.orig || node.marks)) { found = node; return; }
+    for (const k in node) { const v = node[k]; if (v && typeof v === 'object') walk(v, depth + 1); }
+  };
+  walk([newUT, newPUT, newA, newT, newX, trades, analyses, skipped], 0);
+  return found;
+}
+async function editImg(obj, extra = []) {
+  if (!obj || !obj.data) return false;
+  const src = obj.orig || obj.marks ? obj : (findImgObj(obj.data) || obj);
+  const res = await openImageEditor(src);
+  if (!res) return false;
+  const old = obj.data;
+  await applyImgEdit(old, res, [obj, ...extra]);
+  toast(res.marks ? 'Capture annotée.' : 'Annotations retirées.');
+  return true;
+}
+
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('sessionBar').classList.add('hide');
@@ -6813,6 +7422,7 @@ $('eExit').addEventListener('click', e => { const it = e.target.closest('[data-e
     await migrateEntry();
     await restoreDraft();
     await restoreDraftA();
+    styleTick();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
