@@ -410,8 +410,13 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .cm-bar i{display:block;height:100%}
 .cm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .lv-wrap{margin-bottom:12px}
+.xpanel.xp-empty{display:none !important}
 .lv-title{display:flex;flex-direction:column;gap:2px;margin:0 2px 8px}
 .lv-title b{font-size:15px}
+.lv-sum{display:flex;flex-wrap:wrap;gap:5px;margin:2px 0}
+.lv-sum .badge{margin:0;font-size:12px}
+details.lv-wrap[open] .lv-sum{display:none}
+details.lv-wrap > summary{background:var(--p);border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin-bottom:8px}
 .lv-card{background:var(--p);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px;padding:12px 13px;margin-bottom:10px}
 .lv-card.lv-new{animation:lvIn 1.6s ease-out}
 @keyframes lvIn{0%{box-shadow:0 0 0 0 rgba(75,154,245,.7)}100%{box-shadow:0 0 0 14px rgba(75,154,245,0)}}
@@ -434,8 +439,22 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .lv-row > small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
 .lv-states{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
 .lv-states .qs{padding:9px 4px;font-size:14px}
-.lv-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
-.lv-foot > span{display:flex;gap:6px;margin-left:auto}
+.lv-last{display:block;margin-top:8px}
+.lv-card .xc{margin-top:8px}
+.lv-card.lv-be,.lv-card.lv-lock{border-left-color:var(--green)}
+.lv-card.lv-unk{border-left-color:var(--amber)}
+.lv-card.compact .lv-pxs{margin-top:6px}
+.lv-card.compact .lv-acts .chip{font-size:13px;padding:6px 11px}
+details.lv-wrap > summary{list-style:none;cursor:pointer}
+details.lv-wrap > summary::-webkit-details-marker{display:none}
+details.lv-wrap > summary b::after{content:' ▾';color:var(--muted);font-weight:400}
+details.lv-wrap:not([open]) > summary b::after{content:' ▸'}
+.jbadges{display:flex;flex-wrap:wrap;gap:5px;margin:6px 0 2px}
+.jbadges:empty{display:none}
+.jbadges .badge{margin:0}
+.jpnl{flex:none;font-weight:700}
+.jmeta{display:block;margin-top:2px}
+#tList .item > .row > b{min-width:0}
 .sc-row{margin-bottom:6px}
 .riskq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-4px}.riskq .hint{margin:0}.riskq .chip{margin:0}
 .ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -507,6 +526,24 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .tabbar .tabstatus.ok{border-color:var(--green);color:#7de3b5}
 .tabbar .tabstatus.bad{border-color:var(--red);color:#ff9aa6}
 .evhero{padding:8px 12px 12px;background:linear-gradient(135deg,#14304f,#0f1a2b)}
+#eTabs{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+#eTabs button{padding:9px 2px;font-size:13px;white-space:nowrap;min-width:0}
+#evolution .epanel{display:none}#evolution .epanel.on{display:block}
+.vd{margin-top:12px;display:flex;flex-direction:column;gap:8px}
+.vd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.vd-t{background:#0f1a2b;border:1px solid var(--line);border-top:3px solid var(--line);border-radius:12px;padding:8px 9px;min-width:0}
+.vd-t small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.vd-t b{display:block;font-size:22px;line-height:1.2;margin:2px 0}
+.vd-t b i{font-style:normal;font-size:16px;margin-left:3px}
+.vd-t span{font-size:11px;color:var(--muted)}
+.vd-t.k-ok{border-top-color:var(--green)}.vd-t.k-warn{border-top-color:var(--amber)}.vd-t.k-bad{border-top-color:var(--red)}
+.vd-row{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#0f1a2b;border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:9px 11px;color:var(--txt);font-size:13.5px;line-height:1.4;font-weight:400}
+.vd-row > span{font-size:18px;flex:none}.vd-row > div{flex:1;min-width:0}.vd-row > i{font-style:normal;color:var(--muted);font-size:20px;flex:none}
+.vd-row small{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+.vd-row.ok{border-left-color:var(--green)}.vd-row.warn{border-left-color:var(--amber)}.vd-row.bad{border-left-color:var(--red)}
+.ev-green{margin:8px 0 4px;border:1px solid #26634d;background:#0f2a1c;border-radius:12px;padding:9px 11px}
+.ev-green summary{cursor:pointer;font-size:13.5px;color:#9fe9c8}
+.cm-more{margin-top:8px}.cm-more summary{cursor:pointer}
 .eyes{font-size:60px;line-height:1.1;text-align:center;margin-bottom:6px;animation:gaze 7s ease-in-out infinite}
 @keyframes gaze{0%,38%{transform:translateX(0)}46%{transform:translateX(-7px)}56%{transform:translateX(7px)}66%,100%{transform:translateX(0)}}
 @media(prefers-reduced-motion:reduce){.eyes{animation:none}}
@@ -1456,27 +1493,23 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
     <div class="evhero">
-      <div class="eyes" aria-label="Je te regarde">👀</div>
       <div class="chips" id="ePer" style="margin-top:0;justify-content:center">
         <button type="button" class="chip" data-days="7">7 j</button>
         <button type="button" class="chip" data-days="30">30 j</button>
         <button type="button" class="chip" data-days="90">90 j</button>
         <button type="button" class="chip on" data-days="0">Tout</button>
       </div>
+      <div id="eVerdict"></div>
     </div>
     <div class="tabbar" id="eTabs">
+      <button type="button" data-etab="week" class="on">📅 Semaine</button>
       <button type="button" data-etab="disc">🛡 Discipline</button>
-      <button type="button" data-etab="week">📅 Bilan</button>
       <button type="button" data-etab="stats">📊 Chiffres</button>
-      <button type="button" data-etab="exit">🏁 Sorties</button>
-      <button type="button" data-etab="process">⚙️ Processus</button>
       <button type="button" data-etab="mind">🧠 Mental</button>
     </div>
-    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline</h3><div id="eDisc"></div></div>
-    <div class="epanel" data-pe="week" id="weekCard"></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres clés</h3><div id="eKpis" class="kpis"></div></div>
-    <div class="epanel" data-pe="exit"><h3 class="sec-title">🏁 Gestion des sorties</h3><div id="eExit"></div></div>
-    <div class="epanel" data-pe="process"><h3 class="sec-title">⚙️ Processus de décision</h3><div id="eProcess"></div></div>
+    <div class="epanel on" data-pe="week" id="weekCard"></div>
+    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eDisc"></div><div id="eDec"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eMind"></div></div>
   </section>
 
@@ -2398,6 +2431,7 @@ function updatePrepareStatus() {
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) missing.push('risque du lot > max');
   if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
   const sc = scaleRisk();
+  if (sc && sc.unknown) missing.push('risque total du fractionnement incalculable (valeur du point, entrée, stop, lot)');
   if (sc && !sc.unknown) {
     if (sc.beyond.length) missing.push('niveau fractionné au-delà du stop');
     if (Number.isFinite(_rk) && sc.total > _rk * 1.05) missing.push('risque total du fractionnement > max');
@@ -2536,8 +2570,9 @@ async function saveTrade(opts = {}) {
   updatePrepareStatus();
   /* Pas de forçage : une fiche non conforme ne devient jamais une « position préparée ».
      Déjà entré sans cadre ? → onglet ⏱ Exécutée (classée hors app / impulsive). Le brouillon reste sauvegardé. */
-  if (!$('tId').value && prepMissing.length) {
-    toast(`Fiche non conforme (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} Complète-la. Déjà entré ? Saisis-la dans ⏱ Exécutée.`, true);
+  const old0 = trades.find(t => t.id === $('tId').value);
+  if ((!old0 || !isExec(old0)) && prepMissing.length) {
+    toast(`${old0 ? 'Modification non conforme' : 'Fiche non conforme'} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : 'Complète-la.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, true);
     setPTab(secOf(prepMissing[0]), true);
     return;
   }
@@ -2653,15 +2688,17 @@ function renderTrades() {
     const pnlVal = Number(t.close?.pnl);
     const badgeHtml = hasPnl
       ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + rReal(t).toFixed(1) + ' R' : ''}</span>`
-      : String(t.tEntryActual || '').trim() ? `<span class="badge warn">À clôturer</span>` : `<span class="badge">Préparée</span>`;
+      : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : `<span class="badge">Préparée</span>`;
+    const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + rReal(t).toFixed(1) + ' R' : ''}</span>` : '';
+    const nImg = (t.images || []).length;
     return `${dayHead(t)}
       <div class="item ${itemCls(t)}" tabindex="0" role="button" data-t="${t.id}">
         <div class="row" style="margin-top:0;justify-content:space-between">
           <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>${t.tMode ? ' · <span class="hint" style="font-weight:400">' + esc(t.tMode) + '</span>' : ''}</b>
-          <span class="pills">${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${badgeHtml}</span>
+          ${pnlB}
         </div>
-        <small>${esc(fmtWhen(t.tDate))} · Lot ${esc(t.tLotPlan || '—')} prévu / ${esc(t.tLotActual || '—')} réel · Risque ${esc(t.tRisk || '—')}</small>
-        <small>${(t.images || []).length} capture(s) · Activation ${esc(t.tActivation || '—')}/10</small>
+        <div class="jbadges">${t.close?.plan === 'no' ? '<span class="badge warn">Plan non respecté</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? badgeHtml.replace(/<span class="badge [^"]*">PnL : [^<]*<\/span>/, '') : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
+        <small class="jmeta">${esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate))} · lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
         ${isClosed(t) ? '' : xcHtml(t)}
       </div>
     `;
@@ -2808,15 +2845,16 @@ function processScore(t) {
 const DQ = {
   read: ['Lecture', { ok: 1, partial: .5, ko: 0 }],
   anticip: ['Anticipation', { ok: 1, early: .5, late: .5, ko: 0 }],
-  confirm: ['Confirmation', { given: 1, notgiven: 0, skipped: 0 }],
+  confirm: ['Confirmation', { given: 1, notgiven: 0, skipped: 0, na: null }],
   exec: ['Exécution', { ok: 1, early: .5, late: .5, level: 0, plan: 0 }],
   redo: ['Je referais', { yes: 1, adjust: .5, no: 0 }]
 };
 function decisionScore(t) {
-  const c = t.close || {}, items = Object.entries(DQ).map(([k, [l, m]]) => [l, m[c[k]]]).filter(([, v]) => v !== undefined);
-  if (items.length < 3) return { n: null, items, pending: true, tone: '' };
+  const c = t.close || {}, ans = Object.entries(DQ).map(([k, [l, m]]) => [l, m[c[k]]]).filter(([, v]) => v !== undefined), done = ans.length;
+  const items = ans.filter(([, v]) => v !== null);
+  if (done < 5 || !items.length) return { n: null, items, done, pending: true, tone: '' };
   const n = Math.round(items.reduce((a, [, v]) => a + v, 0) / items.length * 10) / 2;
-  return { n, items, pending: false, tone: n >= 4 ? 'ok' : n >= 2.5 ? 'warn' : 'bad' };
+  return { n, items, done, pending: false, tone: n >= 4 ? 'ok' : n >= 2.5 ? 'warn' : 'bad' };
 }
 const fmt5 = n => (Number.isInteger(n) ? n : n.toFixed(1)) + '/5';
 /* les deux axes croisés : dit quoi travailler (technique ou comportement) */
@@ -2872,7 +2910,7 @@ function procBadge(t, big) {
   const rd = t.close?.redo, pnl = Number(t.close?.pnl);
   const redoB = rd === 'yes' && pnl < 0 ? '<span class="badge ok">♻️ Je referais</span>' : rd === 'no' && pnl > 0 ? '<span class="badge warn">🚫 À ne pas refaire</span>' : '';
   const dq = decisionScore(t);
-  return redoB + `<span class="badge proc ${p.tone}" title="Discipline · ${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Discipline ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${dq.pending ? '' : `<span class="badge proc ${dq.tone}" title="Décision · ${esc(dq.items.map(([l, v]) => l + ' ' + (v === 1 ? '✓' : v ? '◐' : '✗')).join(' · '))}">🧠 Décision ${fmt5(dq.n)}</span>`}${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
+  return redoB + `<span class="badge proc ${p.tone}" title="Discipline · ${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Discipline ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${dq.pending ? (dq.done && isClosed(t) ? `<span class="badge proc" title="Le score de décision s’affiche quand les 5 verdicts sont renseignés">🧠 ${dq.done}/5 verdicts</span>` : '') : `<span class="badge proc ${dq.tone}" title="Décision · ${esc(dq.items.map(([l, v]) => l + ' ' + (v === 1 ? '✓' : v ? '◐' : '✗')).join(' · '))}">🧠 Décision ${fmt5(dq.n)}</span>`}${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
 }
 function planInvalidation(t) {
   const f = t.snapshot?.fields || t;
@@ -3573,6 +3611,32 @@ function bindChart(id) {
 var ePer = 0;
 var ePer = 0;
 var ePer = 0;
+var evAlerts = [];
+/* le verdict : lisible en 5 secondes, chaque ligne ouvre l'onglet qui l'explique */
+function renderVerdict(done, P) {
+  const box = $('eVerdict'); if (!box) return;
+  const cl = trades.filter(isClosed).sort((a, b) => closeTsOf(b) - closeTsOf(a));
+  const avgS = (list, f) => { const v = list.map(f).filter(x => !x.pending).map(x => x.n); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+  const d10 = avgS(cl.slice(0, 10), processScore), dPrev = avgS(cl.slice(10, 20), processScore), q10 = avgS(cl.slice(0, 10), decisionScore);
+  const pn = done.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), rr = done.map(rReal).filter(v => v !== null), rT = rr.reduce((a, b) => a + b, 0);
+  const trend = d10 !== null && dPrev !== null ? (d10 - dPrev > 0.15 ? '<i class="tc-ok">↗</i>' : d10 - dPrev < -0.15 ? '<i class="tc-bad">↘</i>' : '<i class="hint">→</i>') : '';
+  const tile = (l, v, sub, tone) => `<div class="vd-t ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`;
+  const qs = done.map(quadOf).filter(Boolean), qTop = ['behav', 'none', 'tech'].map(k => [k, qs.filter(q => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
+  const w = topWeakness();
+  const chantier = qs.length >= 2 && qTop[1] ? `<b>${QUAD[qTop[0]][1]} ${QUAD[qTop[0]][2]}</b> (${qTop[1]}/${qs.length}). ${QUAD[qTop[0]][3]}` : w ? `<b>${esc(w.label)}</b> (${w.n}/${w.total} sur 30 j).` : qs.length >= 2 ? '🎯 Règles tenues et bonnes décisions : continue exactement comme ça.' : 'Pas encore assez de bilans complets pour dégager un chantier.';
+  const cs = commitStatus(settings.commit);
+  const eng = cs && !cs.over ? `${cs.R[1]} ${esc(cs.R[2])} · <b class="tc-${cs.broke.length ? 'bad' : 'ok'}">${cs.of ? cs.kept + '/' + cs.of + ' tenue' + (cs.kept > 1 ? 's' : '') : 'aucune position encore'}</b> · encore ${cs.daysLeft} j` : cs ? `Semaine terminée : ${cs.kept}/${cs.of} · <b>fais le bilan</b>` : '<b>Aucun engagement</b> · le fixer';
+  box.innerHTML = cl.length ? `<div class="vd">
+    <div class="vd-tiles">
+      ${tile('⚙ Discipline', d10 !== null ? d10.toFixed(1) + trend : '—', '10 dernières', d10 === null ? '' : d10 >= 4.5 ? 'ok' : d10 >= 3 ? 'warn' : 'bad')}
+      ${tile('🧠 Décision', q10 !== null ? q10.toFixed(1) : '—', q10 !== null ? '10 dernières' : 'verdicts à compléter', q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
+      ${tile('💰 Résultat', (pn > 0 ? '+' : '') + pn.toFixed(0), rr.length ? `${rT > 0 ? '+' : ''}${rT.toFixed(1)} R · période` : 'période', pn > 0 ? 'ok' : pn < 0 ? 'bad' : '')}
+    </div>
+    <button type="button" class="vd-row" data-vd="disc"><span>🎯</span><div><small>Chantier n°1</small>${chantier}</div><i>›</i></button>
+    ${evAlerts.length ? `<button type="button" class="vd-row bad" data-vd="disc"><span>🛡</span><div><small>${evAlerts.length} alerte${evAlerts.length > 1 ? 's' : ''} de discipline</small>${evAlerts.map(c => `${c[0]} ${esc(c[1].toLowerCase())} ${c[2]}`).join(' · ')}</div><i>›</i></button>` : ''}
+    <button type="button" class="vd-row ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><span>🤝</span><div><small>Engagement</small>${eng}</div><i>›</i></button>
+  </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
+}
 function renderEvolution() {
   renderWeek();
   const now = Date.now(), DAY = 864e5;
@@ -3580,6 +3644,8 @@ function renderEvolution() {
   const P = trades.filter(t => !ePer || tsOf(t) >= now - ePer * DAY).sort((a, b) => tsOf(a) - tsOf(b));
   const prevP = ePer ? trades.filter(t => tsOf(t) >= now - 2 * ePer * DAY && tsOf(t) < now - ePer * DAY) : [];
   const done = P.filter(isClosed), prevDone = prevP.filter(isClosed);
+  /* discipline d'entrée et comportement : positions EXÉCUTÉES sur la période (date d'exécution) ; résultats : positions CLÔTURÉES (date de clôture) */
+  const PE = trades.filter(t => isExec(t) && (!ePer || execTsOf(t) >= now - ePer * DAY));
   const pnlOf = t => Number(t.close.pnl) || 0;
   const sumP = a => a.reduce((x, t) => x + pnlOf(t), 0);
   const rOf = rReal;
@@ -3594,7 +3660,7 @@ function renderEvolution() {
     return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`;
   };
   const duel = (cap, la, a, lb, b) => {
-    if (!a.length && !b.length) { miss.push(cap.toLowerCase() + ' (' + la.toLowerCase() + ' / ' + lb.toLowerCase() + ')'); return ''; }
+    if (!a.length || !b.length) return ''; /* une comparaison n'a de sens qu'avec des données des deux côtés */
     const tile = (l, arr) => { const v = avgOf(arr); return `<div class="duel-t ${Number.isFinite(v) ? (v > 0 ? 'ok' : v < 0 ? 'bad' : '') : ''}"><small>${l}</small><b>${Number.isFinite(v) ? sg(v) : '—'}</b><span>n = ${arr.length}</span></div>`; };
     return `<div class="duel-cap">${cap}</div><div class="duel">${tile(la, a)}<span class="duel-vs">vs</span>${tile(lb, b)}</div>`;
   };
@@ -3611,26 +3677,26 @@ function renderEvolution() {
 
   /* ---------- discipline ---------- */
   const entryTsT = t => toTs(t.tExecAt || t.tDate || t.created);
-  const stopMoved = P.filter(stopWidened).length;
-  const lotOver = P.filter(t => lotOverPlan(t)).length;
-  const adds = P.filter(t => Number(t.tAdds) > 0).length;
-  const retro = P.filter(t => t.source === 'retro').length, impulse = P.filter(t => t.tPrep === 'impulse').length, feel = P.filter(t => t.tPrep === 'mixed').length;
-  const lat = P.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
-  const withSnap = P.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
-  const drift = P.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
+  const stopMoved = PE.filter(stopWidened).length;
+  const lotOver = PE.filter(t => lotOverPlan(t)).length;
+  const adds = PE.filter(t => Number(t.tAdds) > 0).length;
+  const retro = PE.filter(t => t.source === 'retro').length, impulse = PE.filter(t => t.tPrep === 'impulse').length, feel = PE.filter(t => t.tPrep === 'mixed').length;
+  const lat = PE.filter(t => t.tLatent === 'profit'), be = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
+  const withSnap = PE.filter(t => t.snapshot), pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
+  const drift = PE.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0).map(t => (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100);
   const dAvg = drift.length ? drift.reduce((a, b) => a + b, 0) / drift.length : null;
-  const rec = P.filter(t => riskContext(entryTsT(t), t.id).length), recDone = rec.filter(isClosed);
+  const rec = PE.filter(t => riskContext(entryTsT(t), t.id).length), recDone = rec.filter(isClosed);
   const recSum = recDone.reduce((a, t) => a + pnlOf(t), 0), recR = rs(recDone).reduce((a, b) => a + b, 0);
   const recLow = rec.filter(t => ['low', 'casino'].includes(t.tProba)).length;
-  const styC = P.filter(t => String(t.tEntryActual || '').trim()).map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode);
+  const styC = PE.filter(t => String(t.tEntryActual || '').trim()).map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode);
   const styUp = styC.filter(([, r]) => r.dir === 'up').length, styDown = styC.filter(([, r]) => r.dir === 'down').length, styRel = styC.filter(([, r]) => r.relabel && !r.dir).length, styN = styUp + styDown + styRel;
   const dcards = [
     ['⏱', 'Dérive de style', styN, styC.length ? `${styUp} ⤴ trop long · ${styDown} ⤵ trop court${styRel ? ` · ${styRel} requalifié(s)` : ''} / ${styC.length}` : 'mode non renseigné', styN ? (styUp + styRel ? 'bad' : 'warn') : styC.length ? 'ok' : ''],
-    ['🧭', 'Stop éloigné', stopMoved, `/ ${P.length}`, stopMoved ? 'bad' : 'ok'],
+    ['🧭', 'Stop éloigné', stopMoved, `/ ${PE.length}`, stopMoved ? 'bad' : 'ok'],
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
     ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
-    ['➕', 'Renforts', adds, (() => { const ad = P.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), P.some(addViolation) ? 'bad' : P.some(addUnplanned) ? 'warn' : 'ok'],
+    ['➕', 'Renforts', adds, (() => { const ad = PE.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), P.some(addViolation) ? 'bad' : P.some(addUnplanned) ? 'warn' : 'ok'],
     ['⏱', 'Après coup', retro, `${feel} feeling · ${impulse} impulsif(s)`, retro ? 'warn' : 'ok'],
     ['🔒', 'Break even', lat.length ? `${be}/${lat.length}` : '—', '', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
     ['📸', 'Photo avant', withSnap.length ? `${pre}/${withSnap.length}` : '—', '', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
@@ -3638,8 +3704,12 @@ function renderEvolution() {
   const rank = { bad: 0, warn: 1, ok: 2, '': 3 };
   const alerts = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
   const dTone = alerts.some(c => c[4] === 'bad') ? 'bad' : alerts.length ? 'warn' : 'ok';
-  $('eDisc').innerHTML = !P.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length}</b> alerte(s) : ${alerts.map(c => `${c[1].toLowerCase()} ${c[2]}`).join(' · ')}` : '✅ <b>Aucune alerte</b>') +
-    `<div class="kpis">${[...dcards].sort((a, b) => rank[a[4]] - rank[b[4]]).map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div>` + procCurvesHtml(done);
+  const greens = dcards.filter(c => c[4] === 'ok'), shown = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
+  evAlerts = alerts;
+  $('eDisc').innerHTML = !PE.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length}</b> alerte(s) : ${alerts.map(c => `${c[1].toLowerCase()} ${c[2]}`).join(' · ')}` : '✅ <b>Aucune alerte</b>') +
+    (shown.length ? `<div class="kpis">${[...shown].sort((a, b) => rank[a[4]] - rank[b[4]]).map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div>` : '') +
+    (greens.length ? `<details class="ev-green"><summary>✅ <b>${greens.length}</b> indicateur${greens.length > 1 ? 's' : ''} au vert <span class="hint">· ${greens.map(c => c[0]).join(' ')}</span></summary><div class="kpis" style="margin-top:8px">${greens.map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div></details>` : '') +
+    procCurvesHtml(done) + `<p class="hint" style="margin:8px 0 0">Indicateurs sur les positions exécutées dans la période (date d’entrée).</p>`;
 
   /* ---------- chiffres ---------- */
   const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
@@ -3683,19 +3753,22 @@ function renderEvolution() {
   function rg(x) { return ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p)); }
   const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = P.filter(t => t.source !== 'retro').length;
   const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite). Orange : hésitation ou entrée manquée.</small>` : '';
-  $('eProcess').innerHTML = !done.length ? (skipHtml || empty) :
-    headline(scored.length > 1 && best.l !== worstR.l ? (tone3(worstR.p) === 'bad' ? 'warn' : 'ok') : '', scored.length > 1 && best.l !== worstR.l ? `🏆 <b>${best.l}</b> ${best.p} % · 🎯 <b>${worstR.l}</b> ${worstR.p} %` : '') + `
-    ${quadMatrixHtml(done)}
-    ${(() => { const h = ringsOf(decR); return h ? `<div class="esub">Décision · détail</div>${h}` : ''; })()}
-    ${(() => { const h = ringsOf(prideR, 'fierté '); return h ? `<div class="esub">Fierté</div>${h}` : ''; })()}
-    ${readNoExec || noSignal ? `<div class="chips" style="margin-top:12px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Lecture ok, exécution ratée ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--red)">Sans signal ${noSignal}</span>` : ''}</div>` : ''}
-    <div class="esub">Résultat moyen</div>
-    ${duel('Entrée', 'Anticipation', ant, 'Confirmation', conf)}
-    ${duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'))}
-    ${duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro'))}
-    ${(() => { const sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur)); return sd.length ? duel('Style', 'Cadre respecté', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Dérivé', sd.filter(([, r]) => r.drift).map(x => x[0])) + trio3('Dérive', [['⤴ Trop long', sd.filter(([, r]) => r.dir === 'up').map(x => x[0])], ['⤵ Trop court', sd.filter(([, r]) => r.dir === 'down').map(x => x[0])], ['🔀 Requalifié', sd.filter(([, r]) => r.relabel).map(x => x[0])]]) : ''; })()}
-    ${duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))}
-    ${skipHtml}${noData()}`;
+  const bars = list => list.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="b-${x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad'}" style="width:${x.p}%"></i></div><div class="bv" title="${x.g}/${x.n}">${x.p}%</div></div>`).join('');
+  const decBars = bars(decR);
+  $('eDec').innerHTML = !done.length ? '' :
+    `<div class="esub">Discipline × décision</div>` + quadMatrixHtml(done).replace('<div class="esub" style="margin-top:0">Discipline × décision</div>', '') +
+    (decBars ? `<div class="esub">Décision · critère par critère</div>${headline(scored.length > 1 && best.l !== worstR.l ? (tone3(worstR.p) === 'bad' ? 'warn' : 'ok') : '', scored.length > 1 && best.l !== worstR.l ? `🏆 <b>${best.l}</b> ${best.p} % · 🎯 <b>${worstR.l}</b> ${worstR.p} %` : '')}${decBars}` : '') +
+    (readNoExec || noSignal ? `<div class="chips" style="margin-top:10px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Lecture ok, exécution ratée ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--amber)">Entré sans signal ${noSignal}</span>` : ''}</div>` : '');
+  const cmp = !done.length ? '' : [
+    duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial')),
+    duel('Entrée', 'Anticipation', ant, 'Confirmation', conf),
+    duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro')),
+    (() => { const sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur)); return sd.length ? duel('Style', 'Cadre respecté', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Dérivé', sd.filter(([, r]) => r.drift).map(x => x[0])) : ''; })(),
+    duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))
+  ].join('');
+  $('eCmp').innerHTML = (cmp ? `<div class="esub">Résultat moyen : ce qui paie, ce qui coûte</div>${cmp}` : '') + skipHtml;
+  miss = [];
+  renderVerdict(done, P);
 
   /* ---------- mental ---------- */
   const tagRows = (list, field) => list.map(([k, l, tone]) => {
@@ -3882,7 +3955,7 @@ function renderHome() {
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTodo').innerHTML = nTodo
-    ? grp('⏱ En cours : gestion, puis clôture', 'warn', live, tItem) +
+    ? grp('📡 En cours : gère-la ici, en direct', 'warn', live, t => liveCardHtml(t, t.source === 'retro', false), 6) +
       rvHtml +
       grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
       grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
@@ -4342,27 +4415,32 @@ function isExec(t) { return !!String(t?.tEntryActual || '').trim(); }
 function execTsOf(t) { return toTs(t.tExecAt || t.tDate || t.created); }
 function closeTsOf(t) { return toTs(t.closedAt || t.tExecAt || t.tDate || t.created); }
 /* date du premier stop éloigné (journal des stops) ; ancienne fiche sans journal : date d'exécution */
-function widenTs(t) { const w = (t.stopLog || []).find(x => x.widened); return w ? toTs(w.at) : stopWidened(t) ? execTsOf(t) : NaN; }
-function addViolTs(t) { const a = (t.addsLog || []).find(x => x.violation); return a ? toTs(a.at) : addViolation(t) ? execTsOf(t) : NaN; }
+function widenDays(t) { const L = (t.stopLog || []).filter(x => x.widened).map(x => dayOf(toTs(x.at))); return L.length ? L : stopWidened(t) ? [dayOf(execTsOf(t))] : []; }
+function addViolDays(t) { const L = (t.addsLog || []).filter(x => x.violation).map(x => dayOf(toTs(x.at))); return L.length ? L : addViolation(t) ? [dayOf(execTsOf(t))] : []; }
 function dayStats(k = new Date().toLocaleDateString('sv')) {
   const ex = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === k);
   return {
     n: ex.length,
     pnl: trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
-    moved: trades.filter(t => dayOf(widenTs(t)) === k).length,
+    moved: trades.filter(t => widenDays(t).includes(k)).length,
     over: ex.filter(t => lotOverPlan(t)).length,
-    addViol: trades.filter(t => dayOf(addViolTs(t)) === k).length,
+    addViol: trades.filter(t => addViolDays(t).includes(k)).length,
     exposed: trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).reduce((a, t) => a + (Number(t.tRisk) || 0), 0)
   };
 }
 /* Limites revérifiées au moment même de l'exécution (une fiche préparée plus tôt ne les contourne pas).
    L'app ne bloque pas le broker : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
-function execBreaches(t) {
-  const ds = dayStats(), out = [], left = pauseLeft(), ls = lossStreak();
-  if (left > 0) out.push(`pause active (${left} min)`);
+function execBreaches(t, atTs = Date.now()) {
+  const live = Math.abs(Date.now() - atTs) < 30 * 6e4, ds = dayStats(dayOf(atTs)), out = [];
+  if (live) {
+    const left = pauseLeft(), ll = lossPauseLeft(), ls = lossStreak();
+    if (left > 0) out.push(`pause active (${left} min)`);
+    if (ll > 0) out.push(`pause après perte (${ll} min)`);
+    if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
+  }
+  if (['low', 'casino'].includes(t.tProba) && riskContext(atTs, t.id).length) out.push('faible avantage après une séquence à risque');
   if (cfg0('loss') && dayLoss(ds) >= cfg0('loss')) out.push('limite de perte du jour atteinte');
   if (cfg0('maxPos') && ds.n >= cfg0('maxPos')) out.push(`maximum de ${cfg0('maxPos')} positions atteint`);
-  if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
   if (ds.moved > 0) out.push('stop éloigné aujourd’hui');
   if (ds.addViol > 0) out.push('renfort hors règle aujourd’hui');
   return out;
@@ -4741,7 +4819,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
     (execInfo || slip ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
     (!compact && changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
-    (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => f[k].trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
+    (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => String(f[k] ?? '').trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
   if (compact) return;
   const ok = await verifySnap(sn), b = $('snapInt');
   if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? 'intégrité vérifiée' : 'altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); }
@@ -4964,6 +5042,7 @@ const xcHandler = async e => {
 };
 $('tList').addEventListener('click', xcHandler);
 $('hTodo').addEventListener('click', xcHandler);
+['xLive', 'pLive'].forEach(id => $(id).addEventListener('click', xcHandler));
 
 /* --- accueil --- */
 function dirHtml(t) {
@@ -5010,7 +5089,7 @@ function nextAction() {
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
-  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) en cours : gère-la avec ton plan, puis clôture-la.`, btn: 'Voir mes positions en cours', run: () => { $('jStatus').value = 'open'; renderTrades(); go('journal'); } };
+  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) en cours : gère-la avec ton plan, puis clôture-la.`, btn: 'Gérer mes positions en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
@@ -5155,7 +5234,7 @@ function commitSuggest() {
   COMMIT.forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
   return best;
 }
-function goCommit() { go('evolution'); setTimeout(() => $('eTabs').querySelector('[data-etab="week"]')?.click(), 60); }
+function goCommit() { go('evolution'); setTimeout(() => setETab('week'), 60); }
 function commitStatusHtml(st, c) {
   const bar = st.of ? `<div class="cm-bar"><i style="width:${100 * st.kept / st.of}%;background:var(--green)"></i><i style="width:${100 * st.broke.length / st.of}%;background:var(--red)"></i></div>` : '';
   const head = st.over ? `Semaine terminée : <b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}${st.pct !== null ? ` (${st.pct} %)` : ''}` : st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'Aucune position évaluée pour l’instant';
@@ -5216,26 +5295,18 @@ function renderWeek() {
     ${hist}
     ${wk.length ? `
       ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
-      ${ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
+      ${!worst ? '' : ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · <span class="${worst.cost < 0 ? 'tc-bad' : ''}">${sg(worst.cost)}</span>` : '—')}
       ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
       ${(() => { const c = cl.filter(t => Number(t.close.pnl) < 0 && !processScore(t).pending && processScore(t).n === 5).length; return c ? ins('ok', '🧼', 'Pertes propres', `<b>${c}</b> perte${c > 1 ? 's' : ''} encaissée${c > 1 ? 's' : ''} en respectant tout le plan : c’est de la discipline, pas un échec.`) : ''; })()}
       ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
       ${pride.some(x => x.p !== null) ? `<div class="esub">Fierté</div>${prideBars}` : ''}` : ''}
-    ${(() => { /* fenêtre glissante, indépendante du calendrier : les 10 dernières positions clôturées */
-      const l10 = trades.filter(isClosed).sort((a, b) => closeTsOf(b) - closeTsOf(a)).slice(0, 10);
-      if (l10.length < 3) return '';
-      const ps = l10.map(processScore).filter(x => !x.pending), avg = ps.length ? ps.reduce((a, x) => a + x.n, 0) / ps.length : null;
-      const dz = l10.map(decisionScore).filter(x => !x.pending), dAvg = dz.length ? dz.reduce((a, x) => a + x.n, 0) / dz.length : null;
-      const viol = l10.filter(t => stopWidened(t) || addViolation(t) || (t.execBreach || []).length).length;
-      const pr = l10.flatMap(t => Object.values(t.close.pride || {}).filter(Boolean)), prP = pr.length ? Math.round(100 * pr.filter(v => v === 'good').length / pr.length) : null;
-      const tone = viol ? 'bad' : avg !== null && avg >= 4.5 && (prP === null || prP >= 70) ? 'ok' : 'warn';
-      return ins(tone, '🔟', `${l10.length} dernières positions`, `${avg !== null ? `⚙ Discipline <b>${avg.toFixed(1)}/5</b>` : '⚙ Discipline : bilans à faire'} · ${dAvg !== null ? `🧠 décision <b class="tc-${dAvg >= 4 ? 'ok' : dAvg >= 2.5 ? 'warn' : 'bad'}">${dAvg.toFixed(1)}/5</b>` : '🧠 verdicts à faire'} · ${prP !== null ? `fierté <b>${prP} %</b>` : 'fierté non notée'} · <span class="${viol ? 'tc-bad' : ''}"><b>${viol}</b> violation${viol > 1 ? 's' : ''}</span>`);
-    })()}
     ${(() => {
       const c = settings.commit || null, st = commitStatus(c), sug = commitSuggest(), hist = (settings.commitHist || []).slice(-4).reverse();
       const pick = c && st && !st.over ? c.rule : (sug ? sug.R[0] : '');
-      const form = `<div class="cm-rules" id="cmRules">${COMMIT.map(R => `<button type="button" class="chip ${R[0] === pick ? 'on' : ''} ${sug && sug.R[0] === R[0] ? 'sug' : ''}" data-cm="${R[0]}">${R[1]} ${esc(R[2])}</button>`).join('')}</div>
-        ${sug ? `<p class="hint" style="margin:6px 0 0">⚑ Suggérée : <b>${esc(sug.R[2].toLowerCase())}</b>, rompue ${sug.bad} fois sur ${sug.n} en 30 jours.</p>` : ''}
+      const chip = R => `<button type="button" class="chip ${R[0] === pick ? 'on' : ''} ${sug && sug.R[0] === R[0] ? 'sug' : ''}" data-cm="${R[0]}">${R[1]} ${esc(R[2])}</button>`;
+      const lead = sug ? sug.R : ruleOf(pick);
+      const form = `<div id="cmRules">${lead ? `<div class="cm-rules">${chip(lead)}</div>${sug ? `<p class="hint" style="margin:6px 0 0">⚑ La règle que tu as le moins tenue : rompue ${sug.bad} fois sur ${sug.n} en 30 jours.</p>` : ''}
+        <details class="cm-more"><summary class="hint">Autre règle (${COMMIT.length - 1})</summary><div class="cm-rules">${COMMIT.filter(R => R !== lead).map(chip).join('')}</div></details>` : `<div class="cm-rules">${COMMIT.map(chip).join('')}</div>`}</div>
         <label style="margin-top:10px">Comment je vais m’y prendre <span class="hint">(facultatif)</span></label>
         <textarea id="weekCommit" rows="2" placeholder="${esc(worst ? worst.act : 'Ex. : si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(c && st && !st.over ? c.text || '' : '')}</textarea>
         <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">${st && !st.over ? 'Changer d’engagement' : 'M’engager pour 7 jours'}</button></div>`;
@@ -5264,7 +5335,7 @@ function renderWeek() {
       settings = next;
       toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.');
       document.activeElement?.blur();
-      renderWeek(); renderHome();
+      renderEvolution(); renderHome();
     } catch (err) { toast('Erreur : ' + err.message, true); }
   };
 }
@@ -5515,7 +5586,7 @@ function clearExec() {
   resetPairs('exec');
   if (window.__emReady) emMount('x', {}, emCtxX);
   xHints();
-  $('xStatus').value = 'closed'; $('xRedo').value = '';
+  $('xStatus').value = 'open'; $('xRedo').value = ''; /* le cas le plus fréquent : je viens d'entrer, la position vit */
   $('xNowState').value = ''; $('xStopNow').value = ''; $('xUrgeMsg').innerHTML = ''; $('xUrge').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
   if (typeof xTense === 'function') xTense();
   $('xExitAt').value = ''; xLinks = []; xAnaPick = false;
@@ -5570,6 +5641,8 @@ async function saveExecuted() {
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
+  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now());
+  if (xBr.length) { rec.execBreach = xBr; rec.events.push(...breachPatch(xBr, nowIso).events); }
   const isOpen = v('xPnl') === '';
   const nowS = isOpen ? LV_STATES.find(x => x[0] === $('xNowState').value) : null, urges = isOpen ? [...$('xUrge').querySelectorAll('.on')].map(b => URGES.find(u => u[0] === b.dataset.urge)).filter(Boolean) : [];
   if (isOpen && ['be', 'lock'].includes(rec.tSecure)) {
@@ -5784,7 +5857,7 @@ addEventListener('scroll', () => {
   requestAnimationFrame(() => {
     spyBusy = false;
     if ($('home').classList.contains('active')) { spyPanels('#home .hpanel', 'ph', $('hTabs'), 'htab'); return; }
-    if ($('evolution').classList.contains('active')) { spyPanels('#evolution .epanel', 'pe', $('eTabs'), 'etab'); return; }
+    if ($('evolution').classList.contains('active')) return; /* onglets réels : pas de suivi au défilement */
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
     if ($('journal').classList.contains('active') && !$('jListCard').classList.contains('hide')) {
@@ -5912,6 +5985,7 @@ function renderXAna() {
       : `<div class="acarousel">${list.map(a => `<div class="acard${inst && a.aInstrument === inst ? ' same' : ''}"><div class="acard-h"><b>${esc(a.aInstrument || '—')}</b>${a.aOppDir ? dirPill(a.aOppDir) : ''}<span class="hint">${esc(ago(a.updated || a.created))}</span></div><small class="acard-t">${esc(a.aName || (a.aReading || a.aScenario || '').slice(0, 60) || 'Analyse')}</small>${miniUt(a.uts)}<div class="acard-m">${KIND_L[a.aNextKind] ? `<span class="badge ${KIND_L[a.aNextKind][0]}">${KIND_L[a.aNextKind][1]}</span>` : ''}${used.has(a.id) ? '<span class="badge">déjà utilisée</span>' : ''}</div><div class="acard-b"><button type="button" class="small-btn" data-xalink="${a.id}">🔗 Lier</button></div></div>`).join('')}</div><button type="button" class="linkbtn" data-xapick style="margin:6px 0 0">− Fermer la liste</button>`;
   } else html += `<button type="button" class="linkbtn" data-xapick style="margin:2px 0 0">＋ Lier une autre analyse</button>`;
   box.innerHTML = html;
+  box.closest('.xpanel')?.classList.toggle('xp-empty', !analyses.length); /* rien à lier : le bloc s'efface */
 }
 $('xAnaBox').addEventListener('click', e => {
   const l = e.target.closest('[data-xalink]'), u = e.target.closest('[data-xaun]'), p = e.target.closest('[data-xapick]');
@@ -5950,13 +6024,15 @@ $('ePer').onclick = e => {
   $('ePer').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
   renderEvolution();
 };
-$('eTabs').onclick = e => {
-  const b = e.target.closest('[data-etab]');
-  if (!b) return;
-  $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x === b));
-  scrollToPanel($('evolution').querySelector(`[data-pe="${b.dataset.etab}"]`), $('eTabs'));
-};
-$('eTabs').firstElementChild.classList.add('on');
+/* vrais onglets : une seule section affichée, la page reste courte */
+function setETab(k) {
+  $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x.dataset.etab === k));
+  $('evolution').querySelectorAll('.epanel').forEach(x => x.classList.toggle('on', x.dataset.pe === k));
+  const top = $('eTabs').getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle($('eTabs')).top) || 0);
+  if (scrollY > top) scrollTo({ top, behavior: 'smooth' });
+}
+$('eTabs').onclick = e => { const b = e.target.closest('[data-etab]'); if (b) setETab(b.dataset.etab); };
+$('eVerdict').addEventListener('click', e => { const b = e.target.closest('[data-vd]'); if (b) setETab(b.dataset.vd); });
 $('jJump').onclick = e => {
   const b = e.target.closest('[data-jb]');
   if (!b) return;
@@ -6698,10 +6774,10 @@ function livePsyHtml(t, withStates) {
     <div class="lv-row"><small>J’ai envie de…</small><div class="chips" style="margin-top:4px">${URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}" data-lv-act="urge" data-v="${k}">${l}</button>`).join('')}</div></div>
     <div class="lv-msg"></div>`;
 }
-function liveCardHtml(t, psy) {
+function liveCardHtml(t, psy, compact, psyOpen) {
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
   const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
-  return `<div class="lv-card" data-lv="${t.id}">
+  return `<div class="lv-card${compact ? ' compact' : ''} lv-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
@@ -6713,16 +6789,20 @@ function liveCardHtml(t, psy) {
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy" open><summary>🫀 Comportement maintenant</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
-    <div class="lv-foot"><small class="hint">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small><span><button type="button" class="ghost small-btn" data-lv-act="open">Fiche</button><button type="button" class="small-btn" data-lv-act="close">🏁 Clôturer</button></span></div>
+    ${psy ? `<details class="lv-psy"${!compact || psyOpen ? ' open' : ''}><summary>🫀 Comportement maintenant${(t.tUrges || []).length ? ` <span class="hint">· ${(t.tUrges || []).length} envie(s) notée(s)</span>` : ''}</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
+    <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
+    ${xcHtml(t)}
   </div>`;
 }
 function renderLive() {
   const box = (id, retro, title, hint) => {
     const el = $(id); if (!el) return;
     if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    if (el.querySelector('.xc-panel:not(.hide)')) return; /* clôture express en cours de saisie : on ne l'efface pas */
     const L = openPositions(retro);
-    el.innerHTML = L.length ? `<div class="lv-wrap"><div class="lv-title"><b>📡 ${title} · ${L.length}</b><small class="hint">${hint}</small></div>${L.map(t => liveCardHtml(t, retro)).join('')}</div>` : '';
+    /* replié par défaut : le formulaire reste en haut de page ; un toucher ouvre la gestion */
+    const wasOpen = !!el.querySelector('details.lv-wrap[open]'), psyOpen = new Set([...el.querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
+    el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, retro, true, psyOpen.has(t.id))).join('')}</details>` : '';
   };
   box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
   box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
@@ -6731,6 +6811,7 @@ async function liveSave(t0, patch, label, more = []) {
   const nowIso = new Date().toISOString();
   const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }, ...more], updated: nowIso };
   try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return null; }
+  try { navigator.vibrate?.(12); } catch (e) { /* pas de vibreur : sans importance */ }
   renderAll();
   if (window.__lvAfter) window.__lvAfter(updated.id);
   return updated;
@@ -7307,7 +7388,7 @@ function posReadView(t) {
     <div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')}</div>
       <div class="rh-meta">${dirPill(t.tDirection)}${t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : ''}${t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : ''}<span class="badge ${stat[0]}">${stat[1]}</span>${prepBadge(t)}${styleBadge(t)}</div>
       <small class="hint" style="display:block;margin-top:8px;text-transform:capitalize">${esc(fmtDate(t.tExecAt || t.tDate || t.created))}</small></div>
-    <div class="rh-pnl">${closed ? (() => { const P = processScore(t), D = decisionScore(t), Q = quadOf(t); return `<div class="rh-duo"><div><b class="rh-proc tc-${P.tone || 'x'}">${P.n}/5</b><small>Discipline${P.pending ? ' · bilan ?' : ''}</small></div><div><b class="rh-proc tc-${D.tone || 'x'}">${D.pending ? '—' : fmt5(D.n)}</b><small>Décision${D.pending ? ' · verdicts ?' : ''}</small></div><div><b class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</b><small>${r !== null ? fmtR(r) : ''}</small></div></div>${P.tag ? `<span class="badge ${P.tag[0]}" style="margin-top:6px">${P.tag[1]}</span>` : ''}${Q ? `<span class="badge ${Q.q[0]}" style="margin-top:6px" title="${esc(Q.q[3])}">${Q.q[1]} ${Q.q[2]}</span>` : ''}<small style="display:block;margin-top:4px">${P.items.map(([l, o]) => `<span class="${o ? 'tc-ok' : 'tc-bad'}" title="${esc(l)}">${o ? '●' : '○'}</span>`).join(' ')}${t.close?.plan ? ' · ' + PLAN_L[t.close.plan][1] : ''}</small>`; })() : `<b style="font-size:19px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`}</div>
+    <div class="rh-pnl">${closed ? (() => { const P = processScore(t), D = decisionScore(t), Q = quadOf(t); return `<div class="rh-duo"><div><b class="rh-proc tc-${P.tone || 'x'}">${P.n}/5</b><small>Discipline${P.pending ? ' · bilan ?' : ''}</small></div><div><b class="rh-proc tc-${D.tone || 'x'}">${D.pending ? '—' : fmt5(D.n)}</b><small>Décision${D.pending ? ` · ${D.done}/5 verdicts` : ''}</small></div><div><b class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</b><small>${r !== null ? fmtR(r) : ''}</small></div></div>${P.tag ? `<span class="badge ${P.tag[0]}" style="margin-top:6px">${P.tag[1]}</span>` : ''}${Q ? `<span class="badge ${Q.q[0]}" style="margin-top:6px" title="${esc(Q.q[3])}">${Q.q[1]} ${Q.q[2]}</span>` : ''}<small style="display:block;margin-top:4px">${P.items.map(([l, o]) => `<span class="${o ? 'tc-ok' : 'tc-bad'}" title="${esc(l)}">${o ? '●' : '○'}</span>`).join(' ')}${t.close?.plan ? ' · ' + PLAN_L[t.close.plan][1] : ''}</small>`; })() : `<b style="font-size:19px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`}</div>
   </div></div>`;
 
   /* 1. prise de position */
@@ -7413,7 +7494,7 @@ function posReadView(t) {
    ========================================================================== */
 function exitStatsHtml(done) {
   const E = done.filter(t => t.exitm && Object.values(t.exitm).some(v => v !== '' && v != null)).map(t => ({ t, st: t.exitm, c: exitCalc(emCtxT(t), t.exitm) }));
-  if (!E.length) return `<div class="empty">Aucune sortie renseignée sur la période.<br>À la clôture, remplis l’onglet <b>🏁 Sortie</b> de la position : ces statistiques se construisent toutes seules.</div>`;
+  if (!E.length) return `<p class="hint" style="margin:0">Aucune sortie renseignée sur la période (onglet 🏁 Sortie de la clôture).</p>`;
   const pct = (n, d) => d ? Math.round(100 * n / d) : null;
   const tone3 = p => p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'warn' : 'bad';
   const ring = (p, label, sub, tone) => { const Rr = 26, C = 2 * Math.PI * Rr; return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`; };
