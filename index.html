@@ -410,6 +410,16 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .cm-bar i{display:block;height:100%}
 .cm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .lv-wrap{margin-bottom:12px}
+.pstreak{display:flex;align-items:center;gap:10px;margin:10px 0 0;padding:9px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;font-size:14px}
+.pstreak > span{font-size:20px;filter:grayscale(1);opacity:.6}
+.pstreak.on{border-color:#26634d;background:#0f2a1c}.pstreak.on > span{filter:none;opacity:1}
+.pstreak b{font-size:18px;color:#9fe9c8;margin-right:2px}.pstreak:not(.on) b{color:var(--muted)}
+.pstreak small{display:block;color:var(--muted);font-size:12px}
+.pstreak.big{margin:0 0 12px;padding:12px 14px}.pstreak.big b{font-size:24px}
+#pStreak .pstreak{margin:0 0 10px}
+.xsas h2{margin-top:0}
+.xsas .xsas-prep{display:block;width:100%;margin-top:14px;padding:16px;font-size:17px;font-weight:700;background:var(--green);border-color:var(--green);color:#06210f;border-radius:14px}
+.xsas .xsas-in{display:block;width:100%;margin-top:8px;padding:12px;font-size:14px}
 .xpanel.xp-empty{display:none !important}
 .lv-title{display:flex;flex-direction:column;gap:2px;margin:0 2px 8px}
 .lv-title b{font-size:15px}
@@ -557,6 +567,11 @@ details.lv-wrap:not([open]) > summary b::after{content:' ▸'}
   nav button{flex:1;min-width:0;padding:6px 2px;font-size:11px;display:flex;flex-direction:column;align-items:center;gap:1px;border-radius:8px}
   nav button::before{display:block;font-size:18px;line-height:1.2}
   nav button[data-page=backup]{display:none}
+  nav button.nav-prep{color:#9fe9c8;font-weight:600}
+  nav button.nav-prep::before{font-size:22px}
+  nav button.nav-prep:not(.active){background:#0f2a1c;box-shadow:inset 0 0 0 1px #26634d}
+  nav button.nav-exec{opacity:.62}
+  nav button.nav-exec.active{opacity:1}
   #gearBtn{display:inline-flex;padding:6px 10px}
   .sticky-bar{bottom:calc(56px + env(safe-area-inset-bottom))}
   .toast-box{bottom:calc(130px + env(safe-area-inset-bottom))}
@@ -946,9 +961,9 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 </header>
 
 <nav id="nav">
+  <button data-page="exec" data-i="⏱" class="nav-exec">Exécutée</button>
+  <button data-page="prepare" data-i="🎯" class="nav-prep">Préparer</button>
   <button class="active" data-page="home" data-i="🏠">Accueil</button>
-  <button data-page="prepare" data-i="🎯">Préparer</button>
-  <button data-page="exec" data-i="⏱">Exécutée</button>
   <button data-page="journal" data-i="📒">Journal</button>
   <button data-page="evolution" data-i="📈">Évolution</button>
   <button data-page="backup">Sauvegarde</button>
@@ -1073,6 +1088,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   <section id="prepare" class="page">
     <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button></div>
     <div id="prepPos">
+    <div id="pStreak"></div>
     <div id="pLive"></div>
     <div class="card">
       <div class="card-head">
@@ -1368,6 +1384,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
   <!-- POSITION DÉJÀ EXÉCUTÉE -->
   <section id="exec" class="page">
+    <div id="xSas" class="hide"></div>
     <div id="xLive"></div>
     <div id="prepExec">
       <div class="card">
@@ -1918,6 +1935,7 @@ function go(pageId, fromPop) {
   if (pageId === 'home') renderHome();
   if (pageId === 'evolution') renderEvolution();
   if (pageId === 'prepare') onEnterPrepare();
+  if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
   $('sessionBar').classList.toggle('hide', pageId === 'home');
   setStack();
@@ -3637,6 +3655,49 @@ function renderVerdict(done, P) {
     <button type="button" class="vd-row ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><span>🤝</span><div><small>Engagement</small>${eng}</div><i>›</i></button>
   </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
 }
+/* ---------- Préparer plutôt qu'improviser : série, miroir chiffré, sas ---------- */
+/* série en cours : positions exécutées d'affilée qui avaient été préparées dans l'app (une saisie hors app la remet à zéro) */
+function prepStreak() {
+  const ex = trades.filter(isExec).sort((a, b) => execTsOf(b) - execTsOf(a));
+  let cur = 0; for (const t of ex) { if (t.source === 'retro') break; cur++; }
+  let best = 0, run = 0; [...ex].reverse().forEach(t => { run = t.source === 'retro' ? 0 : run + 1; best = Math.max(best, run); });
+  return { cur, best, n: ex.length, lastRetro: ex.find(t => t.source === 'retro') };
+}
+/* ce que te rapporte chaque façon d'entrer, sur tes propres chiffres (90 jours) */
+function prepMirror() {
+  const cl = trades.filter(t => isClosed(t) && closeTsOf(t) >= Date.now() - 90 * 864e5);
+  const side = L => { const pn = L.map(t => Number(t.close.pnl) || 0), rr = L.map(rReal).filter(v => v !== null); return { n: L.length, avg: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : NaN, r: rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : NaN, sum: pn.reduce((a, b) => a + b, 0) }; };
+  return { prep: side(cl.filter(t => t.source !== 'retro')), imp: side(cl.filter(t => t.source === 'retro')) };
+}
+function streakHtml(big) {
+  const st = prepStreak(); if (!st.n) return '';
+  const msg = st.cur ? (st.cur >= st.best && st.cur > 1 ? 'ton record' : `record : ${st.best}`) : (st.lastRetro ? 'remise à zéro par une saisie hors app' : '');
+  return `<div class="pstreak ${st.cur ? 'on' : ''}${big ? ' big' : ''}"><span>🔗</span><div><b>${st.cur}</b> position${st.cur > 1 ? 's' : ''} préparée${st.cur > 1 ? 's' : ''} d’affilée<small>${msg}</small></div></div>`;
+}
+function mirrorHtml() {
+  const m = prepMirror(); if (!m.prep.n && !m.imp.n) return '';
+  const tile = (l, x, tone) => `<div class="duel-t ${x.n ? tone : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.avg) ? sg(x.avg) : '—'}</b><span>${x.n ? `par position · n = ${x.n}${Number.isFinite(x.r) ? ` · ${x.r > 0 ? '+' : ''}${x.r.toFixed(2)} R` : ''}` : 'aucune'}</span></div>`;
+  return `<div class="duel-cap">Tes chiffres, 90 jours</div><div class="duel">${tile('🎯 Préparées', m.prep, m.prep.avg >= 0 ? 'ok' : 'bad')}<span class="duel-vs">vs</span>${tile('⚡ Hors app', m.imp, m.imp.avg >= 0 ? 'ok' : 'bad')}</div>`;
+}
+function xDirty() { return ['xInstrument', 'xEntry', 'xStop', 'xLot'].some(k => $(k).value.trim()); }
+function showXSas() {
+  if (xDirty()) { $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); return; }
+  $('xSas').innerHTML = `<div class="card xsas">
+    <h2>⏱ Es-tu déjà dans le marché ?</h2>
+    <p class="hint" style="margin:-4px 0 10px">Si l’ordre n’est pas encore passé, il reste un choix. Une fiche, c’est quelques minutes ; une entrée sur un coup de tête se paie souvent plus cher.</p>
+    ${streakHtml(true)}
+    ${mirrorHtml()}
+    <button type="button" class="xsas-prep" data-sas="prep">🎯 Pas encore : je prépare</button>
+    <button type="button" class="ghost xsas-in" data-sas="in">Oui, je suis déjà entré · noter la réalité</button>
+    <small class="hint" style="display:block;margin-top:8px;text-align:center">Déjà entré ? Note-la sans attendre : ton journal doit rester honnête.</small>
+  </div>`;
+  $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock();
+}
+$('xSas').addEventListener('click', e => {
+  const b = e.target.closest('[data-sas]'); if (!b) return;
+  if (b.dataset.sas === 'prep') { go('prepare'); toast('Bon choix. Commence par ton état, puis la lecture.'); return; }
+  $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); window.scrollTo(0, 0);
+});
 function renderEvolution() {
   renderWeek();
   const now = Date.now(), DAY = 864e5;
@@ -3916,6 +3977,7 @@ function renderHome() {
       </div>
     </div>
     ${hDaySpark()}
+    ${streakHtml(false)}
     <div id="pauseSasH"></div>
     <div id="relDetailH"></div>`;
   if (showBtn) $('hNextBtn').onclick = n.run;
@@ -5661,7 +5723,7 @@ async function saveExecuted() {
     const wk = trades.filter(t => t.source === 'retro' && toTs(t.tExecAt || t.tDate) >= Date.now() - 7 * 864e5), wkD = wk.filter(isClosed);
     const avg = wkD.length ? wkD.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) / wkD.length : NaN;
     toast(`Enregistrée hors app. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''}.${isOpen ? ' Suis-la ici, en direct.' : ''}`, wk.length >= 3);
-    if (isOpen) { go('exec'); renderLive(); setTimeout(() => { const c = document.querySelector(`#xLive [data-lv="${rec.id}"]`); if (c) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('lv-new'); } }, 60); return; }
+    if (isOpen) { go('exec'); $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); renderLive(); setTimeout(() => { const c = document.querySelector(`#xLive [data-lv="${rec.id}"]`); if (c) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('lv-new'); } }, 60); return; }
     go('journal');
     showT(rec.id);
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
@@ -6678,7 +6740,7 @@ function fitDock() {
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
-  const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'exec';
+  const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'exec' && !(typeof $ === 'function' && $('xSas') && !$('xSas').classList.contains('hide'));
   $('prepareStickyBar').classList.toggle('hide', !pos);
   $('execDock').classList.toggle('hide', !ex);
   document.body.classList.toggle('dock-on', pos || ex);
@@ -6806,6 +6868,7 @@ function renderLive() {
   };
   box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
   box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
+  if ($('pStreak')) $('pStreak').innerHTML = streakHtml(false);
 }
 async function liveSave(t0, patch, label, more = []) {
   const nowIso = new Date().toISOString();
