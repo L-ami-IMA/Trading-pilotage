@@ -971,6 +971,31 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .live-box{border:1px solid #6b5420;border-left:4px solid var(--amber);border-radius:12px;padding:10px 12px;background:#17140d;margin-top:10px}
 .xc .xc-go{background:#1d4a78;border-color:var(--blue)}
 .dt-now{display:flex;gap:6px}.dt-now input{flex:1;min-width:0}.dt-now button{flex:none}
+/* ---------- v2 : friction adaptative, progression neutre, protocole, saisie au clavier ---------- */
+.fxb{border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13.5px;line-height:1.45;border:1px solid var(--line);border-left:4px solid var(--blue);background:#0e1a2b}
+.fxb.exp{border-left-color:var(--green);background:#0f2a1c}
+.fxb.full{border-left-color:var(--amber);background:#241c0c}
+.fxb small{display:block;color:var(--muted);margin-top:3px}
+[data-pp="test"].fx-exp .cfq,[data-pp="test"].fx-exp #cfHead,[data-pp="test"].fx-exp #cfLockNote{display:none}
+[data-pp="test"].fx-exp .cfq.fx-keep{display:block}
+.pd-stop.todo{background:#16304f;border:2px solid var(--blue);color:#cfe3ff}
+.mchip.m-todo{cursor:pointer;border-color:#2b4a72;background:#13233a;color:#b8d4f6;padding:5px 11px}
+.proto{border:2px solid var(--amber);border-radius:16px;padding:14px;margin:0 0 12px;background:#1d1116}
+.proto.done{border-color:var(--green);background:#0f2a1c}
+.proto.rep{border-color:var(--blue);background:#0e1a2b}
+.proto h3{margin:0 0 6px;font-size:17px;color:#fff}
+.proto .shock{font-size:15px;line-height:1.5;margin:6px 0 10px;color:#f7d9a8;font-weight:600}
+.proto textarea{min-height:44px}
+.proto .why{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}
+.ask{position:fixed;inset:0;z-index:90;background:rgba(5,10,20,.92);display:flex;align-items:center;justify-content:center;padding:20px}
+.ask-in{width:100%;max-width:380px;background:var(--p);border:1px solid var(--line);border-radius:14px;padding:16px}
+.pend{margin-top:10px;padding:10px 12px;border-radius:12px;border:1px solid #6b4f24;border-left:4px solid var(--amber);background:#241c0c;font-size:13.5px;line-height:1.5}
+.tiles.two{grid-template-columns:1fr 1fr}
+@media(max-width:700px){
+  body.typing nav,body.typing .pdock,body.typing .sticky-bar{display:none!important}
+  body.typing,body.typing.dock-on{padding-bottom:28px!important}
+  body.typing .toast-box{bottom:12px!important}
+}
 </style>
 </head>
 <body>
@@ -1002,15 +1027,16 @@ input[type=datetime-local]{min-width:0;max-width:100%}
     </div>
 
     <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
+      <div id="hProto"></div>
       <div id="hState"></div>
       <div class="esub">📏 Mes limites du jour</div>
       <div id="hDay"></div>
       <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
-      <div class="tiles" style="margin-top:6px">
+      <div class="tiles two" style="margin-top:6px">
         <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
         <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
-        <button type="button" class="tile t-exe" id="hTileExe"><b>⏱ Exécutée</b><small>Déjà prise</small></button>
-      </div></div>
+      </div>
+      <div style="text-align:center;margin-top:8px"><button type="button" class="linkbtn" id="hTileExe" style="margin:0;background:transparent;border-color:var(--line);color:var(--muted)">⏱ Déjà entré ? Saisir après coup</button></div></div>
     </div>
 
     <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
@@ -1120,11 +1146,13 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         </div>
         <div class="actions" style="margin-top:0">
           <span id="tStatusBadge" class="badge">Brouillon</span>
+          <button type="button" class="ghost small-btn" id="dupLast" title="Reprendre instrument, direction, mode et lot de la dernière fiche">⧉ Reprendre</button>
           <button type="button" class="ghost small-btn" onclick="clearT()">Vider</button>
         </div>
       </div>
       <input type="hidden" id="tId">
 
+      <div id="fxBanner"></div>
       <div id="anaBridge"></div>
       <div class="tabbar" id="pTabs">
         <button type="button" data-ptab="state">🫀 État</button>
@@ -1257,12 +1285,13 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="esub">📊 Tes chiffres dans la même situation</div>
         <div id="cfStats" class="cf-stats"></div>
         <div id="ctrlStats" style="margin-top:8px"></div>
-        <div class="esub">❓ Interrogatoire</div>
+        <div id="fxNote"></div>
+        <div class="esub" id="cfHead">❓ Interrogatoire</div>
         <input id="tNoMiss" type="checkbox" hidden><input id="tQuality" type="checkbox" hidden><input id="tPlan" type="checkbox" hidden>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">1</span>Sans ta dernière perte ni l’opportunité ratée, tu prendrais <b>exactement</b> ce trade ?</div><input type="hidden" id="tAnsMiss"><div class="seg" data-for="tAnsMiss"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChMiss"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">2</span>Ce setup est aussi propre que <b>tes meilleurs trades</b> ?</div><input type="hidden" id="tAnsQual"><div class="seg" data-for="tAnsQual"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChQual"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">3</span>Entrée, stop, objectif, lot et mouvement attendu sont <b>écrits</b>, là, maintenant ?</div><input type="hidden" id="tAnsPlan"><div class="seg" data-for="tAnsPlan"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChPlan"></div></div>
-        <div class="cfq"><div class="cfq-q"><span class="cfq-n">4</span>Pourquoi ce trade mérite-t-il ton capital ?</div><div id="cfWhy"></div></div>
+        <div class="cfq fx-keep"><div class="cfq-q"><span class="cfq-n">4</span>Pourquoi ce trade mérite-t-il ton capital ?</div><div id="cfWhy"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">5</span>S’il touche le stop, tu perds <b>combien</b> ? Tape le montant exact : c’est ce que tu encaisses, <b>sans trade de revanche</b> derrière.</div><input type="hidden" id="tAccept"><div class="cf-amt"><input id="tAcceptAmt" type="number" step="0.01" inputmode="decimal" placeholder="Montant en € / $" autocomplete="off"><button type="button" class="ghost small-btn" id="tAcceptNo">❌ Je ne l’accepte pas</button></div><div class="cf-ch" id="cfChAccept"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">6</span>Qu’est-ce qui te pousse <b>vraiment</b> ?</div><div class="chips" id="tSelfP" style="margin-top:0"></div><div class="cf-ch" id="cfChSelf"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">7</span>Relis le miroir. Franchement ?</div><input type="hidden" id="tHonest"><div class="seg" data-for="tHonest"><button type="button" data-v="yes" data-tone="ok">🪞 Franc</button><button type="button" data-v="half" data-tone="warn">🤔 À moitié</button><button type="button" data-v="no" data-tone="bad">🙈 Je me mens</button></div><div class="cf-ch" id="cfChHonest"></div></div>
@@ -1278,7 +1307,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           <div><label>Entrée réelle</label><input id="tGoEntry" inputmode="decimal" autocomplete="off"></div>
           <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
         </div>
-        <p class="hint" style="margin:10px 0 0">Quand tout est vert, touche <b>✅ Valider</b> en bas.</p>
+        <p class="hint" style="margin:10px 0 0">Quand tout est vert et que tu passes l’ordre, touche <b>⚡ J’entre maintenant</b> en bas.</p>
         <details class="dt hide"><summary>Corrections après exécution</summary>
           <div class="grid">
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
@@ -1575,7 +1604,8 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
     <div class="card">
       <h3>Réglages de discipline</h3>
-      <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.</p>
+      <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.<br>🔒 <b>Contrat d’Ulysse</b> : durcir une règle s’applique tout de suite ; l’assouplir (risque plus haut, limite désactivée, pause plus courte…) ne prend effet que <b>24 h plus tard</b>, avec une raison écrite. Une règle qu’on peut changer à chaud n’est pas une règle.</p>
+      <div id="sPending"></div>
       <div class="grid">
         <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
         <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
@@ -1602,6 +1632,8 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
         </div>
       </div>
+      <label style="margin-top:14px">Raison, si tu assouplis une règle <span class="hint">(obligatoire dans ce cas, une vraie phrase)</span></label>
+      <textarea id="sWhy" rows="2" placeholder="Ex. : mon compte a grossi de 20 %, mon risque de 0,5 % vaut désormais 120 $."></textarea>
       <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
     </div>
 
@@ -1623,10 +1655,9 @@ input[type=datetime-local]{min-width:0;max-width:100%}
     <div id="tCheck" class="pd-metrics"></div>
     <div id="tCheckNotes" class="pd-notes hide"></div>
     <div class="pd-guard"><button type="button" id="stickyGuardStatus" class="pd-stop ok">✅</button><div id="pdMissing" class="pd-miss"></div></div>
-    <div class="pd-btns">
-      <button type="button" class="ghost" id="dupLast">⧉ Dupliquer</button>
-      <button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer</button>
-      <button type="button" id="btnExecuted" class="btn-green off">✅ Valider</button>
+    <div class="pd-btns two" style="grid-template-columns:1fr 1fr">
+      <button type="button" class="btn-save-pos" onclick="saveTrade()">💾 Enregistrer la fiche</button>
+      <button type="button" id="btnExecuted" class="btn-green off">⚡ J’entre maintenant</button>
     </div>
   </div>
 </div>
@@ -2199,9 +2230,10 @@ function updateHeaderBadge() {
   } else {
     const last = acts[0];
     badge.textContent = `⚡ ${last.level}/10 · envie ${last.urge}/10 · ${ago(last.date)}`;
-    badge.className = 'badge ' + (last.level <= 5 && last.urge <= 5 ? 'ok' : last.level <= 7 ? 'warn' : 'bad');
+    const sk = stateKey(last.level, last.urge);
+    badge.className = 'badge ' + (sk === 'hot' ? 'bad' : sk === 'tense' ? 'warn' : 'ok');
   }
-  updatePrepareStatus();
+  if (curPage === 'prepare') updatePrepareStatus();
 }
 
 function renderActs() {
@@ -2445,42 +2477,62 @@ function updatePrepareStatus() {
      ne doit pas servir à contourner une pause, une limite ou une série de pertes survenue depuis. */
   const oldT = isNew ? null : trades.find(t => t.id === $('tId').value);
   const gate = isNew || !String(oldT?.tEntryActual || '').trim();
-  const selfToday = 0; /* n ne compte que les positions exécutées : une fiche non exécutée n'y figure jamais */
-  const missing = [];
-  if (!v('tInstrument')) missing.push('instrument');
-  if (!v('tDirection')) missing.push('direction');
-  if (!v('tLotPlan')) missing.push('lot prévu');
-  if (!v('tRisk')) missing.push('risque max');
-  if (!v('tStop')) missing.push('stop');
-  if (!$('tNoMiss').checked) missing.push('réponse 1 : sans la perte');
-  if (!$('tQuality').checked) missing.push('réponse 2 : qualité');
-  if (!$('tPlan').checked) missing.push('réponse 3 : plan écrit');
-  if ($('tAccept').value !== 'yes') missing.push('réponse 5 : perte acceptée');
-  if (v('tReason').length < 15) missing.push('raison écrite');
-  if (!$('tProba').value) missing.push('avantage');
-  if (!$('tHonest').value) missing.push('honnêteté');
+  /* plafond de risque fixé à froid : dans une fiche non exécutée, le risque ne peut que baisser */
+  { const cap = riskCap(), r0 = num(v('tRisk'));
+    if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : fixé à froid dans tes réglages. Ici, il ne peut que baisser.`, true); } }
+  /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
+  const fx = lastFx = frictionMode(gate);
+  /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
+  const todo = [], viol = [];
+  let reqT = 0;
+  const need = (ok, label) => { reqT++; if (!ok) todo.push(label); };
+  const ans = (id, cbId, label, badLabel) => { reqT++; const x = $(id).value; if (x === 'no') viol.push(badLabel); else if (!$(cbId).checked) todo.push(label); };
+  need(v('tInstrument'), 'instrument');
+  need(v('tDirection'), 'direction');
+  need(v('tEntryPlan'), 'entrée');
+  need(v('tStop'), 'stop');
+  need(v('tTarget'), 'objectif');
+  need(v('tLotPlan'), 'lot prévu');
+  need(v('tRisk'), 'risque max');
+  need(v('tReason').length >= 15, 'raison écrite');
+  need($('tProba').value, 'avantage');
+  if (fx.full) {
+    ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');
+    ans('tAnsQual', 'tQuality', 'réponse 2 : qualité', 'réponse 2 : setup sous ton seuil');
+    ans('tAnsPlan', 'tPlan', 'réponse 3 : plan écrit', 'réponse 3 : plan pas écrit');
+    reqT++; if ($('tAccept').value === 'no') viol.push('réponse 5 : perte au stop refusée'); else if ($('tAccept').value !== 'yes') todo.push('réponse 5 : perte acceptée');
+    need($('tHonest').value, 'honnêteté');
+  }
   const left = pauseLeft(), ds = dayStats();
-  if (left > 0) missing.push(`pause ${left} min`);
-  else if (gate && actAge() > cfgN('fresh')) missing.push('relevé d’état');
-  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) missing.push('limite de perte du jour');
-  if (gate && cfg0('maxPos') && ds.n - selfToday >= cfg0('maxPos')) missing.push('max positions du jour');
-  if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) missing.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
-  if (gate && ds.moved > 0) missing.push('stop éloigné aujourd’hui : journée terminée');
-  if (gate && ds.addViol > 0) missing.push('renfort hors règle aujourd’hui : journée terminée');
+  if (left > 0) viol.push(`pause ${left} min`);
+  else if (gate) need(actAge() <= cfgN('fresh'), 'relevé d’état');
+  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) viol.push('limite de perte du jour');
+  if (gate && cfg0('maxPos') && ds.n >= cfg0('maxPos')) viol.push('max positions du jour');
+  if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) viol.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
+  if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
+  if (gate && ds.addViol > 0) viol.push('renfort hors règle aujourd’hui : journée terminée');
+  if (gate && ds.breach > 0) viol.push('entrée hors limites aujourd’hui : journée terminée');
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
-  if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) missing.push('risque du lot > max');
-  if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) missing.push('limite du jour dépassée avec ce risque');
+  if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
+  if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) viol.push('limite du jour dépassée avec ce risque');
   const sc = scaleRisk();
-  if (sc && sc.unknown) missing.push('risque total du fractionnement incalculable (valeur du point, entrée, stop, lot)');
+  if (sc && sc.unknown) todo.push('risque total du fractionnement incalculable (valeur du point, entrée, stop, lot)');
   if (sc && !sc.unknown) {
-    if (sc.beyond.length) missing.push('niveau fractionné au-delà du stop');
-    if (Number.isFinite(_rk) && sc.total > _rk * 1.05) missing.push('risque total du fractionnement > max');
+    if (sc.beyond.length) viol.push('niveau fractionné au-delà du stop');
+    if (Number.isFinite(_rk) && sc.total > _rk * 1.05) viol.push('risque total du fractionnement > max');
   }
   const rk = riskLogic(gate);
-  missing.push(...rk.missing);
+  rk.missing.forEach(m => (/justification/.test(m) ? todo : viol).push(m));
+  /* contrôle minimal, express comme complet : pas de fiche conforme avec un stop incohérent ou un risque impossible à chiffrer */
+  { const d1 = sgn(v('tDirection'));
+    if (d1 && Number.isFinite(_e) && Number.isFinite(_s) && d1 * (_e - _s) <= 0) viol.push('stop du mauvais côté de l’entrée');
+    const t1 = num(v('tTarget'));
+    if (d1 && Number.isFinite(_e) && Number.isFinite(t1) && d1 * (t1 - _e) <= 0) viol.push('objectif du mauvais côté de l’entrée');
+    if (v('tInstrument')) { reqT++; if (!_pv) todo.push('valeur du point : risque réel incalculable'); } }
+  const missing = [...viol, ...todo];
   const badge = $('tStatusBadge');
-  badge.textContent = missing.length ? `${missing.length} manque${missing.length > 1 ? 's' : ''}` : 'Conforme';
-  badge.className = 'badge ' + (missing.length ? 'warn' : 'ok');
+  badge.textContent = viol.length ? `${viol.length} hors règle${viol.length > 1 ? 's' : ''}` : todo.length ? `${todo.length} à remplir` : 'Conforme';
+  badge.className = 'badge ' + (viol.length ? 'bad' : todo.length ? '' : 'ok');
 
   const lines = [], mets = [];
   const e = num(v('tEntryPlan')), st = num(v('tStop')), t = num(v('tTarget')), dir = v('tDirection');
@@ -2524,6 +2576,8 @@ function updatePrepareStatus() {
   const last = acts[0];
   if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
+  { const xi = exposureInfo(num(v('tRisk')));
+    if (gate && xi && xi.high) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
   lines.unshift(...rk.lines);
   if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
   $('tCheck').innerHTML = mets.map(([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
@@ -2533,16 +2587,17 @@ function updatePrepareStatus() {
   nb.classList.toggle('hide', !lines.length);
   if (lines.length < 2) nb.classList.remove('open');
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
-  prepMissing = missing;
+  prepMissing = missing; prepViol = viol;
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
-  gs.innerHTML = nMiss ? `⛔ <b>${nMiss}</b>` : '✅';
-  gs.className = 'pd-stop ' + (nMiss ? 'bad' : 'ok');
-  gs.title = nMiss ? 'Manques : ' + missing.join(', ') : 'Conforme à tes règles';
-  $('pdMissing').innerHTML = nMiss ? missing.map(m => `<button type="button" class="mchip m-miss" data-goto="${secOf(m)}">${esc(m)}</button>`).join('') : '<span class="okline" style="margin:0">Conforme à tes règles : tu peux enregistrer.</span>';
+  gs.innerHTML = viol.length ? `⛔ <b>${viol.length}</b>` : todo.length ? `✎ <b>${reqT - todo.length}/${reqT}</b>` : '✅';
+  gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
+  gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
+  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-goto="${secOf(m)}">⛔ ${esc(m)}</button>`).join('') + todo.map(m => `<button type="button" class="mchip m-todo" data-goto="${secOf(m)}">${esc(m)}</button>`).join('') : `<span class="okline" style="margin:0">${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.</span>`;
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
-    sb.textContent = !isNew ? 'Mettre à jour' : missing.length ? '🔒 Non conforme' : 'Enregistrer ✓';
-    sb.classList.toggle('btn-orange', isNew && missing.length > 0);
+    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : '💾 Enregistrer la fiche ✓';
+    sb.classList.toggle('btn-orange', isNew && viol.length > 0);
   });
+  renderFxUI(fx, gate);
   syncSeg();
   applyFast();
   applyUTFilter();
@@ -2552,7 +2607,8 @@ function updatePrepareStatus() {
   { const sc = scaleRisk(), el = $('scaleRisk');
     el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
       : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${sc.total.toFixed(2)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
-  $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cfg0('riskDef') ? '' : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Risque par défaut</button>'}</div><p class="hint" style="margin:4px 0 10px">Fixé avant le graphique. Le lot s’en déduira de ton stop, pas l’inverse : si le stop logique coûte trop, baisse le lot ou passe.</p>`;
+  { const cap = riskCap(), rt = riskTodayVal();
+    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">🔒 plafond ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
@@ -2582,7 +2638,8 @@ function clearT() {
   $('tId').value = '';
   TF.forEach(k => $(k).value = '');
   $('tDate').value = now();
-  if (cfg0('riskDef')) $('tRisk').value = cfg0('riskDef');
+  if (riskCap()) $('tRisk').value = riskCap();
+  fxForce = false;
   $('tActivationRange').value = 5;
   $('tUrgeRange').value = 2;
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = false);
@@ -2612,7 +2669,8 @@ async function saveTrade(opts = {}) {
      Déjà entré sans cadre ? → onglet ⏱ Exécutée (classée hors app / impulsive). Le brouillon reste sauvegardé. */
   const old0 = trades.find(t => t.id === $('tId').value);
   if ((!old0 || !isExec(old0)) && prepMissing.length) {
-    toast(`${old0 ? 'Modification non conforme' : 'Fiche non conforme'} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : 'Complète-la.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, true);
+    const hard = prepViol.length > 0;
+    toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, hard);
     setPTab(secOf(prepMissing[0]), true);
     return;
   }
@@ -2637,6 +2695,8 @@ async function saveTrade(opts = {}) {
   if (old?.execBreach) record.execBreach = old.execBreach;
   record.source = old?.source || '';
   record.tSelf = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
+  record.prepMode = old?.prepMode || (lastFx && lastFx.full ? 'full' : 'express');
+  record.prepWhy = old?.prepWhy || (lastFx ? lastFx.why.slice() : []);
   record.uts = finalizeUT(newPUT);
   record.tLatent = old?.tLatent || '';
   record.tPeak = old?.tPeak || '';
@@ -3159,8 +3219,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
       tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
       tProba: $('cProba').value,
-      tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 2, tense: 5, hot: 8 }[$('cState').value]) : t0.tActivation,
-      tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String({ calm: 1, tense: 4, hot: 7 }[$('cState').value]) : t0.tUrge,
+      tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][0]) : t0.tActivation,
+      tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][1]) : t0.tUrge,
+      tState: $('cState').value || t0.tState || '',
       stopInit: t0.stopInit || t0.snapshot?.fields?.tStop || t0.tStop,
       close: {
         pnl: $('cPnl').value,
@@ -3649,8 +3710,6 @@ function bindChart(id) {
 }
 
 var ePer = 0;
-var ePer = 0;
-var ePer = 0;
 var evAlerts = [];
 /* le verdict : lisible en 5 secondes, chaque ligne ouvre l'onglet qui l'explique */
 function renderVerdict(done, P) {
@@ -3691,10 +3750,20 @@ function prepMirror() {
   const side = L => { const pn = L.map(t => Number(t.close.pnl) || 0), rr = L.map(rReal).filter(v => v !== null); return { n: L.length, avg: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : NaN, r: rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : NaN, sum: pn.reduce((a, b) => a + b, 0) }; };
   return { prep: side(cl.filter(t => t.source !== 'retro')), imp: side(cl.filter(t => t.source === 'retro')) };
 }
+/* Un taux glissant plutôt qu'une série qui repart à zéro : un écart ne « casse » pas tout (pas d'effet « foutu pour foutu »),
+   et il n'y a aucun intérêt à cacher une entrée hors app. */
+function prepRate(n = 20) {
+  const ex = trades.filter(isExec).sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, n);
+  return { n: ex.length, prep: ex.filter(t => t.source !== 'retro').length };
+}
+var DISC_SKIP = ['signal', 'state', 'limit', 'invalid'];
+function patienceCount(days = 30) { return skipped.filter(t => DISC_SKIP.includes(t.skip?.reason) && toTs(t.skip.at) >= Date.now() - days * 864e5).length; }
 function streakHtml(big) {
-  const st = prepStreak(); if (!st.n) return '';
-  const msg = st.cur ? (st.cur >= st.best && st.cur > 1 ? 'ton record' : `record : ${st.best}`) : (st.lastRetro ? 'remise à zéro par une saisie hors app' : '');
-  return `<div class="pstreak ${st.cur ? 'on' : ''}${big ? ' big' : ''}"><span>🔗</span><div><b>${st.cur}</b> position${st.cur > 1 ? 's' : ''} préparée${st.cur > 1 ? 's' : ''} d’affilée<small>${msg}</small></div></div>`;
+  const st = prepStreak(), r = prepRate(), pat = patienceCount();
+  if (!r.n && !pat) return '';
+  const pct = r.n ? r.prep / r.n : 0;
+  const sub = [r.n ? `série en cours ${st.cur}${st.best > 1 ? ` · record ${st.best}` : ''}` : '', pat ? `🧘 ${pat} fiche${pat > 1 ? 's' : ''} non prise${pat > 1 ? 's' : ''} par discipline (30 j)` : ''].filter(Boolean).join(' · ');
+  return `<div class="pstreak ${pct >= 0.8 || (!r.n && pat) ? 'on' : ''}${big ? ' big' : ''}"><span>🔗</span><div>${r.n ? `<b>${r.prep}/${r.n}</b> dernières positions préparées` : '<b>Patience</b>'}<small>${sub}</small></div></div>`;
 }
 function mirrorHtml() {
   const m = prepMirror(); if (!m.prep.n && !m.imp.n) return '';
@@ -3714,9 +3783,9 @@ function showXSas() {
     </div>
     <div class="xsas-wait hide" id="xSasWait"><div class="xsas-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="xSasArc" transform="rotate(-90 60 60)"/></svg><b id="xSasSec">60</b></div><p>Respire. Regarde ton graphique sans rien toucher.<br>Si l’opportunité est réelle, elle supportera une fiche.</p></div>
     <div class="xsas-choices" id="xSasChoices">
-      <button type="button" class="xsas-c prep" data-sas="prep"><span>🎯</span><div><b>Non, pas encore</b><small>Je prépare ma fiche${st.n ? ` · ta série passe à ${st.cur + 1}` : ''}</small></div></button>
+      <button type="button" class="xsas-c prep" data-sas="prep"><span>🎯</span><div><b>Non, pas encore</b><small>Je prépare ma fiche · 60 s si le contexte est calme</small></div></button>
       <button type="button" class="xsas-c wait" data-sas="wait"><span>⏳</span><div><b>J’hésite</b><small>60 secondes pour laisser passer l’envie</small></div></button>
-      <button type="button" class="xsas-c in" data-sas="in"><span>✅</span><div><b>Oui, j’y suis déjà</b><small>Je note la réalité${st.cur ? ` · ta série de ${st.cur} repart à 0` : ''}</small></div></button>
+      <button type="button" class="xsas-c in" data-sas="in"><span>✅</span><div><b>Oui, j’y suis déjà</b><small>Je note la réalité : un écart enregistré vaut mieux qu’un écart caché</small></div></button>
     </div>
   </div>`;
   $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock(); window.scrollTo(0, 0);
@@ -3802,6 +3871,7 @@ function renderEvolution() {
   const dcards = [
     ['⏱', 'Dérive de style', styN, styC.length ? `${styUp} ⤴ trop long · ${styDown} ⤵ trop court${styRel ? ` · ${styRel} requalifié(s)` : ''} / ${styC.length}` : 'mode non renseigné', styN ? (styUp + styRel ? 'bad' : 'warn') : styC.length ? 'ok' : ''],
     ['🧭', 'Stop éloigné', stopMoved, `/ ${PE.length}`, stopMoved ? 'bad' : 'ok'],
+    ...(() => { const xi = exposureInfo(); return xi ? [['📈', 'Exposition', `${xi.ratio >= 1 ? '+' : ''}${Math.round((xi.ratio - 1) * 100)} %`, `5 dernières ${xi.last} vs médiane ${xi.med}`, xi.drift ? 'bad' : xi.ratio > 1.1 ? 'warn' : 'ok']] : []; })(),
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
     ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
@@ -3861,7 +3931,7 @@ function renderEvolution() {
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
   function rg(x) { return ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p)); }
   const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = P.filter(t => t.source !== 'retro').length;
-  const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite). Orange : hésitation ou entrée manquée.</small>` : '';
+  const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite, scénario invalidé). Orange : hésitation ou entrée manquée. Ce chiffre ne se mélange jamais à tes positions exécutées.</small>` : '';
   const bars = list => list.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="b-${x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad'}" style="width:${x.p}%"></i></div><div class="bv" title="${x.g}/${x.n}">${x.p}%</div></div>`).join('');
   const decBars = bars(decR);
   $('eDec').innerHTML = !done.length ? '' :
@@ -3872,6 +3942,7 @@ function renderEvolution() {
     duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial')),
     duel('Entrée', 'Anticipation', ant, 'Confirmation', conf),
     duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro')),
+    duel('Fiche', '⚡ Express', done.filter(t => t.prepMode === 'express'), '🧪 Confrontation complète', done.filter(t => t.prepMode === 'full')),
     (() => { const sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur)); return sd.length ? duel('Style', 'Cadre respecté', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Dérivé', sd.filter(([, r]) => r.drift).map(x => x[0])) : ''; })(),
     duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)))
   ].join('');
@@ -3992,6 +4063,7 @@ function kpiCard(l, v, sub, tone) {
 }
 function renderHome() {
   const n = nextAction();
+  if (protoPending()) { n.tone = 'bad'; n.btn = '🧭 Clore ma journée (protocole)'; n.run = () => $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 
   /* 1. maintenant : état, verdict, action */
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
@@ -4033,6 +4105,7 @@ function renderHome() {
   if ($('hSpark')) $('hSpark').onclick = () => go('activation');
   $('pauseSasH').innerHTML = pauseSasHtml();
   renderRelDetail();
+  renderProto();
 
   /* 2. à traiter : regroupé par urgence */
   const byDate = (x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created);
@@ -4086,7 +4159,7 @@ function renderHome() {
       kpiCard('Résultat', (d.pnl > 0 ? '+' : '') + d.pnl.toFixed(0), 'clôturé', d.pnl > 0 ? 'ok' : d.pnl < 0 ? 'bad' : ''),
       kpiCard('Stops éloignés', d.moved, '', d.moved ? 'bad' : 'ok'),
       kpiCard('Lots > plan', d.over, '', d.over ? 'bad' : 'ok')
-    ].join('')}</div>`;
+    ].join('')}</div>${syncHtml()}`;
   renderSession();
 
   /* 4. mon cap : point à surveiller, engagement, rappels */
@@ -4099,6 +4172,7 @@ function renderHome() {
       if (st && st.over) return `<div class="cap-card ${st.broke.length ? 'warn' : 'ok'}"><h4>🎯 Engagement terminé</h4><div class="todo-row" style="padding:4px 0 0"><span>${st.R[1]} ${st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'aucune position'}</span><button type="button" class="small-btn" onclick="goCommit()">Bilan et nouveau</button></div></div>`;
       return `<div class="cap-card"><h4>🎯 Mon engagement</h4><div class="todo-row" style="padding:4px 0 0"><span class="hint">${cm ? esc(cm) + ' · pas mesurable' : 'Pas encore d’engagement pour la semaine.'}</span><button type="button" class="small-btn" onclick="goCommit()">Le fixer</button></div></div>`;
     })() +
+    (() => { const xi = exposureInfo(); return xi && xi.drift ? `<div class="cap-card warn"><h4>📈 Dérive d’exposition</h4><p>Risque moyen de tes 5 dernières positions : <b>${xi.last}</b> contre <b>${xi.med}</b> d’habitude (+${Math.round((xi.ratio - 1) * 100)} %).</p><small class="hint">${xi.winDays >= 2 ? `${xi.winDays} jours gagnants d’affilée : c’est ton schéma de dérapage. Reviens à ton risque de base.` : 'Ton exposition grimpe : est-ce une décision prise à froid ?'}</small></div>` : ''; })() +
     (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> cas concernés (${Math.round(w.rate * 100)} %)</p></div>` : '');
   renderRemind();
 
@@ -4405,27 +4479,48 @@ function pvMap() {
 async function loadSettings() {
   const st = await dbGet('meta', 'settings');
   if (st) settings = { ...DEF, ...st };
+  await applyPending(true);
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
   $('sPvOk').checked = !!settings.pvOk;
   const sty = settings.sty || STY_DEF;
   Object.entries(STY_KEY).forEach(([m, c]) => ['dmin', 'dmax', 'rmin', 'rmax'].forEach(f => { $(`sty_${c}_${f}`).value = sty[m]?.[f] ?? ''; }));
   $('sStyNotif').checked = !!settings.styNotif;
+  renderPending();
 }
 $('saveSettings').onclick = async () => {
-  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '' };
+  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
   const badDur = Object.values(n.sty).flatMap(o => [o.dmin, o.dmax]).filter(x => x && !Number.isFinite(parseDur(x)));
   if (badDur.length) { toast(`Durée illisible : « ${badDur[0]} ». Exemples : 45m, 1h30, 12h, 2j.`, true); return; }
   n.styNotif = $('sStyNotif').checked;
+  /* contrat d'Ulysse : ce qui assouplit attend 24 h, ce qui durcit s'applique tout de suite */
+  const loose = {}, tight = [];
+  Object.keys(LOOSEN).forEach(k => {
+    const a = settings[k] ?? '', b = n[k] ?? '';
+    if (String(a).trim() === String(b).trim()) return;
+    if (isLooser(k, a, b)) { loose[k] = b; n[k] = a; } else tight.push(k);
+  });
+  const pend = { ...((settings.pending && settings.pending.ch) || {}) };
+  tight.forEach(k => delete pend[k]);
+  Object.assign(pend, loose);
+  if (Object.keys(loose).length) {
+    const why = $('sWhy').value.trim();
+    if (why.length < 15) { toast('Tu assouplis une règle : écris pourquoi (une vraie phrase). Ce sera effectif dans 24 h.', true); $('sWhy').focus(); return; }
+    n.pending = { at: new Date(Date.now() + 24 * 36e5).toISOString(), ch: pend, from: Object.fromEntries(Object.keys(pend).map(k => [k, settings[k] ?? ''])), why };
+    n.settingsLog = [...n.settingsLog, { at: new Date().toISOString(), loosen: loose, why }].slice(-50);
+  } else n.pending = Object.keys(pend).length ? { ...settings.pending, ch: pend } : null;
   if (n.styNotif && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
   try {
     await dbPut('meta', n);
     settings = { ...DEF, ...n };
+    $('sWhy').value = '';
+    await loadSettings();
     renderInstChips(); renderSession(); renderQA(); updatePrepareStatus();
-    renderHome(); go('home'); window.scrollTo(0, 0);
-    toast('Réglages enregistrés.');
+    renderHome(); window.scrollTo(0, 0);
+    if (Object.keys(loose).length) toast(`Durcissements appliqués. Assouplissement en attente jusqu’au ${new Date(n.pending.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} : si tu y tiens encore à froid demain, il s’appliquera seul.`);
+    else { toast('Réglages enregistrés.'); go('home'); }
   } catch (err) { toast('Erreur : ' + err.message, true); }
 };
 
@@ -4454,6 +4549,7 @@ function breatheGate(why) {
 }
 /* --- relevé d'état en 1 geste --- */
 async function quickAct(level, urge) {
+  if (level === 8 && urge === 7) level = Math.max(8, cfgN('red')); /* bouton « Chaud » : toujours au seuil rouge, même si tu l'as relevé */
   const left = pauseLeft();
   if (left > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${left} min avant un relevé plus bas.`, true); return; }
   if (level < 5) {
@@ -4535,6 +4631,7 @@ function dayStats(k = new Date().toLocaleDateString('sv')) {
     moved: trades.filter(t => widenDays(t).includes(k)).length,
     over: ex.filter(t => lotOverPlan(t)).length,
     addViol: trades.filter(t => addViolDays(t).includes(k)).length,
+    breach: ex.filter(t => (t.execBreach || []).length).length,
     exposed: trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).reduce((a, t) => a + (Number(t.tRisk) || 0), 0)
   };
 }
@@ -4553,6 +4650,7 @@ function execBreaches(t, atTs = Date.now()) {
   if (cfg0('maxPos') && ds.n >= cfg0('maxPos')) out.push(`maximum de ${cfg0('maxPos')} positions atteint`);
   if (ds.moved > 0) out.push('stop éloigné aujourd’hui');
   if (ds.addViol > 0) out.push('renfort hors règle aujourd’hui');
+  if (ds.breach > 0) out.push('entrée hors limites aujourd’hui');
   return out;
 }
 /* premier toucher = avertissement ; second toucher dans les 10 s = enregistrement de la réalité */
@@ -4581,7 +4679,8 @@ function renderSession() {
 }
 var sessOpen = false;
 $('sessionBar').onclick = e => { if (e.target.closest('[data-go]')) { sessOpen = false; go('prepare'); return; } if (e.target.closest('[data-sess]')) { sessOpen = !sessOpen; renderSession(); } };
-setInterval(() => { renderQA(); renderSession(); updatePrepareStatus(); }, 30000);
+/* rafraîchissement léger : la fiche n'est recalculée que si elle est à l'écran */
+setInterval(() => { renderQA(); renderSession(); applyPending(); if (curPage === 'prepare' && !document.hidden) updatePrepareStatus(); else updateHeaderBadge(); }, 30000);
 
 /* --- saisie rapide --- */
 function syncSeg() {
@@ -4620,8 +4719,9 @@ $('instChips').onclick = e => {
 /* risque en un geste : fixe le risque max et applique le lot qui le respecte */
 function riskFavList() { return String(settings.riskFavs || DEF.riskFavs).split(/[;,\s]+/).map(num).filter(x => Number.isFinite(x) && x > 0).slice(0, 5); }
 function renderRiskChips() {
-  const cur = num($('tRisk').value), lim = cfg0('loss'), used = dayLoss(dayStats());
-  $('riskChips').innerHTML = `<small class="hint">Risque rapide :</small>` + riskFavList().map(x => {
+  const cur = num($('tRisk').value), lim = cfg0('loss'), used = dayLoss(dayStats()), cap = riskCap();
+  const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
+  $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (≤ ${cap}, fixé à froid) :` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
     return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta limite du jour"' : ''}>${x}</button>`;
   }).join('');
@@ -4889,6 +4989,7 @@ async function makeSnapshot(src, legacy) {
     preExec: !String(src.tLotActual || '').trim() && !String(src.tEntryActual || '').trim(),
     legacy: !!legacy
   };
+  if (src.prepMode) snap.mode = src.prepMode;
   snap.hash = await sha256(canon(snap));
   return snap;
 }
@@ -5041,7 +5142,7 @@ function passStatus(t, st) {
   return true;
 }
 
-const SKIP_R = [['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['other', '↔ Autre']];
+const SKIP_R = [['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['invalid', '📉 Scénario invalidé / contexte changé'], ['other', '↔ Autre']];
 function renderSkipped(q, m) {
   const arr = skipped.filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m)).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at));
   const by = SKIP_R.map(([k, l]) => [l, arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]);
@@ -5121,7 +5222,9 @@ const xcHandler = async e => {
       await dbPut('trades', rec);
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
-      toast(`Notée comme pas prise. Tu as ${skipped.length} position(s) abandonnée(s) dans Journal › 🚫 Pas prises.`);
+      toast(DISC_SKIP.includes(reason)
+        ? `🧘 Bien joué. Ne pas entrer quand ${{ signal: 'le signal ne vient pas', state: 'ton état n’est pas bon', limit: 'ta limite est atteinte', invalid: 'le scénario ne tient plus' }[reason]}, c’est le métier. ${patienceCount()} fiche(s) non prise(s) par discipline ce mois-ci.`
+        : `Notée comme pas prise. Tu as ${skipped.length} position(s) abandonnée(s) dans Journal › 🚫 Pas prises.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;
   }
@@ -5195,6 +5298,7 @@ function nextAction() {
   if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
+  if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };
   const ls = lossStreak(), lsMax = cfg0('streak');
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
@@ -5521,8 +5625,7 @@ function dbRestore(data) {
 /* ==========================================================================
    18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
-const SCREENS = [
-  { page: 'exec' },
+const SCREENS = [ /* Exécutée hors du balayage : on n'y arrive pas par un glissé accidentel */
   { page: 'prepare', tab: 'ana' },
   { page: 'prepare', tab: 'pos' },
   { page: 'home' },
@@ -5534,7 +5637,7 @@ const SCREENS = [
   { page: 'evolution', etab: 'mind' }
 ];
 function curScreen() {
-  if (curPage === 'prepare') return prepTab === 'ana' ? 1 : 2;
+  if (curPage === 'prepare') return SCREENS.findIndex(x => x.page === 'prepare' && x.tab === prepTab); /* calculé, jamais en dur : la liste peut changer */
   if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
   return SCREENS.findIndex(x => x.page === curPage);
 }
@@ -5548,18 +5651,21 @@ function gotoScreen(i, dir) {
   void el.offsetWidth;
   el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
 }
+/* zone qui défile horizontalement sous le doigt (barre d'onglets, puces, carrousel) : renvoyée, plus bloquante */
 function hScrollable(el) {
   for (; el && el !== document.body; el = el.parentElement) {
-    if (el.scrollWidth > el.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) return true;
+    if (el.scrollWidth > el.clientWidth + 2 && ['auto', 'scroll'].includes(getComputedStyle(el).overflowX)) return el;
   }
-  return false;
+  return null;
 }
-let swX = 0, swY = 0, swT = 0, swEl = null, swOK = false, swDrag = false;
+let swX = 0, swY = 0, swT = 0, swEl = null, swOK = false, swDrag = false, swSc = null, swSc0 = 0;
+/* le geste a-t-il fait défiler la zone sous le doigt ? si oui, c'était pour elle ; sinon, il change d'écran */
+const swScrolled = () => !!swSc && Math.abs(swSc.scrollLeft - swSc0) > 2;
 function swipeAllowed(el, x) {
   if (x < 24 || x > innerWidth - 24) return false;
   const f = el.closest('input, textarea, select');
   if (f && (f.type === 'range' || f === document.activeElement)) return false;
-  if (el.closest('canvas, .lb, .ie, .sess, nav, [data-noswipe]') || hScrollable(el)) return false;
+  if (el.closest('canvas, .lb, .ie, .sess, nav, [data-noswipe]')) return false;
   if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
   return curScreen() >= 0;
 }
@@ -5577,13 +5683,16 @@ document.addEventListener('touchstart', e => {
   const t = e.touches[0];
   swX = t.clientX; swY = t.clientY; swT = Date.now(); swEl = e.target;
   swOK = swipeAllowed(swEl, swX);
+  swSc = swOK ? hScrollable(swEl) : null; swSc0 = swSc ? swSc.scrollLeft : 0;
 }, { passive: true });
 document.addEventListener('touchmove', e => {
   if (!swEl || !swOK) return;
   const t = e.touches[0], dx = t.clientX - swX, dy = t.clientY - swY;
+  if (swScrolled()) { if (swDrag) resetDrag(true); swOK = false; return; }
   if (!swDrag) {
     if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) swDrag = true; else return;
   }
+  if (swSc) return; /* sur une zone défilante, pas d'aperçu : on attend de savoir si elle a bougé */
   const pg = document.querySelector('.page.active');
   if (!pg) return;
   const n = curScreen() + (dx < 0 ? 1 : -1);
@@ -5595,9 +5704,9 @@ document.addEventListener('touchmove', e => {
 document.addEventListener('touchend', e => {
   if (!swEl) return;
   const t = e.changedTouches[0], dx = t.clientX - swX, dy = t.clientY - swY, dur = Date.now() - swT;
-  const ok = swOK, dragged = swDrag;
-  swEl = null; swDrag = false;
-  if (!ok) return;
+  const ok = swOK && !swScrolled(), dragged = swDrag;
+  swEl = null; swDrag = false; swSc = null;
+  if (!ok) { if (dragged) resetDrag(true); return; }
   const far = Math.abs(dx) >= 56 || (Math.abs(dx) >= 36 && dur < 250);
   const n = curScreen() + (dx < 0 ? 1 : -1);
   if (!far || Math.abs(dx) < Math.abs(dy) * 1.5 || dur > 900 || n < 0 || n >= SCREENS.length || String(getSelection()).length) {
@@ -5745,8 +5854,8 @@ async function saveExecuted() {
     tEntryFirst: Number(v('xAdds')) > 0 ? v('xEntryFirst') : '',
     tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
   });
-  const sm = { calm: [2, 1], tense: [5, 4], hot: [8, 7] }[v('xState')];
-  if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); }
+  const sm = STATE_LU()[v('xState')];
+  if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); rec.tState = v('xState'); }
   Object.assign(rec, {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
@@ -5775,7 +5884,7 @@ async function saveExecuted() {
     renderAll();
     const wk = trades.filter(t => t.source === 'retro' && toTs(t.tExecAt || t.tDate) >= Date.now() - 7 * 864e5), wkD = wk.filter(isClosed);
     const avg = wkD.length ? wkD.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) / wkD.length : NaN;
-    toast(`Enregistrée hors app. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''}.${isOpen ? ' Suis-la ici, en direct.' : ''}`, wk.length >= 3);
+    { const r = prepRate(); toast(`Écart enregistré honnêtement : ton journal reste vrai. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''} · préparées : ${r.prep}/${r.n}.${isOpen ? ' Suis-la ici, en direct.' : ''}`, wk.length >= 3); }
     if (isOpen) { go('exec'); $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); renderLive(); setTimeout(() => { const c = document.querySelector(`#xLive [data-lv="${rec.id}"]`); if (c) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('lv-new'); } }, 60); return; }
     go('journal');
     showT(rec.id);
@@ -5879,7 +5988,7 @@ function markPTabs() {
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
     uts: UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tConfirm', 'tExecution'].every(v),
-    test: !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
+    test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
@@ -6168,11 +6277,22 @@ var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['f
 function selfGChips(list) {
   return SELFG.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-selfg="${k}">${l}</button>`).join('');
 }
-function stateOf(t) {
-  const a = Number(t.tActivation);
-  if (t.tActivation === undefined || t.tActivation === '' || !Number.isFinite(a)) return '';
-  return a >= 7 ? 'hot' : a >= 4 ? 'tense' : 'calm';
+/* UNE seule échelle d'état partout (thermomètre, pauses, statistiques, badges) :
+   chaud = activation ou envie ≥ seuil rouge · tendu = ≥ 6 · calme sinon (froid ≤ 2 compte comme calme dans les stats) */
+function stateKey(level, urge) {
+  const l = Number(level), u = Number(urge) || 0, red = cfgN('red');
+  if (!Number.isFinite(l)) return '';
+  if (l >= red || u >= red) return 'hot';
+  if (l >= 6 || u >= 6) return 'tense';
+  return l <= 2 && u <= 2 ? 'cold' : 'calm';
 }
+function stateOf(t) {
+  if (['calm', 'tense', 'hot'].includes(t.tState)) return t.tState;
+  if (t.tActivation === undefined || t.tActivation === '' || !Number.isFinite(Number(t.tActivation))) return '';
+  const k = stateKey(t.tActivation, t.tUrge);
+  return k === 'cold' ? 'calm' : k;
+}
+const STATE_LU = () => ({ calm: [2, 1], tense: [6, 5], hot: [Math.max(8, cfgN('red')), 7] });
 var PROBA = { high: ['ok', '📈 Forte proba'], mid: ['', '⚖️ Proba moyenne'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
 function prepBadge(t) {
   let out = '';
@@ -6197,6 +6317,8 @@ async function migrateEntry() {
       const q = sf.includes('impulse') ? 'impulse' : sf.includes('think') ? 'thought' : '';
       if (q) { t.tPrep = q; ch = true; }
     }
+    /* ancienne échelle (tendu = 5/4, chaud = 8/7) : on fige l'état déclaré pour qu'il ne change pas de case avec la nouvelle échelle */
+    if (!t.tState) { const pair = `${t.tActivation}/${t.tUrge}`, m = { '2/1': 'calm', '5/4': 'tense', '8/7': 'hot' }[pair]; if (m) { t.tState = m; ch = true; } }
     const clean = sf.filter(k => !['casino', 'think', 'impulse'].includes(k));
     if (clean.length !== sf.length) { t.tSelf = clean; ch = true; }
     if (tags.length) { t.tPrepTags = []; ch = true; }
@@ -6282,7 +6404,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-setpv]');
   if (!b) return;
   const inst = b.dataset.setpv;
-  const v = num(prompt(`Valeur d’1 point de prix pour 1,00 lot (€ / $) sur ${inst} ?`));
+  const v = num(await askInline(`Valeur du point · ${inst}`, `Valeur d’1 point de prix pour 1,00 lot (€ / $). Vérifie-la auprès de ton courtier (contrat, devise).`, 'ex. 1', 'decimal'));
   if (!Number.isFinite(v) || v <= 0) return;
   const lines = String(settings.pv || '').split('\n').filter(l => l.trim() && l.split('=')[0].trim().toUpperCase() !== inst.toUpperCase());
   lines.push(`${inst.toUpperCase()}=${v}`);
@@ -6616,10 +6738,11 @@ function renderWork() {
   const low = ['low', 'casino'].includes(pr);
   const ctx = isNew ? riskContext(Date.now(), '') : [];
   const workOk = renderConfront();
+  const full = !lastFx || lastFx.full, holes = ['tEntryPlan', 'tStop', 'tTarget', 'tLotPlan'].filter(k => !v(k)).length;
   const gates = [
     ['Fiche conforme à tes règles (risque, limites, pauses)', !prepMissing.length, prepMissing.length ? prepMissing.slice(0, 3).join(', ') : ''],
-    ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''],
-    ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''],
+    full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : ['Plan écrit : entrée, stop, objectif, lot', !holes, ''],
+    full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
     ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans Comportement'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     [$('tEntryType').value === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là', $('tTiming').checked, ''],
@@ -7042,10 +7165,10 @@ function fillInst(cid, iid) {
   el.dataset.k = key;
   el.innerHTML = list.map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('') + `<button type="button" class="chip chip-add" data-other="${iid}" title="Autre instrument">＋</button>`;
 }
-document.addEventListener('click', e => {
+document.addEventListener('click', async e => {
   const b = e.target.closest('[data-other]');
   if (!b) return;
-  const id = b.dataset.other, val = prompt('Autre instrument ?', '');
+  const id = b.dataset.other, val = await askInline('Autre instrument', 'Nom de l’instrument (ex. NASDAQ, XAUUSD).', 'Instrument');
   if (!val || !val.trim()) return;
   $(id).value = val.trim().toUpperCase();
   $(id).dispatchEvent(new Event('input', { bubbles: true }));
@@ -7095,7 +7218,7 @@ function renderConfront() {
   $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${q(v('tLotPlan'))} lot(s) de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? loss + ' $' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
   $('cfStats').innerHTML = cfStats();
 
-  const rd = [], or = [];
+  const rd = [], or = [], full = !lastFx || lastFx.full;
   { const iss = etIssue(); if (iss) or.push(iss[2]); }
   linkedIds().map(id => analyses.find(a => a.id === id)).filter(Boolean).forEach(a => anaWarnings(a).forEach(([t]) => { if (t === 'bad') or.push('position contraire à ton analyse'); }));
   if (linkedIds().some(id => analyses.find(a => a.id === id)?.aNextKind === 'wait')) or.push('ton analyse disait d’attendre');
@@ -7104,21 +7227,21 @@ function renderConfront() {
   if (aM === 'no') { setCh('cfChMiss', 'bad', shock('miss', ['Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.', 'Tu viens de le dire toi-même : sans cette perte, tu ne serais pas là. Ce n’est pas un trade, c’est une revanche. Ferme la fiche.', 'Ce n’est pas le marché qui t’appelle, c’est ce que tu as raté. Ferme la fiche avant qu’elle te coûte.'])); rd.push('tu ne le prendrais pas sans la perte / l’opportunité ratée'); }
   else if (aM === 'yes' && ctx.length) setCh('cfChMiss', 'warn', `Il y a ${Math.round((Date.now() - ctx[0].ts) / 60000)} min : ${esc([...new Set(ctx.map(c => c.label))].join(' + '))}. C’est exactement ce que répond quelqu’un qui veut se refaire. Tu es sûr ?`);
   else setCh('cfChMiss', '', '');
-  if (!aM) or.push('question 1 sans réponse');
+  if (!aM) { if (full) or.push('question 1 sans réponse'); }
   /* 2 */
   const aQ = v('tAnsQual');
   if (aQ === 'no') { setCh('cfChQual', 'bad', 'Tu connais déjà la réponse : ce n’est pas un trade de ton plan.'); rd.push('setup sous ton seuil de qualité'); }
   else if (aQ === 'yes' && pr && pr !== 'high') { setCh('cfChQual', 'bad', `Contradiction : tu as déclaré un avantage « ${esc((PROBA[pr] || [])[1] || pr)} ». Tes meilleurs trades n’étaient pas « moyens ». Laquelle de tes deux réponses est fausse ?`); rd.push('qualité et avantage se contredisent'); }
   else if (aQ === 'yes' && !pr) setCh('cfChQual', 'warn', 'Déclare d’abord ton avantage (en haut de 🧪 Comportement) : on vérifiera si ça colle.');
   else setCh('cfChQual', '', '');
-  if (!aQ) or.push('question 2 sans réponse');
+  if (!aQ) { if (full) or.push('question 2 sans réponse'); }
   /* 3 */
   const aP = v('tAnsPlan');
   const holes = [['entrée', 'tEntryPlan'], ['stop', 'tStop'], ['objectif', 'tTarget'], ['lot', 'tLotPlan'], ['mouvement attendu', 'tAnticip']].filter(([, k]) => !v(k)).map(([l]) => l);
   if (aP === 'yes' && holes.length) { setCh('cfChPlan', 'bad', `Tu as dit « Oui », mais il manque : ${esc(holes.join(', '))}. ${shock('plan', ['Oubli, incohérence, ou tu viens de te mentir ?', 'Distraction, ou tu voulais tellement entrer que tu as répondu sans vérifier ?', 'Simple oubli, ou une partie de toi a déjà décidé d’entrer ?'])} Complète, puis réponds à nouveau.`); rd.push('plan déclaré écrit alors qu’il manque : ' + holes.join(', ')); }
   else if (aP === 'no') { setCh('cfChPlan', 'warn', 'Écris-les d’abord : 🧠 Synthèse puis 🎯 Lot & prix.'); or.push('plan pas encore écrit'); }
   else setCh('cfChPlan', aP === 'yes' ? 'ok' : '', aP === 'yes' ? 'Vérifié : tout est écrit.' : '');
-  if (!aP) or.push('question 3 sans réponse');
+  if (!aP) { if (full) or.push('question 3 sans réponse'); }
   /* 4 */
   const reason = v('tReason');
   const whyKey = reason.length < 15 ? 'none' : reason;
@@ -7136,22 +7259,22 @@ function renderConfront() {
   else if (!exp.length) setCh('cfChAccept', 'warn', 'Impossible de vérifier : renseigne entrée, stop et lot (ou la perte au stop) dans 🎯 Lot & prix.');
   else if (amt) setCh('cfChAccept', 'bad', 'Ce n’est pas ce que tu risques. Faute de frappe, ou tu allais entrer sans savoir combien tu peux perdre ? Relis ta fiche.');
   else setCh('cfChAccept', '', '');
-  if (!aA) or.push('question 5 sans réponse');
+  if (!aA) { if (full) or.push('question 5 sans réponse'); }
   /* 6 */
   if (negOn.length) { setCh('cfChSelf', 'bad', `${esc(negOn.map(b => b.textContent).join(', '))} : ${shock('self', ['ce trade n’est pas pour le marché, il est pour toi. Qu’est-ce que tu cherches vraiment à obtenir ?', 'c’est ton émotion qui tient la souris. Qu’est-ce que ce trade est censé réparer ?', 'tu l’as reconnu toi-même. Si tu entres maintenant, tu nourris ce moteur. C’est ce que tu veux ?'])}`); rd.push('moteur émotionnel : ' + negOn.map(b => b.textContent).join(', ')); }
-  else if (!selfOn.length) { setCh('cfChSelf', '', '<span class="hint">Choisis au moins un moteur, même s’il ne te plaît pas.</span>'); or.push('moteur non choisi'); }
+  else if (!selfOn.length) { setCh('cfChSelf', '', '<span class="hint">Choisis au moins un moteur, même s’il ne te plaît pas.</span>'); if (full) or.push('moteur non choisi'); }
   else setCh('cfChSelf', '', '');
   /* 7 */
   const h = v('tHonest');
   if (h === 'no') { setCh('cfChHonest', 'bad', shock('honest', ['Tu viens de l’admettre : tu te racontes une histoire. Qu’est-ce que tu ne veux pas voir ? Pas de position.', 'Tu le sais déjà, tu viens de l’écrire. Qu’est-ce que tu te caches ? Pas de position.', 'Une partie de toi sait que ce n’est pas honnête. Écoute-la : pas de position.'])); rd.push('tu reconnais ne pas être honnête avec toi'); }
   else if (h === 'half') { setCh('cfChHonest', 'warn', 'À moitié, c’est non. Qu’est-ce que tu te caches ? Relis le miroir.'); or.push('honnêteté à moitié'); }
   else setCh('cfChHonest', '', '');
-  if (!h) or.push('question 7 sans réponse');
+  if (!h) { if (full) or.push('question 7 sans réponse'); }
   /* micro-entonnoir : une question à la fois, la suivante n’apparaît qu’après une réponse */
   const answered = [!!aM, !!aQ, !!aP, reason.length >= 15, !!aA, selfOn.length > 0, !!h];
   const firstOpen = answered.indexOf(false), qs = [...document.querySelectorAll('[data-pp="test"] .cfq')];
-  qs.forEach((el, i) => el.classList.toggle('cf-lock', firstOpen >= 0 && i > firstOpen));
-  const nLock = firstOpen >= 0 ? qs.length - firstOpen - 1 : 0;
+  qs.forEach((el, i) => el.classList.toggle('cf-lock', full && firstOpen >= 0 && i > firstOpen));
+  const nLock = full && firstOpen >= 0 ? qs.length - firstOpen - 1 : 0;
   $('cfLockNote').textContent = nLock ? `🔒 ${nLock} question${nLock > 1 ? 's' : ''} encore, une à la fois : réponds d’abord à la question ${firstOpen + 1}.` : '';
   /* contexte */
   if (ctx.length && low) rd.push('séquence à risque + avantage faible');
@@ -7161,7 +7284,7 @@ function renderConfront() {
   if (!pr) or.push('avantage non déclaré');
 
   const tone = rd.length ? 'red' : or.length ? 'orange' : 'green';
-  const title = { red: '🔴 Ne prends pas ce trade', orange: '🟠 Pas encore : travail incomplet', green: '🟢 Feu vert : tu as fait ton travail' }[tone];
+  const title = { red: '🔴 Ne prends pas ce trade', orange: '🟠 Pas encore : travail incomplet', green: full ? '🟢 Feu vert : tu as fait ton travail' : '🟢 Feu vert express : contexte calme, plan écrit, avantage fort' }[tone];
   const list = rd.length ? rd : or;
   $('workTest').innerHTML = `<div class="cf-verdict v-${tone}"><div class="cf-vt">${title}</div>${tone === 'green' ? '<div class="okline">Tu peux attendre ton signal, sans le forcer.</div>' : list.map(x => `<div class="${tone === 'red' ? 'badline' : 'warnline'}">✗ ${esc(x)}</div>`).join('')}</div>`;
   return tone === 'green';
@@ -7530,7 +7653,7 @@ function posReadView(t) {
     const hasUT = UTS.some(([k]) => t.uts && t.uts[k] && (t.uts[k].trend || rowsOf(t.uts[k]).some(rowFilled)));
     const utB = utReadBlocks(t.uts, gal);
     const changed = t.snapshot ? SNAP_FIELDS.filter(k => S(sf[k]) !== S(t[k]) && !['tStop', 'tTarget', 'tLotPlan'].includes(k)) : [];
-    const body = (kind ? `<div class="row" style="margin:0 0 12px"><span class="badge ${kind[0]}">${kind[1]}</span><span class="badge" id="rSnapInt">intégrité…</span><small class="hint">figée le ${new Date(t.snapshot.takenAt).toLocaleString('fr-FR')}</small></div>` : '') +
+    const body = (kind ? `<div class="row" style="margin:0 0 12px"><span class="badge ${kind[0]}">${kind[1]}</span>${t.prepMode ? `<span class="badge" title="${esc((t.prepWhy || []).join(' · '))}">${t.prepMode === 'express' ? '⚡ fiche express' : '🧪 confrontation complète'}</span>` : ''}<span class="badge" id="rSnapInt">intégrité…</span><small class="hint">figée le ${new Date(t.snapshot.takenAt).toLocaleString('fr-FR')}</small></div>` : '') +
       (hasUT ? `${utStrip(t.uts)}` : '') +
       (blocks ? `<div class="rsub">Mon scénario</div>${blocks}` : '') +
       (utB ? `<div class="rsub">Lecture par UT</div>${utB}` : '') +
@@ -8182,6 +8305,233 @@ async function editImg(obj, extra = []) {
   toast(res.marks ? 'Capture annotée.' : 'Annotations retirées.');
   return true;
 }
+
+/* ==========================================================================
+   38. V2 · FRICTION ADAPTATIVE : fiche express si le contexte est calme, confrontation complète s'il est à risque
+   ========================================================================== */
+var lastFx = null, fxForce = false, prepViol = [];
+function frictionMode(gate) {
+  const why = [];
+  if (gate) {
+    const rc = riskContext(Date.now(), '');
+    if (rc.length) why.push('séquence à risque (' + [...new Set(rc.map(c => c.label))].join(' + ') + ')');
+    else if (lossPauseLeft() > 0) why.push('perte récente');
+    const a = acts[0];
+    if (a && actAge() <= cfgN('fresh')) { const k = stateKey(a.level, a.urge); if (k === 'hot' || k === 'tense') why.push('état ' + (k === 'hot' ? 'chaud' : 'tendu')); }
+    const n = dayStats().n;
+    if (n >= 1) why.push(`${n + 1}ᵉ position du jour`);
+    const xi = exposureInfo(num($('tRisk').value));
+    if (xi && xi.high) why.push('risque au-dessus de ta médiane');
+  }
+  const pr = $('tProba').value;
+  if (pr && pr !== 'high') why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
+  if (fxForce) why.push('choisie par toi');
+  return { full: why.length > 0, why };
+}
+function renderFxUI(fx, gate) {
+  const b = $('fxBanner'), p = document.querySelector('[data-pp="test"]');
+  if (!b || !p) return;
+  if (!gate) { setHtml(b, ''); p.classList.remove('fx-exp'); setHtml($('fxNote'), ''); return; }
+  p.classList.toggle('fx-exp', !fx.full);
+  setHtml(b, fx.full
+    ? `<div class="fxb full">🧪 <b>Confrontation complète exigée</b> : ${esc(fx.why.join(' · '))}.<small>C’est exactement dans ces moments-là que ton cerveau se raconte une histoire : les 7 questions sont là pour ça.${fxForce ? ' <button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</small></div>`
+    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme : ton état, tes niveaux, une phrase, ton avantage. 60 secondes.<small>Avantage pas « forte proba », état tendu, perte récente ou 2ᵉ position du jour : la confrontation complète revient d’elle-même.</small></div>`);
+  setHtml($('fxNote'), fx.full ? '' : `<div class="cf-ch ok" style="margin:10px 0">⚡ Mode express : déclare ton avantage et écris pourquoi ce trade mérite ton capital (question 4). Le reste de l’interrogatoire est facultatif.<div style="margin-top:8px"><button type="button" class="ghost small-btn" data-fxforce>🧪 Faire quand même la confrontation complète</button></div></div>`);
+}
+document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
+
+/* ---------- risque : plafond fixé à froid, réduction du jour, dérive d'exposition ---------- */
+function todayKey() { return new Date().toLocaleDateString('sv'); }
+function riskTodayVal() { const rt = settings.riskToday; return rt && rt.date === todayKey() ? num(rt.value) || 0 : 0; }
+function riskCap() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
+function exposureInfo(cur) {
+  const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
+    .map(t => num(t.snapshot?.fields?.tRisk || t.tRisk)).filter(x => Number.isFinite(x) && x > 0);
+  if (ex.length < 8) return null;
+  const base = ex.slice(0, -5).sort((a, b) => a - b), last = ex.slice(-5), m = base.length;
+  const med = m % 2 ? base[(m - 1) / 2] : (base[m / 2 - 1] + base[m / 2]) / 2;
+  const avg = last.reduce((a, b) => a + b, 0) / last.length, ratio = avg / med;
+  let winDays = 0;
+  for (let i = 0; i <= 10; i++) {
+    const k = new Date(Date.now() - i * 864e5).toLocaleDateString('sv'), cl = trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k);
+    if (!cl.length) continue;
+    if (cl.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) > 0) winDays++; else break;
+  }
+  const r2 = x => +x.toFixed(2);
+  return { med: r2(med), last: r2(avg), ratio, drift: ratio >= 1.2, high: Number.isFinite(cur) && cur > med * 1.2 + 1e-9, winDays };
+}
+
+/* ---------- contrat d'Ulysse : assouplir prend 24 h, durcir est immédiat ---------- */
+var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf' };
+var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut' };
+function effV(k, v) { const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
+function isLooser(k, a, b) { const A = effV(k, a), B = effV(k, b); return LOOSEN[k] === 'down' ? B < A : B > A; }
+function fmtSet(k, v) { const s = String(v ?? '').trim(); return s && Number(s) ? s : LOOSEN[k] === 'upInf' ? 'désactivé' : `défaut (${DEF[k]})`; }
+async function applyPending(fromLoad) {
+  const p = settings.pending;
+  if (!p || !p.at || !p.ch || toTs(p.at) > Date.now()) return false;
+  const next = { ...settings, ...p.ch, pending: null };
+  try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
+  toast('🔓 Assouplissement appliqué après 24 h : ' + Object.entries(p.ch).map(([k, v]) => `${LOOSEN_L[k] || k} → ${fmtSet(k, v)}`).join(', ') + '.');
+  if (!fromLoad) { await loadSettings(); renderSession(); renderHome(); }
+  return true;
+}
+function renderPending() {
+  const el = $('sPending'); if (!el) return;
+  const p = settings.pending;
+  if (!p || !p.ch || !Object.keys(p.ch).length) { el.innerHTML = ''; return; }
+  el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> jusqu’à ${esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(LOOSEN_L[k] || k)} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
+  $('sPendCancel').onclick = async () => {
+    const next = { ...settings, pending: null };
+    try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
+  };
+}
+async function patchSettings(patch) {
+  const next = { ...settings, ...patch };
+  await dbPut('meta', { ...next, id: 'settings' });
+  settings = next;
+}
+
+/* ---------- après une violation : protocole de fin de journée, puis reprise le lendemain ---------- */
+var IFTHEN = {
+  stop: 'Si je veux éloigner mon stop, alors je clôture et je repars d’une fiche.',
+  adds: 'Si j’ai envie de renforcer hors plan, alors je ne touche à rien et je relis mon invalidation.',
+  limits: 'Si une pause ou une limite est active, alors je ferme cTrader avant de regarder un graphique.',
+  seq: 'Si je viens de perdre, alors relevé d’état et 10 minutes sans graphique avant toute fiche.'
+};
+function dayOverInfo() {
+  const d = dayStats(), out = [];
+  if (d.moved) out.push(['viol', 'stop', 'stop éloigné']);
+  if (d.addViol) out.push(['viol', 'adds', 'renfort hors règle']);
+  if (d.breach) out.push(['viol', 'limits', 'entrée hors limites']);
+  if (cfg0('streak') && lossStreak() >= cfg0('streak')) out.push(['limit', 'seq', `${lossStreak()} pertes d’affilée`]);
+  if (cfg0('loss') && Math.max(0, -d.pnl) >= cfg0('loss')) out.push(['limit', 'seq', 'limite de perte du jour']);
+  return out;
+}
+function protoPending() { return dayOverInfo().length > 0 && !(settings.dayLog || {})[todayKey()]; }
+function renderProto() {
+  const box = $('hProto'); if (!box) return;
+  const ae = document.activeElement;
+  if (ae && box.contains(ae) && /TEXTAREA|INPUT/.test(ae.tagName)) return;
+  const k = todayKey(), log = settings.dayLog || {}, info = dayOverInfo();
+  if (info.length && !log[k]) {
+    const viol = info.some(x => x[0] === 'viol'), rule = info[0][1], R = ruleOf(rule), open = trades.filter(t => isExec(t) && !isClosed(t)).length;
+    const st = commitStatus(settings.commit);
+    const msg = viol
+      ? shock('proto-v', ['Une règle a sauté. Ce n’est pas un verdict sur toi : c’est le signe que ton état a pris la main. Le danger maintenant, c’est le trade suivant, celui qui servirait à te refaire.', 'Ce qui compte maintenant, ce n’est plus ce trade : c’est de ne pas en ajouter un deuxième. Plateforme fermée, trois lignes écrites, et la journée devient une leçon.', 'Tu viens d’enregistrer un écart honnêtement : c’est déjà reprendre le contrôle. La suite logique, c’est plus aucun ordre aujourd’hui.'])
+      : shock('proto-l', ['Ta limite est atteinte : elle a fait son travail. À partir d’ici, un trade de plus servirait à te refaire, même s’il a l’air propre.', 'Une journée de perte fait partie du métier. Ce qui la transformerait en problème, c’est de continuer.']);
+    box.innerHTML = `<div class="proto">
+      <h3>🧭 Fin de journée : reprendre la main</h3>
+      <div class="why">${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
+      <div class="shock">${esc(msg)}</div>
+      ${open ? `<p class="hint" style="margin:0 0 8px">${open} position(s) encore ouverte(s) : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}
+      <label class="chk-big"><input type="checkbox" data-pr="closed"><span>J’ai fermé cTrader et annulé mes ordres en attente.</span></label>
+      <label>Ce qui s’est passé <span class="hint">(les faits, pas le jugement)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : stop éloigné de 43 650 à 43 580 sur le DJ."></textarea>
+      <label>Le déclencheur <span class="hint">(ce que j’ai ressenti juste avant)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : le prix approchait du stop, j’ai eu peur de prendre la perte."></textarea>
+      <label>Ce que je fais demain <span class="hint">(une seule action)</span></label><textarea data-pr="tom" rows="2" placeholder="Ex. : relevé d’état avant la séance US, une seule fiche."></textarea>
+      ${R ? `<label class="chk-big"><input type="checkbox" data-pr="commit" checked><span>M’engager 7 jours : <b>${esc(R[2])}</b><br><small class="hint">« ${esc(IFTHEN[rule] || '')} »${st && !st.over && settings.commit.rule !== rule ? ' · remplace ton engagement en cours' : ''}</small></span></label>` : ''}
+      <button type="button" data-pr-go disabled style="width:100%;margin-top:8px;padding:14px">🧭 Clore ma journée</button>
+      <p class="hint" style="margin:6px 0 0">Bouton actif quand la plateforme est fermée et les trois lignes écrites.</p>
+    </div>`;
+    /* brouillon conservé si l'accueil se redessine pendant la saisie */
+    if (protoDraft.k === k) { ['what', 'trig', 'tom'].forEach(f => { const el = box.querySelector(`[data-pr="${f}"]`); if (el && protoDraft[f]) el.value = protoDraft[f]; }); if (protoDraft.closed) box.querySelector('[data-pr="closed"]').checked = true; if (protoDraft.commit === false && box.querySelector('[data-pr="commit"]')) box.querySelector('[data-pr="commit"]').checked = false; protoReady(box); }
+    return;
+  }
+  if (log[k]) {
+    box.innerHTML = `<div class="proto done"><h3>✅ Journée close</h3><p style="margin:0">Demain : « ${esc(log[k].tom)} »</p><small class="hint">Ton seul travail maintenant : rester loin des graphiques. Tu as transformé un écart en leçon écrite.</small></div>`;
+    return;
+  }
+  const prev = Object.keys(log).filter(x => x < k).sort().pop();
+  if (prev && settings.repriseAck !== k && Date.parse(k) - Date.parse(prev) <= 4 * 864e5) {
+    const L = log[prev], base = cfg0('riskDef'), half = base > 0 ? Math.round(base / 2 * 100) / 100 : 0, done = riskTodayVal() > 0;
+    box.innerHTML = `<div class="proto rep"><h3>🌅 Reprise</h3>
+      <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc((L.why || []).join(', '))}). Tu avais écrit pour aujourd’hui :</p>
+      <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>
+      ${L.trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(L.trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
+      <div class="actions">${done ? `<span class="badge ok">🔽 Risque réduit aujourd’hui : ${riskTodayVal()}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : risque ${half} aujourd’hui</button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+    </div>`;
+    return;
+  }
+  box.innerHTML = '';
+}
+function protoReady(box) {
+  const ok = box.querySelector('[data-pr="closed"]')?.checked && ['what', 'trig', 'tom'].every(f => (box.querySelector(`[data-pr="${f}"]`)?.value || '').trim().length >= 5);
+  const b = box.querySelector('[data-pr-go]'); if (b) b.disabled = !ok;
+  return ok;
+}
+function commitPatch(rule, text) {
+  const prev = settings.commit, st = commitStatus(prev), hist = [...(settings.commitHist || [])];
+  if (prev && prev.rule === rule && st && !st.over) return { commit: { ...prev, text }, weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
+  if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
+  return { commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
+}
+var protoDraft = {};
+function keepProto(e) {
+  const f = e.target.closest('[data-pr]'); if (!f) return protoReady(e.currentTarget);
+  if (protoDraft.k !== todayKey()) protoDraft = { k: todayKey() };
+  protoDraft[f.dataset.pr] = f.type === 'checkbox' ? f.checked : f.value;
+  protoReady(e.currentTarget);
+}
+$('hProto').addEventListener('input', keepProto);
+$('hProto').addEventListener('change', keepProto);
+$('hProto').addEventListener('click', async e => {
+  const box = e.currentTarget;
+  if (e.target.closest('[data-pr-go]')) {
+    if (!protoReady(box)) return;
+    const info = dayOverInfo(), rule = info[0] ? info[0][1] : '', g = f => box.querySelector(`[data-pr="${f}"]`)?.value.trim() || '';
+    const entry = { at: new Date().toISOString(), why: info.map(x => x[2]), what: g('what'), trig: g('trig'), tom: g('tom'), rule };
+    const patch = { dayLog: { ...(settings.dayLog || {}), [todayKey()]: entry } };
+    if (box.querySelector('[data-pr="commit"]')?.checked && ruleOf(rule)) Object.assign(patch, commitPatch(rule, IFTHEN[rule] || ''));
+    try { await patchSettings(patch); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+    try { navigator.vibrate?.([30, 60, 30]); } catch (er) { }
+    toast('Journée close. Demain, tu repars de ce que tu viens d’écrire.');
+    renderHome(); renderEvolution();
+    return;
+  }
+  const h = e.target.closest('[data-rep-half]');
+  if (h) {
+    try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+    toast(`Risque plafonné à ${h.dataset.repHalf} aujourd’hui. Demain, retour à ta base.`);
+    renderHome(); updatePrepareStatus(); return;
+  }
+  if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }
+});
+
+/* ---------- fin de séance : le journal contient-il TOUTES les positions passées dans cTrader ? ---------- */
+function syncHtml() {
+  const k = todayKey(), log = settings.syncLog || {}, ok = !!log[k];
+  const days = [...new Set(trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).map(t => dayOf(execTsOf(t))))];
+  const conf = days.filter(x => log[x]).length;
+  return `<label class="chk-big" style="margin-top:10px${ok ? ';border-color:var(--green);background:#0f2a1c' : ''}"><input type="checkbox" data-sync ${ok ? 'checked' : ''}><span>Fin de séance : toutes mes positions cTrader d’aujourd’hui sont saisies ici${dayStats().n ? '' : ' (ou je n’ai pas tradé)'}.<small class="hint" style="display:block;margin-top:2px">${days.length ? `Journal confirmé complet ${conf}/${days.length} jour${days.length > 1 ? 's' : ''} de trading sur 30 j.` : 'L’app ne voit pas ton courtier : c’est toi qui garantis que rien ne manque.'}</small></span></label>`;
+}
+$('hDay').addEventListener('change', async e => {
+  const c = e.target.closest('[data-sync]'); if (!c) return;
+  const L = { ...(settings.syncLog || {}) };
+  if (c.checked) L[todayKey()] = new Date().toISOString(); else delete L[todayKey()];
+  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+  if (c.checked) toast('Journal confirmé complet pour aujourd’hui. C’est ce qui rend toutes tes statistiques vraies.');
+  renderHome();
+});
+
+/* ---------- saisie : fenêtre intégrée à la place de prompt(), clavier sans dock ---------- */
+function askInline(title, hint, placeholder, mode) {
+  return new Promise(resolve => {
+    const ov = document.createElement('div');
+    ov.className = 'ask';
+    ov.innerHTML = `<div class="ask-in" role="dialog" aria-modal="true"><b style="font-size:16px">${esc(title)}</b><p class="hint" style="margin:6px 0 10px">${esc(hint || '')}</p><input ${mode === 'decimal' ? 'inputmode="decimal"' : ''} autocomplete="off" placeholder="${esc(placeholder || '')}"><div class="actions"><button type="button" data-ok>OK</button><button type="button" class="ghost" data-x>Annuler</button></div></div>`;
+    document.body.appendChild(ov);
+    const inp = ov.querySelector('input');
+    const done = v => { ov.remove(); resolve(v); };
+    ov.querySelector('[data-ok]').onclick = () => done(inp.value.trim() || null);
+    ov.querySelector('[data-x]').onclick = () => done(null);
+    ov.addEventListener('click', e => { if (e.target === ov) done(null); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Enter') done(inp.value.trim() || null); else if (e.key === 'Escape') done(null); });
+    setTimeout(() => inp.focus(), 30);
+  });
+}
+var TYPING_SEL = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=datetime-local]), textarea';
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches(TYPING_SEL) && !e.target.closest('.ie,.ask')) document.body.classList.add('typing'); });
+document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !a.matches || !a.matches(TYPING_SEL)) document.body.classList.remove('typing'); }, 120));
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
