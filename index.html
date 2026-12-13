@@ -4,6 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#101827">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
 <title>Trading — Pilotage &amp; exécution</title>
 <style>
 :root{
@@ -1407,6 +1411,12 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <input id="import" type="file" accept=".json,application/json">
       <div id="importConfirmArea"></div>
       <p class="hint">La restauration remplace les données locales. Exporte d'abord une sauvegarde si tu veux garder l'état actuel.</p>
+    </div>
+
+    <div class="card">
+      <h3>📲 Application</h3>
+      <p class="hint" id="pwaState">Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.</p>
+      <div class="actions" style="margin-top:4px"><button type="button" id="pwaInstall" class="hide">📲 Installer l’application</button></div>
     </div>
 
     <div class="card">
@@ -7064,7 +7074,8 @@ async function styleTick() {
     const msg = lvl === 'over' ? `⛔ ${name} : ${fmtDur(r.dur)}, au-delà du cadre ${fmtDur(r.cfg.dmax)}. Il devient un ${STY_SHORT[STY_ORDER[STY_ORDER.indexOf(r.mode) + 1]] || 'trade plus long'} : applique ta sortie.` : `⏳ ${name} : ${fmtDur(r.dur)} sur ${fmtDur(r.cfg.dmax)}. Prépare ta décision de sortie.`;
     toast(msg, lvl === 'over');
     try { navigator.vibrate?.(lvl === 'over' ? [200, 100, 200] : 150); } catch {}
-    if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { try { new Notification(lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', { body: msg, tag: 'sty-' + t.id + lvl }); } catch {} }
+    if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { const title = lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', nopt = { body: msg, tag: 'sty-' + t.id + lvl, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200] };
+      try { const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; if (reg) await reg.showNotification(title, nopt); else new Notification(title, nopt); } catch {} }
     t.styleAl = { ...al, [lvl]: new Date().toISOString() };
     if (lvl === 'over') t.events = [...(t.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
     try { await dbPut('trades', t); } catch {}
@@ -7073,6 +7084,23 @@ async function styleTick() {
   document.querySelectorAll('[data-stylive]').forEach(el => { const t = trades.find(x => x.id === el.dataset.stylive); if (t) el.outerHTML = `<span data-stylive="${t.id}">${styleBadge(t)}</span>`; });
 }
 var drawStyleFn = null;
+
+/* ---------- PWA : installation et fonctionnement hors ligne ---------- */
+let pwaPrompt = null;
+const pwaStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+function pwaSync() {
+  $('pwaInstall').classList.toggle('hide', !pwaPrompt);
+  $('pwaState').textContent = pwaStandalone() ? '✅ Application installée : tu l’utilises depuis son icône.'
+    : pwaPrompt ? 'Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.'
+    : 'Pour installer : menu ⋮ de Chrome → « Installer l’application » (ou « Ajouter à l’écran d’accueil »).';
+}
+addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaPrompt = e; pwaSync(); });
+addEventListener('appinstalled', () => { pwaPrompt = null; pwaSync(); toast('Application installée : retrouve-la sur ton écran d’accueil.'); });
+$('pwaInstall').onclick = async () => { if (!pwaPrompt) return; pwaPrompt.prompt(); try { await pwaPrompt.userChoice; } catch {} pwaPrompt = null; pwaSync(); };
+pwaSync();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(err => console.warn('Service worker :', err)));
+}
 setInterval(styleTick, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) styleTick(); });
 
