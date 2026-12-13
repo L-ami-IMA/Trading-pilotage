@@ -409,6 +409,33 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .cm-bar{height:8px;border-radius:99px;background:#1a2b42;overflow:hidden;margin:8px 0 4px;display:flex}
 .cm-bar i{display:block;height:100%}
 .cm-hist{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lv-wrap{margin-bottom:12px}
+.lv-title{display:flex;flex-direction:column;gap:2px;margin:0 2px 8px}
+.lv-title b{font-size:15px}
+.lv-card{background:var(--p);border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:14px;padding:12px 13px;margin-bottom:10px}
+.lv-card.lv-new{animation:lvIn 1.6s ease-out}
+@keyframes lvIn{0%{box-shadow:0 0 0 0 rgba(75,154,245,.7)}100%{box-shadow:0 0 0 14px rgba(75,154,245,0)}}
+.lv-head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.lv-head b{font-size:16px}
+.lv-head{align-items:center}.lv-meta{display:block;margin-top:3px}
+.lv-psy .chips .chip,.lv-row .chips .chip{font-size:12.5px;padding:5px 10px;margin:0}
+.lv-row .chips{gap:5px}
+.lv-head .badge{flex:none;font-size:12px}
+.lv-pxs{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 2px}
+.lv-px{font-size:12.5px;color:var(--muted);padding:3px 9px;border-radius:99px;background:#14233a;border:1px solid var(--line)}
+.lv-px b{color:var(--txt)}.lv-px.ok{border-color:#26634d;background:#0f2a1c}
+.lv-acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.lv-acts .chip{margin:0}
+.lv-lock{display:flex;gap:6px;margin-top:8px;align-items:center}
+.lv-lock input{flex:1;min-width:0}
+.lv-psy{margin-top:10px;border-top:1px solid var(--line);padding-top:8px}
+.lv-psy summary{font-size:13px;color:#cfe0f5;cursor:pointer}
+.lv-row{margin-top:8px}
+.lv-row > small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
+.lv-states{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
+.lv-states .qs{padding:9px 4px;font-size:14px}
+.lv-foot{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:10px;flex-wrap:wrap}
+.lv-foot > span{display:flex;gap:6px;margin-left:auto}
 .sc-row{margin-bottom:6px}
 .riskq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-4px}.riskq .hint{margin:0}.riskq .chip{margin:0}
 .ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
@@ -1009,6 +1036,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   <section id="prepare" class="page">
     <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" class="on" data-pt="pos">🎯 Position</button><button type="button" data-pt="ana">🔎 Analyse</button></div>
     <div id="prepPos">
+    <div id="pLive"></div>
     <div class="card">
       <div class="card-head">
         <div>
@@ -1303,6 +1331,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
   <!-- POSITION DÉJÀ EXÉCUTÉE -->
   <section id="exec" class="page">
+    <div id="xLive"></div>
     <div id="prepExec">
       <div class="card">
         <h2 style="margin-top:0">Position déjà exécutée</h2>
@@ -1356,12 +1385,14 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
         <div class="xnav" data-xs="s1"><button type="button" data-xgo="s2" class="xnext">Suivant : ② Gestion ›</button></div>
 
-        <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title">🧭 Gestion pendant la position</h3>
-          <p class="hint" style="margin:-4px 0 8px">Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.</p>
+        <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title" id="xMgmtT">🧭 Gestion pendant la position</h3>
+          <p class="hint" style="margin:-4px 0 8px" id="xMgmtH">Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.</p>
           <div class="grid">
-            <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
-            <div class="full"><label>A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
-            <div class="full hide" id="xLatentBox"><label>Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="xLatentMsg"></div></div>
+            <div class="full xnow hide"><label>Mon état en ce moment</label><input type="hidden" id="xNowState"><div class="seg " data-for="xNowState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+            <div class="full"><label id="xSelfGL">Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
+            <div class="full xnow hide"><label>J’ai envie de… <span class="hint">(sois franc, rien n’est exécuté)</span></label><div class="chips" id="xUrge"></div><div id="xUrgeMsg"></div></div>
+            <div class="full"><label id="xLatentL">A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never" id="xNeverB">🚫 Jamais en profit</button></div></div>
+            <div class="full hide" id="xLatentBox"><label id="xPeakL">Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px" id="xSecureL">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain" class="xpast">🏁 Sorti en gain</button><button type="button" data-v="gave" class="xpast">😬 Rendu au marché</button><button type="button" class="xpast" data-v="lost">💔 Retourné en perte</button></div><div class="hide" id="xLockBox" style="margin-top:8px"><label>Stop actuel, en gain (prix)</label><input id="xStopNow" inputmode="decimal" autocomplete="off" placeholder="au-delà de ton entrée"></div><div id="xLatentMsg"></div></div>
             <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
             <div class="full hide" id="xAddBox"><label>Type de renfort <span class="hint">(le pire s’il y en a eu plusieurs)</span></label><select id="xAddType" class="hide"><option value="">-</option><option value="plan">plan</option><option value="up">up</option><option value="avg">avg</option><option value="over">over</option></select><div class="seg wide" data-for="xAddType"><button type="button" data-v="plan">✅ Prévu dans ma préparation</button><button type="button" data-v="up">🟡 Non prévu, au PRU ou au-dessus</button><button type="button" data-v="avg">🔴 Moyenne non prévue (sous le PRU)</button><button type="button" data-v="over">🔴 Risque total au-delà de mon max</button></div>
               <p class="hint" style="margin:6px 0 0">Mêmes conséquences qu’en direct : une moyenne non prévue ou un risque dépassé = violation, journée terminée. L’entrée réelle saisie est ton PRU.</p>
@@ -2905,7 +2936,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>
       <p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>
       <div id="cStyleM"></div>
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire</div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even posé</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div>${t.source === 'retro' ? `<div data-lv="${t.id}" style="margin-top:6px">${livePsyHtml(t, false)}</div>` : ''}<small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
       <div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
@@ -2917,7 +2948,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       <div class="grid">
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
-        <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
+        <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="lock">lock</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
       </div>
     </div>
     <div class="xnav" data-ts="s2"><button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s3" class="xnext">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🏁 Je clôture : ③ ›' : 'Suivant : ③ Clôture ›'}</button></div>
@@ -3318,10 +3349,12 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   };
   drawTimeline();
 
+  window.__lvAfter = id2 => { if (id2 === id && document.body.contains(d)) drawTimeline(); };
   const patchTrade = async (patch, label) => {
     const t0 = cur(), nowIso = new Date().toISOString();
     const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }], updated: nowIso };
     try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return false; }
+    { const ss = $('cStopState'), st = stopState(updated); if (ss) { ss.className = 'badge ' + st.tone; ss.textContent = st.label; } }
     drawTimeline();
     renderAll();
     return true;
@@ -3334,8 +3367,22 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   d.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
     const k = b.dataset.cp, t0 = cur();
     if (k === 'be' || k === 'part') {
-      const sec = k === 'be' ? 'be' : 'part';
-      if (await patchTrade({ tSecure: sec, tLatent: 'profit' }, k === 'be' ? 'Break even posé' : 'Profit sécurisé en partie')) { $('cLatent').value = 'profit'; $('cSecure').value = sec; bindDetailSegs(d); syncLat(); updHints(); toast('Noté dans la chronologie.'); }
+      if (k === 'be') {
+        const r = secureStopPatch(t0, 'be');
+        if (r.err) { toast(r.err, true); return; }
+        if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'be'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); toast('Break even noté : cette position ne peut plus te coûter.'); }
+        return;
+      }
+      const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
+      if (await patchTrade({ tSecure: sec, tLatent: 'profit' }, '✂️ Profit sécurisé en partie')) { $('cLatent').value = 'profit'; $('cSecure').value = sec; bindDetailSegs(d); syncLat(); updHints(); toast('Noté dans la chronologie.'); }
+    } else if (k === 'lock') {
+      const box = $('cpBox');
+      box.innerHTML = `<div class="cp-box"><label>🛡 Nouveau stop, en gain (prix)</label><input data-lkpx inputmode="decimal" autocomplete="off" placeholder="au-delà de ${esc(t0.tEntryActual || 'ton entrée')}"><div data-lkres></div><div class="actions"><button type="button" class="small-btn btn-green" data-lkgo disabled>Valider</button><button type="button" class="ghost small-btn" data-lkx>Annuler</button></div></div>`;
+      const inp = box.querySelector('[data-lkpx]'), go2 = box.querySelector('[data-lkgo]'), res = box.querySelector('[data-lkres]');
+      inp.oninput = () => { const r = secureStopPatch(cur(), 'lock', inp.value); go2.disabled = !!r.err; res.innerHTML = inp.value.trim() ? `<div class="cf-ch ${r.err ? 'warn' : 'ok'}">${esc(r.err || r.st.label)}</div>` : ''; };
+      box.querySelector('[data-lkx]').onclick = () => { box.innerHTML = ''; };
+      go2.onclick = async () => { const r = secureStopPatch(cur(), 'lock', inp.value); if (r.err) return toast(r.err, true); if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'lock'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); box.innerHTML = ''; toast(`Profit verrouillé : ${r.st.label.replace('🛡 Profit sécurisé ', '')}.`); } };
+      inp.focus();
     } else if (k === 'stop' || k === 'add') {
       /* friction asymétrique : protéger = 1 geste ; augmenter le risque = confrontation au plan figé + raison écrite */
       const box = $('cpBox'), sf = t0.snapshot?.fields || {}, plan = planInvalidation(t0);
@@ -3909,6 +3956,7 @@ function renderAll() {
   syncLinks();
   renderHome();
   renderEvolution();
+  renderLive();
 }
 
 /* ==========================================================================
@@ -4058,7 +4106,7 @@ addEventListener('popstate', e => {
   go(st.page || 'home', true);
   if (st.detail) (st.detail.k === 'a' ? showA : showT)(st.detail.id, true);
 });
-const TONES = { adjust: 'warn', thought: 'ok', mixed: 'warn', impulse: 'bad', ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
+const TONES = { adjust: 'warn', thought: 'ok', mixed: 'warn', impulse: 'bad', ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', lock: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
 function tintSelects() {
   ['cRead', 'cAnticip', 'cConfirm', 'cExec', 'cPlan', 'cEmo'].forEach(i => {
     const el = $(i);
@@ -4193,6 +4241,7 @@ $('saveSettings').onclick = async () => {
     await dbPut('meta', n);
     settings = { ...DEF, ...n };
     renderInstChips(); renderSession(); renderQA(); updatePrepareStatus();
+    renderHome(); go('home'); window.scrollTo(0, 0);
     toast('Réglages enregistrés.');
   } catch (err) { toast('Erreur : ' + err.message, true); }
 };
@@ -5467,6 +5516,8 @@ function clearExec() {
   if (window.__emReady) emMount('x', {}, emCtxX);
   xHints();
   $('xStatus').value = 'closed'; $('xRedo').value = '';
+  $('xNowState').value = ''; $('xStopNow').value = ''; $('xUrgeMsg').innerHTML = ''; $('xUrge').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
+  if (typeof xTense === 'function') xTense();
   $('xExitAt').value = ''; xLinks = []; xAnaPick = false;
   setXTab('s1');
   markXTabs();
@@ -5519,14 +5570,25 @@ async function saveExecuted() {
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
+  const isOpen = v('xPnl') === '';
+  const nowS = isOpen ? LV_STATES.find(x => x[0] === $('xNowState').value) : null, urges = isOpen ? [...$('xUrge').querySelectorAll('.on')].map(b => URGES.find(u => u[0] === b.dataset.urge)).filter(Boolean) : [];
+  if (isOpen && ['be', 'lock'].includes(rec.tSecure)) {
+    const r = secureStopPatch(rec, rec.tSecure, rec.tSecure === 'lock' ? $('xStopNow').value : null);
+    if (r.err) { toast(r.err, true); setXTab('mgmt', true); return; }
+    Object.assign(rec, r.patch); rec.events.push({ date: nowIso, label: r.label });
+  } else if (isOpen && rec.tSecure === 'lock') { toast('Indique le prix de ton stop en gain.', true); setXTab('mgmt', true); return; }
+  if (nowS) rec.events.push({ date: nowIso, label: `État pendant la position : ${nowS[1]}` });
+  if (urges.length) { rec.tUrges = urges.map(u => ({ at: nowIso, k: u[0] })); urges.forEach(u => rec.events.push({ date: nowIso, label: `Envie : ${u[1]}` })); }
   try {
     await dbPut('trades', rec);
     upsert(trades, rec);
+    if (nowS) await quickAct(nowS[2], nowS[3]);
     clearExec();
     renderAll();
     const wk = trades.filter(t => t.source === 'retro' && toTs(t.tExecAt || t.tDate) >= Date.now() - 7 * 864e5), wkD = wk.filter(isClosed);
     const avg = wkD.length ? wkD.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) / wkD.length : NaN;
-    toast(`Enregistrée hors app. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''}.`, wk.length >= 3);
+    toast(`Enregistrée hors app. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''}.${isOpen ? ' Suis-la ici, en direct.' : ''}`, wk.length >= 3);
+    if (isOpen) { go('exec'); renderLive(); setTimeout(() => { const c = document.querySelector(`#xLive [data-lv="${rec.id}"]`); if (c) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('lv-new'); } }, 60); return; }
     go('journal');
     showT(rec.id);
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
@@ -5787,6 +5849,31 @@ $('prepExec').addEventListener('click', e => {
     refreshPairs('exec', true); markXTabs(); renderLadderExec();
   }
 });
+/* position encore ouverte : l'étape ② parle au présent, propose les gestes de gestion réels et le volet comportement */
+function xTense() {
+  const o = xOpen();
+  $('xMgmtT').textContent = o ? '📡 Où en est la position, maintenant' : '🧭 Gestion pendant la position';
+  $('xMgmtH').textContent = o ? 'La position vit : note où en est ton stop et ce qui se passe en toi. Ensuite, tu la suis en haut de cette page.' : 'Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.';
+  $('xSelfGL').textContent = o ? 'Qu’est-ce qui me pilote en ce moment ?' : 'Qu’est-ce qui a dirigé mes décisions pendant la position ?';
+  $('xLatentL').textContent = o ? 'Est-elle en profit, ou l’a-t-elle été ?' : 'A-t-elle été en profit à un moment ?';
+  $('xNeverB').textContent = o ? '⏳ Pas encore' : '🚫 Jamais en profit';
+  $('xPeakL').textContent = o ? 'Profit latent max jusqu’ici ($)' : 'Profit latent maximum ($)';
+  $('xSecureL').textContent = o ? 'Où est mon stop maintenant ?' : 'Qu’ai-je fait de ce profit ?';
+  document.querySelectorAll('#prepExec .xnow').forEach(el => el.classList.toggle('hide', !o));
+  document.querySelectorAll('[data-for="xSecure"] .xpast').forEach(el => el.classList.toggle('hide', o));
+  if (o && ['gain', 'gave', 'lost'].includes($('xSecure').value)) { $('xSecure').value = ''; syncSeg(); }
+  $('xLockBox').classList.toggle('hide', $('xSecure').value !== 'lock');
+  if (!$('xUrge').children.length && URGES) $('xUrge').innerHTML = URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}" data-urge="${k}">${l}</button>`).join('');
+}
+$('xUrge').addEventListener('click', e => {
+  const b = e.target.closest('[data-urge]'); if (!b) return;
+  b.classList.toggle('on');
+  const last = [...$('xUrge').querySelectorAll('.on')].pop();
+  const [tone, txt] = last ? urgeReply(last.dataset.urge, null) : ['', ''];
+  $('xUrgeMsg').innerHTML = txt ? `<div class="cf-ch ${tone}">${esc(txt)}</div>` : '';
+});
+document.querySelector('[data-for="xSecure"]').addEventListener('click', () => setTimeout(() => $('xLockBox').classList.toggle('hide', $('xSecure').value !== 'lock'), 0));
+$('xStatus').addEventListener('change', xTense);
 $('xStatus').addEventListener('change', () => { setXTab((xStep === 's3' || xStep === 's4') && xOpen() ? 's2' : xStep); markXTabs(); });
 function markXTabs() {
   const v = k => $(k).value.trim();
@@ -5943,7 +6030,7 @@ function prideSuggest(x) {
     out.risk = x.stop ? ['good', 'stop posé'] : ['bad', 'aucun stop posé'];
   }
   if (x.latent === 'profit') {
-    if (['be', 'part', 'gain'].includes(x.secure)) out.secure = ['good', { be: 'break even posé', part: 'profit sécurisé en partie', gain: 'sorti en gain' }[x.secure]];
+    if (['be', 'lock', 'part', 'gain'].includes(x.secure)) out.secure = ['good', { be: 'break even posé', lock: 'stop placé en gain', part: 'profit sécurisé en partie', gain: 'sorti en gain' }[x.secure]];
     else if (['gave', 'lost'].includes(x.secure)) out.secure = ['bad', x.secure === 'gave' ? 'profit rendu au marché' : 'retourné en perte'];
   }
   return out;
@@ -6562,6 +6649,135 @@ function rReal(t) {
   return Number(t.tRisk) > 0 ? Number(t.close.pnl) / Number(t.tRisk) : null;
 }
 
+/* ==========================================================================
+   SUIVI EN DIRECT DES POSITIONS OUVERTES
+   Même cœur partout (Préparer, Exécutée, fiche) : où est mon stop, ce que je viens de faire.
+   Les positions hors app ajoutent le volet comportement : c'est là que l'impulsion a le plus de chances d'être aux commandes.
+   ========================================================================== */
+function openPositions(retro) { return trades.filter(t => isExec(t) && !isClosed(t) && (t.source === 'retro') === retro).sort((a, b) => execTsOf(b) - execTsOf(a)); }
+/* état du stop : risque ouvert, break even, ou profit verrouillé (en R du risque initial) */
+function stopState(t) {
+  const d = sgn(t.tDirection), e = num(t.tEntryActual), s = num(t.tStop), s0 = num(t.snapshot?.fields?.tStop || t.stopInit);
+  if (!d || !Number.isFinite(e) || !Number.isFinite(s)) return { k: 'unk', tone: 'warn', label: '⚠ Stop non renseigné' };
+  const risk0 = Number.isFinite(s0) && s0 !== e ? Math.abs(e - s0) : NaN, lock = d * (s - e), r = lock / risk0;
+  if (Math.abs(lock) <= Math.abs(e) * 1e-9 + 1e-9) return { k: 'be', tone: 'ok', label: '🔒 À break even', r: 0 };
+  if (lock > 0) return { k: 'lock', tone: 'ok', label: `🛡 Profit sécurisé${Number.isFinite(r) ? ' ' + sg(r) + ' R' : ''}`, r };
+  return { k: 'open', tone: '', label: `⛔ Risque ouvert${Number.isFinite(r) ? ' ' + r.toFixed(2) + ' R' : ''}`, r };
+}
+/* break even / stop en gain : uniquement des gestes qui protègent. Éloigner passe par « Stop déplacé » et sa confrontation. */
+function secureStopPatch(t, kind, px) {
+  const d = sgn(t.tDirection), e = num(t.tEntryActual), cur = num(t.tStop), nowIso = new Date().toISOString();
+  const to = kind === 'be' ? String(t.tEntryActual || '').trim() : String(px ?? '').trim(), target = num(to);
+  if (!d || !Number.isFinite(e)) return { err: 'Entrée ou direction manquante.' };
+  if (!Number.isFinite(target)) return { err: 'Indique le prix de ton nouveau stop.' };
+  if (kind === 'lock' && d * (target - e) <= 0) return { err: 'Ce stop n’est pas en gain : il doit être au-delà de ton entrée.' };
+  if (Number.isFinite(cur) && Math.abs(target - cur) <= Math.abs(cur) * 1e-9) return { err: 'C’est déjà ton stop actuel.' };
+  if (Number.isFinite(cur) && d * (target - cur) < 0) return { err: kind === 'be' ? 'Ton stop protège déjà plus que le break even.' : 'Moins protecteur que ton stop actuel : ce serait l’éloigner. Utilise « Stop déplacé ».' };
+  const patch = { tStop: to, tLatent: 'profit', tSecure: kind, stopInit: t.stopInit || t.snapshot?.fields?.tStop || t.tStop, ...stopLogPatch(t, to, nowIso, 'gestion') };
+  const st = stopState({ ...t, ...patch });
+  return { patch, st, label: `${kind === 'be' ? '🔒 Stop à break even' : '🛡 Stop en gain'} : ${t.tStop || '—'} → ${to}${st.k === 'lock' && Number.isFinite(st.r) ? ` (${sg(st.r)} R sécurisés)` : ''}` };
+}
+var LV_STATES = [['calm', '😌 Calme', 3, 1, 'ok'], ['tense', '😬 Tendu', 6, 5, 'warn'], ['hot', '🔥 Chaud', 8, 7, 'bad']];
+var URGES = [['hold', '🧘 Rien, je laisse travailler', 'pos'], ['cut', '✂️ Couper maintenant', 'neg'], ['widen', '↘ Éloigner le stop', 'neg'], ['add', '➕ Renforcer', 'neg'], ['tp', '🎯 Déplacer mon TP', 'neg']];
+function urgeReply(k, t) {
+  const plan = t ? planInvalidation(t) : '';
+  return {
+    hold: ['ok', 'C’est le plan. Ne rien faire, c’est le travail.'],
+    cut: ['warn', shock('u-cut', ['Couper hors plan : qu’est-ce qui a changé dans le marché, pas dans ton ventre ? Si rien, laisse ton stop et ton TP travailler.', 'Ton stop est ta limite, ton TP ton objectif. Entre les deux, c’est la peur qui veut sortir. Fait de marché ou émotion ?'])],
+    widen: ['bad', shock('u-widen', ['Éloigner le stop, c’est accepter de perdre plus que prévu. Le marché a changé, ou c’est toi ?', 'Ton stop a été posé à froid. Qui décide maintenant : ton plan ou ta peur ? Si le scénario a besoin de plus de marge, il est invalidé : clôture.']) + (plan ? ` Ton invalidation : « ${plan} ».` : '')],
+    add: ['bad', shock('u-add', ['Renforcer une position qui ne t’a rien prouvé ? Ton plan en prévoyait-il un, avec son risque ?', 'L’envie de charger, c’est souvent l’ego ou la récupération. Chiffre le risque total avant de toucher quoi que ce soit.'])],
+    tp: ['warn', 'Rapprocher ton TP par peur, ou l’éloigner par cupidité ? Ton objectif a été fixé à froid : il reste ta référence.']
+  }[k] || ['', ''];
+}
+function selfgList() { return [...document.querySelectorAll('#xSelfG [data-selfg]')].map(b => [b.dataset.selfg, b.textContent.trim(), b.classList.contains('pos') ? 'pos' : 'neg']); }
+function lastEvt(t) { const e = (t.events || []).filter(x => !/^Saisie|^Fiche|^Préparation/.test(x.label)).slice(-1)[0]; return e ? `${esc(e.label.length > 70 ? e.label.slice(0, 68) + '…' : e.label)} · ${esc(ago(e.date))}` : ''; }
+function livePsyHtml(t, withStates) {
+  const g = new Set(t.tSelfG || []);
+  return `${withStates ? `<div class="lv-row"><small>Mon état</small><div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
+    <div class="lv-row"><small>Ce qui me pilote</small><div class="chips" style="margin-top:4px">${selfgList().map(([k, l, c]) => `<button type="button" class="chip ${c}${g.has(k) ? ' on' : ''}" data-lv-act="drive" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    <div class="lv-row"><small>J’ai envie de…</small><div class="chips" style="margin-top:4px">${URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}" data-lv-act="urge" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <div class="lv-msg"></div>`;
+}
+function liveCardHtml(t, psy) {
+  const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
+  const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
+  return `<div class="lv-card" data-lv="${t.id}">
+    <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
+    <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
+    <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
+    <div class="lv-acts">
+      <button type="button" class="chip pos" data-lv-act="be">🔒 Break even</button>
+      <button type="button" class="chip pos" data-lv-act="lock">🛡 Stop en gain</button>
+      <button type="button" class="chip pos" data-lv-act="part">✂️ Partiel</button>
+      <button type="button" class="chip" data-lv-act="stop">↕ Stop</button>
+      <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
+    </div>
+    <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
+    ${psy ? `<details class="lv-psy" open><summary>🫀 Comportement maintenant</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
+    <div class="lv-foot"><small class="hint">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small><span><button type="button" class="ghost small-btn" data-lv-act="open">Fiche</button><button type="button" class="small-btn" data-lv-act="close">🏁 Clôturer</button></span></div>
+  </div>`;
+}
+function renderLive() {
+  const box = (id, retro, title, hint) => {
+    const el = $(id); if (!el) return;
+    if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
+    const L = openPositions(retro);
+    el.innerHTML = L.length ? `<div class="lv-wrap"><div class="lv-title"><b>📡 ${title} · ${L.length}</b><small class="hint">${hint}</small></div>${L.map(t => liveCardHtml(t, retro)).join('')}</div>` : '';
+  };
+  box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
+  box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
+}
+async function liveSave(t0, patch, label, more = []) {
+  const nowIso = new Date().toISOString();
+  const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }, ...more], updated: nowIso };
+  try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return null; }
+  renderAll();
+  if (window.__lvAfter) window.__lvAfter(updated.id);
+  return updated;
+}
+function lvMsg(card, tone, html) { const m = card.querySelector('.lv-msg'); if (m) m.innerHTML = html ? `<div class="cf-ch ${tone}">${html}</div>` : ''; }
+function openLiveIn(id, tab, cp) { go('journal'); showT(id, false, 'edit', tab); if (cp) setTimeout(() => document.querySelector(`#tDetail [data-cp="${cp}"]`)?.click(), 80); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-lv-act]'); if (!b) return;
+  const card = b.closest('[data-lv]'), t0 = card && trades.find(x => x.id === card.dataset.lv); if (!t0) return;
+  const a = b.dataset.lvAct, lockBox = card.querySelector('.lv-lock');
+  if (a === 'open') return openLiveIn(t0.id, 's2');
+  if (a === 'close') return openLiveIn(t0.id, 's3');
+  if (a === 'stop' || a === 'add') return openLiveIn(t0.id, 's2', a);
+  if (a === 'lock') { if (!lockBox) return openLiveIn(t0.id, 's2', 'lock'); lockBox.classList.toggle('hide'); lockBox.querySelector('input').focus(); return; }
+  if (a === 'lockx') { lockBox.classList.add('hide'); return; }
+  if (a === 'be' || a === 'lockgo') {
+    const r = secureStopPatch(t0, a === 'be' ? 'be' : 'lock', a === 'lockgo' ? lockBox.querySelector('input').value : null);
+    if (r.err) { toast(r.err, true); return; }
+    if (await liveSave(t0, r.patch, r.label)) toast(r.st.k === 'lock' ? `Profit verrouillé : ${r.st.label.replace('🛡 Profit sécurisé ', '')}. Le reste est du bonus.` : 'Break even noté : cette position ne peut plus te coûter.');
+    return;
+  }
+  if (a === 'part') {
+    const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
+    if (await liveSave(t0, { tSecure: sec, tLatent: 'profit' }, '✂️ Profit sécurisé en partie')) toast('Sécurisation partielle notée.');
+    return;
+  }
+  if (a === 'state') {
+    const S = LV_STATES.find(x => x[0] === b.dataset.v); if (!S) return;
+    await quickAct(S[2], S[3]);
+    if (await liveSave(t0, {}, `État pendant la position : ${S[1]}`)) toast(S[0] === 'hot' ? 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.' : 'État noté.', S[0] === 'hot');
+    return;
+  }
+  if (a === 'drive') {
+    const g = new Set(t0.tSelfG || []), on = !g.has(b.dataset.v), lbl = b.textContent.trim();
+    on ? g.add(b.dataset.v) : g.delete(b.dataset.v);
+    if (await liveSave(t0, { tSelfG: [...g] }, on ? `Ce qui me pilote : ${lbl}` : `Ne me pilote plus : ${lbl}`)) toast(on ? 'Noté dans la chronologie.' : 'Retiré.');
+    return;
+  }
+  if (a === 'urge') {
+    const U = URGES.find(x => x[0] === b.dataset.v); if (!U) return;
+    const [tone, txt] = urgeReply(U[0], t0);
+    const u = await liveSave(t0, { tUrges: [...(t0.tUrges || []), { at: new Date().toISOString(), k: U[0] }] }, `Envie : ${U[1]}`);
+    if (u) { const c2 = document.querySelector(`[data-lv="${t0.id}"]`) || card; lvMsg(c2, tone, esc(txt)); }
+  }
+});
+
+if (typeof xTense === 'function') xTense();
 /* ---------- Exécutée : barre du bas, incohérences en direct ---------- */
 var xPrevIss;
 function renderXDock() {
@@ -7071,7 +7287,7 @@ $('xDir').addEventListener('change', () => emUpdate('x'));
 var STATE_L = { calm: ['ok', '😌 Calme'], tense: ['warn', '😬 Tendu'], hot: ['bad', '🔥 Chaud'] };
 var HONEST_L = { yes: ['ok', '🪞 Franc avec moi-même'], half: ['warn', '🤔 À moitié honnête'], no: ['bad', '🙈 Je me mentais'] };
 var PLAN_L = { yes: ['ok', '✅ Plan respecté'], partial: ['warn', '◐ Plan partiellement respecté'], no: ['bad', '❌ Plan non respecté'] };
-var SECURE_L = { be: ['ok', '🔒 Stop à break even'], part: ['ok', '✂️ Sécurisé en partie'], gain: ['ok', '🏁 Sorti en gain'], gave: ['warn', '😬 Rendu au marché'], lost: ['bad', '💔 Retourné en perte'] };
+var SECURE_L = { be: ['ok', '🔒 Stop à break even'], lock: ['ok', '🛡 Stop en gain'], part: ['ok', '✂️ Sécurisé en partie'], gain: ['ok', '🏁 Sorti en gain'], gave: ['warn', '😬 Rendu au marché'], lost: ['bad', '💔 Retourné en perte'] };
 var VERD_L = {
   read: ['Lecture', { ok: 'Juste', partial: 'Partiellement juste', ko: 'Fausse', na: 'Non évaluable' }],
   anticip: ['Anticipation', { ok: 'Juste et bien timée', early: 'Juste mais trop tôt', late: 'Juste mais trop tard', ko: 'Fausse' }],
