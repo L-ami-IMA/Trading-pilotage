@@ -4425,11 +4425,14 @@ $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 /* Zones de texte : grandissent avec le contenu (plus besoin de tirer le coin) */
 function autoGrow(el) {
   if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return;
-  const y = scrollY, h0 = el.offsetHeight;
-  el.style.minHeight = h0 + 'px'; /* garde la place pendant la mesure : le document ne raccourcit pas, la page ne saute pas */
+  /* le PARENT garde sa hauteur pendant la mesure : la zone peut redescendre à sa vraie taille (elle se rétracte quand tu effaces)
+     sans que le document raccourcisse un instant (la page ne saute pas) */
+  const y = scrollY, p = el.parentElement, pm = p ? p.style.minHeight : '';
+  if (p) p.style.minHeight = p.offsetHeight + 'px';
   el.style.height = 'auto';
   const h = Math.max(52, el.scrollHeight + 2);
-  el.style.minHeight = ''; el.style.height = h + 'px';
+  el.style.height = h + 'px';
+  if (p) p.style.minHeight = pm;
   if (scrollY !== y) scrollTo(0, y);
 }
 const growAll = () => document.querySelectorAll('.page.active textarea, #tDetail textarea, #aDetail textarea').forEach(autoGrow);
@@ -5030,13 +5033,14 @@ function etStats(type) {
 function etIssue() {
   const et = $('tEntryType').value, sig = $('tConfirm').value.trim(), noSig = !sig || /^aucun/i.test(sig);
   if (et === 'Confirmation' && noSig) return ['bad', 'Après un signal… lequel ? Écris le signal exact dans « Signal attendu » : sinon tu entreras sur une impression.', 'signal de confirmation non écrit'];
-  if (et === 'Anticipation' && !noSig) return ['warn', `Tu entres sur le niveau, ou tu attends « ${sig.length > 60 ? sig.slice(0, 60) + '…' : sig} » ? Choisis : les deux à la fois, c’est entrer avant le signal en se racontant qu’on l’a eu.`, 'anticipation ou confirmation : à trancher'];
+  if (et === 'Anticipation' && !noSig) return ['warn', 'Tu entres sur le niveau, ou tu attends le signal que tu as écrit ? Choisis : les deux à la fois, c’est entrer avant le signal en se racontant qu’on l’a eu.', 'anticipation ou confirmation : à trancher'];
   return null;
 }
 function renderEtInfo() {
   const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R</b>` : ''} <span class="hint">(${x.n})</span>` : `${lab} <span class="hint">pas encore d’historique</span>`;
   const a = etStats('Anticipation'), c = etStats('Confirmation'), iss = etIssue(), et = $('tEntryType').value;
-  $('etInfo').innerHTML = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
+  const etH = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
+  if ($('etInfo')._h !== etH) { $('etInfo')._h = etH; $('etInfo').innerHTML = etH; } /* redessiné seulement s'il change */
   $('tTimingTxt').textContent = et === 'Confirmation' ? `Mon signal est apparu, là, maintenant${$('tConfirm').value.trim() ? ` : « ${$('tConfirm').value.trim().slice(0, 70)} »` : ''}. Pas « il va apparaître ».` : et === 'Anticipation' ? 'Le prix est sur mon niveau, maintenant, et mon ordre est conforme au plan.' : 'Le timing est là : mon signal est apparu, maintenant.';
 }
 $('scnChips').onclick = e => {
@@ -7415,6 +7419,7 @@ function renderConfront() {
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pgo]'); if (b) setPTab(b.dataset.pgo, true); });
 $('tReason').addEventListener('input', updatePrepareStatus);
+$('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / niveau suit ce que tu écris, sans bouger le champ */
 
 $('stickyGuardStatus').onclick = () => setPTab(prepMissing.length ? secOf(prepMissing[0]) : 'go', true);
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-goto]'); if (b) setPTab(b.dataset.goto, true); };
@@ -8847,10 +8852,16 @@ document.addEventListener('focusin', e => {
 });
 /* le clavier s'ouvre ou change de hauteur : on replace le champ en cours */
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (kbEl && document.activeElement === kbEl) requestAnimationFrame(() => kbPlace(false)); });
-/* en écrivant : la ligne du curseur reste visible (le champ grandit vers le bas, sous le clavier) */
+/* en écrivant : un message ou un calcul qui change de hauteur au-dessus du champ ne le déplace plus.
+   Position notée avant tous les traitements de la frappe (capture), compensée après eux. */
+let kbPre = null;
+document.addEventListener('input', e => { const el = e.target; kbPre = kbIsField(el) && document.activeElement === el ? { el, top: el.getBoundingClientRect().top } : null; }, true);
 document.addEventListener('input', e => {
   const el = e.target;
-  if (!kbIsField(el) || el.tagName !== 'TEXTAREA') return;
+  if (!kbIsField(el) || document.activeElement !== el) return;
+  if (kbPre && kbPre.el === el) { const d = el.getBoundingClientRect().top - kbPre.top; if (Math.abs(d) > 1) scrollTo(0, Math.max(0, scrollY + d)); }
+  kbPre = null;
+  if (el.tagName !== 'TEXTAREA') return;
   requestAnimationFrame(() => { if (document.activeElement !== el) return; kbEl = el; const m = kbMode; kbMode = 'min'; kbPlace(false); kbMode = m; });
 });
 /* champ suivant dans le même formulaire : visible, ou rangé dans une carte repliée (elle s'ouvre) */
