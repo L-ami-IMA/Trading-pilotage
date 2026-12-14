@@ -8901,7 +8901,7 @@ function exitStatsHtml(done) {
   const kpi = (l, v, sub, tone) => `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
   const sum = a => a.reduce((x, y) => x + y, 0);
-  const amt = (rs, us) => `${rs.length ? fmtR(sum(rs)) : '—'}${us.length ? ' · ' + sg(sum(us)) : ''}`;
+  const amt = (rs, us) => `${rs.length ? fmtR(sum(rs)) : '—'}${money() && us.length ? ' · ' + sg(sum(us)) : ''}`;
   /* répartition */
   const H = k => E.filter(x => x.st.how === k);
   const tn = { tp: 'ok', sl: 'bad', trail: 'info', be: 'warn', manual: 'mut' };
@@ -8922,7 +8922,12 @@ function exitStatsHtml(done) {
   const fin = (a, f) => a.map(f).filter(Number.isFinite);
   const secR = fin(sec, x => x.c.diffR), secU = fin(sec, x => x.c.diffUsd), misR = fin(mis, x => x.c.diffR), misU = fin(mis, x => x.c.diffUsd);
   const netR = sum(secR) + sum(misR), netU = sum(secU) + sum(misU);
-  const head = rated.length ? `<div class="headline ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}">${netR > 0.05 ? `✅ Tes interventions sur les sorties t’ont <b>rapporté ${fmtR(netR)}</b>${secU.length || misU.length ? ' (' + sg(netU) + ')' : ''} par rapport à laisser faire ton SL / TP.` : netR < -0.05 ? `❌ Tes interventions sur les sorties t’ont <b>coûté ${fmtR(netR)}</b>${secU.length || misU.length ? ' (' + sg(netU) + ')' : ''} : laisse davantage travailler ton plan.` : '⚖️ Tes interventions sur les sorties sont neutres : ni gain ni perte nette par rapport au plan.'}<br><small class="hint">Sur ${rated.length} sortie(s) relue(s) après coup · ${right.length} fois raison.</small></div>` : '';
+  /* l'argent n'est qu'une traduction du R : chaque position a son propre risque en argent, donc la somme en argent
+     peut avoir un autre signe que la somme en R. Le verdict se lit en R ; l'argent n'apparaît que si demandé, et l'écart est expliqué. */
+  const hasU = money() && (secU.length || misU.length), uSplit = hasU && Math.abs(netU) >= 0.5 && Math.sign(netU) !== Math.sign(netR);
+  const uIn = hasU && !uSplit ? ' (' + sg(netU) + ')' : '';
+  const uNote = uSplit ? `<br><small class="hint">En argent : ${sg(netU)}. Le signe diffère parce qu’un R ne vaut pas la même somme d’une position à l’autre : les interventions qui t’ont coûté portaient sur des positions plus grosses en argent.</small>` : '';
+  const head = rated.length ? `<div class="headline ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}">${netR > 0.05 ? `✅ Tes interventions sur les sorties t’ont <b>rapporté ${fmtR(netR)}</b>${uIn} par rapport à laisser faire ton SL / TP.` : netR < -0.05 ? `❌ Tes interventions sur les sorties t’ont <b>coûté ${fmtR(netR)}</b>${uIn} : laisse davantage travailler ton plan.` : '⚖️ Tes interventions sur les sorties sont neutres : ni gain ni perte nette par rapport au plan.'}<br><small class="hint">Sur ${rated.length} sortie(s) relue(s) après coup · ${right.length} fois raison.</small>${uNote}</div>` : '';
   const gainEx = D.filter(x => x.c.exitR > 0.02), lossEx = D.filter(x => x.c.exitR < -0.02);
   const aPctTP = avg(fin(gainEx, x => x.c.exitPctTP)), aPctSL = avg(fin(lossEx, x => -x.c.exitR * 100));
   /* suiveur */
