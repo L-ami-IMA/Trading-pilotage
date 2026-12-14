@@ -3656,7 +3656,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     { const sc = styleCheck(t0, styleLive()), was = styleCheck(t0); if (sc.drift && sc.tag !== was.tag && sc.closed) execEvents.push({ date: nowIso, label: `Dérive de style : ${sc.tag}` }); }
     if (entNew && entNew !== String(t0.tEntryActual || '').trim()) execEvents.push({ date: nowIso, label: `Entrée réelle : ${entNew}` });
     const execAtB = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : Date.now();
-    const brB = !isExec(t0) && entNew ? execBreaches({ ...t0, tEntryActual: entNew, tLotActual: $('cLot').value.trim(), tStop: stopNew || t0.tStop }, execAtB) : [];
+    const brB = !isExec(t0) && entNew ? execBreaches({ ...t0, tEntryActual: entNew, tLotActual: $('cLot').value.trim(), tStop: stopNew || t0.tStop }, execAtB, !$('cExecAt').value) : [];
     execEvents.push(...(breachPatch(brB, nowIso).events || []));
     const updated = {
       ...t0,
@@ -3837,7 +3837,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const entry = $('cEntry').value.trim(), lot = $('cLot').value.trim();
     if (!entry) { toast('Indique l’entrée réelle.', true); return; }
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
-    if (br.length && !armOnce($('execNow'))) { breachWarn(br); return; }
+    if (!execGate(br, $('execNow'))) return;
     const bp = breachPatch(br, nowIso);
     const updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
     try {
@@ -5181,6 +5181,7 @@ $('saveSettings').onclick = async () => {
   const why = $('sWhy').value.trim();
   if (Object.keys(loose).length && why.length < 15) { toast('Tu assouplis une règle (' + Object.keys(loose).map(labelOf).join(', ') + ') : écris pourquoi, une vraie phrase. Ce sera effectif dans 24 h, hors séance.', true); $('sWhy').focus(); return; }
   n.pending = ulyssesPending(settings, sp, why);
+  n.rulesAt = sp.tight.length ? new Date().toISOString() : settings.rulesAt || '';
   if (Object.keys(loose).length) n.settingsLog = [...n.settingsLog, { at: new Date().toISOString(), loosen: loose, why }].slice(-50);
   if (n.styNotif && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
   try {
@@ -5297,7 +5298,7 @@ function onEnterPrepare() {
 function dayOf(ts) { return Number.isFinite(ts) && ts > 0 ? new Date(ts).toLocaleDateString('sv') : ''; }
 function isExec(t) { return !!String(t?.tEntryActual || '').trim(); }
 function execTsOf(t) { return toTs(t.tExecAt || t.tDate || t.created); }
-function closeTsOf(t) { return toTs(t.closedAt || t.tExecAt || t.tDate || t.created); }
+function closeTsOf(t) { return toTs(t.closedAt || t.tExitAt || t.tExecAt || t.tDate || t.created); }
 /* date du premier stop éloigné (journal des stops) ; ancienne fiche sans journal : date d'exécution */
 function widenDays(t) { const L = (t.stopLog || []).filter(x => x.widened).map(x => dayOf(toTs(x.at))); return L.length ? L : stopWidened(t) ? [dayOf(execTsOf(t))] : []; }
 function addViolDays(t) { const L = (t.addsLog || []).filter(x => x.violation).map(x => dayOf(toTs(x.at))); return L.length ? L : addViolation(t) ? [dayOf(execTsOf(t))] : []; }
@@ -5317,7 +5318,24 @@ function riskWhyUnk(t) {
   return 'entrée, lot ou direction incomplets';
 }
 /* risque encore ouvert d'une position : réel si calculable, sinon le risque déclaré (estimation) */
-function riskOpen(t) { const r = riskReal(t); if (r !== null) return { v: r, est: false }; const tr = num(t.tRisk); return { v: Number.isFinite(tr) && tr > 0 ? tr : 0, est: true }; }
+/* stop en place à l'instant ts, reconstitué depuis le journal des stops (le premier changement postérieur donne l'ancien stop) */
+function stopAt(t, ts) {
+  if (!Number.isFinite(ts)) return t.tStop;
+  const later = (t.stopLog || []).filter(x => toTs(x.at) > ts).sort((a, b) => toTs(a.at) - toTs(b.at))[0];
+  return later && String(later.from ?? '').trim() ? later.from : t.tStop;
+}
+/* risque encore ouvert d'une position, maintenant ou à l'instant at (stop et lot de ce moment-là).
+   est = estimation : lot réel absent (lot prévu utilisé) ou risque déclaré faute de mieux. */
+function riskOpen(t, at = Infinity) {
+  const o = {}, lotA = String(t.tLotActual ?? '').trim();
+  if (at !== Infinity) {
+    o.stop = stopAt(t, at);
+    if ((t.addsLog || []).some(a => toTs(a.at) > at) && String(t.tLotFirst ?? '').trim()) o.lot = t.tLotFirst;
+  }
+  const r = riskReal(t, o);
+  if (r !== null) return { v: r, est: !lotA && o.lot === undefined };
+  const tr = num(t.tRisk); return { v: Number.isFinite(tr) && tr > 0 ? tr : 0, est: true };
+}
 /* Statistiques d'une journée vues à un instant donné : seuls comptent les événements ANTÉRIEURS à cut.
    cut = Infinity : la journée telle qu'elle est maintenant. exId : la position qu'on est en train de contrôler.
    unk : écarts anciens sans date précise qu'on ne peut pas situer avant ou après cut (« non vérifiable »). */
@@ -5335,7 +5353,7 @@ function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId 
     if (bf(ts)) unk++;
     return false;
   }).length;
-  const open = T.filter(t => isExec(t) && bf(execTsOf(t)) && (!isClosed(t) || closeTsOf(t) >= cut)).map(riskOpen);
+  const open = T.filter(t => isExec(t) && bf(execTsOf(t)) && (!isClosed(t) || closeTsOf(t) >= cut)).map(t => riskOpen(t, cut));
   return {
     n: ex.length,
     pnl: T.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k && bf(closeTsOf(t))).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
@@ -5345,7 +5363,7 @@ function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId 
     breach: ex.filter(t => (t.execBreach || []).length).length,
     /* risque encore ouvert au stop (pas un drawdown réel) ; expEst : au moins une valeur est le risque déclaré, faute de mieux */
     exposed: open.reduce((a, r) => a + r.v, 0),
-    expEst: open.some(r => r.est && r.v > 0) || (!live && open.length > 0),
+    expEst: open.some(r => r.est && r.v > 0),
     unk
   };
 }
@@ -5360,8 +5378,10 @@ function lossStreakAt(at, exId) {
    t doit porter l'entrée, le lot et le stop RÉELS. atTs = heure de l'entrée : pour une saisie après coup,
    seuls les événements antérieurs à l'entrée comptent ; ce qui ne peut pas être situé va dans .notes (« non vérifiable »).
    L'app ne bloque pas le broker : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
-function execBreaches(t, atTs = Date.now()) {
-  const at = Number.isFinite(atTs) && atTs > 0 ? atTs : Date.now(), live = Math.abs(Date.now() - at) < 30 * 6e4;
+function execBreaches(t, atTs, liveOpt) {
+  /* temps réel = déclaré par l'appelant (bouton « j'entre maintenant »), jamais déduit d'une fenêtre de temps :
+     une saisie après coup, même de 20 min, ne voit que ce qui précède son heure d'entrée */
+  const given = Number.isFinite(atTs) && atTs > 0, at = given ? atTs : Date.now(), live = liveOpt ?? !given;
   const k = dayOf(at), ds = dayStats(k, live ? Infinity : at, t.id), out = [], notes = [];
   const left = pauseAt(at), ll = lossPauseAt(at, t.id), ls = lossStreakAt(at, t.id);
   if (left > 0) out.push(`pause active (${left} min)`);
@@ -5370,22 +5390,35 @@ function execBreaches(t, atTs = Date.now()) {
   const log = (settings.dayLog || {})[k];
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push('journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
-  const r = riskReal(t), lim = cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  const stop0 = live ? t.tStop : stopAt(t, at), lotA = String(t.tLotActual ?? '').trim();
+  const r = riskReal(t, { stop: stop0 }), lim = cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  const dd = sgn(t.tDirection), e0 = num(t.tEntryActual), s0 = num(stop0);
+  /* un stop au niveau ou au-delà de l'entrée n'est pas « sans risque » à l'ouverture : c'est une saisie incohérente */
+  if (dd && Number.isFinite(e0) && Number.isFinite(s0) && dd * (e0 - s0) <= 0) { notes.push(`stop ${stop0} du mauvais côté de l’entrée ${t.tEntryActual} : vérifie tes prix`); out.ack = true; }
   if (lim && lossDone >= lim) out.push('limite de perte du jour atteinte');
   else if (lim && r !== null && lossDone + ds.exposed + r > lim + 1e-9) out.push(`pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
   if (cfg0('maxPos') && ds.n >= cfg0('maxPos')) out.push(`maximum de ${cfg0('maxPos')} positions atteint`);
   const cap = k === todayKey() ? riskCap() : cfg0('riskDef');
-  if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque réel ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
-  if (r === null && (cap > 0 || lim)) notes.push(`risque réel non calculable : ${riskWhyUnk(t)}`);
+  if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque ${lotA ? 'réel' : 'estimé (lot prévu)'} ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
+  if (r === null && (cap > 0 || lim)) { notes.push(`risque réel non calculable : ${riskWhyUnk(t)} · plafond non vérifié`); out.ack = true; }
   if (ds.moved > 0) out.push('stop éloigné plus tôt dans la journée');
   if (ds.addViol > 0) out.push('renfort hors règle plus tôt dans la journée');
   if (ds.breach > 0) out.push('entrée hors limites plus tôt dans la journée');
   if (ds.unk > 0) notes.push(`${ds.unk} écart(s) ancien(s) sans heure précise ce jour-là : impossible de dire s’ils précèdent cette entrée`);
+  if (!live && out.length && toTs(settings.rulesAt) > at) notes.push('évalué avec tes règles actuelles : elles ont changé depuis cette entrée');
   out.notes = notes;
   return out;
 }
 /* premier toucher = avertissement ; second toucher dans les 10 s = enregistrement de la réalité */
 function armOnce(el) { const n = Date.now(); if (el._armed && n - el._armed < 1e4) { el._armed = 0; return true; } el._armed = n; return false; }
+/* contrôle avant d'enregistrer une entrée en direct : hors limites ou risque invérifiable = second toucher (la réalité n'est jamais bloquée) */
+function execGate(br, el) {
+  if (!br.length && !br.ack) return true;
+  if (armOnce(el)) return true;
+  if (br.length) breachWarn(br);
+  else toast(`À vérifier : ${br.notes.join(' ; ')}. Corrige si tu peux. Déjà entré ? Touche à nouveau pour enregistrer quand même.`, true);
+  return false;
+}
 function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le broker ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
 function breachPatch(br, at) {
   const ev = [];
@@ -5989,7 +6022,7 @@ const xcHandler = async e => {
     const entry = panel.querySelector('[data-f=entry]').value.trim(), lot = panel.querySelector('[data-f=lot]').value.trim();
     if (!entry) { toast('Indique l’entrée réelle.', true); return; }
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
-    if (br.length && !armOnce(ok)) { breachWarn(br); return; }
+    if (!execGate(br, ok)) return;
     const bp = breachPatch(br, nowIso);
     updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
     msg = br.length ? 'Entrée enregistrée comme violation (hors limites).' : 'Exécution enregistrée.';
@@ -6651,7 +6684,7 @@ async function saveExecuted() {
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : nowIso) : '', closedApprox: v('xPnl') !== '' && !v('xExitAt'), stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
-  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now()), xBp = breachPatch(xBr, nowIso);
+  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now(), false), xBp = breachPatch(xBr, nowIso);
   if (xBp.execBreach) rec.execBreach = xBp.execBreach;
   rec.events.push(...(xBp.events || []));
   const isOpen = v('xPnl') === '';
@@ -7745,6 +7778,9 @@ $('btnExecuted').onclick = async () => {
   try { updatePrepareStatus(); renderWork(); } catch (e) { /* recalcul au clic : les limites ont pu changer depuis l'ouverture de la fiche */ }
   if ($('btnExecuted').classList.contains('off')) { toast('Pas encore : ' + $('btnExecuted').dataset.why, true); setPTab('go', true); return; }
   const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
+  { const g = k => String($(k)?.value ?? '').trim();
+    const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });
+    if (pre.ack && !armOnce($('btnExecuted'))) { toast(`À vérifier : ${pre.notes.join(' ; ')}. Corrige si tu peux. Déjà entré ? Touche à nouveau pour enregistrer quand même.`, true); return; } }
   await saveTrade({ executed: { entry, lot } });
 };
 renderAllPUT();
@@ -9597,7 +9633,7 @@ async function applyPending(fromLoad) {
   const p = settings.pending;
   if (!p || !p.at || !p.ch || toTs(p.at) > Date.now()) return false;
   if (!dataLoaded || sessionBusy()) return false;
-  const next = { ...settings, pending: null };
+  const next = { ...settings, pending: null, rulesAt: new Date().toISOString() };
   Object.entries(p.ch).forEach(([k, v]) => setFlat(next, k, v));
   try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
   toast('🔓 Assouplissement appliqué (24 h écoulées, hors séance) : ' + Object.entries(p.ch).map(([k, v]) => `${labelOf(k)} → ${fmtSet(k, v)}`).join(', ') + '.');
