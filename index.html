@@ -998,6 +998,94 @@ input[type=datetime-local]{min-width:0;max-width:100%}
   body.typing,body.typing.dock-on{padding-bottom:28px!important}
   body.typing .toast-box{bottom:12px!important}
 }
+
+/* ===== Lecture visuelle (fiche position / analyse) ===== */
+.rsec-bare{border:0;padding:0;background:none;margin:0}
+.rh-inst{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.rh-when{display:block;margin-top:6px;text-transform:capitalize}
+.rh-big{font-size:34px!important;font-weight:800;line-height:1}
+.rh-pnl small{display:block;margin-top:4px;font-size:14px}
+.rh-pnl,.rh-big,.mt b,.cmprow .cv,.rscores,.utt b{font-variant-numeric:tabular-nums}
+.rverdict{margin:14px 0 0;padding:10px 12px;border-radius:10px;font-size:15px;font-weight:600;line-height:1.4;background:#14233a;border:1px solid var(--line)}
+.rverdict.ok{background:#0f2a1c;border-color:#26634d;color:#bff0d8}.rverdict.warn{background:#241c0c;border-color:#6b4f24;color:#f7d9a8}.rverdict.bad{background:#241319;border-color:#6e313b;color:#ffc2c8}
+.rruler-w{margin:12px -4px 0}
+.rruler{width:100%;display:block}
+@media (prefers-reduced-motion:no-preference){.rruler .rl-fill{transform-box:fill-box;transform-origin:left;animation:rlgrow .7s cubic-bezier(.2,.8,.2,1) both}}
+@keyframes rlgrow{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+.rquad{display:grid;grid-template-columns:78px minmax(0,1fr);gap:14px;align-items:start;margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.rquad b{display:block;font-size:15px}.rquad small{display:block;color:var(--muted);font-size:13px;line-height:1.45;margin-top:2px}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:4px;aspect-ratio:1}
+.qgrid i{border-radius:6px;background:#14233a;border:1px solid #1f3149;position:relative}
+.qgrid i.on::after{content:'';position:absolute;inset:0;margin:auto;width:14px;height:14px;border-radius:50%;background:var(--blue)}
+.qgrid i.t-ok{background:#0f2a1c;border-color:#26634d}.qgrid i.t-ok::after{background:var(--green)}
+.qgrid i.t-warn{background:#241c0c;border-color:#6b4f24}.qgrid i.t-warn::after{background:var(--amber)}
+.qgrid i.t-bad{background:#241319;border-color:#6e313b}.qgrid i.t-bad::after{background:var(--red)}
+.rscores{display:flex;gap:14px;margin-top:8px;font-size:13px;color:var(--muted)}.rscores b{font-size:15px;display:inline}
+.rdots{display:flex;gap:4px;margin-top:6px}.rdots i{width:9px;height:9px;border-radius:50%;background:#2b3d56}.rdots i.ok{background:var(--green)}.rdots i.bad{background:var(--red);opacity:.7}
+.pbar{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;margin-top:10px}
+.pbar i{display:block;height:7px;border-radius:4px;background:#2b3d56}.pbar i.ok{background:var(--green)}.pbar i.warn{background:var(--amber)}.pbar i.bad{background:var(--red)}
+.pbar small{display:block;font-size:10.5px;color:var(--muted);margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rstory{margin-top:14px;padding-top:12px;border-top:1px solid var(--line);font-size:14.5px;line-height:1.5}
+.rstory>div{margin:0 0 6px}.rstory span{color:var(--muted);margin-right:6px}
+.rlesson{margin-top:8px!important;font-family:Georgia,'Iowan Old Style',serif;font-size:16px;font-style:italic;color:#f7e3b0}
+.bacmp{position:relative;border-radius:12px;overflow:hidden;border:1px solid var(--line);background:#07101d;aspect-ratio:16/10;touch-action:pan-y}
+.bacmp img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain}
+.bacmp .ba-top{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+.bacmp .ba-bar{position:absolute;top:0;bottom:0;left:var(--x);width:2px;margin-left:-1px;background:#edf4fc;pointer-events:none;box-shadow:0 0 0 1px #0b1626}
+.bacmp .ba-bar::after{content:'⇆';position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:30px;height:30px;border-radius:50%;background:#edf4fc;color:#0b1626;display:flex;align-items:center;justify-content:center;font-size:15px;font-style:normal}
+.bacmp input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:ew-resize}
+.bacmp .ba-l,.bacmp .ba-r{position:absolute;top:8px;font-size:12px;padding:2px 8px;border-radius:99px;background:rgba(11,22,38,.8);pointer-events:none}
+.bacmp .ba-l{left:8px}.bacmp .ba-r{right:8px}
+.bacmp .ba-zoom{position:absolute;right:8px;bottom:8px;z-index:2;padding:4px 9px;font-size:15px;background:rgba(11,22,38,.85)}
+/* une couleur par phase, en fine barre à gauche */
+.rsec{--ph:var(--line);border-left:4px solid var(--ph)}
+.rsec.ph-exec{--ph:#4b9af5}.rsec.ph-prep{--ph:#6d8fd0}.rsec.ph-exit{--ph:#3bc78b}.rsec.ph-entry{--ph:#a78bfa}.rsec.ph-mgmt{--ph:#f0a13b}.rsec.ph-bilan{--ph:#9dafc5}.rsec.ph-notes{--ph:#f2c14e}.rsec.ph-media{--ph:#3a536f}
+.rsec-bare{border-left:0}
+.rph{width:10px;height:10px;border-radius:50%;background:var(--ph);flex:none}
+.rsub{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:#b9c9dc}
+.rblock>small{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600;color:#b9c9dc}
+.cmpsum{padding:9px 12px;border-radius:10px;margin-bottom:8px;font-size:14px;border:1px solid var(--line);background:#14233a}
+.cmpsum.ok{background:#0f2a1c;border-color:#26634d}.cmpsum.warn{background:#241c0c;border-color:#6b4f24}.cmpsum.bad{background:#241319;border-color:#6e313b}
+.cmpok{margin-top:8px}.rlad{margin-top:12px}.rlad .ladwrap{margin-top:10px}
+.utalign{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13.5px;color:#c9d7e8}
+.ua-bar{display:flex;gap:3px;flex:none}.ua-bar i{width:16px;height:6px;border-radius:3px;background:#2b3d56}
+.ua-bar i.up{background:var(--green)}.ua-bar i.down{background:var(--red)}.ua-bar i.range{background:var(--blue)}.ua-bar i.unsure{background:#5a6170}
+.rh-img{display:block;width:100%;max-height:300px;object-fit:contain;background:#07101d;border:1px solid #1f3149;border-radius:12px;margin:12px 0 0;cursor:zoom-in}
+.rmkt{margin:12px 0 0;padding:9px 12px;border-radius:10px;font-size:14px;line-height:1.45;border:1px solid var(--line);background:#14233a}
+.rmkt.ok{background:#0f2a1c;border-color:#26634d}.rmkt.warn{background:#241c0c;border-color:#6b4f24}.rmkt.bad{background:#241319;border-color:#6e313b}
+.fork{position:relative;margin:4px 0 14px;padding-left:22px}
+.fork::before{content:'';position:absolute;left:6px;top:14px;bottom:22px;width:2px;background:#3a536f;border-radius:2px}
+.fk{position:relative;margin:0 0 8px;padding:9px 12px;border-radius:10px;border:1px solid var(--line);background:#0c1626;font-size:14.5px;line-height:1.5}
+.fk::before{content:'';position:absolute;left:-16px;top:18px;width:16px;height:2px;background:var(--fkc,#3a536f)}
+.fk::after{content:'';position:absolute;left:-21px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--fkc,#3a536f)}
+.fk b{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fkc)}
+.fk.main{--fkc:#3bc78b;border-color:#26634d}.fk.alt{--fkc:#f0a13b;border-color:#6b4f24}.fk.inv{--fkc:#e6535b;border-color:#6e313b}.fk.cond{--fkc:#4b9af5}
+.fk .lvl{margin-left:auto;font-variant-numeric:tabular-nums;font-size:12px;padding:1px 8px;border-radius:99px;border:1px solid currentColor;font-weight:600}
+
+/* ===== Blocs communs de saisie ===== */
+.brx{display:flex;flex-direction:column;gap:8px}
+.brx-r{border:1px solid var(--line);border-left:4px solid var(--brc,#3a536f);border-radius:0 10px 10px 0;padding:6px 10px 4px;background:#0c1626}
+.brx-r label{display:block;margin:0 0 2px;font-size:12.5px;font-weight:700;color:var(--brc)}
+.brx-r.br-main{--brc:#3bc78b}.brx-r.br-alt{--brc:#f0a13b}.brx-r.br-inv{--brc:#e6535b}.brx-r.br-cond{--brc:#4b9af5}
+.br-in{width:100%;text-align:left;margin:0;border:0;background:transparent;padding:4px 0;font-size:16px;line-height:1.45;resize:none;min-height:30px;color:var(--txt)}
+.br-in:focus{outline:none;box-shadow:none}
+.brx-r:focus-within{background:#10203a}
+.pruler{display:block;width:100%;margin:6px 0 2px;background:#0c1626;border:1px solid var(--line);border-radius:12px;padding:4px 2px}
+.pd-stop{gap:6px}
+.pring .pr-bg{fill:none;stroke:#2b3d56;stroke-width:4}
+.pring .pr-fg{fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .3s}
+.pring.ok .pr-fg{stroke:var(--green)}.pring.bad .pr-fg{stroke:var(--red)}
+.pd-stop:has(.pring){height:44px;padding:0 12px 0 4px}
+.mchip.m-next{border-color:var(--blue);background:#16304f;color:#dbeaff}
+.mchip.m-next b{color:#fff}
+.pd-left{flex:none;font-size:12px;color:var(--muted)}
+.gprog{display:flex;align-items:center;gap:10px;margin:0 0 8px;font-size:14px}
+.gbar{display:flex;gap:3px;flex:1;max-width:220px}.gbar i{flex:1;height:8px;border-radius:4px;background:#2b3d56}.gbar i.ok{background:var(--green)}
+.rcard-lot{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:10px;padding-top:10px;border-top:1px dashed #2b4a72}
+.rcard-lot label{margin:0;font-weight:600}.rcard-lot input{max-width:140px;margin:0;text-align:center;font-weight:700;font-size:17px}
+.capline.capbig{padding:12px;border:1px dashed #4b6c94;border-radius:12px;background:#0e1a2b;align-items:center}
+.capline.capbig small{display:block;color:var(--muted);font-size:12.5px;font-weight:400;margin-top:2px}
+.ahead{margin-bottom:12px}
 </style>
 </head>
 <body>
@@ -1184,8 +1272,9 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       </div>
 
       <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture des marchés</h3>
-        <p class="hint" style="margin:-4px 0 10px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
+        <div class="instcol" style="margin-bottom:10px"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div style="margin-bottom:10px"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint" style="margin:6px 0 0">Choisis le mode : seules les UT utiles s’affichent.</p></div>
+        <p class="hint" style="margin:0 0 10px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
         <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
         <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div>
         <div class="utblock" data-put="W1">
@@ -1239,7 +1328,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="grid">
           <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">🎯 Sur le niveau<small>anticipation</small></button><button type="button" class="chip scn scn-green" data-sc="conf">✅ Après un signal<small>confirmation</small></button></div><div id="etInfo"></div></div>
           <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H4 en correction vers 43 700, M15 qui ralentit."></textarea></div>
-          <div class="full"><label>Mouvement attendu</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
+          <div class="full"><label>Scénario : principal, alternative, invalidation</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
           <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason" rows="2" placeholder="Ex. Zone D1 testée 3 fois, tendance de fond alignée : stop court, cible à 2 R."></textarea></div>
           <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm" rows="2" placeholder="Ex. Clôture M5 au-dessus de la mèche de rejet."></textarea></div>
           <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution" rows="2" placeholder="Ex. Ordre limite à 43 705, pendant la séance US, avant 16 h."></textarea></div>
@@ -1252,8 +1341,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
       <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Lot, prix et risque</h3>
         <div class="grid">
-        <div class="full instrow"><div class="instcol"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div><div class="fld lotfld"><label>Lot</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
-        <div class="full"><label>Direction</label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select></div>
+        <div class="full"><label>Direction <small class="hint">· après ta lecture</small></label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select><div id="pUtAlign2" style="margin-top:8px"></div></div>
         <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
         <div class="full" id="tLadder"></div>
@@ -1263,9 +1351,10 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
         </div>
         <div class="full"><div class="rrq" data-rrctx="pos"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
-        <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max sur ce trade</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
+        <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
           <div class="riskq" id="riskChips"></div>
-          <div id="tLotSug"></div></div>
+          <div id="tLotSug"></div>
+          <div class="rcard-lot"><label for="tLotPlan">Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
         <div class="full" id="tCalcHint"></div>
         <details class="dt full" id="scaleBox"><summary>➕ Entrée fractionnée prévue <span class="hint">(facultatif)</span></summary>
           <p class="hint" style="margin:6px 0 8px">Ordres en plus de l’entrée ci-dessus, même scénario, même stop. Écrits ici, ils sont <b>prévus</b> et figés dans la photographie. Tout renfort hors de cette liste sera « non prévu ».</p>
@@ -1333,19 +1422,18 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         </div>
       </div>
       <input type="hidden" id="aId">
+      <div class="ahead"><div id="aStateCard" class="scard-box" style="margin-bottom:12px"></div><div class="grid">
+        <div class="full instcol"><label>Instrument</label><input id="aInstrument" class="hide" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
+        <div class="full"><label>Nom <small class="hint">· facultatif, l’instrument sert de titre par défaut</small></label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
+        <input type="hidden" id="aDate">
+        <input type="hidden" id="aBias">
+        <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
+      </div></div>
       <div class="tabbar" id="aFormTabs">
-        <button type="button" data-atab="base">📝 Base</button>
         <button type="button" data-atab="uts">🔭 UT</button>
         <button type="button" data-atab="scen">🧭 Scénario</button>
         <button type="button" data-atab="next">➜ Suite</button>
       </div>
-      <div class="apanel" data-pa="base"><div id="aStateCard" class="scard-box" style="margin-bottom:12px"></div><h3 class="sec-title">📝 Base</h3><div class="grid">
-        <div class="full"><label>Nom de l’analyse</label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
-        <input type="hidden" id="aDate">
-        <div class="full instcol"><label>Instrument</label><input id="aInstrument" class="hide" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
-        <input type="hidden" id="aBias">
-        <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
-      </div></div>
       <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
         
         <p class="hint" style="margin:0 0 8px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
@@ -1396,7 +1484,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario <span class="fold-prog" id="aFoldProg"></span></h3><div class="grid">
         <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
         <div class="full"><label>Scénario principal, alternative, invalidation</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
-        <div class="full capline"><b>🖼 Mon scénario futur</b><button type="button" class="cap-pill" id="aAddBtn">📎 Capture<span id="aPreviewCount"></span></button></div>
+        <div class="full capline capbig"><div><b>🖼 Mon scénario futur</b><small>L’image principale de la fiche : trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="aAddBtn">📎 Capture<span id="aPreviewCount"></span></button></div>
         <div class="full" style="margin-top:-6px"><input id="aFiles" type="file" accept="image/*" multiple hidden><div id="aPreview" class="srows"></div></div>
         <div class="full hide"><textarea id="aNote"></textarea></div>
       </div></div>
@@ -1407,17 +1495,25 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           <input type="hidden" id="aNextKind">
           <div class="seg" data-for="aNextKind"><button type="button" data-v="opp">🟢 Opportunité proche</button><button type="button" data-v="wait">🟠 Attente / incompréhension</button></div>
           <div id="aOpp" class="hide" style="margin-top:12px">
-            <label>Direction</label>
+            <label>Direction <small class="hint">· après ta lecture</small></label>
             <input type="hidden" id="aOppDir">
             <div class="seg" data-for="aOppDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div>
+            <div id="aUtAlign2" style="margin-top:8px"></div>
             <label style="margin-top:8px">Scénario</label>
             <input type="hidden" id="aOppType">
             <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
             <div class="grid" style="margin-top:8px">
-              <div class="full trio"><div class="fld"><label>Entrée</label><input id="aOppEntry" inputmode="decimal" autocomplete="off"></div><div class="fld"><label>Lot</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal"></div><div class="fld fld-usd"><label>💲 Risque max</label><input id="aOppRisk" type="number" step="0.01" inputmode="decimal"></div></div>
-        <div class="full duo"><div class="fld"><label>Stop</label><input id="aOppStop" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Perte au stop</label><input id="aOppLoss" type="number" step="0.01" inputmode="decimal"></div></div>
-        <div class="full duo"><div class="fld"><label>Objectif / TP</label><input id="aOppTarget" inputmode="decimal" autocomplete="off"></div><div class="fld fld-usd"><label>💲 Gain visé</label><input id="aOppGain" type="number" step="0.01" inputmode="decimal"></div></div>
-        <div class="full" id="aCalcHint"></div>
+              <div class="full" id="aLadder"></div>
+              <div class="full pxgrid" id="aPxGrid">
+                <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="aOppTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+                <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="aOppEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="aEntryNote"></div></div>
+                <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="aOppStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+              </div>
+              <div class="full"><div class="rrq" data-rrctx="ana"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
+              <div class="full rcard"><div class="rcard-h"><label for="aOppRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="aOppRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
+                <div id="aLotSug"></div>
+                <div class="rcard-lot"><label for="aOppLot">Lot prévu</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
+              <div class="full" id="aCalcHint"></div>
               <div class="full"><label>Condition de déclenchement</label><textarea id="aOppCond" placeholder="Qu’est-ce qui doit se passer pour entrer ?"></textarea></div>
             </div>
           </div>
@@ -1428,7 +1524,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
           </div>
         </div>      </div></div>
       <div class="actions">
-        <button id="saveA">Enregistrer l'analyse</button>
+        <button id="saveA" class="hide">Enregistrer l'analyse</button>
         <button class="secondary" onclick="clearA()">Vider le formulaire</button>
       </div>
     </div>
@@ -1661,6 +1757,13 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <button type="button" class="btn-save-pos" onclick="saveTrade()">💾 Enregistrer la fiche</button>
       <button type="button" id="btnExecuted" class="btn-green off">⚡ J’entre maintenant</button>
     </div>
+  </div>
+</div>
+
+<div id="anaDock" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div class="pd-guard"><button type="button" id="aGuard" class="pd-stop todo"></button><div id="aMissing" class="pd-miss"></div></div>
+    <div class="pd-btns" style="grid-template-columns:1fr"><button type="button" id="aSaveDock" class="btn-save-pos-a">💾 Enregistrer l’analyse</button></div>
   </div>
 </div>
 
@@ -2263,9 +2366,12 @@ function renderActs() {
    7. MODULE ANALYSES
    ========================================================================== */
 $('aFiles').onchange = async e => {
+  const first = !newA.some(x => x && x.data);
   newA.push(...await processImages(e.target.files));
   renderUploadPreview('aPreview', newA);
   e.target.value = '';
+  /* première capture du scénario futur : on propose tout de suite de tracer le chemin attendu */
+  if (first && newA[0]?.data && await editImg(newA[0])) renderUploadPreview('aPreview', newA);
 };
 
 function clearA() {
@@ -2276,7 +2382,7 @@ function clearA() {
   if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
   renderAllUT();
   resetPairs('ana');
-  setATab('base');
+  setATab('uts');
   clearTimeout(aDraftT);
   if (db) dbDel('meta', 'draftA').catch(() => {});
   $('aDate').value = now();
@@ -2352,6 +2458,30 @@ function renderAnalyses() {
   });
 }
 
+/* Scénario en fourche : principal (vert), alternative (orange), invalidation (rouge), condition (bleu) */
+function scenarioFork(txt) {
+  const KIND = { 'scénario principal': ['main', 'Scénario principal'], 'alternative': ['alt', 'Alternative'], 'invalidation': ['inv', 'Invalidation'], 'je n’entre que si': ['cond', 'Je n’entre que si'], "je n'entre que si": ['cond', 'Je n’entre que si'] };
+  const br = [], rest = [];
+  String(txt || '').split('\n').forEach(l => {
+    const L = l.trim(), m = L.match(/^([A-Za-zÀ-ÿ’'][^:]{1,48}?)\s*:\s*(.*)$/), k = m && KIND[m[1].trim().toLowerCase()];
+    if (k) { if (m[2].trim()) br.push([k, m[2].trim()]); } else if (L) rest.push(L);
+  });
+  if (br.length < 2) return null;
+  const lvl = (v, last) => { const x = (v.match(/\b\d{1,6}(?:[.,]\d+)?\b/g) || []).filter(n => n.length >= 3 || /[.,]/.test(n)); return x.length ? (last ? '→ ' + x[x.length - 1] : x[0]) : ''; };
+  return `<div class="fork">${br.map(([[c, l], v]) => { const p = lvl(v, c === 'main' || c === 'alt'); return `<div class="fk ${c}"><b>${l}${p ? `<span class="lvl">${esc(p)}</span>` : ''}</b>${esc(v)}</div>`; }).join('')}</div>` + richText(rest.join('\n'));
+}
+/* Retour du marché : ce que sont devenues les positions issues de l'analyse */
+function anaMarketHtml(a) {
+  const ps = posOf(a), done = ps.filter(isClosed);
+  if (!ps.length) return '';
+  if (!done.length) return `<div class="rmkt">➜ ${ps.length} position${ps.length > 1 ? 's' : ''} issue${ps.length > 1 ? 's' : ''} de cette analyse, pas encore clôturée${ps.length > 1 ? 's' : ''}.</div>`;
+  const rs = done.map(rReal).filter(v => v !== null), sumR = rs.reduce((x, y) => x + y, 0);
+  const rated = done.filter(t => ['ok', 'partial', 'ko'].includes(t.close?.read)), ok = rated.filter(t => t.close.read === 'ok').length;
+  const wins = done.filter(t => Number(t.close.pnl) > 0).length;
+  const head = rated.length ? `Scénario validé par <b>${ok}/${rated.length}</b> position${rated.length > 1 ? 's' : ''}` : `<b>${wins}/${done.length}</b> position${done.length > 1 ? 's' : ''} gagnante${wins > 1 ? 's' : ''}`;
+  const tone = rated.length ? (ok / rated.length >= .67 ? 'ok' : ok ? 'warn' : 'bad') : (sumR > 0 ? 'ok' : sumR < 0 ? 'bad' : '');
+  return `<div class="rmkt ${tone}">${head}${rs.length ? ` · <b class="${sumR > 0 ? 'tc-ok' : sumR < 0 ? 'tc-bad' : ''}">${fmtR(sumR)}</b> au total` : ''}${ps.length > done.length ? ` · ${ps.length - done.length} en cours` : ''}</div>`;
+}
 function showA(id, fromPop) {
   const a = analyses.find(x => x.id === id);
   if (!a) return;
@@ -2368,8 +2498,11 @@ function showA(id, fromPop) {
     ['aReading', '🔭 Synthèse : ce que disent les UT ensemble'],
     ['aScenario', '🧭 Scénario principal, alternative, invalidation'],
     ['aNote', '📝 Bilan / notes']
-  ].map(([k, l]) => { const h = richText(a[k]); return h ? `<div class="rblock"><small>${l}</small><div class="rtext">${h}</div></div>` : ''; }).join('');
-  const futHtml = galHtml(a.images, gal, () => 'Scénario futur');
+  ].map(([k, l]) => { const h = (k === 'aScenario' && scenarioFork(a[k])) || richText(a[k]); return h ? `<div class="rblock"><small>${l.replace(/^\S+\s/, '')}</small><div class="rtext">${h}</div></div>` : ''; }).join('');
+  const fut = (a.images || []).filter(x => x && x.data);
+  let heroImg = '';
+  if (fut.length) { gal.push({ data: fut[0].data, name: fut[0].name, note: fut[0].note, label: 'Scénario futur' }); heroImg = `<img class="rh-img" src="${fut[0].data}" alt="Mon scénario futur" data-gz="${gal.length - 1}">${String(fut[0].note || '').trim() ? `<small class="hint" style="display:block;margin-top:6px">${esc(fut[0].note)}</small>` : ''}`; }
+  const futHtml = galHtml(fut.slice(1), gal, () => 'Scénario futur');
   const utHtml = utReadBlocks(a.uts, gal);
   d.innerHTML = `
     <div class="row" style="justify-content:flex-end;margin-top:0">
@@ -2377,9 +2510,11 @@ function showA(id, fromPop) {
     </div>
     <div class="rhero ${a.aNextKind === 'opp' ? 's-ok' : a.aNextKind === 'wait' ? 's-warn' : ''}">
       <div class="rh-inst">${esc(anaTitle(a))}</div>
-      <div class="rh-meta">${a.aInstrument ? `<span class="badge">${esc(a.aInstrument)}</span>` : ''}${a.aBias ? `<span class="badge">Biais ${esc(a.aBias)}</span>` : ''}${suite}${nPos ? `<span class="badge">➜ ${nPos} position(s)</span>` : ''}</div>
+      <div class="rh-meta">${a.aInstrument && a.aInstrument !== anaTitle(a) ? `<span class="badge">${esc(a.aInstrument)}</span>` : ''}${a.aBias ? `<span class="badge">Biais ${esc(a.aBias)}</span>` : ''}${suite}${nPos ? `<span class="badge">➜ ${nPos} position(s)</span>` : ''}</div>
       <small class="hint" style="display:block;margin:8px 0 12px">${esc(fmtDate(a.aDate || a.created))}${a.updated && a.created && a.updated.slice(0, 16) !== a.created.slice(0, 16) ? ' · mise à jour ' + esc(ago(a.updated)) : ''}</small>
-      ${utStrip(a.uts)}
+      ${utStrip(a.uts)}${utAlignBar(a.uts)}
+      ${heroImg}
+      ${anaMarketHtml(a)}
     </div>
     <div class="tabbar" id="aTabs">
       <button type="button" data-tab="read">🧭 Lecture</button>
@@ -2389,7 +2524,7 @@ function showA(id, fromPop) {
     </div>
     <div class="tpanel" data-p="read"><h3 class="sec-title">🧭 Ma lecture</h3>
       ${readHtml || '<div class="empty">Aucune synthèse écrite.</div>'}
-      ${futHtml ? `<div class="rsub">🖼 Mon scénario futur</div>${futHtml}` : ''}
+      ${futHtml ? `<div class="rsub">Autres captures du scénario</div>${futHtml}` : ''}
     </div>
     <div class="tpanel" data-p="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>${utHtml || '<div class="empty">Aucune lecture par UT.</div>'}</div>
     <div class="tpanel" data-p="next"><h3 class="sec-title">➜ Suite donnée</h3>${nextHtml(a)}</div>
@@ -2421,11 +2556,11 @@ function showA(id, fromPop) {
     newA = (a.images || []).map(i => ({ ...i }));
     renderUploadPreview('aPreview', newA);
     if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
-  newUT = cloneUT(a.uts);
+    newUT = cloneUT(a.uts);
     renderAllUT();
     refreshPairs('ana', true);
     $('aHeading').textContent = 'Modifier une analyse';
-    setATab('base');
+    setATab('uts');
     go('prepare');
     setPrepTab('ana');
   };
@@ -2556,12 +2691,6 @@ function updatePrepareStatus() {
   const risk = num(v('tRisk')), lp = num(v('tLotPlan')), la = num(v('tLotActual'));
   const inst = v('tInstrument'), pv = pvMap()[inst.toUpperCase()];
   const geo = Number.isFinite(e) && Number.isFinite(st) && e !== st;
-  if (geo && risk > 0 && pv) {
-    const sug = Math.floor(risk / (Math.abs(e - st) * pv) * 100) / 100;
-    mets.push([settings.pvOk ? 'ok' : 'warn', `🎚 Lot suggéré <b>${sug}</b>${settings.pvOk ? '' : ' ⚠'}<button type="button" class="linkbtn" data-lot="${sug}">Appliquer</button>`, `Point = ${pv}${settings.pvOk ? '' : ' : valeur non vérifiée auprès du courtier'}`]);
-  } else if (inst && !pv) {
-    mets.push(['warn', `🎚 Point ${esc(inst)} inconnu<button type="button" class="linkbtn" data-setpv="${esc(inst)}">Renseigner</button>`]);
-  } else mets.push(['', '🎚 Lot suggéré —']);
   if (geo && pv && lp > 0) {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${rl.toFixed(2)}</b>${risk > 0 ? ' / ' + risk : ''}`]);
@@ -2601,10 +2730,11 @@ function updatePrepareStatus() {
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
   prepMissing = missing; prepViol = viol;
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
-  gs.innerHTML = viol.length ? `⛔ <b>${viol.length}</b>` : todo.length ? `✎ <b>${reqT - todo.length}/${reqT}</b>` : '✅';
+  gs.innerHTML = ringSvg(reqT - todo.length, reqT, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${reqT - todo.length}/${reqT}` : '✓'}</b>`;
   gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
   gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
-  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-goto="${secOf(m)}">⛔ ${esc(m)}</button>`).join('') + todo.map(m => `<button type="button" class="mchip m-todo" data-goto="${secOf(m)}">${esc(m)}</button>`).join('') : `<span class="okline" style="margin:0">${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.</span>`;
+  /* les violations restent toutes visibles ; pour le reste, une seule chose : la prochaine à faire */
+  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-gotol="${esc(m)}">⛔ ${esc(m)}</button>`).join('') + (todo.length ? `<button type="button" class="mchip m-todo m-next" data-gotol="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : '') : `<span class="okline" style="margin:0">${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.</span>`;
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
     sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : '💾 Enregistrer la fiche ✓';
     sb.classList.toggle('btn-orange', isNew && viol.length > 0);
@@ -3387,6 +3517,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   const m0 = mode || (isOpenExec ? 'edit' : 'read');
   setMode(m0, tab0 || (m0 === 'edit' ? 's' + Math.min(4, phaseOf(t).cur) : null));
   markTabs();
+  if (m0 === 'read') animateCounts(d.querySelector('.rview'));
 
   $('execNow').onclick = async () => {
     const t0 = cur(), nowIso = new Date().toISOString();
@@ -4870,6 +5001,8 @@ function applyTplHints() {
     if (el.dataset.ph0 === undefined) el.dataset.ph0 = el.placeholder || '';
     el.placeholder = t && t[k] ? `${t[k].trim()} ${el.dataset.ph0 ? '(' + el.dataset.ph0.replace(/^Ex\.\s*/, 'ex. ') + ')' : ''}`.trim() : el.dataset.ph0;
   });
+  const bm = document.querySelector('.brx[data-br="tAnticip"] .br-in[data-k="main"]');
+  if (bm) { if (bm.dataset.ph0 === undefined) bm.dataset.ph0 = bm.placeholder; bm.placeholder = t ? `${t.tAnticip.replace(/\s*:\s*$/, '')} (${bm.dataset.ph0.replace(/^Ex\.\s*/, 'ex. ')})` : bm.dataset.ph0; }
 }
 var tplReady = true;
 /* ==========================================================================
@@ -4901,25 +5034,43 @@ function ladderHtml(o) {
   const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? rr.toFixed(2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
   const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${risk$.toFixed(2)}, au-delà de ton maximum (${o.riskMax}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
-  return tiles + `<svg class="lad" viewBox="0 0 ${W} ${H}" role="img" aria-label="Échelle de prix du trade">${g}</svg>` + warn;
+  const ruler = wrongSl ? '' : planRuler({ d, e, sl, tp: wrongTp ? NaN : tp, exit: o.exit, scale: o.scale, f });
+  return tiles + ruler + warn;
 }
 function setHtml(el, h) { if (el && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
 function renderLadderPos() {
   const v = k => $(k).value.trim(), inst = v('tInstrument').toUpperCase();
   setHtml($('tLadder'), ladderHtml({ dir: v('tDirection'), e: num(v('tEntryPlan')), s: num(v('tStop')), t: num(v('tTarget')), lot: num(v('tLotPlan')), pv: pvMap()[inst], riskMax: num(v('tRisk')), scale: parseScale(v('tScale')), raw: v('tEntryPlan') }));
   $('tPxGrid').classList.toggle('sell', v('tDirection') === 'Vente');
-  /* lot qui respecte le risque max, juste sous le champ */
-  const e = num(v('tEntryPlan')), st = num(v('tStop')), rk = num(v('tRisk')), pv = pvMap()[inst], lp = num(v('tLotPlan'));
-  let h = '';
-  if (v('tInstrument') && !pv) h = `<div class="lotsug warn">🎚 Valeur du point de ${esc(v('tInstrument'))} inconnue : sans elle, pas de lot calculé.<button type="button" class="linkbtn" data-setpv="${esc(v('tInstrument'))}">Renseigner</button></div>`;
-  else if (pv && rk > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) {
-    const sug = Math.floor(rk / (Math.abs(e - st) * pv) * 100) / 100;
-    h = sug <= 0 ? `<div class="lotsug bad">🎚 Même 0,01 lot dépasse ${rk} avec ce stop : passe ton tour, ou un stop logique plus proche.</div>`
-      : `<div class="lotsug ${lp === sug ? 'ok' : ''}">🎚 Lot pour risquer ${rk} : <b>${sug}</b>${lp === sug ? ' ✓ appliqué' : `<button type="button" class="small-btn" data-lotapply="${sug}">Appliquer</button>`}${settings.pvOk ? '' : ' <span class="hint">(valeur du point non vérifiée)</span>'}</div>`;
-  } else if (!(rk > 0)) h = '<div class="lotsug">🎚 Fixe ton risque max : le lot se calcule tout seul depuis ton stop.</div>';
+  const e = num(v('tEntryPlan')), st = num(v('tStop'));
+  const h = lotSugHtml(v('tInstrument'), e, st, num(v('tRisk')), num(v('tLotPlan')), '');
   setHtml($('tLotSug'), h);
+  setHtml($('pUtAlign2'), v('tDirection') ? utAlignHtml(newPUT, v('tDirection')) : '');
   $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
 }
+/* lot qui respecte le risque max, calculé depuis le stop (même règle partout) */
+function lotSugHtml(inst, e, st, rk, lp, ctx) {
+  const pv = pvMap()[String(inst || '').toUpperCase()];
+  if (inst && !pv) return ''; /* déjà signalé juste dessous (valeur du point inconnue) : pas deux fois */
+  if (pv && rk > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) {
+    const sug = Math.floor(rk / (Math.abs(e - st) * pv) * 100) / 100;
+    return sug <= 0 ? `<div class="lotsug bad">🎚 Même 0,01 lot dépasse ${rk} avec ce stop : passe ton tour, ou un stop logique plus proche.</div>`
+      : `<div class="lotsug ${lp === sug ? 'ok' : ''}">🎚 Lot pour risquer ${rk} : <b>${sug}</b>${lp === sug ? ' ✓ appliqué' : `<button type="button" class="small-btn" data-lotapply="${sug}"${ctx ? ` data-lotctx="${ctx}"` : ''}>Appliquer</button>`}${settings.pvOk ? '' : ' <span class="hint">(valeur du point non vérifiée)</span>'}</div>`;
+  }
+  return rk > 0 ? '' : '<div class="lotsug">🎚 Fixe ton risque max : le lot se calcule tout seul depuis ton stop.</div>';
+}
+function renderLadderAna() {
+  if (!$('aLadder')) return;
+  const v = k => $(k).value.trim(), inst = v('aInstrument');
+  setHtml($('aLadder'), ladderHtml({ dir: v('aOppDir'), e: num(v('aOppEntry')), s: num(v('aOppStop')), t: num(v('aOppTarget')), lot: num(v('aOppLot')), pv: pvMap()[inst.toUpperCase()], riskMax: num(v('aOppRisk')), raw: v('aOppEntry') }));
+  $('aPxGrid').classList.toggle('sell', v('aOppDir') === 'Vente');
+  const e = num(v('aOppEntry')), st = num(v('aOppStop'));
+  setHtml($('aLotSug'), lotSugHtml(inst, e, st, num(v('aOppRisk')), num(v('aOppLot')), 'ana'));
+  $('aEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
+  setHtml($('aUtAlign2'), v('aOppDir') ? utAlignHtml(newUT, v('aOppDir')) : '');
+}
+['input', 'change'].forEach(ev => $('aOpp').addEventListener(ev, () => setTimeout(renderLadderAna, 0)));
+$('aOpp').addEventListener('click', e => { if (e.target.closest('.seg [data-v]')) setTimeout(renderLadderAna, 0); });
 function renderLadderExec() {
   const v = k => $(k).value.trim();
   setHtml($('xLadder'), ladderHtml({ dir: v('xDir'), e: num(v('xEntry')), s: num(v('xStop')), t: num(v('xTarget')), lot: num(v('xLot')), pv: pvMap()[v('xInstrument').toUpperCase()], riskMax: NaN, exit: num(v('xExit')), raw: v('xEntry') }));
@@ -4933,7 +5084,7 @@ $('prepExec').addEventListener('click', e => { if (e.target.closest('.seg [data-
 /* TP en un geste à 1 / 1,5 / 2 / 3 R depuis l’entrée et le stop */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rr]'); if (!b) return;
-  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : ['xEntry', 'xStop', 'xTarget', 'xDir'];
+  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : c === 'ana' ? ['aOppEntry', 'aOppStop', 'aOppTarget', 'aOppDir'] : ['xEntry', 'xStop', 'xTarget', 'xDir'];
   const en = num($(P[0]).value), st = num($(P[1]).value), d = $(P[3]).value === 'Achat' ? 1 : $(P[3]).value === 'Vente' ? -1 : 0;
   if (!d || !Number.isFinite(en) || !Number.isFinite(st) || en === st) { toast('Direction, entrée et stop d’abord.', true); return; }
   if (d * (en - st) <= 0) { toast('Ton stop est du mauvais côté de l’entrée.', true); return; }
@@ -4941,9 +5092,9 @@ document.addEventListener('click', e => {
   $(P[2]).value = +tp.toFixed(Math.min(Math.max(dec, 0), 6));
   const pr = PAIRS.find(x => x.c === c && x.k === 'target'); if (pr) pr.last = 'p';
   refreshPairs(c, true);
-  if (c === 'pos') updatePrepareStatus(); else { markXTabs(); renderLadderExec(); }
+  if (c === 'pos') updatePrepareStatus(); else if (c === 'ana') { renderLadderAna(); markATabs(); } else { markXTabs(); renderLadderExec(); }
 });
-document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; $('tLotPlan').value = b.dataset.lotapply; refreshPairs('pos', true); updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; const ana = b.dataset.lotctx === 'ana'; $(ana ? 'aOppLot' : 'tLotPlan').value = b.dataset.lotapply; refreshPairs(ana ? 'ana' : 'pos', true); if (ana) { renderLadderAna(); markATabs(); } else updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
 /* ==========================================================================
    PONT ANALYSES → POSITION : suggestions visuelles, import en un geste, analyse liée toujours sous les yeux
    ========================================================================== */
@@ -5904,7 +6055,9 @@ function positionFromAnalysis(id, merge) {
   newT = merge ? [...newT, ...(a.images || []).map(i => ({ ...i, phase: 'before' }))] : (a.images || []).map(i => ({ ...i, phase: 'before' }));
   renderUploadPreview('tPreview', newT);
   renderAllPUT();
-  set('tContext', a.aReading); set('tAnticip', a.aScenario); set('tConfirm', a.aOppCond);
+  /* le scénario de l'analyse arrive branche par branche ; « Je n’entre que si » devient le signal attendu */
+  const scn = brParse(a.aScenario, ['main', 'alt', 'inv', 'cond']);
+  set('tContext', a.aReading); set('tAnticip', brCompose(scn, ['main', 'alt', 'inv'], scn.extra)); set('tConfirm', a.aOppCond || scn.cond);
   [...$('tLinks').options].forEach(o => { if (o.value === a.id) o.selected = true; else if (!merge) o.selected = false; });
   go('prepare');
   setPrepTab('pos');
@@ -6098,7 +6251,7 @@ function bindDetailSegs(root) {
 /* ==========================================================================
    22. BULLES DE SECTION : Position et Analyse
    ========================================================================== */
-var pTab = 'uts', aTab = 'base';
+var pTab = 'uts', aTab = 'uts';
 function setPTab(tab, scroll) {
   pTab = tab;
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
@@ -6124,11 +6277,163 @@ function markPTabs() {
 function markATabs() {
   const v = k => $(k).value.trim();
   refreshFolds();
-  const ok = { base: !!v('aInstrument'), uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
+  const ok = { uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
+  renderLadderAna();
+  anaStatus();
 }
+/* avancement de l'analyse : ce qu'il reste à faire, le prochain point, et ce qui est incohérent */
+var anaTodo = [], anaViol = [];
+function anaStatus() {
+  if (!$('aGuard')) return;
+  const v = k => $(k).value.trim(), todo = [], viol = [];
+  let tot = 0;
+  const need = (ok, l) => { tot++; if (!ok) todo.push(l); };
+  need(v('aInstrument'), 'instrument');
+  need(UTS.some(([k]) => newUT[k] && newUT[k].trend), 'tendance des UT');
+  need(v('aScenario'), 'scénario');
+  need(v('aNextKind'), 'suite : opportunité ou attente');
+  if (v('aNextKind') === 'opp') {
+    need(v('aOppDir'), 'direction'); need(v('aOppEntry'), 'entrée'); need(v('aOppStop'), 'stop'); need(v('aOppTarget'), 'objectif'); need(v('aOppRisk'), 'risque max'); need(v('aOppLot'), 'lot');
+    const d = sgn(v('aOppDir')), e = num(v('aOppEntry')), st = num(v('aOppStop')), tp = num(v('aOppTarget'));
+    if (d && Number.isFinite(e) && Number.isFinite(st) && d * (e - st) <= 0) viol.push('stop du mauvais côté');
+    if (d && Number.isFinite(e) && Number.isFinite(tp) && d * (tp - e) <= 0) viol.push('objectif du mauvais côté');
+  } else if (v('aNextKind') === 'wait') need(v('aWaitWhat'), 'ce que j’attends');
+  anaTodo = todo; anaViol = viol;
+  const g = $('aGuard');
+  g.innerHTML = ringSvg(tot - todo.length, tot, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${tot - todo.length}/${tot}` : '✓'}</b>`;
+  g.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
+  $('aMissing').innerHTML = viol.map(m => `<button type="button" class="mchip m-miss" data-agoto="${esc(m)}">⛔ ${esc(m)}</button>`).join('') +
+    (todo.length ? `<button type="button" class="mchip m-todo m-next" data-agoto="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : viol.length ? '' : '<span class="okline" style="margin:0">Analyse complète : tu peux enregistrer.</span>');
+}
+var AGOTO = { 'instrument': ['', 'aInstChips'], 'tendance des UT': ['uts', ''], 'scénario': ['scen', ''], 'suite : opportunité ou attente': ['next', ''], 'direction': ['next', 'aOppDir'], 'entrée': ['next', 'aOppEntry'], 'stop': ['next', 'aOppStop'], 'objectif': ['next', 'aOppTarget'], 'risque max': ['next', 'aOppRisk'], 'lot': ['next', 'aOppLot'], 'ce que j’attends': ['next', 'aWaitWhat'], 'stop du mauvais côté': ['next', 'aOppStop'], 'objectif du mauvais côté': ['next', 'aOppTarget'] };
+function anaGoto(l) {
+  const [tab, id] = AGOTO[l] || ['', ''];
+  if (tab === 'scen') { setATab('scen', true); toggleFold('aScenario', true); return; }
+  if (tab) setATab(tab, true);
+  const el = id && $(id);
+  if (el) setTimeout(() => { const tgt = el.type === 'hidden' || el.classList.contains('hide') ? (el.parentNode.querySelector(`.seg[data-for="${id}"]`) || el.parentNode) : el; tgt.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA') tgt.focus({ preventScroll: true }); }, tab ? 350 : 0);
+  else if (!tab) window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+$('aMissing').onclick = e => { const b = e.target.closest('[data-agoto]'); if (b) anaGoto(b.dataset.agoto); };
+$('aGuard').onclick = () => { const m = (anaViol.length ? anaViol : anaTodo)[0]; if (m) anaGoto(m); };
+$('aSaveDock').onclick = () => $('saveA').click();
 $('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { setPTab(b.dataset.ptab, true); if (b.dataset.ptab === 'read') openFirstFold('[data-pp="read"]'); } };
 $('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) { setATab(b.dataset.atab, true); if (b.dataset.atab === 'scen') openFirstFold('[data-pa="scen"]'); } };
+/* ==========================================================================
+   BLOCS COMMUNS DE SAISIE (position et analyse)
+   1. Scénario en branches : principal / alternative / invalidation (/ condition), stocké en lignes « Libellé : texte »
+   2. Règle en R du plan : stop −1R, entrée 0, TP, niveaux fractionnés, sortie
+   3. Anneau de progression
+   ========================================================================== */
+var BR_KIND = { 'scénario principal': 'main', 'mouvement attendu': 'main', 'alternative': 'alt', 'invalidation': 'inv', 'je n’entre que si': 'cond', "je n'entre que si": 'cond' };
+var BR_DEF = { main: ['Scénario principal', 'Ce que j’anticipe'], alt: ['Alternative', 'Si ça ne part pas comme prévu'], inv: ['Invalidation', 'Ce qui annule tout (prix, clôture)'], cond: ['Je n’entre que si', 'La condition pour agir'] };
+/* texte → branches ; une ligne sans libellé prolonge la branche précédente (le principal par défaut) ;
+   une branche que ce formulaire n'affiche pas est gardée telle quelle (extra) : rien n'est perdu */
+function brParse(txt, kinds) {
+  const b = { main: '', alt: '', inv: '', cond: '', extra: [] };
+  let last = 'main';
+  String(txt || '').split('\n').forEach(l => {
+    const L = l.trim(); if (!L) return;
+    const m = L.match(/^([A-Za-zÀ-ÿ’'][^:]{1,48}?)\s*:\s*(.*)$/), k = m && BR_KIND[m[1].trim().toLowerCase()];
+    if (k && !kinds.includes(k)) { b.extra.push(L); return; }
+    if (k) { last = k; const r = m[2].trim(); if (r) b[k] = b[k] ? b[k] + ' ' + r : r; return; }
+    b[last] = b[last] ? b[last] + ' ' + L : L;
+  });
+  return b;
+}
+function brCompose(b, kinds, extra) {
+  return [...kinds.filter(k => String(b[k] || '').trim()).map(k => `${BR_DEF[k][0]} : ${String(b[k]).replace(/\s*\n\s*/g, ' ').trim()}`), ...(extra || [])].join('\n');
+}
+function brBox(id) { return document.querySelector(`.brx[data-br="${id}"]`); }
+function brMount(id, kinds, ph = {}) {
+  const ta = $(id); if (!ta || brBox(id)) return;
+  ta.classList.add('hide');
+  const box = document.createElement('div');
+  box.className = 'brx'; box.dataset.br = id; box._kinds = kinds; box._extra = [];
+  box.innerHTML = kinds.map(k => `<div class="brx-r br-${k}"><label>${BR_DEF[k][0]}</label><textarea rows="1" class="br-in" data-k="${k}" enterkeyhint="next" placeholder="${esc(ph[k] || BR_DEF[k][1])}"></textarea></div>`).join('');
+  ta.insertAdjacentElement('afterend', box);
+  box.addEventListener('input', e => { const i = e.target.closest('.br-in'); if (!i) return; e.stopPropagation(); autoGrow(i); brWrite(id); });
+  box.addEventListener('keydown', e => {
+    const i = e.target.closest('.br-in'); if (!i || e.key !== 'Enter' || e.shiftKey) return;
+    e.preventDefault();
+    const ins = [...box.querySelectorAll('.br-in')], nx = ins[ins.indexOf(i) + 1];
+    if (nx) { nx.focus({ preventScroll: true }); kbFocus(nx, 'kb'); }
+    else box.closest('.fold-b')?.querySelector('[data-foldnext],[data-foldclose]')?.click();
+  });
+}
+function brWrite(id) {
+  const box = brBox(id), b = {};
+  box.querySelectorAll('.br-in').forEach(i => { b[i.dataset.k] = i.value; });
+  const ta = $(id);
+  ta.value = brCompose(b, box._kinds, box._extra);
+  ta.dispatchEvent(new Event('input', { bubbles: true }));
+}
+function brRead(id) {
+  const box = brBox(id); if (!box) return;
+  const p = brParse($(id).value, box._kinds);
+  box._extra = p.extra;
+  box.querySelectorAll('.br-in').forEach(i => { if (document.activeElement !== i && i.value !== p[i.dataset.k]) { i.value = p[i.dataset.k] || ''; autoGrow(i); } });
+}
+
+/* Règle en R du plan, à l'horizontale : la même lecture que dans la fiche */
+/* étiquettes sur deux couloirs : on mesure la largeur de chaque texte pour qu'aucun ne chevauche */
+function rulerLanes(list, X, ys, W, txt) {
+  const right = ys.map(() => -1e9);
+  list.slice().sort((a, b) => X(a) - X(b)).forEach(m => {
+    const x = X(m), w = txt(m).length * 7.3 + 4, a = x < 34 ? 'start' : x > W - 34 ? 'end' : 'middle';
+    const L = a === 'start' ? x : a === 'end' ? x - w : x - w / 2;
+    let i = right.findIndex(r => L >= r + 6), tx = null;
+    /* aucun couloir libre : on décale l'étiquette juste après la précédente plutôt que de la superposer */
+    if (i < 0) { i = right.indexOf(Math.min(...right)); tx = Math.min(right[i] + 6, W - w); }
+    right[i] = (tx ?? L) + w; m.lane = i; m.ly = ys[i]; m.anc = tx === null ? a : 'start'; m.tx = tx;
+  });
+}
+function planRuler(o) {
+  const e = o.e, sl = o.sl, dist = Math.abs(e - sl);
+  if (!(dist > 0)) return '';
+  const dd = o.d || (sl < e ? 1 : -1), R = p => dd * (p - e) / dist, f = o.f || (p => p);
+  const M = [{ k: 'sl', r: -1, l: 'SL', px: sl, c: '#e6535b' }, { k: 'e', r: 0, l: 'E', px: e, c: '#e6edf7' }];
+  if (Number.isFinite(o.tp)) M.push({ k: 'tp', r: R(o.tp), l: 'TP', px: o.tp, c: '#3bc78b' });
+  (o.scale || []).forEach((s, i) => { if (Number.isFinite(s.px)) M.push({ k: 'sc', r: R(s.px), l: '+' + (i + 1), px: s.px, c: '#8fb3e0' }); });
+  if (Number.isFinite(o.exit)) M.push({ k: 'x', r: R(o.exit), l: 'Sortie', px: o.exit, c: '#f2c14e' });
+  const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs, 0.5);
+  const W = 340, X0 = 24, X1 = W - 24, X = m => X0 + (m.r - lo) / ((hi - lo) || 1) * (X1 - X0);
+  const rTxtOf = m => m.k === 'e' ? '0' : (m.r > 0 ? '+' : '−') + Math.abs(m.r).toFixed(2).replace(/\.?0+$/, '') + 'R';
+  const top = M.map(m => ({ ...m })), bot = M.map(m => ({ ...m }));
+  rulerLanes(top, X, [24, 11], W, rTxtOf); rulerLanes(bot, X, [58, 73], W, m => m.l + ' ' + f(m.px));
+  const Y = 37, H = bot.some(m => m.lane) ? 80 : 66;
+  const zone = (a, b, col, op) => `<rect x="${Math.min(a, b).toFixed(1)}" y="${Y - 5}" width="${Math.abs(a - b).toFixed(1)}" height="10" rx="3" fill="${col}" opacity="${op}"/>`;
+  const xr = r => X({ r });
+  let g = zone(xr(-1), xr(0), '#e6535b', .3) + (Number.isFinite(o.tp) ? zone(xr(0), xr(R(o.tp)), '#3bc78b', .28) : '');
+  M.forEach((m, i) => {
+    const x = X(m).toFixed(1);
+    g += m.k === 'x' ? `<circle cx="${x}" cy="${Y}" r="6" fill="${m.c}" stroke="#0b1626" stroke-width="2.5"/>`
+      : `<line x1="${x}" x2="${x}" y1="${Y - 9}" y2="${Y + 9}" stroke="${m.c}" stroke-width="${m.k === 'sc' ? 1.6 : 2.5}"${m.k === 'sc' ? ' stroke-dasharray="3 2"' : ''}/>`;
+    const t = top[i], b = bot[i];
+    if (t.lane) g += `<line x1="${x}" x2="${x}" y1="${t.ly + 3}" y2="${Y - 10}" stroke="#9dafc5" opacity=".3"/>`;
+    if (b.lane) g += `<line x1="${x}" x2="${x}" y1="${Y + 10}" y2="${b.ly - 10}" stroke="${m.c}" opacity=".35"/>`;
+    g += `<text x="${t.tx ?? x}" y="${t.ly}" text-anchor="${t.anc}" fill="#9dafc5" font-size="11">${rTxtOf(m)}</text>`;
+    g += `<text x="${b.tx ?? x}" y="${b.ly}" text-anchor="${b.anc}" fill="${m.c}" font-size="11.5" font-weight="600">${esc(m.l)} <tspan fill="#cfdcec" font-weight="500">${esc(f(m.px))}</tspan></text>`;
+  });
+  return `<svg class="pruler" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan du trade en R" font-family="system-ui,sans-serif">${g}</svg>`;
+}
+
+/* Anneau de progression : n / total, rouge s'il y a une violation */
+function ringSvg(n, tot, tone) {
+  const p = tot ? n / tot : 0, Rr = 15, C = 2 * Math.PI * Rr;
+  return `<svg class="pring ${tone}" viewBox="0 0 38 38" width="38" height="38" aria-hidden="true"><circle cx="19" cy="19" r="${Rr}" class="pr-bg"/><circle cx="19" cy="19" r="${Rr}" class="pr-fg" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 19 19)"/></svg>`;
+}
+/* va au prochain champ manquant : la bonne section, et le bon champ ouvert */
+var GOTO_FIELD = { 'instrument': 'instChips', 'direction': 'tDirection', 'entrée': 'tEntryPlan', 'stop': 'tStop', 'objectif': 'tTarget', 'lot prévu': 'tLotPlan', 'risque max': 'tRisk' };
+function prepGoto(label) {
+  if (!label) return;
+  if (label === 'raison écrite') { setPTab('read', true); toggleFold('tReason', true); return; }
+  const sec = label === 'instrument' ? 'uts' : secOf(label);
+  setPTab(sec, true);
+  const id = GOTO_FIELD[label], el = id && $(id);
+  if (el) setTimeout(() => { const tgt = el.classList.contains('hide') ? (el.parentNode.querySelector('.seg') || el.parentNode) : el; tgt.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (tgt.tagName === 'INPUT') tgt.focus({ preventScroll: true }); }, 350);
+}
 /* ---------- Synthèse et scénario : cartes repliables (titre + aperçu fermé, champ ouvert, « Suivant ») ---------- */
 function foldify(ids, req, progId) {
   ids.forEach((id, i) => {
@@ -6153,9 +6458,10 @@ function toggleFold(id, force) {
   w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
   w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
   refreshFold(w);
-  if (open) { const ta = $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'kb'); }
+  if (open) { const bi = [...w.querySelectorAll('.br-in')], ta = bi.find(i => !i.value.trim()) || bi[0] || $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'kb'); }
 }
 function refreshFold(w) {
+  brRead(w.dataset.fold);
   const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
   w.classList.toggle('filled', !!v);
   w.querySelector('.fold-st').textContent = v ? '✓' : w.dataset.req ? '!' : '+';
@@ -6177,12 +6483,14 @@ document.addEventListener('click', e => {
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
 foldify(['aReading', 'aScenario'], ['aScenario'], 'aFoldProg');
+brMount('tAnticip', ['main', 'alt', 'inv'], { main: 'Ex. Rebond sur 43 700 puis retour vers 44 000.', alt: 'Ex. Cassure de 43 700 : retour vers 43 400.', inv: 'Ex. Clôture H1 sous 43 650.' });
+brMount('aScenario', ['main', 'alt', 'inv', 'cond'], { main: 'Ex. Rejet du 2 640 puis extension vers 2 668.', alt: 'Ex. Cassure du 2 640 : retour vers 2 615.', inv: 'Ex. Clôture H4 sous 2 626.', cond: 'Ex. Mèche de rejet en H1.' });
 ['input', 'change'].forEach(ev => {
   $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
   $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
 });
 setPTab('state');
-setATab('base');
+setATab('uts');
 function scrollToPanel(el, bar) {
   if (!el || !bar) return;
   const stack = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;
@@ -6868,7 +7176,7 @@ function renderWork() {
   const workOk = renderConfront();
   const full = !lastFx || lastFx.full, holes = ['tEntryPlan', 'tStop', 'tTarget', 'tLotPlan'].filter(k => !v(k)).length;
   const gates = [
-    ['Fiche conforme à tes règles (risque, limites, pauses)', !prepMissing.length, prepMissing.length ? prepMissing.slice(0, 3).join(', ') : ''],
+    ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing.length} point${prepMissing.length > 1 ? 's' : ''} : touche l’anneau en bas` : ''],
     full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : ['Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
     ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans Comportement'],
@@ -6877,7 +7185,8 @@ function renderWork() {
     ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
   ];
   const can = gates.every(g => g[1]);
-  $('gates').innerHTML = gates.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('');
+  const nOk = gates.filter(g => g[1]).length;
+  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div>` + gates.map(([l, o, why]) => `<div class="${o ? 'okline' : 'warnline'}">${o ? '✓' : '✗'} ${esc(l)}${!o && why ? ' — ' + esc(why) : ''}</div>`).join('');
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
   bx.dataset.why = gates.filter(g => !g[1]).map(g => g[0]).join(' · ');
@@ -7040,20 +7349,23 @@ function secOf(m) {
   return /réponse|raison écrite|honnêteté|justification|contradiction|avantage/.test(m) ? 'test' : /relevé|pause|max positions|série|journée terminée/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
-  const dk = [$('prepareStickyBar'), $('execDock')].find(x => !x.classList.contains('hide'));
+  const dk = [$('prepareStickyBar'), $('anaDock'), $('execDock')].find(x => !x.classList.contains('hide'));
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
   const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'exec' && !(typeof $ === 'function' && $('xSas') && !$('xSas').classList.contains('hide'));
+  const ana = curPage === 'prepare' && prepTab === 'ana';
   $('prepareStickyBar').classList.toggle('hide', !pos);
+  $('anaDock').classList.toggle('hide', !ana);
   $('execDock').classList.toggle('hide', !ex);
-  document.body.classList.toggle('dock-on', pos || ex);
+  document.body.classList.toggle('dock-on', pos || ana || ex);
   fitDock();
 }
 new ResizeObserver(fitDock).observe($('prepareStickyBar'));
 /* le bandeau UT colle juste sous la barre d’onglets, quelle que soit sa hauteur */
 ['pTabs', 'aFormTabs'].forEach(id => { const el = $(id); if (el) new ResizeObserver(() => { const h = el.offsetHeight; if (h) document.documentElement.style.setProperty('--tabh', h + 'px'); }).observe(el); });
 new ResizeObserver(fitDock).observe($('execDock'));
+new ResizeObserver(fitDock).observe($('anaDock'));
 
 /* ---------- R prévu (TP) vs R réalisé (sortie réelle) ---------- */
 function rrCalc(o) {
@@ -7421,8 +7733,8 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-pgo]
 $('tReason').addEventListener('input', updatePrepareStatus);
 $('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / niveau suit ce que tu écris, sans bouger le champ */
 
-$('stickyGuardStatus').onclick = () => setPTab(prepMissing.length ? secOf(prepMissing[0]) : 'go', true);
-$('pdMissing').onclick = e => { const b = e.target.closest('[data-goto]'); if (b) setPTab(b.dataset.goto, true); };
+$('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol : prepMissing)[0]; if (m) prepGoto(m); else setPTab('go', true); };
+$('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => { if ($('tCheckNotes').children.length > 1) $('tCheckNotes').classList.toggle('open'); };
 
 ['x', 't', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
@@ -7534,21 +7846,26 @@ function planVsRealHtml(t) {
   const f = t.snapshot?.fields || {}, s = v => String(v ?? '').trim();
   const pv = pvMap()[s(f.tInstrument || t.tInstrument).toUpperCase()];
   const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(f.tStop || t.stopInit), er0 = num(t.tEntryFirst || t.tEntryActual);
-  const row = (l, a, b, chip) => `<div class="cmprow"><span class="cl">${l}</span><span class="cv"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cv"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>`;
+  const R = [];
+  const row = (l, a, b, chip) => { R.push({ ok: !chip || /dchip (ok|)"/.test(chip), html: `<div class="cmprow"><span class="cl">${l}</span><span class="cv"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cv"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>` }); return ''; };
   const ch = (tone, txt) => `<span class="dchip ${tone}">${esc(txt)}</span>`;
   const moved = s(f.tStop) && s(t.tStop) && s(f.tStop) !== s(t.tStop);
   const lotOver = lotOverPlan(t, f.tLotPlan);
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && Number(f.tRisk) > 0 && realRisk > Number(f.tRisk) * 1.05;
   const slip = Number.isFinite(ea) && Number.isFinite(er0) ? er0 - ea : NaN;
-  return '<div class="cmp">' +
+  const _ = '<div class="cmp">' +
     (t.tEntryFirst ? row('PRU', t.tEntryFirst, t.tEntryActual, ch('warn', `${t.tAdds || 1} renfort(s)`)) : '') +
     row('Entrée', f.tEntryPlan, t.tEntryFirst || t.tEntryActual, Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
     row('Stop', f.tStop, t.tStop, moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
     row('Objectif', f.tTarget, t.tTarget, s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
     row('Lot', f.tLotPlan, t.tLotActual, lotOver ? ch('bad', '> plan') : Number(t.tLotActual) > 0 && Number(f.tLotPlan) > 0 ? ch('ok', 'conforme') : '') +
     row('Risque', f.tRisk, Number.isFinite(realRisk) ? realRisk.toFixed(2) : '', riskOver ? ch('bad', '> plan') : Number.isFinite(realRisk) && Number(f.tRisk) > 0 ? ch('ok', 'dans le plan') : '') +
-    (Number(t.tAdds) > 0 ? row('Renforts', '0', t.tAdds, ch('warn', 'renforcée')) : '') + '</div>';
+    (Number(t.tAdds) > 0 ? row('Renforts', '0', t.tAdds, ch('warn', 'renforcée')) : '') + '</div>',
+    bad = R.filter(x => !x.ok), good = R.filter(x => x.ok);
+  if (!R.length) return '';
+  const head = `<div class="cmpsum ${bad.length ? (bad.length > 1 ? 'bad' : 'warn') : 'ok'}"><b>${good.length}/${R.length}</b> conformes au plan${bad.length ? ` · ${bad.length} écart${bad.length > 1 ? 's' : ''}` : ''}</div>`;
+  return head + (bad.length ? `<div class="cmp">${bad.map(x => x.html).join('')}</div>` : '') + (good.length ? `<details class="dt cmpok"${bad.length ? '' : ' open'}><summary>Lignes conformes (${good.length})</summary><div class="cmp">${good.map(x => x.html).join('')}</div></details>` : '');
 }
 
 /* ==========================================================================
@@ -7743,57 +8060,211 @@ var VERD_L = {
   confirm: ['Confirmation', { given: 'Signal donné', notgiven: 'Signal non donné', skipped: 'Entrée sans attendre le signal', na: 'Sans objet' }],
   exec: ['Exécution', { ok: 'Bon endroit, bon moment', early: 'Trop tôt', late: 'Trop tard', level: 'Mauvais niveau', plan: 'Plan non suivi' }]
 };
+/* --- Lecture visuelle : outils partagés (en-tête, parcours en R, quadrant, résumé, avant/après) --- */
+function firstLine(s, max = 150) {
+  const L = String(s || '').split('\n').map(x => {
+    const l = x.trim(), m = l.match(/^([A-Za-zÀ-ÿ’'][^:]{1,48}?)\s*:\s*(.*)$/);
+    return m && (STARTERS[m[1].trim().toLowerCase()] || (m[1].length <= 32 && !/\d/.test(m[1]))) ? m[2].trim() : l;
+  }).filter(Boolean)[0] || '';
+  return L.length > max ? L.slice(0, max - 1) + '…' : L;
+}
+/* Phrase-verdict : ce qu'il faut retenir de la position en une ligne */
+function posVerdict(t) {
+  if (!isClosed(t)) return null;
+  const c = t.exitm ? exitCalc(emCtxT(t), t.exitm) : null, cl = t.close || {}, pnl = Number(cl.pnl);
+  const read = { ok: 'Bonne lecture', partial: 'Lecture en partie juste', ko: 'Lecture fausse' }[cl.read] || (pnl > 0 ? 'Position gagnante' : pnl < 0 ? 'Position perdante' : 'Position nulle');
+  let ex = '', tone = cl.read === 'ko' ? 'bad' : pnl > 0 ? 'ok' : '';
+  if (c && c.verdict) {
+    const how = t.exitm.how;
+    if (c.verdict === 'wrong' && how === 'sl') { ex = Number.isFinite(c.diffR) ? `stop chassé puis TP atteint : ${fmtR(-c.diffR).replace('+', '')} de manque à gagner` : 'stop chassé puis TP atteint'; tone = 'warn'; }
+    else if (c.verdict === 'wrong') { ex = `sortie trop tôt : ${fmtR(-c.diffR).replace('+', '')} laissés au marché`; tone = 'warn'; }
+    else if (c.verdict === 'right' && how === 'sl') { ex = 'ton stop t’a protégé'; tone = tone || 'ok'; }
+    else if (c.verdict === 'right') { ex = how === 'tp' ? 'TP bien placé' : `bonne sortie (${fmtR(c.diffR)} vs laisser faire)`; tone = 'ok'; }
+    else if (c.verdict === 'missed') { ex = Number.isFinite(c.extraR) && c.extraR > 0 ? `le marché a continué ${fmtR(c.extraR)} après ton TP` : 'le marché a continué après ton TP'; tone = 'warn'; }
+    else if (c.verdict === 'even') ex = 'même résultat que si tu avais laissé faire';
+  }
+  if (!ex) { const P = processScore(t); if (P.tag) { ex = P.tag[1].replace(/^\S+\s/, '').replace(' ✓', '').toLowerCase(); tone = P.tag[0]; } }
+  if (!ex && Number(t.tAdds) > 0) ex = `${t.tAdds} renfort(s)`;
+  return { txt: read + (ex ? ', ' + ex : ''), tone };
+}
+/* Règle horizontale en R : stop (−1R), entrée (0), TP, sortie, pic, prix après la sortie */
+function posRuler(t) {
+  const em = t.exitm || {}, ctx = emCtxT(t), c = exitCalc(ctx, em);
+  if (!(c.rp > 0) || !c.d) return '';
+  const closed = isClosed(t), M = [];
+  const add = (r, o) => { if (Number.isFinite(r)) M.push({ r, ...o }); };
+  add(-1, { k: 'stop', l: 'Stop', s: '−1R' });
+  add(0, { k: 'entry', l: 'Entrée', s: '0' });
+  if (Number.isFinite(c.rTP)) add(c.rTP, { k: 'tp', l: 'TP', s: fmtR(c.rTP).replace(' R', 'R') });
+  const s1 = c.R(num(t.tStop));
+  if (Number.isFinite(s1) && Math.abs(s1 + 1) > 0.02) add(s1, { k: 'stop2', l: closed ? 'Stop final' : 'Stop actuel', s: fmtR(s1).replace(' R', 'R') });
+  const ex = closed ? (Number.isFinite(c.exitR) ? c.exitR : c.actR) : NaN;
+  add(ex, { k: 'exit', l: 'Sortie', s: Number.isFinite(ex) ? fmtR(ex).replace(' R', 'R') : '' });
+  const pk = num(t.tPeak), pkR = t.tLatent === 'profit' && pk > 0 && c.usdR > 0 ? pk / c.usdR : NaN;
+  if (Number.isFinite(pkR) && !(Number.isFinite(ex) && pkR <= ex + 0.02)) add(pkR, { k: 'peak', l: 'Pic', s: fmtR(pkR).replace(' R', 'R') });
+  const after = em.how === 'tp' ? num(em.pxT) : em.how === 'sl' ? num(em.pxS) : num(em.pxM), afR = c.R(after);
+  if (closed && Number.isFinite(afR)) add(afR, { k: 'after', l: 'Après', s: fmtR(afR).replace(' R', 'R') });
+  if (em.part === 'yes') add(c.partR, { k: 'part', l: 'Partiel', s: Number.isFinite(c.partR) ? fmtR(c.partR).replace(' R', 'R') : '' });
+  const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs);
+  const W = 340, X0 = 22, X1 = W - 22, span = (hi - lo) || 1, x = r => X0 + (r - lo) / span * (X1 - X0);
+  const Y = 50, col = { stop: '#e6535b', entry: '#4b9af5', tp: '#3bc78b', stop2: '#f0a13b', exit: '#f2c14e', peak: '#f0a13b', after: '#9dafc5', part: '#6dd5ed' };
+  /* étiquettes : en bas les repères du plan, en haut ce qui s'est passé ; deux couloirs pour éviter les chevauchements */
+  const lane = (list, ys) => { const last = [-1e9, -1e9]; list.sort((a, b) => x(a.r) - x(b.r)).forEach(m => { const X = x(m.r); const i = X - last[0] >= 50 ? 0 : X - last[1] >= 50 ? 1 : 0; last[i] = X; m.ly = ys[i]; }); };
+  const bot = M.filter(m => ['stop', 'entry', 'tp', 'stop2'].includes(m.k)), top = M.filter(m => !bot.includes(m));
+  lane(bot, [Y + 28, Y + 46]); lane(top, [Y - 22, Y - 40]);
+  const H = Y + (bot.some(m => m.ly > Y + 30) ? 54 : 36);
+  const zone = (a, b, fill, op) => `<rect x="${Math.min(x(a), x(b)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(a) - x(b)).toFixed(1)}" height="12" rx="3" fill="${fill}" opacity="${op}"/>`;
+  let g = zone(-1, 0, '#e6535b', .28) + (Number.isFinite(c.rTP) ? zone(0, c.rTP, '#3bc78b', .2) : '');
+  if (Number.isFinite(ex)) g += `<rect class="rl-fill" x="${Math.min(x(0), x(ex)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(ex) - x(0)).toFixed(1)}" height="12" rx="3" fill="${ex >= 0 ? '#3bc78b' : '#e6535b'}"/>`;
+  const best = Math.max(Number.isFinite(pkR) ? pkR : -Infinity, Number.isFinite(afR) && em.how !== 'sl' ? afR : -Infinity);
+  if (Number.isFinite(ex) && Number.isFinite(best) && best > ex + 0.05) g += `<line x1="${x(ex).toFixed(1)}" x2="${x(best).toFixed(1)}" y1="${Y}" y2="${Y}" stroke="#f0a13b" stroke-width="2.5" stroke-dasharray="4 3"/>`;
+  g += M.map(m => {
+    const X = x(m.r).toFixed(1), C = col[m.k], up = top.includes(m);
+    let mk = '';
+    if (m.k === 'exit') mk = `<circle cx="${X}" cy="${Y}" r="7" fill="${C}" stroke="#0b1626" stroke-width="2.5"/>`;
+    else if (m.k === 'peak' || m.k === 'after') mk = `<path d="M${X} ${Y - 9} l-5 -8 h10z" fill="${C}"/>`;
+    else if (m.k === 'part') mk = `<circle cx="${X}" cy="${Y}" r="4.5" fill="${C}" stroke="#0b1626" stroke-width="2"/>`;
+    else mk = `<line x1="${X}" x2="${X}" y1="${Y - 11}" y2="${Y + 11}" stroke="${C}" stroke-width="2.5"${m.k === 'stop2' ? ' stroke-dasharray="3 2"' : ''}/>`;
+    const lead = Math.abs(m.ly - Y) > 30 ? `<line x1="${X}" x2="${X}" y1="${up ? m.ly + 6 : Y + 12}" y2="${up ? Y - (m.k === 'exit' ? 8 : 17) : m.ly - 12}" stroke="${C}" opacity=".35"/>` : '';
+    const anchor = +X < 40 ? 'start' : +X > W - 40 ? 'end' : 'middle';
+    const ty = m.ly;
+    return mk + lead + `<text x="${X}" y="${ty}" text-anchor="${anchor}" fill="${m.k === 'exit' ? '#edf4fc' : C}" font-size="11.5" font-weight="${m.k === 'exit' ? 700 : 500}">${esc(m.l)}<tspan fill="#9dafc5" font-weight="500"> ${esc(m.s)}</tspan></text>`;
+  }).join('');
+  return `<svg class="rruler" viewBox="0 0 ${W} ${H}" role="img" aria-label="Parcours de la position en R" font-family="system-ui,sans-serif">${g}</svg>`;
+}
+/* Quadrant règles × décision, en mini-grille */
+function quadHtml(t) {
+  const P = processScore(t), D = decisionScore(t), Q = quadOf(t);
+  const cells = [['both', 'Règles tenues · bonne décision'], ['tech', 'Règles tenues · lecture à travailler'], ['behav', 'Règles cassées · bonne lecture'], ['none', 'Règles et lecture à reprendre']];
+  const grid = `<div class="qgrid" aria-hidden="true">${cells.map(([k]) => `<i class="${Q && Q.k === k ? 'on t-' + Q.q[0] : ''}"></i>`).join('')}</div>`;
+  const title = Q ? Q.q[2] : P.pending ? 'Bilan à compléter' : `Décision : ${D.done}/5 verdicts`;
+  const sub = Q ? Q.q[3] : 'Renseigne le plan respecté et les verdicts pour situer cette position.';
+  return `<div class="rquad">${grid}<div style="min-width:0"><b>${esc(title)}</b><small>${esc(sub)}</small>
+    <div class="rscores"><span class="tc-${P.tone || 'x'}">Discipline <b>${P.n}/5</b></span><span class="tc-${D.tone || 'x'}">Décision <b>${D.pending ? '—' : fmt5(D.n)}</b></span></div>
+    <div class="rdots">${P.items.map(([l, o]) => `<i class="${o ? 'ok' : 'bad'}" title="${esc(l)}"></i>`).join('')}</div>${prideBar(t)}</div></div>`;
+}
+function prideBar(t) {
+  const pr = t.close?.pride || {};
+  if (!PRIDE.some(([k]) => pr[k])) return '';
+  const L = { entry: 'Prise', flow: 'Déroulé', secure: 'Sécu', exit: 'Sortie', risk: 'Risque' };
+  return `<div class="pbar">${PRIDE.map(([k, l]) => `<div><i class="${TONES[pr[k]] || ''}" title="${esc(l)}"></i><small>${L[k]}</small></div>`).join('')}</div>`;
+}
+/* Prévu / Réel / Leçon en trois lignes */
+function storyHtml(t) {
+  const sf = t.snapshot?.fields || {}, cl = t.close || {};
+  const plan = firstLine(sf.tAnticip || t.tAnticip) || firstLine(sf.tContext || t.tContext);
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
+  const real = firstLine(cl.compare) || firstLine(cl.deviation) || (rr.note ? rr.note.charAt(0).toUpperCase() + rr.note.slice(1) : '');
+  const les = firstLine(cl.lesson, 180);
+  if (!plan && !real && !les) return '';
+  return `<div class="rstory">${plan ? `<div><span>Prévu</span>${esc(plan)}</div>` : ''}${real ? `<div><span>Réel</span>${esc(real)}</div>` : ''}${les ? `<div class="rlesson">💡 ${esc(les)}</div>` : ''}</div>`;
+}
+/* Comparateur avant / après : on fait glisser pour voir si le scénario s'est réalisé */
+function baCompare(beforeIm, afterIm, gal, labels = ['Avant', 'Après']) {
+  if (!beforeIm?.data || !afterIm?.data) return '';
+  gal.push({ data: beforeIm.data, name: beforeIm.name, note: beforeIm.note, label: labels[0] }); const i0 = gal.length - 1;
+  gal.push({ data: afterIm.data, name: afterIm.name, note: afterIm.note, label: labels[1] }); const i1 = gal.length - 1;
+  return `<div class="bacmp" style="--x:50%"><img src="${afterIm.data}" alt="" data-gz="${i1}"><img class="ba-top" src="${beforeIm.data}" alt="" data-gz="${i0}">
+    <button type="button" class="ba-zoom" data-gz="${i0}" aria-label="Agrandir">⤢</button><span class="ba-l">${esc(labels[0])}</span><span class="ba-r">${esc(labels[1])}</span><i class="ba-bar"></i>
+    <input type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(labels[0])} et ${esc(labels[1])}" oninput="this.parentNode.style.setProperty('--x',this.value+'%')"></div>`;
+}
+/* Chiffres qui défilent à l'ouverture (désactivé si l'utilisateur réduit les animations) */
+function animateCounts(root) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  root.querySelectorAll('[data-cu]').forEach(el => {
+    const v = Number(el.dataset.cu), f = el.dataset.cuf, fin = el.textContent;
+    if (!Number.isFinite(v) || !v) return;
+    const t0 = performance.now(), D = 650;
+    const step = now => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3), x = v * e; el.textContent = p < 1 ? (f === 'R' ? fmtR(x) : sg(x)) : fin; if (p < 1) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  });
+}
+/* Alignement des UT : combien vont dans le même sens */
+function utAlignBar(uts) {
+  const u = uts || {}, tr = UTS.map(([k]) => (u[k] && u[k].trend) || '').filter(Boolean);
+  if (tr.length < 2) return '';
+  const cnt = { up: 0, down: 0, range: 0, unsure: 0 }; tr.forEach(x => cnt[x]++);
+  const dom = cnt.up >= cnt.down ? 'up' : 'down', n = cnt[dom];
+  if (!n) return `<div class="utalign"><span>${tr.length} UT lues, aucune tendance directionnelle</span></div>`;
+  const ratio = n / tr.length, lvl = ratio >= .8 ? ['ok', 'alignement fort'] : ratio >= .6 ? ['warn', 'alignement moyen'] : ['bad', 'UT en conflit'];
+  const word = dom === 'up' ? (n > 1 ? 'haussières' : 'haussière') : (n > 1 ? 'baissières' : 'baissière');
+  return `<div class="utalign"><div class="ua-bar">${UTS.map(([k]) => { const x = (u[k] && u[k].trend) || ''; return `<i class="${x || 'off'}" title="${k}"></i>`; }).join('')}</div><span><b>${n}/${tr.length}</b> UT ${word} · <b class="tc-${lvl[0]}">${lvl[1]}</b></span></div>`;
+}
 function posReadView(t) {
   const gal = [], sf = t.snapshot?.fields || {}, closed = isClosed(t), exec = !!String(t.tEntryActual || '').trim();
   const pnl = Number(t.close?.pnl), r = rReal(t), S = v => String(v ?? '').trim();
   const vc = (tone, txt) => `<span class="vchip ${tone || ''}">${txt}</span>`;
-  const stat = closed ? (pnl > 0 ? ['ok', '✅ Gagnante'] : pnl < 0 ? ['bad', '❌ Perdante'] : ['', '⚖️ Nulle']) : exec ? ['warn', '⏱ En cours'] : ['', '🔵 Préparée'];
+  const stat = closed ? (pnl > 0 ? ['ok', 'Gagnante'] : pnl < 0 ? ['bad', 'Perdante'] : ['', 'Nulle']) : exec ? ['warn', '⏱ En cours'] : ['', '🔵 Préparée'];
+  /* groupes d'onglets : chaque section appartient à un groupe, l'onglet mène à la première section du groupe */
+  const GROUPS = [['sum', 'Résumé'], ['plan', 'Plan et exécution'], ['psy', 'Psychologie'], ['media', 'Captures et historique']];
   const secs = [];
-  const sec = (id, tab, icon, title, body, right = '') => { if (body) secs.push({ id, tab, html: `<section class="rsec" data-r="${id}"><div class="rsec-h">${icon} ${title}${right ? `<small>${right}</small>` : ''}</div>${body}</section>` }); };
+  const sec = (grp, phase, title, body, right = '') => { if (body) secs.push({ grp, html: `<section class="rsec ph-${phase}" data-r="${grp}"><div class="rsec-h"><i class="rph"></i>${title}${right ? `<small>${right}</small>` : ''}</div>${body}</section>` }); };
+  const imgs = t.images || [];
 
-  /* héros */
-  const hero = `<div class="rhero s-${stat[0] || 'x'}"><div class="rh-top">
-    <div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')}</div>
-      <div class="rh-meta">${dirPill(t.tDirection)}${t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : ''}${t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : ''}<span class="badge ${stat[0]}">${stat[1]}</span>${prepBadge(t)}${styleBadge(t)}</div>
-      <small class="hint" style="display:block;margin-top:8px;text-transform:capitalize">${esc(fmtDate(t.tExecAt || t.tDate || t.created))}</small></div>
-    <div class="rh-pnl">${closed ? (() => { const P = processScore(t), D = decisionScore(t), Q = quadOf(t); return `<div class="rh-duo"><div><b class="rh-proc tc-${P.tone || 'x'}">${P.n}/5</b><small>Discipline${P.pending ? ' · bilan ?' : ''}</small></div><div><b class="rh-proc tc-${D.tone || 'x'}">${D.pending ? '—' : fmt5(D.n)}</b><small>Décision${D.pending ? ` · ${D.done}/5 verdicts` : ''}</small></div><div><b class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}">${sg(pnl)}</b><small>${r !== null ? fmtR(r) : ''}</small></div></div>${P.tag ? `<span class="badge ${P.tag[0]}" style="margin-top:6px">${P.tag[1]}</span>` : ''}${Q ? `<span class="badge ${Q.q[0]}" style="margin-top:6px" title="${esc(Q.q[3])}">${Q.q[1]} ${Q.q[2]}</span>` : ''}<small style="display:block;margin-top:4px">${P.items.map(([l, o]) => `<span class="${o ? 'tc-ok' : 'tc-bad'}" title="${esc(l)}">${o ? '●' : '○'}</span>`).join(' ')}${t.close?.plan ? ' · ' + PLAN_L[t.close.plan][1] : ''}</small>`; })() : `<b style="font-size:19px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`}</div>
-  </div></div>`;
+  /* en-tête : un seul point focal (le résultat), une phrase-verdict, le parcours, le quadrant, le résumé */
+  const tm = d => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const when = `${esc(fmtDate(t.tExecAt || t.tDate || t.created))}${t.tExecAt && closed && t.closedAt ? ` → ${tm(t.closedAt)}` : ''}`;
+  const big = closed
+    ? (r !== null
+      ? `<b class="rh-big ${r > 0 ? 'tc-ok' : r < 0 ? 'tc-bad' : ''}" data-cu="${r.toFixed(2)}" data-cuf="R">${fmtR(r)}</b><small class="${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}" data-cu="${pnl}">${sg(pnl)}</small>`
+      : `<b class="rh-big ${pnl > 0 ? 'tc-ok' : pnl < 0 ? 'tc-bad' : ''}" data-cu="${pnl}">${sg(pnl)}</b><small>R non calculable</small>`)
+    : `<b class="rh-big" style="font-size:20px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`;
+  const V = posVerdict(t), ruler = posRuler(t), story = storyHtml(t);
+  const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph);
+  const ba = baCompare(shotsOf('before')[0], shotsOf('after')[0], gal, ['Avant', 'Après']);
+  const hero = `<section class="rsec rsec-bare" data-r="sum"><div class="rhero s-${stat[0] || 'x'}">
+    <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
+      <small class="hint rh-when">${when}</small>${closed ? '' : `<div class="rh-meta"><span class="badge ${stat[0]}">${stat[1]}</span></div>`}</div>
+      <div class="rh-pnl">${big}</div></div>
+    ${V ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
+    ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
+    ${closed ? quadHtml(t) : ''}
+    ${story}
+  </div>${ba ? `<div class="rsub">Avant / après · fais glisser</div>${ba}` : ''}</section>`;
 
   /* 1. prise de position */
   const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
   const lotP = sf.tLotPlan || t.tLotPlan;
   const lad = posLadder(t);
-  sec('pos', '🎯 Position', '🎯', 'Prise de position',
-    (lad ? `<div class="ladwrap">${lad}</div>` : '') +
+  const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
+  sec('plan', 'exec', 'Prise de position',
+    (tags.trim() ? `<div class="rh-meta" style="margin:0 0 12px">${tags}</div>` : '') +
     `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '', r > 0 ? 'ok' : r < 0 ? 'bad' : '')}${mtile('Lot', `${esc(lotP || '—')} → ${esc(t.tLotActual || '—')}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', esc(sf.tRisk || t.tRisk || '—'))}${mtile('Perte au stop', esc(sf.tLoss || t.tLoss || '—'))}${mtile('Gain visé', esc(sf.tGain || t.tGain || '—'))}</div>` +
     (t.snapshot ? `<div class="rsub">Prévu → réel</div>${planVsRealHtml(t)}` : '') +
+    (lad ? `<details class="dt rlad"><summary>Échelle des prix</summary><div class="ladwrap">${lad}</div></details>` : '') +
     (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
-    t.tExecAt ? 'exécutée ' + new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '');
+    t.tExecAt ? 'exécutée ' + tm(t.tExecAt) : '');
 
   /* 2. préparation figée */
   if (t.source !== 'retro') {
     const kind = !t.snapshot ? null : t.snapshot.legacy ? ['warn', 'photographie reconstituée'] : t.snapshot.preExec ? ['ok', '📸 prise avant exécution'] : ['bad', 'prise après exécution'];
-    const TXT = [['tContext', '🔭 Ce que disent les UT ensemble'], ['tAnticip', '🧭 Mouvement attendu'], ['tReason', '💎 Pourquoi ce trade mérite mon capital', 1], ['tConfirm', '📡 Signal attendu'], ['tExecution', '📍 Endroit et moment d’entrée'], ['tManagement', '🚪 Gestion et sortie anticipée'], ['tConv', '🧩 Convergence déclarée']];
+    const TXT = [['tContext', 'Ce que disent les UT ensemble'], ['tAnticip', 'Scénario'], ['tReason', 'Pourquoi ce trade mérite mon capital', 1], ['tConfirm', 'Signal attendu'], ['tExecution', 'Endroit et moment d’entrée'], ['tManagement', 'Gestion et sortie anticipée'], ['tConv', 'Convergence déclarée']];
     const blocks = TXT.map(([k, l, q]) => {
       const v = S(t.snapshot ? sf[k] : t[k]), h = richText(v);
       if (!h) return '';
-      return `<div class="rblock"><small>${l}</small>${q ? `<div class="rquote">${esc(v.replace(/^pourquoi ce niveau mérite du capital\s*:\s*/i, '')).replace(/\n/g, '<br>')}</div>` : `<div class="rtext">${h}</div>`}</div>`;
+      const fk = k === 'tAnticip' ? scenarioFork(v) : null;
+      return `<div class="rblock"><small>${l}</small>${fk ? `<div class="rtext">${fk}</div>` : q ? `<div class="rquote">${esc(v.replace(/^pourquoi ce niveau mérite du capital\s*:\s*/i, '')).replace(/\n/g, '<br>')}</div>` : `<div class="rtext">${h}</div>`}</div>`;
     }).join('');
     const hasUT = UTS.some(([k]) => t.uts && t.uts[k] && (t.uts[k].trend || rowsOf(t.uts[k]).some(rowFilled)));
     const utB = utReadBlocks(t.uts, gal);
     const changed = t.snapshot ? SNAP_FIELDS.filter(k => S(sf[k]) !== S(t[k]) && !['tStop', 'tTarget', 'tLotPlan'].includes(k)) : [];
     const body = (kind ? `<div class="row" style="margin:0 0 12px"><span class="badge ${kind[0]}">${kind[1]}</span>${t.prepMode ? `<span class="badge" title="${esc((t.prepWhy || []).join(' · '))}">${t.prepMode === 'express' ? '⚡ fiche express' : '🧪 confrontation complète'}</span>` : ''}<span class="badge" id="rSnapInt">intégrité…</span><small class="hint">figée le ${new Date(t.snapshot.takenAt).toLocaleString('fr-FR')}</small></div>` : '') +
-      (hasUT ? `${utStrip(t.uts)}` : '') +
+      (hasUT ? `${utStrip(t.uts)}${utAlignBar(t.uts)}` : '') +
       (blocks ? `<div class="rsub">Mon scénario</div>${blocks}` : '') +
       (utB ? `<div class="rsub">Lecture par UT</div>${utB}` : '') +
       (changed.length ? `<div class="callout warn"><span>✏️</span><div><b>Modifié depuis la photographie</b>${changed.map(k => `<br><small>${esc(SNAP_LABELS[k])} : « ${esc(S(sf[k]).slice(0, 80) || '—')} » → « ${esc(S(t[k]).slice(0, 80) || '—')} »</small>`).join('')}</div></div>` : '');
-    if (hasUT || blocks || kind) sec('prep', '🧊 Préparation', '🧊', 'Préparation figée', body);
+    if (hasUT || blocks || kind) sec('plan', 'prep', 'Préparation figée', body);
   }
 
-  /* 3. à l'entrée */
+  /* 3. sortie */
+  const exH = emReadHtml(t);
+  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`);
+  else if (closed) sec('plan', 'exit', 'Gestion de la sortie', `<div class="callout warn"><span>📝</span><div><b>À compléter</b><br>Break even, sécurisation, stop suiveur, type de clôture et ce qu’a fait le marché après coup : c’est ce qui alimente tes statistiques de sortie.</div></div><div class="actions"><button type="button" class="btn-green" data-rtab="exitm">🏁 Remplir la gestion de sortie</button></div>`);
+
+  /* 4. à l'entrée */
   const st = stateOf(t), ent = [];
   if (t.source === 'retro' && t.tPrep) { const m = { thought: ['ok', '🧠 Préparé (hors app)'], mixed: ['warn', '🫀 Au feeling'], impulse: ['bad', '⚡ Impulsif'] }[t.tPrep]; if (m) ent.push(vc(m[0], m[1])); }
-  if (st) ent.push(vc(STATE_L[st][0], 'État ' + STATE_L[st][1]));
+  if (st && STATE_L[st]) ent.push(vc(STATE_L[st][0], 'État ' + STATE_L[st][1]));
   if (t.tProba && PROBA[t.tProba]) ent.push(vc(PROBA[t.tProba][0], PROBA[t.tProba][1]));
   if (t.tHonest && HONEST_L[t.tHonest]) ent.push(vc(HONEST_L[t.tHonest][0], HONEST_L[t.tHonest][1]));
   const selfs = SELF.filter(([k]) => (t.tSelf || []).includes(k)).map(([, l, tn]) => vc(tn === 'neg' ? 'bad' : tn === 'pos' ? 'ok' : '', l)).join('');
@@ -7802,10 +8273,10 @@ function posReadView(t) {
   const ctx = riskContext(entryTs(t), t.id);
   const rx = ctx.length ? `<div class="callout bad"><span>🔁</span><div><b>Contexte à risque à l’entrée</b><br>Prise ${Math.round((entryTs(t) - ctx[0].ts) / 60000)} min après : ${esc([...new Set(ctx.map(c => c.label))].join(' + '))}.</div></div>` : '';
   const why = t.source === 'retro' && S(t.tReason) ? `<div class="rblock" style="margin-top:12px"><small>Pourquoi j’ai pris cette position</small><div class="rtext">${richText(t.tReason)}</div></div>` : '';
-  sec('entry', '🫀 Entrée', '🫀', 'Mon état à l’entrée',
+  sec('psy', 'entry', 'Mon état à l’entrée',
     (ent.length ? `<div class="vchips">${ent.join('')}</div>` : '') + (selfs ? `<div class="rsub">Ce qui m’a poussé</div><div class="vchips">${selfs}</div>` : '') + (qa ? `<div class="rsub">Confrontation</div>${qa}` : '') + rx + why);
 
-  /* 4. gestion */
+  /* 5. gestion */
   const gs = SELFG.filter(([k]) => (t.tSelfG || []).includes(k)).map(([, l, tn]) => vc(tn === 'neg' ? 'bad' : 'ok', l)).join('');
   const lat = [];
   if (t.tLatent === 'profit') lat.push(vc('ok', `💰 Passée en profit${S(t.tPeak) ? ' · pic +' + esc(t.tPeak) : ''}`));
@@ -7815,44 +8286,36 @@ function posReadView(t) {
   const pk = num(t.tPeak);
   const latTxt = t.tLatent === 'profit' && pk > 0 && Number.isFinite(pnl) && closed ? (pnl >= pk ? `<div class="emline ok">Tu as encaissé ${sg(pnl)} pour un pic de +${pk.toFixed(2)}.</div>` : `<div class="emline ${pnl < 0 ? 'bad' : 'warn'}">Pic à +${pk.toFixed(2)}, clôture à ${sg(pnl)} : ${(pk - pnl).toFixed(2)} rendus (${Math.round((pk - pnl) / pk * 100)} % du pic).</div>`) : '';
   const moves = (t.events || []).filter(e => /^Stop (déplacé|éloigné|rapproché)|^Break even|^Profit sécurisé|^Renfort|^État pendant/.test(e.label)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
-  sec('mgmt', '🧭 Gestion', '🧭', 'Gestion pendant la position', (gs ? `<div class="rsub" style="margin-top:0">Ce qui a dirigé mes décisions</div><div class="vchips">${gs}</div>` : '') + (lat.length ? `<div class="rsub">Profit et protection</div><div class="vchips">${lat.join('')}</div>${latTxt}` : '') + (moves ? `<div class="rsub">Actions notées</div><div class="rtl">${moves}</div>` : ''));
-
-  /* 5. sortie */
-  const exH = emReadHtml(t);
-  if (exH) sec('exit', '🏁 Sortie', '🏁', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`);
-  else if (closed) sec('exit', '🏁 Sortie', '🏁', 'Gestion de la sortie', `<div class="callout warn"><span>📝</span><div><b>À compléter</b><br>Break even, sécurisation, stop suiveur, type de clôture et ce qu’a fait le marché après coup : c’est ce qui alimente tes statistiques de sortie.</div></div><div class="actions"><button type="button" class="btn-green" data-rtab="exitm">🏁 Remplir la gestion de sortie</button></div>`);
+  sec('psy', 'mgmt', 'Gestion pendant la position', (gs ? `<div class="rsub" style="margin-top:0">Ce qui a dirigé mes décisions</div><div class="vchips">${gs}</div>` : '') + (lat.length ? `<div class="rsub">Profit et protection</div><div class="vchips">${lat.join('')}</div>${latTxt}` : '') + (moves ? `<div class="rsub">Actions notées</div><div class="rtl">${moves}</div>` : ''));
 
   /* 6. bilan */
-  const pr = t.close?.pride || {};
-  const PRS2 = { entry: 'Prise', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
-  const anyPr = PRIDE.some(([k]) => pr[k]);
-  const prides = anyPr ? `<div class="prides">${PRIDE.map(([k]) => `<div class="pr ${TONES[pr[k]] || ''}"><b>${pr[k] === 'good' ? '👍' : pr[k] === 'mid' ? '😐' : pr[k] === 'bad' ? '👎' : '·'}</b><small>${PRS2[k]}</small></div>`).join('')}</div>` : '';
+  const pb = prideBar(t);
   const verd = Object.entries(VERD_L).filter(([k]) => t.close?.[k]).map(([k, [l, m]]) => `<div class="kv"><span>${l}</span><span class="vchip ${t.close[k] === 'na' ? '' : TONES[t.close[k]] || ''}">${esc(m[t.close[k]] || t.close[k])}</span></div>`).join('');
   const top = [t.close?.plan && PLAN_L[t.close.plan] ? vc(PLAN_L[t.close.plan][0], PLAN_L[t.close.plan][1]) : '', t.close?.emo && STATE_L[t.close.emo] ? vc(STATE_L[t.close.emo][0], 'Clôture ' + STATE_L[t.close.emo][1]) : ''].join('');
-  sec('bilan', '📊 Bilan', '📊', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (prides ? `<div class="rsub">Suis-je fier ?</div>${prides}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''));
+  sec('psy', 'bilan', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (pb ? `<div class="rsub">Suis-je fier ?</div>${pb}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''));
 
   /* 7. leçon */
   const c = t.close || {};
   const les = (richText(c.lesson) ? `<div class="callout ok"><span>💡</span><div><b>Point à retenir</b><div class="rtext" style="font-size:15px">${richText(c.lesson)}</div></div></div>` : '') +
     (richText(c.compare) ? `<div class="rblock" style="margin-top:12px"><small>Anticipation vs réalité</small><div class="rtext">${richText(c.compare)}</div></div>` : '') +
     (richText(c.deviation) ? `<div class="rblock"><small>Écart au plan / raison</small><div class="rtext">${richText(c.deviation)}</div></div>` : '');
-  sec('notes', '✍️ Leçon', '✍️', 'Notes et leçon', les);
+  sec('psy', 'notes', 'Notes et leçon', les);
 
   /* 8. captures */
-  const imgs = t.images || [];
   const shots = ['before', 'during', 'after', ''].map(ph => {
     const l = imgs.filter(im => (['before', 'during', 'after'].includes(im.phase) ? im.phase : '') === ph);
     const h = galHtml(l, gal, () => ph ? PH[ph] : 'Capture');
     return h ? `<div class="rsub">${ph ? PH[ph] : 'Non classées'} · ${l.filter(x => x.data).length}</div>${h}` : '';
   }).join('');
-  sec('shots', '🖼 Captures', '🖼', 'Captures', shots);
+  sec('media', 'media', 'Captures', shots);
 
   /* 9. historique */
   const linked = analyses.filter(a => (t.links || []).includes(a.id)).map(a => `<div class="item t-ok" role="button" tabindex="0" data-goa="${a.id}"><b>🔎 ${esc(anaTitle(a))}</b><small>${esc(String(a.aReading || '').slice(0, 120))}</small></div>`).join('');
   const tl = (t.events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
-  sec('hist', '🕘 Historique', '🕘', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Analyses liées</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
+  sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Analyses liées</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
 
-  const tabs = `<div class="tabbar" id="rTabs">${secs.map(s => `<button type="button" data-r="${s.id}">${s.tab}</button>`).join('')}</div>`;
+  const used = new Set(['sum', ...secs.map(s => s.grp)]);
+  const tabs = `<div class="tabbar" id="rTabs">${GROUPS.filter(([g]) => used.has(g)).map(([g, l]) => `<button type="button" data-r="${g}">${l}</button>`).join('')}</div>`;
   const foot = `<div class="actions" style="margin:4px 0 8px"><button type="button" data-rtab="close">✏️ ${closed ? 'Modifier le bilan' : 'Compléter le bilan'}</button><button type="button" class="secondary" data-reditprep>Modifier la préparation</button></div>`;
   return { html: hero + tabs + secs.map(s => s.html).join('') + foot, gal };
 }
