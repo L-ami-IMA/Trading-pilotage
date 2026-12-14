@@ -1808,13 +1808,15 @@ const dbPut = (store, val) => dbOp(store, 'readwrite', s => s.put(val));
 const dbDel = (store, key) => dbOp(store, 'readwrite', s => s.delete(key));
 const dbClear = store => dbOp(store, 'readwrite', s => s.clear());
 
+var dataLoaded = false; /* tant que les positions ne sont pas chargées, aucun assouplissement ne s'applique (rechargement en séance) */
 async function refresh() {
   const allT = await dbAll('trades');
   trades = allT.filter(t => !t.skip);
   skipped = allT.filter(t => t.skip);
   analyses = await dbAll('analyses');
   const metaActs = await dbGet('meta', 'acts');
-  acts = metaActs?.items || [];
+  acts = (metaActs?.items || []).slice().sort((a, b) => toTs(b.date) - toTs(a.date)); /* le plus récent d'abord, même après un import */
+  dataLoaded = true;
   renderAll();
 }
 
@@ -2011,18 +2013,18 @@ document.querySelectorAll('nav button').forEach(b => {
    ========================================================================== */
 /* carte d’état réutilisable (Préparer : position et analyse) */
 function stateCardHtml(kind) {
-  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh'), z = a ? actZone(a.level) : null;
-  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : a.level <= 2 ? 'Froid' : 'Calme';
-  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : a.level <= 2 ? '🧊' : '😌';
+  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh'), z = a ? stZone(a.level, a.urge) : null;
+  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : stTense(a) ? 'Tendu' : stCold(a) ? 'Froid' : 'Calme';
+  const emoji = !a ? '❔' : isRed(a) ? '🔥' : stTense(a) ? '😬' : stCold(a) ? '🧊' : '😌';
   const fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age)), fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
-  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
+  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : stTense(a) ? 'warn' : 'ok';
   const freshHtml = left > 0 ? `<div class="hfresh stale"><span>⏸ Pause : encore ${left} min</span></div>` : !a ? '<div class="hfresh stale"><span>Dans quel état es-tu, là ?</span></div>'
     : stale ? `<div class="hfresh stale"><span>⌛ Périmé (${ago(a.date)}) : refais-le.</span></div>`
     : `<div class="hfresh"><div class="bt"><i class="b-${fLeft <= 10 ? 'warn' : 'ok'}" style="width:${fPct}%"></i></div><span>Valable encore <b>${fLeft} min</b></span></div>`;
   let note = '';
-  if (kind === 'a' && a && !stale && a.level >= 6) note = `<div class="cf-ch ${isRed(a) ? 'bad' : 'warn'}" style="margin-top:10px">Analyse en état ${isRed(a) ? 'chaud' : 'tendu'} : tu vas voir ce que tu as envie de voir. Écris aussi ce qui invaliderait ton idée, et relis-la à froid avant d’en faire une opportunité. Elle sera marquée « faite ${isRed(a) ? 'chaud' : 'tendu'} ».</div>`;
+  if (kind === 'a' && a && !stale && stTense(a)) note = `<div class="cf-ch ${isRed(a) ? 'bad' : 'warn'}" style="margin-top:10px">Analyse en état ${isRed(a) ? 'chaud' : 'tendu'} : tu vas voir ce que tu as envie de voir. Écris aussi ce qui invaliderait ton idée, et relis-la à froid avant d’en faire une opportunité. Elle sera marquée « faite ${isRed(a) ? 'chaud' : 'tendu'} ».</div>`;
   else if (kind === 'a' && (!a || stale)) note = '<p class="hint" style="margin:8px 0 0">Une analyse faite tendu se relit autrement : note ton état, elle s’en souviendra.</p>';
-  const compact = kind === 'a' && a && !stale && !left && a.level < 6 && !stateCardExpanded;
+  const compact = kind === 'a' && a && !stale && !left && !stTense(a) && !stateCardExpanded;
   return `<div class="scard s-${tone}${compact ? ' compact' : ''}">
     <div class="hstate">
       <button type="button" class="hgauge${!a || stale ? ' dim' : ''}" data-goact aria-label="Ouvrir le thermomètre">${miniGaugeSvg(a ? a.level : null, a ? a.urge : null)}</button>
@@ -2082,13 +2084,19 @@ function actZone(l) {
   if (l >= 3) return { k: 'ok', c: 'var(--green)', n: '🟢 Zone optimale', d: 'Tu analyses sans être paralysé et tu exécutes sans précipitation.' };
   return { k: 'cold', c: 'var(--blue)', n: '🔵 Zone froide', d: 'Peu d’engagement, hésitation : tu risques de rater tes signaux ou de sortir trop tôt.' };
 }
+/* zone globale : celle de la mesure la plus haute (activation OU envie d'agir), exactement comme stateKey.
+   Les deux mesures restent affichées séparément ; le verdict, lui, est le même partout. */
+function stZone(l, u) { return actZone(Math.max(Number(l) || 0, Number(u) || 0)); }
+function stTense(a) { return !!a && ['tense', 'hot'].includes(stateKey(a.level, a.urge)); }
+function stCold(a) { return !!a && stateKey(a.level, a.urge) === 'cold'; }
 /* lecture combinée activation × envie d'agir */
 function actDiag(l, u) {
-  const red = cfgN('red');
-  if (l >= red || u >= red) return ['bad', `<b>Pas de position.</b> En enregistrant ce relevé, une pause de ${cfgN('pause')} min démarre. Ton seul travail maintenant : redescendre.`];
-  if (u >= 6 && u - l >= 3) return ['warn', '<b>Envie d’agir plus forte que ton état.</b> Tu n’es pas agité, mais tu veux cliquer : c’est souvent l’ennui ou une opportunité manquée qui parle. Ton avantage doit être évident, sinon rien.'];
-  if (l >= 6) return ['warn', '<b>Vigilance.</b> Uniquement tes meilleures configurations, lot prévu, aucune improvisation. Si tu hésites, c’est non.'];
-  if (l <= 2 && u <= 2) return ['cold', '<b>Froid.</b> Ne te force pas à trader : la passivité n’est pas un problème, l’entrée forcée oui. Si un signal propre arrive, exécute-le tel qu’écrit.'];
+  const red = cfgN('red'), k = stateKey(l, u);
+  if (k === 'hot') return ['bad', `<b>Pas de position.</b> En enregistrant ce relevé, une pause de ${cfgN('pause')} min démarre. Ton seul travail maintenant : redescendre.`];
+  if (k === 'tense' && u >= 6 && u - l >= 3) return ['warn', '<b>Envie d’agir plus forte que ton état.</b> Tu n’es pas agité, mais tu veux cliquer : c’est souvent l’ennui ou une opportunité manquée qui parle. Ton avantage doit être évident, sinon rien.'];
+  if (k === 'tense' && l >= 6) return ['warn', '<b>Vigilance.</b> Uniquement tes meilleures configurations, lot prévu, aucune improvisation. Si tu hésites, c’est non.'];
+  if (k === 'tense') return ['warn', `<b>Envie d’agir élevée (${u}/10).</b> Ton activation est correcte, mais l’envie de cliquer te classe en état tendu : confrontation complète, uniquement tes meilleures configurations.`];
+  if (k === 'cold') return ['cold', '<b>Froid.</b> Ne te force pas à trader : la passivité n’est pas un problème, l’entrée forcée oui. Si un signal propre arrive, exécute-le tel qu’écrit.'];
   return ['ok', '<b>Bonne disposition.</b> Tu peux préparer une position. Garde le même calme si le marché te contrarie.'];
 }
 function actGaugeSvg(l, u) {
@@ -2106,12 +2114,12 @@ function actGaugeSvg(l, u) {
 const TRIG_EMO = { 'Opportunité manquée': '😤', 'Perte / frustration': '💢', 'Euphorie / gains': '🤑', "Ennui / envie d'agir": '🥱', 'Fatigue': '😴', 'Accumulation': '🧱' };
 function actSel(box, attr) { return [...$(box).querySelectorAll(`.chip.on[${attr}]`)].map(b => b.getAttribute(attr)); }
 function renderActLive() {
-  const l = Number($('actRange').value) || 0, u = Number($('actUrgeRange').value) || 0, z = actZone(l), [dk, dt] = actDiag(l, u);
+  const l = Number($('actRange').value) || 0, u = Number($('actUrgeRange').value) || 0, z = actZone(l), zg = stZone(l, u), [dk, dt] = actDiag(l, u);
   $('actUrge').value = u;
   $('actValue').textContent = l + '/10'; $('actValue').style.color = z.c;
   $('actUrgeV').textContent = u + '/10'; $('actUrgeV').style.color = actZone(u).c;
   $('actGauge').innerHTML = actGaugeSvg(l, u);
-  $('actZone').innerHTML = `<b style="color:${z.c}">${z.n}</b><small>${z.d}</small>`;
+  $('actZone').innerHTML = `<b style="color:${zg.c}">${zg.n}</b><small>${zg.k !== z.k ? `Portée par ton envie d’agir (${u}/10), pas par ton activation (${l}/10). ` : ''}${zg.d}</small>`;
   $('actDiag').innerHTML = `<div class="act-diag ${dk}">${dt}</div>`;
   const tr = actSel('actTrig', 'data-trig'), risky = tr.filter(t => TRIG_RISK.includes(t));
   document.querySelectorAll('#actTrig [data-trig]').forEach(b => b.classList.toggle('risk', TRIG_RISK.includes(b.dataset.trig)));
@@ -2122,7 +2130,7 @@ function renderActLive() {
   if (l < 5 && (lossPauseLeft() > 0 || riskContext(Date.now(), '').length)) will.push('🫁 30 s de respiration avant de valider (perte ou séquence récente)');
   $('actWill').innerHTML = will.length ? `<ul class="act-will">${will.map(w => `<li>${w}</li>`).join('')}</ul>` : '';
   const sb = $('saveAct');
-  sb.className = 'act-save z-' + (isRed({ level: l, urge: u }) ? 'bad' : z.k);
+  sb.className = 'act-save z-' + (isRed({ level: l, urge: u }) ? 'bad' : zg.k);
   sb.textContent = `Enregistrer · ${l}/10 · envie ${u}/10`;
 }
 ['actRange', 'actUrgeRange'].forEach(id => $(id).addEventListener('input', () => { $('actDone').innerHTML = ''; renderActLive(); }));
@@ -2240,7 +2248,7 @@ function renderActs() {
   updateHeaderBadge();
   let lastDay = '';
   $('actHistory').innerHTML = acts.slice(0, 30).map(a => {
-    const ts = toTs(a.date), dl = dayLabel(ts), z = actZone(a.level);
+    const ts = toTs(a.date), dl = dayLabel(ts), z = stZone(a.level, a.urge);
     const head = dl !== lastDay ? `<div class="act-hday">${dl}</div>` : ''; lastDay = dl;
     const tags = [...(a.triggers || []).map(t => (TRIG_EMO[t] || '') + ' ' + t), ...(a.ctx || [])];
     return `${head}<div class="act-hi"><div class="act-dot" style="background:${z.c}">${a.level}</div><div style="flex:1;min-width:0"><b>${z.n.replace(/^\S+ /, '')}</b> · envie ${a.urge}/10 <span class="hint">${new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>${tags.length ? `<small>${esc(tags.join(' · '))}</small>` : ''}${a.note ? `<small>« ${esc(a.note)} »</small>` : ''}</div></div>`;
@@ -2506,12 +2514,13 @@ function updatePrepareStatus() {
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
   else if (gate) need(actAge() <= cfgN('fresh'), 'relevé d’état');
-  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) viol.push('limite de perte du jour');
+  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) viol.push('limite de perte du jour (perte + risque ouvert)');
   if (gate && cfg0('maxPos') && ds.n >= cfg0('maxPos')) viol.push('max positions du jour');
   if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) viol.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
   if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
   if (gate && ds.addViol > 0) viol.push('renfort hors règle aujourd’hui : journée terminée');
   if (gate && ds.breach > 0) viol.push('entrée hors limites aujourd’hui : journée terminée');
+  if (gate && (settings.dayLog || {})[todayKey()]) viol.push('journée close (protocole) : plus aucune position aujourd’hui');
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
   if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) viol.push('limite du jour dépassée avec ce risque');
@@ -2716,8 +2725,10 @@ async function saveTrade(opts = {}) {
   record.updated = new Date().toISOString();
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
   if (opts.executed) {
-    const br = execBreaches(record);
-    if (br.length) { record.execBreach = br; record.events.push(...breachPatch(br, record.updated).events); }
+    const br = execBreaches({ ...record, tEntryActual: opts.executed.entry, tLotActual: opts.executed.lot });
+    const bp = breachPatch(br, record.updated);
+    if (bp.execBreach) record.execBreach = bp.execBreach;
+    record.events.push(...(bp.events || []));
     record.tEntryActual = opts.executed.entry;
     record.tLotActual = opts.executed.lot;
     record.tExecAt = record.updated;
@@ -2911,7 +2922,7 @@ function classifyAdd(t, a) {
   if (!d || ![pru0, lot0, a.lot, a.px, a.stop].every(Number.isFinite) || a.lot <= 0) return { ready: false, pru0, lot0 };
   const lotT = lot0 + a.lot, pru1 = (pru0 * lot0 + a.px * a.lot) / lotT;
   const used = new Set((t.addsLog || []).filter(x => x.planIdx >= 0).map(x => x.planIdx));
-  const tol = Math.max(0, Number(settings.scaleTol ?? 0.1)) / 100, sStop = num(sf.tStop);
+  const tol = scaleTolV() / 100, sStop = num(sf.tStop);
   const planIdx = parseScale(sf.tScale).findIndex((l, i) => !used.has(i) && Math.abs(a.px - l.px) <= Math.abs(l.px) * tol + 1e-9 && a.lot <= l.lot + 1e-9 && (!Number.isFinite(sStop) || d * (a.stop - sStop) >= -1e-9));
   const kind = planIdx >= 0 ? 'plan' : d * (a.px - pru0) >= 0 ? 'up' : 'avg';
   const prot = d * (a.stop - pru1) >= 0;
@@ -3191,13 +3202,18 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const t0 = cur();
     const noteText = $('cNote').value.trim();
     const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
+    { const eT = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : execTsOf(t0), xT = $('cExitAt').value ? new Date($('cExitAt').value).getTime() : NaN, soon = Date.now() + 5 * 6e4;
+      if ($('cExecAt').value && eT > soon) { toast('Heure d’entrée dans le futur : vérifie-la.', true); $('cExecAt').focus(); return; }
+      if (Number.isFinite(xT) && xT > soon) { toast('Heure de sortie dans le futur : vérifie-la.', true); $('cExitAt').focus(); return; }
+      if (Number.isFinite(xT) && entNew && xT < eT) { toast('Heure de sortie avant l’heure d’entrée : vérifie les deux.', true); $('cExitAt').focus(); return; } }
     const execEvents = [];
     const stopP = stopLogPatch(t0, stopNew, nowIso, 'bilan'), stopW = !!stopP.stopLog?.at(-1)?.widened;
     if (stopP.stopLog) execEvents.push({ date: nowIso, label: `Stop ${stopW ? 'éloigné (saisi au bilan) · VIOLATION' : 'déplacé'} : ${t0.tStop || '—'} → ${stopNew}` });
     { const sc = styleCheck(t0, styleLive()), was = styleCheck(t0); if (sc.drift && sc.tag !== was.tag && sc.closed) execEvents.push({ date: nowIso, label: `Dérive de style : ${sc.tag}` }); }
     if (entNew && entNew !== String(t0.tEntryActual || '').trim()) execEvents.push({ date: nowIso, label: `Entrée réelle : ${entNew}` });
-    const brB = !isExec(t0) && entNew ? execBreaches(t0) : [];
-    if (brB.length) execEvents.push(...breachPatch(brB, nowIso).events);
+    const execAtB = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : Date.now();
+    const brB = !isExec(t0) && entNew ? execBreaches({ ...t0, tEntryActual: entNew, tLotActual: $('cLot').value.trim(), tStop: stopNew || t0.tStop }, execAtB) : [];
+    execEvents.push(...(breachPatch(brB, nowIso).events || []));
     const updated = {
       ...t0,
       tEntryActual: entNew,
@@ -3210,7 +3226,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       tAdds: $('cAdds').value.trim(),
       tExecAt: $('cExecAt').value ? new Date($('cExecAt').value).toISOString() : t0.tExecAt,
       tExitAt: $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : (t0.tExitAt || ''),
-      closedAt: t0.closedAt || (isClosed(t0) ? (t0.tExecAt || t0.tDate || t0.created) : ($('cPnl').value.trim() !== '' ? nowIso : '')),
+      closedAt: $('cPnl').value.trim() === '' ? '' : $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : (t0.closedAt || nowIso),
+      closedApprox: $('cPnl').value.trim() !== '' && !$('cExitAt').value && (!t0.closedAt || !!t0.closedApprox || (!t0.tExitAt && toTs(t0.closedAt) === toTs(t0.tExecAt))),
       tLatent: $('cLatent').value,
       tPeak: $('cPeak').value.trim(),
       tSecure: $('cSecure').value,
@@ -3374,7 +3391,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     if (!$('cLot').value.trim()) $('cLot').value = t0.snapshot?.fields?.tLotPlan || t0.tLotPlan || '';
     const entry = $('cEntry').value.trim(), lot = $('cLot').value.trim();
     if (!entry) { toast('Indique l’entrée réelle.', true); return; }
-    const br = isExec(t0) ? [] : execBreaches(t0);
+    const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (br.length && !armOnce($('execNow'))) { breachWarn(br); return; }
     const bp = breachPatch(br, nowIso);
     const updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
@@ -3747,7 +3764,11 @@ function prepStreak() {
 /* ce que te rapporte chaque façon d'entrer, sur tes propres chiffres (90 jours) */
 function prepMirror() {
   const cl = trades.filter(t => isClosed(t) && closeTsOf(t) >= Date.now() - 90 * 864e5);
-  const side = L => { const pn = L.map(t => Number(t.close.pnl) || 0), rr = L.map(rReal).filter(v => v !== null); return { n: L.length, avg: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : NaN, r: rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : NaN, sum: pn.reduce((a, b) => a + b, 0) }; };
+  const side = L => {
+    const pn = L.map(t => Number(t.close.pnl) || 0), rr = L.map(rReal).filter(v => v !== null), ps = L.map(processScore).filter(x => !x.pending).map(x => x.n), pl = L.filter(t => t.close.plan);
+    return { n: L.length, avg: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : NaN, r: rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : NaN, sum: pn.reduce((a, b) => a + b, 0),
+      disc: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : NaN, plan: pl.length ? Math.round(100 * pl.filter(t => t.close.plan === 'yes').length / pl.length) : null };
+  };
   return { prep: side(cl.filter(t => t.source !== 'retro')), imp: side(cl.filter(t => t.source === 'retro')) };
 }
 /* Un taux glissant plutôt qu'une série qui repart à zéro : un écart ne « casse » pas tout (pas d'effet « foutu pour foutu »),
@@ -3762,13 +3783,15 @@ function streakHtml(big) {
   const st = prepStreak(), r = prepRate(), pat = patienceCount();
   if (!r.n && !pat) return '';
   const pct = r.n ? r.prep / r.n : 0;
-  const sub = [r.n ? `série en cours ${st.cur}${st.best > 1 ? ` · record ${st.best}` : ''}` : '', pat ? `🧘 ${pat} fiche${pat > 1 ? 's' : ''} non prise${pat > 1 ? 's' : ''} par discipline (30 j)` : ''].filter(Boolean).join(' · ');
+  const sub = ['', pat ? `🧘 ${pat} fiche${pat > 1 ? 's' : ''} non prise${pat > 1 ? 's' : ''} par discipline (30 j)` : ''].filter(Boolean).join(' · ');
   return `<div class="pstreak ${pct >= 0.8 || (!r.n && pat) ? 'on' : ''}${big ? ' big' : ''}"><span>🔗</span><div>${r.n ? `<b>${r.prep}/${r.n}</b> dernières positions préparées` : '<b>Patience</b>'}<small>${sub}</small></div></div>`;
 }
 function mirrorHtml() {
   const m = prepMirror(); if (!m.prep.n && !m.imp.n) return '';
-  const tile = (l, x, tone) => `<div class="duel-t ${x.n ? tone : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.avg) ? sg(x.avg) : '—'}</b><span>${x.n ? `par position · n = ${x.n}${Number.isFinite(x.r) ? ` · ${x.r > 0 ? '+' : ''}${x.r.toFixed(2)} R` : ''}` : 'aucune'}</span></div>`;
-  return `<div class="duel-cap">Tes chiffres, 90 jours</div><div class="duel">${tile('🎯 Préparées', m.prep, m.prep.avg >= 0 ? 'ok' : 'bad')}<span class="duel-vs">vs</span>${tile('⚡ Hors app', m.imp, m.imp.avg >= 0 ? 'ok' : 'bad')}</div>`;
+  /* d'abord le respect du cadre et la qualité d'exécution, ensuite le R, l'argent en dernier : on prépare parce que c'est le métier, pas parce que ça rapporte */
+  const tone = x => !Number.isFinite(x.disc) ? '' : x.disc >= 4.5 ? 'ok' : x.disc >= 3 ? 'warn' : 'bad';
+  const tile = (l, x) => `<div class="duel-t ${x.n ? tone(x) : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.disc) ? x.disc.toFixed(1) + '/5' : '—'}</b><span>${x.n ? `discipline · plan respecté ${x.plan === null ? '—' : x.plan + ' %'}<br>${Number.isFinite(x.r) ? `${x.r > 0 ? '+' : ''}${x.r.toFixed(2)} R · ` : ''}${Number.isFinite(x.avg) ? sg(x.avg) + ' / pos.' : ''} · n = ${x.n}` : 'aucune'}</span></div>`;
+  return `<div class="duel-cap">Tes chiffres, 90 jours · discipline d’abord</div><div class="duel">${tile('🎯 Préparées', m.prep)}<span class="duel-vs">vs</span>${tile('⚡ Hors app', m.imp)}</div>`;
 }
 function xDirty() { return ['xInstrument', 'xEntry', 'xStop', 'xLot'].some(k => $(k).value.trim()); }
 function showXSas() {
@@ -3875,7 +3898,7 @@ function renderEvolution() {
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${recR > 0 ? '+' : ''}${recR.toFixed(1)} R`, rec.length ? 'bad' : 'ok'],
     ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
-    ['➕', 'Renforts', adds, (() => { const ad = PE.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), P.some(addViolation) ? 'bad' : P.some(addUnplanned) ? 'warn' : 'ok'],
+    ['➕', 'Renforts', adds, (() => { const ad = PE.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), PE.some(addViolation) ? 'bad' : PE.some(addUnplanned) ? 'warn' : 'ok'],
     ['⏱', 'Après coup', retro, `${feel} feeling · ${impulse} impulsif(s)`, retro ? 'warn' : 'ok'],
     ['🔒', 'Break even', lat.length ? `${be}/${lat.length}` : '—', '', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
     ['📸', 'Photo avant', withSnap.length ? `${pre}/${withSnap.length}` : '—', '', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
@@ -3894,15 +3917,15 @@ function renderEvolution() {
   const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
   const wins = done.filter(t => pnlOf(t) > 0).length;
   const planSet = done.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
-  const prepared = P.filter(t => t.source !== 'retro').length;
+  const prepared = PE.filter(t => t.source !== 'retro').length; /* exécutées ET préparées dans l'app : une fiche jamais exécutée ne compte pas */
   const anaN = analyses.filter(a => !ePer || toTs(a.aDate || a.created) >= now - ePer * DAY).length;
   $('eKpis').innerHTML = [
     kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs préc.` : `n = ${done.length}`, sum > 0 ? 'ok' : sum < 0 ? 'bad' : ''),
     kpi('R total', nR ? sg(rTot) + ' R' : '—', nR ? `moy. ${sg(rTot / nR)}` : '', rTot > 0 ? 'ok' : rTot < 0 ? 'bad' : ''),
     kpi('Gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins}/${done.length}`, ''),
     kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes}/${planSet.length}`, tone3(pct(planYes, planSet.length))),
-    kpi('Préparées', P.length ? pct(prepared, P.length) + ' %' : '—', `${prepared}/${P.length}`, tone3(pct(prepared, P.length))),
-    kpi('Positions · analyses', `${P.length} · ${anaN}`, `${done.length} clôturée(s)`, '')
+    kpi('Préparées', PE.length ? pct(prepared, PE.length) + ' %' : '—', `${prepared}/${PE.length} exécutées`, tone3(pct(prepared, PE.length))),
+    kpi('Positions · analyses', `${PE.length} · ${anaN}`, `exécutée(s) · ${done.length} clôturée(s)`, '')
   ].join('');
 
   /* ---------- sorties ---------- */
@@ -3930,7 +3953,7 @@ function renderEvolution() {
   const noSignal = done.filter(t => t.close.confirm === 'skipped').length;
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
   function rg(x) { return ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p)); }
-  const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = P.filter(t => t.source !== 'retro').length;
+  const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = trades.filter(t => t.source !== 'retro' && (!ePer || toTs(t.created || t.tDate) >= now - ePer * DAY)).length;
   const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite, scénario invalidé). Orange : hésitation ou entrée manquée. Ce chiffre ne se mélange jamais à tes positions exécutées.</small>` : '';
   const bars = list => list.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="b-${x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad'}" style="width:${x.p}%"></i></div><div class="bv" title="${x.g}/${x.n}">${x.p}%</div></div>`).join('');
   const decBars = bars(decR);
@@ -3952,7 +3975,7 @@ function renderEvolution() {
 
   /* ---------- mental ---------- */
   const tagRows = (list, field) => list.map(([k, l, tone]) => {
-    const all = P.filter(t => (t[field] || []).includes(k));
+    const all = PE.filter(t => (t[field] || []).includes(k)); /* comportement à l'entrée : positions exécutées, datées à l'entrée */
     return { l, n: all.length, avg: avgOf(all.filter(isClosed)), tone };
   }).filter(r => r.n).sort((a, b) => b.n - a.n);
   const tagChips = rows => rows.length ? `<div class="tagc-wrap">${rows.map(r => `<span class="tagc ${r.tone}"><span>${r.l}</span><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<i class="${r.avg > 0 ? 'tc-ok' : r.avg < 0 ? 'tc-bad' : ''}">${sg(r.avg)}</i>` : ''}</span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>';
@@ -3963,15 +3986,15 @@ function renderEvolution() {
   const aP = acts.filter(a => !ePer || toTs(a.date) >= now - ePer * DAY);
   const trig = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const topE = eRows.find(r => r.tone === 'neg'), topG = gRows.find(r => r.tone === 'neg');
-  $('eMind').innerHTML = !P.length && !acts.length ? empty :
+  $('eMind').innerHTML = !PE.length && !acts.length ? empty :
     headline('warn', topE || topG ? `${topE ? `🔁 Entrée n°1 : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Gestion n°1 : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '') + `
     ${eRows.length ? `<div class="esub" style="margin-top:0">Moteurs d’entrée</div>${tagChips(eRows)}` : (miss.push('moteurs d’entrée'), '')}
     ${gRows.length ? `<div class="esub">Moteurs de gestion</div>${tagChips(gRows)}` : (miss.push('moteurs de gestion'), '')}
-    ${P.some(t => t.tHonest) ? `<div class="esub">Honnêteté</div>${cnt3(P, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}` : (miss.push('honnêteté'), '')}
-    <div class="esub">État entrée</div>${cnt3(P, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
+    ${PE.some(t => t.tHonest) ? `<div class="esub">Honnêteté</div>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}` : (miss.push('honnêteté'), '')}
+    <div class="esub">État entrée</div>${cnt3(PE, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
     <div class="esub">État clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
     ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE))) + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG))); return md ? `<div class="esub">Résultat moyen</div>${md}` : ''; })()}
-    ${P.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(P.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('Résultat moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed')], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse')]])}` : ''}
+    ${PE.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(PE.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('Résultat moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed')], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse')]])}` : ''}
     ${aP.length ? `<div class="esub">Déclencheurs</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>'}` : ''}${noData()}`;
 }
 
@@ -4067,13 +4090,13 @@ function renderHome() {
 
   /* 1. maintenant : état, verdict, action */
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
-  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
-  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : a.level >= 6 ? 'Tendu' : a.level <= 2 ? 'Froid' : 'Calme';
-  const emoji = !a ? '❔' : isRed(a) ? '🔥' : a.level >= 6 ? '😬' : a.level <= 2 ? '🧊' : '😌';
+  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : stTense(a) ? 'warn' : 'ok';
+  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : stTense(a) ? 'Tendu' : stCold(a) ? 'Froid' : 'Calme';
+  const emoji = !a ? '❔' : isRed(a) ? '🔥' : stTense(a) ? '😬' : stCold(a) ? '🧊' : '😌';
   const verdict = { ok: ['ok', '✅ Feu vert'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
   const showBtn = n.btn && n.run !== newTrade;
   $('hState').className = 'hero s-' + tone;
-  const z = a ? actZone(a.level) : null, fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age));
+  const z = a ? stZone(a.level, a.urge) : null, fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age));
   const fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
   const freshHtml = !a ? '<div class="hfresh stale"><span>L’app ne sait pas encore dans quel état tu es.</span></div>'
     : stale ? `<div class="hfresh stale"><span>⌛ Relevé périmé (${ago(a.date)}) : refais-le avant toute entrée.</span></div>`
@@ -4153,7 +4176,7 @@ function renderHome() {
     : `<div class="gauge"><div class="g-h"><span>${label}</span><b>${val}</b></div><small>Aucune limite fixée · <button type="button" class="linkbtn" style="margin:0" onclick="go('backup')">Fixer</button></small></div>`;
   $('hDay').innerHTML = `<div class="gauges">
       ${gauge('Positions prises', d.n, mp, mp ? (d.n >= mp ? 'Maximum atteint : plus d’entrée aujourd’hui.' : `Encore ${mp - d.n} possible(s).`) : '')}
-      ${gauge('Perte du jour', Math.round(dl), loss, loss ? `Perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)}` : '')}
+      ${gauge('Perte du jour + risque ouvert', Math.round(dl), loss, loss ? `Perte réalisée ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)} (pire cas, pas le drawdown réel)` : '')}
     </div>
     <div class="kpis k3">${[
       kpiCard('Résultat', (d.pnl > 0 ? '+' : '') + d.pnl.toFixed(0), 'clôturé', d.pnl > 0 ? 'ok' : d.pnl < 0 ? 'bad' : ''),
@@ -4313,8 +4336,16 @@ $('import').onchange = async e => {
     `;
     $('cancelImportBtn').onclick = () => $('importConfirmArea').innerHTML = '';
     $('confirmImportBtn').onclick = async () => {
+      let restLoose = 0;
       try {
-        downloadBlob(new Blob([JSON.stringify({ version: 2, exported: new Date().toISOString(), trades, analyses, acts, settings })], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
+        downloadBlob(new Blob([JSON.stringify({ version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings })], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
+        if (data.settings) {
+          const ns = { ...data.settings }, sp = ulyssesSplit(settings, ns);
+          ns.dayLog = { ...(ns.dayLog || {}), ...(settings.dayLog || {}) }; /* une journée close le reste */
+          ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
+          if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
+          data.settings = ns; restLoose = Object.keys(sp.loose).length;
+        }
         await dbRestore(data);
       } catch (err) {
         toast('Restauration annulée, tes données actuelles sont conservées : ' + err.message, true);
@@ -4323,7 +4354,7 @@ $('import').onchange = async e => {
       $('importConfirmArea').innerHTML = '';
       await loadSettings();
       await refresh();
-      toast('Restauration terminée.');
+      toast(restLoose ? `Restauration terminée. ${restLoose} règle(s) plus souple(s) dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
     };
   } catch (err) {
     toast('Erreur import JSON : ' + err.message, true);
@@ -4495,22 +4526,16 @@ $('saveSettings').onclick = async () => {
   const badDur = Object.values(n.sty).flatMap(o => [o.dmin, o.dmax]).filter(x => x && !Number.isFinite(parseDur(x)));
   if (badDur.length) { toast(`Durée illisible : « ${badDur[0]} ». Exemples : 45m, 1h30, 12h, 2j.`, true); return; }
   n.styNotif = $('sStyNotif').checked;
-  /* contrat d'Ulysse : ce qui assouplit attend 24 h, ce qui durcit s'applique tout de suite */
-  const loose = {}, tight = [];
-  Object.keys(LOOSEN).forEach(k => {
-    const a = settings[k] ?? '', b = n[k] ?? '';
-    if (String(a).trim() === String(b).trim()) return;
-    if (isLooser(k, a, b)) { loose[k] = b; n[k] = a; } else tight.push(k);
-  });
-  const pend = { ...((settings.pending && settings.pending.ch) || {}) };
-  tight.forEach(k => delete pend[k]);
-  Object.assign(pend, loose);
-  if (Object.keys(loose).length) {
-    const why = $('sWhy').value.trim();
-    if (why.length < 15) { toast('Tu assouplis une règle : écris pourquoi (une vraie phrase). Ce sera effectif dans 24 h.', true); $('sWhy').focus(); return; }
-    n.pending = { at: new Date(Date.now() + 24 * 36e5).toISOString(), ch: pend, from: Object.fromEntries(Object.keys(pend).map(k => [k, settings[k] ?? ''])), why };
-    n.settingsLog = [...n.settingsLog, { at: new Date().toISOString(), loosen: loose, why }].slice(-50);
-  } else n.pending = Object.keys(pend).length ? { ...settings.pending, ch: pend } : null;
+  /* 0 n'est pas une valeur pour une pause ou un seuil : ramené au défaut, et dit clairement */
+  const zeroed = ZERO_DEF.filter(k => String(n[k]).trim() !== '' && num(n[k]) === 0);
+  zeroed.forEach(k => n[k] = '');
+  /* contrat d'Ulysse : ce qui assouplit attend 24 h (et une fin de séance), ce qui durcit s'applique tout de suite.
+     Couvre aussi la tolérance des renforts, les cadres de style et les valeurs du point. */
+  const sp = ulyssesSplit(settings, n), loose = sp.loose;
+  const why = $('sWhy').value.trim();
+  if (Object.keys(loose).length && why.length < 15) { toast('Tu assouplis une règle (' + Object.keys(loose).map(labelOf).join(', ') + ') : écris pourquoi, une vraie phrase. Ce sera effectif dans 24 h, hors séance.', true); $('sWhy').focus(); return; }
+  n.pending = ulyssesPending(settings, sp, why);
+  if (Object.keys(loose).length) n.settingsLog = [...n.settingsLog, { at: new Date().toISOString(), loosen: loose, why }].slice(-50);
   if (n.styNotif && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
   try {
     await dbPut('meta', n);
@@ -4519,8 +4544,9 @@ $('saveSettings').onclick = async () => {
     await loadSettings();
     renderInstChips(); renderSession(); renderQA(); updatePrepareStatus();
     renderHome(); window.scrollTo(0, 0);
-    if (Object.keys(loose).length) toast(`Durcissements appliqués. Assouplissement en attente jusqu’au ${new Date(n.pending.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })} : si tu y tiens encore à froid demain, il s’appliquera seul.`);
-    else { toast('Réglages enregistrés.'); go('home'); }
+    const zTxt = zeroed.length ? ` 0 n’est pas accepté pour ${zeroed.map(k => LOOSEN_L[k].toLowerCase()).join(', ')} : valeur par défaut gardée.` : '';
+    if (Object.keys(loose).length) toast(`Durcissements appliqués. Assouplissement en attente jusqu’au ${new Date(n.pending.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, puis hors séance : si tu y tiens encore à froid demain, il s’appliquera seul.${zTxt}`);
+    else { toast('Réglages enregistrés.' + zTxt, !!zeroed.length); go('home'); }
   } catch (err) { toast('Erreur : ' + err.message, true); }
 };
 
@@ -4623,57 +4649,115 @@ function closeTsOf(t) { return toTs(t.closedAt || t.tExecAt || t.tDate || t.crea
 /* date du premier stop éloigné (journal des stops) ; ancienne fiche sans journal : date d'exécution */
 function widenDays(t) { const L = (t.stopLog || []).filter(x => x.widened).map(x => dayOf(toTs(x.at))); return L.length ? L : stopWidened(t) ? [dayOf(execTsOf(t))] : []; }
 function addViolDays(t) { const L = (t.addsLog || []).filter(x => x.violation).map(x => dayOf(toTs(x.at))); return L.length ? L : addViolation(t) ? [dayOf(execTsOf(t))] : []; }
-function dayStats(k = new Date().toLocaleDateString('sv')) {
-  const ex = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === k);
+/* Risque réel au stop : entrée, stop et lot RÉELLEMENT exécutés × valeur du point (o remplace des champs).
+   Stop au-delà de l'entrée (break even, stop en gain) = 0. Valeur du point, stop ou lot inconnu : null, jamais inventé. */
+function riskReal(t, o = {}) {
+  const dir = o.dir ?? t.tDirection, d = dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0;
+  const e = num(o.entry ?? t.tEntryActual), s = num(o.stop ?? t.tStop), lot = num(o.lot ?? (String(t.tLotActual ?? '').trim() || t.tLotPlan));
+  const pv = pvMap()[String(t.tInstrument || '').trim().toUpperCase()];
+  if (!d || !pv || ![e, s, lot].every(Number.isFinite) || lot <= 0) return null;
+  return Math.max(0, d * (e - s)) * lot * pv;
+}
+/* pourquoi le risque réel n'est pas calculable (texte court), ou '' */
+function riskWhyUnk(t) {
+  if (!pvMap()[String(t.tInstrument || '').trim().toUpperCase()]) return `valeur du point inconnue pour ${String(t.tInstrument || '?').trim() || '?'} (Réglages)`;
+  if (!String(t.tStop ?? '').trim()) return 'stop non renseigné';
+  return 'entrée, lot ou direction incomplets';
+}
+/* risque encore ouvert d'une position : réel si calculable, sinon le risque déclaré (estimation) */
+function riskOpen(t) { const r = riskReal(t); if (r !== null) return { v: r, est: false }; const tr = num(t.tRisk); return { v: Number.isFinite(tr) && tr > 0 ? tr : 0, est: true }; }
+/* Statistiques d'une journée vues à un instant donné : seuls comptent les événements ANTÉRIEURS à cut.
+   cut = Infinity : la journée telle qu'elle est maintenant. exId : la position qu'on est en train de contrôler.
+   unk : écarts anciens sans date précise qu'on ne peut pas situer avant ou après cut (« non vérifiable »). */
+function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId = '') {
+  const live = cut === Infinity, bf = ts => ts < cut, T = trades.filter(t => t.id !== exId);
+  const ex = T.filter(t => isExec(t) && dayOf(execTsOf(t)) === k && bf(execTsOf(t)));
+  let unk = 0;
+  const evCount = (logTs, legacy) => T.filter(t => {
+    const L = logTs(t);
+    if (L.length) return L.some(ts => dayOf(ts) === k && bf(ts));
+    if (!legacy(t)) return false;
+    const ts = execTsOf(t);
+    if (dayOf(ts) !== k) return false;
+    if (live) return true;
+    if (bf(ts)) unk++;
+    return false;
+  }).length;
+  const open = T.filter(t => isExec(t) && bf(execTsOf(t)) && (!isClosed(t) || closeTsOf(t) >= cut)).map(riskOpen);
   return {
     n: ex.length,
-    pnl: trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
-    moved: trades.filter(t => widenDays(t).includes(k)).length,
+    pnl: T.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k && bf(closeTsOf(t))).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
+    moved: evCount(t => (t.stopLog || []).filter(x => x.widened).map(x => toTs(x.at)), stopWidened),
     over: ex.filter(t => lotOverPlan(t)).length,
-    addViol: trades.filter(t => addViolDays(t).includes(k)).length,
+    addViol: evCount(t => (t.addsLog || []).filter(x => x.violation).map(x => toTs(x.at)), addViolation),
     breach: ex.filter(t => (t.execBreach || []).length).length,
-    exposed: trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).reduce((a, t) => a + (Number(t.tRisk) || 0), 0)
+    /* risque encore ouvert au stop (pas un drawdown réel) ; expEst : au moins une valeur est le risque déclaré, faute de mieux */
+    exposed: open.reduce((a, r) => a + r.v, 0),
+    expEst: open.some(r => r.est && r.v > 0) || (!live && open.length > 0),
+    unk
   };
 }
+/* états à un instant donné (contrôle des saisies après coup) */
+function pauseAt(at) { const a = acts.filter(x => toTs(x.date) <= at).sort((x, y) => toTs(y.date) - toTs(x.date))[0]; if (!a || !isRed(a)) return 0; return Math.max(0, Math.ceil(cfgN('pause') - (at - toTs(a.date)) / 6e4)); }
+function lossPauseAt(at, exId) { let last = 0; trades.forEach(t => { if (t.id !== exId && isClosed(t) && Number(t.close.pnl) < 0 && closeTsOf(t) <= at) last = Math.max(last, closeTsOf(t)); }); return last ? Math.max(0, Math.ceil(cfgN('lossPause') - (at - last) / 6e4)) : 0; }
+function lossStreakAt(at, exId) {
+  const k = dayOf(at), cl = trades.filter(t => t.id !== exId && isClosed(t) && dayOf(closeTsOf(t)) === k && closeTsOf(t) <= at).sort((a, b) => closeTsOf(b) - closeTsOf(a));
+  let n = 0; for (const t of cl) { if (Number(t.close.pnl) < 0) n++; else break; } return n;
+}
 /* Limites revérifiées au moment même de l'exécution (une fiche préparée plus tôt ne les contourne pas).
+   t doit porter l'entrée, le lot et le stop RÉELS. atTs = heure de l'entrée : pour une saisie après coup,
+   seuls les événements antérieurs à l'entrée comptent ; ce qui ne peut pas être situé va dans .notes (« non vérifiable »).
    L'app ne bloque pas le broker : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
 function execBreaches(t, atTs = Date.now()) {
-  const live = Math.abs(Date.now() - atTs) < 30 * 6e4, ds = dayStats(dayOf(atTs)), out = [];
-  if (live) {
-    const left = pauseLeft(), ll = lossPauseLeft(), ls = lossStreak();
-    if (left > 0) out.push(`pause active (${left} min)`);
-    if (ll > 0) out.push(`pause après perte (${ll} min)`);
-    if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
-  }
-  if (['low', 'casino'].includes(t.tProba) && riskContext(atTs, t.id).length) out.push('faible avantage après une séquence à risque');
-  if (cfg0('loss') && dayLoss(ds) >= cfg0('loss')) out.push('limite de perte du jour atteinte');
+  const at = Number.isFinite(atTs) && atTs > 0 ? atTs : Date.now(), live = Math.abs(Date.now() - at) < 30 * 6e4;
+  const k = dayOf(at), ds = dayStats(k, live ? Infinity : at, t.id), out = [], notes = [];
+  const left = pauseAt(at), ll = lossPauseAt(at, t.id), ls = lossStreakAt(at, t.id);
+  if (left > 0) out.push(`pause active (${left} min)`);
+  if (ll > 0) out.push(`pause après perte (${ll} min)`);
+  if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
+  const log = (settings.dayLog || {})[k];
+  if (log && toTs(log.at) && toTs(log.at) <= at) out.push('journée déjà close (protocole)');
+  if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
+  const r = riskReal(t), lim = cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  if (lim && lossDone >= lim) out.push('limite de perte du jour atteinte');
+  else if (lim && r !== null && lossDone + ds.exposed + r > lim + 1e-9) out.push(`pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
   if (cfg0('maxPos') && ds.n >= cfg0('maxPos')) out.push(`maximum de ${cfg0('maxPos')} positions atteint`);
-  if (ds.moved > 0) out.push('stop éloigné aujourd’hui');
-  if (ds.addViol > 0) out.push('renfort hors règle aujourd’hui');
-  if (ds.breach > 0) out.push('entrée hors limites aujourd’hui');
+  const cap = k === todayKey() ? riskCap() : cfg0('riskDef');
+  if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque réel ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
+  if (r === null && (cap > 0 || lim)) notes.push(`risque réel non calculable : ${riskWhyUnk(t)}`);
+  if (ds.moved > 0) out.push('stop éloigné plus tôt dans la journée');
+  if (ds.addViol > 0) out.push('renfort hors règle plus tôt dans la journée');
+  if (ds.breach > 0) out.push('entrée hors limites plus tôt dans la journée');
+  if (ds.unk > 0) notes.push(`${ds.unk} écart(s) ancien(s) sans heure précise ce jour-là : impossible de dire s’ils précèdent cette entrée`);
+  out.notes = notes;
   return out;
 }
 /* premier toucher = avertissement ; second toucher dans les 10 s = enregistrement de la réalité */
 function armOnce(el) { const n = Date.now(); if (el._armed && n - el._armed < 1e4) { el._armed = 0; return true; } el._armed = n; return false; }
 function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le broker ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
-function breachPatch(br, at) { return br.length ? { execBreach: br, events: [{ date: at, label: 'Entrée hors limites · VIOLATION : ' + br.join(', ') }] } : {}; }
+function breachPatch(br, at) {
+  const ev = [];
+  if (br.length) ev.push({ date: at, label: 'Entrée hors limites · VIOLATION : ' + br.join(', ') });
+  if ((br.notes || []).length) ev.push({ date: at, label: 'Contrôle à l’entrée · non vérifiable : ' + br.notes.join(' ; ') });
+  return { ...(br.length ? { execBreach: [...br] } : {}), ...(ev.length ? { events: ev } : {}) };
+}
 function renderSession() {
   const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), a = acts[0], left = pauseLeft();
   const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
   const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
-  const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : a.level >= 6 ? 'warn' : 'ok';
-  const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${a.level >= cfgN('red') ? 'chaud' : a.level >= 6 ? 'tendu' : 'calme'} · ${ago(a.date)}`;
+  const sc = left > 0 || isRed(a) ? 'bad' : !a || actAge() > cfgN('fresh') ? 'warn' : stTense(a) ? 'warn' : 'ok';
+  const st = left > 0 ? `Pause ${left} min` : !a ? 'État ? faire un relevé' : `État ${isRed(a) ? 'chaud' : stTense(a) ? 'tendu' : 'calme'} · ${ago(a.date)}`;
   const chips = [
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     `<span class="badge ${pc}">Jour ${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? ' / −' + loss : ''}</span>`,
-    ...(d.exposed > 0 ? [`<span class="badge ${pc}">Risque engagé ${d.exposed.toFixed(0)}</span>`] : []),
+    ...(d.exposed > 0 ? [`<span class="badge ${pc}" title="Perte possible si tous les stops ouverts sont touchés. Ce n’est pas le drawdown réel du compte.">Risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops éloignés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
   ];
   const tones = [sc, nc, pc, d.moved ? 'bad' : '', d.over ? 'bad' : ''];
   const worst = tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'ok';
-  const em = left > 0 ? '⏸' : !a ? '❔' : a.level >= cfgN('red') ? '🔥' : a.level >= 6 ? '😬' : '😌';
+  const em = left > 0 ? '⏸' : !a ? '❔' : isRed(a) ? '🔥' : stTense(a) ? '😬' : '😌';
   const sum = [em + (left > 0 ? ` pause ${left} min` : !a ? ' relevé ?' : ''), `${d.n}${mp ? '/' + mp : ''} pos.`, `${d.pnl > 0 ? '+' : ''}${d.pnl.toFixed(0)}${loss ? '/−' + loss : ''}`, ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
   $('sessionBar').innerHTML = `<button type="button" class="sess-sum ${worst === 'ok' ? '' : worst}" data-sess aria-expanded="${sessOpen}"><b class="dot ${worst}"></b><span>${esc(sum)}</span><i>${sessOpen ? '▴' : '▾'}</i></button>${sessOpen ? `<div class="sess-det">${chips.join('')}</div>` : ''}`;
 }
@@ -4857,7 +4941,7 @@ function anaWarnings(a) {
   const w = [], h = (Date.now() - toTs(a.updated || a.created)) / 36e5, dir = $('tDirection').value;
   if (h > anaMaxAge()) w.push(['warn', `Analyse d’il y a ${h < 48 ? Math.round(h) + ' h' : Math.round(h / 24) + ' j'} : la structure a-t-elle changé ? Revérifie tes UT avant de t’en servir.`]);
   if (a.aNextKind === 'wait') w.push(['warn', 'Ton analyse disait d’attendre. Qu’est-ce qui a changé depuis, concrètement ?']);
-  if (a.aState && a.aState.level >= 6) w.push(['warn', `Analyse faite en état ${a.aState.level >= cfgN('red') ? 'chaud' : 'tendu'} (${a.aState.level}/10). Relis-la à froid : est-ce ce que tu vois, ou ce que tu voulais voir ?`]);
+  if (stTense(a.aState)) w.push(['warn', `Analyse faite en état ${isRed(a.aState) ? 'chaud' : 'tendu'} (${a.aState.level}/10). Relis-la à froid : est-ce ce que tu vois, ou ce que tu voulais voir ?`]);
   if (a.aOppDir && dir && a.aOppDir !== dir) w.push(['bad', `Ton analyse prévoyait ${a.aOppDir === 'Achat' ? 'un achat' : 'une vente'}, ta position est ${dir === 'Achat' ? 'un achat' : 'une vente'}. Lequel des deux s’est trompé ?`]);
   const ae = num(a.aOppEntry), pe = num($('tEntryPlan').value), as = num(a.aOppStop);
   if ([ae, pe, as].every(Number.isFinite) && ae !== as && Math.abs(pe - ae) > Math.abs(ae - as)) w.push(['warn', `Ton entrée (${$('tEntryPlan').value}) est à plus d’un stop de celle de l’analyse (${a.aOppEntry}) : c’est encore le même trade ?`]);
@@ -4869,7 +4953,7 @@ function anaCard(a, used) {
     <div class="acard-h"><b>${esc(a.aInstrument || '—')}</b>${a.aOppDir ? dirPill(a.aOppDir) : ''}<span class="hint">${esc(ago(a.updated || a.created))}</span></div>
     <small class="acard-t">${esc(a.aName || (a.aReading || a.aScenario || '').slice(0, 60) || 'Analyse')}</small>
     ${miniUt(a.uts)}
-    <div class="acard-m">${k ? `<span class="badge ${k[0]}">${k[1]}</span>` : '<span class="badge">Sans suite</span>'}${used ? '<span class="badge">déjà utilisée</span>' : ''}${(Date.now() - toTs(a.updated || a.created)) / 36e5 > anaMaxAge() ? '<span class="badge warn">⌛ ancienne</span>' : ''}${a.aState && a.aState.level >= 6 ? `<span class="badge ${a.aState.level >= cfgN('red') ? 'bad' : 'warn'}">${a.aState.level >= cfgN('red') ? '🔥 faite chaud' : '😬 faite tendu'}</span>` : ''}</div>
+    <div class="acard-m">${k ? `<span class="badge ${k[0]}">${k[1]}</span>` : '<span class="badge">Sans suite</span>'}${used ? '<span class="badge">déjà utilisée</span>' : ''}${(Date.now() - toTs(a.updated || a.created)) / 36e5 > anaMaxAge() ? '<span class="badge warn">⌛ ancienne</span>' : ''}${stTense(a.aState) ? `<span class="badge ${isRed(a.aState) ? 'bad' : 'warn'}">${isRed(a.aState) ? '🔥 faite chaud' : '😬 faite tendu'}</span>` : ''}</div>
     ${a.aNextKind === 'opp' && (a.aOppEntry || a.aOppStop) ? `<small class="acard-lv">E ${esc(a.aOppEntry || '—')} · SL ${esc(a.aOppStop || '—')} · TP ${esc(a.aOppTarget || '—')}</small>` : ''}
     <div class="acard-b"><button type="button" class="small-btn" data-aimport="${a.id}">⬇ Importer</button><button type="button" class="ghost small-btn" data-alink="${a.id}">🔗 Lier</button></div>
   </div>`;
@@ -5231,7 +5315,7 @@ const xcHandler = async e => {
   if (ok.dataset.xcOk === 'ex') {
     const entry = panel.querySelector('[data-f=entry]').value.trim(), lot = panel.querySelector('[data-f=lot]').value.trim();
     if (!entry) { toast('Indique l’entrée réelle.', true); return; }
-    const br = isExec(t0) ? [] : execBreaches(t0);
+    const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (br.length && !armOnce(ok)) { breachWarn(br); return; }
     const bp = breachPatch(br, nowIso);
     updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
@@ -5243,7 +5327,9 @@ const xcHandler = async e => {
     const how = panel.querySelector('[data-g=how] .on')?.dataset.v || '';
     const exitPx = panel.querySelector('[data-f=exit]').value.trim(), exitAtV = panel.querySelector('[data-f=exitat]').value;
     const exitAt = exitAtV ? new Date(exitAtV).toISOString() : nowIso;
-    updated = { ...t0, closedAt: nowIso, tExitAt: exitAt, tExitActual: exitPx || t0.tExitActual || '', close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
+    if (exitAtV && toTs(exitAt) < execTsOf(t0)) { toast('Heure de sortie avant l’entrée : vérifie-la.', true); return; }
+    if (exitAtV && toTs(exitAt) > Date.now() + 5 * 6e4) { toast('Heure de sortie dans le futur : vérifie-la.', true); return; }
+    updated = { ...t0, closedAt: exitAt, tExitAt: exitAt, /* clôture express : sortie = maintenant, sauf heure indiquée */ tExitActual: exitPx || t0.tExitActual || '', close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
     msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend dans Accueil › À traiter (🔍).';
   }
   try {
@@ -5295,7 +5381,7 @@ function nextAction() {
   if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
   const llp = lossPauseLeft();
   if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque engagé ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };
@@ -5836,6 +5922,12 @@ async function saveExecuted() {
   if (v('xPnl') === '' && !v('xLoss') && !v('xStop')) { toast('Position ouverte sans stop ni perte au stop : ton exposition est inconnue. Renseigne au moins l’un des deux.', true); setXTab('pos', true); return; }
   const nowIso = new Date().toISOString();
   const execAt = v('xDate') ? new Date(v('xDate')).toISOString() : nowIso;
+  /* dates cohérentes : jamais d'heure de sortie inventée (une sortie = entrée fausserait durée, style et jour du résultat) */
+  { const eTs = toTs(execAt), xTs = v('xExitAt') ? new Date(v('xExitAt')).getTime() : NaN, soon = Date.now() + 5 * 6e4, closedX = v('xPnl') !== '';
+    if (eTs > soon) { toast('Heure d’entrée dans le futur : vérifie la date.', true); setXTab('pos', true); $('xDate').focus(); return; }
+    if (closedX && Number.isFinite(xTs) && xTs < eTs) { toast('Heure de sortie avant l’heure d’entrée : vérifie les deux.', true); setXTab('res', true); $('xExitAt').focus(); return; }
+    if (closedX && Number.isFinite(xTs) && xTs > soon) { toast('Heure de sortie dans le futur : vérifie la date.', true); setXTab('res', true); $('xExitAt').focus(); return; }
+    if (closedX && !Number.isFinite(xTs) && Date.now() - eTs > 36e5) { toast('Position clôturée, entrée il y a plus d’une heure : indique l’heure de sortie, même approximative. Sans elle, durée, style et jour du résultat seraient faux.', true); setXTab('res', true); $('xExitAt').focus(); return; } }
   const e = num(v('xEntry')), st = num(v('xStop')), lot = num(v('xLot')), pv = pvMap()[v('xInstrument').toUpperCase()];
   const rec = {};
   TF.forEach(k => rec[k] = '');
@@ -5862,11 +5954,12 @@ async function saveExecuted() {
     close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', redo: v('xRedo'), emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
     exitm: { ...((EMS.x && EMS.x.st) || {}) },
     tExitAt: v('xPnl') !== '' && v('xExitAt') ? new Date(v('xExitAt')).toISOString() : '',
-    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : Date.now() - toTs(execAt) > 36e5 ? execAt : nowIso) : '', stopInit: v('xStop')
+    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : nowIso) : '', closedApprox: v('xPnl') !== '' && !v('xExitAt'), stopInit: v('xStop')
   });
   rec.snapshot = await makeSnapshot(rec, false);
-  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now());
-  if (xBr.length) { rec.execBreach = xBr; rec.events.push(...breachPatch(xBr, nowIso).events); }
+  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now()), xBp = breachPatch(xBr, nowIso);
+  if (xBp.execBreach) rec.execBreach = xBp.execBreach;
+  rec.events.push(...(xBp.events || []));
   const isOpen = v('xPnl') === '';
   const nowS = isOpen ? LV_STATES.find(x => x[0] === $('xNowState').value) : null, urges = isOpen ? [...$('xUrge').querySelectorAll('.on')].map(b => URGES.find(u => u[0] === b.dataset.urge)).filter(Boolean) : [];
   if (isOpen && ['be', 'lock'].includes(rec.tSecure)) {
@@ -7195,7 +7288,7 @@ function cfStats() {
   const pr = v('tProba');
   if (pr) add(`Avantage ${(PROBA[pr] || [])[1] || pr}`, done.filter(t => t.tProba === pr));
   const a = acts[0];
-  if (a) { const st = isRed(a) ? 'hot' : a.level >= 6 ? 'tense' : 'calm'; add(`État ${{ calm: '😌 calme', tense: '😬 tendu', hot: '🔥 chaud' }[st]}`, done.filter(t => stateOf(t) === st)); }
+  if (a) { const st = isRed(a) ? 'hot' : stTense(a) ? 'tense' : 'calm'; add(`État ${{ calm: '😌 calme', tense: '😬 tendu', hot: '🔥 chaud' }[st]}`, done.filter(t => stateOf(t) === st)); }
   if (riskContext(Date.now(), '').length) add('🔁 Juste après perte / frustration', done.filter(t => riskContext(entryTs(t), t.id).length));
   [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(b.textContent, done.filter(t => (t.tSelf || []).includes(b.dataset.self))));
   if (v('tInstrument') && v('tDirection')) add(`${v('tInstrument')} · ${v('tDirection').toLowerCase()}`, done.filter(t => String(t.tInstrument || '').toUpperCase() === v('tInstrument').toUpperCase() && t.tDirection === v('tDirection')));
@@ -7214,7 +7307,7 @@ function renderConfront() {
   const loss = v('tLoss') || v('tRisk');
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')];
   const negOn = selfOn.filter(b => b.classList.contains('neg'));
-  const stTxt = !a ? '' : (red ? '🔥 chaud' : a.level >= 6 ? '😬 tendu' : '😌 calme') + ' · ' + ago(a.date);
+  const stTxt = !a ? '' : (red ? '🔥 chaud' : stTense(a) ? '😬 tendu' : '😌 calme') + ' · ' + ago(a.date);
   $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${q(v('tLotPlan'))} lot(s) de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? loss + ' $' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
   $('cfStats').innerHTML = cfStats();
 
@@ -7877,7 +7970,9 @@ function styleCheck(t, o = {}) {
   /* durée */
   const inTs = toTs(o.execAt ?? t.tExecAt);
   const outRaw = o.exitAt ?? t.tExitAt;
-  const outTs = closed ? toTs(S(outRaw) ? outRaw : (o.closedAt ?? t.closedAt)) : Date.now();
+  /* sortie inconnue : ni l'heure d'entrée (anciennes saisies), ni l'heure de saisie (approximative) ne la remplacent */
+  const noExit = closed && !S(outRaw) && o.closedAt === undefined && (t.closedApprox || toTs(t.closedAt) === toTs(t.tExecAt));
+  const outTs = !closed ? Date.now() : noExit ? NaN : toTs(S(outRaw) ? outRaw : (o.closedAt ?? t.closedAt));
   res.approx = closed && !S(outRaw);
   if (!exec) return finish(res);
   if (!S(o.execAt ?? t.tExecAt) || !Number.isFinite(inTs) || inTs <= 0) { push('hint', 'Heure d’entrée inconnue : renseigne-la (onglet Prise de position) pour contrôler la durée.'); return finish(res); }
@@ -8346,7 +8441,8 @@ function riskTodayVal() { const rt = settings.riskToday; return rt && rt.date ==
 function riskCap() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
-    .map(t => num(t.snapshot?.fields?.tRisk || t.tRisk)).filter(x => Number.isFinite(x) && x > 0);
+    /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
+    .map(t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop }); return r !== null && r > 0 ? r : num(t.snapshot?.fields?.tRisk || t.tRisk); }).filter(x => Number.isFinite(x) && x > 0);
   if (ex.length < 8) return null;
   const base = ex.slice(0, -5).sort((a, b) => a - b), last = ex.slice(-5), m = base.length;
   const med = m % 2 ? base[(m - 1) / 2] : (base[m / 2 - 1] + base[m / 2]) / 2;
@@ -8362,17 +8458,76 @@ function exposureInfo(cur) {
 }
 
 /* ---------- contrat d'Ulysse : assouplir prend 24 h, durcir est immédiat ---------- */
-var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf' };
-var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut' };
-function effV(k, v) { const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
+var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf', scaleTol: 'up' };
+var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut', scaleTol: 'Tolérance renfort prévu (%)' };
+/* réglages où 0 ne veut rien dire (une pause ou un seuil ne se désactive pas) : 0 = valeur par défaut, et l'app le dit */
+var ZERO_DEF = ['red', 'fresh', 'pause', 'lossPause', 'recMin'];
+function scaleTolV(v = settings.scaleTol) { const t = String(v ?? '').trim(); return t === '' ? Number(DEF.scaleTol) : Math.max(0, num(t) || 0); }
+function effV(k, v) { if (k === 'scaleTol') return scaleTolV(v); const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
 function isLooser(k, a, b) { const A = effV(k, a), B = effV(k, b); return LOOSEN[k] === 'down' ? B < A : B > A; }
-function fmtSet(k, v) { const s = String(v ?? '').trim(); return s && Number(s) ? s : LOOSEN[k] === 'upInf' ? 'désactivé' : `défaut (${DEF[k]})`; }
+/* Règles à plat : réglages simples, cadres de style (sty|Mode|champ), valeurs du point (pv|INSTRUMENT) */
+var STY_F = { dmin: 'durée min', dmax: 'durée max', rmin: 'R min', rmax: 'R max' };
+function pvParse(txt) { const m = {}; String(txt || '').split(/[\n;]+/).forEach(l => { const [k, v] = l.split('='); const n = num(v); if (k && k.trim() && Number.isFinite(n)) m[k.trim().toUpperCase()] = String(v).trim(); }); return m; }
+function flatRules(s) {
+  const o = {}, sty = s.sty || STY_DEF;
+  Object.keys(LOOSEN).forEach(k => o[k] = String(s[k] ?? '').trim());
+  STY_ORDER.forEach(m => Object.keys(STY_F).forEach(f => o[`sty|${m}|${f}`] = String(sty[m]?.[f] ?? '').trim()));
+  Object.entries(pvParse(s.pv)).forEach(([k, v]) => o['pv|' + k] = v);
+  return o;
+}
+function looserOf(k, a, b) {
+  if (LOOSEN[k]) return isLooser(k, a, b);
+  const [g, m, f] = k.split('|');
+  if (g === 'pv') { if (a === '') return false; if (b === '') return true; return num(b) < num(a); } /* point plus petit ou supprimé = risque sous-estimé ou incalculable */
+  if (g === 'sty') {
+    const val = x => { const n = f[0] === 'd' ? parseDur(x) : num(x); return Number.isFinite(n) ? n : f.endsWith('min') ? -Infinity : Infinity; };
+    return f.endsWith('min') ? val(b) < val(a) : val(b) > val(a); /* cadre élargi = dérive détectée plus tard */
+  }
+  return false;
+}
+function setFlat(s, k, v) {
+  if (LOOSEN[k]) { s[k] = v; return; }
+  const [g, m, f] = k.split('|');
+  if (g === 'sty') { const sty = JSON.parse(JSON.stringify(s.sty || STY_DEF)); sty[m] = { ...(sty[m] || {}), [f]: v }; s.sty = sty; return; }
+  if (g === 'pv') { const p = pvParse(s.pv); if (v === '') delete p[m]; else p[m] = v; s.pv = Object.entries(p).map(([x, y]) => `${x}=${y}`).join('\n'); }
+}
+function labelOf(k) { if (LOOSEN_L[k]) return LOOSEN_L[k]; const [g, m, f] = k.split('|'); return g === 'sty' ? `Cadre ${m} · ${STY_F[f]}` : g === 'pv' ? `Valeur du point ${m}` : k; }
+/* Ce qui durcit s'applique, ce qui assouplit est remis à l'ancienne valeur dans next et renvoyé dans loose. */
+function ulyssesSplit(cur, next) {
+  const before = flatRules(cur), after = flatRules(next), loose = {}, tight = [];
+  new Set([...Object.keys(before), ...Object.keys(after)]).forEach(k => {
+    const a = before[k] ?? '', b = after[k] ?? '';
+    if (a === b) return;
+    if (looserOf(k, a, b)) loose[k] = b; else tight.push(k);
+  });
+  Object.keys(loose).forEach(k => setFlat(next, k, before[k] ?? ''));
+  return { loose, tight, before };
+}
+function ulyssesPending(cur, sp, why) {
+  const pend = { ...((cur.pending && cur.pending.ch) || {}) };
+  sp.tight.forEach(k => delete pend[k]);
+  Object.assign(pend, sp.loose);
+  if (!Object.keys(pend).length) return null;
+  if (!Object.keys(sp.loose).length) return { ...cur.pending, ch: pend };
+  return { at: new Date(Date.now() + 24 * 36e5).toISOString(), ch: pend, from: { ...((cur.pending && cur.pending.from) || {}), ...Object.fromEntries(Object.keys(sp.loose).map(k => [k, sp.before[k] ?? ''])) }, why };
+}
+function fmtSet(k, v) {
+  const s = String(v ?? '').trim();
+  if (k === 'scaleTol') return s === '' ? `défaut (${DEF.scaleTol})` : s;
+  if (k.startsWith('sty|')) return s || 'sans limite';
+  if (k.startsWith('pv|')) return s || 'supprimée';
+  return s && Number(s) ? s : LOOSEN[k] === 'upInf' ? 'désactivé' : `défaut (${DEF[k]})`;
+}
+/* une règle ne s'assouplit jamais en pleine séance : ni position ouverte, ni position prise aujourd'hui */
+function sessionBusy() { return trades.some(t => isExec(t) && !isClosed(t)) || dayStats().n > 0; }
 async function applyPending(fromLoad) {
   const p = settings.pending;
   if (!p || !p.at || !p.ch || toTs(p.at) > Date.now()) return false;
-  const next = { ...settings, ...p.ch, pending: null };
+  if (!dataLoaded || sessionBusy()) return false;
+  const next = { ...settings, pending: null };
+  Object.entries(p.ch).forEach(([k, v]) => setFlat(next, k, v));
   try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
-  toast('🔓 Assouplissement appliqué après 24 h : ' + Object.entries(p.ch).map(([k, v]) => `${LOOSEN_L[k] || k} → ${fmtSet(k, v)}`).join(', ') + '.');
+  toast('🔓 Assouplissement appliqué (24 h écoulées, hors séance) : ' + Object.entries(p.ch).map(([k, v]) => `${labelOf(k)} → ${fmtSet(k, v)}`).join(', ') + '.');
   if (!fromLoad) { await loadSettings(); renderSession(); renderHome(); }
   return true;
 }
@@ -8380,7 +8535,8 @@ function renderPending() {
   const el = $('sPending'); if (!el) return;
   const p = settings.pending;
   if (!p || !p.ch || !Object.keys(p.ch).length) { el.innerHTML = ''; return; }
-  el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> jusqu’à ${esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }))}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(LOOSEN_L[k] || k)} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
+  const due = toTs(p.at) <= Date.now();
+  el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> ${due ? '· 24 h écoulées : il s’appliquera hors séance (aucune position ouverte, aucune prise aujourd’hui)' : 'jusqu’à ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + ', puis hors séance'}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(labelOf(k))} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
   $('sPendCancel').onclick = async () => {
     const next = { ...settings, pending: null };
     try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
@@ -8408,7 +8564,19 @@ function dayOverInfo() {
   if (cfg0('loss') && Math.max(0, -d.pnl) >= cfg0('loss')) out.push(['limit', 'seq', 'limite de perte du jour']);
   return out;
 }
-function protoPending() { return dayOverInfo().length > 0 && !(settings.dayLog || {})[todayKey()]; }
+/* écarts datés de la journée : stop éloigné, renfort hors règle, entrée hors limites, et toute entrée après la clôture */
+function protoNew(k = todayKey()) {
+  const log = (settings.dayLog || {})[k]; if (!log) return [];
+  const since = Math.max(toTs(log.at), ...(log.more || []).map(m => toTs(m.at))), out = [], I = t => String(t.tInstrument || '').trim() || '?';
+  trades.forEach(t => {
+    (t.stopLog || []).forEach(x => { if (x.widened && toTs(x.at) > since && dayOf(toTs(x.at)) === k) out.push({ ts: toTs(x.at), rule: 'stop', label: `stop éloigné (${I(t)})` }); });
+    (t.addsLog || []).forEach(x => { if (x.violation && toTs(x.at) > since && dayOf(toTs(x.at)) === k) out.push({ ts: toTs(x.at), rule: 'adds', label: `renfort hors règle (${I(t)})` }); });
+    const ts = execTsOf(t);
+    if (isExec(t) && ts > since && dayOf(ts) === k) out.push({ ts, rule: 'limits', label: `position prise après la clôture (${I(t)})` });
+  });
+  return out.sort((a, b) => a.ts - b.ts);
+}
+function protoPending() { const log = (settings.dayLog || {})[todayKey()]; return log ? protoNew().length > 0 : dayOverInfo().length > 0; }
 function renderProto() {
   const box = $('hProto'); if (!box) return;
   const ae = document.activeElement;
@@ -8437,6 +8605,22 @@ function renderProto() {
     if (protoDraft.k === k) { ['what', 'trig', 'tom'].forEach(f => { const el = box.querySelector(`[data-pr="${f}"]`); if (el && protoDraft[f]) el.value = protoDraft[f]; }); if (protoDraft.closed) box.querySelector('[data-pr="closed"]').checked = true; if (protoDraft.commit === false && box.querySelector('[data-pr="commit"]')) box.querySelector('[data-pr="commit"]').checked = false; protoReady(box); }
     return;
   }
+  const nv = log[k] ? protoNew(k) : [];
+  if (nv.length) {
+    const rule = nv[nv.length - 1].rule;
+    box.innerHTML = `<div class="proto">
+      <h3>🧭 Journée close… et un nouvel écart</h3>
+      <div class="why">${nv.map(x => `<span class="badge bad">${esc(x.label)} · ${new Date(x.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span>`).join('')}</div>
+      <div class="shock">${esc(shock('proto-r', ['Tu avais clos ta journée. La fermeture n’a pas tenu : c’est l’information la plus utile du jour, pas une faute de plus.', 'La journée était close et tu es revenu. Regarde à quel moment exact : c’est là que se loge ton prochain garde-fou.']))}</div>
+      <label class="chk-big"><input type="checkbox" data-pr="closed"><span>J’ai fermé cTrader et annulé mes ordres en attente.</span></label>
+      <label>Ce qui s’est passé <span class="hint">(les faits)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : réouvert le DJ à 16 h 10, une heure après avoir clos ma journée."></textarea>
+      <label>Ce qui m’a fait revenir <span class="hint">(le déclencheur)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : j’ai regardé le graphique « juste pour voir »."></textarea>
+      <button type="button" data-pr-go="more" data-rule="${esc(rule)}" disabled style="width:100%;margin-top:8px;padding:14px">🧭 Reclore ma journée</button>
+      <p class="hint" style="margin:6px 0 0">Ton engagement pour demain reste : « ${esc(log[k].tom)} »</p>
+    </div>`;
+    if (protoDraft.k === k + '#r') { ['what', 'trig'].forEach(f => { const el = box.querySelector(`[data-pr="${f}"]`); if (el && protoDraft[f]) el.value = protoDraft[f]; }); if (protoDraft.closed) box.querySelector('[data-pr="closed"]').checked = true; protoReady(box); }
+    return;
+  }
   if (log[k]) {
     box.innerHTML = `<div class="proto done"><h3>✅ Journée close</h3><p style="margin:0">Demain : « ${esc(log[k].tom)} »</p><small class="hint">Ton seul travail maintenant : rester loin des graphiques. Tu as transformé un écart en leçon écrite.</small></div>`;
     return;
@@ -8455,7 +8639,7 @@ function renderProto() {
   box.innerHTML = '';
 }
 function protoReady(box) {
-  const ok = box.querySelector('[data-pr="closed"]')?.checked && ['what', 'trig', 'tom'].every(f => (box.querySelector(`[data-pr="${f}"]`)?.value || '').trim().length >= 5);
+  const ok = box.querySelector('[data-pr="closed"]')?.checked && ['what', 'trig', 'tom'].filter(f => box.querySelector(`[data-pr="${f}"]`)).every(f => (box.querySelector(`[data-pr="${f}"]`)?.value || '').trim().length >= 5);
   const b = box.querySelector('[data-pr-go]'); if (b) b.disabled = !ok;
   return ok;
 }
@@ -8468,7 +8652,8 @@ function commitPatch(rule, text) {
 var protoDraft = {};
 function keepProto(e) {
   const f = e.target.closest('[data-pr]'); if (!f) return protoReady(e.currentTarget);
-  if (protoDraft.k !== todayKey()) protoDraft = { k: todayKey() };
+  const dk = todayKey() + (e.currentTarget.querySelector('[data-pr-go="more"]') ? '#r' : '');
+  if (protoDraft.k !== dk) protoDraft = { k: dk };
   protoDraft[f.dataset.pr] = f.type === 'checkbox' ? f.checked : f.value;
   protoReady(e.currentTarget);
 }
@@ -8476,6 +8661,18 @@ $('hProto').addEventListener('input', keepProto);
 $('hProto').addEventListener('change', keepProto);
 $('hProto').addEventListener('click', async e => {
   const box = e.currentTarget;
+  const goMore = e.target.closest('[data-pr-go="more"]');
+  if (goMore) {
+    if (!protoReady(box)) return;
+    const k = todayKey(), L = (settings.dayLog || {})[k], nv = protoNew(k), g = f => box.querySelector(`[data-pr="${f}"]`)?.value.trim() || '';
+    if (!L) return;
+    const more = [...(L.more || []), { at: new Date().toISOString(), why: nv.map(x => x.label), what: g('what'), trig: g('trig') }];
+    try { await patchSettings({ dayLog: { ...(settings.dayLog || {}), [k]: { ...L, more } } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+    protoDraft = {};
+    toast('Journée reclose. Ce que tu viens d’écrire servira demain.');
+    renderHome(); renderEvolution();
+    return;
+  }
   if (e.target.closest('[data-pr-go]')) {
     if (!protoReady(box)) return;
     const info = dayOverInfo(), rule = info[0] ? info[0][1] : '', g = f => box.querySelector(`[data-pr="${f}"]`)?.value.trim() || '';
