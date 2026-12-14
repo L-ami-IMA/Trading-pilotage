@@ -3258,7 +3258,7 @@ function renderTrades() {
           ${hasPnl ? procTagHtml(t) : ''}
         </div>
         ${hasPnl ? `<div class="jproc">${procIconsHtml(t)}${(() => { const D = decisionScore(t); return `<span class="jdec ${D.tone || ''}"><small>Décision</small><b>${D.pending ? '—' : fmt5(D.n)}</b>${D.pending ? `<small>${D.done}/5 verdicts</small>` : ''}</span>`; })()}</div>` : ''}
-        <div class="jbadges">${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
+        <div class="jbadges">${resultMismatch(t) ? '<span class="badge warn">⚠ résultat à vérifier</span>' : ''}${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
         <small class="jmeta">${hasPnl ? `<span class="jres">${rReal(t) !== null ? rR(rReal(t)) + (money() ? ' · ' + sg(pnlVal) : '') : sg(pnlVal)}</span> · ` : ''}${esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate))} · lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
         ${isClosed(t) ? '' : xcHtml(t, true)}
       </div>
@@ -5724,7 +5724,8 @@ function etStats(type) {
   const ts = trades.filter(t => isClosed(t) && t.tEntryType === type);
   if (!ts.length) return null;
   const rs = ts.map(rReal).filter(Number.isFinite);
-  return { n: ts.length, w: Math.round(100 * ts.filter(t => Number(t.close.pnl) > 0).length / ts.length), r: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN };
+  const win = t => { const r = rReal(t); return Number.isFinite(r) ? r > 0.02 : Number(t.close.pnl) > 0; };
+  return { n: ts.length, w: Math.round(100 * ts.filter(win).length / ts.length), r: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN, bad: ts.filter(resultMismatch).length };
 }
 function etIssue() {
   const et = $('tEntryType').value, sig = $('tConfirm').value.trim(), noSig = !sig || /^aucun/i.test(sig);
@@ -5733,7 +5734,7 @@ function etIssue() {
   return null;
 }
 function renderEtInfo() {
-  const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R</b>` : ''} <span class="hint">(${x.n})</span>` : `${lab} <span class="hint">pas encore d’historique</span>`;
+  const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R</b> en moyenne` : ''} <span class="hint">(${x.n})</span>${x.bad ? ` <span class="tc-warn">· ${x.bad} résultat${x.bad > 1 ? 's' : ''} à vérifier</span>` : ''}` : `${lab} <span class="hint">pas encore d’historique</span>`;
   const a = etStats('Anticipation'), c = etStats('Confirmation'), iss = etIssue(), et = $('tEntryType').value;
   const etH = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
   if ($('etInfo')._h !== etH) { $('etInfo')._h = etH; $('etInfo').innerHTML = etH; } /* redessiné seulement s'il change */
@@ -7991,6 +7992,15 @@ function rrChips(rr) {
     rr.note ? `<span class="mchip${/manuel/.test(rr.note) ? ' m-warn' : ''}">✂️ ${esc(rr.note)}</span>` : ''
   ].join('');
 }
+/* le PnL saisi et les prix (entrée, stop, sortie) racontent-ils le même résultat ? Sinon l'un des deux est faux. */
+function resultMismatch(t) {
+  if (!isClosed(t) || Number(t.tAdds) > 0) return null;
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop, target: '', exit: t.tExitActual });
+  const r = rr.real, pnl = Number(t.close.pnl);
+  if (!Number.isFinite(r) || !Number.isFinite(pnl)) return null;
+  const bad = (pnl > 0 && r < -0.1) || (pnl < 0 && r > 0.1) || (pnl === 0 && Math.abs(r) > 0.3);
+  return bad ? { r, pnl } : null;
+}
 function rReal(t) {
   if (!isClosed(t)) return null;
   if (!(Number(t.tAdds) > 0)) {
@@ -8833,6 +8843,7 @@ function posReadView(t) {
       <div class="rh-pnl">${big}</div></div>
     ${closed ? quadHtml(t) : ''}
     ${V ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
+    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans « Bilan & modification », sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
     ${story}
     ${closed ? ruleCardHtml(t) : ''}
