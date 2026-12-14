@@ -1282,6 +1282,65 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .sw-dash{width:3px;height:12px;background:repeating-linear-gradient(var(--c) 0 3px,transparent 3px 5px)}
 .sw-dot{width:10px;height:10px;border-radius:50%}
 .sw-tri{width:0;height:0;background:none;border-left:5px solid transparent;border-right:5px solid transparent;border-top:8px solid var(--c)}
+
+/* ===== Évolution, version directe ===== */
+.al-row{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px}
+.al-i{font-size:12.5px;padding:2px 8px;border-radius:99px;background:#241c0c;border:1px solid #6b4f24}.al-i.bad{background:#241319;border-color:#6e313b}
+.ev-ans{padding:12px 14px;border-radius:14px;border:1px solid var(--line);background:#0f1a2b;margin:0 0 12px}
+.ev-ans b{display:block;font-size:19px;line-height:1.25;margin:2px 0}.ev-ans small{display:block;font-size:12.5px;color:var(--muted)}
+.ev-ans.ok{border-color:#26634d;background:#0f2a1c}.ev-ans.ok b{color:#bff0d8}.ev-ans.warn{border-color:#6b4f24;background:#241c0c}.ev-ans.warn b{color:#f7d9a8}.ev-ans.bad{border-color:#6e313b;background:#241319}.ev-ans.bad b{color:#ffc2c8}
+.ma-two{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:6px}.ma-two b{font-size:16px}.ma-two span{font-size:12px;color:var(--muted)}
+.dtiles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.dt{position:relative;padding:9px 8px 8px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b;min-width:0}
+.dt.bad{border-color:#6e313b;background:#241319}.dt.warn{border-color:#6b4f24;background:#241c0c}
+.dt-ic{position:absolute;top:7px;right:8px;font-size:14px;opacity:.85}
+.dt b{display:block;font-size:20px;line-height:1.1;font-variant-numeric:tabular-nums}.dt.bad b{color:#ff9aa6}.dt.warn b{color:#f7c57c}
+.dt small{display:block;font-size:11.5px;font-weight:600;margin-top:2px;line-height:1.25}
+.dt em{display:block;font-style:normal;font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.3;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.pr{display:flex;flex-direction:column;gap:2px}
+.pr-row{padding:8px 0;border-bottom:1px solid #1b2a40}.pr-row:last-child{border-bottom:0}
+.pr-cap{font-size:12.5px;font-weight:600;color:#b9c9dc;margin-bottom:4px}
+.pr-two{display:grid;grid-template-columns:1fr 1fr;gap:10px}.pr-two.three{grid-template-columns:repeat(3,1fr)}
+.pr-c{min-width:0;display:grid;grid-template-columns:1fr auto;align-items:center;gap:2px 6px}
+.pr-c small{grid-column:1/3;font-size:12px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-bar{height:8px;border-radius:4px;background:#1b2a40;overflow:hidden}.pr-bar i{display:block;height:100%;border-radius:4px;background:#5a6a80}
+.pr-c b{font-size:13.5px;font-variant-numeric:tabular-nums;color:#c9d7e8}.pr-c span{grid-column:1/3;font-size:10.5px;color:var(--muted)}
+.pr-c.ok .pr-bar i{background:var(--green)}.pr-c.ok b{color:#7de3b5}.pr-c.bad .pr-bar i{background:var(--red)}
+.pr-c.forbid .pr-bar{background:repeating-linear-gradient(90deg,#1b2a40 0 4px,#132033 4px 8px)}.pr-c.forbid .pr-bar i{background:#7d8796}
+.pr-c.few b{color:var(--muted)}
+.hbs{display:flex;flex-direction:column;gap:6px}
+.hb{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr) auto 52px;gap:8px;align-items:center;font-size:13px}
+.hb-l{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.hb-t{height:8px;border-radius:4px;background:#1b2a40;overflow:hidden}.hb-t i{display:block;height:100%;border-radius:4px;background:#5a7aa3}
+.hb.neg .hb-t i{background:var(--red)}.hb.pos .hb-t i{background:var(--green)}.hb.neu .hb-t i{background:#5a7aa3}
+.hb b{font-variant-numeric:tabular-nums}.hb em{font-style:normal;font-size:11.5px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums}
+.st3{display:flex;flex-direction:column;gap:8px;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:#0f1a2b}
+.st3 small{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.st3 .stack{margin:0}.st3 .stack-leg{margin:3px 0 0}
+.ev-more{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:0 12px;background:#0e1929}
+.ev-more>summary{cursor:pointer;padding:11px 0;font-size:13.5px;font-weight:600;color:#b8d4f6}
+.ev-more[open]{padding-bottom:10px}.ev-more.sm{border:0;background:none;padding:0;margin-top:4px}.ev-more.sm>summary{padding:4px 0;font-size:12.5px;color:var(--muted)}
+/* semaine : des lignes au lieu de cinq cartes empilées */
+#weekCard .insight{border:0;border-left:3px solid var(--line);border-radius:0;background:none;padding:6px 0 6px 10px;margin:6px 0;gap:10px}
+#weekCard .insight.ok{border-left-color:var(--green)}#weekCard .insight.bad{border-left-color:var(--red)}#weekCard .insight.warn{border-left-color:var(--amber)}#weekCard .insight.info{border-left-color:var(--blue)}
+#weekCard .insight .ins-ic{font-size:18px}#weekCard .insight>div{font-size:14px}
+.jmore{width:100%;margin-top:10px;padding:12px}
+#weekCard .insight:last-of-type{border:1px solid var(--line);border-radius:14px;padding:12px;background:#0f1a2b}
+
+.pr-row,.pr-cap,.pr-c{text-align:left}
+#eKpis{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#eKpis .kpi{padding:8px 9px}#eKpis .kpi b{font-size:17px}#eKpis .kpi small,#eKpis .kpi span{font-size:11px}
+
+/* contrôle global : compact, réponse d'abord, détail replié */
+.proto.pfold>*:not(h3):not(.pf-sum){display:none!important}
+.pf-sum{display:flex;width:100%;justify-content:space-between;align-items:center;margin-top:6px;padding:10px 12px;border-radius:12px;background:rgba(240,161,59,.12);border:1px solid #6b4f24;color:#f7d9a8;font-size:14px;text-align:left}
+.proto:not(.fold) .pf-sum{display:none}
+.tl-older{margin-bottom:6px}
+.pic-leg{width:100%;font-size:11.5px;color:var(--muted);margin-top:6px}
+.jproc .pic{min-width:32px;padding:4px 3px;font-size:14px}.jproc .pic small{display:none}
+.jproc{margin:6px 0 4px}
+.snapchg{margin-top:10px}.snapchg>summary{color:#f7c57c}
+.sc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 14px minmax(0,1fr);gap:6px;align-items:baseline;padding:6px 0;border-bottom:1px solid #1b2a40;font-size:13px}
+.sc-row b{font-weight:600;color:#b9c9dc}.sc-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-row i{font-style:normal;color:var(--muted)}
+.ut-only{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.ut-only small{width:100%;font-size:12.5px;color:var(--muted)}
 </style>
 </head>
 <body>
@@ -3119,6 +3178,8 @@ $('jFiltReset').onclick = () => { $('jSearch').value = ''; $('jMode').value = ''
 $('jMode').onchange = renderTrades;
 $('jStatus').onchange = renderTrades;
 
+var jShowAll = false;
+document.addEventListener('click', e => { if (e.target.closest('[data-jmore]')) { jShowAll = true; renderTrades(); } });
 function renderTrades() {
   syncSeg();
   const q = $('jSearch').value.toLowerCase();
@@ -3141,7 +3202,7 @@ function renderTrades() {
     $('jSummary').innerHTML = arr.length ? `<div class="jsum">
       <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1)}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1)}/5` : ''}</span></div>
       <div class="js-c"><small>Résultat</small><b class="js-n">${cl.length ? rR(rSum) : '—'}</b><span>${cl.length ? `${sum > 0 ? '+' : ''}${sum.toFixed(0)} · ${wins}/${cl.length} gagnantes` : ''}</span></div>
-    </div>` : ''; }
+    </div>${cl.length ? '<div class="pic-leg">📸 Préparée · 🛑 Stop · ⚖️ Lot · ➕ Renforts · 📋 Plan</div>' : ''}` : ''; }
   const byDay = {};
   arr.forEach(t => { const k = dayOf(execTsOf(t)); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0, r: 0, cl: 0, ok: 0, sc: 0 }; b.n++; if (isClosed(t)) { b.cl++; b.pnl += Number(t.close.pnl) || 0; b.r += rReal(t) ?? 0; const P = processScore(t); if (!P.pending) { b.sc++; if (P.n === 5) b.ok++; } } });
   let lastDay = null;
@@ -3159,7 +3220,9 @@ function renderTrades() {
     return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(lab)}</b><span>${b.n} pos.${b.sc ? ` · <b class="${b.ok === b.sc ? 'tc-ok' : b.ok ? 'tc-warn' : 'tc-bad'}">${b.ok}/${b.sc} conformes</b>` : ''}${b.cl ? ` · ${rR(b.r)}` : ''}</span></div>`;
   };
   const rvIds = new Set(reviewQueue().map(x => x.id));
-  $('tList').innerHTML = arr.map(t => {
+  /* les 15 plus récentes ; le reste à la demande (la synthèse du haut porte déjà sur tout) */
+  const JMAX = 15, shownArr = jShowAll ? arr : arr.slice(0, JMAX), moreN = arr.length - shownArr.length;
+  $('tList').innerHTML = shownArr.map(t => {
     const hasPnl = t.close?.pnl !== undefined && t.close.pnl !== '';
     const pnlVal = Number(t.close?.pnl);
     const badgeHtml = hasPnl
@@ -3179,7 +3242,7 @@ function renderTrades() {
         ${isClosed(t) ? '' : xcHtml(t, true)}
       </div>
     `;
-  }).join('') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
+  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>Voir les ${moreN} position${moreN > 1 ? 's' : ''} plus ancienne${moreN > 1 ? 's' : ''}</button>` : '') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
 
   document.querySelectorAll('[data-t]').forEach(el => {
     el.onclick = e => { if (e.target.closest('.xc')) return; showT(el.dataset.t); };
@@ -4096,6 +4159,7 @@ function bindChart(id) {
 var ePer = 0;
 var evAlerts = [];
 /* le verdict : lisible en 5 secondes, chaque ligne ouvre l'onglet qui l'explique */
+var AL_SHORT = { 'Dérive de style': 'Style', 'Stop éloigné': 'Stop', 'Exposition': 'Expo', 'Lot > plan': 'Lot', 'Récupération': 'Récup.', 'Profit rendu': 'Rendu', 'Renforts': 'Renforts', 'Après coup': 'Hors app', 'Break even': 'BE', 'Photo avant': 'Photo' };
 function renderVerdict(done, P) {
   const box = $('eVerdict'); if (!box) return;
   const cl = trades.filter(isClosed).sort((a, b) => closeTsOf(b) - closeTsOf(a));
@@ -4116,7 +4180,7 @@ function renderVerdict(done, P) {
       ${tile('Résultat', rr.length ? rR(rT) : (pn > 0 ? '+' : '') + pn.toFixed(0), `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · période`, 'neu')}
     </div>
     <button type="button" class="vd-row" data-vd="disc"><span>🎯</span><div><small>Chantier n°1</small>${chantier}</div><i>›</i></button>
-    ${evAlerts.length ? `<button type="button" class="vd-row bad" data-vd="disc"><span>🛡</span><div><small>${evAlerts.length} alerte${evAlerts.length > 1 ? 's' : ''} de discipline</small>${evAlerts.map(c => `${c[0]} ${esc(c[1].toLowerCase())} ${c[2]}`).join(' · ')}</div><i>›</i></button>` : ''}
+    ${evAlerts.length ? `<button type="button" class="vd-row bad" data-vd="disc"><span>🛡</span><div><small>${evAlerts.length} alerte${evAlerts.length > 1 ? 's' : ''} de discipline</small><span class="al-row">${evAlerts.map(c => `<span class="al-i ${c[4]}">${c[0]} ${esc(AL_SHORT[c[1]] || c[1])} <b>${c[2]}</b></span>`).join('')}</span></div><i>›</i></button>` : ''}
     <button type="button" class="vd-row ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><span>🤝</span><div><small>Engagement</small>${eng}</div><i>›</i></button>
   </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
 }
@@ -4239,12 +4303,21 @@ function renderEvolution() {
     const tone = few || !Number.isFinite(v) ? '' : bad ? 'neu' : v > 0 ? 'ok' : '';
     return `<div class="duel-t ${tone}${bad ? ' forbid' : ''}"><small>${l}</small><b>${few ? '—' : Number.isFinite(v) ? fmtR(v) : '—'}</b><span>n = ${arr.length}${few ? ' · trop peu pour conclure' : ''}</span></div>`;
   };
-  const luckNote = (arrs) => arrs.some(([arr, bad]) => bad && arr.length >= CMP_MIN && avgR(arr) > 0) ? `<p class="duel-note">La règle tient quand même : un gain hors process est de la chance qui finira par se payer.</p>` : '';
+  /* une ligne par critère : deux barres en R sur la même échelle ; la note « la règle tient » n'apparaît qu'une fois en bas */
+  let luckHit = false;
+  const luckNote = (arrs) => { if (arrs.some(([arr, bad]) => bad && arr.length >= CMP_MIN && avgR(arr) > 0)) luckHit = true; return ''; };
+  const luckOnce = () => { const h = luckHit ? `<p class="duel-note">⚠ Là où le côté interdit ressort gagnant : la règle tient quand même, un gain hors process est de la chance qui finira par se payer.</p>` : ''; luckHit = false; return h; };
+  const prCell = (l, arr, bad) => {
+    const v = avgR(arr), few = arr.length < CMP_MIN || !Number.isFinite(v), w = few ? 0 : Math.min(100, Math.abs(v) / 1.5 * 100);
+    const tone = few ? 'few' : bad ? 'forbid' : v > 0 ? 'ok' : v < 0 ? 'bad' : '';
+    return `<div class="pr-c ${tone}"><small>${l}</small><div class="pr-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${few ? '—' : rR(v)}</b><span>${arr.length}${few ? ' · trop peu' : ''}</span></div>`;
+  };
   const duel = (cap, la, a, lb, b, badSide = '') => {
     if (!a.length || !b.length) return ''; /* une comparaison n'a de sens qu'avec des données des deux côtés */
-    return `<div class="duel-cap">${cap}</div><div class="duel">${cmpTile(la, a, badSide === 'a')}<span class="duel-vs">vs</span>${cmpTile(lb, b, badSide === 'b')}</div>${luckNote([[a, badSide === 'a'], [b, badSide === 'b']])}`;
+    luckNote([[a, badSide === 'a'], [b, badSide === 'b']]);
+    return `<div class="pr-row"><div class="pr-cap">${cap}</div><div class="pr-two">${prCell(la, a, badSide === 'a')}${prCell(lb, b, badSide === 'b')}</div></div>`;
   };
-  const trio3 = (cap, list) => !list.some(x => x[1].length) ? '' : `<div class="duel-cap">${cap}</div><div class="trio">${list.map(([l, arr, bad]) => cmpTile(l, arr, bad)).join('')}</div>${luckNote(list.map(([, arr, bad]) => [arr, bad]))}`;
+  const trio3 = (cap, list) => !list.some(x => x[1].length >= CMP_MIN) ? '' : (luckNote(list.map(([, arr, bad]) => [arr, bad])), `<div class="pr-row"><div class="pr-cap">${cap}</div><div class="pr-two three">${list.map(([l, arr, bad]) => prCell(l, arr, bad)).join('')}</div></div>`);
   const stack = parts => {
     const tot = parts.reduce((x, q) => x + q[1], 0);
     if (!tot) return '<p class="hint" style="margin:0 0 8px">—</p>';
@@ -4287,8 +4360,9 @@ function renderEvolution() {
   const dTone = alerts.some(c => c[4] === 'bad') ? 'bad' : alerts.length ? 'warn' : 'ok';
   const greens = dcards.filter(c => c[4] === 'ok'), shown = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
   evAlerts = alerts;
-  $('eDisc').innerHTML = !PE.length ? empty : headline(dTone, alerts.length ? `🛡 <b>${alerts.length}</b> alerte(s) : ${alerts.map(c => `${c[1].toLowerCase()} ${c[2]}`).join(' · ')}` : '✅ <b>Aucune alerte</b>') +
-    (shown.length ? `<div class="kpis">${[...shown].sort((a, b) => rank[a[4]] - rank[b[4]]).map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div>` : '') +
+  const dtile = c => `<div class="dt ${c[4]}"><span class="dt-ic">${c[0]}</span><b>${c[2]}</b><small>${esc(c[1])}</small>${c[3] ? `<em>${esc(String(c[3]).replace(/<[^>]+>/g, ''))}</em>` : ''}</div>`;
+  $('eDisc').innerHTML = !PE.length ? empty : `<div class="ev-ans ${dTone}"><b>${alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : 'Aucune alerte'}</b><small>${alerts.length ? 'Ce qui a cassé tes règles sur la période' : 'Tes règles ont tenu sur toute la période'}</small></div>` +
+    (shown.length ? `<div class="dtiles">${[...shown].sort((a, b) => rank[a[4]] - rank[b[4]]).map(dtile).join('')}</div>` : '') +
     (greens.length ? `<details class="ev-green"><summary>✅ <b>${greens.length}</b> indicateur${greens.length > 1 ? 's' : ''} au vert <span class="hint">· ${greens.map(c => c[0]).join(' ')}</span></summary><div class="kpis" style="margin-top:8px">${greens.map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div></details>` : '') +
     procCurvesHtml(done) + `<p class="hint" style="margin:8px 0 0">Indicateurs sur les positions exécutées dans la période (date d’entrée).</p>`;
 
@@ -4350,7 +4424,9 @@ function renderEvolution() {
     duel('Avantage', 'Forte', done.filter(t => t.tProba === 'high'), 'Faible / casino', done.filter(t => ['low', 'casino'].includes(t.tProba)), 'b')
   ].join('');
   $('eCmp').innerHTML = skipHtml;
-  $('eProof').innerHTML = cmp ? `<div class="esub" style="margin-top:0">⚖️ Ta discipline paie-t-elle ?</div><p class="hint" style="margin:0 0 4px">R moyen par position, à partir de ${CMP_MIN} cas de chaque côté.</p>${cmp}` : '';
+  const pl = done.filter(t => t.close.plan === 'yes'), pn = done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'), aY = avgR(pl), aN = avgR(pn);
+  const ans = pl.length >= CMP_MIN && pn.length >= CMP_MIN && Number.isFinite(aY) && Number.isFinite(aN) ? (aY > aN ? ['ok', 'Oui : tes trades dans le plan rapportent plus', `${rR(aY)} contre ${rR(aN)} par position`] : ['warn', 'Pas encore visible dans tes chiffres', `${rR(aY)} dans le plan, ${rR(aN)} hors plan : la règle tient quand même`]) : ['', 'Pas encore assez de positions pour trancher', `Il faut ${CMP_MIN} positions de chaque côté`];
+  $('eProof').innerHTML = cmp ? `<div class="ev-ans ${ans[0]}"><small>⚖️ Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}<p class="hint" style="margin:6px 0 0">R moyen par position · barres grises en pointillés : le côté hors règle, jamais en vert.</p>` : '';
   miss = [];
   renderVerdict(done, P);
 
@@ -4360,7 +4436,12 @@ function renderEvolution() {
     const c = all.filter(isClosed);
     return { l, n: all.length, avg: c.length >= CMP_MIN ? avgR(c) : NaN, tone };
   }).filter(r => r.n).sort((a, b) => b.n - a.n);
-  const tagChips = rows => rows.length ? `<div class="tagc-wrap">${rows.map(r => `<span class="tagc ${r.tone}"><span>${r.l}</span><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<i class="${r.tone === 'neg' ? '' : r.avg > 0 ? 'tc-ok' : ''}">${fmtR(r.avg)}</i>` : ''}</span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>';
+  const hbars = (rows, max = 5) => {
+    if (!rows.length) return '<p class="hint" style="margin:0">—</p>';
+    const mx = Math.max(...rows.map(r => r.n)), row = r => `<div class="hb ${r.tone || ''}"><span class="hb-l">${r.l}</span><div class="hb-t"><i style="width:${Math.round(r.n / mx * 100)}%"></i></div><b>${r.n}×</b>${Number.isFinite(r.avg) ? `<em>${rR(r.avg)}</em>` : '<em></em>'}</div>`;
+    return `<div class="hbs">${rows.slice(0, max).map(row).join('')}</div>${rows.length > max ? `<details class="ev-more sm"><summary>${rows.length - max} autre${rows.length - max > 1 ? 's' : ''}</summary><div class="hbs">${rows.slice(max).map(row).join('')}</div></details>` : ''}`;
+  };
+  const tagChips = rows => hbars(rows);
   const eRows = tagRows(SELF, 'tSelf'), gRows = tagRows(SELFG, 'tSelfG');
   const cnt3 = (arr, f, vals, labels, tones) => stack(vals.map((v, i) => [labels[i], arr.filter(t => f(t) === v).length, tones[i]]));
   const negE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], posE = ['control', 'patient', 'plan'], negG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], posG = ['discipline', 'cool', 'patience'];
@@ -4369,15 +4450,17 @@ function renderEvolution() {
   const trig = TAGS.map(t => [t, aP.filter(a => (a.triggers || []).includes(t)).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   const topE = eRows.find(r => r.tone === 'neg'), topG = gRows.find(r => r.tone === 'neg');
   $('eMind').innerHTML = !PE.length && !acts.length ? empty :
-    headline('warn', topE || topG ? `${topE ? `🔁 Entrée n°1 : <b>${topE.l}</b> (${topE.n}×)` : ''}${topE && topG ? '<br>' : ''}${topG ? `🧭 Gestion n°1 : <b>${topG.l}</b> (${topG.n}×)` : ''}` : '') + `
+    (topE || topG ? `<div class="ev-ans warn"><small>Ce qui te pilote le plus souvent</small><div class="ma-two">${topE ? `<div><small>À l’entrée</small><b>${topE.l}</b><span>${topE.n} fois</span></div>` : ''}${topG ? `<div><small>Pendant la position</small><b>${topG.l}</b><span>${topG.n} fois</span></div>` : ''}</div></div>` : '') + `
     ${eRows.length ? `<div class="esub" style="margin-top:0">Moteurs d’entrée</div>${tagChips(eRows)}` : (miss.push('moteurs d’entrée'), '')}
     ${gRows.length ? `<div class="esub">Moteurs de gestion</div>${tagChips(gRows)}` : (miss.push('moteurs de gestion'), '')}
-    ${PE.some(t => t.tHonest) ? `<div class="esub">Honnêteté</div>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Menteur'], ['ok', 'warn', 'bad'])}` : (miss.push('honnêteté'), '')}
-    <div class="esub">État entrée</div>${cnt3(PE, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
-    <div class="esub">État clôture</div>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}
-    ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)), 'a') + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)), 'a'); return md ? `<div class="esub">R moyen</div>${md}` : ''; })()}
+    <div class="esub">Dans quel état tu trades</div><div class="st3">
+      <div><small>À l’entrée</small>${cnt3(PE, stateOf, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}</div>
+      <div><small>À la clôture</small>${cnt3(done, t => t.close.emo, ['calm', 'tense', 'hot'], ['😌', '😬', '🔥'], ['ok', 'warn', 'bad'])}</div>
+      ${PE.some(t => t.tHonest) ? `<div><small>Honnêteté avec toi-même</small>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Je me mentais'], ['ok', 'warn', 'bad'])}</div>` : (miss.push('honnêteté'), '')}
+    </div>
+    ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)), 'a') + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)), 'a'); return md ? `<div class="esub">Émotion ou maîtrise : ce que ça donne</div><div class="pr">${md}</div>${luckOnce()}` : ''; })()}
     ${PE.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(PE.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('R moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed'), true], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse'), true]])}` : ''}
-    ${aP.length ? `<div class="esub">Déclencheurs</div>${trig.length ? `<div class="tagc-wrap">${trig.map(([t, n]) => `<span class="tagc neu"><span>${esc(t)}</span><b>${n}×</b></span>`).join('')}</div>` : '<p class="hint" style="margin:0">—</p>'}` : ''}${noData()}`;
+    ${aP.length ? `<div class="esub">Déclencheurs notés dans tes relevés</div>${hbars(trig.map(([t, n]) => ({ l: `${TRIG_EMO[t] || ''} ${esc((TAG_UI[t] || [, t])[1])}`, n, tone: TRIG_RISK.includes(t) ? 'neg' : 'neu', avg: NaN })))}` : ''}${noData()}`;
 }
 
 /* ---------- Relecture après coup : file d'attente, progression, carte à réponse directe ---------- */
@@ -4478,7 +4561,7 @@ function capLineHtml() {
 }
 function renderHome() {
   const n = nextAction();
-  if (protoPending()) { n.tone = 'bad'; n.btn = '🧭 Clore ma journée (protocole)'; n.run = () => $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+  if (protoPending()) { n.tone = 'bad'; n.btn = '🧭 Clore ma journée (protocole)'; n.run = () => { protoOpen = true; renderProto(); $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
 
   /* 1. maintenant : état, verdict, action */
   const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh');
@@ -4609,8 +4692,10 @@ function renderHome() {
   });
   analyses.filter(x => isT(x.created)).forEach(x => ev.push({ k: 'a', id: x.id, ts: toTs(x.created), icon: '🔎', tone: x.aNextKind === 'opp' ? 'ok' : x.aNextKind === 'wait' ? 'warn' : '', title: esc(anaTitle(x)), sub: 'Analyse' + (x.aNextKind === 'opp' ? ' · opportunité' : x.aNextKind === 'wait' ? ' · en attente' : '') }));
   ev.sort((x, y) => x.ts - y.ts);
-  const html = ev.map(x => `<div class="tl" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}"><span class="tl-t">${new Date(x.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span class="tl-i ${x.tone}">${x.icon}</span><div class="tl-m"><b>${x.title}</b><small>${x.sub}</small></div></div>`).join('');
-  $('recent').innerHTML = html ? `<div class="tl-list">${html}</div>` : '<div class="empty">Rien encore aujourd’hui. La journée commence par un relevé d’état.</div>';
+  const tlRow = x => `<div class="tl" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}"><span class="tl-t">${new Date(x.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span class="tl-i ${x.tone}">${x.icon}</span><div class="tl-m"><b>${x.title}</b><small>${x.sub}</small></div></div>`;
+  const older = ev.slice(0, Math.max(0, ev.length - 5)), recentEv = ev.slice(-5);
+  const html = ev.length ? (older.length ? `<details class="ev-more sm tl-older"><summary>${older.length} moment${older.length > 1 ? 's' : ''} plus tôt</summary><div class="tl-list">${older.map(tlRow).join('')}</div></details>` : '') + `<div class="tl-list">${recentEv.map(tlRow).join('')}</div>` : '';
+  $('recent').innerHTML = html ? html : '<div class="empty">Rien encore aujourd’hui. La journée commence par un relevé d’état.</div>';
 }
 
 function syncLinks() {
@@ -5613,7 +5698,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
   const ea = num(f.tEntryPlan), er = num(t.tEntryFirst || t.tEntryActual);
-  const slip = Number.isFinite(ea) && Number.isFinite(er) ? ` · écart ${(er - ea).toFixed(2)} (${((er - ea) / ea * 100).toFixed(2)} %)` : '';
+  const slip = Number.isFinite(ea) && Number.isFinite(er) ? (Math.abs(er - ea) < 1e-9 ? ' · entrée pile au prix prévu' : ` · écart d’entrée ${+(er - ea).toFixed(5)} (${((er - ea) / ea * 100).toFixed(2)} %)`) : '';
   const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
   const lotOver = lotOverPlan(t, f.tLotPlan);
@@ -5624,10 +5709,10 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
     `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
-    (compact ? '' : `<div class="ladwrap" style="margin-top:10px">${posLadder(t)}</div>`) +
+    (compact ? '' : posRuler(t) ? `<div class="mg-ruler" style="margin-top:10px">${posRuler(t)}</div>` : '') +
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
     (execInfo || slip ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
-    (!compact && changed.length ? `<div class="item"><b>Préparation modifiée depuis la photographie</b>${changed.map(k => `<small>${esc(SNAP_LABELS[k])} : « ${esc(tr(f[k]))} » → « ${esc(tr(t[k]))} »</small>`).join('')}</div>` : '') +
+    (!compact && changed.length ? `<details class="dt snapchg"><summary>✏️ ${changed.length} champ${changed.length > 1 ? 's' : ''} modifié${changed.length > 1 ? 's' : ''} depuis la photographie</summary>${changed.map(k => `<div class="sc-row"><b>${esc(SNAP_LABELS[k])}</b><span>${esc(tr(f[k]) || '—')}</span><i>→</i><span>${esc(tr(t[k]) || '—')}</span></div>`).join('')}</details>` : '') +
     (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => String(f[k] ?? '').trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
   if (compact) return;
   const ok = await verifySnap(sn), b = $('snapInt');
@@ -6358,14 +6443,10 @@ function nextHtml(a) {
   let box = '';
   if (a.aNextKind === 'opp') {
     const rr = rrCalc({ dir: a.aOppDir, entry: a.aOppEntry, stop: a.aOppStop, target: a.aOppTarget });
-    const lad = ladderSvg([
-      { label: 'Objectif', raw: a.aOppTarget, px: num(a.aOppTarget), c: '#3bc78b', strong: 1 },
-      { label: 'Entrée', raw: a.aOppEntry, px: num(a.aOppEntry), c: '#4b9af5', strong: 1 },
-      { label: 'Stop', raw: a.aOppStop, px: num(a.aOppStop), c: '#e6535b', strong: 1 }
-    ], { entry: num(a.aOppEntry), tp: num(a.aOppTarget), stop: num(a.aOppStop) });
+    const lad = planRuler({ d: sgn(a.aOppDir), e: num(a.aOppEntry), sl: num(a.aOppStop), tp: num(a.aOppTarget) });
     box = `<div class="callout ok" style="margin-top:0"><span>🟢</span><div><b>Opportunité proche</b> ${dirPill(a.aOppDir)} ${a.aOppType ? `<span class="badge">${esc(a.aOppType)}</span>` : ''}</div></div>
-      ${lad ? `<div class="ladwrap" style="margin-top:10px">${lad}</div>` : ''}
-      <div class="mtiles">${mtile('Ratio', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '—', 'au TP')}${mtile('Lot', esc(a.aOppLot || '—'))}${mtile('Risque max', esc(a.aOppRisk || '—'))}${mtile('Perte au stop', esc(a.aOppLoss || '—'), '', a.aOppLoss ? 'bad' : '')}${mtile('Gain visé', esc(a.aOppGain || '—'), '', a.aOppGain ? 'ok' : '')}${mtile('Entrée', esc(a.aOppEntry || '—'))}</div>
+      ${lad ? `<div style="margin-top:10px">${lad}</div>` : ''}
+      <div class="mtiles">${[['Ratio', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '', 'au TP', ''], ['Lot', a.aOppLot, '', ''], ['Risque max', a.aOppRisk, '', ''], ['Perte au stop', a.aOppLoss, '', 'bad'], ['Gain visé', a.aOppGain, '', 'ok']].filter(x => String(x[1] || '').trim()).map(([l, v, sub, tn]) => mtile(l, esc(v), sub, tn)).join('')}</div>
       ${richText(a.aOppCond) ? `<div class="rblock" style="margin-top:14px"><small>🔑 Condition de déclenchement</small><div class="rtext">${richText(a.aOppCond)}</div></div>` : ''}
       <div class="actions"><button type="button" id="aToPos" class="btn-green">＋ Préparer une position depuis cette analyse</button></div>`;
   } else if (a.aNextKind === 'wait') {
@@ -8182,7 +8263,9 @@ function utStrip(uts) {
 }
 function utReadBlocks(uts, gal) {
   const u = uts || {};
-  return UTS.filter(([k]) => u[k] && (u[k].trend || rowsOf(u[k]).some(rowFilled))).map(([k, l]) => {
+  const only = UTS.filter(([k]) => u[k] && u[k].trend && !rowsOf(u[k]).some(rowFilled));
+  const line = only.length ? `<div class="ut-only"><small>Tendance seule</small>${only.map(([k]) => `<span class="tpill ${u[k].trend}">${k} ${TREND[u[k].trend][0]}</span>`).join('')}</div>` : '';
+  return line + UTS.filter(([k]) => u[k] && rowsOf(u[k]).some(rowFilled)).map(([k, l]) => {
     const rows = rowsOf(u[k]).filter(rowFilled), tr = u[k].trend;
     const body = rows.map(r => {
       let img = '';
@@ -8264,7 +8347,7 @@ function planVsRealHtml(t) {
     bad = R.filter(x => !x.ok), good = R.filter(x => x.ok);
   if (!R.length) return '';
   const head = `<div class="cmpsum ${bad.length ? (bad.length > 1 ? 'bad' : 'warn') : 'ok'}"><b>${good.length}/${R.length}</b> conformes au plan${bad.length ? ` · ${bad.length} écart${bad.length > 1 ? 's' : ''}` : ''}</div>`;
-  return head + (bad.length ? `<div class="cmp">${bad.map(x => x.html).join('')}</div>` : '') + (good.length ? `<details class="dt cmpok"${bad.length ? '' : ' open'}><summary>Lignes conformes (${good.length})</summary><div class="cmp">${good.map(x => x.html).join('')}</div></details>` : '');
+  return head + (bad.length ? `<div class="cmp">${bad.map(x => x.html).join('')}</div>` : '') + (good.length ? `<details class="dt cmpok"><summary>Lignes conformes (${good.length})</summary><div class="cmp">${good.map(x => x.html).join('')}</div></details>` : '');
 }
 
 /* ==========================================================================
@@ -8660,7 +8743,7 @@ function posReadView(t) {
       (hasUT ? `${utStrip(t.uts)}${utAlignBar(t.uts)}` : '') +
       (blocks ? `<div class="rsub">Mon scénario</div>${blocks}` : '') +
       (utB ? `<div class="rsub">Lecture par UT</div>${utB}` : '') +
-      (changed.length ? `<div class="callout warn"><span>✏️</span><div><b>Modifié depuis la photographie</b>${changed.map(k => `<br><small>${esc(SNAP_LABELS[k])} : « ${esc(S(sf[k]).slice(0, 80) || '—')} » → « ${esc(S(t[k]).slice(0, 80) || '—')} »</small>`).join('')}</div></div>` : '');
+      (changed.length ? `<details class="dt snapchg"><summary>✏️ ${changed.length} champ${changed.length > 1 ? 's' : ''} modifié${changed.length > 1 ? 's' : ''} depuis la photographie</summary>${changed.map(k => `<div class="sc-row"><b>${esc(SNAP_LABELS[k])}</b><span>${esc(S(sf[k]).slice(0, 80) || '—')}</span><i>→</i><span>${esc(S(t[k]).slice(0, 80) || '—')}</span></div>`).join('')}</details>` : '');
     if (hasUT || blocks || kind) sec('plan', 'prep', 'Préparation figée', body);
   }
 
@@ -8786,10 +8869,10 @@ function exitStatsHtml(done) {
       <div class="duel-cap">Bilan de mes interventions</div>
       <div class="duel"><div class="duel-t ok"><small>✅ Gains sécurisés / pertes réduites</small><b>${amt(secR, secU)}</b><span>n = ${sec.length}</span></div><span class="duel-vs">vs</span><div class="duel-t bad"><small>❌ Manque à gagner</small><b>${amt(misR, misU)}</b><span>n = ${mis.length}</span></div></div>
       <div class="kpis" style="margin-top:10px">${kpi('Clôture moy. en gain', Number.isFinite(aPctTP) ? pctTxt(aPctTP) + ' du TP' : '—', `n = ${gainEx.length}`, Number.isFinite(aPctTP) ? (aPctTP >= 80 ? 'ok' : 'warn') : '')}${kpi('Clôture moy. en perte', Number.isFinite(aPctSL) ? pctTxt(aPctSL) + ' du SL' : '—', `n = ${lossEx.length}`, '')}${kpi('Coupées puis TP touché', D.filter(x => x.st.afterM === 'tp').length, 'trades gagnants écourtés', D.some(x => x.st.afterM === 'tp') ? 'bad' : 'ok')}${kpi('Coupées puis SL touché', D.filter(x => x.st.afterM === 'sl').length, 'bonnes sorties', D.some(x => x.st.afterM === 'sl') ? 'ok' : '')}</div>` : '') +
-    (trHY.length ? `<div class="esub">Stop suiveur</div><div class="kpis">${kpi('Déclenché en moyenne à', trP.length ? pctTxt(avg(trP)) + ' du TP' : '—', trR.length ? 'soit ' + fmtR(avg(trR)) : '', trP.length ? (avg(trP) >= 60 ? 'ok' : 'warn') : '')}${kpi('Déclenchés', `${trHY.length}/${trY.length}`, 'parmi les suiveurs posés', '')}</div>` : '') +
+    '<details class="ev-more"><summary>Détail des sorties : suiveur, SL et TP auto, par type, dernières</summary>' + (trHY.length ? `<div class="esub">Stop suiveur</div><div class="kpis">${kpi('Déclenché en moyenne à', trP.length ? pctTxt(avg(trP)) + ' du TP' : '—', trR.length ? 'soit ' + fmtR(avg(trR)) : '', trP.length ? (avg(trP) >= 60 ? 'ok' : 'warn') : '')}${kpi('Déclenchés', `${trHY.length}/${trY.length}`, 'parmi les suiveurs posés', '')}</div>` : '') +
     (slA.length || tpA.length ? `<div class="esub">SL et TP automatiques</div><div class="kpis">${slA.length ? kpi('Stops chassés', `${slHunt.length}/${slA.length}`, 'TP touché après le stop', slHunt.length ? 'bad' : 'ok') + kpi('Stops justifiés', `${slOk.length}/${slA.length}`, 'le prix a continué contre moi', '') : ''}${tpA.length ? kpi('TP dépassés ensuite', `${tpRun.length}/${tpA.length}`, tpExtra.length ? 'potentiel moy. ' + fmtR(avg(tpExtra)) : '', tpRun.length > tpBack.length ? 'warn' : '') + kpi('TP bien placés', `${tpBack.length}/${tpA.length}`, 'retournement après le TP', tpBack.length ? 'ok' : '') : ''}</div>` : '') +
     (byHow ? `<div class="esub">Résultat moyen par type de clôture</div>${byHow}` : '') +
-    (last ? `<div class="esub">Dernières sorties</div>${last}` : '');
+    (last ? `<div class="esub">Dernières sorties</div>${last}` : '') + '</details>';
 }
 $('eExit').addEventListener('click', e => { const it = e.target.closest('[data-eopen]'); if (it) { go('journal'); showT(it.dataset.eopen); } });
 
@@ -9484,6 +9567,8 @@ function protoNew(k = todayKey()) {
   return out.sort((a, b) => a.ts - b.ts);
 }
 function protoPending() { const log = (settings.dayLog || {})[todayKey()]; return log ? protoNew().length > 0 : dayOverInfo().length > 0; }
+var protoOpen = false;
+document.addEventListener('click', e => { if (e.target.closest('[data-protoopen]')) { protoOpen = true; renderProto(); $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
 function renderProto() {
   const box = $('hProto'); if (!box) return;
   const ae = document.activeElement;
@@ -9495,8 +9580,8 @@ function renderProto() {
     const msg = viol
       ? shock('proto-v', ['Une règle a sauté. Ce n’est pas un verdict sur toi : c’est le signe que ton état a pris la main. Le danger maintenant, c’est le trade suivant, celui qui servirait à te refaire.', 'Ce qui compte maintenant, ce n’est plus ce trade : c’est de ne pas en ajouter un deuxième. Plateforme fermée, trois lignes écrites, et la journée devient une leçon.', 'Tu viens d’enregistrer un écart honnêtement : c’est déjà reprendre le contrôle. La suite logique, c’est plus aucun ordre aujourd’hui.'])
       : shock('proto-l', ['Ta limite est atteinte : elle a fait son travail. À partir d’ici, un trade de plus servirait à te refaire, même s’il a l’air propre.', 'Une journée de perte fait partie du métier. Ce qui la transformerait en problème, c’est de continuer.']);
-    box.innerHTML = `<div class="proto">
-      <h3>🧭 Fin de journée : reprendre la main</h3>
+    box.innerHTML = `<div class="proto${protoOpen ? '' : ' pfold'}">
+      <h3>🧭 Fin de journée : reprendre la main</h3><button type="button" class="pf-sum" data-protoopen>3 lignes à écrire, puis tu clos ta journée <b>›</b></button>
       <div class="why">${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
       <div class="shock">${esc(msg)}</div>
       ${open ? `<p class="hint" style="margin:0 0 8px">${open} position(s) encore ouverte(s) : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}
