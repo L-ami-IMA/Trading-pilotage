@@ -6149,7 +6149,7 @@ function toggleFold(id, force) {
   w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
   w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
   refreshFold(w);
-  if (open) { const ta = $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'top'); }
+  if (open) { const ta = $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'kb'); }
 }
 function refreshFold(w) {
   const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
@@ -8771,9 +8771,9 @@ document.addEventListener('focusout', e => { const was = e.target; setTimeout(()
 
 /* ==========================================================================
    FLUIDITÉ DE SAISIE : la question en cours bien placée, ce que tu écris jamais sous le clavier
-   - « Suivant » (clavier ou carte) : la question suivante vient en haut de l'écran, sous les barres collées
-   - toucher un champ : déplacement minimal, juste ce qu'il faut pour voir la question et le champ
-   - en écrivant : la ligne du curseur reste au-dessus du clavier
+   - « Suivant » (clavier ou carte) : la question suivante se pose juste au-dessus du clavier, bouton « Suivant » compris
+   - toucher un champ : déplacement minimal, seulement si le clavier le cache
+   - en écrivant : le bloc grandit vers le haut, son bas (curseur, boutons) reste au ras du clavier
    ========================================================================== */
 const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #xTabs, #eTabs, #jJump, #tTabs, #aTabs, #hTabs, #rTabs, .ut-strip-wrap';
 /* « question » = le bloc qui donne son sens au champ ; un groupe (les trois prix) reste immobile quand on passe d'un champ à l'autre */
@@ -8808,20 +8808,22 @@ function kbCaretBottom(el) {
   const lines = v.slice(0, pos).split('\n').reduce((a, p) => a + Math.max(1, Math.ceil(p.length / cpl)), 0);
   return Math.min(r.bottom, r.top + (parseFloat(cs.paddingTop) || 0) + lines * lh + 6);
 }
+/* Règle unique : ce que tu remplis se place JUSTE AU-DESSUS DU CLAVIER (bas du bloc, boutons « Suivant » compris),
+   là où sont déjà tes yeux et tes pouces. Jamais en haut de l'écran.
+   mode 'kb'  : « Suivant », carte ou note ouverte → le bloc vient au niveau du clavier (déjà proche : on ne bouge pas)
+   mode 'min' : toucher un champ visible → on ne bouge que s'il est caché par le clavier */
+const KB_NEAR = 150; /* « au niveau du clavier ou pas loin » : bas du bloc à moins de 150 px du clavier */
 function kbPlace(smooth) {
   const el = kbEl;
   if (!el || !el.isConnected || document.activeElement !== el || !el.offsetParent) return;
-  const a = kbArea(), q = kbQ(el).getBoundingClientRect(), cb = kbCaretBottom(el);
-  let d;
-  if (kbMode === 'top') {
-    d = q.top - a.top;                              /* la question en haut de la zone visible */
-    if (cb - d > a.bottom) d = cb - a.bottom;       /* sans faire passer le curseur sous le clavier */
-  } else {
-    d = 0;
-    if (cb > a.bottom) d = cb - a.bottom;           /* le curseur au-dessus du clavier */
-    if (q.top - d < a.top && cb - (q.top - a.top) <= a.bottom) d = q.top - a.top; /* et la question visible si elle tient */
-    if (el.getBoundingClientRect().top - d < a.top) d = el.getBoundingClientRect().top - a.top; /* jamais le champ sous les barres */
-  }
+  const a = kbArea(), q = kbQ(el).getBoundingClientRect(), f = el.getBoundingClientRect(), cb = kbCaretBottom(el);
+  const visible = q.bottom <= a.bottom && f.top >= a.top;
+  let d = q.bottom - a.bottom;                                  /* bas du bloc posé sur le clavier */
+  if (kbMode === 'min' && visible) d = 0;
+  if (kbMode === 'kb' && visible && q.bottom >= a.bottom - KB_NEAR) d = 0;
+  if (cb - d > a.bottom) d = cb - a.bottom;                     /* le curseur jamais sous le clavier */
+  if (cb - d < a.top + 24) d = cb - a.top - 24;                 /* ni sous les barres du haut (bloc plus haut que l'écran) */
+  if (el.tagName === 'INPUT' && f.top - d < a.top) d = f.top - a.top;
   if (Math.abs(d) < 4) return;
   scrollTo({ top: Math.max(0, scrollY + d), behavior: smooth ? 'smooth' : 'auto' });
 }
@@ -8839,9 +8841,9 @@ document.addEventListener('focusin', e => {
   if (!kbIsField(el)) return;
   if (el.tagName === 'INPUT') el.enterKeyHint = kbNext(el) ? 'next' : 'done';
   if (kbEl === el && Date.now() - kbAt < 150) return; /* déjà placé par « Suivant » */
-  /* toucher le champ lui-même : déplacement minimal ; un bouton qui ouvre une note, ou la touche « suivant » du clavier : la question vient en haut */
+  /* toucher le champ lui-même : déplacement minimal ; un bouton qui ouvre une note, ou la touche « suivant » du clavier : le bloc vient au niveau du clavier */
   const direct = Date.now() - kbTouch < 700 && kbTouchEl && (kbTouchEl === el || el.contains(kbTouchEl));
-  kbFocus(el, direct ? 'min' : 'top');
+  kbFocus(el, direct ? 'min' : 'kb');
 });
 /* le clavier s'ouvre ou change de hauteur : on replace le champ en cours */
 if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (kbEl && document.activeElement === kbEl) requestAnimationFrame(() => kbPlace(false)); });
@@ -8849,7 +8851,7 @@ if (window.visualViewport) visualViewport.addEventListener('resize', () => { if 
 document.addEventListener('input', e => {
   const el = e.target;
   if (!kbIsField(el) || el.tagName !== 'TEXTAREA') return;
-  requestAnimationFrame(() => { if (document.activeElement !== el) return; const a = kbArea(), cb = kbCaretBottom(el); if (cb > a.bottom) scrollTo({ top: scrollY + cb - a.bottom + 6, behavior: 'auto' }); });
+  requestAnimationFrame(() => { if (document.activeElement !== el) return; kbEl = el; const m = kbMode; kbMode = 'min'; kbPlace(false); kbMode = m; });
 });
 /* champ suivant dans le même formulaire : visible, ou rangé dans une carte repliée (elle s'ouvre) */
 function kbScope(el) { for (const s of ['#tDetail', '#aDetail', '#prepPos', '#prepAna', '#prepExec', '.card', '.page']) { const c = el.closest(s); if (c) return c; } return document.body; }
@@ -8869,7 +8871,7 @@ function kbGo(nx) {
   if (f && !f.classList.contains('open') && f.dataset.fold) { toggleFold(f.dataset.fold, true); return; }
   nx.focus({ preventScroll: true });
   if (nx.select && nx.tagName === 'INPUT' && nx.value && !/date|time/.test(nx.type)) try { nx.select(); } catch (er) { }
-  kbFocus(nx, 'top');
+  kbFocus(nx, 'kb');
 }
 /* touche Entrée / Suivant d'un champ d'une ligne : question suivante ; sur le dernier champ, le clavier se ferme */
 document.addEventListener('keydown', e => {
