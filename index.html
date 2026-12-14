@@ -1090,7 +1090,22 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 /* ===== Process d'abord : journal, fiche ===== */
 .item.t-mid{border-left-color:var(--amber)}.item.t-pend{border-left-color:#5a6170}
 .rvmini.t-mid{border-left-color:var(--amber)}
-.jsum{display:grid;grid-template-columns:1.25fr 1fr;gap:8px;width:100%}
+.dcal-w{border:1px solid var(--line);border-radius:14px;background:#0f1a2b;padding:12px;margin:0 0 14px}
+.dcal-top{margin-bottom:10px}.dcal-top small{display:block;font-size:12px;color:var(--muted)}.dcal-top b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums}.dcal-top .hint{display:block;font-size:12px}
+.dcal-w .hleg{flex-wrap:wrap;gap:4px 12px;font-size:11.5px}.dcal-w .hleg span{white-space:nowrap}
+.rrule{margin-top:12px;padding:11px 12px;border-radius:12px;border:1px solid #3b4a66;background:#111c30}
+.rrule small{display:block;font-size:12px;color:var(--muted);margin-bottom:3px}.rrule b{display:block;font-size:15.5px}
+.rrule p{margin:5px 0 9px;font-size:14px;color:#c9d4e5;font-style:italic}
+.dcal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.dcal>b{font-size:11px;color:var(--muted);text-align:center;font-weight:500}
+.dcal .dc{font:inherit;padding:0;border:0;min-height:0;width:auto;margin:0}
+.dcal button.dc{cursor:pointer}.dcal .dc.pk{outline:2px solid #e0b25a;outline-offset:1px}
+.doff-pick{margin-top:10px;padding:10px;border:1px solid #3b4a66;border-radius:12px;background:#111c30}.doff-pick small{font-size:12.5px;color:var(--muted)}
+.dcal .dc{position:relative;aspect-ratio:1;border-radius:7px;background:#141e2e;display:flex;align-items:center;justify-content:center;font-size:11.5px;font-style:normal;color:#5d6b80}
+.dcal .dc.ok{background:#1f7a52;color:#e6fff3}.dcal .dc.calm{background:#10301f;border:1.5px dashed #2f8a63;color:#9fe0bd}.dcal .dc.bad{background:#8a2c3a;color:#ffe3e7}.dcal .dc.pend{background:#3a4252;color:#d3d9e3}
+.dcal .dc.fut{background:transparent;border:1px dashed #1f2a3b}.dcal .dc.td{outline:2px solid #8fb3e0;outline-offset:1px}.dcal .dc u{position:absolute;right:-3px;top:-6px;font-size:10px;text-decoration:none}
+.hleg u.dc-calm{background:#10301f;border:1px dashed #2f8a63}
+.jsum{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
+.js-res{font-size:13px;color:var(--muted);margin:6px 2px 0}.js-res b{color:var(--text);font-weight:600}
 .js-c{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#0f1a2b;min-width:0}
 .js-c small{display:block;font-size:11.5px;color:var(--muted)}.js-c b{display:block;font-size:19px;margin-top:2px;font-variant-numeric:tabular-nums}.js-c span{display:block;font-size:12px;color:var(--muted)}
 .js-c.ok{border-color:#26634d;background:#0f2a1c}.js-c.warn{border-color:#6b4f24;background:#241c0c}.js-c.bad{border-color:#6e313b;background:#241319}
@@ -1921,7 +1936,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
       <button type="button" data-etab="mind">🧠 Mental</button>
     </div>
     <div class="epanel on" data-pe="week" id="weekCard"></div>
-    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eDisc"></div><div id="eDec"></div></div>
+    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eDisc"></div><div id="eDec"></div></div>
     <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eProof"></div><div class="esub">Vue d’ensemble</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eMind"></div></div>
   </section>
@@ -1982,6 +1997,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
             <b>Day</b><input id="sty_D_dmin" placeholder="—"><input id="sty_D_dmax" placeholder="—"><input id="sty_D_rmin" inputmode="decimal" placeholder="—"><input id="sty_D_rmax" inputmode="decimal" placeholder="—">
             <b>Swing</b><input id="sty_W_dmin" placeholder="—"><input id="sty_W_dmax" placeholder="—"><input id="sty_W_rmin" inputmode="decimal" placeholder="—"><input id="sty_W_rmax" inputmode="decimal" placeholder="—">
           </div>
+          <label class="check" style="margin-top:10px"><input id="sMoney" type="checkbox"> 💶 Afficher les montants en argent dans le journal et Évolution <span class="hint">(sinon : R seulement ; le montant reste dans la fiche)</span></label>
           <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
         </div>
       </div></div>
@@ -3201,8 +3217,7 @@ function renderTrades() {
     const dz = cl.map(decisionScore).filter(x => !x.pending), dm = dz.length ? dz.reduce((a, x) => a + x.n, 0) / dz.length : null;
     $('jSummary').innerHTML = arr.length ? `<div class="jsum">
       <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1)}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1)}/5` : ''}</span></div>
-      <div class="js-c"><small>Résultat</small><b class="js-n">${cl.length ? rR(rSum) : '—'}</b><span>${cl.length ? `${sum > 0 ? '+' : ''}${sum.toFixed(0)} · ${wins}/${cl.length} gagnantes` : ''}</span></div>
-    </div>${cl.length ? '<div class="pic-leg">📸 Préparée · 🛑 Stop · ⚖️ Lot · ➕ Renforts · 📋 Plan</div>' : ''}` : ''; }
+    </div>${cl.length ? `<div class="js-res">Résultat <b>${rR(rSum)}</b>${money() ? ` · ${sum > 0 ? '+' : ''}${sum.toFixed(0)}` : ''} · ${wins}/${cl.length} gagnantes</div>` : ''}${cl.length ? '<div class="pic-leg">📸 Préparée · 🛑 Stop · ⚖️ Lot · ➕ Renforts · 📋 Plan</div>' : ''}` : ''; }
   const byDay = {};
   arr.forEach(t => { const k = dayOf(execTsOf(t)); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0, r: 0, cl: 0, ok: 0, sc: 0 }; b.n++; if (isClosed(t)) { b.cl++; b.pnl += Number(t.close.pnl) || 0; b.r += rReal(t) ?? 0; const P = processScore(t); if (!P.pending) { b.sc++; if (P.n === 5) b.ok++; } } });
   let lastDay = null;
@@ -3238,7 +3253,7 @@ function renderTrades() {
         </div>
         ${hasPnl ? `<div class="jproc">${procIconsHtml(t)}${(() => { const D = decisionScore(t); return `<span class="jdec ${D.tone || ''}"><small>Décision</small><b>${D.pending ? '—' : fmt5(D.n)}</b>${D.pending ? `<small>${D.done}/5 verdicts</small>` : ''}</span>`; })()}</div>` : ''}
         <div class="jbadges">${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
-        <small class="jmeta">${hasPnl ? `<span class="jres">${rReal(t) !== null ? rR(rReal(t)) + ' · ' : ''}${sg(pnlVal)}</span> · ` : ''}${esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate))} · lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
+        <small class="jmeta">${hasPnl ? `<span class="jres">${rReal(t) !== null ? rR(rReal(t)) + (money() ? ' · ' + sg(pnlVal) : '') : sg(pnlVal)}</span> · ` : ''}${esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate))} · lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
         ${isClosed(t) ? '' : xcHtml(t, true)}
       </div>
     `;
@@ -4177,7 +4192,7 @@ function renderVerdict(done, P) {
     <div class="vd-tiles">
       ${tile('⚙ Discipline', d10 !== null ? d10.toFixed(1) + trend : '—', '10 dernières', d10 === null ? '' : d10 >= 4.5 ? 'ok' : d10 >= 3 ? 'warn' : 'bad')}
       ${tile('🧠 Décision', q10 !== null ? q10.toFixed(1) : '—', q10 !== null ? '10 dernières' : 'verdicts à compléter', q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
-      ${tile('Résultat', rr.length ? rR(rT) : (pn > 0 ? '+' : '') + pn.toFixed(0), `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · période`, 'neu')}
+      ${tile('Résultat', rr.length ? rR(rT) : (pn > 0 ? '+' : '') + pn.toFixed(0), money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · période` : 'sur la période', 'neu')}
     </div>
     <button type="button" class="vd-row" data-vd="disc"><span>🎯</span><div><small>Chantier n°1</small>${chantier}</div><i>›</i></button>
     ${evAlerts.length ? `<button type="button" class="vd-row bad" data-vd="disc"><span>🛡</span><div><small>${evAlerts.length} alerte${evAlerts.length > 1 ? 's' : ''} de discipline</small><span class="al-row">${evAlerts.map(c => `<span class="al-i ${c[4]}">${c[0]} ${esc(AL_SHORT[c[1]] || c[1])} <b>${c[2]}</b></span>`).join('')}</span></div><i>›</i></button>` : ''}
@@ -4272,9 +4287,56 @@ $('xSas').addEventListener('click', e => {
 var evKey = '';
 const evKeyNow = () => `${dataRev}|${trades.length}|${acts.length}|${todayKey()}|${ePer}`;
 var CMP_MIN = 5; /* en dessous, une comparaison ne prouve rien (et peut faire croire que casser une règle paie) */
+/* calendrier de discipline : chaque jour coloré par ce que tu as fait de tes règles, pas par ce que tu as gagné */
+function dayDisc(k) {
+  const ex = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === k);
+  const bad = ex.filter(t => stopWidened(t) || addViolation(t) || (t.execBreach || []).length || (isClosed(t) && !processScore(t).pending && processScore(t).n < 5)).length;
+  const pend = ex.filter(t => !isClosed(t) || processScore(t).pending).length;
+  const skip = skipped.filter(t => DISC_SKIP.includes(t.skip?.reason) && dayOf(toTs(t.skip.at)) === k).length;
+  const proto = !!(settings.dayLog || {})[k];
+  /* jour sans position : la raison notée après coup ; « pas préparé, donc pas d'entrée » = règle tenue */
+  const off = ex.length ? '' : (settings.dayOff || {})[k] || '';
+  const st = bad ? 'bad' : ex.length ? (pend ? 'pend' : 'ok') : skip || off === 'prep' ? 'calm' : '';
+  return { st, n: ex.length, bad, pend, skip, proto, off };
+}
+var DAY_OFF = { time: ['🕐', 'Pas le temps'], want: ['😴', 'Pas envie'], prep: ['📸', 'Pas préparé, donc pas d’entrée'] };
+var calPick = '';
+function discCalHtml() {
+  const W = 5, today = new Date(); today.setHours(12, 0, 0, 0);
+  const dow = (today.getDay() + 6) % 7, start = new Date(today.getTime() - ((W - 1) * 7 + dow) * 864e5);
+  const cells = [], cnt = { ok: 0, calm: 0, bad: 0, pend: 0 };
+  for (let i = 0; i < W * 7; i++) {
+    const d = new Date(start.getTime() + i * 864e5), k = d.toLocaleDateString('sv'), fut = d > today;
+    const D = fut ? { st: '' } : dayDisc(k); if (D.st) cnt[D.st]++;
+    const tip = fut ? '' : D.st === 'ok' ? `${D.n} position(s), toutes conformes` : D.st === 'calm' ? (D.skip ? `aucune position, ${D.skip} renoncement(s) par discipline` : 'pas préparé, donc pas d’entrée') : D.st === 'bad' ? `${D.bad} position(s) hors règle sur ${D.n}` : D.st === 'pend' ? `${D.pend} bilan(s) à faire` : D.off ? DAY_OFF[D.off][1].toLowerCase() : 'pas de trading · touche pour dire pourquoi';
+    const free = !fut && !D.n && !D.skip; /* seuls les jours sans aucune position se renseignent : rien ne recouvre une règle cassée */
+    const tag = free ? 'button type="button" data-doff="' + k + '"' : 'i';
+    cells.push(`<${tag} class="dc ${fut ? 'fut' : D.st}${k === today.toLocaleDateString('sv') ? ' td' : ''}${calPick === k ? ' pk' : ''}" title="${esc(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (tip ? ' · ' + tip : ''))}">${d.getDate()}${D.proto ? '<u>🧭</u>' : D.off ? `<u>${DAY_OFF[D.off][0]}</u>` : ''}</${free ? 'button' : 'i'}>`);
+  }
+  const pk = calPick ? (settings.dayOff || {})[calPick] || '' : '';
+  const picker = calPick ? `<div class="doff-pick"><small>${esc(new Date(calPick + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} · pourquoi pas de trading ?</small>
+    <div class="chips" style="margin-top:6px">${Object.entries(DAY_OFF).map(([v, [ic, l]]) => `<button type="button" class="chip ${pk === v ? 'on' : ''}" data-doffset="${v}">${ic} ${esc(l)}</button>`).join('')}${pk ? '<button type="button" class="chip" data-doffset="">✕ Effacer</button>' : ''}</div>
+    <p class="hint" style="margin:6px 0 0">Seul « pas préparé, donc pas d’entrée » compte comme jour tenu : ta règle a fonctionné.</p></div>` : '';
+  const kept = cnt.ok + cnt.calm, act = kept + cnt.bad;
+  if (!act && !cnt.pend) return '';
+  return `<div class="dcal-w"><div class="dcal-top"><div><small>Jours tenus · 5 semaines</small><b class="${!act ? '' : cnt.bad ? (kept / act >= .7 ? 'tc-warn' : 'tc-bad') : 'tc-ok'}">${act ? `${kept}/${act}` : '—'}</b></div><span class="hint">${cnt.calm ? `dont ${cnt.calm} jour${cnt.calm > 1 ? 's' : ''} où renoncer était la bonne décision` : 'Un jour sans position où tu as renoncé compte comme tenu.'}</span></div>
+    <div class="dcal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div>${picker}
+    <div class="hleg"><span><u class="bg-ok"></u>tenu</span><span><u class="dc-calm"></u>renoncé / pas préparé</span><span><u class="bg-bad"></u>règle cassée</span><span><u class="bg-pe"></u>bilan à faire</span><span>🧭 journée close</span></div><p class="hint" style="margin:4px 0 0;text-align:center">Jour gris = pas de trading, neutre. Touche-le pour dire pourquoi (facultatif).</p></div>`;
+}
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-doff]'), v = e.target.closest('[data-doffset]');
+  if (c) { calPick = calPick === c.dataset.doff ? '' : c.dataset.doff; $('eCal').innerHTML = discCalHtml(); return; }
+  if (!v || !calPick) return;
+  const k = calPick, val = v.dataset.doffset, off = { ...(settings.dayOff || {}) };
+  if (trades.some(t => isExec(t) && dayOf(execTsOf(t)) === k)) { toast('Une position a été prise ce jour-là : il ne se renseigne pas.', true); return; }
+  if (val) off[k] = val; else delete off[k];
+  try { await patchSettings({ dayOff: off }); calPick = ''; $('eCal').innerHTML = discCalHtml(); toast(val ? DAY_OFF[val][0] + ' ' + DAY_OFF[val][1] + '.' : 'Raison effacée.'); }
+  catch (err) { toast('Erreur : ' + err.message, true); }
+});
 function renderEvolution() {
   evKey = evKeyNow();
   renderWeek();
+  if ($('eCal')) $('eCal').innerHTML = discCalHtml();
   const now = Date.now(), DAY = 864e5;
   const tsOf = closeTsOf; /* résultats, R, fierté : datés à la clôture */
   const P = trades.filter(t => !ePer || tsOf(t) >= now - ePer * DAY).sort((a, b) => tsOf(a) - tsOf(b));
@@ -4376,7 +4438,7 @@ function renderEvolution() {
     kpi('Préparées', PE.length ? pct(prepared, PE.length) + ' %' : '—', `${prepared}/${PE.length} exécutées`, tone3(pct(prepared, PE.length))),
     kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes}/${planSet.length}`, tone3(pct(planYes, planSet.length))),
     kpi('R total', nR ? sg(rTot) + ' R' : '—', nR ? `moy. ${sg(rTot / nR)}` : '', 'neu'),
-    kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs préc.` : `n = ${done.length}`, 'neu'),
+    money() ? kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs préc.` : `n = ${done.length}`, 'neu') : '',
     kpi('Gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins}/${done.length}`, ''),
     kpi('Positions · analyses', `${PE.length} · ${anaN}`, `exécutée(s) · ${done.length} clôturée(s)`, '')
   ].join('');
@@ -4820,6 +4882,7 @@ $('import').onchange = async e => {
         if (data.settings) {
           const ns = { ...data.settings }, sp = ulyssesSplit(settings, ns);
           ns.dayLog = { ...(ns.dayLog || {}), ...(settings.dayLog || {}) }; /* une journée close le reste */
+          ns.dayOff = { ...(ns.dayOff || {}), ...(settings.dayOff || {}) };
           ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
           if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
           data.settings = ns; restLoose = Object.keys(sp.loose).length;
@@ -5064,6 +5127,7 @@ async function loadSettings() {
   const sty = settings.sty || STY_DEF;
   Object.entries(STY_KEY).forEach(([m, c]) => ['dmin', 'dmax', 'rmin', 'rmax'].forEach(f => { $(`sty_${c}_${f}`).value = sty[m]?.[f] ?? ''; }));
   $('sStyNotif').checked = !!settings.styNotif;
+  if ($('sMoney')) $('sMoney').checked = !!settings.showMoney;
   renderPending();
   renderSettingsExtras();
 }
@@ -5083,21 +5147,31 @@ $('pvTable').addEventListener('click', e => {
   if (ad) { const i = $('pvTable').querySelectorAll('[data-pvk]').length; ad.insertAdjacentHTML('beforebegin', `<div class="pv-row"><input data-pvk="${i}" placeholder="DAX" autocomplete="off"><span>=</span><input data-pvv="${i}" placeholder="1" inputmode="decimal" autocomplete="off"><button type="button" class="ghost small-btn" data-pvdel="${i}" aria-label="Retirer">✕</button></div>`); $('pvTable').querySelector(`[data-pvk="${i}"]`).focus(); return; }
   const d = e.target.closest('[data-pvdel]'); if (d) { d.closest('.pv-row').remove(); syncPvFromTable(); renderPvTable(); }
 });
+/* demande au navigateur de ne jamais effacer les données de l'app quand l'appareil manque de place */
+var storeSafe = null;
+async function askPersist() {
+  try {
+    if (!navigator.storage?.persist) return;
+    storeSafe = await navigator.storage.persisted() || await navigator.storage.persist();
+    if ($('bkAge')) renderSettingsExtras();
+  } catch {}
+}
 function renderSettingsExtras() {
   renderPvTable();
   const ids = { red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', recMin: 'sRecMin', lossPause: 'sLossPause', streak: 'sStreak', riskDef: 'sRiskDef' };
   Object.entries(ids).forEach(([k, id]) => { const lab = $(id)?.previousElementSibling; if (lab && LOOSEN[k] && !lab.querySelector('.lk')) lab.insertAdjacentHTML('beforeend', ' <span class="lk" title="Durcir : immédiat. Assouplir : effet dans 24 h.">🔒</span>'); });
   const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null;
-  if ($('bkAge')) $('bkAge').innerHTML = `<div class="bk-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}">${d === null ? '⚠ Aucune sauvegarde encore : tes données ne sont que sur cet appareil.' : `Dernière sauvegarde : <b>${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}</b>`}</div>`;
+  if ($('bkAge')) $('bkAge').innerHTML = `<div class="bk-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}">${d === null ? '⚠ Aucune sauvegarde encore : tes données ne sont que sur cet appareil.' : `Dernière sauvegarde : <b>${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}</b>`}</div>${storeSafe === true ? '<p class="hint" style="margin:6px 0 0">🔒 Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.</p>' : storeSafe === false ? '<p class="hint" style="margin:6px 0 0">⚠ Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’app sur l’écran d’accueil et exporte chaque semaine.</p>' : ''}`;
 }
 $('saveSettings').onclick = async () => {
-  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
+  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, dayOff: settings.dayOff || {}, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
   const badDur = Object.values(n.sty).flatMap(o => [o.dmin, o.dmax]).filter(x => x && !Number.isFinite(parseDur(x)));
   if (badDur.length) { toast(`Durée illisible : « ${badDur[0]} ». Exemples : 45m, 1h30, 12h, 2j.`, true); return; }
   n.styNotif = $('sStyNotif').checked;
+  n.showMoney = $('sMoney').checked;
   /* 0 n'est pas une valeur pour une pause ou un seuil : ramené au défaut, et dit clairement */
   const zeroed = ZERO_DEF.filter(k => String(n[k]).trim() !== '' && num(n[k]) === 0);
   zeroed.forEach(k => n[k] = '');
@@ -6104,6 +6178,7 @@ const inDays = (a, b) => trades.filter(t => { const ts = closeTsOf(t); return ts
 const sumPnl = arr => arr.filter(isClosed).reduce((x, t) => x + (Number(t.close.pnl) || 0), 0);
 const sumR = arr => arr.filter(isClosed).reduce((x, t) => x + (rReal(t) ?? 0), 0);
 const sg = v => Math.abs(v) < 0.005 ? '0' : (v > 0 ? '+' : '') + v.toFixed(2);
+const money = () => !!settings.showMoney;
 
 /* ---------- Engagement hebdomadaire : une règle mesurable, suivie position par position ----------
    chaque règle renvoie true (tenue), false (rompue) ou null (pas encore évaluable pour cette position) */
@@ -6193,7 +6268,7 @@ function renderWeek() {
         ${wkDisc !== null ? `<span class="badge ${wkDisc >= 4.5 ? 'ok' : wkDisc >= 3 ? 'warn' : 'bad'}">Discipline ${wkDisc.toFixed(1)}/5</span>` : ''}
         ${planPct !== null ? `<span class="badge ${planPct >= 70 ? 'ok' : planPct >= 40 ? 'warn' : 'bad'}">Plan ${planPct} %</span>` : ''}
         <span class="badge">${wk.length} pos.</span>
-        <span class="wk-res">Résultat ${sg(r)} R · ${sg(pnl)}</span>
+        <span class="wk-res">Résultat ${rR(r)}${money() ? ' · ' + sg(pnl) : ''}</span>
       </div>
     </div>
     ${hist}
@@ -6223,6 +6298,8 @@ function renderWeek() {
         ${histH ? `<div class="hint" style="margin-top:10px">Précédents</div>${histH}` : ''}
       </div></div>`;
     })()}`;
+  { const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
+    if ((trades.length || analyses.length) && d >= 7) $('weekCard').insertAdjacentHTML('beforeend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
   $('cmRules').onclick = e => { const b = e.target.closest('[data-cm]'); if (!b) return; $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); };
   $('weekCard').querySelectorAll('[data-cm-open]').forEach(b => b.onclick = () => { go('journal'); showT(b.dataset.cmOpen); });
   $('weekSave').onclick = async () => {
@@ -8711,6 +8788,7 @@ function posReadView(t) {
     ${V ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
     ${story}
+    ${closed ? ruleCardHtml(t) : ''}
   </div>${ba ? `<div class="rsub">Avant / après · fais glisser</div>${ba}` : ''}</section>`;
 
   /* 1. prise de position */
@@ -9543,8 +9621,35 @@ var IFTHEN = {
   stop: 'Si je veux éloigner mon stop, alors je clôture et je repars d’une fiche.',
   adds: 'Si j’ai envie de renforcer hors plan, alors je ne touche à rien et je relis mon invalidation.',
   limits: 'Si une pause ou une limite est active, alors je ferme cTrader avant de regarder un graphique.',
-  seq: 'Si je viens de perdre, alors relevé d’état et 10 minutes sans graphique avant toute fiche.'
+  seq: 'Si je viens de perdre, alors relevé d’état et 10 minutes sans graphique avant toute fiche.',
+  prep: 'Si j’ai envie d’entrer sans fiche, alors je remplis la fiche d’abord, ou je renonce.',
+  lot: 'Si je veux prendre plus gros que prévu, alors je garde le lot de la fiche, sans exception.',
+  plan: 'Si j’ai envie de sortir ou de bouger un ordre hors plan, alors je relis mon scénario et mon invalidation avant de toucher à quoi que ce soit.'
 };
+/* la règle prioritaire qu'une position non conforme a cassée (la plus grave d'abord) */
+function ruleBrokenBy(t) {
+  if (!isClosed(t)) return null;
+  const P = processScore(t); if (P.pending || P.n === 5) return null;
+  const f = [['stop', stopWidened(t)], ['adds', !P.items[3][1]], ['limits', (t.execBreach || []).length > 0], ['prep', !P.items[0][1]], ['lot', !P.items[2][1]], ['plan', t.close?.plan && t.close.plan !== 'yes']].find(x => x[1]);
+  return f ? f[0] : null;
+}
+function ruleCardHtml(t) {
+  const k = ruleBrokenBy(t), R = k && ruleOf(k); if (!R) return '';
+  const c = settings.commit, st = commitStatus(c), cur = st && !st.over && c.rule === k;
+  return `<div class="rrule" data-rrule="${t.id}"><small>🔁 La règle qui en sort</small><b>${R[1]} ${esc(R[2])}</b><p>« ${esc(IFTHEN[k] || '')} »</p>
+    ${cur ? `<span class="badge ok">🤝 Ton engagement en cours · ${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}</span>` : `<button type="button" class="small-btn" data-rcommit="${k}">🤝 M’engager 7 jours</button>${st && !st.over ? `<small class="hint" style="display:block;margin-top:4px">remplace ton engagement : ${esc(st.R[2].toLowerCase())}</small>` : ''}`}</div>`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-rcommit]'); if (!b) return;
+  const k = b.dataset.rcommit, box = b.closest('[data-rrule]'), t = trades.find(x => x.id === box?.dataset.rrule);
+  b.disabled = true;
+  try {
+    await patchSettings(commitPatch(k, IFTHEN[k] || ''));
+    toast('Engagé pour 7 jours : ' + ruleOf(k)[2].toLowerCase() + '.');
+    if (box && t) box.outerHTML = ruleCardHtml(t);
+    renderHome();
+  } catch (err) { b.disabled = false; toast('Erreur : ' + err.message, true); }
+});
 function dayOverInfo() {
   const d = dayStats(), out = [];
   if (d.moved) out.push(['viol', 'stop', 'stop éloigné']);
@@ -9866,6 +9971,7 @@ document.addEventListener('keydown', e => {
     await restoreDraft();
     await restoreDraftA();
     styleTick();
+    askPersist();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
