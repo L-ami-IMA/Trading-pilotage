@@ -1104,6 +1104,10 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .dcal .dc.ok{background:#1f7a52;color:#e6fff3}.dcal .dc.calm{background:#10301f;border:1.5px dashed #2f8a63;color:#9fe0bd}.dcal .dc.bad{background:#8a2c3a;color:#ffe3e7}.dcal .dc.pend{background:#3a4252;color:#d3d9e3}
 .dcal .dc.fut{background:transparent;border:1px dashed #1f2a3b}.dcal .dc.td{outline:2px solid #8fb3e0;outline-offset:1px}.dcal .dc u{position:absolute;right:-3px;top:-6px;font-size:10px;text-decoration:none}
 .hleg u.dc-calm{background:#10301f;border:1px dashed #2f8a63}
+.cold-s .cold-l b{display:inline;font-size:inherit;margin:0}.cold-s .cold-l b.cold-n{font-size:22px}
+.item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
+.small-btn.warn{background:#7a5a1e}
+.coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
 .jsum{display:grid;grid-template-columns:1fr;gap:8px;width:100%}
 .js-res{font-size:13px;color:var(--muted);margin:6px 2px 0}.js-res b{color:var(--text);font-weight:600}
 .js-c{border:1px solid var(--line);border-radius:12px;padding:9px 11px;background:#0f1a2b;min-width:0}
@@ -1938,7 +1942,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
     <div class="epanel on" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eDisc"></div><div id="eDec"></div></div>
     <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eProof"></div><div class="esub">Vue d’ensemble</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
-    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eMind"></div></div>
+    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
   </section>
 
   <!-- SAUVEGARDE -->
@@ -3132,6 +3136,7 @@ async function saveTrade(opts = {}) {
   record.tExecAt = old?.tExecAt || '';
   record.tEntryFirst = old?.tEntryFirst || '';
   record.tLotFirst = old?.tLotFirst || '';
+  if (old?.hot) record.hot = old.hot; if (old?.cold) record.cold = old.cold;
   record.tAddType = old?.tAddType || '';
   record.addsLog = old?.addsLog || [];
   record.stopLog = old?.stopLog || [];
@@ -3166,6 +3171,7 @@ async function saveTrade(opts = {}) {
     record.tEntryActual = opts.executed.entry;
     record.tLotActual = opts.executed.lot;
     record.tExecAt = record.updated;
+    record.hot = record.hot || hotSnap(record);
     record.events.push({ date: record.updated, label: `Exécutée à ${opts.executed.entry}${opts.executed.lot ? ' · lot ' + opts.executed.lot : ''}` });
   }
 
@@ -3660,6 +3666,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     execEvents.push(...(breachPatch(brB, nowIso).events || []));
     const updated = {
       ...t0,
+      ...(isExec(t0) && !t0.hot ? { hot: hotSnap(t0) } : {}),
       tEntryActual: entNew,
       tExitActual: $('cExit').value.trim(),
       tLotActual: $('cLot').value.trim(),
@@ -3839,7 +3846,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (!execGate(br, $('execNow'))) return;
     const bp = breachPatch(br, nowIso);
-    const updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
+    const updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
     try {
       await dbPut('trades', updated);
       upsert(trades, updated);
@@ -4337,6 +4344,7 @@ function renderEvolution() {
   evKey = evKeyNow();
   renderWeek();
   if ($('eCal')) $('eCal').innerHTML = discCalHtml();
+  if ($('eCold')) $('eCold').innerHTML = coldMindHtml();
   const now = Date.now(), DAY = 864e5;
   const tsOf = closeTsOf; /* résultats, R, fierté : datés à la clôture */
   const P = trades.filter(t => !ePer || tsOf(t) >= now - ePer * DAY).sort((a, b) => tsOf(a) - tsOf(b));
@@ -4694,7 +4702,9 @@ function renderHome() {
     const f = rvq.find(t => t.id === rvFocus) || rvq[0], rest = rvq.filter(t => t !== f);
     return reviewCard(f) + rest.slice(0, 4).map(t => `<div class="rvmini ${itemCls(t)}"><div><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small>Clôturée ${esc(ago(t.closedAt || t.tDate))} · ${reviewState(t) === 'how' ? '2 questions' : '1 question'}</small></div>${statusBadgeCore(t)}<button type="button" class="ghost small-btn" data-rv-focus="${t.id}">Relire</button></div>`).join('') + (rest.length > 4 ? `<p class="hint" style="margin:6px 2px 0">+ ${rest.length - 4} autre(s) ensuite.</p>` : '');
   })()}`;
-  const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length;
+  const cq = coldQueue();
+  const coldHtml = cq.length ? `<div class="grp-h"><span>🪞 Relecture à froid</span><b>${cq.length}</b></div>${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:4px 2px 0">+ ${cq.length - 1} autre(s) ensuite.</p>` : ''}` : '';
+  const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length + cq.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
@@ -4703,7 +4713,7 @@ function renderHome() {
       grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
       grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
       grp('🟠 Analyses en attente', '', waits, aItem, 3) +
-      rvHtml
+      coldHtml + rvHtml
     : '<div class="empty">Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
   /* 3. limites du jour : jauges lisibles d’un coup d’œil */
@@ -6024,7 +6034,7 @@ const xcHandler = async e => {
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (!execGate(br, ok)) return;
     const bp = breachPatch(br, nowIso);
-    updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
+    updated = { ...t0, tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
     msg = br.length ? 'Entrée enregistrée comme violation (hors limites).' : 'Exécution enregistrée.';
   } else {
     const pnl = panel.querySelector('[data-f=pnl]').value.trim();
@@ -6675,6 +6685,7 @@ async function saveExecuted() {
   });
   const sm = STATE_LU()[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); rec.tState = v('xState'); }
+  rec.hot = hotSnap(rec);
   Object.assign(rec, {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
@@ -9657,6 +9668,82 @@ async function patchSettings(patch) {
   settings = next;
 }
 
+
+/* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
+   Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
+   12 h plus tard au moins, tu les confirmes ou tu les corriges (t.cold). Corriger n'abaisse aucun score : c'est de la lucidité.
+   Ton historique de corrections revient ensuite au moment même où tu coches la même déclaration. */
+var CLAIMS = [
+  ['prep', '🧠 Préparé, réfléchi', h => h.prep === 'thought'],
+  ['calm', '😌 Calme', h => h.state === 'calm'],
+  ['patient', '🧘 Patient', h => (h.self || []).includes('patient')],
+  ['control', '🎯 Maîtrise', h => (h.self || []).includes('control')],
+  ['plan', '📋 Je suivais mon plan', h => (h.self || []).includes('plan')],
+  ['proba', '📈 Forte proba', h => h.proba === 'high'],
+  ['honest', '🪞 Franc avec moi-même', h => h.honest === 'yes']
+];
+const claimL = k => (CLAIMS.find(c => c[0] === k) || ['', k])[1];
+function hotSnap(t) { return { at: new Date().toISOString(), prep: t.tPrep || '', state: stateOf(t), proba: t.tProba || '', honest: t.tHonest || '', self: (t.tSelf || []).slice() }; }
+function claimsOf(t) { const h = t.hot || hotSnap(t); return CLAIMS.filter(c => c[2](h)).map(c => c[0]); }
+function coldQueue() {
+  const now = Date.now();
+  return trades.filter(t => isExec(t) && !t.cold && now - execTsOf(t) >= 12 * 36e5 && now - execTsOf(t) <= 14 * 864e5 && claimsOf(t).length).sort((a, b) => execTsOf(b) - execTsOf(a));
+}
+/* sur les 10 dernières relectures où la déclaration figurait : combien corrigées */
+function coldStat(k) {
+  const L = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).includes(k)).sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, 10);
+  return { n: L.length, wrong: L.filter(t => (t.cold.wrong || []).includes(k)).length };
+}
+function coldCard(t) {
+  const cl = claimsOf(t), when = new Date(execTsOf(t)).toLocaleString('fr-FR', { weekday: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+  return `<div class="item cold" data-cold="${t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small class="hint">${esc(when)}</small></div>
+    <small>En entrant, tu as déclaré :</small>
+    <div class="chips cold-ch">${cl.map(k => `<button type="button" class="chip" data-ck="${k}">${esc(claimL(k))}</button>`).join('')}</div>
+    <small class="hint">Vu d’aujourd’hui, touche ce qui était faux. Corriger ne baisse aucun score.</small>
+    <div class="actions" style="margin-top:8px"><button type="button" class="small-btn" data-cold-ok>✅ Tout était vrai</button><button type="button" class="ghost small-btn" data-cold-skip>Je ne sais plus</button></div></div>`;
+}
+document.addEventListener('click', async e => {
+  const card = e.target.closest('[data-cold]'); if (!card) return;
+  const ch = e.target.closest('[data-ck]');
+  if (ch) { ch.classList.toggle('off'); const n = card.querySelectorAll('[data-ck].off').length; card.querySelector('[data-cold-ok]').textContent = n ? `🪞 Valider · ${n} corrigée${n > 1 ? 's' : ''}` : '✅ Tout était vrai'; card.querySelector('[data-cold-ok]').classList.toggle('warn', !!n); return; }
+  const ok = e.target.closest('[data-cold-ok]'), sk = e.target.closest('[data-cold-skip]'); if (!ok && !sk) return;
+  const t0 = trades.find(x => x.id === card.dataset.cold); if (!t0) return;
+  const claims = [...card.querySelectorAll('[data-ck]')].map(b => b.dataset.ck), wrong = [...card.querySelectorAll('[data-ck].off')].map(b => b.dataset.ck);
+  const nowIso = new Date().toISOString();
+  const cold = sk ? { at: nowIso, skip: true } : { at: nowIso, claims, wrong };
+  const updated = { ...t0, hot: t0.hot || hotSnap(t0), cold, events: [...(t0.events || []), { date: nowIso, label: sk ? 'Relecture à froid : je ne sais plus' : wrong.length ? 'Relecture à froid · corrigé : ' + wrong.map(claimL).join(', ') : 'Relecture à froid : déclarations confirmées' }] };
+  try { await dbPut('trades', updated); await refresh(); toast(sk ? 'Passée.' : wrong.length ? '🪞 Noté. C’est exactement ce qui te servira la prochaine fois que tu cocheras la même chose.' : '✅ Confirmé à froid.'); }
+  catch (err) { toast('Erreur : ' + err.message, true); }
+});
+/* au moment de déclarer : ton propre historique à froid, s'il te contredit */
+var CLAIM_SRC = [['xPrep', 'thought', 'prep'], ['xState', 'calm', 'calm'], ['xProba', 'high', 'proba'], ['tProba', 'high', 'proba'], ['xHonest', 'yes', 'honest'], ['tHonest', 'yes', 'honest']];
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-v],[data-self]'); if (!b) return;
+  const grp = b.closest('.seg,.chips'); if (!grp) return;
+  let k = '';
+  if (b.dataset.self && ['patient', 'control', 'plan'].includes(b.dataset.self) && grp.closest('#xSelf,#tSelfP')) k = b.dataset.self;
+  else { const f = grp.dataset.for, m = CLAIM_SRC.find(x => x[0] === f && x[1] === b.dataset.v); if (m) k = m[2]; }
+  if (!k) return;
+  setTimeout(() => {
+    const id = 'cfb-' + (grp.id || grp.dataset.for || k) + '-' + k;
+    document.getElementById(id)?.remove();
+    if (!b.classList.contains('on')) return;
+    const st = coldStat(k); if (st.n < 3 || !st.wrong) return;
+    grp.insertAdjacentHTML('afterend', `<div class="coldfb ${st.wrong / st.n >= 0.4 ? 'bad' : 'warn'}" id="${id}">🪞 À froid, tu as corrigé <b>${st.wrong} de tes ${st.n}</b> derniers « ${esc(claimL(k).replace(/^\S+\s/, ''))} ». ${st.wrong / st.n >= 0.4 ? 'Et là, c’est vrai ?' : 'Vérifie-le avant d’agir.'}</div>`);
+  }, 0);
+});
+function coldMindHtml() {
+  const R0 = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).length);
+  const q = coldQueue().length;
+  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${R0.length} relecture(s) à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
+  const tot = R0.reduce((a, t) => a + t.cold.claims.length, 0), bad = R0.reduce((a, t) => a + (t.cold.wrong || []).length, 0), okP = Math.round(100 * (tot - bad) / tot);
+  const rows = CLAIMS.map(([k]) => ({ k, ...coldStat(k) })).filter(x => x.n >= 2).sort((a, b) => b.wrong / b.n - a.wrong / a.n);
+  const worst = rows.find(x => x.wrong);
+  return `<div class="ev-ans cold-s ${okP >= 80 ? 'ok' : okP >= 60 ? 'warn' : 'bad'}"><small>🪞 Lucidité à chaud · ${R0.length} position${R0.length > 1 ? 's' : ''} relue${R0.length > 1 ? 's' : ''} à froid</small>
+    <div class="cold-l"><b class="cold-n">${okP} %</b> de tes déclarations d’entrée tiennent le lendemain.${worst ? `<br>Tu te trompes le plus sur <b>${esc(claimL(worst.k).replace(/^\S+\s/, '').toLowerCase())}</b> : corrigé ${worst.wrong} fois sur ${worst.n}.` : ''}</div>
+    ${rows.length ? `<div style="margin-top:8px">${rows.map(x => { const p = Math.round(100 * (x.n - x.wrong) / x.n); return `<div class="brow"><div>${esc(claimL(x.k))}</div><div class="bt"><i class="b-${p >= 80 ? 'ok' : p >= 60 ? 'warn' : 'bad'}" style="width:${p}%"></i></div><div class="bv">${x.n - x.wrong}/${x.n}</div></div>`; }).join('')}</div>` : ''}
+    ${q ? `<p class="hint" style="margin:6px 0 0">${q} relecture${q > 1 ? 's' : ''} à froid en attente dans Accueil › À traiter.</p>` : ''}</div>`;
+}
 /* ---------- après une violation : protocole de fin de journée, puis reprise le lendemain ---------- */
 var IFTHEN = {
   stop: 'Si je veux éloigner mon stop, alors je clôture et je repars d’une fiche.',
