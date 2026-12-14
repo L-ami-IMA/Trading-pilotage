@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101827">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" type="image/png" href="favicon.png">
@@ -993,6 +993,8 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .tiles.two{grid-template-columns:1fr 1fr}
 @media(max-width:700px){
   body.typing nav,body.typing .pdock,body.typing .sticky-bar{display:none!important}
+  /* clavier ouvert : l'en-tête et le bandeau de session libèrent leur hauteur pour ce que tu écris */
+  body.typing #hdr,body.typing #sessionBar{display:none!important}
   body.typing,body.typing.dock-on{padding-bottom:28px!important}
   body.typing .toast-box{bottom:12px!important}
 }
@@ -1804,9 +1806,10 @@ function dbOp(storeName, mode, fn) {
 
 const dbGet = (store, key) => dbOp(store, 'readonly', s => s.get(key));
 const dbAll = store => dbOp(store, 'readonly', s => s.getAll());
-const dbPut = (store, val) => dbOp(store, 'readwrite', s => s.put(val));
-const dbDel = (store, key) => dbOp(store, 'readwrite', s => s.delete(key));
-const dbClear = store => dbOp(store, 'readwrite', s => s.clear());
+var dataRev = 0; /* change à chaque écriture : Évolution ne se recalcule que si quelque chose a changé */
+const dbPut = (store, val) => { dataRev++; return dbOp(store, 'readwrite', s => s.put(val)); };
+const dbDel = (store, key) => { dataRev++; return dbOp(store, 'readwrite', s => s.delete(key)); };
+const dbClear = store => { dataRev++; return dbOp(store, 'readwrite', s => s.clear()); };
 
 var dataLoaded = false; /* tant que les positions ne sont pas chargées, aucun assouplissement ne s'applique (rechargement en séance) */
 async function refresh() {
@@ -1988,7 +1991,7 @@ function go(pageId, fromPop) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === tab));
   syncDock();
   if (pageId === 'home') renderHome();
-  if (pageId === 'evolution') renderEvolution();
+  if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'prepare') onEnterPrepare();
   if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
@@ -3838,7 +3841,10 @@ $('xSas').addEventListener('click', e => {
   logSas('in'); clearInterval(sasTimer);
   $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); window.scrollTo(0, 0);
 });
+var evKey = '';
+const evKeyNow = () => `${dataRev}|${trades.length}|${acts.length}|${todayKey()}|${ePer}`;
 function renderEvolution() {
+  evKey = evKeyNow();
   renderWeek();
   const now = Date.now(), DAY = 864e5;
   const tsOf = closeTsOf; /* résultats, R, fierté : datés à la clôture */
@@ -4417,7 +4423,15 @@ $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 /* Hauteur réelle de la pile collée en haut : en-tête + nav (écran large) ou bandeau de session (mobile, s'il est affiché).
    Les barres de bulles se collent juste dessous : plus de vide quand le bandeau est masqué (Accueil). */
 /* Zones de texte : grandissent avec le contenu (plus besoin de tirer le coin) */
-function autoGrow(el) { if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return; el.style.height = 'auto'; el.style.height = Math.max(52, el.scrollHeight + 2) + 'px'; }
+function autoGrow(el) {
+  if (!el || el.tagName !== 'TEXTAREA' || !el.offsetParent) return;
+  const y = scrollY, h0 = el.offsetHeight;
+  el.style.minHeight = h0 + 'px'; /* garde la place pendant la mesure : le document ne raccourcit pas, la page ne saute pas */
+  el.style.height = 'auto';
+  const h = Math.max(52, el.scrollHeight + 2);
+  el.style.minHeight = ''; el.style.height = h + 'px';
+  if (scrollY !== y) scrollTo(0, y);
+}
 const growAll = () => document.querySelectorAll('.page.active textarea, #tDetail textarea, #aDetail textarea').forEach(autoGrow);
 document.addEventListener('input', e => autoGrow(e.target));
 function setStack() {
@@ -4452,8 +4466,10 @@ document.addEventListener('paste', async e => {
   toast(files.length + ' capture(s) collée(s).');
 });
 
-let rz;
+let rz, rzW = innerWidth;
 addEventListener('resize', () => {
+  if (innerWidth === rzW) return; /* hauteur seule : barre d'adresse ou clavier, rien à redessiner */
+  rzW = innerWidth;
   clearTimeout(rz);
   rz = setTimeout(() => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
 });
@@ -5693,6 +5709,7 @@ function validateBackup(d) {
   if (!Array.isArray(a)) throw new Error('Fichier invalide : relevés illisibles.');
 }
 function dbRestore(data) {
+  dataRev++;
   return new Promise((resolve, reject) => {
     const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
     tx.oncomplete = () => resolve();
@@ -5727,12 +5744,22 @@ function curScreen() {
   if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
   return SCREENS.findIndex(x => x.page === curPage);
 }
+/* ce qui bouge sous le doigt : le sous-écran si on reste sur la même page, sinon la page entière */
+function swipePart(page) {
+  if (page === 'evolution') return $('evolution').querySelector('.epanel.on');
+  if (page === 'prepare') return $(prepTab === 'ana' ? 'prepAna' : 'prepPos');
+  return null;
+}
+function swipeTarget(n) {
+  const sc = SCREENS[n], pg = document.querySelector('.page.active');
+  return (sc && sc.page === curPage && swipePart(curPage)) || pg;
+}
 function gotoScreen(i, dir) {
-  const sc = SCREENS[i];
-  if (sc.page !== curPage) go(sc.page);
+  const sc = SCREENS[i], same = sc.page === curPage;
+  if (!same) go(sc.page);
   if (sc.tab) setPrepTab(sc.tab);
   if (sc.etab) setETab(sc.etab);
-  const el = $(sc.page);
+  const el = (same && swipePart(sc.page)) || $(sc.page);
   el.classList.remove('slide-l', 'slide-r');
   void el.offsetWidth;
   el.classList.add(dir > 0 ? 'slide-l' : 'slide-r');
@@ -5755,8 +5782,10 @@ function swipeAllowed(el, x) {
   if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
   return curScreen() >= 0;
 }
+let swPg = null; /* élément réellement déplacé pendant le glissé */
 function resetDrag(animate) {
-  const pg = document.querySelector('.page.active');
+  const pg = swPg || document.querySelector('.page.active');
+  swPg = null;
   if (!pg) return;
   pg.style.transition = animate ? 'transform .15s ease-out, opacity .15s ease-out' : 'none';
   pg.style.transform = '';
@@ -5779,9 +5808,11 @@ document.addEventListener('touchmove', e => {
     if (Math.abs(dx) > 14 && Math.abs(dx) > Math.abs(dy) * 1.5) swDrag = true; else return;
   }
   if (swSc) return; /* sur une zone défilante, pas d'aperçu : on attend de savoir si elle a bougé */
-  const pg = document.querySelector('.page.active');
-  if (!pg) return;
   const n = curScreen() + (dx < 0 ? 1 : -1);
+  const pg = swipeTarget(n);
+  if (!pg) return;
+  if (swPg && swPg !== pg) { swPg.style.transform = ''; swPg.style.opacity = ''; }
+  swPg = pg;
   const k = n < 0 || n >= SCREENS.length ? 0.12 : 0.4;
   pg.style.transition = 'none';
   pg.style.transform = `translateX(${dx * k}px)`;
@@ -6118,7 +6149,7 @@ function toggleFold(id, force) {
   w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
   w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
   refreshFold(w);
-  if (open) { const ta = $(id); autoGrow(ta); setTimeout(() => { ta.focus({ preventScroll: true }); w.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }, 60); }
+  if (open) { const ta = $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'top'); }
 }
 function refreshFold(w) {
   const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
@@ -8727,8 +8758,128 @@ function askInline(title, hint, placeholder, mode) {
   });
 }
 var TYPING_SEL = 'input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=file]):not([type=datetime-local]), textarea';
-document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches(TYPING_SEL) && !e.target.closest('.ie,.ask')) document.body.classList.add('typing'); });
-document.addEventListener('focusout', () => setTimeout(() => { const a = document.activeElement; if (!a || !a.matches || !a.matches(TYPING_SEL)) document.body.classList.remove('typing'); }, 120));
+/* bascule du mode saisie sans saut visuel : le champ reste exactement où il était à l'écran */
+function setTyping(on, anchor) {
+  if (document.body.classList.contains('typing') === on) return;
+  const y0 = anchor && anchor.isConnected ? anchor.getBoundingClientRect().top : null;
+  document.body.classList.toggle('typing', on);
+  setStack();
+  if (y0 !== null) { const d = anchor.getBoundingClientRect().top - y0; if (Math.abs(d) > 1) scrollTo(0, Math.max(0, scrollY + d)); }
+}
+document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches(TYPING_SEL) && !e.target.closest('.ie,.ask')) setTyping(true, e.target); });
+document.addEventListener('focusout', e => { const was = e.target; setTimeout(() => { const a = document.activeElement; if (!a || !a.matches || !a.matches(TYPING_SEL)) setTyping(false, was && was.isConnected && was.offsetParent ? was : null); }, 120); });
+
+/* ==========================================================================
+   FLUIDITÉ DE SAISIE : la question en cours bien placée, ce que tu écris jamais sous le clavier
+   - « Suivant » (clavier ou carte) : la question suivante vient en haut de l'écran, sous les barres collées
+   - toucher un champ : déplacement minimal, juste ce qu'il faut pour voir la question et le champ
+   - en écrivant : la ligne du curseur reste au-dessus du clavier
+   ========================================================================== */
+const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #xTabs, #eTabs, #jJump, #tTabs, #aTabs, #hTabs, #rTabs, .ut-strip-wrap';
+/* « question » = le bloc qui donne son sens au champ ; un groupe (les trois prix) reste immobile quand on passe d'un champ à l'autre */
+const KB_Q = ['.fold', '.cfq', '.pxgrid', '.rcard', '#scaleRows', '.utblock', '.chk-big', '.full', '.duo > div', '.grid > div'];
+const kbQ = el => { for (const s of KB_Q) { const c = el.closest(s); if (c) return c; } return el; };
+let kbEl = null, kbMode = 'min', kbAt = 0, kbTouch = 0, kbTouchEl = null, kbTimers = [];
+function kbTop() {
+  let b = 0;
+  document.querySelectorAll(KB_STICKY).forEach(el => {
+    const cs = getComputedStyle(el);
+    if (cs.display === 'none' || (cs.position !== 'sticky' && cs.position !== 'fixed')) return;
+    const r = el.getBoundingClientRect(), st = parseFloat(cs.top);
+    if (r.height <= 0 || r.bottom <= 0 || r.top > innerHeight / 2) return;
+    if (cs.position === 'sticky' && Number.isFinite(st) && r.top > st + 2) return; /* pas encore collée : elle défile avec la page */
+    b = Math.max(b, r.bottom);
+  });
+  return b;
+}
+function kbArea() {
+  const vv = window.visualViewport, t = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
+  return { top: Math.max(t, kbTop()) + 8, bottom: t + h - 14 };
+}
+const kbIsField = el => !!el && el.matches && el.matches(TYPING_SEL) && el.type !== 'hidden' && !el.closest('.ie,.ask,.lb');
+/* bas de la ligne du curseur (approximation sans recopie du texte) ; champ d'une ligne : son bas */
+function kbCaretBottom(el) {
+  const r = el.getBoundingClientRect();
+  if (el.tagName !== 'TEXTAREA') return r.bottom;
+  const v = el.value, pos = el.selectionEnd ?? v.length;
+  if (pos >= v.length - 1) return r.bottom;
+  const cs = getComputedStyle(el), fs = parseFloat(cs.fontSize) || 16, lh = parseFloat(cs.lineHeight) || fs * 1.4;
+  const cpl = Math.max(8, Math.floor((el.clientWidth - (parseFloat(cs.paddingLeft) || 0) - (parseFloat(cs.paddingRight) || 0)) / (fs * 0.52)));
+  const lines = v.slice(0, pos).split('\n').reduce((a, p) => a + Math.max(1, Math.ceil(p.length / cpl)), 0);
+  return Math.min(r.bottom, r.top + (parseFloat(cs.paddingTop) || 0) + lines * lh + 6);
+}
+function kbPlace(smooth) {
+  const el = kbEl;
+  if (!el || !el.isConnected || document.activeElement !== el || !el.offsetParent) return;
+  const a = kbArea(), q = kbQ(el).getBoundingClientRect(), cb = kbCaretBottom(el);
+  let d;
+  if (kbMode === 'top') {
+    d = q.top - a.top;                              /* la question en haut de la zone visible */
+    if (cb - d > a.bottom) d = cb - a.bottom;       /* sans faire passer le curseur sous le clavier */
+  } else {
+    d = 0;
+    if (cb > a.bottom) d = cb - a.bottom;           /* le curseur au-dessus du clavier */
+    if (q.top - d < a.top && cb - (q.top - a.top) <= a.bottom) d = q.top - a.top; /* et la question visible si elle tient */
+    if (el.getBoundingClientRect().top - d < a.top) d = el.getBoundingClientRect().top - a.top; /* jamais le champ sous les barres */
+  }
+  if (Math.abs(d) < 4) return;
+  scrollTo({ top: Math.max(0, scrollY + d), behavior: smooth ? 'smooth' : 'auto' });
+}
+/* place le champ maintenant, puis de nouveau quand le clavier a fini de s'ouvrir */
+function kbFocus(el, mode) {
+  kbEl = el; kbMode = mode; kbAt = Date.now();
+  kbTimers.forEach(clearTimeout);
+  requestAnimationFrame(() => kbPlace(true));
+  kbTimers = [220, 450].map(ms => setTimeout(() => kbPlace(true), ms));
+}
+document.addEventListener('touchstart', e => { kbTouch = Date.now(); kbTouchEl = e.target; }, { passive: true, capture: true });
+document.addEventListener('mousedown', e => { kbTouch = Date.now(); kbTouchEl = e.target; }, true);
+document.addEventListener('focusin', e => {
+  const el = e.target;
+  if (!kbIsField(el)) return;
+  if (el.tagName === 'INPUT') el.enterKeyHint = kbNext(el) ? 'next' : 'done';
+  if (kbEl === el && Date.now() - kbAt < 150) return; /* déjà placé par « Suivant » */
+  /* toucher le champ lui-même : déplacement minimal ; un bouton qui ouvre une note, ou la touche « suivant » du clavier : la question vient en haut */
+  const direct = Date.now() - kbTouch < 700 && kbTouchEl && (kbTouchEl === el || el.contains(kbTouchEl));
+  kbFocus(el, direct ? 'min' : 'top');
+});
+/* le clavier s'ouvre ou change de hauteur : on replace le champ en cours */
+if (window.visualViewport) visualViewport.addEventListener('resize', () => { if (kbEl && document.activeElement === kbEl) requestAnimationFrame(() => kbPlace(false)); });
+/* en écrivant : la ligne du curseur reste visible (le champ grandit vers le bas, sous le clavier) */
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (!kbIsField(el) || el.tagName !== 'TEXTAREA') return;
+  requestAnimationFrame(() => { if (document.activeElement !== el) return; const a = kbArea(), cb = kbCaretBottom(el); if (cb > a.bottom) scrollTo({ top: scrollY + cb - a.bottom + 6, behavior: 'auto' }); });
+});
+/* champ suivant dans le même formulaire : visible, ou rangé dans une carte repliée (elle s'ouvre) */
+function kbScope(el) { for (const s of ['#tDetail', '#aDetail', '#prepPos', '#prepAna', '#prepExec', '.card', '.page']) { const c = el.closest(s); if (c) return c; } return document.body; }
+function kbUsable(x) {
+  if (!kbIsField(x) || x.disabled || x.readOnly || x.closest('.hide')) return false;
+  if (x.offsetParent) return true;
+  const f = x.closest('.fold'); return !!f && !!f.offsetParent; /* dans une carte repliée mais visible */
+}
+function kbNext(el) {
+  const all = [...kbScope(el).querySelectorAll('input, textarea')], i = all.indexOf(el);
+  /* lignes de prix : on enchaîne les prix (TP → entrée → stop) ; le montant en $ est une autre façon de saisir, pas une étape */
+  const usd = x => !!x.closest('.pxrow .pxusd'), fromUsd = usd(el);
+  return i < 0 ? null : all.slice(i + 1).find(x => kbUsable(x) && (fromUsd || !usd(x))) || null;
+}
+function kbGo(nx) {
+  const f = nx.closest('.fold');
+  if (f && !f.classList.contains('open') && f.dataset.fold) { toggleFold(f.dataset.fold, true); return; }
+  nx.focus({ preventScroll: true });
+  if (nx.select && nx.tagName === 'INPUT' && nx.value && !/date|time/.test(nx.type)) try { nx.select(); } catch (er) { }
+  kbFocus(nx, 'top');
+}
+/* touche Entrée / Suivant d'un champ d'une ligne : question suivante ; sur le dernier champ, le clavier se ferme */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Enter' || e.isComposing || e.defaultPrevented) return;
+  const el = e.target;
+  if (!kbIsField(el) || el.tagName !== 'INPUT') return;
+  e.preventDefault();
+  const nx = kbNext(el);
+  if (nx) kbGo(nx); else el.blur();
+});
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
