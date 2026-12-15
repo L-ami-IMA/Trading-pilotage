@@ -471,6 +471,8 @@ details.lv-wrap > summary{background:var(--p);border:1px solid var(--line);borde
 .lv-row > small{display:block;color:var(--muted);font-size:11.5px;text-transform:uppercase;letter-spacing:.04em}
 .lv-states{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:4px}
 .lv-states .qs{padding:9px 4px;font-size:14px}
+.qa-states .qs.on,.lv-states .qs.on{box-shadow:0 0 0 2px currentColor inset;filter:brightness(1.3);font-weight:700}
+.lv-row .chip small{opacity:.75;margin-left:3px}
 .lv-last{display:block;margin-top:8px}
 .lv-card .xc{margin-top:8px}
 .lv-card.lv-be,.lv-card.lv-lock{border-left-color:var(--green)}
@@ -1273,6 +1275,11 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .toast i{flex:none;width:22px;height:22px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-style:normal;font-size:12px;font-weight:800;background:var(--green);color:#06210f}
 .toast.err i{background:var(--red);color:#fff}
 .toast.out{opacity:0;transform:translateY(-8px);transition:all .25s}
+.toast{position:relative;overflow:hidden}.toast span{flex:1}.toast .t-x{flex:none;opacity:.6;font-size:13px;padding:0 2px 0 6px}
+.toast .t-bar{position:absolute;left:0;bottom:0;height:3px;width:100%;background:currentColor;opacity:.35;transform-origin:left;animation:tBar linear forwards}
+.toast.err .t-bar{background:#ff8a96;opacity:.7}.toast.held .t-bar{animation-play-state:paused}
+@keyframes tBar{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+#toastBox{display:flex;flex-direction:column;gap:6px}
 @keyframes tIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:none}}
 /* ===== Écrans vides ===== */
 .empty.big{display:flex;flex-direction:column;align-items:center;text-align:center;gap:6px;padding:28px 18px;border:1px dashed #3a536f;border-radius:16px;background:#0e1929}
@@ -2134,16 +2141,29 @@ function esc(s) {
   }[c]));
 }
 
+/* Messages : le temps d'affichage suit la longueur (≈ 16 caractères lus par seconde sur téléphone).
+   Une alerte rouge n'est jamais remplacée par un message vert qui suit ; le doigt posé dessus met le compte à rebours en pause ;
+   la barre en bas montre le temps restant ; un toucher la ferme. */
 function toast(msg, isErr = false) {
-  const box = $('toastBox');
-  box.querySelectorAll('.toast').forEach(x => x.remove()); /* une seule à la fois : la nouvelle remplace l'ancienne */
+  const box = $('toastBox'); msg = String(msg);
+  const dur = isErr ? Math.min(30000, Math.max(7000, 2500 + msg.length * 60)) : Math.min(10000, Math.max(3500, 2000 + msg.length * 50));
+  /* la nouvelle remplace les messages verts ; les alertes rouges restent (3 messages au plus) */
+  box.querySelectorAll('.toast:not(.err)').forEach(x => x.remove());
+  box.querySelectorAll('.toast').forEach(x => { if (x.dataset.msg === msg) x.remove(); });
+  const all = [...box.querySelectorAll('.toast')]; if (all.length >= 2) all.slice(0, all.length - 1).forEach(x => x.remove());
   const el = document.createElement('div');
   el.className = 'toast' + (isErr ? ' err' : '');
-  el.setAttribute('role', 'status');
-  el.innerHTML = `<i>${isErr ? '⚠' : '✓'}</i><span>${esc(msg)}</span>`;
-  el.onclick = () => el.remove();
-  box.appendChild(el);
-  setTimeout(() => { el.classList.add('out'); setTimeout(() => el.remove(), 260); }, isErr ? 4500 : Math.min(5000, 2200 + msg.length * 25));
+  el.dataset.msg = msg;
+  el.setAttribute('role', isErr ? 'alert' : 'status');
+  el.innerHTML = `<i>${isErr ? '⚠' : '✓'}</i><span>${esc(msg)}</span><b class="t-x" aria-label="Fermer">✕</b><u class="t-bar" style="animation-duration:${dur}ms"></u>`;
+  let left = dur, t0 = Date.now(), timer = null;
+  const close = () => { clearTimeout(timer); el.classList.add('out'); setTimeout(() => el.remove(), 260); };
+  const run = () => { t0 = Date.now(); timer = setTimeout(close, left); el.classList.remove('held'); };
+  const hold = () => { clearTimeout(timer); left = Math.max(1500, left - (Date.now() - t0)); el.classList.add('held'); };
+  el.addEventListener('pointerdown', hold);
+  el.addEventListener('pointerup', run); el.addEventListener('pointercancel', run); el.addEventListener('pointerleave', () => { if (el.classList.contains('held')) run(); });
+  el.addEventListener('click', close);
+  box.appendChild(el); run();
 }
 
 function bindSliderPair(rangeId, numId, labelId = null) {
@@ -2707,7 +2727,7 @@ async function saveAnalysis() {
   $('aBias').value = biasOf(newUT) || $('aBias').value;
   const id = $('aId').value || crypto.randomUUID();
   const old = analyses.find(a => a.id === id);
-  const record = { id };
+  const record = { ...(old || {}), id };
   AF.forEach(k => record[k] = $(k).value);
   record.uts = finalizeUT(newUT);
   record.images = newA.slice();
@@ -3124,7 +3144,9 @@ async function saveTrade(opts = {}) {
   }
   const id = $('tId').value || crypto.randomUUID();
   const old = trades.find(t => t.id === id);
-  const record = { id };
+  /* repartir de la position existante : une modification de la fiche ne doit rien effacer de ce qui a été noté ailleurs
+     (envies, état en direct, gestion de la sortie, gain latent, relecture à froid…) */
+  const record = { ...(old || {}), id };
   TF.forEach(k => record[k] = $(k).value);
   record.noMiss = $('tNoMiss').checked;
   record.quality = $('tQuality').checked;
@@ -3536,7 +3558,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>` : ''}
       <p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>
       <div id="cStyleM"></div>
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states"><button type="button" class="qs ok" data-fl="3,1" data-lbl="😌 Calme">😌 Calme</button><button type="button" class="qs warn" data-fl="6,5" data-lbl="😬 Tendu">😬 Tendu</button><button type="button" class="qs bad" data-fl="8,7" data-lbl="🔥 Chaud">🔥 Chaud</button></div><div class="esub">Ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div>${t.source === 'retro' ? `<div data-lv="${t.id}" style="margin-top:6px">${livePsyHtml(t, false)}</div>` : ''}<small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states">${[['3,1', 'ok', '😌 Calme', 'calm'], ['6,5', 'warn', '😬 Tendu', 'tense'], ['8,7', 'bad', '🔥 Chaud', 'hot']].map(([fl, tn, l, k]) => `<button type="button" class="qs ${tn}${(t.tLiveState || {}).k === k ? ' on' : ''}" data-fl="${fl}" data-lbl="${l}">${l}</button>`).join('')}</div><div class="esub">Ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><details class="lv-psy" style="margin-top:6px"${t.source === 'retro' ? ' open' : ''}><summary>🫀 Comportement maintenant</summary><div data-lv="${t.id}">${livePsyHtml(t, false)}</div></details><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
       <div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
@@ -3547,11 +3569,14 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <div class="tpanel" data-p="mgmtpsy" data-ts="s2"><h3 class="sec-title">🧠 Pendant la position</h3>
       <div class="grid">
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
+        ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full"><label>💰 Gain latent maintenant</label><div class="row" style="margin-top:0;gap:8px;align-items:center"><input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}" style="flex:1"><span class="hint" id="cLatNowR"></span></div><small class="hint" style="display:block;margin-top:4px">${t.tLatNowAt ? `Dernière mise à jour ${esc(ago(t.tLatNowAt))} · ` : ''}chaque valeur est gardée dans l’historique : tu verras l’évolution.</small></div>` : ''}
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="lock">lock</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
       </div>
     </div>
-    <div class="xnav" data-ts="s2"><button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s3" class="xnext">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🏁 Je clôture : ③ ›' : 'Suivant : ③ Clôture ›'}</button></div>
+    <div class="xnav" data-ts="s2">${String(t.tEntryActual || '').trim() && !isClosed(t)
+      ? `<button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="xnext" data-save="1">💾 Enregistrer · toujours en cours</button><button type="button" class="secondary" data-tgo="s3">🏁 Clôturer ›</button>`
+      : `<button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s3" class="xnext">Suivant : ③ Clôture ›</button>`}</div>
 
     <!-- ③ CLÔTURE & SORTIE -->
     <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
@@ -3662,6 +3687,17 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     if (stopP.stopLog) execEvents.push({ date: nowIso, label: `Stop ${stopW ? 'éloigné (saisi au bilan) · VIOLATION' : 'déplacé'} : ${t0.tStop || '—'} → ${stopNew}` });
     { const sc = styleCheck(t0, styleLive()), was = styleCheck(t0); if (sc.drift && sc.tag !== was.tag && sc.closed) execEvents.push({ date: nowIso, label: `Dérive de style : ${sc.tag}` }); }
     if (entNew && entNew !== String(t0.tEntryActual || '').trim()) execEvents.push({ date: nowIso, label: `Entrée réelle : ${entNew}` });
+    /* gain latent : chaque nouvelle valeur datée ; un nouveau plus haut met à jour le profit latent maximum */
+    const latP = {};
+    { const lv = $('cLatNow') ? $('cLatNow').value.trim().replace(',', '.') : ''; const ln = Number(lv);
+      if ($('cLatNow') && lv !== String(t0.tLatNow ?? '')) {
+        latP.tLatNow = lv;
+        if (lv !== '' && Number.isFinite(ln)) {
+          const rk = riskR1(t0), rTxt = rk ? ` (${rR(ln / rk)})` : '';
+          execEvents.push({ date: nowIso, label: `Latent : ${ln > 0 ? '+' : ''}${lv}${rTxt}` });
+          const pk = Number($('cPeak').value || t0.tPeak); if (ln > 0 && (!Number.isFinite(pk) || ln > pk)) { latP.tPeak = String(ln); latP.tLatent = 'profit'; }
+        }
+      } }
     const execAtB = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : Date.now();
     const brB = !isExec(t0) && entNew ? execBreaches({ ...t0, tEntryActual: entNew, tLotActual: $('cLot').value.trim(), tStop: stopNew || t0.tStop }, execAtB, !$('cExecAt').value) : [];
     execEvents.push(...(breachPatch(brB, nowIso).events || []));
@@ -3680,8 +3716,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       tExitAt: $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : (t0.tExitAt || ''),
       closedAt: $('cPnl').value.trim() === '' ? '' : $('cExitAt').value ? new Date($('cExitAt').value).toISOString() : (t0.closedAt || nowIso),
       closedApprox: $('cPnl').value.trim() !== '' && !$('cExitAt').value && (!t0.closedAt || !!t0.closedApprox || (!t0.tExitAt && toTs(t0.closedAt) === toTs(t0.tExecAt))),
-      tLatent: $('cLatent').value,
-      tPeak: $('cPeak').value.trim(),
+      tLatent: latP.tLatent ?? $('cLatent').value,
+      tPeak: latP.tPeak ?? $('cPeak').value.trim(),
+      ...(latP.tLatNow !== undefined ? { tLatNow: latP.tLatNow, tLatNowAt: nowIso } : {}),
       tSecure: $('cSecure').value,
       tHonest: $('cHonest').value,
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
@@ -3710,16 +3747,23 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       },
       exitm: { ...((EMS.c && EMS.c.st) || t0.exitm || {}) },
       images: withNotes(t0.images),
-      events: [...(t0.events || []), ...execEvents, ...(EMS.c && EMS.c.st.how && EMS.c.st.how !== (t0.exitm || {}).how ? [{ date: nowIso, label: 'Clôture : ' + emHowLabel(EMS.c.st.how) }] : []), { date: nowIso, label: noteText || 'Bilan mis à jour' }],
+      events: [...(t0.events || []), ...execEvents, ...(EMS.c && EMS.c.st.how && EMS.c.st.how !== (t0.exitm || {}).how ? [{ date: nowIso, label: 'Clôture : ' + emHowLabel(EMS.c.st.how) }] : []), { date: nowIso, label: noteText || (isExec(t0) && $('cPnl').value.trim() === '' ? 'Gestion mise à jour' : 'Bilan mis à jour') }],
       updated: new Date().toISOString()
     };
     try {
       await dbPut('trades', updated);
       upsert(trades, updated);
       renderAll();
+      const stillOpen = isExec(updated) && !isClosed(updated), from = window.__mgFrom; window.__mgFrom = '';
+      if (stillOpen && from && from !== 'journal' && !stopW) {
+        closeDetail($('tDetail')); go(from);
+        setTimeout(() => { const el = $(from)?.querySelector(`[data-lv="${id}"],[data-open-t="${id}"]`); if (el) { el.closest('details')?.setAttribute('open', ''); el.scrollIntoView({ block: 'center', behavior: 'smooth' }); el.classList.add('hflash'); setTimeout(() => el.classList.remove('hflash'), 1800); } }, 180);
+        toast('Gestion à jour · position toujours en cours.');
+        return;
+      }
       showT(id, true, 'read');
       window.scrollTo(0, 0);
-      toast(stopW ? 'Bilan enregistré. Stop éloigné : violation, journée terminée.' : 'Bilan enregistré.', stopW);
+      toast(stopW ? 'Bilan enregistré. Stop éloigné : violation, journée terminée.' : stillOpen ? 'Gestion à jour · position toujours en cours.' : 'Bilan enregistré.', stopW);
     } catch (err) {
       toast('Erreur sauvegarde bilan : ' + err.message, true);
     }
@@ -3815,11 +3859,12 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     d.classList.toggle('m-read', m === 'read');
     d.classList.toggle('m-edit', m !== 'read');
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    $('bilanStickySave').textContent = m === 'read' ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (m === 'read' ? '🧭 Mettre à jour la gestion' : '💾 Enregistrer la gestion') : m === 'read' ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
     if (m === 'read') { window.scrollTo(0, 0); return; }
     if (tab) { setTTab(tab); setTimeout(() => setTTab(tab, true), 60); } else { setTTab('s' + Math.min(4, phaseOf(cur()).cur)); window.scrollTo(0, 0); }
   };
   setModeFn = setMode;
+  window.__curTid = id;
   d.querySelector('.modebar').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
   d.querySelector('.rview').onclick = e => {
     const z = e.target.closest('[data-gz]');
@@ -3969,9 +4014,12 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     return true;
   };
   d.querySelectorAll('[data-fl]').forEach(b => b.onclick = async () => {
-    const [l, u] = b.dataset.fl.split(',').map(Number);
+    const [l, u] = b.dataset.fl.split(',').map(Number), k = { '3,1': 'calm', '6,5': 'tense', '8,7': 'hot' }[b.dataset.fl];
     await quickAct(l, u);
-    if (await patchTrade({}, `État pendant la position : ${b.dataset.lbl}`)) toast('État noté dans la chronologie.');
+    if (await patchTrade({ tLiveState: { k, at: new Date().toISOString() } }, `État pendant la position : ${b.dataset.lbl}`)) {
+      d.querySelectorAll('[data-fl]').forEach(x => x.classList.toggle('on', x === b));
+      toast('État noté dans la chronologie.');
+    }
   });
   d.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
     const k = b.dataset.cp, t0 = cur();
@@ -4710,7 +4758,7 @@ function renderHome() {
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTodo').innerHTML = nTodo
-    ? grp('📡 En cours : gère-la ici, en direct', 'warn', live, t => liveCardHtml(t, t.source === 'retro', false), 6) +
+    ? grp('📡 En cours : gère-la ici, en direct', 'warn', live, t => liveCardHtml(t, true, false), 6) +
       grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
       grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
       grp('🟠 Analyses en attente', '', waits, aItem, 3) +
@@ -5020,7 +5068,7 @@ function procTagHtml(t) {
 }
 let saveBilanFn = null;
 var detailMode = 'read', setModeFn = null;
-$('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) setModeFn('edit'); else if (saveBilanFn) saveBilanFn(); };
+$('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) { const t = trades.find(x => x.id === window.__curTid); setModeFn('edit', t && isExec(t) && !isClosed(t) ? 's2' : undefined); } else if (saveBilanFn) saveBilanFn(); };
 $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 
 /* Hauteur réelle de la pile collée en haut : en-tête + nav (écran large) ou bandeau de session (mobile, s'il est affiché).
@@ -5421,7 +5469,7 @@ function execBreaches(t, atTs, liveOpt) {
   return out;
 }
 /* premier toucher = avertissement ; second toucher dans les 10 s = enregistrement de la réalité */
-function armOnce(el) { const n = Date.now(); if (el._armed && n - el._armed < 1e4) { el._armed = 0; return true; } el._armed = n; return false; }
+function armOnce(el) { const n = Date.now(); if (el._armed && n - el._armed < 6e4) { el._armed = 0; return true; } el._armed = n; return false; }
 /* contrôle avant d'enregistrer une entrée en direct : hors limites ou risque invérifiable = second toucher (la réalité n'est jamais bloquée) */
 function execGate(br, el) {
   if (!br.length && !br.ack) return true;
@@ -5999,7 +6047,7 @@ function xcHtml(t, compact) {
 }
 const xcHandler = async e => {
   const gg = e.target.closest('[data-xc-go]');
-  if (gg) { go('journal'); showT(gg.dataset.id, false, 'edit', gg.dataset.xcGo); return; }
+  if (gg) { window.__mgFrom = document.querySelector('.page.active')?.id || ''; go('journal'); showT(gg.dataset.id, false, 'edit', gg.dataset.xcGo); return; }
   const op = e.target.closest('[data-xc-open]');
   if (op) {
     op.closest('.xc').querySelectorAll('.xc-panel').forEach(p => p.dataset.panel === op.dataset.xcOpen ? p.classList.toggle('hide') : p.classList.add('hide'));
@@ -8052,18 +8100,32 @@ function urgeReply(k, t) {
 function selfgList() { return [...document.querySelectorAll('#xSelfG [data-selfg]')].map(b => [b.dataset.selfg, b.textContent.trim(), b.classList.contains('pos') ? 'pos' : 'neg']); }
 function lastEvt(t) { const e = (t.events || []).filter(x => !/^Saisie|^Fiche|^Préparation/.test(x.label)).slice(-1)[0]; return e ? `${esc(e.label.length > 70 ? e.label.slice(0, 68) + '…' : e.label)} · ${esc(ago(e.date))}` : ''; }
 function livePsyHtml(t, withStates) {
-  const g = new Set(t.tSelfG || []);
-  return `${withStates ? `<div class="lv-row"><small>Mon état</small><div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
+  const g = new Set(t.tSelfG || []), ls = t.tLiveState || {}, lu = (t.tUrges || []).at(-1);
+  /* état = ce que tu as noté en dernier (il reste vrai jusqu'au prochain) ; envie = un relevé daté : la dernière reste allumée, re-toucher la note à nouveau */
+  return `${withStates ? `<div class="lv-row"><small>Mon état${ls.at ? ` <span class="hint">· noté ${esc(ago(ls.at))}</span>` : ''}</small><div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}${ls.k === k ? ' on' : ''}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
     <div class="lv-row"><small>Ce qui me pilote</small><div class="chips" style="margin-top:4px">${selfgList().map(([k, l, c]) => `<button type="button" class="chip ${c}${g.has(k) ? ' on' : ''}" data-lv-act="drive" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
-    <div class="lv-row"><small>J’ai envie de…</small><div class="chips" style="margin-top:4px">${URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}" data-lv-act="urge" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <div class="lv-row"><small>J’ai envie de…${lu ? ` <span class="hint">· dernière notée ${esc(ago(lu.at))}${(t.tUrges || []).length > 1 ? ` · ${(t.tUrges || []).length} au total` : ''}</span>` : ''}</small><div class="chips" style="margin-top:4px">${URGES.map(([k, l, c]) => { const n = (t.tUrges || []).filter(u => u.k === k).length; return `<button type="button" class="chip ${c}${lu && lu.k === k ? ' on' : ''}" data-lv-act="urge" data-v="${k}">${l}${n > 1 ? ` <small>×${n}</small>` : ''}</button>`; }).join('')}</div></div>
     <div class="lv-msg"></div>`;
 }
+/* 1 R = le risque initial (stop d'origine), même si le stop a été remonté depuis */
+const riskR1 = t => t ? riskReal(t, { stop: t.stopInit || t.snapshot?.fields?.tStop || t.tStop }) : null;
+/* gain latent noté : en R si le risque est connu (le montant reste dans la fiche) */
+function latNowTxt(t) {
+  const v = Number(String(t.tLatNow ?? '').replace(',', '.')); if (String(t.tLatNow ?? '').trim() === '' || !Number.isFinite(v)) return '';
+  const rk = riskR1(t), val = rk ? rR(v / rk) : (v > 0 ? '+' : '') + v;
+  return `💰 latent ${val}${t.tLatNowAt ? ' · ' + ago(t.tLatNowAt) : ''}`;
+}
+document.addEventListener('input', e => {
+  if (e.target.id !== 'cLatNow') return;
+  const t = trades.find(x => x.id === window.__curTid), v = Number(e.target.value.replace(',', '.')), rk = riskR1(t);
+  if ($('cLatNowR')) $('cLatNowR').textContent = e.target.value.trim() !== '' && Number.isFinite(v) && rk ? '≈ ' + rR(v / rk) : '';
+});
 function liveCardHtml(t, psy, compact, psyOpen) {
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
   const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
   return `<div class="lv-card${compact ? ' compact' : ''} lv-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
-    <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
+    <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     ${posRuler(t) ? `<div class="lv-ruler">${posRuler(t)}</div>` : ''}
     <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
     <div class="lv-acts">
@@ -8074,7 +8136,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy"${!compact || psyOpen ? ' open' : ''}><summary>🫀 Comportement maintenant${(t.tUrges || []).length ? ` <span class="hint">· ${(t.tUrges || []).length} envie(s) notée(s)</span>` : ''}</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
+    ${psy ? `<details class="lv-psy"${psyOpen || (!compact && t.source === 'retro') ? ' open' : ''}><summary>🫀 Comportement maintenant${(t.tUrges || []).length ? ` <span class="hint">· ${(t.tUrges || []).length} envie(s) notée(s)</span>` : ''}</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
     ${xcHtml(t)}
   </div>`;
@@ -8087,7 +8149,7 @@ function renderLive() {
     const L = openPositions(retro);
     /* replié par défaut : le formulaire reste en haut de page ; un toucher ouvre la gestion */
     const wasOpen = !!el.querySelector('details.lv-wrap[open]'), psyOpen = new Set([...el.querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
-    el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, retro, true, psyOpen.has(t.id))).join('')}</details>` : '';
+    el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, true, true, psyOpen.has(t.id))).join('')}</details>` : '';
   };
   box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
   box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
@@ -8099,11 +8161,13 @@ async function liveSave(t0, patch, label, more = []) {
   try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return null; }
   try { navigator.vibrate?.(12); } catch (e) { /* pas de vibreur : sans importance */ }
   renderAll();
+  /* la fiche ouverte n'est pas re-rendue par renderAll : on rafraîchit son bloc « comportement maintenant » pour que la sélection se voie */
+  document.querySelectorAll(`#tDetail [data-lv="${updated.id}"]`).forEach(el => { if (!el.classList.contains('lv-card')) el.innerHTML = livePsyHtml(updated, false); });
   if (window.__lvAfter) window.__lvAfter(updated.id);
   return updated;
 }
 function lvMsg(card, tone, html) { const m = card.querySelector('.lv-msg'); if (m) m.innerHTML = html ? `<div class="cf-ch ${tone}">${html}</div>` : ''; }
-function openLiveIn(id, tab, cp) { go('journal'); showT(id, false, 'edit', tab); if (cp) setTimeout(() => document.querySelector(`#tDetail [data-cp="${cp}"]`)?.click(), 80); }
+function openLiveIn(id, tab, cp) { window.__mgFrom = document.querySelector('.page.active')?.id || ''; go('journal'); showT(id, false, 'edit', tab); if (cp) setTimeout(() => document.querySelector(`#tDetail [data-cp="${cp}"]`)?.click(), 80); }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-lv-act]'); if (!b) return;
   const card = b.closest('[data-lv]'), t0 = card && trades.find(x => x.id === card.dataset.lv); if (!t0) return;
@@ -8127,7 +8191,7 @@ document.addEventListener('click', async e => {
   if (a === 'state') {
     const S = LV_STATES.find(x => x[0] === b.dataset.v); if (!S) return;
     await quickAct(S[2], S[3]);
-    if (await liveSave(t0, {}, `État pendant la position : ${S[1]}`)) toast(S[0] === 'hot' ? 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.' : 'État noté.', S[0] === 'hot');
+    if (await liveSave(t0, { tLiveState: { k: S[0], at: new Date().toISOString() } }, `État pendant la position : ${S[1]}`)) toast(S[0] === 'hot' ? 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.' : 'État noté.', S[0] === 'hot');
     return;
   }
   if (a === 'drive') {
