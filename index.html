@@ -1228,6 +1228,12 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .pcv-msg{font-size:14px;line-height:1.4;margin:2px 0 6px}.pcv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .pcv-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}.pcv-duo div{padding:9px 11px;border-radius:11px;background:#0f1a2b;border:1px solid var(--line)}.pcv-duo small{display:block;font-size:11.5px;color:var(--muted)}.pcv-duo b{font-size:21px}.pcv-duo .ok{border-color:#2f6a45}.pcv-duo .ok b{color:#7fd69a}.pcv-duo .bad{border-color:#6e313b}.pcv-duo .bad b{color:#ff8f9c}.pcv-duo .warn{border-color:#6b4f24}.pcv-duo .warn b{color:#f0c060}
 .pc-leg small{color:var(--muted)}.dq-cell:not([class*="k-"]){opacity:.45}
+.sh-top{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 2px}.sh-top small{display:block;font-size:12.5px;color:var(--muted)}.sh-top b{display:block;font-size:34px;line-height:1.1}.sh-top span{font-size:12.5px;color:var(--muted)}
+.sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 6px}.sh-t{padding:10px 12px;border-radius:12px;background:#0f1a2b;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}.sh-t.wide{grid-column:1/-1}
+.sh-t small{font-size:12px;color:var(--muted)}.sh-t > b{font-size:22px;line-height:1.15}.sh-t > span{font-size:11.5px;color:var(--muted);line-height:1.35}
+.sh-bar{height:8px;border-radius:4px;background:#1c2738;overflow:hidden;flex:1}.sh-bar i{display:block;height:100%;border-radius:4px}.sh-bar i.ok{background:#4fbf7a}.sh-bar i.bad{background:#e0606f}
+.sh-wl{display:grid;grid-template-columns:48px 1fr 58px;align-items:center;gap:8px;font-size:13px}.sh-wl > span{color:var(--muted)}.sh-wl b{text-align:right;font-size:15px}
+.pr-c{display:flex !important;flex-direction:column !important;align-items:stretch !important;gap:3px !important;text-align:left}.pr-cap{font-size:14px !important;color:#e8eef7 !important}.pr-row{padding:10px 0 !important}.pr-c small{font-size:12.5px !important}.pr-c > b{font-size:19px !important;line-height:1.2}.pr-c .pr-bar{height:9px !important;border-radius:5px}.pr-c > span{font-size:11px}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -2071,7 +2077,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
     </div>
     <div class="epanel on" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eProof"></div><div class="esub">Vue d’ensemble</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
   </section>
 
@@ -4636,7 +4642,7 @@ function renderEvolution() {
   const prCell = (l, arr, bad) => {
     const v = avgR(arr), few = arr.length < CMP_MIN || !Number.isFinite(v), w = few ? 0 : Math.min(100, Math.abs(v) / 1.5 * 100);
     const tone = few ? 'few' : bad ? 'forbid' : v > 0 ? 'ok' : v < 0 ? 'bad' : '';
-    return `<div class="pr-c ${tone}"><small>${l}</small><div class="pr-bar"><i style="width:${w.toFixed(0)}%"></i></div><b>${few ? '—' : rR(v)}</b><span>${arr.length}${few ? ' · trop peu' : ''}</span></div>`;
+    return `<div class="pr-c ${tone}"><small>${l}</small><b>${few ? '—' : rR(v)}</b><div class="pr-bar"><i style="width:${Math.max(few ? 0 : 4, w).toFixed(0)}%"></i></div><span>${arr.length} trade${arr.length > 1 ? 's' : ''}${few ? ' · trop peu pour conclure' : ''}</span></div>`;
   };
   const duel = (cap, la, a, lb, b, badSide = '') => {
     if (!a.length || !b.length) return ''; /* une comparaison n'a de sens qu'avec des données des deux côtés */
@@ -4701,14 +4707,12 @@ function renderEvolution() {
   $('eKpis').innerHTML = [
     kpi('Préparées', PE.length ? pct(prepared, PE.length) + ' %' : '—', `${prepared}/${PE.length} exécutées`, tone3(pct(prepared, PE.length))),
     kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes}/${planSet.length}`, tone3(pct(planYes, planSet.length))),
-    kpi('R total', nR ? sg(rTot) + ' R' : '—', nR ? `moy. ${sg(rTot / nR)}` : '', 'neu'),
-    money() ? kpi('Résultat', sg(sum), ePer ? `${sg(sum - prevSum)} vs préc.` : `n = ${done.length}`, 'neu') : '',
-    kpi('Gains', done.length ? pct(wins, done.length) + ' %' : '—', `${wins}/${done.length}`, ''),
     kpi('Positions · analyses', `${PE.length} · ${anaN}`, `exécutée(s) · ${done.length} clôturée(s)`, '')
   ].join('');
 
   /* ---------- sorties ---------- */
   $('eExit').innerHTML = exitStatsHtml(done);
+  if ($('eHero')) $('eHero').innerHTML = statsHeroHtml(done, money() ? { sum, prev: ePer ? sum - prevSum : null } : null);
 
   /* ---------- processus ---------- */
   const rateOf = (label, key, good) => {
@@ -4752,7 +4756,7 @@ function renderEvolution() {
   $('eCmp').innerHTML = skipHtml;
   const pl = done.filter(t => t.close.plan === 'yes'), pn = done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'), aY = avgR(pl), aN = avgR(pn);
   const ans = pl.length >= CMP_MIN && pn.length >= CMP_MIN && Number.isFinite(aY) && Number.isFinite(aN) ? (aY > aN ? ['ok', 'Oui : tes trades dans le plan rapportent plus', `${rR(aY)} contre ${rR(aN)} par position`] : ['warn', 'Pas encore visible dans tes chiffres', `${rR(aY)} dans le plan, ${rR(aN)} hors plan : la règle tient quand même`]) : ['', 'Pas encore assez de positions pour trancher', `Il faut ${CMP_MIN} positions de chaque côté`];
-  $('eProof').innerHTML = cmp ? `<div class="ev-ans ${ans[0]}"><small>⚖️ Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}<p class="hint" style="margin:6px 0 0">R moyen par position · barres grises en pointillés : le côté hors règle, jamais en vert.</p>` : '';
+  $('eProof').innerHTML = cmp ? `<div class="esub">⚖️ Face à face · ce que rapporte chaque façon de faire</div><div class="ev-ans ${ans[0]}"><small>Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}<p class="hint" style="margin:6px 0 0">Chiffre = R moyen par trade. Le côté hors règle reste gris, même quand il gagne.</p>` : '';
   miss = [];
   renderVerdict(done, P);
 
@@ -10345,6 +10349,39 @@ function homeVerdictHtml(n, skH, left) {
   const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
   const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
   return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
+}
+
+/* ---------- Chiffres : ton résultat en un coup d'œil (courbe en R, creux, gain moyen contre perte moyenne) ---------- */
+function statsHeroHtml(done, M) {
+  const L = done.filter(t => Number.isFinite(rReal(t))).sort((a, b) => closedTs(a) - closedTs(b));
+  if (!L.length) return '<p class="hint" style="margin:6px 0 10px">Tes chiffres apparaîtront après tes premières positions clôturées.</p>';
+  const R = L.map(rReal), tot = R.reduce((a, b) => a + b, 0), n = R.length, W = R.filter(r => r > 0.02), Lo = R.filter(r => r < -0.02);
+  const winP = Math.round(100 * W.length / n), avgW = W.length ? W.reduce((a, b) => a + b, 0) / W.length : 0, avgL = Lo.length ? Lo.reduce((a, b) => a + b, 0) / Lo.length : 0;
+  let c = 0, peak = 0, dd = 0, ddAt = -1; const cum = R.map((r, i) => { c += r; if (c > peak) peak = c; if (c - peak < dd) { dd = c - peak; ddAt = i; } return c; });
+  const VW = 340, VH = 140, Lm = 8, Rm = 50, T = 12, B = 20, pw = VW - Lm - Rm, x = i => Lm + (n === 1 ? pw : (i + 1) * pw / n), x0 = Lm;
+  const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), y = v => T + (hi - v) / ((hi - lo) || 1) * (VH - T - B);
+  const pts = [[x0, y(0)], ...cum.map((v, i) => [x(i), y(v)])], d = pts.map(([a, b], j) => `${j ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join('');
+  const area = `${d}L${x(n - 1).toFixed(1)},${y(0).toFixed(1)}Z`, colr = tot >= 0 ? '#4fbf7a' : '#e0606f';
+  const fr = t => new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), r1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
+  const svg = `<svg class="pcv" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Courbe de résultat en R">
+    <line x1="${x0}" x2="${VW - Rm}" y1="${y(0)}" y2="${y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/>
+    <path d="${area}" fill="${colr}" opacity=".12"/><path d="${d}" fill="none" stroke="${colr}" stroke-width="2.6" stroke-linejoin="round"/>
+    ${ddAt >= 0 && dd < -0.3 ? `<circle cx="${x(ddAt).toFixed(1)}" cy="${y(cum[ddAt]).toFixed(1)}" r="4.5" fill="#e0606f"/><text x="${(x(ddAt) + (x(ddAt) > VW - Rm - 70 ? -8 : 8)).toFixed(1)}" y="${(y(cum[ddAt]) + 4).toFixed(1)}" text-anchor="${x(ddAt) > VW - Rm - 70 ? 'end' : 'start'}" class="pcv-z bad" paint-order="stroke" stroke="#0c1422" stroke-width="3">creux ${r1(dd)}</text>` : ''}
+    <rect x="${VW - Rm + 4}" y="${(y(tot) - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${tot >= 0 ? '#2f8a54' : '#a83a48'}"/><text x="${VW - Rm / 2 + 1}" y="${(y(tot) + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${r1(tot)}</text>
+    <text x="${x0}" y="${VH - 5}" class="pcv-a">${fr(L[0])}</text><text x="${VW - Rm}" y="${VH - 5}" text-anchor="end" class="pcv-a">${fr(L[n - 1])}</text></svg>`;
+  const per = ePer ? `sur ${ePer} jours` : 'depuis le début', mx = Math.max(avgW, -avgL, 0.1);
+  return `<div class="sh-top"><div><small>Ton résultat ${per}</small><b class="${tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot)}</b><span>${n} trade${n > 1 ? 's' : ''} clôturé${n > 1 ? 's' : ''}${M ? ` · ${sg(M.sum)}${M.prev !== null ? ` (${sg(M.prev)} vs période d’avant)` : ''}` : ''}</span></div></div>
+    ${svg}
+    <div class="sh-grid">
+      <div class="sh-t"><small>Trades gagnants</small><b>${winP} %</b><div class="sh-bar"><i class="ok" style="width:${winP}%"></i></div><span>${W.length} sur ${n}</span></div>
+      <div class="sh-t"><small>Par trade, en moyenne</small><b class="${tot / n >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot / n)}</b><span>ton espérance</span></div>
+      <div class="sh-t wide"><small>Quand tu gagnes / quand tu perds</small>
+        <div class="sh-wl"><span>gagné</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * avgW / mx)}%"></i></div><b class="tc-ok">${W.length ? rR(avgW) : '—'}</b></div>
+        <div class="sh-wl"><span>perdu</span><div class="sh-bar"><i class="bad" style="width:${Math.round(100 * -avgL / mx)}%"></i></div><b class="tc-bad">${Lo.length ? rR(avgL) : '—'}</b></div>
+        <span>${W.length && Lo.length ? (avgW >= -avgL ? `Tes gains sont ${(avgW / -avgL).toFixed(1).replace('.', ',')} fois plus gros que tes pertes.` : `Tes pertes sont plus grosses que tes gains : il te faut plus de ${Math.round(100 * -avgL / (avgW - avgL))} % de trades gagnants pour rester positif.`) : ''}</span></div>
+      <div class="sh-t"><small>Pire creux</small><b class="${dd < -0.3 ? 'tc-bad' : ''}">${dd < -0.05 ? rR(dd) : '0 R'}</b><span>la plus forte baisse depuis un sommet</span></div>
+      <div class="sh-t"><small>Meilleur / pire trade</small><b><span class="tc-ok">${rR(Math.max(...R))}</span> <span class="tc-bad">${rR(Math.min(...R))}</span></b><span>en R</span></div>
+    </div>`;
 }
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
