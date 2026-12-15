@@ -1170,7 +1170,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .mg-mo-d{margin-top:12px}.mg-mo-d>summary{cursor:pointer;font-size:14px;color:#cfe0f5;padding:6px 2px}
 .dplan{border:1px solid #3f7cc4;background:#10233b;border-radius:14px;padding:12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}.dplan.ok{border-color:#2f6aa6;background:#0f1d31}
 .dplan-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dplan-h b{font-size:15px;color:#b9d8ff}.dplan-s{font-size:12.5px;color:var(--muted);margin-top:4px}
-.dplan .chips{margin:0}.dplan textarea{min-height:52px}.dplan-go{margin-top:6px}.dplan-l{display:flex;flex-wrap:wrap}
+.dplan .chips{margin:0}.dplan-n{display:grid!important;grid-template-columns:repeat(3,1fr) 1.3fr;gap:6px}.dplan-n input{min-height:44px;text-align:center;font-size:16px;border-radius:10px;padding:0 6px}.dplan-n input.on{border-color:#5aa0ec;background:#1d4f86;color:#fff}.dplan textarea{min-height:52px}.dplan-go{margin-top:6px}.dplan-l{display:flex;flex-wrap:wrap}
 .dplan-o{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#141c2c;border-left:3px solid #7d64c9}.dplan-o small{color:var(--muted);font-size:12px}.dplan-o span{font-size:13px;font-style:italic;color:#d6caff}
 .sit-ask{font-size:15px;margin:0 0 8px;color:#fff}
 .sit-later{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:#151d2a;border:1px dashed #4a566a;margin:0 0 10px}.sit-later.ready{border-style:solid;border-color:#c9952f;background:#2a2010}.sit-later span{font-size:13px;color:#c9d6e6}.sit-later .small-btn{margin-top:4px}
@@ -1178,18 +1178,26 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .sit-gage{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:12px;background:#221117;border:1px solid #8a3b47;margin:0 0 10px}.sit-gage b{color:#ffb3bd}.sit-gage span{font-size:13px;color:#d6dfeb}
 .gage-step{border-color:#8a3b47!important;background:#221117!important}.gage-step.off{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:12px;border:1px dashed #8a3b47;opacity:.9;margin:0 0 10px}
 .gage-set{display:flex;flex-direction:column;gap:4px;margin-top:14px;padding:12px;border:1px solid #8a3b47;border-radius:12px;background:#1a0f14}.gage-set .check{margin:2px 0}
-.fx-box{border:1px solid #2c3a52;border-radius:14px;padding:12px;background:#0f1726;display:flex;flex-direction:column;gap:6px;margin:0 0 10px}.fx-box.pol{border-color:#2f5a3e;background:#0f1d16}
-.fx-h{font-weight:700;font-size:15px}.fx-q{font-size:13.5px;color:#c9d6e6;margin-top:6px}
-.fx-seg{display:flex;gap:6px}.fx-seg.wrap,.fx-seg.ut{flex-wrap:wrap}.fx-seg button{flex:1;min-height:42px;padding:8px 6px;border-radius:10px;background:#16202f;border:1px solid #2c3a52;color:#dbe5f2;font-size:13.5px;line-height:1.2}
-.fx-seg.wrap button{flex:1 1 calc(50% - 6px)}.fx-seg.ut button{flex:1 1 calc(33% - 6px);min-height:38px}
-.fx-seg button.on{background:#1d4f86;border-color:#5aa0ec;color:#fff;font-weight:600}.fx-seg button.bad.on{background:#5a1f28;border-color:#e0606f}
-.fx-r{display:flex;flex-direction:column;gap:4px;padding:6px;border-radius:10px;background:#131c2b}.fx-rk{display:flex;gap:4px;flex-wrap:wrap}.fx-rk button{min-width:40px;min-height:36px;border-radius:9px;background:#16202f;border:1px solid #2c3a52;font-size:17px}.fx-rk button.on{background:#1d4f86;border-color:#5aa0ec}
-.fx-rsn{font-size:13px}.fx-rsn .ok{color:#7fd69a}.fx-rsn .bad{color:#ff8f9c}
-.fx-out{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;margin-top:8px;border:1px solid #3a4a62;background:#152033}.fx-out b{font-size:16px}.fx-out span{font-size:13px;color:#c9d6e6}
-.fx-out.ok{border-color:#2f8a54;background:#102a1b}.fx-out.warn{border-color:#c9952f;background:#2a2010}.fx-out.bad{border-color:#c4404f;background:#2a1116}.fx-out.pend{border-style:dashed}
-.fx-mir{display:flex;flex-direction:column;gap:4px;margin-top:6px}.fx-mir>small{color:var(--muted)}
-.fx-m{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 10px;border-radius:10px;background:#131c2b;font-size:13px}.fx-m small{grid-column:1/-1;color:var(--muted);font-size:11.5px}.fx-m b.ok{color:#7fd69a}.fx-m b.bad{color:#ff8f9c}
-.fx-pol{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;margin-top:8px}.fx-pol.bad{background:#2a1116;border:1px solid #c4404f}.fx-pol.ok{background:#102a1b;border:1px solid #2f8a54}.fx-pol span{font-size:13px}.fx-pol button{margin-top:4px}
+.fx-box{border:1px solid #2c3a52;border-radius:16px;padding:12px;background:#0f1726;display:flex;flex-direction:column;gap:8px;margin:0 0 10px}.fx-box.pol{border-color:#2f5a3e;background:#0e1b15}
+.fx-h{font-weight:800;font-size:16px;display:flex;align-items:center;gap:8px}.fx-h .hint{font-weight:400}
+.fxrow{display:flex;flex-direction:column;gap:6px}.fxl{font-size:14px;color:#dbe5f2;font-weight:600;line-height:1.3}.fxl .hint{font-weight:400}
+.fxq{display:grid;gap:6px;grid-template-columns:repeat(2,1fr)}.g3 .fxq,.fxq.g3{grid-template-columns:repeat(3,1fr)}.g6 .fxq{grid-template-columns:repeat(6,1fr)}.g2 .fxq,.fxq.g2{grid-template-columns:repeat(2,1fr)}.fxq.g1{grid-template-columns:1fr}
+.fxt{display:flex;align-items:center;gap:8px;min-height:46px;padding:6px 10px;border-radius:12px;background:#16202f;border:1.5px solid #2a374c;color:#dbe5f2;text-align:left;transition:transform .08s,background .15s}
+.fxt span{font-size:19px;line-height:1;flex:none}.fxi{display:inline-flex;align-items:center;justify-content:center;width:36px;height:30px;border-radius:8px;background:#0b111c;flex:none}.fxi .fxsvg{width:30px;height:24px}.fxi.sm{width:22px;height:18px;background:none;vertical-align:middle}.fxi.sm .fxsvg{width:20px;height:16px}.fxt.on .fxi{background:#0f2c4d}.fxt small{font-size:13.5px;line-height:1.2}.fxt small em{display:block;font-style:normal;font-size:11.5px;color:#9fb0c6}.fxt.on small em{color:#d6e6ff}
+.g3 .fxt,.fxq.g3 .fxt{flex-direction:column;justify-content:center;gap:3px;text-align:center;padding:6px 4px}.fxt.sm{min-height:40px;justify-content:center;padding:4px}.fxt.sm b{font-size:14px}
+.fxt:active{transform:scale(.95)}.fxt.on{background:#1d4f86;border-color:#6fb2ff;color:#fff;box-shadow:0 0 0 2px #6fb2ff55}.fxt.bad.on{background:#6a1f2b;border-color:#ff7a8a;box-shadow:0 0 0 2px #ff7a8a55}
+.fxg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}.fxg-s{display:flex;flex-direction:column;align-items:center;padding:6px 0;border-radius:10px;background:#141c2a;opacity:.35;filter:grayscale(1)}.fxg-s span{font-size:20px}.fxg-s small{font-size:11px}
+.fxg.done .fxg-s{opacity:.25}.fxg-s.on{opacity:1!important;filter:none;transform:scale(1.06)}.fxg-s.casino.on{background:#5a1f28;box-shadow:0 0 0 2px #ff7a8a}.fxg-s.low.on{background:#4a3410;box-shadow:0 0 0 2px #f0b44a}.fxg-s.mid.on{background:#24344c;box-shadow:0 0 0 2px #8fb3e0}.fxg-s.high.on{background:#14482b;box-shadow:0 0 0 2px #5fd48a}
+.fxg-n{font-size:11.5px;color:var(--muted);text-align:center;margin-top:4px}
+.fx-mir{display:flex;flex-direction:column;gap:4px}.fx-mir>small{color:var(--muted);font-size:11.5px}.fxps{display:flex;gap:6px;flex-wrap:wrap}
+.fxps{flex-direction:column}.fxp{display:flex;justify-content:space-between;gap:8px;padding:7px 10px;border-radius:10px;background:#16202f;border:1px solid #2a374c;font-size:13px}.fxp small{color:var(--muted)}.fxp.ok{border-color:#2f8a54}.fxp.ok b{color:#7fd69a}.fxp.bad{border-color:#c4404f}.fxp.bad b{color:#ff8f9c}.fxp.mute{opacity:.6}
+.fxrs{display:flex;flex-direction:column;gap:6px;padding-top:4px;border-top:1px dashed #2a374c}.fxrs-h{font-size:14px;display:flex;align-items:center;gap:8px}
+.fxrs-n{min-width:28px;height:28px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-weight:800}.fxrs-n.ok{background:#14482b;color:#7fd69a}.fxrs-n.bad{background:#5a1f28;color:#ff9aa6}
+.fx-r{display:flex;flex-direction:column;gap:4px}.fx-rk{display:flex;gap:4px;flex-wrap:wrap}.fx-rk button{min-height:32px;border-radius:999px;background:#16202f;border:1px solid #2a374c;font-size:12.5px;padding:0 9px}.fx-rk button.on{background:#1d4f86;border-color:#6fb2ff}
+.fxdots{display:inline-flex;gap:4px;margin-left:auto}.fxdots i{width:12px;height:12px;border-radius:50%;background:#2a374c}.fxdots i.ok{background:#5fd48a}.fxdots i.bad{background:#ff6b7c}
+.fx-pol{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px}.fx-pol.bad{background:#2a1116;border:1px solid #c4404f}.fx-pol.ok{background:#102a1b;border:1px solid #2f8a54}.fx-pol span{font-size:13px}
+.fx-pm{font-size:12.5px;color:#c9d6e6}
+.fx-m{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 10px;border-radius:10px;background:#131c2b;font-size:13px;margin-bottom:4px}.fx-m small{grid-column:1/-1;color:var(--muted);font-size:11.5px}.fx-m b.ok{color:#7fd69a}.fx-m b.bad{color:#ff8f9c}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -1737,7 +1745,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
         <div class="esub" id="cfHead">❓ Interrogatoire</div>
         <input id="tNoMiss" type="checkbox" hidden><input id="tQuality" type="checkbox" hidden><input id="tPlan" type="checkbox" hidden>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">1</span>Sans ta dernière perte ni l’opportunité ratée, tu prendrais <b>exactement</b> ce trade ?</div><input type="hidden" id="tAnsMiss"><div class="seg" data-for="tAnsMiss"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChMiss"></div></div>
-        <div class="cfq"><div class="cfq-q"><span class="cfq-n">2</span>Ce setup est aussi propre que <b>tes meilleurs trades</b> ?</div><input type="hidden" id="tAnsQual"><div class="seg" data-for="tAnsQual"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChQual"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">2</span>Ce setup est aussi propre que <b>tes meilleurs trades</b> ? <span class="hint">· ce sont tes faits du graphique qui répondent</span></div><input type="hidden" id="tAnsQual"><div class="cf-ch" id="cfChQual"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">3</span>Imagine : ce trade a <b>mal fini</b>. Pourquoi ? <span class="hint">(une phrase)</span></div><input type="hidden" id="tAnsPlan"><textarea id="tPremortem" rows="2" placeholder="Ex. : je suis entré avant le signal, le niveau a cassé."></textarea><div class="cf-ch" id="cfChPlan"></div></div>
         <div class="cfq fx-keep"><div class="cfq-q"><span class="cfq-n">4</span>Pourquoi ce trade mérite-t-il ton capital ?</div><div id="cfWhy"></div></div>
         <div class="cfq"><div class="cfq-q"><span class="cfq-n">5</span>S’il touche le stop, tu perds <b>combien</b> ? Tape le montant exact : c’est ce que tu encaisses, <b>sans trade de revanche</b> derrière.</div><input type="hidden" id="tAccept"><div class="cf-amt"><input id="tAcceptAmt" type="number" step="0.01" inputmode="decimal" placeholder="Montant en € / $" autocomplete="off"><button type="button" class="ghost small-btn" id="tAcceptNo">❌ Je ne l’accepte pas</button></div><div class="cf-ch" id="cfChAccept"></div></div>
@@ -3040,6 +3048,8 @@ function updatePrepareStatus() {
   syncAccept();
   $('tAcceptNo').classList.toggle('on', $('tAccept').value === 'no');
   /* question 3 : le plan écrit se vérifie tout seul (niveaux remplis) ; ta réponse, c'est le pré-mortem */
+  /* question 2 : plus d'avis, les faits du graphique répondent */
+  { const c = fxCalc($('tFx').value, false); if (c) $('tAnsQual').value = c.done ? (c.pr === 'high' ? 'yes' : 'no') : ''; }
   { const H = [['tEntryPlan'], ['tStop'], ['tTarget'], ['tLotPlan'], ['tAnticip']].filter(([k]) => !$(k).value.trim()).length; $('tAnsPlan').value = ($('tPremortem').value.trim().length >= 10) ? (H ? 'no' : 'yes') : ''; }
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
   const v = id => $(id).value.trim();
@@ -8576,11 +8586,13 @@ function renderConfront() {
   if (!aM) { if (full) or.push('question 1 sans réponse'); }
   /* 2 */
   const aQ = v('tAnsQual');
-  if (aQ === 'no') { setCh('cfChQual', 'bad', 'Tu connais déjà la réponse : ce n’est pas un trade de ton plan.'); rd.push('setup sous ton seuil de qualité'); }
+  const fq = fxCalc(v('tFx'), false);
+  if (fq && fq.done) { if (aQ === 'yes') setCh('cfChQual', 'ok', '✓ Oui : tes faits donnent un avantage fort.'); else { setCh('cfChQual', 'bad', `Non : tes faits donnent « ${esc((PROBA[fq.pr] || [])[1] || fq.pr)} ». Tes meilleurs trades, c’est plus d’éléments, un niveau décisif et la tendance avec toi.`); rd.push('setup sous ton seuil de qualité'); } }
+  else if (fq) setCh('cfChQual', 'warn', 'Termine les faits du graphique, juste au-dessus : la réponse s’écrira toute seule.');
+  else if (aQ === 'no') { setCh('cfChQual', 'bad', 'Tu connais déjà la réponse : ce n’est pas un trade de ton plan.'); rd.push('setup sous ton seuil de qualité'); }
   else if (aQ === 'yes' && pr && pr !== 'high') { setCh('cfChQual', 'bad', `Contradiction : tu as déclaré un avantage « ${esc((PROBA[pr] || [])[1] || pr)} ». Tes meilleurs trades n’étaient pas « moyens ». Laquelle de tes deux réponses est fausse ?`); rd.push('qualité et avantage se contredisent'); }
-  else if (aQ === 'yes' && !pr) setCh('cfChQual', 'warn', 'Déclare d’abord ton avantage (en haut de 🧪 Comportement) : on vérifiera si ça colle.');
-  else setCh('cfChQual', '', '');
-  if (!aQ) { if (full) or.push('question 2 sans réponse'); }
+  else if (!fq) setCh('cfChQual', 'warn', 'Réponds aux faits du graphique, juste au-dessus : la réponse s’écrira toute seule.');
+  if (!aQ) { if (full) or.push('question 2 : les faits du graphique'); }
   /* 3 */
   const aP = v('tAnsPlan');
   const holes = [['entrée', 'tEntryPlan'], ['stop', 'tStop'], ['objectif', 'tTarget'], ['lot', 'tLotPlan'], ['mouvement attendu', 'tAnticip']].filter(([, k]) => !v(k)).map(([l]) => l);
@@ -10061,6 +10073,20 @@ document.addEventListener('click', e => {
    + Ton temps de vie : un trade qui pollue coûte sur tous les tableaux.
    ========================================================================== */
 var FX_EL = [['sr', '🧱 Support / résistance'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['psy', '💯 Prix psychologique'], ['ind', '➕ Autre indicateur']];
+/* icônes dessinées comme sur un graphique (lignes = niveaux, tracé blanc = le prix) */
+var FX_ICON = (() => {
+  const w = (b) => `<svg class="fxsvg" viewBox="0 0 28 22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`, P = '#e8eef7';
+  return {
+    sr: w(`<line x1="2" y1="4" x2="26" y2="4" stroke="#ff7a8a" stroke-width="2.2"/><line x1="2" y1="18" x2="26" y2="18" stroke="#5fd48a" stroke-width="2.2"/><polyline points="3,15 7,6.5 11,15.5 15,6.5 19,15.5 23,7.5 26,11" stroke="${P}" stroke-width="1.6"/>`),
+    canal: w(`<line x1="2" y1="12" x2="26" y2="2.5" stroke="#6fb2ff" stroke-width="2"/><line x1="2" y1="20" x2="26" y2="10.5" stroke="#6fb2ff" stroke-width="2"/><polyline points="3,18 7.5,11.5 11.5,15.5 16,8 20,11.5 25,5" stroke="${P}" stroke-width="1.6"/>`),
+    tri: w(`<line x1="2" y1="2.5" x2="25" y2="10" stroke="#f0b44a" stroke-width="2"/><line x1="2" y1="19.5" x2="25" y2="12" stroke="#f0b44a" stroke-width="2"/><polyline points="3,17.5 7,4.5 11.5,15.5 15.5,7 19.5,13 22.5,10" stroke="${P}" stroke-width="1.6"/>`),
+    psy: w(`<line x1="2" y1="14" x2="26" y2="14" stroke="#c9a2ff" stroke-width="2" stroke-dasharray="3 2.5"/><text x="2" y="9" font-size="8.5" font-weight="800" fill="#c9a2ff" stroke="none" font-family="system-ui,sans-serif">.000</text><polyline points="14,20 17.5,14.5 20,17.5 23,9 26,6" stroke="${P}" stroke-width="1.6"/>`),
+    ind: w(`<line x1="2" y1="11" x2="26" y2="11" stroke="#5c6b82" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M2 13 C6 3, 9 3, 13 11 S20 20, 26 7" stroke="#4fd1c5" stroke-width="2"/><circle cx="26" cy="7" r="1.8" fill="#4fd1c5" stroke="none"/>`),
+    trend: w(`<polyline points="2,18 8,12 12,15 19,7 26,3" stroke="#5fd48a" stroke-width="2.2"/><polyline points="20.5,3 26,3 26,8.5" stroke="#5fd48a" stroke-width="2.2"/>`),
+    sig: w(`<line x1="9" y1="3" x2="9" y2="19" stroke="#8a97ab" stroke-width="1.4"/><rect x="6" y="9" width="6" height="7" rx="1" fill="#ff7a8a" stroke="none"/><line x1="18" y1="2" x2="18" y2="20" stroke="#8a97ab" stroke-width="1.4"/><rect x="15" y="5" width="6" height="11" rx="1" fill="#5fd48a" stroke="none"/>`),
+    none: w(`<circle cx="14" cy="11" r="7.5" stroke="#ff7a8a" stroke-width="2"/><line x1="8.7" y1="16.3" x2="19.3" y2="5.7" stroke="#ff7a8a" stroke-width="2"/>`)
+  };
+})();
 var FX_RK = [...FX_EL, ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
 var FX_UT = ['W1', 'D1', 'H4', 'H1', 'M15', 'M5'];
 var FX_POL = [
@@ -10074,6 +10100,7 @@ function fxGet(p) { return fxParse($(p + 'Fx')?.value); }
 function fxRsN(F) { return new Set((F.rs || []).filter(r => r && r.k && String(r.txt || '').trim().length >= 3).map(r => r.k)).size; }
 function fxCalc(F0, exec) {
   const F = fxParse(F0), el = F.el; if (!Array.isArray(el) || !el.length) return null;
+  exec = exec || F.ent !== undefined || Array.isArray(F.rs);
   const none = el.includes('none'), n = none ? 0 : el.length;
   const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent');
   const rs = exec ? fxRsN(F) : null;
@@ -10094,44 +10121,61 @@ function fxSumTxt(t) {
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
 function fxMirrorHtml(F, c) {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxParse(t.tFx), fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[2] && x[2].done);
-  const bk = n => n >= 3 ? 3 : n, lab = n => n >= 3 ? '3 éléments ou plus' : n === 0 ? 'aucun élément' : n === 1 ? '1 seul élément' : '2 éléments';
-  const line = (txt, L) => { const S = fxStat(L); return S.n >= 3 ? `<div class="fx-m"><span>${txt}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % gagnantes · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : `<div class="fx-m"><span>${txt}</span><small>pas encore assez de trades (${S.n}/3)</small></div>`; };
-  let h = line(`Avec ${lab(c.n)}`, done.filter(x => bk(x[2].n) === bk(c.n)).map(x => x[0]));
-  if (F.w) h += line(`Sur un niveau ${F.w === 'dec' ? 'décisif' : 'secondaire'}`, done.filter(x => x[1].w === F.w).map(x => x[0]));
-  if (F.tr) h += line(({ with: 'Avec la tendance', range: 'En range', against: 'Contre la tendance' })[F.tr], done.filter(x => x[1].tr === F.tr).map(x => x[0]));
-  return `<div class="fx-mir"><small>📊 Tes chiffres dans la même configuration</small>${h}</div>`;
+  const bk = n => Math.min(3, n);
+  const pill = (ic, L) => { const S = fxStat(L); if (S.n < 3) return `<div class="fxp mute"><span>${ic}</span><small>pas encore assez de trades (${S.n}/3)</small></div>`; const tn = S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''; return `<div class="fxp ${tn}"><span>${ic}</span><b>${S.win} % gagnantes · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b></div>`; };
+  const pills = [pill(c.n >= 3 ? '3 éléments ou plus' : c.n === 0 ? 'Aucun élément' : c.n + ' élément' + (c.n > 1 ? 's' : ''), done.filter(x => bk(x[2].n) === bk(c.n)).map(x => x[0]))];
+  if (F.w) pills.push(pill(F.w === 'dec' ? '🏛 Niveau décisif' : '🪶 Niveau secondaire', done.filter(x => x[1].w === F.w).map(x => x[0])));
+  if (F.tr) pills.push(pill(({ with: '✅ Avec la tendance', range: '↔ En range', against: '❌ Contre la tendance' })[F.tr], done.filter(x => x[1].tr === F.tr).map(x => x[0])));
+  if (pills.every(x => x.includes('fxp mute'))) return `<div class="fx-mir"><small>📊 Tes chiffres dans ce cas apparaîtront ici dès 3 trades notés comme celui-ci.</small></div>`;
+  return `<div class="fx-mir"><small>📊 Toi, par le passé, dans ce cas</small><div class="fxps">${pills.join('')}</div></div>`;
 }
 function fxPolMirror() {
-  const L = trades.filter(t => isClosed(t) && t.tFx && t.exitm && t.exitm.pol), P = L.filter(t => fxPolN(t.tFx) > 0), G = L.filter(t => fxPolN(t.tFx) === 0);
+  const L = trades.filter(t => isClosed(t) && t.tFx && t.exitm && t.exitm.pol), P = L.filter(t => fxPolN(t.tFx) > 0);
   if (P.length < 3) return '';
-  const pc = A => Math.round(100 * A.filter(t => t.exitm.pol === 'yes').length / A.length);
-  return `<div class="fx-m"><span>Quand tu l’as senti comme ça, il t’a vraiment pollué</span><b class="bad">${pc(P)} %</b><small>${P.length} trades${G.length >= 3 ? ` · contre ${pc(G)} % pour tes « bons trades »` : ''}</small></div>`;
+  const pc = Math.round(100 * P.filter(t => t.exitm.pol === 'yes').length / P.length);
+  return `<div class="fx-pm">📊 Quand tu le sentais comme ça : <b>${pc} %</b> t’ont vraiment pollué</div>`;
+}
+/* jauge : 4 cases, la bonne s'allume ; tant que ce n'est pas fini, on voit ce qu'il reste */
+function fxGauge(c, exec) {
+  const K = ['casino', 'low', 'mid', 'high'], L = { casino: ['🎲', 'Casino'], low: ['📉', 'Faible'], mid: ['⚖️', 'Moyenne'], high: ['📈', 'Forte'] };
+  const on = c && c.done ? c.pr : null, left = !c ? 'Ton avantage s’allume ici, calculé à partir de tes réponses' : c.done ? '' : `Encore ${c.miss.length} réponse${c.miss.length > 1 ? 's' : ''}`;
+  return `<div class="fxg${on ? ' done' : ''}">${K.map(k => `<div class="fxg-s ${k}${on === k ? ' on' : ''}"><span>${L[k][0]}</span><small>${L[k][1]}</small></div>`).join('')}</div>
+    ${on ? `<div class="fxg-n">${exec && c.rs <= 1 && c.pts >= 4 ? '⛔ Plafonné : moins de 2 raisons distinctes · ' : ''}calculé à partir de tes réponses</div>` : `<div class="fxg-n">${left}</div>`}`;
 }
 function fxHtml(p) {
   const F = fxGet(p), exec = p === 'x', c = fxCalc(F, exec), none = (F.el || []).includes('none'), pn = fxPolN(F);
-  const seg = (k, opts, cls = '') => `<div class="fx-seg ${cls}">${opts.map(([v, l, b]) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="${F[k] === v ? 'on' : ''}${b ? ' bad' : ''}">${l}</button>`).join('')}</div>`;
-  const old = !c && $(p + 'Proba').value && PROBA[$(p + 'Proba').value] ? `<div class="hint" style="margin:4px 0 0">Ancienne déclaration : ${PROBA[$(p + 'Proba').value][1]}. Réponds aux faits pour la remplacer.</div>` : '';
-  let out = '';
-  if (c && c.done) { const pm = PROBA[c.pr]; out = `<div class="fx-out ${pm[0] || 'mid'}"><b>${pm[1]}</b><span>${esc(fxSumTxt({ tFx: F, source: exec ? 'retro' : '' }).replace(/^🔍 /, ''))}</span>${exec && c.rs <= 1 && c.pts >= 4 ? '<small>Plafonné : tu ne cites pas au moins 2 raisons distinctes.</small>' : ''}<small class="hint">Calculé à partir de tes réponses. Tu ne le choisis pas.</small></div>${fxMirrorHtml(F, c)}`; }
-  else if (c) out = `<div class="fx-out pend"><span>Encore ${c.miss.length} réponse${c.miss.length > 1 ? 's' : ''} et l’app calcule ton avantage.</span></div>`;
-  const rs = F.rs || [];
-  const reasons = exec ? `<div class="fx-q">🗣 <b>Cite tes raisons</b>, sans regarder le graphique <span class="hint">(une par ligne : choisis son type, puis écris-la)</span></div>
-    ${[0, 1, 2].map(i => { const r = rs[i] || {}; return `<div class="fx-r"><div class="fx-rk">${FX_RK.map(([k, l]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}">${l.split(' ')[0]}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="Raison ${i + 1}${i ? ' (si tu en as une)' : ''}" autocomplete="off"></div>`; }).join('')}
-    <div class="fx-rsn" data-fxrsn>${fxRsTxt(F)}</div>` : '';
-  return `<div class="fx-box"><div class="fx-h">🔍 Ce que montre le graphique <span class="hint">· des faits, pas un avis</span></div>
-    <div class="fx-q">Ce qui est réellement présent ici <span class="hint">(touche tout ce qui s’applique)</span></div>
-    <div class="fx-seg wrap">${FX_EL.map(([k, l]) => `<button type="button" data-fxel="${k}" class="${(F.el || []).includes(k) ? 'on' : ''}">${l}</button>`).join('')}<button type="button" data-fxel="none" class="bad${none ? ' on' : ''}">∅ Rien de tout ça</button></div>
-    ${none ? '' : `<div class="fx-q">Ce niveau est…</div>${seg('w', [['dec', '🏛 Décisif · grande UT, déjà testé'], ['sec', '🪶 Secondaire']])}
-    <div class="fx-q">Plus grande UT où il se voit</div>${seg('ut', FX_UT.map(u => [u, u]), 'ut')}`}
-    <div class="fx-q">Tendance de l’UT supérieure</div>${seg('tr', [['with', '✅ Je suis avec'], ['range', '↔ Range'], ['against', '❌ Je suis contre', 1]])}
-    ${exec ? `<div class="fx-q">Où as-tu pris ton entrée ?</div>${seg('ent', FX_ENT, 'wrap')}<div class="fx-q">Ton invalidation, au moment de cliquer <span class="hint">(un prix ou une phrase)</span></div><input data-fxinv value="${esc(F.inv || '')}" placeholder="Vide = pas d’invalidation à l’entrée" autocomplete="off">` : ''}
-    ${reasons}${old}<div data-fxout>${out}</div></div>
-  <div class="fx-box pol"><div class="fx-h">🌿 Ton temps de vie <span class="hint">· ce trade vaut-il ta tranquillité ?</span></div>
-    ${FX_POL.map(([k, q, o, h]) => `<div class="fx-q">${q}</div>${seg(k, o)}${h && F[k] === 'dk' ? `<div class="hint">${h}</div>` : ''}`).join('')}
-    ${pn ? `<div class="fx-pol bad"><b>🗑 ${pn} ${pn > 1 ? 'signaux' : 'signal'} de pollution sur 4.</b><span>Ce trade va te coûter du temps de vie, gagnant ou perdant.</span>${p === 't' ? '<button type="button" class="sitg-no" data-fx-skip>🚫 Je ne la prends pas</button>' : ''}</div>` : FX_POL.every(([k]) => F[k]) ? '<div class="fx-pol ok"><b>🌿 Bon trade pour ta tête.</b><span>Pose stop et objectif, puis éloigne-toi de l’écran.</span></div>' : ''}
-    ${fxPolMirror()}</div>`;
+  const tile = (k, v, ic, w, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="fxt${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><span>${ic}</span><small>${w}</small></button>`;
+  const row = (lab, body, cls = '') => `<div class="fxrow ${cls}"><div class="fxl">${lab}</div><div class="fxq">${body}</div></div>`;
+  /* questions dans l'ordre ; on n'affiche que jusqu'à la première sans réponse */
+  const Q = [
+    ['el', () => row('Qu’est-ce qui est présent ici ? <span class="hint">plusieurs possibles</span>', FX_EL.map(([k, l]) => `<button type="button" data-fxel="${k}" class="fxt${(F.el || []).includes(k) ? ' on' : ''}"><span class="fxi">${FX_ICON[k]}</span><small>${l.replace(/^\S+\s/, '')}</small></button>`).join('') + `<button type="button" data-fxel="none" class="fxt bad${none ? ' on' : ''}"><span class="fxi">${FX_ICON.none}</span><small>Rien de tout ça</small></button>`, 'g2'), () => (F.el || []).length],
+    ['w', () => row('Ce niveau est…', tile('w', 'dec', '🏛', 'Décisif <em>grande UT, déjà testé</em>') + tile('w', 'sec', '🪶', 'Secondaire'), 'g2'), () => none || F.w],
+    ['ut', () => row('Plus grande UT où il se voit', FX_UT.map(u => `<button type="button" data-fxk="ut" data-fxv="${u}" class="fxt sm${F.ut === u ? ' on' : ''}"><b>${u}</b></button>`).join(''), 'g6'), () => none || F.ut],
+    ['tr', () => row('Par rapport à la tendance de l’UT supérieure, je suis…', tile('tr', 'with', '✅', 'Avec elle') + tile('tr', 'range', '↔', 'En range') + tile('tr', 'against', '❌', 'Contre elle', 1), 'g3'), () => F.tr],
+    ...(exec ? [['ent', () => row('Mon entrée, je l’ai prise…', tile('ent', 'early', '⏩', 'Trop tôt <em>avant niveau ou signal</em>', 1) + tile('ent', 'level', '🎯', 'Sur le niveau') + tile('ent', 'signal', '✅', 'Au signal') + tile('ent', 'late', '🏃', 'En retard <em>le prix était parti</em>', 1), 'g2'), () => F.ent]] : [])
+  ].filter(([k]) => !(none && (k === 'w' || k === 'ut')));
+  let html = ''; for (const [, r, ok] of Q) { html += r(); if (!ok()) break; }
+  const allQ = Q.every(([, , ok]) => ok());
+  const rs = F.rs || [], rsN = fxRsN(F);
+  const reasons = exec && allQ ? `<div class="fxrs"><div class="fxrs-h">🗣 <b>Cite tes raisons</b>, de tête, une par ligne <span class="fxrs-n ${rsN >= 2 ? 'ok' : 'bad'}" data-fxrsn>${rsN}</span></div>
+    ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.map(([k, l]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}">${FX_ICON[k] ? `<span class="fxi sm">${FX_ICON[k]}</span>` : l.split(' ')[0]} ${({ sr: 'S/R', canal: 'Canal', tri: 'Triangle', psy: 'Psy', ind: 'Indic.', trend: 'Tendance', sig: 'Signal' })[k]}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
+    <div class="fxrow"><div class="fxl">🛑 Mon invalidation, au moment de cliquer</div><div class="fxq g1"><input data-fxinv value="${esc(F.inv || '')}" placeholder="Un prix ou une phrase (vide = aucune)" autocomplete="off"></div></div></div>` : '';
+  const old = !c && $(p + 'Proba').value && PROBA[$(p + 'Proba').value] ? `<div class="hint">Avant : ${PROBA[$(p + 'Proba').value][1]} déclaré. Réponds pour le remplacer.</div>` : '';
+  /* temps de vie : 4 duels vert / rouge */
+  const duel = (k, lab, a, b2, c3) => `<div class="fxrow"><div class="fxl">${lab}</div><div class="fxq ${c3 ? 'g3' : 'g2'}">${[a, c3, b2].filter(Boolean).map(([v, ic, w, bad]) => tile(k, v, ic, w, bad)).join('')}</div></div>`;
+  const PQ = [['q', () => duel('q', 'Ce trade, c’est…', ['good', '🌿', 'Un bon trade'], ['pol', '🗑', 'De la pollution', 1], ['dk', '🤷', 'Je ne sais pas', 1])],
+    ['t', () => duel('t', 'Pendant qu’il vit, je…', ['calm', '🧘', 'Ferme l’écran'], ['watch', '👀', 'Le surveille sans arrêt', 1])],
+    ['s', () => duel('s', 'S’il touche mon stop, ma soirée…', ['ok', '😌', 'Reste bonne'], ['rum', '😣', 'Est gâchée', 1])],
+    ['r', () => duel('r', 'Si je le laisse passer, demain je serai…', ['frust', '😤', 'Frustré'], ['relief', '😮‍💨', 'Soulagé', 1])]];
+  const PQx = exec ? PQ.filter(([k]) => k !== 'r') : PQ, POLx = exec ? FX_POL.filter(([k]) => k !== 'r') : FX_POL;
+  let ph = ''; for (const [k, r] of PQx) { ph += r(); if (!F[k]) break; }
+  const dots = POLx.map(([k, , o]) => { const v = F[k]; return `<i class="${!v ? '' : o.some(([x, , bad]) => bad && x === v) ? 'bad' : 'ok'}"></i>`; }).join('');
+  return `<div class="fx-box"><div class="fx-h">🔍 Ce que montre le graphique</div>
+    <div data-fxout>${fxGauge(c, exec)}</div>${html}${reasons}${old}${c && c.done ? fxMirrorHtml(F, c) : ''}</div>
+  <div class="fx-box pol"><div class="fx-h">🌿 Ton temps de vie <span class="fxdots">${dots}</span></div>${ph}
+    ${pn ? `<div class="fx-pol bad"><b>🗑 ${pn > 1 ? pn + ' signaux' : '1 signal'} de pollution</b>${p === 't' ? '<button type="button" class="sitg-no" data-fx-skip>🚫 Je ne la prends pas</button>' : ''}</div>` : POLx.every(([k]) => F[k]) ? '<div class="fx-pol ok"><b>🌿 Bon pour ta tête</b><span>Stop et objectif posés, puis loin de l’écran.</span></div>' : ''}${fxPolMirror()}</div>`;
 }
-function fxRsTxt(F) { const n = fxRsN(F); return `<b class="${n >= 2 ? 'ok' : 'bad'}">${n} raison${n > 1 ? 's' : ''} distincte${n > 1 ? 's' : ''}</b>${n <= 1 ? ' : avantage plafonné à faible' : ''}`; }
+function fxRsTxt(F) { return String(fxRsN(F)); }
 function fxWrite(p, F) {
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p === 'x'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
@@ -10159,8 +10203,9 @@ document.addEventListener('input', e => {
   else if (e.target.matches('[data-fxinv]')) F.inv = e.target.value;
   else return;
   fxWrite(p, F); h.dataset.sig = $(p + 'Fx').value;
-  const n = h.querySelector('[data-fxrsn]'); if (n) n.innerHTML = fxRsTxt(F);
-  const c = fxCalc(F, true), o = h.querySelector('[data-fxout]'); if (o && c && c.done) { const pm = PROBA[c.pr]; const b = o.querySelector('.fx-out b'); if (b) { b.textContent = pm[1]; o.querySelector('.fx-out').className = 'fx-out ' + (pm[0] || 'mid'); } }
+  const n = h.querySelector('[data-fxrsn]'); if (n) { const k = fxRsN(F); n.textContent = k; n.className = 'fxrs-n ' + (k >= 2 ? 'ok' : 'bad'); }
+  const o = h.querySelector('[data-fxout]'); if (o) o.innerHTML = fxGauge(fxCalc(F, p === 'x'), p === 'x');
+  if (rt) { const nx = h.querySelector(`[data-fxrow="${+rt.dataset.fxrt + 1}"]`); if (nx && rt.value.trim().length >= 3) nx.classList.remove('hide'); }
   if (p === 't') updatePrepareStatus();
 });
 fxSync('t'); fxSync('x');
@@ -10213,12 +10258,18 @@ function dayPlanHtml() {
   const ins = knownInstr(), mx = cfg0('maxPos') || 5;
   return `<div class="dplan"><div class="dplan-h"><b>🗓 Plan du jour · 20 s</b><small class="hint">avant ta première fiche</small></div>
     <small class="dplan-s">Ce que je trade aujourd’hui</small><div class="chips">${ins.map(i => `<button type="button" class="chip${d.instr.includes(i) ? ' on' : ''}" data-pl-i="${esc(i)}">${esc(i)}</button>`).join('') || '<span class="hint">Renseigne tes instruments dans Réglages.</span>'}</div>
-    <small class="dplan-s">Positions maximum aujourd’hui</small><div class="seg">${Array.from({ length: Math.min(5, mx) }, (_, i) => i + 1).map(n => `<button type="button" class="${d.maxPos === n ? 'on' : ''}" data-pl-n="${n}">${n}</button>`).join('')}</div>
+    <small class="dplan-s">Positions maximum aujourd’hui</small><div class="seg dplan-n">${[1, 2, 3].map(n => `<button type="button" class="${d.maxPos === n ? 'on' : ''}" data-pl-n="${n}">${n}</button>`).join('')}<input type="number" inputmode="numeric" min="1" max="50" data-pl-nx class="${d.maxPos > 3 ? 'on' : ''}" value="${d.maxPos > 3 ? d.maxPos : ''}" placeholder="Autre" aria-label="Autre nombre de positions"></div>
     <small class="dplan-s">Mon obstacle le plus probable aujourd’hui</small><div class="chips">${OBST.map(o => `<button type="button" class="chip${d.obst === o[0] ? ' on' : ''}" data-pl-o="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
     ${d.obst ? `<small class="dplan-s">Ma parade <span class="hint">(si… alors…)</span></small><textarea rows="2" data-pl-p>${esc(d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '')}</textarea>` : ''}
     <button type="button" class="dplan-go" data-pl-go ${d.instr.length && d.obst ? '' : 'disabled'}>✅ Valider mon plan</button></div>`;
 }
-function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el => { if (el.contains(document.activeElement) && document.activeElement.tagName === 'TEXTAREA') return; el.innerHTML = dayPlanHtml(); }); }
+document.addEventListener('input', e => {
+  const x = e.target.closest?.('[data-pl-nx]'); if (!x) return;
+  const d = planDraft || (planDraft = { instr: [], maxPos: 0, obst: '', parade: '' }), v = Math.round(num(x.value));
+  if (Number.isFinite(v) && v >= 1) { d.maxPos = v; x.classList.add('on'); x.closest('.dplan-n').querySelectorAll('[data-pl-n]').forEach(b => b.classList.toggle('on', +b.dataset.plN === v)); }
+  else { x.classList.remove('on'); }
+});
+function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el => { if (el.contains(document.activeElement) && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) return; el.innerHTML = dayPlanHtml(); }); }
 document.addEventListener('click', async e => {
   const host = e.target.closest('[data-dplan]'); if (!host) return;
   if (e.target.closest('[data-plan-edit]')) { planEdit = true; planDraft = null; renderDayPlan(); return; }
@@ -10227,8 +10278,11 @@ document.addEventListener('click', async e => {
   const ta = host.querySelector('[data-pl-p]'); if (ta) d.parade = ta.value;
   if (pi) { const v = pi.dataset.plI; d.instr = d.instr.includes(v) ? d.instr.filter(x => x !== v) : [...d.instr, v]; renderDayPlan(); return; }
   if (pn) { d.maxPos = +pn.dataset.plN; renderDayPlan(); return; }
+  if (e.target.closest('[data-pl-nx]')) return;
   if (po) { if (d.obst !== po.dataset.plO) { d.obst = po.dataset.plO; d.parade = ''; } renderDayPlan(); return; }
   if (e.target.closest('[data-pl-go]')) {
+    const nx = host.querySelector('[data-pl-nx]'), nv = nx ? Math.round(num(nx.value)) : NaN; if (Number.isFinite(nv) && nv >= 1) d.maxPos = nv;
+    if (!(d.maxPos >= 1)) { toast('Choisis ton nombre de positions maximum.', true); return; }
     const plan = { instr: d.instr, maxPos: d.maxPos, obst: d.obst, parade: (d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '').trim(), at: new Date().toISOString() };
     try { await patchSettings({ dayPlans: { ...(settings.dayPlans || {}), [todayKey()]: plan } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
     planEdit = false; planDraft = null; renderDayPlan(); renderStateCards?.(); updateHeaderBadge();
