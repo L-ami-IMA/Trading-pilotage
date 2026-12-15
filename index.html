@@ -1212,6 +1212,17 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .sc-det{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border-radius:12px;background:#1e1a10;border:1px solid #c9952f;margin:0 0 10px;font-size:13.5px;line-height:1.45}.sc-hint{font-size:11.5px;color:var(--muted);text-align:center;margin:0 0 10px}
 .dplan-line{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;background:#0f1d31;border:1px solid #2f6aa6;color:var(--text);font-size:15px;text-align:left;margin:0 0 10px}.dplan-line.full{border-color:#c9952f}.dplan-line.full .dpl-n{color:#f0c060;font-weight:700}
 .dpl-i{font-size:18px}.dpl-t{flex:1}.dpl-c{color:var(--muted);font-size:18px}
+.vd-t u{text-decoration:none;font-size:13px;color:var(--muted);font-weight:500;margin-left:2px}.vd-t em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:4px}.vd-t em.tc-bad{color:#ff8f9c}.vd-t em.tc-ok{color:#7fd69a}
+.vd-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:4px}.vd-seg i{height:6px;border-radius:3px;background:#24324a}.vd-t.k-ok .vd-seg i.on{background:#4fbf7a}.vd-t.k-warn .vd-seg i.on{background:#e0a640}.vd-t.k-bad .vd-seg i.on{background:#e0606f}
+.vd-t b.tc-ok{color:#7fd69a}.vd-t b.tc-bad{color:#ff8f9c}.vd-note{font-size:11.5px;color:var(--muted);text-align:center;margin:-2px 0 2px}
+.vd-card{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;background:#0f1a2b;border:1px solid var(--line);border-radius:12px;padding:11px 34px 11px 13px;color:var(--txt);font-size:14px;line-height:1.4}
+.vd-card.bad{border-color:#6e313b}.vd-card.warn{border-color:#6b4f24}.vd-card.ok{border-color:#2f6a45}
+.vd-card > small{font-size:12px;color:var(--muted);font-weight:600}.vd-card > b{font-size:17px;line-height:1.3}.vd-card > i{position:absolute;right:12px;top:50%;transform:translateY(-50%);font-style:normal;color:var(--muted);font-size:22px}
+.vd-card .vd-n{font-size:12.5px;color:#f0c060;font-weight:600}.vd-card.bad .vd-n{color:#ff8f9c}
+.al-list{display:flex;flex-direction:column;gap:6px;width:100%;margin-top:4px}.al-l{display:grid;grid-template-columns:8px 24px 1fr auto;align-items:center;gap:8px;font-size:14.5px}
+.al-d{width:8px;height:8px;border-radius:50%;background:#e0a640}.al-l.bad .al-d{background:#e0606f}.al-e{font-size:17px;text-align:center}.al-l b{font-size:16px}.al-l.bad b{color:#ff8f9c}.al-l.warn b{color:#f0c060}
+.al-more{width:100%}.al-more summary{font-size:13px;color:#9fc4ff;margin-top:6px;cursor:pointer}.vd-go{background:none;border:none;color:#9fc4ff;font-size:13px;padding:6px 0 0;min-height:0}
+.vd-eng{display:flex;flex-direction:column;gap:3px}.vd-eng > b{font-size:18px}.vd-eng em{font-style:normal;font-size:12px;color:var(--muted)}.vd-dots{display:flex;gap:5px;margin:2px 0}.vd-dots i{width:14px;height:14px;border-radius:50%}.vd-dots i.ok{background:#4fbf7a}.vd-dots i.bad{background:#e0606f}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -4384,21 +4395,34 @@ function renderVerdict(done, P) {
   const d10 = avgS(cl.slice(0, 10), processScore), dPrev = avgS(cl.slice(10, 20), processScore), q10 = avgS(cl.slice(0, 10), decisionScore);
   const pn = done.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), rr = done.map(rReal).filter(v => v !== null), rT = rr.reduce((a, b) => a + b, 0);
   const trend = d10 !== null && dPrev !== null ? (d10 - dPrev > 0.15 ? '<i class="tc-ok">↗</i>' : d10 - dPrev < -0.15 ? '<i class="tc-bad">↘</i>' : '<i class="hint">→</i>') : '';
-  const tile = (l, v, sub, tone) => `<div class="vd-t ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub}</span></div>`;
+  const sc5 = (l, v, prev, tone) => { const segs = [1, 2, 3, 4, 5].map(i => `<i class="${v !== null && v >= i - 0.25 ? 'on' : ''}"></i>`).join('');
+    const tw = v !== null && prev !== null ? (v - prev > 0.15 ? '<em class="tc-ok">↗ en hausse</em>' : v - prev < -0.15 ? '<em class="tc-bad">↘ en baisse</em>' : '<em>→ stable</em>') : '';
+    return `<div class="vd-t ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v !== null ? v.toFixed(1).replace('.', ',') : '—'}<u>/5</u></b><div class="vd-seg">${segs}</div>${tw || '<em>&nbsp;</em>'}</div>`; };
+  const qPrev = avgS(cl.slice(10, 20), decisionScore);
+  const resV = rr.length ? rT : null;
+  const resTile = `<div class="vd-t k-${resV === null ? 'neu' : resV >= 0 ? 'ok' : 'bad'}"><small>💰 Résultat</small><b class="${resV === null ? '' : resV >= 0 ? 'tc-ok' : 'tc-bad'}">${resV !== null ? rR(resV).replace('.', ',') : (pn > 0 ? '+' : '') + pn.toFixed(0)}</b><em>${money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · ` : ''}${ePer ? `sur ${ePer} jours` : 'depuis le début'}</em></div>`;
   const qs = done.map(quadOf).filter(Boolean), qTop = ['behav', 'none', 'tech'].map(k => [k, qs.filter(q => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
   const w = topWeakness();
-  const chantier = qs.length >= 2 && qTop[1] ? `<b>${QUAD[qTop[0]][1]} ${QUAD[qTop[0]][2]}</b> (${qTop[1]}/${qs.length}). ${QUAD[qTop[0]][3]}` : w ? `<b>${esc(w.label)}</b> (${w.n}/${w.total} sur 30 j).` : qs.length >= 2 ? '🎯 Règles tenues et bonnes décisions : continue exactement comme ça.' : 'Pas encore assez de bilans complets pour dégager un chantier.';
+  const ch = qs.length >= 2 && qTop[1] ? { ic: QUAD[qTop[0]][1], t: QUAD[qTop[0]][2], n: `${qTop[1]} position${qTop[1] > 1 ? 's' : ''} sur ${qs.length}`, d: QUAD[qTop[0]][3], tone: QUAD[qTop[0]][0] }
+    : w ? { ic: '🎯', t: w.label, n: `${w.n} sur ${w.total} · 30 jours`, d: '', tone: 'warn' }
+    : qs.length >= 2 ? { ic: '🎯', t: 'Rien à corriger', n: '', d: 'Règles tenues et bonnes décisions : continue exactement comme ça.', tone: 'ok' } : null;
+  const AL_TXT = { 'Dérive de style': 'Durée hors de ton style', 'Stop éloigné': 'Stop éloigné', 'Exposition': 'Risque en hausse', 'Lot > plan': 'Lot plus gros que prévu', 'Récupération': 'Trades juste après une perte', 'Profit rendu': 'Gains rendus au marché', 'Renforts': 'Renforts hors règle', 'Après coup': 'Entrées non préparées (hors app)', 'Break even': 'Break even posé', 'Photo avant': 'Préparées avant d’entrer' };
+  const alv = c => String(c[2]).replace(/^(\d+)\/(\d+)$/, '$1 sur $2');
+  const al = [...evAlerts].sort((x, y) => (x[4] === 'bad' ? 0 : 1) - (y[4] === 'bad' ? 0 : 1));
+  const alRow = c => `<div class="al-l ${c[4]}"><span class="al-d"></span><span class="al-e">${c[0]}</span><span class="al-t">${esc(AL_TXT[c[1]] || c[1])}</span><b>${esc(alv(c))}</b></div>`;
   const cs = commitStatus(settings.commit);
-  const eng = cs && !cs.over ? `${cs.R[1]} ${esc(cs.R[2])} · <b class="tc-${cs.broke.length ? 'bad' : 'ok'}">${cs.of ? cs.kept + '/' + cs.of + ' tenue' + (cs.kept > 1 ? 's' : '') : 'aucune position encore'}</b> · encore ${cs.daysLeft} j` : cs ? `Semaine terminée : ${cs.kept}/${cs.of} · <b>fais le bilan</b>` : '<b>Aucun engagement</b> · le fixer';
+  const eng = cs && !cs.over ? `<div class="vd-eng"><span>${cs.R[1]} ${esc(cs.R[2])}</span><b class="tc-${cs.broke.length ? 'bad' : 'ok'}">${cs.of ? `${cs.kept} tenue${cs.kept > 1 ? 's' : ''} sur ${cs.of}` : 'aucune position encore'}</b>${cs.of ? `<div class="vd-dots">${Array.from({ length: cs.of }, (_, i) => `<i class="${i < cs.kept ? 'ok' : 'bad'}"></i>`).join('')}</div>` : ''}<em>encore ${cs.daysLeft} jour${cs.daysLeft > 1 ? 's' : ''}</em></div>`
+    : cs ? `<div class="vd-eng"><span>Semaine terminée : ${cs.kept} sur ${cs.of}</span><b>Fais le bilan</b></div>` : '<div class="vd-eng"><span>Aucun engagement cette semaine</span><b>Le fixer</b></div>';
   box.innerHTML = cl.length ? `<div class="vd">
     <div class="vd-tiles">
-      ${tile('⚙ Discipline', d10 !== null ? d10.toFixed(1) + trend : '—', '10 dernières', d10 === null ? '' : d10 >= 4.5 ? 'ok' : d10 >= 3 ? 'warn' : 'bad')}
-      ${tile('🧠 Décision', q10 !== null ? q10.toFixed(1) : '—', q10 !== null ? '10 dernières' : 'verdicts à compléter', q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
-      ${tile('Résultat', rr.length ? rR(rT) : (pn > 0 ? '+' : '') + pn.toFixed(0), money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · période` : 'sur la période', 'neu')}
+      ${sc5('⚙ Discipline', d10, dPrev, d10 === null ? '' : d10 >= 4.5 ? 'ok' : d10 >= 3 ? 'warn' : 'bad')}
+      ${sc5('🧠 Décision', q10, qPrev, q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
+      ${resTile}
     </div>
-    <button type="button" class="vd-row" data-vd="disc"><span>🎯</span><div><small>Chantier n°1</small>${chantier}</div><i>›</i></button>
-    ${evAlerts.length ? `<button type="button" class="vd-row bad" data-vd="disc"><span>🛡</span><div><small>${evAlerts.length} alerte${evAlerts.length > 1 ? 's' : ''} de discipline</small><span class="al-row">${evAlerts.map(c => `<span class="al-i ${c[4]}">${c[0]} ${esc(AL_SHORT[c[1]] || c[1])} <b>${c[2]}</b></span>`).join('')}</span></div><i>›</i></button>` : ''}
-    <button type="button" class="vd-row ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><span>🤝</span><div><small>Engagement</small>${eng}</div><i>›</i></button>
+    <div class="vd-note">Discipline et décision : moyenne de tes 10 dernières positions clôturées.</div>
+    ${ch ? `<button type="button" class="vd-card ${ch.tone}" data-vd="disc"><small>🎯 Ton chantier n°1</small><b>${ch.ic} ${esc(ch.t.charAt(0).toUpperCase() + ch.t.slice(1))}</b>${ch.n ? `<span class="vd-n">${esc(ch.n)}</span>` : ''}${ch.d ? `<span>${esc(ch.d)}</span>` : ''}<i>›</i></button>` : `<div class="vd-card"><small>🎯 Ton chantier n°1</small><span>Pas encore assez de bilans complets pour en dégager un.</span></div>`}
+    ${al.length ? `<div class="vd-card ${al.some(c => c[4] === 'bad') ? 'bad' : 'warn'}"><small>🛡 ${al.length} alerte${al.length > 1 ? 's' : ''} de discipline</small><div class="al-list">${al.slice(0, 3).map(alRow).join('')}</div>${al.length > 3 ? `<details class="al-more"><summary>Voir les ${al.length - 3} autre${al.length - 3 > 1 ? 's' : ''}</summary><div class="al-list">${al.slice(3).map(alRow).join('')}</div></details>` : ''}<button type="button" class="vd-go" data-vd="disc">Comprendre ces alertes ›</button></div>` : ''}
+    <button type="button" class="vd-card ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><small>🤝 Ton engagement de la semaine</small>${eng}<i>›</i></button>
   </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
 }
 /* ---------- Préparer plutôt qu'improviser : série, miroir chiffré, sas ---------- */
