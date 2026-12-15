@@ -1121,6 +1121,29 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .mo-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}
 .mo-strip{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}.mo-strip i{width:8px;height:8px;border-radius:50%;background:#3a4252;display:inline-block}.mo-strip i.ok{background:#2f8a63}.mo-strip i.warn{background:#c9952f}.mo-strip i.bad{background:#b8404f}
 .lv-acts .chip.on{background:#123b2b;border-color:#2f8a63;color:#bff0d4}
+.mg-vals{display:grid;grid-template-columns:1fr 1fr .8fr;gap:8px;margin-top:12px}.mg-vals label{display:flex;flex-direction:column;gap:3px;margin:0}.mg-vals small{font-size:11.5px;color:var(--muted)}.mg-vals input{padding:8px 10px;min-height:0;font-size:15px}
+.mg-lat{margin-top:12px;padding:10px 12px;border-radius:12px;background:#0f1a2b;border:1px solid #2a3b55}.mg-lat-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}.mg-lat input{width:100%}
+.mg-lat-f{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-top:6px;font-size:12px;color:var(--muted)}.mg-lat-f b{color:var(--txt)}
+.mg-mo{margin-top:12px}
+#bilanStickyBar #bilanStickyClose{background:#1f6b48}
+#bilanStickyBar button{flex:1;max-width:240px}
+.lane-map{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 12px}
+.lane-chip{display:inline-flex;align-items:center;gap:6px;padding:7px 10px;border-radius:99px;font-size:13px;font-weight:600;border:1px solid var(--lc-b);background:var(--lc-bg);color:var(--lc-t);min-height:0}
+.lane-chip b{background:var(--lc-b);color:#fff;border-radius:99px;padding:0 7px;font-size:12px}
+.lane{--lc-b:#3a4a63;--lc-bg:#121c2c;--lc-t:#c9d6e6;border:1px solid var(--lc-b);border-radius:16px;margin:0 0 14px;overflow:hidden;background:#0d1626}
+.lane.red,.lane-chip.red{--lc-b:#b8404f;--lc-bg:#2a1219;--lc-t:#ffc5cc}
+.lane.blue,.lane-chip.blue{--lc-b:#3f7cc4;--lc-bg:#10233b;--lc-t:#b9d8ff}
+.lane.green,.lane-chip.green{--lc-b:#2f8a63;--lc-bg:#0f2a20;--lc-t:#a8ecc9}
+.lane.violet,.lane-chip.violet{--lc-b:#7d64c9;--lc-bg:#1b1533;--lc-t:#d6caff}
+.lane.amber,.lane-chip.amber{--lc-b:#c9952f;--lc-bg:#2a2010;--lc-t:#ffdca0}
+.lane.grey,.lane-chip.grey{--lc-b:#4a566a;--lc-bg:#151d2a;--lc-t:#b3bfd0}
+.lane-h{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--lc-bg);border-bottom:1px solid var(--lc-b)}
+.lane-ic{font-size:22px;line-height:1;flex:none}
+.lane-t{flex:1;min-width:0}.lane-t b{display:block;font-size:16px;color:var(--lc-t)}.lane-t small{display:block;font-size:12.5px;color:#9fb0c6;margin-top:1px}
+.lane-n{flex:none;min-width:30px;height:30px;border-radius:99px;background:var(--lc-b);color:#fff;font-weight:800;font-size:15px;display:flex;align-items:center;justify-content:center;padding:0 8px}
+.lane-b{padding:10px}
+.lane-b>.item:first-child,.lane-b>.lv-card:first-child{margin-top:0}
+.lane.grey .lane-b{opacity:.85}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -2083,6 +2106,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
 <div id="bilanStickyBar" class="sticky-bar hide">
   <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
+  <button type="button" id="bilanStickyClose" class="hide">🏁 Clôturer</button>
   <button type="button" class="secondary" id="bilanStickyBack">Liste</button>
 </div>
 
@@ -3568,26 +3592,31 @@ function showT(id, fromPop, mode, tab0) {
 
     <!-- ② GESTION EN COURS -->
     <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>` : ''}
-      <p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>
+      ${isLiveT(t) ? '' : '<p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>'}
       <div id="cStyleM"></div>
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><div data-lv="${t.id}" class="lv-host" style="margin-top:8px">${livePsyHtml(t)}</div><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
-      <div class="grid" style="margin-top:10px">
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips">${cpChipsHtml(t)}</div><div id="cpBox"></div>
+      <div class="mg-vals"><label><small>Stop</small><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
+      <div class="mg-lat"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
+        <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
+        <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
+      <small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>
+      <div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div>` : ''}
+      ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
         <div class="full"><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
         <div class="full hint" style="margin-top:-2px">Stop et lot prévus restent figés dans la photographie : la comparaison prévu → réel est à l’étape ①.</div>
-      </div>
+      </div>`}
     </div>
-    <div class="tpanel" data-p="mgmtpsy" data-ts="s2"><h3 class="sec-title">🧠 Pendant la position</h3>
+    <div class="tpanel${isLiveT(t) ? ' hide' : ''}" data-p="mgmtpsy" data-ts="s2"><h3 class="sec-title">🧠 Pendant la position</h3>
       <div class="grid">
         <div class="full"><label>Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="cSelfG">${selfGChips(t.tSelfG || [])}</div></div>
-        ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="full"><label>💰 Gain latent maintenant</label><div class="row" style="margin-top:0;gap:8px;align-items:center"><input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}" style="flex:1"><span class="hint" id="cLatNowR"></span></div><small class="hint" style="display:block;margin-top:4px">${t.tLatNowAt ? `Dernière mise à jour ${esc(ago(t.tLatNowAt))} · ` : ''}chaque valeur est gardée dans l’historique : tu verras l’évolution.</small></div>` : ''}
         <div class="full"><label>A-t-elle été en profit à un moment ?</label><select id="cLatent" class="hide"><option value="">-</option><option value="profit">profit</option><option value="never">never</option></select><div class="seg " data-for="cLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never">🚫 Jamais en profit</button></div></div>
         <div class="full ${t.tLatent === 'profit' ? '' : 'hide'}" id="cLatentBox"><label>Profit latent maximum ($)</label><input id="cPeak" type="number" step="0.01" inputmode="decimal" value="${esc(t.tPeak ?? '')}"><label style="margin-top:8px">Qu’ai-je fait de ce profit ?</label><select id="cSecure" class="hide"><option value="">-</option><option value="be">be</option><option value="lock">lock</option><option value="part">part</option><option value="gain">gain</option><option value="gave">gave</option><option value="lost">lost</option></select><div class="seg wide" data-for="cSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain">🏁 Sorti en gain</button><button type="button" data-v="gave">😬 Rendu au marché</button><button type="button" data-v="lost">💔 Retourné en perte</button></div><div id="cLatentMsg"></div></div>
       </div>
     </div>
     <div class="xnav" data-ts="s2">${String(t.tEntryActual || '').trim() && !isClosed(t)
-      ? `<button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="xnext" data-save="1">💾 Enregistrer · toujours en cours</button><button type="button" class="secondary" data-tgo="s3">🏁 Clôturer ›</button>`
+      ? `<button type="button" class="ghost" data-tgo="s1">‹ ① Entrée</button>`
       : `<button type="button" class="ghost" data-tgo="s1">‹ ①</button><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s3" class="xnext">Suivant : ③ Clôture ›</button>`}</div>
 
     <!-- ③ CLÔTURE & SORTIE -->
@@ -3830,7 +3859,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   };
   const TSTEP = { exec: 's1', shots: 's1', entry: 's1', mgmt: 's2', mgmtpsy: 's2', close: 's3', exitm: 's3', bilan: 's4', verdict: 's4', notes: 's4', history: 'history' };
   const setTTab = (tab, scroll) => {
-    const st = TSTEP[tab] || tab;
+    const st = TSTEP[tab] || tab; curStep = st; stickySync();
     d.querySelectorAll('#tTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === st));
     d.querySelectorAll('[data-ts]').forEach(el => el.classList.toggle('ts-on', el.dataset.ts === st));
     centerTab($('tTabs'));
@@ -3866,12 +3895,20 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
 
   /* mode lecture / bilan */
   const isOpenExec = String(t.tEntryActual || '').trim() && !isClosed(t);
+  let curStep = '';
+  /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
+  const stickySync = () => {
+    const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : two ? '💾 Enregistrer · en cours' : '💾 Enregistrer') : rd ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
+    $('bilanStickyClose').classList.toggle('hide', !two);
+    $('bilanStickyBack').classList.toggle('hide', two);
+  };
   const setMode = (m, tab) => {
     detailMode = m;
     d.classList.toggle('m-read', m === 'read');
     d.classList.toggle('m-edit', m !== 'read');
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
-    $('bilanStickySave').textContent = isOpenExec ? (m === 'read' ? '🧭 Mettre à jour la gestion' : '💾 Enregistrer la gestion') : m === 'read' ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
+    stickySync();
     if (m === 'read') { window.scrollTo(0, 0); return; }
     if (tab) { setTTab(tab); setTimeout(() => setTTab(tab, true), 60); } else { setTTab('s' + Math.min(4, phaseOf(cur()).cur)); window.scrollTo(0, 0); }
   };
@@ -4021,6 +4058,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }], updated: nowIso };
     try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return false; }
     { const ss = $('cStopState'), st = stopState(updated); if (ss) { ss.className = 'badge ' + st.tone; ss.textContent = st.label; } }
+    { const ch = d.querySelector('.live-box > .chips'); if (ch && d.querySelector('[data-cp]')) { ch.innerHTML = cpChipsHtml(updated); bindCp(); } }
     drawTimeline();
     renderAll();
     return true;
@@ -4033,7 +4071,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       toast('État noté dans la chronologie.');
     }
   });
-  d.querySelectorAll('[data-cp]').forEach(b => b.onclick = async () => {
+  const bindCp = () => d.querySelectorAll('[data-cp]').forEach(b => b.onclick = cpClick);
+  const cpClick = async function () { const b = this;
     const k = b.dataset.cp, t0 = cur();
     if (k === 'be' || k === 'part') {
       if (k === 'be') {
@@ -4043,7 +4082,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         return;
       }
       const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
-      if (await patchTrade({ tSecure: sec, tLatent: 'profit' }, '✂️ Profit sécurisé en partie')) { $('cLatent').value = 'profit'; $('cSecure').value = sec; bindDetailSegs(d); syncLat(); updHints(); toast('Noté dans la chronologie.'); }
+      if (await patchTrade({ tSecure: sec, tLatent: 'profit', tPart: (Number(t0.tPart) || 0) + 1 }, '✂️ Profit sécurisé en partie')) { $('cLatent').value = 'profit'; $('cSecure').value = sec; bindDetailSegs(d); syncLat(); updHints(); toast('Noté dans la chronologie.'); }
     } else if (k === 'lock') {
       const box = $('cpBox');
       box.innerHTML = `<div class="cp-box"><label>🛡 Nouveau stop, en gain (prix)</label><input data-lkpx inputmode="decimal" autocomplete="off" placeholder="au-delà de ${esc(t0.tEntryActual || 'ton entrée')}"><div data-lkres></div><div class="actions"><button type="button" class="small-btn btn-green" data-lkgo disabled>Valider</button><button type="button" class="ghost small-btn" data-lkx>Annuler</button></div></div>`;
@@ -4138,7 +4177,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     } else if (k === 'peak') {
       if (await patchTrade({ tLatent: 'profit' }, 'Position passée en profit')) { $('cLatent').value = 'profit'; bindDetailSegs(d); syncLat(); toast('Profit latent noté.'); }
     }
-  });
+  };
+  bindCp();
 }
 
 /* ==========================================================================
@@ -4652,6 +4692,7 @@ function rvVerdict(c) {
   return { right: `✅ Tu as eu raison${d ? ' :' + d + ' vs laisser faire' : ''}`, wrong: `❌ Manque à gagner${d}`, missed: '🚀 Le marché a continué après ton TP', neutral: '↔ Marché neutre après ta sortie', even: '⚖️ Même résultat que ton plan' }[c.verdict] || 'Sortie relue ✓';
 }
 $('hTodo').addEventListener('click', async e => {
+  const ln = e.target.closest('[data-lane]'); if (ln) { const el = $('lane-' + ln.dataset.lane); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 8, behavior: 'smooth' }); return; }
   const fb = e.target.closest('[data-rv-focus]');
   if (fb) { rvFocus = fb.dataset.rvFocus; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); return; }
   const card = e.target.closest('[data-rv]');
@@ -4759,23 +4800,30 @@ function renderHome() {
     : '';
   const rvq = reviewQueue();
   /* la relecture n'est pas urgente : une carte résumée, dépliée à la demande */
-  const rvHtml = !rvq.length ? '' : !rvOpen ? `<div class="grp-h"><span>🔍 À relire après coup</span><b>${rvq.length}</b></div><div class="rvsum"><span>${rvq.length} sortie${rvq.length > 1 ? 's' : ''} à relire · deux touches chacune</span><button type="button" class="small-btn" data-rvopen>Commencer</button></div>` : `<div class="grp-h warn"><span>🔍 À relire après coup</span><b>${rvq.length}</b></div>${reviewIntro(reviewProgress())}${(() => {
+  const rvHtml = !rvq.length ? '' : !rvOpen ? `<div class="rvsum"><span>${rvq.length} sortie${rvq.length > 1 ? 's' : ''} à relire · deux touches chacune</span><button type="button" class="small-btn" data-rvopen>Commencer</button></div>` : `${reviewIntro(reviewProgress())}${(() => {
     const f = rvq.find(t => t.id === rvFocus) || rvq[0], rest = rvq.filter(t => t !== f);
     return reviewCard(f) + rest.slice(0, 4).map(t => `<div class="rvmini ${itemCls(t)}"><div><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small>Clôturée ${esc(ago(t.closedAt || t.tDate))} · ${reviewState(t) === 'how' ? '2 questions' : '1 question'}</small></div>${statusBadgeCore(t)}<button type="button" class="ghost small-btn" data-rv-focus="${t.id}">Relire</button></div>`).join('') + (rest.length > 4 ? `<p class="hint" style="margin:6px 2px 0">+ ${rest.length - 4} autre(s) ensuite.</p>` : '');
   })()}`;
   const cq = coldQueue();
-  const coldHtml = cq.length ? `<div class="grp-h"><span>🪞 Relecture à froid</span><b>${cq.length}</b></div>${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:4px 2px 0">+ ${cq.length - 1} autre(s) ensuite.</p>` : ''}` : '';
+  const coldHtml = cq.length ? `${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:6px 2px 0">+ ${cq.length - 1} autre(s) ensuite, une à la fois.</p>` : ''}` : '';
   const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length + cq.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  /* une « voie » par type de tâche : couleur, icône, ce qu'il y a à faire, le nombre. Ordre = urgence. */
+  const body = (list, render, max) => list.slice(0, max).map(render).join('') + (list.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : '');
+  const LANES = [
+    ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length, () => body(live, t => liveCardHtml(t, true, false), 6)],
+    ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
+    ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
+    ['cold', '🪞', 'Relecture à froid', 'Ce que tu as déclaré en entrant, vu d’aujourd’hui · 10 s', 'violet', cq.length, () => coldHtml],
+    ['rv', '🔍', 'À relire', 'Tes sorties, deux touches chacune', 'amber', rvq.length, () => rvHtml],
+    ['wait', '⏳', 'Analyses en attente', 'Rien à faire tant que le marché n’a pas parlé', 'grey', waits.length, () => body(waits, aItem, 3)]
+  ].filter(l => l[5]);
   $('hTodo').innerHTML = nTodo
-    ? grp('📡 En cours : gère-la ici, en direct', 'warn', live, t => liveCardHtml(t, true, false), 6) +
-      grp('🔵 Préparées, pas encore exécutées', '', prepd, tItem, 3) +
-      grp('🟢 Opportunités à préparer', 'ok', opps, aItem, 3) +
-      grp('🟠 Analyses en attente', '', waits, aItem, 3) +
-      coldHtml + rvHtml
-    : '<div class="empty">Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
+    ? (LANES.length > 1 ? `<div class="lane-map">${LANES.map(([k, ic, ti, , tn, n]) => `<button type="button" class="lane-chip ${tn}" data-lane="${k}"><span>${ic}</span>${esc(ti)}<b>${n}</b></button>`).join('')}</div>` : '') +
+      LANES.map(([k, ic, ti, verb, tn, n, fn]) => `<section class="lane ${tn}" id="lane-${k}"><div class="lane-h"><span class="lane-ic">${ic}</span><div class="lane-t"><b>${esc(ti)}</b><small>${esc(verb)}</small></div><span class="lane-n">${n}</span></div><div class="lane-b">${fn()}</div></section>`).join('')
+    : '<div class="empty">✅ Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
   /* 3. limites du jour : jauges lisibles d’un coup d’œil */
   const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), dl = dayLoss(d);
@@ -5080,6 +5128,7 @@ function procTagHtml(t) {
 }
 let saveBilanFn = null;
 var detailMode = 'read', setModeFn = null;
+$('bilanStickyClose').onclick = () => { const b = document.querySelector('#tDetail [data-tgo="s3"]') || document.querySelector('#tDetail #tTabs [data-tab="s3"]'); b && b.click(); };
 $('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) { const t = trades.find(x => x.id === window.__curTid); setModeFn('edit', t && isExec(t) && !isClosed(t) ? 's2' : undefined); } else if (saveBilanFn) saveBilanFn(); };
 $('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
 
@@ -8164,6 +8213,18 @@ async function momentTap(t0, kind, k) {
   if (!cm.st && !cm.d.length && !cm.u.length) { M.pop(); }  /* relevé vidé : il disparaît */
   return { updated: await liveSave(t0, patch, label), undo };
 }
+const isLiveT = t => !!String(t.tEntryActual || '').trim() && !isClosed(t);
+/* gestes de la fiche : allumés selon l'état réel de la position */
+function cpChipsHtml(t) {
+  const st = stopState(t), part = Number(t.tPart) > 0 || t.tSecure === 'part';
+  const c = (k, cls, on, l) => `<button type="button" class="chip ${cls}${on ? ' on' : ''}" data-cp="${k}">${l}${on ? ' ✓' : ''}</button>`;
+  return c('be', 'pos', st.k === 'be', '🔒 Break even') + c('lock', 'pos', st.k === 'lock', '🛡 Stop en gain') + c('part', 'pos', part, `✂️ Partiel${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}`) + c('stop', '', false, '↕ Stop déplacé') + c('add', 'neg', false, '➕ Renfort');
+}
+const latFmt = (t, v) => { const n = Number(String(v).replace(',', '.')), rk = riskR1(t); return !Number.isFinite(n) ? String(v) : rk ? rR(n / rk) : (n > 0 ? '+' : '') + n; };
+function latHistHtml(t) {
+  const H = (t.events || []).map(e => /^Latent : ([+-]?[\d.]+)/.exec(e.label || '')).filter(Boolean).map(m => m[1]).slice(-5);
+  return H.length > 1 ? 'Évolution : ' + H.map(v => `<b>${esc(latFmt(t, v))}</b>`).join(' → ') : '';
+}
 /* 1 R = le risque initial (stop d'origine), même si le stop a été remonté depuis */
 const riskR1 = t => t ? riskReal(t, { stop: t.stopInit || t.snapshot?.fields?.tStop || t.tStop }) : null;
 /* gain latent noté : en R si le risque est connu (le montant reste dans la fiche) */
@@ -8174,6 +8235,9 @@ function latNowTxt(t) {
 }
 document.addEventListener('input', e => {
   if (e.target.id !== 'cLatNow') return;
+  { const v = Number(e.target.value.replace(',', '.')), pk = $('cPeak'), t1 = trades.find(x => x.id === window.__curTid);
+    if (pk && Number.isFinite(v) && v > 0 && (!Number(pk.value) || v > Number(pk.value))) { pk.value = String(v); if ($('cLatent')) $('cLatent').value = 'profit'; }
+    if ($('cPeakShow') && t1) $('cPeakShow').innerHTML = pk && pk.value ? `Pic : <b>${esc(latFmt(t1, pk.value))}</b>` : 'Pic : —'; }
   const t = trades.find(x => x.id === window.__curTid), v = Number(e.target.value.replace(',', '.')), rk = riskR1(t);
   if ($('cLatNowR')) $('cLatNowR').textContent = e.target.value.trim() !== '' && Number.isFinite(v) && rk ? '≈ ' + rR(v / rk) : '';
 });
@@ -8188,7 +8252,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
     <div class="lv-acts">
       <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
       <button type="button" class="chip pos${st.k === 'lock' ? ' on' : ''}" data-lv-act="lock">🛡 Stop en gain${st.k === 'lock' ? ' ✓' : ''}</button>
-      <button type="button" class="chip pos${t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${t.tSecure === 'part' ? ' ✓' : ''}</button>
+      <button type="button" class="chip pos${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' ✓' : ''}${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}</button>
       <button type="button" class="chip" data-lv-act="stop">↕ Stop</button>
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
     </div>
@@ -8242,7 +8306,7 @@ document.addEventListener('click', async e => {
   }
   if (a === 'part') {
     const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
-    if (await liveSave(t0, { tSecure: sec, tLatent: 'profit' }, '✂️ Profit sécurisé en partie')) toast('Sécurisation partielle notée.');
+    if (await liveSave(t0, { tSecure: sec, tLatent: 'profit', tPart: (Number(t0.tPart) || 0) + 1 }, '✂️ Profit sécurisé en partie')) toast('Sécurisation partielle notée.');
     return;
   }
   if (a === 'state' || a === 'drive' || a === 'urge') {
