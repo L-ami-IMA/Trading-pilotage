@@ -3921,7 +3921,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     stickySync();
     if (m === 'read') { window.scrollTo(0, 0); return; }
-    { const tb = tab || 's' + Math.min(4, phaseOf(cur()).cur); setTTab(tb); setTimeout(() => setTTab(tb, true), 60); if (tb === 's4') setTimeout(() => d._bqReveal && d._bqReveal(), 700); }
+    { const tb = tab || 's' + Math.min(4, phaseOf(cur()).cur); setTTab(tb); setTimeout(() => setTTab(tb, true), 60); }
   };
   setModeFn = setMode;
   window.__curTid = id;
