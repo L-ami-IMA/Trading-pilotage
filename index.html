@@ -475,8 +475,8 @@ details.lv-wrap > summary{background:var(--p);border:1px solid var(--line);borde
 .lv-row .chip small{opacity:.75;margin-left:3px}
 .lv-last{display:block;margin-top:8px}
 .lv-card .xc{margin-top:8px}
-.lv-card.lv-be,.lv-card.lv-lock{border-left-color:var(--green)}
-.lv-card.lv-unk{border-left-color:var(--amber)}
+.lv-card.lvs-be,.lv-card.lvs-lock{border-left-color:var(--green)}
+.lv-card.lvs-unk{border-left-color:var(--amber)}
 .lv-card.compact .lv-pxs{margin-top:6px}
 .lv-card.compact .lv-acts .chip{font-size:13px;padding:6px 11px}
 details.lv-wrap > summary{list-style:none;cursor:pointer}
@@ -1109,6 +1109,18 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .cold-s .cold-l b{display:inline;font-size:inherit;margin:0}.cold-s .cold-l b.cold-n{font-size:22px}
 .vchip.cx{background:#2a1419;border-color:#6e313b;color:#ffb3bd}.vchip.cx s{opacity:.75}.vchip.cx .cxl{font-style:normal;margin-left:6px;font-size:.85em;color:#ffd0d6}
 @keyframes hfl{0%,60%{box-shadow:0 0 0 2px #8fb3e0,0 0 18px rgba(143,179,224,.45)}100%{box-shadow:none}}.hflash{animation:hfl 1.8s ease-out}
+.mo{border:1px solid #2a3b55;border-radius:14px;background:#0f1a2b;padding:12px;margin-top:8px}
+.mo-top{display:flex;flex-direction:column;gap:2px;margin-bottom:10px}.mo-top b{font-size:15px}.mo-top .hint{font-size:12px}
+.mo-live{color:#7fd6a5;font-weight:700;font-size:14px;animation:moP 1.6s ease-in-out infinite}@keyframes moP{50%{opacity:.55}}
+.mo .lv-states{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.mo-sec{margin-top:12px}.mo-sec>small{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.mo .chip.on{box-shadow:0 0 0 2px #5b9be0 inset;background:#1f3d63;color:#fff}
+.mo-tl{margin-top:12px;padding-top:10px;border-top:1px dashed #2a3b55}.mo-tl>small{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);margin-bottom:6px}
+.mo-row{display:flex;gap:10px;align-items:baseline;padding:5px 0 5px 10px;border-left:3px solid #3a4252;margin:3px 0;font-size:13px}.mo-row span{flex:none;color:var(--muted);font-size:12px;min-width:74px}.mo-row b{font-weight:500}
+.mo-row.ok{border-left-color:#2f8a63}.mo-row.warn{border-left-color:#c9952f}.mo-row.bad{border-left-color:#b8404f}
+.mo-more summary{font-size:12px;color:var(--muted);cursor:pointer;margin-top:4px}
+.mo-strip{display:inline-flex;gap:3px;vertical-align:middle;margin-left:4px}.mo-strip i{width:8px;height:8px;border-radius:50%;background:#3a4252;display:inline-block}.mo-strip i.ok{background:#2f8a63}.mo-strip i.warn{background:#c9952f}.mo-strip i.bad{background:#b8404f}
+.lv-acts .chip.on{background:#123b2b;border-color:#2f8a63;color:#bff0d4}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -3558,7 +3570,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>` : ''}
       <p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>
       <div id="cStyleM"></div>
-${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · mon état maintenant</div><div class="qa-states">${[['3,1', 'ok', '😌 Calme', 'calm'], ['6,5', 'warn', '😬 Tendu', 'tense'], ['8,7', 'bad', '🔥 Chaud', 'hot']].map(([fl, tn, l, k]) => `<button type="button" class="qs ${tn}${(t.tLiveState || {}).k === k ? ' on' : ''}" data-fl="${fl}" data-lbl="${l}">${l}</button>`).join('')}</div><div class="esub">Ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><details class="lv-psy" style="margin-top:6px"${t.source === 'retro' ? ' open' : ''}><summary>🫀 Comportement maintenant</summary><div data-lv="${t.id}">${livePsyHtml(t, false)}</div></details><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
+${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips"><button type="button" class="chip pos" data-cp="be">🔒 Break even</button><button type="button" class="chip pos" data-cp="lock">🛡 Stop en gain</button><button type="button" class="chip pos" data-cp="part">✂️ Sécurisé en partie</button><button type="button" class="chip" data-cp="peak">💰 Passée en profit</button><button type="button" class="chip" data-cp="stop">↕ Stop déplacé</button><button type="button" class="chip neg" data-cp="add">➕ Renfort</button></div><div id="cpBox"></div><div data-lv="${t.id}" class="lv-host" style="margin-top:8px">${livePsyHtml(t)}</div><small class="hint" style="display:block;margin-top:6px">Chaque geste est daté dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>` : ''}
       <div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
@@ -8099,13 +8111,58 @@ function urgeReply(k, t) {
 }
 function selfgList() { return [...document.querySelectorAll('#xSelfG [data-selfg]')].map(b => [b.dataset.selfg, b.textContent.trim(), b.classList.contains('pos') ? 'pos' : 'neg']); }
 function lastEvt(t) { const e = (t.events || []).filter(x => !/^Saisie|^Fiche|^Préparation/.test(x.label)).slice(-1)[0]; return e ? `${esc(e.label.length > 70 ? e.label.slice(0, 68) + '…' : e.label)} · ${esc(ago(e.date))}` : ''; }
-function livePsyHtml(t, withStates) {
-  const g = new Set(t.tSelfG || []), ls = t.tLiveState || {}, lu = (t.tUrges || []).at(-1);
-  /* état = ce que tu as noté en dernier (il reste vrai jusqu'au prochain) ; envie = un relevé daté : la dernière reste allumée, re-toucher la note à nouveau */
-  return `${withStates ? `<div class="lv-row"><small>Mon état${ls.at ? ` <span class="hint">· noté ${esc(ago(ls.at))}</span>` : ''}</small><div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}${ls.k === k ? ' on' : ''}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div></div>` : ''}
-    <div class="lv-row"><small>Ce qui me pilote</small><div class="chips" style="margin-top:4px">${selfgList().map(([k, l, c]) => `<button type="button" class="chip ${c}${g.has(k) ? ' on' : ''}" data-lv-act="drive" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
-    <div class="lv-row"><small>J’ai envie de…${lu ? ` <span class="hint">· dernière notée ${esc(ago(lu.at))}${(t.tUrges || []).length > 1 ? ` · ${(t.tUrges || []).length} au total` : ''}</span>` : ''}</small><div class="chips" style="margin-top:4px">${URGES.map(([k, l, c]) => { const n = (t.tUrges || []).filter(u => u.k === k).length; return `<button type="button" class="chip ${c}${lu && lu.k === k ? ' on' : ''}" data-lv-act="urge" data-v="${k}">${l}${n > 1 ? ` <small>×${n}</small>` : ''}</button>`; }).join('')}</div></div>
-    <div class="lv-msg"></div>`;
+/* « Comportement maintenant » = des relevés datés (t.tMoments).
+   Chaque toucher s'ajoute au MOMENT PRÉSENT, enregistré tout de suite ; retoucher une bulle allumée l'annule.
+   Après 3 min sans toucher, le moment se ferme : les bulles se remettent à zéro pour le prochain relevé,
+   rien du passé n'est pré-sélectionné, et le moment rejoint la frise. */
+var MOMENT_MS = 3 * 6e4;
+const curMoment = t => { const m = (t.tMoments || []).at(-1); return m && Date.now() - toTs(m.last || m.at) < MOMENT_MS ? m : null; };
+const sgLbl = k => (selfgList().find(x => x[0] === k) || [k, k])[1];
+const urLbl = k => (URGES.find(x => x[0] === k) || [k, k])[1];
+const moTone = m => m.st === 'hot' || (m.u || []).some(k => k !== 'hold') ? 'bad' : m.st === 'tense' ? 'warn' : m.st === 'calm' || (m.u || []).includes('hold') ? 'ok' : '';
+function momentTxt(m) { const S = LV_STATES.find(x => x[0] === m.st); return [S ? S[1] : '', ...(m.d || []).map(sgLbl), ...(m.u || []).map(k => 'envie : ' + urLbl(k).replace(/^\S+\s/, '').toLowerCase())].filter(Boolean).join(' · ') || '—'; }
+function momentStrip(t) {
+  const M = (t.tMoments || []).slice(-14); if (!M.length) return '';
+  return `<span class="mo-strip" title="tes relevés pendant la position">${M.map(m => `<i class="${moTone(m)}"></i>`).join('')}</span>`;
+}
+function livePsyHtml(t) {
+  const cm = curMoment(t), M = t.tMoments || [], past = (cm ? M.slice(0, -1) : M).slice().reverse();
+  const left = cm ? Math.max(1, Math.ceil((MOMENT_MS - (Date.now() - toTs(cm.last || cm.at))) / 6e4)) : 0;
+  const on = (arr, k) => cm && (arr || []).includes(k) ? ' on' : '';
+  return `<div class="mo">
+    <div class="mo-top">${cm ? `<span class="mo-live">● Relevé en cours</span><small class="hint">ajoute ce qui est vrai · se ferme dans ${left} min</small>` : `<b>Là, maintenant ?</b><small class="hint">touche ce qui est vrai, c’est enregistré tout de suite</small>`}</div>
+    <div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}${cm && cm.st === k ? ' on' : ''}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div>
+    <div class="mo-sec"><small>Ce qui me pilote</small><div class="chips">${selfgList().map(([k, l, c]) => `<button type="button" class="chip ${c}${on(cm && cm.d, k)}" data-lv-act="drive" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
+    <div class="mo-sec"><small>J’ai envie de…</small><div class="chips">${URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}${on(cm && cm.u, k)}" data-lv-act="urge" data-v="${k}">${l}</button>`).join('')}</div></div>
+    <div class="lv-msg"></div>
+    ${past.length ? `<div class="mo-tl"><small>Relevés précédents ${momentStrip({ tMoments: M.filter(m => m !== cm) })}</small>${past.slice(0, 3).map(m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`).join('')}${past.length > 3 ? `<details class="mo-more"><summary>${past.length - 3} plus ancien(s)</summary>${past.slice(3).map(m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`).join('')}</details>` : ''}</div>` : ''}
+  </div>`;
+}
+/* enregistre un toucher dans le moment présent (ou en ouvre un) ; garde aussi les champs historiques pour les statistiques */
+async function momentTap(t0, kind, k) {
+  const nowIso = new Date().toISOString(), M = (t0.tMoments || []).map(m => ({ ...m, d: [...(m.d || [])], u: [...(m.u || [])] }));
+  let cm = M.at(-1); if (!cm || Date.now() - toTs(cm.last || cm.at) >= MOMENT_MS) { cm = { at: nowIso, st: '', d: [], u: [] }; M.push(cm); }
+  cm.last = nowIso;
+  const patch = { tMoments: M }; let label, undo = false;
+  if (kind === 'state') {
+    undo = cm.st === k; cm.st = undo ? '' : k;
+    const S = LV_STATES.find(x => x[0] === k);
+    label = undo ? `État retiré du relevé : ${S[1]}` : `État pendant la position : ${S[1]}`;
+    if (!undo) { patch.tLiveState = { k, at: nowIso }; await quickAct(S[2], S[3]); }
+  } else if (kind === 'drive') {
+    undo = cm.d.includes(k); cm.d = undo ? cm.d.filter(x => x !== k) : [...cm.d, k];
+    const all = new Set(t0.tSelfG || []); if (undo) { if (!M.some(m => m !== cm && (m.d || []).includes(k))) all.delete(k); } else all.add(k);
+    patch.tSelfG = [...all];
+    label = undo ? `Retiré du relevé : ${sgLbl(k)}` : `Ce qui me pilote : ${sgLbl(k)}`;
+  } else {
+    undo = cm.u.includes(k); cm.u = undo ? cm.u.filter(x => x !== k) : [...cm.u, k];
+    const U = [...(t0.tUrges || [])];
+    if (undo) { const i = U.map(x => x.k).lastIndexOf(k); if (i >= 0 && toTs(U[i].at) >= toTs(cm.at) - 1000) U.splice(i, 1); } else U.push({ at: nowIso, k });
+    patch.tUrges = U;
+    label = undo ? `Envie retirée du relevé : ${urLbl(k)}` : `Envie : ${urLbl(k)}`;
+  }
+  if (!cm.st && !cm.d.length && !cm.u.length) { M.pop(); }  /* relevé vidé : il disparaît */
+  return { updated: await liveSave(t0, patch, label), undo };
 }
 /* 1 R = le risque initial (stop d'origine), même si le stop a été remonté depuis */
 const riskR1 = t => t ? riskReal(t, { stop: t.stopInit || t.snapshot?.fields?.tStop || t.tStop }) : null;
@@ -8123,20 +8180,20 @@ document.addEventListener('input', e => {
 function liveCardHtml(t, psy, compact, psyOpen) {
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
   const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
-  return `<div class="lv-card${compact ? ' compact' : ''} lv-${st.k}" data-lv="${t.id}">
+  return `<div class="lv-card${compact ? ' compact' : ''} lvs-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     ${posRuler(t) ? `<div class="lv-ruler">${posRuler(t)}</div>` : ''}
     <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
     <div class="lv-acts">
-      <button type="button" class="chip pos" data-lv-act="be">🔒 Break even</button>
-      <button type="button" class="chip pos" data-lv-act="lock">🛡 Stop en gain</button>
-      <button type="button" class="chip pos" data-lv-act="part">✂️ Partiel</button>
+      <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
+      <button type="button" class="chip pos${st.k === 'lock' ? ' on' : ''}" data-lv-act="lock">🛡 Stop en gain${st.k === 'lock' ? ' ✓' : ''}</button>
+      <button type="button" class="chip pos${t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${t.tSecure === 'part' ? ' ✓' : ''}</button>
       <button type="button" class="chip" data-lv-act="stop">↕ Stop</button>
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy"${psyOpen || (!compact && t.source === 'retro') ? ' open' : ''}><summary>🫀 Comportement maintenant${(t.tUrges || []).length ? ` <span class="hint">· ${(t.tUrges || []).length} envie(s) notée(s)</span>` : ''}</summary>${livePsyHtml(t, true)}</details>` : '<div class="lv-msg"></div>'}
+    ${psy ? `<details class="lv-psy"${psyOpen || (!compact && t.source === 'retro') ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${(t.tMoments || []).length} relevé(s)</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
     ${xcHtml(t)}
   </div>`;
@@ -8162,7 +8219,7 @@ async function liveSave(t0, patch, label, more = []) {
   try { navigator.vibrate?.(12); } catch (e) { /* pas de vibreur : sans importance */ }
   renderAll();
   /* la fiche ouverte n'est pas re-rendue par renderAll : on rafraîchit son bloc « comportement maintenant » pour que la sélection se voie */
-  document.querySelectorAll(`#tDetail [data-lv="${updated.id}"]`).forEach(el => { if (!el.classList.contains('lv-card')) el.innerHTML = livePsyHtml(updated, false); });
+  document.querySelectorAll(`#tDetail [data-lv="${updated.id}"]`).forEach(el => { if (!el.classList.contains('lv-card')) el.innerHTML = livePsyHtml(updated); });
   if (window.__lvAfter) window.__lvAfter(updated.id);
   return updated;
 }
@@ -8188,23 +8245,15 @@ document.addEventListener('click', async e => {
     if (await liveSave(t0, { tSecure: sec, tLatent: 'profit' }, '✂️ Profit sécurisé en partie')) toast('Sécurisation partielle notée.');
     return;
   }
-  if (a === 'state') {
-    const S = LV_STATES.find(x => x[0] === b.dataset.v); if (!S) return;
-    await quickAct(S[2], S[3]);
-    if (await liveSave(t0, { tLiveState: { k: S[0], at: new Date().toISOString() } }, `État pendant la position : ${S[1]}`)) toast(S[0] === 'hot' ? 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.' : 'État noté.', S[0] === 'hot');
+  if (a === 'state' || a === 'drive' || a === 'urge') {
+    const { updated: u, undo } = await momentTap(t0, a, b.dataset.v);
+    if (!u) return;
+    const c2 = document.querySelector(`#tDetail [data-lv="${t0.id}"]`) && card.closest('#tDetail') ? card : (document.querySelector(`[data-lv="${t0.id}"]`) || card);
+    if (undo) { lvMsg(c2, '', ''); return; }
+    if (a === 'urge') { const [tone, txt] = urgeReply(b.dataset.v, t0); lvMsg(c2, tone, esc(txt)); }
+    else if (a === 'state' && b.dataset.v === 'hot') lvMsg(c2, 'bad', 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.');
+    else lvMsg(c2, 'ok', '✓ Ajouté au relevé.');
     return;
-  }
-  if (a === 'drive') {
-    const g = new Set(t0.tSelfG || []), on = !g.has(b.dataset.v), lbl = b.textContent.trim();
-    on ? g.add(b.dataset.v) : g.delete(b.dataset.v);
-    if (await liveSave(t0, { tSelfG: [...g] }, on ? `Ce qui me pilote : ${lbl}` : `Ne me pilote plus : ${lbl}`)) toast(on ? 'Noté dans la chronologie.' : 'Retiré.');
-    return;
-  }
-  if (a === 'urge') {
-    const U = URGES.find(x => x[0] === b.dataset.v); if (!U) return;
-    const [tone, txt] = urgeReply(U[0], t0);
-    const u = await liveSave(t0, { tUrges: [...(t0.tUrges || []), { at: new Date().toISOString(), k: U[0] }] }, `Envie : ${U[1]}`);
-    if (u) { const c2 = document.querySelector(`[data-lv="${t0.id}"]`) || card; lvMsg(c2, tone, esc(txt)); }
   }
 });
 
