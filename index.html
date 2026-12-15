@@ -1106,6 +1106,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .hleg u.dc-calm{background:#10301f;border:1px dashed #2f8a63}
 .cold-s .cold-l b{display:inline;font-size:inherit;margin:0}.cold-s .cold-l b.cold-n{font-size:22px}
 .vchip.cx{background:#2a1419;border-color:#6e313b;color:#ffb3bd}.vchip.cx s{opacity:.75}.vchip.cx .cxl{font-style:normal;margin-left:6px;font-size:.85em;color:#ffd0d6}
+@keyframes hfl{0%,60%{box-shadow:0 0 0 2px #8fb3e0,0 0 18px rgba(143,179,224,.45)}100%{box-shadow:none}}.hflash{animation:hfl 1.8s ease-out}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -2724,8 +2725,7 @@ async function saveAnalysis() {
     hideDetailUI($('aDetail'));
     renderAll();
     toast('Analyse enregistrée.');
-    go('analyses');
-    showA(id);
+    if (old) { go('analyses'); showA(id); } else goHomeTo(id);
   } catch (err) {
     toast('Erreur sauvegarde analyse : ' + err.message, true);
   }
@@ -3179,12 +3179,12 @@ async function saveTrade(opts = {}) {
   try {
     await dbPut('trades', record);
     upsert(trades, record);
-    if (opts.executed) { clearT(); renderAll(); toast('Position exécutée : suivi en cours.'); go('journal'); showT(record.id); return; }
+    if (opts.executed) { clearT(); renderAll(); toast('Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();
     toast(old ? 'Position enregistrée dans le journal.' : 'Position enregistrée. Préparation figée (photographie).');
-    go('journal');
+    if (old) { go('journal'); showT(record.id, false, 'read'); } else goHomeTo(record.id);
   } catch (err) {
     toast('Erreur sauvegarde position : ' + err.message, true);
   }
@@ -6717,10 +6717,8 @@ async function saveExecuted() {
     renderAll();
     const wk = trades.filter(t => t.source === 'retro' && toTs(t.tExecAt || t.tDate) >= Date.now() - 7 * 864e5), wkD = wk.filter(isClosed);
     const avg = wkD.length ? wkD.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) / wkD.length : NaN;
-    { const r = prepRate(); toast(`Écart enregistré honnêtement : ton journal reste vrai. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''} · préparées : ${r.prep}/${r.n}.${isOpen ? ' Suis-la ici, en direct.' : ''}`, wk.length >= 3); }
-    if (isOpen) { go('exec'); $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); renderLive(); setTimeout(() => { const c = document.querySelector(`#xLive [data-lv="${rec.id}"]`); if (c) { c.scrollIntoView({ block: 'start', behavior: 'smooth' }); c.classList.add('lv-new'); } }, 60); return; }
-    go('journal');
-    showT(rec.id);
+    { const r = prepRate(); toast(`Écart enregistré honnêtement : ton journal reste vrai. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''} · préparées : ${r.prep}/${r.n}.${isOpen ? ' Elle est ici, à suivre en direct.' : ''}`, wk.length >= 3); }
+    goHomeTo(rec.id);
   } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
 }
 $('xSave').onclick = saveExecuted;
@@ -9683,6 +9681,57 @@ async function patchSettings(patch) {
 }
 
 
+
+/* ---------- Après un enregistrement : où tu atterris ----------
+   Règle unique : une NOUVELLE saisie terminée te ramène à l'Accueil, sur l'élément que tu viens de créer
+   (mis en évidence), là où « À traiter » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
+function goHomeTo(id) {
+  go('home');
+  setTimeout(() => {
+    const el = id && $('home').querySelector(`[data-open-t="${id}"],[data-open-a="${id}"],[data-lv="${id}"],[data-id="${id}"],[data-cold="${id}"]`);
+    if (!el || !el.offsetParent) return;
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    el.classList.add('hflash'); setTimeout(() => el.classList.remove('hflash'), 1800);
+  }, 180);
+}
+/* ---------- Questionnaires : la question suivante vient se poser juste au-dessus de la barre du bas ----------
+   Après une réponse à choix unique, si la question suivante (ou la sous-question qui vient d'apparaître) est cachée
+   par la barre d'enregistrement / la navigation, on la remonte juste ce qu'il faut. Jamais plus haut. */
+var QH_SEL = '.emq-q, .cfq-q, .full > label, .fld > label, .xq-q';
+function bottomObstacle() {
+  const vv = window.visualViewport, vb = vv ? vv.offsetTop + vv.height : innerHeight;
+  let top = vb;
+  document.querySelectorAll('nav, .sticky-bar, .pdock, .xnav').forEach(el => {
+    if (!el.offsetParent && getComputedStyle(el).position !== 'fixed') return;
+    const cs = getComputedStyle(el); if (cs.position !== 'fixed' && cs.position !== 'sticky') return;
+    const r = el.getBoundingClientRect(); if (!r.height || r.top < vb * 0.5 || r.top >= vb) return;
+    top = Math.min(top, r.top);
+  });
+  return top;
+}
+var QN_SEL = '.seg, .eseg, .chips, .cfq, input:not([type=hidden]):not([type=range]):not([type=file]):not(.hide), textarea:not(.hide)';
+function revealNextQ(btn) {
+  if (!btn || !btn.isConnected) return;
+  const grp = btn.closest('.seg, .eseg'); if (!grp) return;
+  const root = grp.closest('.tpanel, .xpanel, .epanel, .page') || document.body;
+  /* question suivante = le prochain élément à remplir après le groupe auquel on vient de répondre (sous-question incluse) */
+  const nx = [...root.querySelectorAll(QN_SEL)].find(el => el.offsetParent && !grp.contains(el) && !el.contains(grp) && (grp.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !el.closest('.cfq.done'));
+  if (!nx) return;
+  const lab = nx.previousElementSibling && nx.previousElementSibling.matches('label, .emq-q, .cfq-q') ? nx.previousElementSibling : null;
+  const r = nx.getBoundingClientRect(), top = Math.min(r.top, lab ? lab.getBoundingClientRect().top : r.top);
+  const bottom = Math.min(r.bottom, top + 160);                  /* un grand bloc : on en montre le début */
+  const obs = bottomObstacle(), aTop = (typeof kbTop === 'function' ? kbTop() : 0) + 8;
+  if (bottom <= obs - 12) return;                               /* déjà visible : on ne bouge pas */
+  if (r.top > obs + 260) return;                                /* loin sous la barre : il y a autre chose à lire avant */
+  const d = Math.min(bottom - (obs - 12), top - aTop - 8);      /* juste au-dessus de la barre, jamais plus haut */
+  if (d > 4) scrollTo({ top: scrollY + d, behavior: 'smooth' });
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
+  if (b.closest('#hTabs,#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb')) return;
+  if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
+  setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
+});
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
    Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
    12 h plus tard au moins, tu les confirmes ou tu les corriges (t.cold). Corriger n'abaisse aucun score : c'est de la lucidité.
