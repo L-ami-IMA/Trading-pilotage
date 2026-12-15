@@ -224,7 +224,16 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .pq{font-size:15px;display:block}
 .psug{display:block;color:#f7c57c;font-size:12px;margin-top:2px}
 .pgrid .seg{flex-wrap:nowrap}
-.pgrid .seg button{flex:0 0 54px;min-width:0;padding:10px 0;font-size:20px}
+.pgrid .seg button{flex:1 1 0;min-width:0;padding:8px 0 6px;font-size:22px;line-height:1.1}
+.pgrid .seg button::after{content:attr(title);display:block;font-size:11.5px;font-weight:600;margin-top:3px;opacity:.85}
+.prow{grid-template-columns:1fr;gap:6px;transition:background .2s}
+.prow.pr-cur{background:#10203a;margin:0 -10px;padding:10px;border-radius:12px;box-shadow:0 0 0 1px var(--blue) inset;border-bottom-color:transparent}
+.prow.pr-done{grid-template-columns:1fr auto;padding:8px 0;cursor:pointer}
+.prow.pr-done .seg button:not(.on){display:none}
+.prow.pr-done .seg button.on{flex:0 0 auto;padding:4px 10px;font-size:16px;display:flex;gap:6px;align-items:center}
+.prow.pr-done .seg button.on::after{display:inline;margin:0;font-size:12px}
+.prow.pr-done .pq{color:var(--muted);font-size:14px}
+.pgrid-legend{display:none}
 .kpis{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
 @media(min-width:701px){.kpis{grid-template-columns:repeat(3,1fr)}}
 .kpi{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:12px;padding:10px 12px;background:#0f1a2b}
@@ -1286,7 +1295,9 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .bq{transition:opacity .2s}
 .bq-sum{display:none;width:100%;align-items:center;gap:8px;padding:10px 12px;border-radius:12px;background:#0f2a1c;border:1px solid #26634d;color:#dbe7f5;font-size:14px;text-align:left}
 .bq-sum span{color:var(--muted);flex:none}.bq-sum b{flex:1;text-align:right}.bq-sum i{font-style:normal;font-size:12px;color:#7de3b5;flex:none}
-.bq-done>.bq-sum{display:flex}.bq-done>*:not(.bq-sum){display:none!important}
+.bq-done>.bq-sum{display:flex}
+.bq-sum[data-tone=warn]{background:#241c0c;border-color:#6b4f24}.bq-sum[data-tone=warn] i{color:#f7c57c}
+.bq-sum[data-tone=bad]{background:#241319;border-color:#6e313b}.bq-sum[data-tone=bad] i{color:#ff9aa6}.bq-done>*:not(.bq-sum){display:none!important}
 .bq-cur{padding:10px;margin:0 -10px;border-radius:14px;background:#10203a;box-shadow:0 0 0 1px var(--blue) inset}
 .bq-next{opacity:.55}
 
@@ -1936,7 +1947,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 
         <div class="xpanel" data-px="bil" data-xs="s4"><h3 class="sec-title">🪞 Bilan</h3>
           <div class="grid">
-            <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
+            <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="xRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="xRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="xRedoHint" style="margin-top:6px"></div></div>
           </div>
         </div>
@@ -3642,18 +3653,18 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <!-- ④ BILAN -->
     <div class="tpanel" data-p="bilan" data-ts="s4"><h3 class="sec-title">🪞 Bilan</h3>
       <div class="grid">
-        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">◐ Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
+        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">🟠 Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
-        <div class="full"><label>Suis-je fier… ? <span class="hint">👍 Fier · 😐 Moyen · 👎 Pas fier</span></label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
-        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
+        <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
+        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">🔧 Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
       </div>
     </div>
     <div class="tpanel" data-p="verdict" data-ts="s4"><h3 class="sec-title">🔎 Verdicts</h3>
       <div class="grid">
-        <div class="full"><label>Verdict · lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">Juste</button><button type="button" data-v="partial">Partiellement juste</button><button type="button" data-v="ko">Fausse</button><button type="button" data-v="na">Non évaluable</button></div></div>
-        <div class="full"><label>Verdict · anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">Juste et bien timée</button><button type="button" data-v="early">Juste mais trop tôt</button><button type="button" data-v="late">Juste mais trop tard</button><button type="button" data-v="ko">Fausse</button></div></div>
-        <div class="full"><label>Verdict · confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">Signal donné</button><button type="button" data-v="notgiven">Signal non donné</button><button type="button" data-v="skipped">Entrée sans attendre le signal</button><button type="button" data-v="na">Sans objet</button></div></div>
-        <div class="full"><label>Verdict · exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">Bon endroit, bon moment</button><button type="button" data-v="early">Trop tôt</button><button type="button" data-v="late">Trop tard</button><button type="button" data-v="level">Mauvais niveau</button><button type="button" data-v="plan">Plan non suivi (lot / stop)</button></div></div>
+        <div class="full"><label>Verdict · lecture globale</label><select id="cRead" class="hide"><option value="">Non renseigné</option><option value="ok">Juste</option><option value="partial">Partiellement juste</option><option value="ko">Fausse</option><option value="na">Non évaluable</option></select><div class="seg wide" data-for="cRead"><button type="button" data-v="ok">✅ Juste</button><button type="button" data-v="partial">🟠 Partiellement juste</button><button type="button" data-v="ko">❌ Fausse</button><button type="button" data-v="na">➖ Non évaluable</button></div></div>
+        <div class="full"><label>Verdict · anticipation du mouvement</label><select id="cAnticip" class="hide"><option value="">Non renseigné</option><option value="ok">Juste et bien timée</option><option value="early">Juste mais trop tôt</option><option value="late">Juste mais trop tard</option><option value="ko">Fausse</option></select><div class="seg wide" data-for="cAnticip"><button type="button" data-v="ok">🎯 Juste et bien timée</button><button type="button" data-v="early">⏩ Juste mais trop tôt</button><button type="button" data-v="late">⏪ Juste mais trop tard</button><button type="button" data-v="ko">❌ Fausse</button></div></div>
+        <div class="full"><label>Verdict · confirmation</label><select id="cConfirm" class="hide"><option value="">Non renseigné</option><option value="given">Signal donné</option><option value="notgiven">Signal non donné</option><option value="skipped">Entrée sans attendre le signal</option><option value="na">Sans objet</option></select><div class="seg wide" data-for="cConfirm"><button type="button" data-v="given">✅ Signal donné</button><button type="button" data-v="notgiven">⏳ Signal non donné</button><button type="button" data-v="skipped">⚡ Entrée sans attendre le signal</button><button type="button" data-v="na">➖ Sans objet</button></div></div>
+        <div class="full"><label>Verdict · exécution (endroit et moment)</label><select id="cExec" class="hide"><option value="">Non renseigné</option><option value="ok">Bon endroit, bon moment</option><option value="early">Trop tôt</option><option value="late">Trop tard</option><option value="level">Mauvais niveau</option><option value="plan">Plan non suivi</option></select><div class="seg wide" data-for="cExec"><button type="button" data-v="ok">🎯 Bon endroit, bon moment</button><button type="button" data-v="early">⏩ Trop tôt</button><button type="button" data-v="late">⏪ Trop tard</button><button type="button" data-v="level">📍 Mauvais niveau</button><button type="button" data-v="plan">📋 Plan non suivi (lot / stop)</button></div></div>
       </div>
     </div>
     <div class="tpanel" data-p="notes" data-ts="s4"><h3 class="sec-title">✍️ Notes et leçon</h3>
@@ -3910,7 +3921,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     stickySync();
     if (m === 'read') { window.scrollTo(0, 0); return; }
-    if (tab) { setTTab(tab); setTimeout(() => setTTab(tab, true), 60); } else { setTTab('s' + Math.min(4, phaseOf(cur()).cur)); window.scrollTo(0, 0); }
+    { const tb = tab || 's' + Math.min(4, phaseOf(cur()).cur); setTTab(tb); setTimeout(() => setTTab(tb, true), 60); if (tb === 's4') setTimeout(() => d._bqReveal && d._bqReveal(), 700); }
   };
   setModeFn = setMode;
   window.__curTid = id;
@@ -3931,6 +3942,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   setMode(m0, tab0 || (m0 === 'edit' ? 's' + Math.min(4, phaseOf(t).cur) : null));
   markTabs();
   bilanGuide(d, t);
+  pgridSync(d);
 
   $('execNow').onclick = async () => {
     const t0 = cur(), nowIso = new Date().toISOString();
@@ -5042,13 +5054,31 @@ let ignorePop = 0, curPage = 'home';
 function navPush(st) { try { history.pushState(st, ''); } catch {} }
 /* ---------- Bilan guidé : la question en cours en avant, les réponses repliées, le verdict qui se construit en direct ---------- */
 var BQ = [['cPlan', 'Plan respecté'], ['cPrEntry', 'Fierté', ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk']], ['cRedo', 'Je referais'], ['cRead', 'Lecture'], ['cAnticip', 'Anticipation'], ['cConfirm', 'Confirmation'], ['cExec', 'Exécution']];
+/* grilles de fierté : la ligne à remplir est mise en avant ; une ligne répondue se replie (toucher = la rouvrir) */
+function pgridSync(root = document) {
+  root.querySelectorAll('.pgrid').forEach(g => {
+    const rows = [...g.querySelectorAll('.prow')]; let curSet = false;
+    rows.forEach(r => {
+      const inp = r.querySelector('input,select'), done = !!(inp && inp.value) && r.querySelector('.seg .on');
+      const open = r.classList.contains('pr-open');
+      r.classList.toggle('pr-done', !!done && !open);
+      const cur = !done && !curSet; if (cur) curSet = true;
+      r.classList.toggle('pr-cur', cur);
+    });
+  });
+}
+document.addEventListener('click', e => {
+  const r = e.target.closest('.prow'); if (!r) return;
+  if (r.classList.contains('pr-done') && !e.target.closest('button:not(.on)')) { r.classList.add('pr-open'); r.classList.remove('pr-done'); e.preventDefault(); e.stopPropagation(); return; }
+  if (e.target.closest('.seg button')) setTimeout(() => { r.classList.remove('pr-open'); pgridSync(r.closest('.pgrid').parentElement); }, 0);
+}, true);
 function bilanGuide(d, t) {
   const panel = d.querySelector('.tpanel[data-p="bilan"]'); if (!panel || !$('cPlan')) return;
   if (!$('bLive')) panel.querySelector('.sec-title').insertAdjacentHTML('afterend', '<div id="bLive" class="blive"></div>');
   const items = BQ.map(([id, lab, ids]) => { const el = $(id), blk = el && el.closest('.full'); if (blk) blk.classList.add('bq'); return { id, lab, ids: ids || [id], blk }; }).filter(x => x.blk);
   items.forEach(x => { if (!x.blk.querySelector('.bq-sum')) x.blk.insertAdjacentHTML('afterbegin', '<button type="button" class="bq-sum"></button>'); });
   foldify(['cCompare', 'cDeviation', 'cLesson', 'cNote'], ['cLesson'], null);
-  const txt = id => { const el = $(id); return el && el.value ? (el.options[el.selectedIndex]?.text || el.value) : ''; };
+  const txt = id => { const el = $(id); if (!el || !el.value) return ''; const b = d.querySelector(`.seg[data-for="${id}"] [data-v="${el.value}"]`); return b ? b.textContent.trim() : (el.options[el.selectedIndex]?.text || el.value); };
   const PR = { good: '👍', mid: '😐', bad: '👎' };
   let lastCur = null;
   const refresh = (scroll) => {
@@ -5059,6 +5089,7 @@ function bilanGuide(d, t) {
       x.blk.classList.toggle('bq-done', done && !x.blk.classList.contains('bq-open'));
       x.blk.classList.toggle('bq-cur', x === cur);
       x.blk.classList.toggle('bq-next', !done && x !== cur);
+      { const vals = x.ids.map(i => $(i)?.value || ''), tn = vals.map(v => ({ good: 'ok', mid: 'warn', bad: 'bad' }[v] || TONES[v] || '')); x.blk.querySelector('.bq-sum').dataset.tone = tn.includes('bad') ? 'bad' : tn.includes('warn') ? 'warn' : ''; }
       x.blk.querySelector('.bq-sum').innerHTML = `<span>${x.lab}</span><b>${x.ids.length > 1 ? x.ids.map(i => PR[$(i).value] || '·').join(' ') : esc(txt(x.id))}</b><i>modifier</i>`;
     });
     /* le verdict en direct : discipline (règles) × décision (verdicts) */
@@ -5069,9 +5100,16 @@ function bilanGuide(d, t) {
       <div><b>${Q ? esc(Q[2]) : 'Ton verdict se construit…'}</b><small>${Q ? esc(Q[3]) : `${nDone}/${items.length} réponses`}</small>
       <div class="rscores"><span class="tc-${P.tone || 'x'}">Discipline <b>${P.n}/5</b></span><span class="tc-${D.tone || 'x'}">Décision <b>${D.pending ? '—' : fmt5(D.n)}</b></span></div>
       <div class="bl-dots">${items.map(x => `<i class="${x.ids.every(i => $(i).value) ? 'ok' : x === cur ? 'cur' : ''}"></i>`).join('')}</div></div>`;
-    if (scroll && cur && cur !== lastCur) setTimeout(() => cur.blk.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    if (scroll) setTimeout(bqReveal, 140);
     lastCur = cur;
   };
+  /* la question à remplir maintenant : ligne de fierté en cours, sinon la question guidée en cours, sinon les notes */
+  const bqReveal = () => {
+    const c = items.find(x => !x.ids.every(i => $(i) && $(i).value));
+    const q = c ? (c.blk.querySelector('.prow.pr-cur .seg') || c.blk.querySelector('.seg, .pgrid') || c.blk) : d.querySelector('.tpanel[data-p="notes"]');
+    revealEl(q);
+  };
+  d._bqReveal = bqReveal;
   const s4 = [...d.querySelectorAll('[data-ts="s4"]')];
   s4.forEach(p => {
     p.addEventListener('click', e => {
@@ -6763,6 +6801,7 @@ function clearExec() {
   renderXAna();
 }
 function newExecuted() {
+  setTimeout(() => pgridSync($('prepExec') || document), 50);
   clearExec();
   go('exec');
 }
@@ -9898,6 +9937,24 @@ function bottomObstacle() {
   });
   return top;
 }
+/* haut utile de l'écran : barres collées + carte « verdict en direct » du bilan quand elle est collée */
+function revealTop() {
+  let t = typeof kbTop === 'function' ? kbTop() : 0;
+  document.querySelectorAll('.blive').forEach(el => { const cs = getComputedStyle(el), r = el.getBoundingClientRect(); if (el.offsetParent && cs.position === 'sticky' && r.top <= parseFloat(cs.top) + 2 && r.bottom > t) t = r.bottom; });
+  return t;
+}
+/* place une question (intitulé + réponses) dans la zone visible : remonte si cachée sous la barre du bas,
+   redescend si cachée sous les barres du haut ; ne bouge pas si elle est déjà visible */
+function revealEl(nx, smooth = true) {
+  if (!nx || !nx.offsetParent) return;
+  const lab = nx.previousElementSibling && nx.previousElementSibling.matches('label, .emq-q, .cfq-q') ? nx.previousElementSibling : null;
+  const r = nx.getBoundingClientRect(), top = Math.min(r.top, lab ? lab.getBoundingClientRect().top : r.top), bottom = Math.min(r.bottom, top + 160);
+  const lo = revealTop() + 8, hi = bottomObstacle() - 12;
+  let d = 0;
+  if (bottom > hi) d = Math.min(bottom - hi, top - lo);   /* juste au-dessus de la barre, jamais l'intitulé sous les barres du haut */
+  else if (top < lo) d = top - lo;                         /* trop haut : on redescend juste assez */
+  if (Math.abs(d) > 4) { window.__revealAt = Date.now(); scrollTo({ top: scrollY + d, behavior: smooth ? 'smooth' : 'auto' }); }
+}
 var QN_SEL = '.seg, .eseg, .chips, .cfq, input:not([type=hidden]):not([type=range]):not([type=file]):not(.hide), textarea:not(.hide)';
 function revealNextQ(btn) {
   if (!btn || !btn.isConnected) return;
@@ -9906,18 +9963,12 @@ function revealNextQ(btn) {
   /* question suivante = le prochain élément à remplir après le groupe auquel on vient de répondre (sous-question incluse) */
   const nx = [...root.querySelectorAll(QN_SEL)].find(el => el.offsetParent && !grp.contains(el) && !el.contains(grp) && (grp.compareDocumentPosition(el) & Node.DOCUMENT_POSITION_FOLLOWING) && !el.closest('.cfq.done'));
   if (!nx) return;
-  const lab = nx.previousElementSibling && nx.previousElementSibling.matches('label, .emq-q, .cfq-q') ? nx.previousElementSibling : null;
-  const r = nx.getBoundingClientRect(), top = Math.min(r.top, lab ? lab.getBoundingClientRect().top : r.top);
-  const bottom = Math.min(r.bottom, top + 160);                  /* un grand bloc : on en montre le début */
-  const obs = bottomObstacle(), aTop = (typeof kbTop === 'function' ? kbTop() : 0) + 8;
-  if (bottom <= obs - 12) return;                               /* déjà visible : on ne bouge pas */
-  if (r.top > obs + 260) return;                                /* loin sous la barre : il y a autre chose à lire avant */
-  const d = Math.min(bottom - (obs - 12), top - aTop - 8);      /* juste au-dessus de la barre, jamais plus haut */
-  if (d > 4) scrollTo({ top: scrollY + d, behavior: 'smooth' });
+  if (nx.getBoundingClientRect().top > bottomObstacle() + 260) return;  /* loin sous la barre : il y a autre chose à lire avant */
+  revealEl(nx);
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#hTabs,#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb')) return;
+  if (b.closest('#hTabs,#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
