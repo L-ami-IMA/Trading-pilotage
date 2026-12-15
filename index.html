@@ -1224,6 +1224,10 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .al-more{width:100%}.al-more summary{font-size:13px;color:#9fc4ff;margin-top:6px;cursor:pointer}.vd-go{background:none;border:none;color:#9fc4ff;font-size:13px;padding:6px 0 0;min-height:0}
 .vd-eng{display:flex;flex-direction:column;gap:3px}.vd-eng > b{font-size:18px}.vd-eng em{font-style:normal;font-size:12px;color:var(--muted)}.vd-dots{display:flex;gap:5px;margin:2px 0}.vd-dots i{width:14px;height:14px;border-radius:50%}.vd-dots i.ok{background:#4fbf7a}.vd-dots i.bad{background:#e0606f}
 .fxb-t{display:block;font-size:16px;margin-bottom:6px}.fxb-why{display:flex;flex-direction:column;gap:5px;margin-bottom:4px}.fxb-why span{display:block;padding:7px 10px;border-radius:9px;background:#0006;font-size:14px;font-weight:600;color:#f0c060}
+.pcv{display:block;width:100%;height:auto;margin:4px 0 2px;background:#0c1422;border:1px solid #1f2c40;border-radius:12px}.pcv-a{font-size:10px;fill:#8a97ab}.pcv-z{font-size:9.5px;font-weight:600}.pcv-z.ok{fill:#7fd69a}.pcv-z.bad{fill:#ff8f9c}.pcv-l{font-size:11px;font-weight:700;fill:#fff}
+.pcv-msg{font-size:14px;line-height:1.4;margin:2px 0 6px}.pcv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
+.pcv-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}.pcv-duo div{padding:9px 11px;border-radius:11px;background:#0f1a2b;border:1px solid var(--line)}.pcv-duo small{display:block;font-size:11.5px;color:var(--muted)}.pcv-duo b{font-size:21px}.pcv-duo .ok{border-color:#2f6a45}.pcv-duo .ok b{color:#7fd69a}.pcv-duo .bad{border-color:#6e313b}.pcv-duo .bad b{color:#ff8f9c}.pcv-duo .warn{border-color:#6b4f24}.pcv-duo .warn b{color:#f0c060}
+.pc-leg small{color:var(--muted)}.dq-cell:not([class*="k-"]){opacity:.45}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -3592,33 +3596,63 @@ function quadOf(t) {
   const k = P.n === 5 ? (D.n >= 4 ? 'both' : 'tech') : (D.n >= 4 ? 'behav' : 'none');
   return { k, q: QUAD[k], P, D };
 }
-/* deux courbes alignées trade par trade : processus (moyenne glissante sur 5) et PnL cumulé */
+/* deux graphiques qui parlent : ta discipline trade par trade, et où va ton argent selon que tu tiens tes règles ou non */
 function procCurvesHtml(done) {
-  const sc = done.filter(t => !processScore(t).pending);
-  if (sc.length < 2) return '<p class="hint" style="margin:8px 0 0">Courbes : il faut au moins 2 positions clôturées avec « plan respecté ? » renseigné.</p>';
-  const W = 300, H = 64, n = sc.length, x = i => 6 + i * (W - 12) / (n - 1);
+  const sc = done.filter(t => !processScore(t).pending).sort((a, b) => execTsOf(a) - execTsOf(b));
+  if (sc.length < 2) return '<p class="hint" style="margin:8px 0 0">Graphiques : il faut au moins 2 positions clôturées avec « plan respecté ? » renseigné.</p>';
+  const n = sc.length, W = 340, L = 26, Rm = 44, H = 150, T = 10, B = 22, pw = W - L - Rm, x = i => L + (n === 1 ? pw / 2 : i * pw / (n - 1));
+  const fr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   const ps = sc.map(t => processScore(t).n), roll = ps.map((_, i) => { const w = ps.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
   const dq = sc.map(t => decisionScore(t).n), dRoll = dq.map((_, i) => { const w = dq.slice(Math.max(0, i - 4), i + 1).filter(v => v !== null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
-  const dPts = dRoll.map((v, i) => [i, v]).filter(([, v]) => v !== null), dLast = dPts.length ? dPts[dPts.length - 1][1] : null;
-  const dPath = dPts.length > 1 ? dPts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${(H - 6 - v / 5 * (H - 12)).toFixed(1)}`).join('') : '';
-  let c = 0; const cum = sc.map(t => (c += Number(t.close.pnl) || 0));
-  const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), yP = v => H - 6 - (v - lo) / ((hi - lo) || 1) * (H - 12), yS = v => H - 6 - v / 5 * (H - 12);
-  const line = (arr, y) => arr.map((v, i) => `${i ? 'L' : 'M'}${x(i).toFixed(1)},${y(v).toFixed(1)}`).join('');
-  const col = v => v === 5 ? 'var(--green)' : v >= 3 ? 'var(--amber)' : 'var(--red)';
-  const last = roll[n - 1], clean = sc.filter(t => processScore(t).n === 5 && Number(t.close.pnl) < 0).length, luck = sc.filter(t => processScore(t).n <= 2 && Number(t.close.pnl) > 0).length;
-  return `<div class="esub">⚙ Discipline${dPath ? ' et 🧠 décision' : ''} · moyenne glissante (5 trades)</div>
-    <svg class="pcurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${yS(5)}" y2="${yS(5)}" class="pc-g"/><line x1="0" x2="${W}" y1="${yS(2.5)}" y2="${yS(2.5)}" class="pc-g"/>${ps.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="2.4" fill="${col(v)}" opacity=".55"/>`).join('')}<path d="${line(roll, yS)}" fill="none" stroke="var(--blue)" stroke-width="2.2" vector-effect="non-scaling-stroke"/>${dPath ? `<path d="${dPath}" fill="none" stroke="#b79cf5" stroke-width="2" stroke-dasharray="4 3" vector-effect="non-scaling-stroke"/>` : ''}</svg>
-    <div class="pc-leg"><span><i class="pc-key"></i>Discipline <b class="tc-${last >= 4.5 ? 'ok' : last >= 3 ? 'warn' : 'bad'}">${last.toFixed(1)}/5</b></span>${dLast !== null ? `<span><i class="pc-key dq"></i>Décision <b class="tc-${dLast >= 4 ? 'ok' : dLast >= 2.5 ? 'warn' : 'bad'}">${dLast.toFixed(1)}/5</b></span>` : ''}<span>🧼 Pertes propres <b>${clean}</b></span><span>🎲 Gains hors process <b class="${luck ? 'tc-warn' : ''}">${luck}</b></span></div>
-    <div class="esub">💲 PnL cumulé · mêmes trades</div>
-    <svg class="pcurve" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><line x1="0" x2="${W}" y1="${yP(0)}" y2="${yP(0)}" class="pc-g"/><path d="${line(cum, yP)}" fill="none" stroke="${cum[n - 1] >= 0 ? 'var(--green)' : 'var(--red)'}" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-    <p class="hint" style="margin:4px 0 0">La discipline d’abord : un PnL qui monte avec une discipline qui baisse, c’est de la chance qui finira par se payer. La décision progresse avec la pratique ; la discipline, elle, ne se négocie pas.</p>`;
+  const yS = v => T + (5 - v) / 5 * (H - T - B), path = (pts) => pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${yS(v).toFixed(1)}`).join('');
+  const col = v => v === 5 ? '#4fbf7a' : v >= 3 ? '#e0a640' : '#e0606f';
+  const last = roll[n - 1], dPts = dRoll.map((v, i) => [i, v]).filter(([, v]) => v !== null), dLast = dPts.length ? dPts[dPts.length - 1][1] : null;
+  const prev = n >= 6 ? roll[n - 6] : roll[0], trendD = last - prev;
+  const tone = v => v >= 4.5 ? 'ok' : v >= 3 ? 'warn' : 'bad', f1 = v => v.toFixed(1).replace('.', ',');
+  const lab = (v, y, c, txt) => `<g><rect x="${W - Rm + 4}" y="${(y - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${c}"/><text x="${W - Rm / 2 + 1}" y="${(y + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${txt}</text></g>`;
+  let ly1 = yS(last), ly2 = dLast !== null ? yS(dLast) : null; if (ly2 !== null && Math.abs(ly1 - ly2) < 19) { if (ly1 <= ly2) ly2 = ly1 + 19; else ly1 = ly2 + 19; }
+  const g1 = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Discipline trade par trade">
+    <rect x="${L}" y="${yS(5)}" width="${pw}" height="${yS(4.5) - yS(5)}" fill="#4fbf7a" opacity=".13"/><rect x="${L}" y="${yS(4.5)}" width="${pw}" height="${yS(3) - yS(4.5)}" fill="#e0a640" opacity=".08"/><rect x="${L}" y="${yS(3)}" width="${pw}" height="${yS(0) - yS(3)}" fill="#e0606f" opacity=".08"/>
+    ${[5, 3, 0].map(v => `<text x="${L - 6}" y="${yS(v) + 4}" text-anchor="end" class="pcv-a">${v}</text>`).join('')}
+    <text x="${L + 4}" y="${yS(5) + 11}" class="pcv-z ok">règles tenues</text><text x="${L + 4}" y="${yS(0) - 5}" class="pcv-z bad">règles cassées</text>
+    ${ps.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="3.4" fill="${col(v)}"/>`).join('')}
+    ${dPts.length > 1 ? `<path d="${path(dPts)}" fill="none" stroke="#b79cf5" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
+    <path d="${path(roll.map((v, i) => [i, v]))}" fill="none" stroke="#e8eef7" stroke-width="2.6" stroke-linejoin="round"/>
+    ${lab(last, ly1, col(last >= 4.5 ? 5 : last >= 3 ? 4 : 1), f1(last))}${dLast !== null ? lab(dLast, ly2, '#6b55b0', f1(dLast)) : ''}
+    <text x="${L}" y="${H - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
+  /* où va l'argent : R cumulé des trades à règles tenues vs cassées */
+  const rOf = t => { const r = rReal(t); return Number.isFinite(r) ? r : 0; };
+  let cg = 0, cb = 0; const G = [[ -0.5, 0 ]], Bd = [[ -0.5, 0 ]];
+  sc.forEach((t, i) => { if (processScore(t).n === 5) { cg += rOf(t); G.push([i, cg]); } else { cb += rOf(t); Bd.push([i, cb]); } });
+  G.push([n - 1, cg]); Bd.push([n - 1, cb]);
+  const all = [0, ...G.map(p => p[1]), ...Bd.map(p => p[1])], lo = Math.min(...all), hi = Math.max(...all), H2 = 150;
+  const yR = v => T + (hi - v) / ((hi - lo) || 1) * (H2 - T - B), xs = i => i < 0 ? L : x(i);
+  const step = P => P.map(([i, v], j) => j ? `L${xs(i).toFixed(1)},${yR(P[j - 1][1]).toFixed(1)}L${xs(i).toFixed(1)},${yR(v).toFixed(1)}` : `M${xs(i).toFixed(1)},${yR(v).toFixed(1)}`).join('');
+  let gy = yR(cg), by = yR(cb); if (Math.abs(gy - by) < 19) { if (gy <= by) by = gy + 19; else gy = by + 19; }
+  const r2 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
+  const g2 = `<svg class="pcv" viewBox="0 0 ${W} ${H2}" role="img" aria-label="R cumulé selon les règles">
+    <line x1="${L}" x2="${W - Rm}" y1="${yR(0)}" y2="${yR(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${L - 6}" y="${yR(0) + 4}" text-anchor="end" class="pcv-a">0</text>
+    <path d="${step(G)}" fill="none" stroke="#4fbf7a" stroke-width="2.6"/><path d="${step(Bd)}" fill="none" stroke="#e0606f" stroke-width="2.6"/>
+    ${lab(cg, gy, '#2f8a54', r2(cg))}${lab(cb, by, '#a83a48', r2(cb))}
+    <text x="${L}" y="${H2 - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H2 - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
+  const nG = sc.filter(t => processScore(t).n === 5).length, nB = n - nG, tot = cg + cb;
+  const msg1 = trendD < -0.3 ? `<b class="tc-bad">↘ Ta discipline baisse</b> sur tes derniers trades (${f1(prev)} → ${f1(last)}).` : trendD > 0.3 ? `<b class="tc-ok">↗ Ta discipline remonte</b> (${f1(prev)} → ${f1(last)}).` : `Ta discipline est <b>stable</b> autour de ${f1(last)}/5.`;
+  const msg2 = cb < -0.2 ? `Sans tes trades hors règles, tu serais à <b class="tc-ok">${rR(cg)}</b> au lieu de <b>${rR(tot)}</b>.` : cb > 0.2 ? `<b class="tc-warn">Attention</b> : tes trades hors règles sont positifs (${rR(cb)}). C’est de la chance, elle finira par se payer.` : '';
+  const clean = sc.filter(t => processScore(t).n === 5 && Number(t.close.pnl) < 0).length, luck = sc.filter(t => processScore(t).n < 5 && Number(t.close.pnl) > 0).length;
+  return `<div class="esub">⚙ Ta discipline, trade par trade</div>
+    <div class="pcv-msg">${msg1}</div>${g1}
+    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>un trade (couleur = sa note)</span><span><i class="pc-key" style="border-color:#e8eef7"></i>moyenne sur 5</span>${dPts.length > 1 ? '<span><i class="pc-key dq"></i>décision</span>' : ''}</div>
+    <div class="esub">💰 Où va ton argent</div>
+    <div class="pcv-duo"><div class="ok"><small>Règles tenues · ${nG} trade${nG > 1 ? 's' : ''}</small><b>${rR(cg)}</b></div><div class="${cb < 0 ? 'bad' : 'warn'}"><small>Règles cassées · ${nB} trade${nB > 1 ? 's' : ''}</small><b>${rR(cb)}</b></div></div>
+    ${g2}${msg2 ? `<div class="pcv-msg">${msg2}</div>` : ''}
+    <div class="pc-leg"><span>🧼 Pertes propres <b>${clean}</b> <small>(perdu en respectant toutes tes règles)</small></span><span>🎲 Gains de chance <b class="${luck ? 'tc-warn' : ''}">${luck}</b> <small>(gagné en cassant une règle)</small></span></div>`;
 }
 /* matrice discipline × décision : où va l'argent, et donc quoi travailler */
 function quadMatrixHtml(done) {
   const qs = done.map(t => [t, quadOf(t)]).filter(([, q]) => q);
   if (qs.length < 2) return '<p class="hint" style="margin:0 0 8px">Matrice discipline × décision : renseigne « plan respecté ? » et au moins 3 verdicts sur 2 positions clôturées.</p>';
   const cell = k => { const L = qs.filter(([, q]) => q.k === k).map(([t]) => t), Q = QUAD[k], pn = sumPnl(L), rr = sumR(L);
-    return `<div class="dq-cell ${L.length ? 'k-' + Q[0] : ''}"><small>${Q[1]} ${Q[2]}</small><b>${L.length}</b><span class="dq-r">${L.length ? `${rR(rr)} · ${sg(pn)}` : '—'}</span>${(k === 'behav' || k === 'none') && L.length >= CMP_MIN && rr > 0 ? '<span class="dq-luck">gain hors règles : la règle tient quand même</span>' : ''}</div>`; };
+    return `<div class="dq-cell ${L.length ? 'k-' + Q[0] : ''}"><small>${Q[1]} ${Q[2]}</small><b>${L.length}</b><span class="dq-r">${L.length ? `${rR(rr)}${money() ? ' · ' + sg(pn) : ''}` : '—'}</span>${(k === 'behav' || k === 'none') && L.length >= CMP_MIN && rr > 0 ? '<span class="dq-luck">gain hors règles : la règle tient quand même</span>' : ''}</div>`; };
   const top = ['behav', 'none', 'tech'].map(k => [k, qs.filter(([, q]) => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
   return `<div class="esub" style="margin-top:0">Discipline × décision</div>
     <div class="dq-axes"><span></span><small>Décision ≥ 4/5</small><small>Décision &lt; 4/5</small>
