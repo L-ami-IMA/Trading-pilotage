@@ -1198,6 +1198,20 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .fx-pol{display:flex;flex-direction:column;gap:6px;padding:10px 12px;border-radius:12px}.fx-pol.bad{background:#2a1116;border:1px solid #c4404f}.fx-pol.ok{background:#102a1b;border:1px solid #2f8a54}.fx-pol span{font-size:13px}
 .fx-pm{font-size:12.5px;color:#c9d6e6}
 .fx-m{display:grid;grid-template-columns:1fr auto;gap:0 8px;padding:7px 10px;border-radius:10px;background:#131c2b;font-size:13px;margin-bottom:4px}.fx-m small{grid-column:1/-1;color:var(--muted);font-size:11.5px}.fx-m b.ok{color:#7fd69a}.fx-m b.bad{color:#ff8f9c}
+.hv{border-radius:14px;padding:12px 14px;margin:0 0 10px;border:1px solid}.hv-ok{background:#0f2a1c;border-color:#2f8a54}.hv-warn{background:#2a2010;border-color:#c9952f}.hv-bad{background:#2a1116;border-color:#c4404f}
+.hv-top{display:flex;align-items:center;gap:12px}.hv-i{width:46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:24px;flex:none;background:#0006}
+.hv-top b{display:block;font-size:21px}.hv-ok b{color:#7fd69a}.hv-warn b{color:#f0c060}.hv-bad b{color:#ff8f9c}.hv-top small{display:block;font-size:13.5px;color:#d6dfeb}
+.hv-rule{margin-top:10px;padding-top:9px;border-top:1px solid #ffffff1f;font-size:15px;font-weight:600;color:#fff;line-height:1.35}.hv-rule small{display:block;font-size:11.5px;font-weight:400;color:#c9d6e6;margin-bottom:2px}
+.hv-les{margin:0 0 10px;padding:11px 14px;border-radius:12px;background:#151a2b;border:1px solid #2e3550;font-style:italic;font-size:15.5px;line-height:1.4;color:#e6e0ff}.hv-les small{display:block;font-style:normal;font-size:12px;color:var(--muted);margin-top:4px}
+.sc-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:0 0 6px}.sc-grid.one{grid-template-columns:1fr}
+.sc-card{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:11px 12px;border-radius:12px;background:#131c2b;border:1px solid #2c3a52;text-align:left;color:var(--text);transition:transform .08s}
+.sc-card:active{transform:scale(.97)}.sc-card.on{border-color:#c9952f;background:#1e1a10}.sc-h{font-size:13px;color:#c9d6e6;font-weight:600;line-height:1.25}
+.sc-big{font-size:24px;line-height:1.15;margin-top:4px}.sc-big.bad{color:#ff8f9c}.sc-big.ok{color:#7fd69a}.sc-big.mute{font-size:22px}.sc-card small{font-size:11.5px;color:var(--muted)}
+.sc-bars{display:flex;flex-direction:column;gap:4px;width:100%;margin-top:7px}.sc-bars div{display:grid;grid-template-columns:38px 1fr 40px;align-items:center;gap:5px;font-size:11.5px}.sc-bars span{color:var(--muted)}.sc-bars em{font-style:normal;text-align:right}
+.sc-bars i{display:block;height:8px;border-radius:4px}.sc-bars i.bad{background:#e0606f}.sc-bars i.ok{background:#4fbf7a}
+.sc-det{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border-radius:12px;background:#1e1a10;border:1px solid #c9952f;margin:0 0 10px;font-size:13.5px;line-height:1.45}.sc-hint{font-size:11.5px;color:var(--muted);text-align:center;margin:0 0 10px}
+.dplan-line{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;background:#0f1d31;border:1px solid #2f6aa6;color:var(--text);font-size:15px;text-align:left;margin:0 0 10px}.dplan-line.full{border-color:#c9952f}.dplan-line.full .dpl-n{color:#f0c060;font-weight:700}
+.dpl-i{font-size:18px}.dpl-t{flex:1}.dpl-c{color:var(--muted);font-size:18px}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -2490,7 +2504,7 @@ function pickFiles(cb) {
    ========================================================================== */
 function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
-  curPage = pageId;
+  curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
   document.querySelectorAll('.page').forEach(p => p.classList.toggle('active', p.id === pageId));
@@ -2756,7 +2770,7 @@ function updateHeaderBadge() {
   const badge = $('headerActBadge');
   { const sk = sitsNow({}), pl = pauseLeft();
     if (pl > 0) { badge.textContent = `⏸ ${pl} min`; badge.className = 'badge bad'; badge.title = 'Pause en cours'; }
-    else if (sk.length) { badge.textContent = `⚠️ ${sk.length > 1 ? sk.length + ' situations' : SIT_DEF[sk[0]][1].replace(/ (du jour ou plus|au-dessus de ton habitude)$/, '')}`; badge.className = 'badge warn'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
+    else if (sk.length && curPage !== 'home') { badge.textContent = `⚠️ ${sk.length > 1 ? sk.length + ' situations' : SIT_DEF[sk[0]][1].replace(/ (du jour ou plus|au-dessus de ton habitude)$/, '')}`; badge.className = 'badge warn'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
     else { badge.textContent = '🌡️'; badge.className = 'badge hb-quiet'; badge.title = 'Thermomètre (facultatif)'; }
     if (curPage === 'prepare') updatePrepareStatus();
     return; }
@@ -4834,18 +4848,23 @@ function renderHome() {
   const verdict = { ok: ['ok', '✅ Feu vert'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
   const showBtn = n.btn && n.run !== newTrade;
   const skH = sitsNow({});
-  $('hState').className = 'hero s-' + (left > 0 ? 'bad' : skH.length >= 2 ? 'bad' : skH.length ? 'warn' : 'ok');
+  const HV = homeVerdictHtml(n, skH, left);
+  $('hState').className = 'hero s-' + HV.vt;
+  const les = skH.length ? sitLesson(skH) : null;
   const z = a ? stZone(a.level, a.urge) : null, fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age));
   const fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
   const freshHtml = !a ? '<div class="hfresh stale"><span>L’app ne sait pas encore dans quel état tu es.</span></div>'
     : stale ? `<div class="hfresh stale"><span>⌛ Relevé périmé (${ago(a.date)}) : refais-le avant toute entrée.</span></div>`
     : `<div class="hfresh"><div class="bt"><i class="b-${tone === 'bad' ? 'bad' : tone === 'warn' || fLeft <= 10 ? 'warn' : 'ok'}" style="width:${fPct}%"></i></div><span>Valable encore <b>${fLeft} min</b></span></div>`;
   $('hState').innerHTML = `
-    ${gageBannerHtml()}${laterHtml()}<div data-dplan>${dayPlanHtml()}</div>
-    ${skH.length ? sitBlockHtml(skH) : `<div class="sit-calm">✅ <b>Aucune situation à risque</b><small>Pas de perte récente, pas de série, pas de 2ᵉ position : l’app se tait.</small></div>`}
+    ${HV.html}
+    ${gageBannerHtml()}${laterHtml()}
+    ${les ? `<div class="hv-les">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></div>` : ''}
+    ${skH.length ? `<div data-sitcards>${sitCardsHtml(skH)}</div>` : ''}
     ${gainsBannerHtml()}
+    <div data-dplan>${dayPlanHtml()}</div>
     <button type="button" class="hgauge hide" id="hGauge" aria-hidden="true"></button>
-    <div class="hero-next"><div class="hfeu"><span class="badge ${verdict[0]}">${verdict[1]}</span><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
+    <div class="hero-next"><div class="hfeu"><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
     ${capLineHtml()}
     ${hqOpen || left > 0 ? '' : `<button type="button" class="hq-link" data-hqopen>🌡️ Noter mon état <b>· facultatif${a && !stale ? ` · ${emoji} ${esc(word).toLowerCase()} ${esc(ago(a.date))}` : ''} ›</b></button>`}
     <div class="hero-q${hqOpen ? '' : ' hide'}"><small>Ton état maintenant :</small>
@@ -10221,6 +10240,45 @@ function fxStatsHtml() {
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }
+
+/* ---------- Accueil : les situations en cartes (un chiffre, deux barres), le détail à un tap ---------- */
+var sitDetK = null;
+function sitCostVal(k) {
+  const since = Date.now() - 30 * 864e5, L = trades.filter(t => isClosed(t) && closedTs(t) >= since && sitsOfTrade(t).includes(k)).map(rReal).filter(Number.isFinite);
+  return { n: L.length, sum: L.reduce((a, b) => a + b, 0) };
+}
+function sitCardsHtml(keys) {
+  const cards = keys.map(k => {
+    const D = SIT_DEF[k], m = sitMirror(k), c = sitCostVal(k);
+    let big = '', sub = '';
+    if (c.n >= 2 && c.sum <= -0.5) { big = `<b class="sc-big bad">${rR(c.sum)}</b>`; sub = 'coût sur 30 jours'; }
+    else if (m && Number.isFinite(m.r)) { big = `<b class="sc-big ${m.r < 0 ? 'bad' : 'ok'}">${rR(m.r)}</b>`; sub = `en moyenne ici · ${m.n} trades`; }
+    else { big = `<b class="sc-big mute">${D[0]}</b>`; sub = 'pas encore assez de trades'; }
+    let bars = '';
+    if (m && Number.isFinite(m.r) && Number.isFinite(m.r0)) {
+      const mx = Math.max(Math.abs(m.r), Math.abs(m.r0), 0.1), w = v => Math.max(6, Math.round(100 * Math.abs(v) / mx));
+      bars = `<div class="sc-bars"><div><span>ici</span><i class="${m.r < 0 ? 'bad' : 'ok'}" style="width:${w(m.r)}%"></i><em>${rS(m.r)}</em></div><div><span>sinon</span><i class="${m.r0 < 0 ? 'bad' : 'ok'}" style="width:${w(m.r0)}%"></i><em>${rS(m.r0)}</em></div></div>`;
+    }
+    return `<button type="button" class="sc-card${sitDetK === k ? ' on' : ''}" data-sitd="${k}"><span class="sc-h">${D[0]} ${esc(D[1])}</span>${big}<small>${sub}</small>${bars}</button>`;
+  }).join('');
+  const k = keys.includes(sitDetK) ? sitDetK : null;
+  const det = k ? `<div class="sc-det"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${esc(SIT_SHOCK[k] || SIT_DEF[k][2])}</span>${sitMirrorTxt(k) ? `<span>${sitMirrorTxt(k)}</span>` : ''}</div>` : '';
+  return `<div class="sc-grid${keys.length === 1 ? ' one' : ''}">${cards}</div>${det}${k ? '' : '<div class="sc-hint">Touche une carte pour le détail</div>'}`;
+}
+document.addEventListener('click', e => {
+  const c = e.target.closest('[data-sitd]'); if (!c) return;
+  sitDetK = sitDetK === c.dataset.sitd ? null : c.dataset.sitd;
+  const box = c.closest('[data-sitcards]'); if (box) box.innerHTML = sitCardsHtml(sitsNow({}));
+});
+/* le verdict, une seule couleur, tout en haut */
+function homeVerdictHtml(n, skH, left) {
+  const G = gageActive(), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst);
+  const vt = left > 0 || G || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
+  const T = { ok: ['✅', 'Feu vert'], warn: ['⚠️', 'Prudence'], bad: ['⛔', 'Stop'] }[vt];
+  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
+  const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
+  return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
+}
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
 const gageCfg = () => settings.gage || {};
@@ -10245,12 +10303,16 @@ var OBST = [['revenge', '📉 Vouloir me refaire après une perte', 'Si je perds
   ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.']];
 const dayPlan = (k = todayKey()) => (settings.dayPlans || {})[k] || null;
 function knownInstr() { return [...new Set([...Object.keys(pvMap() || {}), ...trades.map(t => String(t.tInstrument || '').trim().toUpperCase()).filter(Boolean)])].slice(0, 8); }
-var planEdit = false, planDraft = null;
+var planEdit = false, planDraft = null, planOpen = false;
 function dayPlanHtml() {
   const P = dayPlan();
+  if (P && !planEdit && !planOpen) {
+    const nT = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === todayKey()).length, full = nT >= P.maxPos;
+    return `<button type="button" class="dplan-line${full ? ' full' : ''}" data-plan-open><span class="dpl-i">🗓</span><span class="dpl-t">${(P.instr || []).map(esc).join(' · ')} · <b>${P.maxPos} max</b> · <span class="dpl-n">${nT} prise${nT > 1 ? 's' : ''}</span></span><span class="dpl-c">⌄</span></button>`;
+  }
   if (P && !planEdit) {
     const O = OBST.find(o => o[0] === P.obst);
-    return `<div class="dplan ok"><div class="dplan-h"><b>🗓 Plan du jour</b><button type="button" class="linkbtn" data-plan-edit style="margin:0">modifier</button></div>
+    return `<div class="dplan ok"><div class="dplan-h"><b>🗓 Plan du jour</b><span><button type="button" class="linkbtn" data-plan-edit style="margin:0 6px 0 0">modifier</button><button type="button" class="linkbtn" data-plan-close style="margin:0" aria-label="Replier">⌃</button></span></div>
       <div class="dplan-l">${(P.instr || []).map(i => `<span class="sit-chip">${esc(i)}</span>`).join('')}<span class="sit-chip">${P.maxPos} position${P.maxPos > 1 ? 's' : ''} max</span></div>
       ${O ? `<div class="dplan-o"><small>Mon obstacle du jour</small><b>${esc(O[1])}</b><span>→ ${esc(P.parade || O[2])}</span></div>` : ''}</div>`;
   }
@@ -10273,6 +10335,8 @@ function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el 
 document.addEventListener('click', async e => {
   const host = e.target.closest('[data-dplan]'); if (!host) return;
   if (e.target.closest('[data-plan-edit]')) { planEdit = true; planDraft = null; renderDayPlan(); return; }
+  if (e.target.closest('[data-plan-open]')) { planOpen = true; renderDayPlan(); return; }
+  if (e.target.closest('[data-plan-close]')) { planOpen = false; renderDayPlan(); return; }
   const d = planDraft || (planDraft = { instr: [], maxPos: cfg0('maxPos') || 2, obst: '', parade: '' });
   const pi = e.target.closest('[data-pl-i]'), pn = e.target.closest('[data-pl-n]'), po = e.target.closest('[data-pl-o]');
   const ta = host.querySelector('[data-pl-p]'); if (ta) d.parade = ta.value;
@@ -10285,7 +10349,7 @@ document.addEventListener('click', async e => {
     if (!(d.maxPos >= 1)) { toast('Choisis ton nombre de positions maximum.', true); return; }
     const plan = { instr: d.instr, maxPos: d.maxPos, obst: d.obst, parade: (d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '').trim(), at: new Date().toISOString() };
     try { await patchSettings({ dayPlans: { ...(settings.dayPlans || {}), [todayKey()]: plan } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    planEdit = false; planDraft = null; renderDayPlan(); renderStateCards?.(); updateHeaderBadge();
+    planEdit = false; planDraft = null; planOpen = false; renderDayPlan(); renderStateCards?.(); updateHeaderBadge();
     toast('🗓 Plan du jour posé. Un trade en dehors passera par le sas.');
   }
 });
