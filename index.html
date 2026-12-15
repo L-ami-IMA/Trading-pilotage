@@ -3786,7 +3786,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         deviation: $('cDeviation').value,
         lesson: $('cLesson').value
       },
-      exitm: { ...((EMS.c && EMS.c.st) || t0.exitm || {}) },
+      exitm: emStamp({ ...((EMS.c && EMS.c.st) || t0.exitm || {}) }, t0.exitm || {}),
       images: withNotes(t0.images),
       events: [...(t0.events || []), ...execEvents, ...(EMS.c && EMS.c.st.how && EMS.c.st.how !== (t0.exitm || {}).how ? [{ date: nowIso, label: 'Clôture : ' + emHowLabel(EMS.c.st.how) }] : []), { date: nowIso, label: noteText || (isExec(t0) && $('cPnl').value.trim() === '' ? 'Gestion mise à jour' : 'Bilan mis à jour') }],
       updated: new Date().toISOString()
@@ -4639,15 +4639,22 @@ const RV_DAYS = 30;
 let rvFocus = null, rvOpen = false;
 function afterKeyOf(how) { return ['manual', 'trail', 'be'].includes(how) ? 'afterM' : how === 'tp' ? 'afterT' : how === 'sl' ? 'afterS' : null; }
 const RV_AFTER = {
-  afterM: ['Après ta sortie, le prix a d’abord touché…', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux']]],
-  afterT: ['Après ton TP, le prix…', [['run', '🚀 A continué'], ['back', '↩ S’est retourné']]],
-  afterS: ['Après ton stop, le prix…', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre']]]
+  afterM: ['Après ta sortie, le prix a d’abord touché…', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']]],
+  afterT: ['Après ton TP, le prix…', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']]],
+  afterS: ['Après ton stop, le prix…', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']]]
 };
+function emStamp(em, prev = {}) {
+  const k = afterKeyOf(em.how); if (!k) return em;
+  if (em[k] === 'wait' && (prev[k] !== 'wait' || !em.waitAt)) em.waitAt = new Date().toISOString();
+  return em;
+}
 function reviewState(t) {
   const em = t.exitm || {};
   if (em.reviewSkip) return 'skip';
   if (!em.how) return 'how';
-  return em[afterKeyOf(em.how)] ? 'done' : 'after';
+  const av = em[afterKeyOf(em.how)];
+  if (av === 'wait') return Date.now() - toTs(em.waitAt || 0) < 20 * 36e5 ? 'waiting' : 'after';
+  return av ? 'done' : 'after';
 }
 function recentClosed() { const since = Date.now() - RV_DAYS * 864e5; return trades.filter(t => isClosed(t) && closedTs(t) >= since); }
 function reviewQueue() { return recentClosed().filter(t => ['how', 'after'].includes(reviewState(t))).sort((a, b) => closedTs(b) - closedTs(a)); }
@@ -4708,13 +4715,15 @@ $('hTodo').addEventListener('click', async e => {
   else {
     const [k, v] = set.dataset.rvSet.split(':');
     em[k] = v;
-    label = k === 'how' ? 'Clôture : ' + emHowLabel(v) : 'Après coup : ' + set.textContent.replace('💡', '').trim();
+    if (v === 'wait') em.waitAt = new Date().toISOString();
+    label = k === 'how' ? 'Clôture : ' + emHowLabel(v) : v === 'wait' ? 'Après coup : trop tôt pour juger, à revoir demain' : 'Après coup : ' + set.textContent.replace('💡', '').trim();
   }
   const nowIso = new Date().toISOString();
   const updated = { ...t, exitm: em, events: [...(t.events || []), { date: nowIso, label }], updated: nowIso };
   try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return; }
   if (reviewState(updated) === 'done') { const p = reviewProgress(); toast(`${rvVerdict(exitCalc(emCtxT(updated), em))} · ${p.done}/${p.n} relues`); }
   else if (skip) toast('Passée : elle ne te sera plus proposée.');
+  else if (em.waitAt && set && set.dataset.rvSet.endsWith(':wait')) toast('⏳ Noté : je te la repropose demain, quand le marché aura parlé.');
   renderAll();
 });
 
@@ -6801,7 +6810,7 @@ async function saveExecuted() {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
     close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', redo: v('xRedo'), emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
-    exitm: { ...((EMS.x && EMS.x.st) || {}) },
+    exitm: emStamp({ ...((EMS.x && EMS.x.st) || {}) }),
     tExitAt: v('xPnl') !== '' && v('xExitAt') ? new Date(v('xExitAt')).toISOString() : '',
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : nowIso) : '', closedApprox: v('xPnl') !== '' && !v('xExitAt'), stopInit: v('xStop')
   });
@@ -8758,17 +8767,20 @@ function emCalcHtml(c, st) {
   /* verdict après coup */
   const v = c.verdict;
   if (['manual', 'trail', 'be'].includes(how)) {
-    if (v === 'right') out.verdict = card('ok', c.hyp.R === -1 ? (c.actR >= 0 ? '✅ Tu as eu raison : gains sécurisés' : '✅ Tu as eu raison : perte réduite') : '✅ Tu as eu raison', `<b>${fmtR(c.diffR)}</b>${u(c.diffR)} par rapport au résultat ${c.hyp.label} (${fmtR(c.hyp.R)}).`);
+    if (st[afterKeyOf(how)] === 'wait') out.verdict = card('info', '⏳ Trop tôt pour juger', 'Aucun verdict pour l’instant : elle revient demain dans « À relire ». Rien n’est compté d’ici là.');
+    else if (v === 'right') out.verdict = card('ok', c.hyp.R === -1 ? (c.actR >= 0 ? '✅ Tu as eu raison : gains sécurisés' : '✅ Tu as eu raison : perte réduite') : '✅ Tu as eu raison', `<b>${fmtR(c.diffR)}</b>${u(c.diffR)} par rapport au résultat ${c.hyp.label} (${fmtR(c.hyp.R)}).`);
     else if (v === 'wrong') out.verdict = card('bad', '❌ Manque à gagner', `<b>${fmtR(c.diffR)}</b>${u(c.diffR)} : ${c.hyp.label}, tu aurais fait ${fmtR(c.hyp.R)} au lieu de ${fmtR(c.actR)}.`);
     else if (v === 'even') out.verdict = card('info', '⚖️ Même résultat que si tu avais laissé faire', '');
     else if (v === 'neutral') out.verdict = card('info', '↔ Ni TP ni SL touchés ensuite', Number.isFinite(c.potR) ? `Le prix est allé jusqu’à ${fmtR(c.potR)} (${pctTxt(c.pTP(num(st.pxM)))} du TP)${Number.isFinite(c.actR) && c.potR > c.actR + 0.05 ? ` : potentiel non capté ${fmtR(c.potR - c.actR)}${u(c.potR - c.actR)}.` : ' : ta sortie était proche du meilleur.'}` : 'Le marché ne valide ni n’invalide ta décision.');
     else if (st.afterM) out.verdict = line('warn', 'Il manque l’entrée, le stop initial, le TP ou le résultat pour chiffrer ce verdict.');
     else out.verdict = line('warn', '🔍 Relève ce qu’a fait le marché après ta sortie pour savoir si tu as eu raison.');
   } else if (how === 'tp') {
-    if (v === 'right') out.verdict = card('ok', '✅ TP bien placé', 'Le marché s’est retourné après ton objectif : gains encaissés au bon endroit.');
+    if (st[afterKeyOf(how)] === 'wait') out.verdict = card('info', '⏳ Trop tôt pour juger', 'Aucun verdict pour l’instant : elle revient demain dans « À relire ». Rien n’est compté d’ici là.');
+    else if (v === 'right') out.verdict = card('ok', '✅ TP bien placé', 'Le marché s’est retourné après ton objectif : gains encaissés au bon endroit.');
     else if (v === 'missed') out.verdict = card('warn', '🚀 Le marché a continué après ton TP', Number.isFinite(c.extraR) ? `<b>${fmtR(Math.max(0, c.extraR))}</b>${u(Math.max(0, c.extraR))} de potentiel au-delà (${pctTxt(c.pTP(num(st.pxT)))} de la distance du TP). Plan respecté : à toi de voir si ton TP était trop court.` : 'Indique jusqu’à quel prix pour chiffrer le potentiel laissé.');
   } else if (how === 'sl') {
-    if (v === 'wrong') out.verdict = card('bad', '🎯 Stop chassé : le scénario était juste', Number.isFinite(c.diffR) ? `Le TP a été atteint ensuite : manque à gagner <b>${fmtR(c.diffR)}</b>${u(c.diffR)}. Ton stop était peut-être trop serré.` : 'Le TP a été atteint ensuite.');
+    if (st[afterKeyOf(how)] === 'wait') out.verdict = card('info', '⏳ Trop tôt pour juger', 'Aucun verdict pour l’instant : elle revient demain dans « À relire ». Rien n’est compté d’ici là.');
+    else if (v === 'wrong') out.verdict = card('bad', '🎯 Stop chassé : le scénario était juste', Number.isFinite(c.diffR) ? `Le TP a été atteint ensuite : manque à gagner <b>${fmtR(c.diffR)}</b>${u(c.diffR)}. Ton stop était peut-être trop serré.` : 'Le TP a été atteint ensuite.');
     else if (v === 'right') out.verdict = card('ok', '🛡 Ton stop t’a protégé', c.savedR > 0 ? `Le prix est allé encore ${fmtR(-c.savedR)} plus loin : <b>${fmtR(c.savedR)}</b>${u(c.savedR)} évités.` : 'Le marché a continué contre toi : ton stop a fait son travail.');
     else if (v === 'neutral') out.verdict = card('info', '↔ Ni TP ni continuation nette', 'Le marché ne tranche pas sur ce stop.');
   }
@@ -8786,9 +8798,9 @@ function emHtml(st) {
     <div class="emsub" data-show="trail=yes"><div class="emq-q">A-t-il été <b>déclenché</b> ?</div>${emSeg('trailHit', YN, st)}
       <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>
   <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', EM_HOW, st)}<div data-calc="how"></div>
-    <div class="emsub" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
-    <div class="emsub" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
-    <div class="emsub" data-show="how=sl"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon stop, le prix…</div>${emSeg('afterS', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre']], st)}<div style="margin-top:8px">${emInp('pxS', pxAfterLabel('S', ''), st)}</div></div>
+    <div class="emsub" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
+    <div class="emsub" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
+    <div class="emsub" data-show="how=sl"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon stop, le prix…</div>${emSeg('afterS', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxS', pxAfterLabel('S', ''), st)}</div></div>
   </div>
   <div data-calc="verdict"></div>`;
 }
