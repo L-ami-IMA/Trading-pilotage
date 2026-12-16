@@ -4563,8 +4563,7 @@ function showXSas() {
   $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock(); window.scrollTo(0, 0);
 }
 async function logSas(c) {
-  const next = { ...settings, sasLog: [...(settings.sasLog || []), { at: new Date().toISOString(), c }].slice(-200) };
-  try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { /* journal du sas : sans importance si l'écriture échoue */ }
+  try { await patchSettings(b => ({ sasLog: [...(b.sasLog || []), { at: new Date().toISOString(), c }].slice(-200) })); } catch (e) { /* journal du sas : sans importance si l'écriture échoue */ }
 }
 let sasTimer = null;
 $('xSas').addEventListener('click', e => {
@@ -5125,7 +5124,7 @@ async function exportBackup() {
   const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings };
   const name = `trading-sauvegarde-${new Date().toLocaleDateString('sv')}.json`;
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
-  const mark = () => { settings.lastExport = new Date().toISOString(); dbPut('meta', { ...settings, id: 'settings' }).catch(() => {}); setTimeout(renderHome, 0); };
+  const mark = () => { patchSettings({ lastExport: new Date().toISOString() }).catch(() => {}); setTimeout(renderHome, 0); };
   try {
     const file = new File([blob], name, { type: 'application/json' });
     if (navigator.canShare && navigator.canShare({ files: [file] })) {
@@ -5522,6 +5521,7 @@ function renderSettingsExtras() {
   if ($('bkAge')) $('bkAge').innerHTML = `<div class="bk-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}">${d === null ? '⚠ Aucune sauvegarde encore : tes données ne sont que sur cet appareil.' : `Dernière sauvegarde : <b>${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}</b>`}</div>${storeSafe === true ? '<p class="hint" style="margin:6px 0 0">🔒 Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.</p>' : storeSafe === false ? '<p class="hint" style="margin:6px 0 0">⚠ Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’app sur l’écran d’accueil et exporte chaque semaine.</p>' : ''}`;
 }
 $('saveSettings').onclick = async () => {
+  settings = await freshSettings(); /* tes champs l'emportent, mais tout le reste repart de la version enregistrée */
   const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, dayOff: settings.dayOff || {}, dayPlans: settings.dayPlans || {}, gageLog: settings.gageLog || {}, laterT: settings.laterT || null, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
@@ -6704,10 +6704,8 @@ function renderWeek() {
     const hist = [...(settings.commitHist || [])];
     /* l'ancien engagement est archivé avec son score réel, même s'il est changé en cours de route */
     if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
-    const next = { ...settings, commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
     try {
-      await dbPut('meta', { ...next, id: 'settings' });
-      settings = next;
+      await patchSettings({ commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') });
       toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.');
       document.activeElement?.blur();
       renderEvolution(); renderHome();
@@ -6727,8 +6725,7 @@ function renderRemind() {
   box.innerHTML = items.join('');
   const rb = $('hReviewBtn'), eb = $('hExportBtn');
   if (rb) rb.onclick = async () => {
-    settings.lastReview = new Date().toISOString();
-    try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+    try { await patchSettings({ lastReview: new Date().toISOString() }); } catch {}
     go('evolution');
   };
   if (eb) eb.onclick = () => $('export').click();
@@ -7744,10 +7741,7 @@ document.addEventListener('click', async e => {
   const inst = b.dataset.setpv;
   const v = num(await askInline(`Valeur du point · ${inst}`, `Valeur d’1 point de prix pour 1,00 lot (€ / $). Vérifie-la auprès de ton courtier (contrat, devise).`, 'ex. 1', 'decimal'));
   if (!Number.isFinite(v) || v <= 0) return;
-  const lines = String(settings.pv || '').split('\n').filter(l => l.trim() && l.split('=')[0].trim().toUpperCase() !== inst.toUpperCase());
-  lines.push(`${inst.toUpperCase()}=${v}`);
-  settings.pv = lines.join('\n');
-  try { await dbPut('meta', { ...settings, id: 'settings' }); } catch {}
+  try { await patchSettings(b => { const lines = String(b.pv || '').split('\n').filter(l => l.trim() && l.split('=')[0].trim().toUpperCase() !== inst.toUpperCase()); lines.push(`${inst.toUpperCase()}=${v}`); return { pv: lines.join('\n') }; }); } catch {}
   $('sPv').value = settings.pv;
   renderPvTable();
   refreshPairs('pos');
@@ -9644,6 +9638,14 @@ if ('serviceWorker' in navigator && location.protocol !== 'file:' && pwaTop) {
 }
 setInterval(styleTick, 30000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) styleTick(); });
+/* retour sur l'app, ou réglage changé dans un autre onglet : on relit la base avant de faire quoi que ce soit */
+async function syncSettingsFromDb() {
+  if (!dataLoaded) return;
+  const st = await freshSettings(); if (JSON.stringify(st) === JSON.stringify(settings)) return;
+  settings = st; try { await loadSettings(); renderInstChips?.(); renderSession(); renderHome(); } catch {}
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSettingsFromDb(); });
+
 
 /* ==========================================================================
    37. ÉDITEUR DE CAPTURES : flèches, droites, niveaux, points, zones, texte
@@ -10103,6 +10105,7 @@ async function applyPending(fromLoad) {
   const p = settings.pending;
   if (!p || !p.at || !p.ch || toTs(p.at) > Date.now()) return false;
   if (!dataLoaded || sessionBusy()) return false;
+  settings = await freshSettings(); if (!settings.pending || toTs(settings.pending.at) > Date.now()) return false;
   const next = { ...settings, pending: null, rulesAt: new Date().toISOString() };
   Object.entries(p.ch).forEach(([k, v]) => setFlat(next, k, v));
   try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
@@ -10117,14 +10120,19 @@ function renderPending() {
   const due = toTs(p.at) <= Date.now();
   el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> ${due ? '· 24 h écoulées : il s’appliquera hors séance (aucune position ouverte, aucune prise aujourd’hui)' : 'jusqu’à ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + ', puis hors séance'}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(labelOf(k))} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
   $('sPendCancel').onclick = async () => {
-    const next = { ...settings, pending: null };
-    try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
+    try { await patchSettings({ pending: null }); renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
   };
 }
+/* Réglages : une seule source de vérité, la base. Chaque écriture repart de la version enregistrée (pas de la copie en mémoire),
+   pour qu'un ancien onglet ou une ancienne version restée ouverte ne puisse jamais écraser ce que tu as réglé ailleurs. */
+var settingsBC = null; try { settingsBC = new BroadcastChannel('trading-settings'); settingsBC.onmessage = () => syncSettingsFromDb(); } catch {}
+async function freshSettings() { try { const st = await dbGet('meta', 'settings'); if (st) return { ...DEF, ...st }; } catch {} return settings; }
 async function patchSettings(patch) {
-  const next = { ...settings, ...patch };
+  const base = await freshSettings();
+  const next = { ...base, ...(typeof patch === 'function' ? patch(base) : patch), sUpd: new Date().toISOString() };
   await dbPut('meta', { ...next, id: 'settings' });
   settings = next;
+  try { settingsBC && settingsBC.postMessage('settings'); } catch {}
 }
 
 
