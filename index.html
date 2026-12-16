@@ -1259,10 +1259,15 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ai-v{flex:none;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:#1c2738;border:1px solid #2c3a52;color:#c9d6e6;white-space:nowrap}.ai-v.ok{background:#0f2a1c;border-color:#2f8a54;color:#7fd69a}.ai-v.warn{background:#2a2010;border-color:#c9952f;color:#f0c060}
 .ai-out{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #2a374c;font-size:12.5px;color:#c9d6e6}.ai-out small{color:var(--muted)}.ai-out b{margin-left:auto;font-size:16px}
 .exc{padding:11px 13px;border-radius:12px;background:#0f1a2b;border:1px solid #2f6aa6;margin:0 0 10px;display:flex;flex-direction:column;gap:7px}.exc-top{display:flex;align-items:center;gap:10px}.exc-i{font-size:24px}.exc-top small{display:block;font-size:12px;color:var(--muted)}.exc-top b{font-size:20px}.exc-top b i{font-style:normal;font-size:13px;color:#c9d6e6;font-weight:600}
-.exc-p{display:flex;flex-direction:column;gap:4px}.exc-p span{font-size:12.5px;color:#c9d6e6}.exc-ev{font-size:13px;font-weight:600;padding:6px 9px;border-radius:9px}.exc-ev.ok{background:#0f2a1c;color:#7fd69a}.exc-ev.bad{background:#2a1116;color:#ff8f9c}
+.exc-p{display:flex;flex-direction:column;gap:4px}.exc-p span{font-size:12.5px;color:#c9d6e6}.exc-ev{font-size:13px;font-weight:600;padding:6px 9px;border-radius:9px}.exc-ev.ok{background:#0f2a1c;color:#7fd69a}.exc-ev.bad{background:#2a1116;color:#ff8f9c}.exc-ev.warn{background:#2a2010;color:#f0c060}
 .exl{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.exl span{font-size:10px;text-align:center;padding:5px 0;border-radius:6px;background:#1c2738;color:#7d8796}.exl span.done{background:#1d4f2f;color:#b9f0cd}.exl span.cur{background:#2f6aa6;color:#fff;font-weight:800;box-shadow:0 0 0 2px #6fb2ff}
 .exr{display:flex;flex-direction:column;gap:6px}.exr div{padding:8px 10px;border-radius:10px;background:#131c2b;font-size:13px;line-height:1.4}.exr b{display:block;font-size:13px}.exr span{color:#c9d6e6}
 .exh{display:grid;grid-template-columns:52px auto 1fr;gap:8px;align-items:baseline;font-size:13px}.exh span{color:var(--muted);font-size:12px}.exh.ok b{color:#7fd69a}.exh.bad b{color:#ff8f9c}.exh small{color:var(--muted)}
+.exi-b{flex:none;font-size:12.5px;padding:6px 10px;min-height:0;border-radius:999px;background:#1a2b42;border:1px solid #3f7cc4;color:#b9d8ff}
+.exi{max-height:86vh;overflow:auto;text-align:left}.exi-h{display:flex;justify-content:space-between;align-items:center;gap:8px;position:sticky;top:-1px;background:inherit;padding-bottom:6px}.exi-h b{font-size:17px}
+.exi h4{margin:14px 0 6px;font-size:14.5px}.exi p{margin:0;font-size:13.5px;line-height:1.45;color:#d6dfeb}.exi-now{font-size:13.5px;margin:4px 0 6px}.exi-n{font-size:12.5px!important;color:var(--muted)!important;margin-top:8px!important}
+.exi-l{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.4}.exi-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.exi-c div{padding:8px 9px;border-radius:10px;font-size:12.5px;line-height:1.35;background:#131c2b;border:1px solid var(--line)}.exi-c b{display:block;font-size:13px;margin-bottom:2px}.exi-c .ok{border-color:#2f6a45}.exi-c .warn{border-color:#6b4f24}.exi-c .bad{border-color:#6e313b}
+.esub .exi-b{font-weight:600}.esub:has(.exi-b){display:flex;align-items:center;gap:8px}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -3139,6 +3144,8 @@ function updatePrepareStatus() {
   /* plafond de risque fixé à froid : dans une fiche non exécutée, le risque ne peut que baisser */
   { const cap = riskCap(), r0 = num(v('tRisk'));
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
+  { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
+    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join()) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, true); } } }
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
   /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
@@ -3208,7 +3215,7 @@ function updatePrepareStatus() {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${rl.toFixed(2)}</b>${risk > 0 ? ' / ' + risk : ''}`]);
     { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: inst, tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: dir });
-      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `🎚 Droit <b>${Math.round(XC.eurT)} €</b>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
+      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `<span data-exi>🎚 Droit <b>${Math.round(XC.eurT)} €</b> ⓘ</span>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
         if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} €) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} €)${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + risk : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
@@ -10536,7 +10543,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-odd-
    il se perd vite (une faute grave = un palier de moins). Calculé sur les faits, jamais sur tes déclarations.
    La qualité du trade peut seulement réduire la mise, jamais l'augmenter.
    ========================================================================== */
-var EXPO_T = [0.10, 0.125, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50], EXPO_N = 20, _expoC = null;
+var EXPO_T = [0.10, 0.125, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50], EXPO_N = 20, EXPO_LATE = 48 * 36e5, _expoC = null;
 function expoLadder() {
   const base = num(settings.acctBase); if (!(base > 0)) return null;
   const start = toTs(settings.expoStart) || Date.now();
@@ -10548,15 +10555,18 @@ function expoLadder() {
     const P = processScore(t), e = 100 * (riskAtEntry(t) || 0) / base, right = EXPO_T[lvl];
     const why = stopWidened(t) ? 'stop éloigné' : addViolation(t) ? 'renfort hors règle' : (t.execBreach || []).length ? 'tes limites dépassées à l’entrée' : !P.items[2][1] ? 'lot plus gros que prévu' : e > 0 && e <= 3 && e > right * 1.1 ? 'exposition au-dessus de ton droit' : '';
     if (why) { hist.push({ at: execTsOf(t), from: lvl, to: Math.max(0, lvl - 1), why, id: t.id }); lvl = Math.max(0, lvl - 1); rs = []; continue; }
-    if (P.pending) continue;
+    /* bilan pas fait : 48 h de délai, puis le trade compte comme non propre (sinon il suffirait de ne jamais faire le bilan d'un mauvais trade) */
+    if (P.pending) { const late = Date.now() - closedTs(t) > EXPO_LATE; if (late) { if (rs.length) hist.push({ at: closedTs(t) + EXPO_LATE, from: lvl, to: lvl, why: 'bilan non fait sous 48 h', id: t.id }); rs = []; } continue; }
     if (P.n === 5) {
       const r = rReal(t); rs.push(Number.isFinite(r) ? r : 0); if (rs.length > EXPO_N) rs.shift();
       const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
-      if (rs.length >= EXPO_N && avg > 0 && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} trades propres d’affilée, ${rR(avg)} par trade`, id: t.id }); lvl++; rs = []; }
+      const waiting = L.some(x => x !== t && execTsOf(x) < execTsOf(t) && processScore(x).pending);
+      if (rs.length >= EXPO_N && avg > 0 && !waiting && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} trades propres d’affilée, ${rR(avg)} par trade`, id: t.id }); lvl++; rs = []; }
     } else rs = [];
   }
   const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
-  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base };
+  const pend = L.filter(t => processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
+  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend };
   _expoC = { key, v }; return v;
 }
 /* pour une position précise : la qualité ne peut que diminuer le droit */
@@ -10573,22 +10583,53 @@ const fpct = v => { const t = Number(v).toFixed(3).replace(/0$/, ''); return t.r
 function expoLadderHtml(X, big) {
   return `<div class="exl">${EXPO_T.map((p, i) => `<span class="${i < X.lvl ? 'done' : i === X.lvl ? 'cur' : ''}">${fpct(p)}</span>`).join('')}</div>`;
 }
+function expoRulesHtml() {
+  const X = expoLadder();
+  return `<div class="sitg-card exi" role="dialog" aria-modal="true">
+    <div class="exi-h"><b>🎚 Ton droit d’exposition · les règles</b><button type="button" class="ghost small-btn" data-exi-close aria-label="Fermer">✕</button></div>
+    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} € par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}` : ''}
+    <h4>✅ Un trade « propre » respecte ces 5 règles</h4>
+    <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade saisi après coup dans Exécutée ne compte jamais.</li>
+      <li><b>Stop jamais éloigné.</b> Le rapprocher est permis. L’éloigner une seule fois casse la règle, même si tu le remets ensuite.</li>
+      <li><b>Lot ≤ lot prévu</b> à la première entrée.</li>
+      <li><b>Renforts conformes</b> : pas de moyenne à la baisse, pas de surexposition.</li>
+      <li><b>Plan respecté</b> : ta réponse au bilan. Si elle est fausse, le droit l’est aussi.</li></ol>
+    <p class="exi-n">Le résultat ne compte pas pour être « propre » : une perte propre compte, un gros gain hors règles ne compte pas.</p>
+    <h4>🧩 Cas concrets</h4>
+    <div class="exi-c"><div class="ok"><b>🔒 Break even</b>Stop rapproché : autorisé. Le trade reste propre (0 R dans la moyenne).</div>
+      <div class="ok"><b>✂️ Gains partiels</b>Autorisés s’ils suivent ton plan.</div>
+      <div class="warn"><b>✋ TP coupé à la main</b>Selon ton plan : « plan respecté », le trade compte. Par peur alors que ton plan disait d’attendre : « non », compteur à zéro.</div>
+      <div class="ok"><b>🛑 Perte au stop</b>Perte propre : elle compte.</div>
+      <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, le trade est en attente et bloque la montée de palier. Passé 48 h, il compte comme non propre : compteur à zéro.</div>
+      <div class="bad"><b>🎲 Gain hors règles</b>Ne compte pas, et remet le compteur à zéro.</div></div>
+    <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} trades propres <b>d’affilée</b> et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’app regarde tes ${EXPO_N} derniers trades propres jusqu’à ce que la moyenne devienne positive.</p>
+    <h4>↺ Compteur remis à zéro</h4><p>Trade non préparé (saisi après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
+    <h4>⬇️ Descendre d’un palier, tout de suite</h4><p>Stop éloigné · lot plus gros que prévu · renfort hors règle · limites dépassées à l’entrée · exposition au-dessus de ton droit.</p>
+    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Faits du graphique faibles ou situation à risque (après une perte, hors plan, pollution, heure inhabituelle, phase de gains) : <b>moitié</b> du droit. Faits « casino » : <b>aucun</b> droit. Jamais plus que ton palier.</p>
+    <h4>🚫 Ce qui ne fait jamais monter</h4><p>Les faits du graphique, ta lecture, ta note de décision, ton état. Sinon, il suffirait de bien déclarer pour monter.</p>
+    <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes trades, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
+  </div>`;
+}
+document.addEventListener('click', e => {
+  if (e.target.closest('[data-exi]')) { e.stopPropagation(); const el = document.createElement('div'); el.className = 'sitg'; el.innerHTML = expoRulesHtml(); document.body.appendChild(el); el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-exi-close]')) el.remove(); }); return; }
+});
 function expoCardHtml() {
   const X = expoLadder(); if (!X) return '';
   const last = X.hist[X.hist.length - 1], recent = last && Date.now() - last.at < 2 * 864e5 ? last : null;
-  return `<div class="exc"><div class="exc-top"><span class="exc-i">🎚</span><div><small>Ton droit d’exposition</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div></div>
+  return `<div class="exc"><div class="exc-top"><span class="exc-i">🎚</span><div style="flex:1"><small>Ton droit d’exposition</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div><button type="button" class="exi-b" data-exi>ⓘ Les règles</button></div>
     ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres${X.streak >= EXPO_N ? ' · il faut une espérance positive' : ` · encore ${EXPO_N - X.streak} pour passer à ${fpct(X.next)}`}</span></div>` : '<div class="exc-p"><span>Palier maximum atteint.</span></div>'}
+    ${X.pend.length ? `<div class="exc-ev warn">⏳ ${X.pend.length} bilan${X.pend.length > 1 ? 's' : ''} à faire : sans bilan dans les ${Math.min(...X.pend.map(p2 => p2.left))} h, ton compteur repart à zéro.</div>` : ''}
     ${recent ? `<div class="exc-ev ${recent.to > recent.from ? 'ok' : 'bad'}">${recent.to > recent.from ? `⬆️ Palier gagné : ${fpct(EXPO_T[recent.to])} (${esc(recent.why)})` : recent.to < recent.from ? `⬇️ Palier perdu : ${esc(recent.why)}` : `↺ Compteur remis à zéro : ${esc(recent.why)}`}</div>` : ''}</div>`;
 }
 function expoEvoHtml() {
   const X = expoLadder(); if (!X) return '';
   const H = X.hist.slice(-6).reverse();
-  return `<div class="esub">🎚 Ton droit d’exposition</div>
+  return `<div class="esub">🎚 Ton droit d’exposition <button type="button" class="exi-b" data-exi style="margin-left:auto">ⓘ Les règles</button></div>
     <div class="exc" style="margin-bottom:6px"><div class="exc-top"><span class="exc-i">🎚</span><div><small>Palier actuel · depuis le ${esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div></div>
     ${expoLadderHtml(X)}
     ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres d’affilée${X.avg !== null ? ` · ${rR(X.avg)} par trade` : ''}</span></div>` : ''}</div>
     <div class="exr"><div><b>⬆️ Pour monter</b><span>${EXPO_N} trades d’affilée dans toutes tes règles (préparée, stop tenu, lot respecté, renforts conformes, plan respecté), avec une espérance positive.</span></div>
-    <div><b>⬇️ Pour descendre</b><span>Une seule faute grave : stop éloigné, lot plus gros que prévu, renfort hors règle, ou exposition au-dessus de ton droit. Un trade simplement hors règles remet le compteur à zéro.</span></div>
+    <div><b>⬇️ Pour descendre</b><span>Une seule faute grave : stop éloigné, lot plus gros que prévu, renfort hors règle, ou exposition au-dessus de ton droit. Un trade simplement hors règles, ou un bilan pas fait sous 48 h, remet le compteur à zéro.</span></div>
     <div><b>✂️ Pour chaque trade</b><span>Faits du graphique faibles ou situation à risque : moitié du droit. Faits « casino » : pas de droit. Jamais plus que le palier.</span></div></div>
     ${H.length ? `<div class="xs-prs" style="margin-top:6px">${H.map(h => `<div class="exh ${h.to > h.from ? 'ok' : 'bad'}"><span>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span><b>${h.to > h.from ? '⬆️ ' + fpct(EXPO_T[h.to]) : h.to < h.from ? '⬇️ ' + fpct(EXPO_T[h.to]) : '↺ compteur à zéro'}</b><small>${esc(h.why)}</small></div>`).join('')}</div>` : ''}`;
 }
