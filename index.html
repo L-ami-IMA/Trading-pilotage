@@ -1575,6 +1575,32 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sc-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr) 14px minmax(0,1fr);gap:6px;align-items:baseline;padding:6px 0;border-bottom:1px solid #1b2a40;font-size:13px}
 .sc-row b{font-weight:600;color:#b9c9dc}.sc-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.sc-row i{font-style:normal;color:var(--muted)}
 .ut-only{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin:0 0 10px}.ut-only small{width:100%;font-size:12.5px;color:var(--muted)}
+/* ---------- cTrader ---------- */
+.ct-st{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:10px 12px;background:#0f1a2b;display:flex;flex-direction:column;gap:3px}
+.ct-st.bad{border-left-color:var(--red)}
+.ct-st small{color:var(--muted);font-size:12.5px}
+.ct-spin{display:inline-block;animation:ctsp 1s linear infinite}@keyframes ctsp{to{transform:rotate(360deg)}}
+.ct-keys{margin-top:10px}
+.ct-map{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#0f1a2b}
+.ct-map summary{cursor:pointer;font-weight:600}
+.ct-mrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}
+.ct-mrow input{padding:8px 10px}
+.ctl-h{display:flex;justify-content:space-between;align-items:center;margin:-4px 2px 6px}
+.ctc{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:10px 12px;background:#0f1a2b;margin:0 0 10px;transition:opacity .3s,transform .3s}
+.ctc.win{border-left-color:var(--green)}.ctc.loss{border-left-color:var(--red)}.ctc.live{border-left-color:var(--amber)}
+.ctc.ctc-done{opacity:.35;transform:scale(.98)}
+.ctc-h{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:15px}
+.ctc-m{display:flex;flex-wrap:wrap;gap:4px 12px;font-size:12.5px;color:var(--muted);margin:4px 0 8px}
+.ctc-m small{flex-basis:100%;opacity:.7}
+.ctc-f{border-radius:10px;background:#13233a;padding:8px 10px;display:flex;flex-direction:column;gap:2px}
+.ctc-f small{color:var(--muted);font-size:12px}.ctc-f b{font-size:13.5px}
+.ctc-f.none{background:#241c10}
+.ctc-d{margin-top:6px;padding-top:6px;border-top:1px dashed var(--line)}
+.ctc-d .check{margin:4px 0 0;font-size:13px}
+.ctc-d s{opacity:.6}
+.ctc-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
+.ctc-a select{flex:1 1 160px;min-width:0;padding:8px 10px;font-size:13px}
+.ctc-yes{background:#1f6e55;border-color:#2f9a77}
 </style>
 </head>
 <body>
@@ -2179,6 +2205,11 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       <div class="actions" style="margin-top:4px"><button type="button" id="pwaInstall" class="hide">📲 Installer l’application</button></div>
     </div>
 
+    <div class="card" id="ctCard">
+      <h3>🔌 cTrader · import automatique</h3>
+      <div id="ctBox"></div>
+    </div>
+
     <div class="card">
       <h3>Réglages de discipline</h3>
       <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.<br>🔒 <b>Contrat d’Ulysse</b> : durcir une règle s’applique tout de suite ; l’assouplir (risque plus haut, limite désactivée, pause plus courte…) ne prend effet que <b>24 h plus tard</b>, avec une raison écrite. Une règle qu’on peut changer à chaud n’est pas une règle.</p>
@@ -2187,7 +2218,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
         <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
         <div><label>Stop après N pertes d’affilée</label><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></div>
-      </div></div>
+      </div><div id="sTodayCut"></div></div>
       <div class="sgrp"><div class="sg-h"><b>⏸ État et pauses</b><small>Ce qui te fait redescendre avant d’agir.</small></div><div class="grid">
         <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
         <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
@@ -3426,6 +3457,7 @@ async function saveTrade(opts = {}) {
   if (old && String(old.tEntryActual || '').trim() && (old.tMode || '') !== (record.tMode || '')) record.events.push({ date: new Date().toISOString(), label: `Mode changé après exécution : ${old.tMode || '—'} → ${record.tMode || '—'}` });
   record.tExitAt = old?.tExitAt || '';
   record.styleAl = old?.styleAl || {};
+  if (old?.ct) record.ct = old.ct;
   record.updated = new Date().toISOString();
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
   if (opts.executed) {
@@ -5075,7 +5107,8 @@ function renderHome() {
   })()}`;
   const cq = coldQueue();
   const coldHtml = cq.length ? `${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:6px 2px 0">+ ${cq.length - 1} autre(s) ensuite, une à la fois.</p>` : ''}` : '';
-  const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length + cq.length;
+  const ctP = typeof ctPending === 'function' ? ctPending() : [];
+  const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length + cq.length + ctP.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
@@ -5083,6 +5116,7 @@ function renderHome() {
   const body = (list, render, max) => list.slice(0, max).map(render).join('') + (list.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : '');
   const LANES = [
     ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length, () => body(live, t => liveCardHtml(t, true, false), 6)],
+    ['ct', '🔗', 'À rapprocher', 'Tes positions cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
     ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
     ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
     ['cold', '🪞', 'Relecture à froid', 'Ce que tu as déclaré en entrant, vu d’aujourd’hui · 10 s', 'violet', cq.length, () => coldHtml],
@@ -5533,6 +5567,7 @@ async function loadSettings() {
   { const G = settings.gage || {}; [['sGageOn', 'on'], ['sGageStop', 'stop'], ['sGageAdds', 'adds'], ['sGageLoss', 'loss']].forEach(([id, k]) => { if ($(id)) $(id).checked = !!G[k]; }); }
   renderPending();
   renderSettingsExtras();
+  try { renderTodayCut(); } catch {}
 }
 /* valeur du point en petit tableau (le texte INSTRUMENT=valeur reste la donnée enregistrée), cadenas, âge de la sauvegarde */
 function renderPvTable() {
@@ -5898,7 +5933,7 @@ $('instChips').onclick = e => {
 /* risque en un geste : fixe le risque max et applique le lot qui le respecte */
 function riskFavList() { return String(settings.riskFavs || DEF.riskFavs).split(/[;,\s]+/).map(num).filter(x => Number.isFinite(x) && x > 0).slice(0, 5); }
 function renderRiskChips() {
-  const cur = num($('tRisk').value), lim = cfg0('loss'), used = dayLoss(dayStats()), cap = riskCap();
+  const cur = num($('tRisk').value), lim = dayStopLine(), used = dayLoss(dayStats()), cap = riskCap();
   const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
   $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (≤ ${cap}, fixé à froid) :` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
@@ -7034,7 +7069,7 @@ function clearExec() {
   $('xStatus').value = 'open'; $('xRedo').value = ''; /* le cas le plus fréquent : je viens d'entrer, la position vit */
   $('xNowState').value = ''; $('xStopNow').value = ''; $('xUrgeMsg').innerHTML = ''; $('xUrge').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
   if (typeof xTense === 'function') xTense();
-  $('xExitAt').value = ''; xLinks = []; xAnaPick = false;
+  $('xExitAt').value = ''; xLinks = []; xAnaPick = false; ctXPos = null;
   setXTab('s1');
   markXTabs();
   syncSeg();
@@ -7094,6 +7129,10 @@ async function saveExecuted() {
     tExitAt: v('xPnl') !== '' && v('xExitAt') ? new Date(v('xExitAt')).toISOString() : '',
     created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : nowIso) : '', closedApprox: v('xPnl') !== '' && !v('xExitAt'), stopInit: v('xStop')
   });
+  if (ctXPos) {
+    const p = ctPositions().find(x => x.id === ctXPos);
+    if (p) { rec.ct = ctSummary(p); rec.events.push({ date: nowIso, label: `🔗 Créée depuis cTrader (position ${p.id}) · trade non préparé` }); if (p.closed && !(rec.exitm && rec.exitm.how)) rec.exitm = emStamp({ ...(rec.exitm || {}), how: ctHow(rec, p), howAuto: true }); }
+  }
   rec.snapshot = await makeSnapshot(rec, false);
   const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now(), false), xBp = breachPatch(xBr, nowIso);
   if (xBp.execBreach) rec.execBreach = xBp.execBreach;
@@ -10180,8 +10219,17 @@ function riskCapNoExpo() { const d = cfg0('riskDef'), t = riskTodayVal(); return
 /* Le cadre du jour. Pas de « reste à dépenser » : un nombre de positions, un montant max par trade, et une ligne d'arrêt
    (le pire cas que tu t'autorises : tes positions × ton droit, ou ta limite de perte si elle est plus basse). */
 function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'function' ? dayPlan() : null, p0 = P && P.maxPos ? Number(P.maxPos) : 0; return s0 > 0 && p0 > 0 ? Math.min(s0, p0) : s0 > 0 ? s0 : p0; }
-function dayStopLine() { const l = cfg0('loss'), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
-function dayStopSrc() { const l = cfg0('loss'), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : 'ta limite de perte du jour'; }
+/* « Repartir petit » réduit tout le cadre du jour, pas seulement le risque par trade :
+   la perte max du jour baisse dans la même proportion (risque 125 au lieu de 250 → perte max 375 au lieu de 750). */
+function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), t = riskTodayVal(); return l > 0 && d > 0 && t > 0 && t < d ? t / d : 1; }
+function dayLossLim() { const l = cfg0('loss'); return l > 0 ? Math.round(l * dayLossCut() * 100) / 100 : 0; }
+function dayStopLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
+function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 ? `ta perte max du jour (${Math.round(cfg0('loss'))} €), réduite comme ton risque aujourd’hui` : 'ta limite de perte du jour'; }
+function renderTodayCut() {
+  const el = $('sTodayCut'); if (!el) return;
+  const t = riskTodayVal();
+  el.innerHTML = t > 0 ? `<div class="cf-ch warn" style="margin-top:8px">🔽 <b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Tes réglages ci-dessous restent ta base : ils reviennent demain.</div>` : '';
+}
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
 function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
@@ -10808,6 +10856,10 @@ function seanceHtml() {
 }
 document.addEventListener('click', async e => {
   const g = e.target.closest('[data-sync-go]'), u = e.target.closest('[data-sync-undo]'); if (!g && !u) return;
+  if (g && typeof ctReady === 'function' && ctReady()) {
+    const P = ctTodayPending();
+    if (P.length && !armOnce(g)) { toast(`🔗 ${P.length} position${P.length > 1 ? 's' : ''} cTrader d’aujourd’hui pas encore rapprochée${P.length > 1 ? 's' : ''} (À traiter). Ton journal n’est pas complet. Touche à nouveau pour clore quand même.`, true); return; }
+  }
   const L = { ...(settings.syncLog || {}) };
   if (g) L[todayKey()] = new Date().toISOString(); else delete L[todayKey()];
   try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
@@ -11291,7 +11343,7 @@ function renderProto() {
       <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc((L.why || []).join(', '))}). Tu avais écrit pour aujourd’hui :</p>
       <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>
       ${L.trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(L.trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
-      <div class="actions">${done ? `<span class="badge ok">🔽 Risque réduit aujourd’hui : ${riskTodayVal()}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : risque ${half} aujourd’hui</button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${riskTodayVal()} par trade${dayLossCut() < 1 ? ` · perte max ${Math.round(dayLossLim())}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : risque ${half} par trade${cfg0('loss') > 0 ? ` · perte max ${Math.round(cfg0('loss') / 2)}` : ''} aujourd’hui</button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;
   }
@@ -11350,8 +11402,8 @@ $('hProto').addEventListener('click', async e => {
   const h = e.target.closest('[data-rep-half]');
   if (h) {
     try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    toast(`Risque plafonné à ${h.dataset.repHalf} aujourd’hui. Demain, retour à ta base.`);
-    renderHome(); updatePrepareStatus(); return;
+    toast(`Aujourd’hui : risque ${h.dataset.repHalf} par trade${dayLossCut() < 1 ? `, perte max ${Math.round(dayLossLim())}` : ''}${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())}` : ''}. Demain, retour à ta base.`);
+    renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }
 });
@@ -11520,6 +11572,426 @@ document.addEventListener('keydown', e => {
   if (nx) kbGo(nx); else el.blur();
 });
 
+/* ==========================================================================
+   CTRADER : lecture seule de ton compte (Open API Spotware)
+   Synchronise tes transactions, les regroupe par position, te les fait rapprocher
+   de tes fiches (une confirmation par position), crée sinon une fiche « hors app »,
+   et répond seul à l'après coup (SL ou TP touché en premier) à partir des bougies M1.
+   Les clés restent dans ce téléphone (IndexedDB, store meta, id « ctrader »), jamais dans la sauvegarde.
+   ========================================================================== */
+var CT = null;                 /* état chargé depuis IndexedDB */
+var ctBusy = false, ctMsg = '', ctXPos = null, ctOpenCard = {};
+const CT_HOST = 'wss://demo.ctraderapi.com:5036', CT_HOST_LIVE = 'wss://live.ctraderapi.com:5036';
+const CT_PT = { APP_AUTH: 2100, ACC_AUTH: 2102, SYMBOLS: 2114, SYMBOL_BY_ID: 2116, DEALS: 2133, BARS: 2137, ERROR: 2142, REFRESH: 2173, HEARTBEAT: 51 };
+const CT_TOK_LIFE = 2628000e3; /* 30 jours */
+const CT_GUESS = [[/GER|DE40|DE30|DAX/i, 'DAX'], [/US30|DJ|WS30|DOW/i, 'DJ'], [/NAS|US100|NDX|USTEC/i, 'NASDAQ'], [/SPX|US500|SP500/i, 'SP500'], [/BTC/i, 'BTC'], [/ETH/i, 'ETH'], [/XAU|GOLD/i, 'XAUUSD'], [/XAG|SILVER/i, 'XAGUSD']];
+
+async function ctLoad() { try { CT = (await dbGet('meta', 'ctrader')) || null; } catch { CT = null; } return CT; }
+async function ctSave(patch) { CT = { ...(CT || { id: 'ctrader' }), ...patch, id: 'ctrader' }; await dbPut('meta', CT); return CT; }
+const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
+
+/* ---------- client WebSocket JSON ---------- */
+function ctClient(live) {
+  let ws, hb, seq = 0;
+  const wait = new Map();
+  const api = {
+    open: () => new Promise((res, rej) => {
+      ws = new WebSocket(live ? CT_HOST_LIVE : CT_HOST);
+      const to = setTimeout(() => rej(new Error('Serveur cTrader injoignable (réseau ?).')), 15000);
+      ws.onopen = () => { clearTimeout(to); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
+      ws.onerror = () => { clearTimeout(to); rej(new Error('Connexion au serveur cTrader impossible.')); };
+      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(new Error('Connexion fermée par le serveur.'))); wait.clear(); };
+      ws.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch { return; }
+        const w = m.clientMsgId && wait.get(m.clientMsgId); if (!w) return;
+        wait.delete(m.clientMsgId);
+        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; w.rej(e); }
+        else w.res(m.payload || {});
+      };
+    }),
+    send: (pt, payload, ms = 25000) => new Promise((res, rej) => {
+      const id = 'c' + (++seq); wait.set(id, { res, rej });
+      try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
+      setTimeout(() => { if (wait.has(id)) { wait.delete(id); rej(new Error('Le serveur cTrader ne répond pas.')); } }, ms);
+    }),
+    close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
+  };
+  return api;
+}
+async function ctSession() {
+  const c = ctClient(!!CT.live);
+  await c.open();
+  await c.send(CT_PT.APP_AUTH, { clientId: CT.cid, clientSecret: CT.csec });
+  /* jeton renouvelé seul après 20 jours, par le serveur cTrader lui-même */
+  if (CT.rtok && Date.now() - toTs(CT.tokAt || 0) > 20 * 864e5) {
+    try {
+      const r = await c.send(CT_PT.REFRESH, { refreshToken: CT.rtok });
+      if (r.accessToken) await ctSave({ tok: r.accessToken, rtok: r.refreshToken || CT.rtok, tokAt: new Date().toISOString(), tokErr: '' });
+    } catch (e) { await ctSave({ tokErr: e.message || 'renouvellement refusé' }); }
+  }
+  try { await c.send(CT_PT.ACC_AUTH, { ctidTraderAccountId: Number(CT.acc), accessToken: CT.tok }); }
+  catch (e) { c.close(); const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ton jeton d’accès est expiré ou invalide : régénère-le dans le Sandbox Spotware et colle-le dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
+  return c;
+}
+
+/* ---------- transactions → positions ---------- */
+const ctMoney = (v, md) => (Number(v) || 0) / 10 ** (Number.isFinite(Number(md)) ? Number(md) : 2);
+const ctSide = s => s === 1 || s === 'BUY' ? 'Achat' : 'Vente';
+const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].includes(d.dealStatus);
+function ctPositions() {
+  if (!CT || !CT.deals) return [];
+  const by = {};
+  Object.values(CT.deals).filter(ctOk).forEach(d => { (by[d.positionId] = by[d.positionId] || []).push(d); });
+  return Object.entries(by).map(([pid, ds]) => {
+    ds.sort((a, b) => a.executionTimestamp - b.executionTimestamp);
+    const opens = ds.filter(d => !d.closePositionDetail), closes = ds.filter(d => d.closePositionDetail);
+    if (!opens.length) return null;
+    const sym = (CT.syms || {})[opens[0].symbolId] || {}, lot = Number(sym.lotSize) || 100, vol = d => Number(d.filledVolume ?? d.volume) || 0;
+    const oV = opens.reduce((a, d) => a + vol(d), 0), cV = closes.reduce((a, d) => a + vol(d), 0);
+    const wavg = arr => { const v = arr.reduce((a, d) => a + vol(d), 0); return v ? arr.reduce((a, d) => a + (Number(d.executionPrice) || 0) * vol(d), 0) / v : NaN; };
+    const gross = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.grossProfit, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
+    const swap = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.swap, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
+    const comm = ds.reduce((a, d) => a + ctMoney(d.closePositionDetail ? d.closePositionDetail.commission : d.commission, (d.closePositionDetail && d.closePositionDetail.moneyDigits) ?? d.moneyDigits), 0);
+    const closed = oV > 0 && cV >= oV - 1;
+    return {
+      id: String(pid), symId: opens[0].symbolId, symName: sym.name || ('#' + opens[0].symbolId), instr: ctInstr(sym.name), digits: Number(sym.digits) || 2,
+      dir: ctSide(opens[0].tradeSide), openTs: opens[0].executionTimestamp, closeTs: closed ? closes[closes.length - 1].executionTimestamp : null,
+      entry: wavg(opens), entryFirst: Number(opens[0].executionPrice), lots: oV / lot, lotFirst: vol(opens[0]) / lot, adds: opens.length - 1,
+      exit: closes.length ? wavg(closes) : NaN, partial: closes.length > 1, closedLots: cV / lot, gross, swap, comm, net: gross + swap + comm, closed, nDeals: ds.length
+    };
+  }).filter(Boolean).sort((a, b) => b.openTs - a.openTs);
+}
+function ctInstr(symName) {
+  if (!symName) return '';
+  const m = (CT && CT.map) || {};
+  if (m[symName]) return m[symName];
+  const g = CT_GUESS.find(([re]) => re.test(symName));
+  return g ? g[1] : String(symName).replace(/\.cash$|\.c$|\.pro$/i, '').toUpperCase();
+}
+const ctLinkedIds = () => new Set([...trades, ...skipped].map(t => t.ct && t.ct.posId).filter(Boolean).map(String));
+function ctPending() {
+  if (!ctReady() || !CT.deals) return [];
+  const L = ctLinkedIds(), from = toTs(CT.matchFrom || 0);
+  return ctPositions().filter(p => !L.has(p.id) && p.openTs >= from);
+}
+const ctPx = (v, dg) => Number.isFinite(v) ? Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Math.min(dg, 2), maximumFractionDigits: dg }) : '—';
+const ctRaw = (v, dg) => Number.isFinite(v) ? String(Math.round(v * 10 ** dg) / 10 ** dg) : '';
+const ctLots = v => String(Math.round(v * 1000) / 1000);
+
+/* ---------- fiche candidate : même instrument, même sens, entrée proche ---------- */
+function ctCandidates(p) {
+  const L = ctLinkedIds(), same = t => String(t.tInstrument || '').trim().toUpperCase() === String(p.instr).toUpperCase();
+  return trades.filter(t => !(t.ct && t.ct.posId) && same(t) && (!t.tDirection || t.tDirection === p.dir)).map(t => {
+    const ex = isExec(t), ts = ex ? toTs(t.tExecAt || t.tDate) : toTs(t.created || t.tDate);
+    const dt = Math.abs(ts - p.openTs) / 6e4;
+    if (ex && dt > 360) return null;
+    if (!ex && (ts > p.openTs + 15 * 6e4 || p.openTs - ts > 36 * 36e5)) return null;
+    const e = num(ex ? t.tEntryActual : t.tEntryPlan), pe = Number.isFinite(e) && p.entry ? Math.abs(e - p.entry) / p.entry * 1e4 : 50;
+    return { t, sc: dt + pe * 2 + (ex ? 0 : 30) };
+  }).filter(Boolean).sort((a, b) => a.sc - b.sc).map(x => x.t);
+}
+/* écarts entre ta fiche et cTrader : jamais écrasés sans ton accord */
+function ctDiffs(t, p) {
+  const out = [], dg = p.digits, d = (k, lab, mine, real, show) => out.push({ k, lab, mine, real, show });
+  if (isExec(t)) {
+    const e = num(t.tEntryActual); if (Number.isFinite(e) && Math.abs(e - p.entry) > Math.max(10 ** -dg, p.entry * 2e-5)) d('entry', 'Entrée', t.tEntryActual, ctRaw(p.entry, dg), ctPx(p.entry, dg));
+    const l = num(t.tLotActual); if (Number.isFinite(l) && Math.abs(l - p.lots) > 1e-3) d('lot', 'Lot', t.tLotActual, ctLots(p.lots), ctLots(p.lots));
+    const x = toTs(t.tExecAt); if (t.tExecAt && Math.abs(x - p.openTs) > 3 * 6e4) d('execAt', 'Heure d’entrée', fmtHM(x), new Date(p.openTs).toISOString(), fmtHM(p.openTs));
+  }
+  if (p.closed && isClosed(t)) {
+    const xp = num(t.tExitActual); if (Number.isFinite(xp) && Math.abs(xp - p.exit) > Math.max(10 ** -dg, p.exit * 2e-5)) d('exit', 'Sortie', t.tExitActual, ctRaw(p.exit, dg), ctPx(p.exit, dg));
+    const pn = Number(t.close.pnl); if (Number.isFinite(pn) && Math.abs(pn - p.net) > 0.5) d('pnl', 'Résultat', t.close.pnl, p.net.toFixed(2), sg(p.net));
+    const xa = toTs(t.tExitAt || t.closedAt); if ((t.tExitAt || t.closedAt) && Math.abs(xa - p.closeTs) > 3 * 6e4) d('exitAt', 'Heure de sortie', fmtHM(xa), new Date(p.closeTs).toISOString(), fmtHM(p.closeTs));
+  }
+  return out;
+}
+const fmtHM = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+function ctHow(t, p) {
+  const e = num(t.tEntryActual) || p.entry, st = num(t.tStop), tp = num(t.tTarget), d = sgn(p.dir), R = Math.abs(e - num(t.snapshot?.fields?.tStop || t.stopInit || t.tStop)) || Math.abs(e - st);
+  const tol = Number.isFinite(R) && R > 0 ? R * 0.08 : p.exit * 3e-4;
+  if (Number.isFinite(tp) && Math.abs(p.exit - tp) <= tol) return 'tp';
+  if (Number.isFinite(st) && Math.abs(p.exit - st) <= tol) return Math.abs(st - e) <= tol ? 'be' : d * (st - e) > 0 ? 'trail' : 'sl';
+  return 'manual';
+}
+function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
+
+/* applique une position cTrader à une fiche : remplit les vides, corrige les écarts acceptés */
+function ctApplyPatch(t0, p, accept = [], follow = false) {
+  const nowIso = new Date().toISOString(), t = { ...t0, events: [...(t0.events || [])] }, dg = p.digits, ev = [];
+  const fill = (k, v) => { if (!String(t[k] ?? '').trim()) t[k] = v; };
+  fill('tDirection', p.dir);
+  const wasExec = isExec(t0);
+  fill('tEntryActual', ctRaw(p.entry, dg)); fill('tLotActual', ctLots(p.lots));
+  if (!t.tExecAt) t.tExecAt = new Date(p.openTs).toISOString();
+  if (p.adds > 0) { fill('tEntryFirst', ctRaw(p.entryFirst, dg)); fill('tLotFirst', ctLots(p.lotFirst)); if (!(Number(t.tAdds) > 0)) t.tAdds = String(p.adds); }
+  accept.forEach(k => {
+    if (k === 'entry') t.tEntryActual = ctRaw(p.entry, dg);
+    if (k === 'lot') t.tLotActual = ctLots(p.lots);
+    if (k === 'execAt') t.tExecAt = new Date(p.openTs).toISOString();
+    if (k === 'exit') t.tExitActual = ctRaw(p.exit, dg);
+    if (k === 'pnl') t.close = { ...(t.close || {}), pnl: p.net.toFixed(2) };
+    if (k === 'exitAt') { t.tExitAt = t.closedAt = new Date(p.closeTs).toISOString(); t.closedApprox = false; }
+  });
+  if (accept.length) ev.push(`Corrigé avec cTrader : ${accept.map(k => ({ entry: 'entrée', lot: 'lot', execAt: 'heure d’entrée', exit: 'sortie', pnl: 'résultat', exitAt: 'heure de sortie' }[k])).join(', ')}`);
+  if (!wasExec) {
+    const br = execBreaches({ ...t }, p.openTs, false), bp = breachPatch(br, nowIso);
+    if (bp.execBreach) t.execBreach = bp.execBreach;
+    t.hot = t.hot || hotSnap(t);
+    t.events.push(...(bp.events || []));
+    ev.push(`Exécutée à ${ctRaw(p.entry, dg)} · lot ${ctLots(p.lots)} (cTrader)`);
+  }
+  if (p.closed && !isClosed(t)) {
+    fill('tExitActual', ctRaw(p.exit, dg));
+    t.close = { ...(t.close || {}), pnl: p.net.toFixed(2) };
+    t.tExitAt = t.tExitAt || new Date(p.closeTs).toISOString();
+    t.closedAt = new Date(p.closeTs).toISOString(); t.closedApprox = false;
+    if (!(t.exitm && t.exitm.how)) t.exitm = emStamp({ ...(t.exitm || {}), how: ctHow(t, p), howAuto: true });
+    ev.push(`Clôturée chez cTrader à ${ctRaw(p.exit, dg)} · ${sg(p.net)}${p.partial ? ' (sorties partielles)' : ''}`);
+  }
+  t.ct = ctSummary(p);
+  if (!follow) ev.unshift(`🔗 Rapprochée avec cTrader (position ${p.id})`);
+  ev.forEach(l => t.events.push({ date: nowIso, label: l }));
+  t.updated = nowIso;
+  return t;
+}
+
+/* ---------- synchronisation ---------- */
+async function ctSync(manual) {
+  if (!ctReady() || ctBusy) { if (manual && !ctReady()) toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return false; }
+  if (!navigator.onLine) { if (manual) toast('Pas de réseau : synchronisation impossible.', true); return false; }
+  ctBusy = true; ctMsg = 'Synchronisation…'; ctRender();
+  let c;
+  try {
+    c = await ctSession();
+    const acc = Number(CT.acc), now = Date.now();
+    const firstTrade = Math.min(...[...trades, ...skipped].filter(isExec).map(execTsOf).filter(Number.isFinite), now);
+    const from0 = CT.lastSync ? toTs(CT.lastSync) - 3 * 864e5 : Math.max(now - 30 * 864e5, firstTrade - 864e5);
+    const deals = { ...(CT.deals || {}) };
+    let n = 0;
+    for (let to = now; to > from0; to -= 7 * 864e5) {
+      const from = Math.max(from0, to - 7 * 864e5);
+      let hi = to, guard = 0;
+      while (guard++ < 20) {
+        const r = await c.send(CT_PT.DEALS, { ctidTraderAccountId: acc, fromTimestamp: Math.floor(from), toTimestamp: Math.floor(hi), maxRows: 500 });
+        const ds = r.deal || [];
+        ds.forEach(d => { if (!deals[d.dealId]) n++; deals[d.dealId] = d; });
+        if (!r.hasMore || !ds.length) break;
+        hi = Math.min(...ds.map(d => d.executionTimestamp)) - 1;
+      }
+    }
+    /* noms, tailles de lot et décimales des instruments utilisés */
+    const syms = { ...(CT.syms || {}) }, need = [...new Set(Object.values(deals).map(d => d.symbolId))].filter(id => !syms[id] || !syms[id].lotSize);
+    if (need.length) {
+      const L = await c.send(CT_PT.SYMBOLS, { ctidTraderAccountId: acc });
+      (L.symbol || []).forEach(s => { if (need.includes(s.symbolId)) syms[s.symbolId] = { ...(syms[s.symbolId] || {}), name: s.symbolName }; });
+      try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
+    }
+    await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(from0).toISOString(), lastErr: '' });
+    const upd = await ctFollowLinked();
+    const auto = await ctAfterScan(c);
+    c.close();
+    ctMsg = '';
+    const pend = ctPending().length;
+    if (manual || n || upd || auto) toast(`🔄 cTrader : ${n} transaction${n > 1 ? 's' : ''} nouvelle${n > 1 ? 's' : ''}${upd ? ` · ${upd} clôture${upd > 1 ? 's' : ''} importée${upd > 1 ? 's' : ''}` : ''}${auto ? ` · ${auto} après coup détecté${auto > 1 ? 's' : ''} 🤖` : ''}${pend ? ` · ${pend} position${pend > 1 ? 's' : ''} à rapprocher` : ''}.`);
+    return true;
+  } catch (e) {
+    try { c && c.close(); } catch {}
+    ctMsg = ''; await ctSave({ lastErr: e.message });
+    if (manual || e.tok) toast('cTrader : ' + e.message, true);
+    return false;
+  } finally { ctBusy = false; ctRender(); renderAll(); }
+}
+/* une fiche déjà rapprochée se met à jour seule quand la position se clôture chez cTrader (ce sont des faits) */
+async function ctFollowLinked() {
+  const P = Object.fromEntries(ctPositions().map(p => [p.id, p]));
+  let n = 0;
+  for (const t of trades.filter(t => t.ct && t.ct.posId)) {
+    const p = P[String(t.ct.posId)]; if (!p) continue;
+    if (p.closed && !isClosed(t)) { const u = ctApplyPatch(t, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
+    else if (p.nDeals !== (t.ct.nDeals || 0)) { const u = { ...t, ct: ctSummary(p) }; await dbPut('trades', u); upsert(trades, u); }
+  }
+  return n;
+}
+
+/* ---------- après coup automatique : bougies M1 jusqu'à 24 h après la sortie ---------- */
+async function ctAfterScan(c) {
+  const now = Date.now(), todo = trades.filter(t => {
+    if (!isClosed(t) || !t.exitm || !t.exitm.how) return false;
+    const k = afterKeyOf(t.exitm.how); if (!k) return false;
+    const v = t.exitm[k]; if (v && v !== 'wait' && !t.exitm.afterAuto) return false; /* déjà répondu par toi */
+    if (v && t.exitm.afterAuto && t.exitm.afterAuto.final) return false;
+    const x = toTs(t.tExitAt || t.closedAt); return Number.isFinite(x) && now - x > 20 * 6e4 && now - x < 30 * 864e5 && ctSymOf(t);
+  }).slice(0, 12);
+  let n = 0;
+  for (const t of todo) {
+    try {
+      const r = await ctAfterOne(c, t); if (!r) continue;
+      const k = afterKeyOf(t.exitm.how), u = { ...t, exitm: { ...t.exitm, [k]: r.v, afterAuto: { k, v: r.v, at: new Date().toISOString(), why: r.why, final: r.final } }, events: [...(t.events || []), { date: new Date().toISOString(), label: `🤖 Après coup détecté : ${(RV_AFTER[k][1].find(o => o[0] === r.v) || [, r.v])[1]} · ${r.why}` }] };
+      if (r.v === 'wait') { if (t.exitm[k] === 'wait') continue; u.exitm.waitAt = new Date().toISOString(); u.events.pop(); }
+      await dbPut('trades', u); upsert(trades, u); if (r.v !== 'wait') n++;
+    } catch {}
+  }
+  return n;
+}
+function ctSymOf(t) {
+  if (t.ct && t.ct.symId) return t.ct.symId;
+  const want = String(t.tInstrument || '').trim().toUpperCase(); if (!want || !CT || !CT.syms) return null;
+  const hit = Object.entries(CT.syms).find(([, s]) => ctInstr(s.name).toUpperCase() === want);
+  return hit ? Number(hit[0]) : null;
+}
+async function ctAfterOne(c, t) {
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan);
+  const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0);
+  const k = afterKeyOf(t.exitm.how), x0 = toTs(t.tExitAt || t.closedAt), end = Math.min(Date.now(), x0 + 24 * 36e5), full = Date.now() >= x0 + 24 * 36e5;
+  if (!d || !Number.isFinite(e) || !(R > 0)) return null;
+  if ((k === 'afterM' || k === 'afterS') && !Number.isFinite(tp)) return null;
+  const br = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: ctSymOf(t), period: 1, fromTimestamp: Math.floor(x0 - 6e4), toTimestamp: Math.floor(end) });
+  const bars = (br.trendbar || []).map(b => { const lo = Number(b.low) / 1e5; return { ts: b.utcTimestampInMinutes * 6e4, lo, hi: lo + Number(b.deltaHigh || 0) / 1e5, cl: lo + Number(b.deltaClose || 0) / 1e5 }; })
+    .filter(b => b.ts >= x0 - 6e4).sort((a, b) => a.ts - b.ts);
+  const up = (b, lvl) => b.hi >= lvl, dn = (b, lvl) => b.lo <= lvl;
+  const fav = (b, lvl) => d > 0 ? up(b, lvl) : dn(b, lvl), adv = (b, lvl) => d > 0 ? dn(b, lvl) : up(b, lvl);
+  const hm = ts => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const race = (lvlA, isA, lvlB, isB, labA, labB) => {
+    for (const b of bars) {
+      const a = isA(b, lvlA), bb = isB(b, lvlB);
+      if (a && bb) return { both: true, ts: b.ts };
+      if (a) return { v: labA, ts: b.ts };
+      if (bb) return { v: labB, ts: b.ts };
+    }
+    return null;
+  };
+  const note = ' (prix bid cTrader, spread non compté)';
+  if (k === 'afterM' || k === 'afterS') {
+    const lvlAdv = k === 'afterM' ? sl0 : sl0 - d * R;
+    const r = race(tp, fav, lvlAdv, adv, 'tp', k === 'afterM' ? 'sl' : 'run');
+    if (r && r.both) return { v: 'wait', why: 'TP et SL dans la même minute : indéterminé', final: true };
+    if (r) return { v: r.v, why: `${r.v === 'tp' ? 'TP ' + tp : k === 'afterM' ? 'SL initial ' + sl0 : 'encore 1 R contre toi'} touché à ${hm(r.ts)}${note}`, final: true };
+    return full ? { v: 'none', why: 'ni TP ni SL en 24 h' + note, final: true } : { v: 'wait', why: 'rien de touché pour l’instant', final: false };
+  }
+  if (k === 'afterT') {
+    const r = race(tp + d * R, fav, e, adv, 'run', 'back');
+    if (r && r.both) return { v: 'wait', why: 'indéterminé (même minute)', final: true };
+    if (r) return { v: r.v, why: r.v === 'run' ? `encore +1 R après ton TP, à ${hm(r.ts)}${note}` : `revenu à ton entrée à ${hm(r.ts)}${note}` , final: true };
+    if (!full || !bars.length) return { v: 'wait', why: 'pas encore tranché', final: false };
+    const last = bars[bars.length - 1].cl;
+    return { v: d * (last - tp) >= 0 ? 'run' : 'back', why: `24 h après : prix ${d * (last - tp) >= 0 ? 'au-delà' : 'en deçà'} de ton TP${note}`, final: true };
+  }
+  return null;
+}
+
+/* ---------- interface : carte Réglages ---------- */
+function ctRender() {
+  const box = $('ctBox'); if (!box) return;
+  const ok = ctReady(), edit = !ok || box.dataset.edit === '1';
+  const age = CT && CT.tokAt ? Date.now() - toTs(CT.tokAt) : null, left = age !== null ? Math.floor((CT_TOK_LIFE - age) / 864e5) : null;
+  const syms = CT && CT.syms ? Object.entries(CT.syms).filter(([, s]) => s.name) : [];
+  box.innerHTML = `
+    ${ok ? `<div class="ct-st ${CT.lastErr ? 'bad' : 'ok'}"><b>${CT.lastErr ? '⚠️ Erreur à la dernière synchro' : '✅ Connecté · compte ' + esc(CT.acc)}</b>
+      <small>${ctBusy ? '<span class="ct-spin">◌</span> ' + esc(ctMsg) : CT.lastSync ? 'Dernière synchro ' + esc(ago(CT.lastSync)) : 'Pas encore synchronisé'}${left !== null ? ` · jeton valable encore ~${Math.max(0, left)} j${CT.rtok ? ' (renouvelé seul après 20 j)' : ''}` : ''}</small>
+      ${CT.lastErr ? `<small class="tc-bad">${esc(CT.lastErr)}</small>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement auto refusé : ${esc(CT.tokErr)}. Recolle un jeton avant ${left > 0 ? left + ' j' : 'maintenant'}.</small>` : ''}
+      <div class="actions" style="margin-top:8px"><button type="button" class="small-btn" data-ct-sync ${ctBusy ? 'disabled' : ''}>🔄 Synchroniser</button><button type="button" class="ghost small-btn" data-ct-edit>${edit ? 'Fermer' : '🔑 Modifier les accès'}</button></div></div>` : '<p class="hint" style="margin:0 0 6px">Lecture seule : l’app lit tes transactions et l’historique des prix, ne passe jamais d’ordre. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
+    ${edit ? `<div class="grid ct-keys">
+      <div class="full"><label>Client ID <small class="hint">(Spotware → Applications → Credentials)</small></label><input id="ctCid" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CT?.cid || '')}"></div>
+      <div class="full"><label>Client Secret</label><input id="ctCsec" type="password" autocomplete="off" value="${esc(CT?.csec || '')}"></div>
+      <div class="full"><label>Access token <small class="hint">(Sandbox → Get token, accès « Account info »)</small></label><input id="ctTok" type="password" autocomplete="off" value="${esc(CT?.tok || '')}"></div>
+      <div class="full"><label>Refresh token <small class="hint">(même page, pour le renouvellement automatique)</small></label><input id="ctRtok" type="password" autocomplete="off" value="${esc(CT?.rtok || '')}"></div>
+      <div><label>Compte (accountId)</label><input id="ctAcc" inputmode="numeric" value="${esc(CT?.acc || '')}" placeholder="49621653"></div>
+      <div><label>Type</label><select id="ctLive"><option value="">Démo / challenge</option><option value="1" ${CT?.live ? 'selected' : ''}>Réel</option></select></div>
+      <div class="full actions"><button type="button" data-ct-save>💾 Enregistrer et synchroniser</button>${ok ? '<button type="button" class="danger small-btn" data-ct-forget>Oublier ces accès</button>' : ''}</div>
+    </div>` : ''}
+    ${ok && syms.length ? `<details class="ct-map"${Object.keys(CT.map || {}).length < syms.length ? ' open' : ''}><summary>🔤 Noms des instruments · ${syms.length}</summary><p class="hint" style="margin:4px 0 8px">Nom chez FTMO → ton nom dans le journal. Vérifie une fois : c’est ce qui relie tes positions à tes fiches.</p>
+      ${syms.map(([id, s]) => `<div class="ct-mrow"><span>${esc(s.name)}</span><b>→</b><input data-ct-map="${esc(s.name)}" value="${esc(ctInstr(s.name))}"></div>`).join('')}
+      <div class="actions"><button type="button" class="small-btn" data-ct-mapsave>✅ Valider ces noms</button></div></details>` : ''}`;
+}
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-ct-sync],[data-ct-edit],[data-ct-save],[data-ct-forget],[data-ct-mapsave]'); if (!b) return;
+  const box = $('ctBox');
+  if (b.hasAttribute('data-ct-sync')) { ctSync(true); return; }
+  if (b.hasAttribute('data-ct-edit')) { box.dataset.edit = box.dataset.edit === '1' ? '' : '1'; ctRender(); return; }
+  if (b.hasAttribute('data-ct-forget')) { if (!armOnce(b)) { toast('Touche à nouveau pour oublier tes accès cTrader (tes fiches restent intactes).'); return; } await ctSave({ cid: '', csec: '', tok: '', rtok: '', tokAt: '' }); box.dataset.edit = ''; ctRender(); renderHome(); toast('Accès cTrader oubliés.'); return; }
+  if (b.hasAttribute('data-ct-mapsave')) {
+    const m = { ...((CT && CT.map) || {}) };
+    box.querySelectorAll('[data-ct-map]').forEach(i => { const v = i.value.trim(); if (v) m[i.dataset.ctMap] = v.toUpperCase(); });
+    await ctSave({ map: m }); ctRender(); renderHome(); toast('Noms enregistrés.'); return;
+  }
+  if (b.hasAttribute('data-ct-save')) {
+    const v = id => ($(id) ? $(id).value.trim() : '');
+    if (!v('ctCid') || !v('ctCsec') || !v('ctTok') || !v('ctAcc')) { toast('Il faut le Client ID, le Client Secret, l’access token et le compte.', true); return; }
+    const tokChanged = !CT || CT.tok !== v('ctTok');
+    await ctSave({ cid: v('ctCid'), csec: v('ctCsec'), tok: v('ctTok'), rtok: v('ctRtok'), acc: v('ctAcc'), live: v('ctLive') === '1', ...(tokChanged ? { tokAt: new Date().toISOString(), tokErr: '' } : {}) });
+    box.dataset.edit = ''; ctRender();
+    ctSync(true);
+  }
+});
+
+/* ---------- interface : cartes « À rapprocher » de l'accueil ---------- */
+function ctCardHtml(p) {
+  const cands = ctCandidates(p), sel = ctOpenCard[p.id] && trades.find(t => t.id === ctOpenCard[p.id]) || cands[0] || null;
+  const dur = p.closeTs ? fmtDur((p.closeTs - p.openTs) / 6e4) : 'en cours';
+  const diffs = sel ? ctDiffs(sel, p) : [];
+  const tLabel = t => `${esc(t.tInstrument || '—')} ${t.tDirection === 'Achat' ? '▲' : t.tDirection === 'Vente' ? '▼' : ''} · ${isExec(t) ? 'exécutée ' + esc(fmtHM(execTsOf(t))) + ' à ' + esc(t.tEntryActual) : 'préparée ' + esc(fmtHM(toTs(t.created || t.tDate))) + (t.tEntryPlan ? ' · entrée prévue ' + esc(t.tEntryPlan) : '')}`;
+  const others = trades.filter(t => !(t.ct && t.ct.posId) && t !== sel && Math.abs(toTs(t.tExecAt || t.created || t.tDate) - p.openTs) < 3 * 864e5).slice(0, 12);
+  return `<div class="ctc ${p.closed ? (p.net >= 0 ? 'win' : 'loss') : 'live'}" data-ctpos="${p.id}">
+    <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b class="${p.net >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(p.net)}</b>` : '<span class="badge warn">⏱ ouverte</span>'}</span></div>
+    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots)} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span><small>${esc(p.symName)}</small></div>
+    ${sel ? `<div class="ctc-f"><small>C’est cette fiche ?</small><b>${tLabel(sel)}</b>
+      ${diffs.length ? `<div class="ctc-d"><small>Ta fiche et cTrader diffèrent : coche ce que tu corriges avec cTrader</small>${diffs.map(x => `<label class="check"><input type="checkbox" data-ctfix="${x.k}" checked> ${esc(x.lab)} : <s>${esc(x.mine)}</s> → <b>${esc(x.show)}</b></label>`).join('')}</div>` : ''}</div>`
+      : '<div class="ctc-f none"><small>Aucune fiche ne correspond</small><b>Tu as pris cette position sans fiche dans l’app.</b></div>'}
+    <div class="ctc-a">
+      ${sel ? `<button type="button" class="small-btn ctc-yes" data-ct-link="${sel.id}">✅ Oui, c’est ma fiche</button>` : ''}
+      <button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>➕ Créer la fiche après coup</button>
+      ${others.length || (sel && cands.length > 1) ? `<select data-ct-pick aria-label="Choisir une autre fiche"><option value="">Une autre fiche…</option>${[...new Set([...cands.filter(t => t !== sel), ...others])].map(t => `<option value="${t.id}">${tLabel(t).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>` : ''}
+    </div>
+    ${sel ? '' : '<p class="hint" style="margin:6px 0 0">Elle comptera comme un trade <b>non préparé</b> : c’est la réalité de ta journée.</p>'}
+  </div>`;
+}
+document.addEventListener('change', e => {
+  const s = e.target.closest('[data-ct-pick]'); if (!s) return;
+  const card = s.closest('[data-ctpos]'); ctOpenCard[card.dataset.ctpos] = s.value || null;
+  renderHome();
+});
+document.addEventListener('click', async e => {
+  const l = e.target.closest('[data-ct-link]'), r = e.target.closest('[data-ct-retro]');
+  if (!l && !r) return;
+  const card = e.target.closest('[data-ctpos]'), p = ctPositions().find(x => x.id === card.dataset.ctpos); if (!p) return;
+  if (l) {
+    const t0 = trades.find(t => t.id === l.dataset.ctLink); if (!t0) return;
+    const accept = [...card.querySelectorAll('[data-ctfix]:checked')].map(i => i.dataset.ctfix);
+    const u = ctApplyPatch(t0, p, accept);
+    try { await dbPut('trades', u); upsert(trades, u); delete ctOpenCard[p.id]; } catch (err) { toast('Erreur : ' + err.message, true); return; }
+    card.classList.add('ctc-done');
+    toast(`🔗 ${u.tInstrument} rapprochée${accept.length ? ` · ${accept.length} correction${accept.length > 1 ? 's' : ''}` : ''}${p.closed && !isClosed(t0) ? ' · clôture importée : fais ton bilan' : ''}.`);
+    setTimeout(() => { renderAll(); if (CT) ctSync(false); }, 350);
+    return;
+  }
+  /* aucune fiche : la fiche « Exécutée » s'ouvre pré-remplie avec les faits ; à toi le contexte et l'honnêteté */
+  clearExec();
+  ctXPos = p.id;
+  const set = (id, v) => { if ($(id) && v !== undefined && v !== null) $(id).value = v; };
+  set('xInstrument', p.instr); set('xDir', p.dir); set('xEntry', ctRaw(p.entry, p.digits)); set('xLot', ctLots(p.lots)); set('xDate', toLocalInput(new Date(p.openTs).toISOString()));
+  if (p.adds > 0) { set('xAdds', String(p.adds)); set('xEntryFirst', ctRaw(p.entryFirst, p.digits)); if ($('xAddBox')) $('xAddBox').classList.remove('hide'); }
+  set('xStatus', p.closed ? 'closed' : 'open');
+  if (p.closed) { set('xExit', ctRaw(p.exit, p.digits)); set('xPnl', p.net.toFixed(2)); set('xExitAt', toLocalInput(new Date(p.closeTs).toISOString())); }
+  ['xInstrument', 'xEntry', 'xLot', 'xExit', 'xPnl'].forEach(i => $(i) && $(i).dispatchEvent(new Event('input', { bubbles: true })));
+  $('xStatus').dispatchEvent(new Event('change'));
+  syncSeg(); markXTabs(); renderXAna();
+  setTimeout(() => pgridSync($('prepExec') || document), 50);
+  go('exec'); setXTab('s1');
+  toast('📥 Faits importés de cTrader. Complète comment tu es entré : c’est le prix d’un trade non préparé.');
+});
+function ctLaneHtml() {
+  const P = ctPending();
+  return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>` + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${P.length - 5} autre(s) ensuite, de la plus récente à la plus ancienne.</p>` : '');
+}
+/* « Clore ma séance » : la séance n'est pas complète tant qu'une position cTrader du jour n'est pas rapprochée */
+function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
+
+async function ctInit() {
+  await ctLoad(); ctRender();
+  if (ctReady()) { renderHome(); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ctReady() && !ctBusy && Date.now() - toTs(CT.lastSync || 0) > 5 * 6e4) ctSync(false); });
+
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('sessionBar').classList.add('hide');
@@ -11537,6 +12009,7 @@ document.addEventListener('keydown', e => {
     await restoreDraftA();
     styleTick();
     askPersist();
+    ctInit().catch(() => {});
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }
