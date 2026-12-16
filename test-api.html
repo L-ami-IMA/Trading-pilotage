@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827">
+<title>Test API cTrader</title>
+<style>
+:root{--bg:#0b1220;--card:#121c2e;--line:#24344d;--txt:#e6edf7;--muted:#8fa3bf;--green:#3bc78b;--red:#e6535b;--amber:#f0a13b;--blue:#4b9af5}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,sans-serif;padding:16px 14px 40px}
+h1{font-size:20px;margin:0 0 4px}
+.sub{color:var(--muted);margin:0 0 14px;font-size:13.5px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.card h2{font-size:15px;margin:0 0 10px}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 4px}
+input,select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--line);background:#0e1726;color:var(--txt);font-size:15px}
+.row{display:flex;gap:8px;align-items:center}
+.row>*{flex:1}
+.check{display:flex;gap:8px;align-items:center;margin-top:12px;font-size:13.5px;color:var(--txt)}
+.check input{width:auto}
+button{padding:13px 14px;border-radius:12px;border:1px solid #2f9a77;background:#1f6e55;color:#fff;font-size:15.5px;font-weight:700;width:100%;margin-top:14px}
+button.ghost{background:#1a2a40;border-color:#2f4462;font-weight:600;font-size:13.5px;padding:9px 12px;width:auto;margin:0}
+button:disabled{opacity:.5}
+.steps{list-style:none;margin:0;padding:0}
+.steps li{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line)}
+.steps li:last-child{border-bottom:0}
+.steps .ic{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;flex:none;background:#1a2a40;font-size:14px}
+.steps .ok .ic{background:#10291f;color:var(--green)}
+.steps .err .ic{background:#2a1218;color:var(--red)}
+.steps .run .ic{background:#1d3550}
+.steps b{display:block;font-size:14.5px}
+.steps small{color:var(--muted);font-size:12.5px;word-break:break-word}
+.steps .err small{color:#f5b3b8}
+table{width:100%;border-collapse:collapse;font-size:12.5px;margin-top:8px}
+th,td{padding:6px 4px;border-bottom:1px solid var(--line);text-align:right;white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{color:var(--muted);font-weight:600}
+.tw{overflow-x:auto}
+.buy{color:var(--green)}.sell{color:var(--red)}
+.verdict{border-radius:12px;padding:12px;font-weight:700;margin-top:4px}
+.verdict.ok{background:#10291f;border:1px solid #1f5c43;color:#9fe6c4}
+.verdict.bad{background:#2a1218;border:1px solid #6b2a33;color:#f5b3b8}
+.hint{color:var(--muted);font-size:12.5px;margin:6px 0 0}
+.spin{display:inline-block;animation:sp 1s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+</style>
+</head>
+<body>
+<h1>🔌 Test de l’API cTrader</h1>
+<p class="sub">Vérifie que ton journal peut lire ton compte FTMO : tes transactions et l’historique des prix. Lecture seule, rien n’est envoyé ailleurs qu’aux serveurs de cTrader.</p>
+
+<div class="card">
+  <h2>1. Tes clés</h2>
+  <label>Client ID <span style="font-weight:400">(page « Credentials » de ton app)</span></label>
+  <input id="cid" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>Client Secret <span style="font-weight:400">(même page)</span></label>
+  <input id="csec" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>Access token <span style="font-weight:400">(page « Sandbox »)</span></label>
+  <input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
+  <label>Compte (accountId)</label>
+  <input id="acc" inputmode="numeric" value="49621653">
+  <label class="check"><input type="checkbox" id="remember"> Mémoriser sur ce téléphone (stockage local du navigateur)</label>
+  <label>Instrument pour les bougies</label>
+  <div class="row"><input id="sym" placeholder="ex : GER40, US30, BTC" value="GER40"></div>
+  <button id="go">▶ Lancer le test</button>
+</div>
+
+<div class="card" id="resCard" hidden>
+  <h2>2. Résultat</h2>
+  <ul class="steps" id="steps"></ul>
+  <div id="verdict"></div>
+</div>
+
+<div class="card" id="dealsCard" hidden>
+  <h2>3. Tes dernières transactions</h2>
+  <div class="tw" id="deals"></div>
+  <p class="hint">Compare avec l’onglet Historique de cTrader : dates, sens et prix doivent correspondre.</p>
+</div>
+
+<div class="card" id="barsCard" hidden>
+  <h2>4. Bougies M1 récentes</h2>
+  <div id="symPick"></div>
+  <div class="tw" id="bars"></div>
+  <p class="hint">Compare avec ton graphique M1 cTrader : les prix doivent être identiques à la minute près (heure locale).</p>
+</div>
+
+<script>
+const $ = id => document.getElementById(id);
+const HOST = 'wss://demo.ctraderapi.com:5036';
+const PT = { APP_AUTH: 2100, APP_AUTH_RES: 2101, ACC_AUTH: 2102, ACC_AUTH_RES: 2103, SYMBOLS: 2114, SYMBOLS_RES: 2115, DEALS: 2133, DEALS_RES: 2134, BARS: 2137, BARS_RES: 2138, ERROR: 2142, HEARTBEAT: 51 };
+const KEYS = ['cid', 'csec', 'tok', 'acc', 'sym'];
+
+try {
+  const saved = JSON.parse(localStorage.getItem('ctraderTest') || 'null');
+  if (saved) { KEYS.forEach(k => { if (saved[k]) $(k).value = saved[k]; }); $('remember').checked = true; }
+} catch {}
+
+const steps = [];
+function step(key, title) { steps.push({ key, title, st: 'run', msg: '' }); draw(); }
+function setStep(key, st, msg) { const s = steps.find(x => x.key === key); if (s) { s.st = st; s.msg = msg || ''; } draw(); }
+function draw() {
+  $('steps').innerHTML = steps.map(s => `<li class="${s.st}"><span class="ic">${s.st === 'ok' ? '✓' : s.st === 'err' ? '✕' : '<span class="spin">◌</span>'}</span><div><b>${s.title}</b>${s.msg ? `<small>${s.msg}</small>` : ''}</div></li>`).join('');
+}
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const fmtDate = ms => new Date(ms).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+const px = (v, d) => (v / 100000).toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d });
+
+let ws, hb, seq = 0;
+const waiting = new Map();
+function send(payloadType, payload) {
+  return new Promise((resolve, reject) => {
+    const id = 'm' + (++seq);
+    waiting.set(id, { resolve, reject });
+    ws.send(JSON.stringify({ clientMsgId: id, payloadType, payload }));
+    setTimeout(() => { if (waiting.has(id)) { waiting.delete(id); reject(new Error('Pas de réponse du serveur (délai dépassé).')); } }, 20000);
+  });
+}
+function connect() {
+  return new Promise((resolve, reject) => {
+    ws = new WebSocket(HOST);
+    ws.onopen = () => { hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); resolve(); };
+    ws.onerror = () => reject(new Error('Connexion impossible au serveur démo de cTrader.'));
+    ws.onclose = () => clearInterval(hb);
+    ws.onmessage = ev => {
+      let m; try { m = JSON.parse(ev.data); } catch { return; }
+      const w = m.clientMsgId && waiting.get(m.clientMsgId);
+      if (!w) return;
+      waiting.delete(m.clientMsgId);
+      if (m.payloadType === PT.ERROR || (m.payload && m.payload.errorCode)) w.reject(new Error(`${m.payload?.errorCode || 'ERREUR'} : ${m.payload?.description || 'refusé par le serveur'}`));
+      else w.resolve(m.payload || {});
+    };
+  });
+}
+
+$('go').onclick = async () => {
+  const v = k => $(k).value.trim();
+  if (!v('cid') || !v('csec') || !v('tok') || !v('acc')) { alert('Remplis les 4 champs : Client ID, Client Secret, Access token et compte.'); return; }
+  try {
+    if ($('remember').checked) localStorage.setItem('ctraderTest', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, v(k)]))));
+    else localStorage.removeItem('ctraderTest');
+  } catch {}
+  const acc = Number(v('acc'));
+  $('go').disabled = true; $('go').textContent = '⏳ Test en cours…';
+  steps.length = 0; $('verdict').innerHTML = ''; $('resCard').hidden = false; $('dealsCard').hidden = true; $('barsCard').hidden = true;
+  let dealsOk = false, barsOk = false;
+  try { ws && ws.close(); } catch {}
+  try {
+    step('conn', 'Connexion au serveur cTrader');
+    await connect(); setStep('conn', 'ok', 'Serveur démo joint.');
+
+    step('app', 'Application autorisée');
+    await send(PT.APP_AUTH, { clientId: v('cid'), clientSecret: v('csec') });
+    setStep('app', 'ok', 'Client ID et Secret acceptés.');
+
+    step('acc', 'Compte FTMO autorisé');
+    await send(PT.ACC_AUTH, { ctidTraderAccountId: acc, accessToken: v('tok') });
+    setStep('acc', 'ok', `Compte ${acc} ouvert en lecture.`);
+
+    step('deals', 'Transactions des 7 derniers jours');
+    try {
+      const now = Date.now();
+      const r = await send(PT.DEALS, { ctidTraderAccountId: acc, fromTimestamp: now - 7 * 864e5, toTimestamp: now, maxRows: 200 });
+      const deals = (r.deal || []).sort((a, b) => b.executionTimestamp - a.executionTimestamp);
+      dealsOk = true;
+      setStep('deals', 'ok', deals.length ? `${deals.length} transaction(s) reçue(s).` : 'Aucune transaction sur 7 jours (normal si tu n’as pas tradé).');
+      if (deals.length) {
+        $('dealsCard').hidden = false;
+        $('deals').innerHTML = `<table><tr><th>Date</th><th>Sens</th><th>Prix</th><th>Volume</th><th>Type</th><th>Résultat</th></tr>${deals.slice(0, 20).map(d => {
+          const c = d.closePositionDetail, md = c?.moneyDigits ?? 2;
+          const res = c && c.grossProfit != null ? (c.grossProfit / 10 ** md).toFixed(2) : '';
+          return `<tr><td>${fmtDate(d.executionTimestamp)}</td><td class="${d.tradeSide === 'BUY' || d.tradeSide === 1 ? 'buy' : 'sell'}">${d.tradeSide === 'BUY' || d.tradeSide === 1 ? 'Achat' : 'Vente'}</td><td>${d.executionPrice != null ? esc(d.executionPrice) : '—'}</td><td>${(d.volume / 100).toLocaleString('fr-FR')}</td><td>${c ? 'Clôture' : 'Ouverture'}</td><td>${res}</td></tr>`;
+        }).join('')}</table>`;
+      }
+    } catch (e) { setStep('deals', 'err', esc(e.message)); }
+
+    step('bars', 'Historique des prix (bougies M1)');
+    try {
+      const sr = await send(PT.SYMBOLS, { ctidTraderAccountId: acc });
+      const all = sr.symbol || [];
+      const q = v('sym').toUpperCase().replace(/\s/g, '');
+      const match = all.filter(s => String(s.symbolName || '').toUpperCase().replace(/\s/g, '').includes(q));
+      if (!match.length) throw new Error(`Aucun instrument contenant « ${esc(v('sym'))} » parmi ${all.length}. Essaie US30, GER40, BTC…`);
+      const loadBars = async sym => {
+        const now = Date.now();
+        const br = await send(PT.BARS, { ctidTraderAccountId: acc, symbolId: sym.symbolId, period: 1, fromTimestamp: now - 3 * 864e5, toTimestamp: now, count: 30 });
+        const bars = (br.trendbar || []).sort((a, b) => b.utcTimestampInMinutes - a.utcTimestampInMinutes);
+        if (!bars.length) throw new Error(`Aucune bougie reçue pour ${esc(sym.symbolName)} sur 3 jours (marché fermé ?).`);
+        const dg = sym.symbolName && /BTC|ETH/i.test(sym.symbolName) ? 2 : 1;
+        $('barsCard').hidden = false;
+        $('bars').innerHTML = `<table><tr><th>${esc(sym.symbolName)} · heure</th><th>Ouv.</th><th>Haut</th><th>Bas</th><th>Clôt.</th></tr>${bars.slice(0, 15).map(b => {
+          const lo = Number(b.low);
+          return `<tr><td>${fmtDate(b.utcTimestampInMinutes * 6e4)}</td><td>${px(lo + Number(b.deltaOpen || 0), dg)}</td><td>${px(lo + Number(b.deltaHigh || 0), dg)}</td><td>${px(lo, dg)}</td><td>${px(lo + Number(b.deltaClose || 0), dg)}</td></tr>`;
+        }).join('')}</table>`;
+        return bars.length;
+      };
+      $('symPick').innerHTML = match.length > 1 ? `<label>Plusieurs instruments correspondent</label><select id="symSel">${match.map(s => `<option value="${s.symbolId}">${esc(s.symbolName)}</option>`).join('')}</select>` : '';
+      const n = await loadBars(match[0]);
+      barsOk = true;
+      setStep('bars', 'ok', `${n} bougie(s) M1 reçue(s) pour ${esc(match[0].symbolName)}.`);
+      if ($('symSel')) $('symSel').onchange = async () => { const s = match.find(x => String(x.symbolId) === $('symSel').value); try { await loadBars(s); } catch (e) { $('bars').innerHTML = `<p class="hint">${esc(e.message)}</p>`; } };
+    } catch (e) { setStep('bars', 'err', esc(e.message)); }
+  } catch (e) {
+    const s = steps.find(x => x.st === 'run'); if (s) setStep(s.key, 'err', esc(e.message));
+  }
+  $('verdict').innerHTML = dealsOk && barsOk
+    ? '<div class="verdict ok">✅ Tout fonctionne : ton journal pourra lire tes transactions et l’historique des prix.</div>'
+    : barsOk ? '<div class="verdict ok">✅ Les prix fonctionnent : la détection SL / TP est possible. Les transactions sont à revoir (voir ci-dessus).</div>'
+    : '<div class="verdict bad">❌ Le test n’est pas allé au bout : envoie une capture de cet écran à Claude (sans les clés).</div>';
+  $('go').disabled = false; $('go').textContent = '↻ Relancer le test';
+  try { ws.close(); } catch {}
+};
+</script>
+</body>
+</html>
