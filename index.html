@@ -2101,7 +2101,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
     </div>
     <div class="epanel on" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eExpo"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
   </section>
 
@@ -2167,6 +2167,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
             <label class="check"><input id="sGageStop" type="checkbox"> Stop éloigné</label>
             <label class="check"><input id="sGageAdds" type="checkbox"> Renfort hors règle</label>
             <label class="check"><input id="sGageLoss" type="checkbox"> Limite de perte du jour dépassée</label></div>
+          <div class="gage-set" style="border-color:#2f6aa6;background:#0f1d31"><b>🏦 Ton compte FTMO</b><small class="hint">Sert à exprimer ton exposition en % du compte, face aux limites FTMO (calculées sur le capital de départ).</small>
+            <label>Capital de départ</label><input id="sAcctBase" inputmode="numeric" placeholder="100000">
+            <label>Type de challenge</label><select id="sAcctType"><option value="2step">2 étapes · perte journalière 5 %</option><option value="1step">1 étape · perte journalière 3 %</option></select></div>
           <label class="check" style="margin-top:10px"><input id="sMoney" type="checkbox"> 💶 Afficher les montants en argent dans le journal et Évolution <span class="hint">(sinon : R seulement ; le montant reste dans la fiche)</span></label>
           <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
         </div>
@@ -4746,6 +4749,7 @@ function renderEvolution() {
 
   /* ---------- sorties ---------- */
   $('eExit').innerHTML = exitStatsHtml(done);
+  if ($('eExpo')) $('eExpo').innerHTML = expoHtml(done);
   if ($('eHero')) $('eHero').innerHTML = statsHeroHtml(done, money() ? { sum, prev: ePer ? sum - prevSum : null } : null);
 
   /* ---------- processus ---------- */
@@ -5459,7 +5463,7 @@ async function restoreDraft() {
    14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
    ========================================================================== */
 const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
-const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, gage: { on: true, stop: true, adds: true, loss: true } };
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, gage: { on: true, stop: true, adds: true, loss: true }, acctBase: '100000', acctType: '2step' };
 let settings = { ...DEF };
 let qaTags = new Set();
 const cfgN = k => Number(settings[k]) || DEF[k];
@@ -5484,6 +5488,7 @@ async function loadSettings() {
   $('sStyNotif').checked = !!settings.styNotif;
   if ($('sMoney')) $('sMoney').checked = !!settings.showMoney;
   if ($('sName')) $('sName').value = settings.firstName || '';
+  if ($('sAcctBase')) $('sAcctBase').value = settings.acctBase || ''; if ($('sAcctType')) $('sAcctType').value = settings.acctType || '2step';
   { const G = settings.gage || {}; [['sGageOn', 'on'], ['sGageStop', 'stop'], ['sGageAdds', 'adds'], ['sGageLoss', 'loss']].forEach(([id, k]) => { if ($(id)) $(id).checked = !!G[k]; }); }
   renderPending();
   renderSettingsExtras();
@@ -5531,6 +5536,7 @@ $('saveSettings').onclick = async () => {
   n.styNotif = $('sStyNotif').checked;
   n.showMoney = $('sMoney').checked;
   n.firstName = ($('sName')?.value || '').trim();
+  n.acctBase = String(Math.round(num($('sAcctBase')?.value)) || '').replace('NaN', ''); n.acctType = $('sAcctType')?.value || '2step';
   n.gage = { on: !!$('sGageOn')?.checked, stop: !!$('sGageStop')?.checked, adds: !!$('sGageAdds')?.checked, loss: !!$('sGageLoss')?.checked };
   /* 0 n'est pas une valeur pour une pause ou un seuil : ramené au défaut, et dit clairement */
   const zeroed = ZERO_DEF.filter(k => String(n[k]).trim() !== '' && num(n[k]) === 0);
@@ -10453,6 +10459,56 @@ function jcBodyHtml(t) {
   return `${tag ? `<div class="jc-tag">${tag}</div>` : ''}
     <div class="jc-g">${g('Règles', P.n, P.pending && !broke.length, 'bilan à faire')}${g('Décision', D.n, D.pending, `${D.done}/5`)}</div>
     <div class="jc-br ${broke.length ? 'bad' : 'ok'}">${broke.length ? broke.map(b => `✗ ${b}`).join(' · ') : P.pending ? '✓ Aucune règle cassée pour l’instant · bilan à faire' : '✓ Toutes tes règles tenues'}</div>`;
+}
+
+/* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
+function expoHtml(done) {
+  const base = num(settings.acctBase); if (!(base > 0)) return '<div class="esub">📏 Ton exposition</div><p class="hint">Renseigne ton capital de départ dans Réglages pour voir ton exposition en % du compte.</p>';
+  const L = done.map(t => ({ t, e: 100 * riskAtEntry(t) / base, r: rReal(t), p: Number(t.close?.pnl) })).filter(x => x.e > 0 && Number.isFinite(x.r)).sort((a, b) => a.e - b.e);
+  const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + ' %', f1 = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' %';
+  /* la pire journée, face à la limite FTMO */
+  const byD = {}; done.forEach(t => { const k = dayOf(closedTs(t)), p = Number(t.close?.pnl); if (Number.isFinite(p)) byD[k] = (byD[k] || 0) + p; });
+  const worstD = Object.entries(byD).sort((a, b) => a[1] - b[1])[0], wPct = worstD ? 100 * worstD[1] / base : 0;
+  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 8px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= dLim * 0.5 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / dLim))}%"></i></div><b class="${-wPct >= dLim * 0.5 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:-4px 0 8px">La barre pleine = la limite FTMO de perte journalière (${dLim} % du capital de départ).</p>` : '';
+  if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
+  const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
+  const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
+  const T = [['🟢', 'Faible', L.filter(x => x.e < c1)], ['🟡', 'Moyenne', L.filter(x => x.e >= c1 && x.e < c2)], ['🔴', 'Élevée', L.filter(x => x.e >= c2)]].filter(x => x[2].length);
+  const st = A => { const w = A.filter(x => x.r > 0.02).length, R = A.reduce((a, x) => a + x.r, 0) / A.length, P = A.reduce((a, x) => a + (Number.isFinite(x.p) ? x.p : 0), 0); return { w: Math.round(100 * w / A.length), R, P: 100 * P / base, lo: A[0].e, hi: A[A.length - 1].e, mE: A.reduce((a2, x) => a2 + x.e, 0) / A.length }; };
+  /* corrélation de Spearman (sur les rangs : robuste aux trades extrêmes) */
+  const rank = arr => { const ix = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), rk = Array(arr.length); ix.forEach(([, i], k) => rk[i] = k); return rk; };
+  const rx = rank(L.map(x => x.e)), ry = rank(L.map(x => x.r)), mx = (n - 1) / 2;
+  let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (rx[i] - mx) * (ry[i] - mx); sxx += (rx[i] - mx) ** 2; syy += (ry[i] - mx) ** 2; }
+  const rho = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, enough = n >= 10;
+  const verdict = !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
+    : rho <= -0.3 ? ['bad', '<b>Plus tu t’exposes, moins tu gagnes.</b> Tes gros trades sont tes moins bons : la taille vient sans doute de l’émotion, pas de la qualité du setup.']
+    : rho >= 0.3 ? ['ok', '<b>Plus tu t’exposes, mieux ça se passe.</b> Tu sembles grossir sur tes meilleurs setups. Garde-le sous tes limites.']
+    : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ton trade : autant la garder constante.'];
+  /* nuage de points : exposition (horizontal) contre résultat en R (vertical) */
+  const W = 340, H = 170, Lm = 30, Rm = 10, Tp = 10, B = 24, eMax = Math.max(...L.map(x => x.e), lim || 0) * 1.08, rMin = Math.min(-1.2, ...L.map(x => x.r)), rMax = Math.max(1.2, ...L.map(x => x.r));
+  const X = e => Lm + e / eMax * (W - Lm - Rm), Y = r => Tp + (rMax - r) / (rMax - rMin) * (H - Tp - B);
+  const svg = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exposition contre résultat">
+    <line x1="${Lm}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${Lm - 4}" y="${Y(0) + 4}" text-anchor="end" class="pcv-a">0 R</text>
+    <text x="${Lm - 4}" y="${Y(rMax) + 8}" text-anchor="end" class="pcv-a">${rMax.toFixed(1).replace('.', ',')}</text><text x="${Lm - 4}" y="${Y(rMin)}" text-anchor="end" class="pcv-a">${rMin.toFixed(1).replace('.', ',')}</text>
+    ${lim ? `<line x1="${X(lim)}" x2="${X(lim)}" y1="${Tp}" y2="${H - B}" stroke="#e0a640" stroke-dasharray="4 3"/><text x="${X(lim) - 3}" y="${Tp + 9}" text-anchor="end" class="pcv-z" fill="#f0c060">ta limite</text>` : ''}
+    ${L.map(x => `<circle cx="${X(x.e).toFixed(1)}" cy="${Y(x.r).toFixed(1)}" r="4" fill="${x.r > 0.02 ? (processScore(x.t).n === 5 ? '#4fbf7a' : '#9aa6b8') : '#e0606f'}" opacity=".85"/>`).join('')}
+    <text x="${Lm}" y="${H - 6}" class="pcv-a">0 %</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${f2(eMax)} du compte</text></svg>`;
+  /* par instrument */
+  const ins = {}; L.forEach(x => { const k = String(x.t.tInstrument || '—').toUpperCase(); (ins[k] = ins[k] || []).push(x); });
+  const insRows = Object.entries(ins).filter(([, A]) => A.length >= 2).map(([k, A]) => [k, st(A), A.length]).sort((a, b) => b[1].mE - a[1].mE);
+  const over = lim ? L.filter(x => x.e > lim * 1.05).length : 0;
+  return `<div class="esub">📏 Ton exposition · en % des ${Math.round(base / 1000)} k de départ</div>
+    <div class="sh-grid">
+      <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par trade (médiane)${lim ? ` · ta limite : ${f2(lim)}` : ''}</span></div>
+      <div class="sh-t ${over ? 'bad' : 'ok'}"><small>Au-dessus de ta limite</small><b class="${over ? 'tc-bad' : 'tc-ok'}">${lim ? `${over} sur ${n}` : '—'}</b><span>${lim ? 'trades trop exposés' : 'renseigne ton risque par trade'}</span></div>
+    </div>
+    ${dayCard}
+    <div class="pcv-msg ${verdict[0] ? 'tc-' + verdict[0] : ''}" style="color:inherit">${verdict[1]}</div>
+    ${svg}
+    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>
+    <div class="ss-grid" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span></div>`; }).join('')}</div>
+    ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">exposé ${f2(S.mE)} en moyenne · ${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
+    <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ. Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).</p>`;
 }
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
