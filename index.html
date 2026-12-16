@@ -171,7 +171,7 @@ details.dt[open]>summary{margin-bottom:6px}
 select[data-tone=ok]{border-left:4px solid var(--green)}
 select[data-tone=warn]{border-left:4px solid var(--amber)}
 select[data-tone=bad]{border-left:4px solid var(--red)}
-.tc-ok{color:var(--green)}.tc-warn{color:var(--amber)}.tc-bad{color:var(--red)}
+.tc-ok{color:var(--green)}.tc-warn{color:var(--amber)}.tc-bad{color:var(--red)}.tc-info{color:#8fc3ff}
 .qs.ok{background:#12301f}.qs.warn{background:#33260f}.qs.bad{background:#35161b}
 .xseg{display:flex;gap:6px;flex-wrap:wrap;margin:4px 0 8px}
 .xseg button{flex:1;min-width:84px;background:#1a2b42;border:1px solid var(--line);padding:11px 8px}
@@ -1305,6 +1305,14 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .hero-next .hfeu small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
 .capx{display:flex;flex-direction:column;gap:8px}.cx{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:#0f1a2b;border:1px solid var(--line);color:var(--text)}.cx.ok{border-color:#2f6a45}.cx.warn{border-color:#6b4f24}.cx.bad{border-color:#6e313b}
 .cx small{font-size:12px;color:var(--muted);font-weight:600}.cx > b{font-size:17px;line-height:1.3}.cx .sh-bar{width:100%;flex:none}.cx-s{font-size:12.5px;color:#c9d6e6}
+#prepPos.stepper .ppanel{display:none}#prepPos.stepper .ppanel.cur,#prepPos.stepper .ppanel.psit-wrap{display:block}#prepAna.stepper .apanel[data-pa]{display:none}#prepAna.stepper .apanel[data-pa].cur{display:block}
+#pTabs,#aFormTabs{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}#pTabs button,#aFormTabs button{flex:1 0 auto;padding:8px 10px;font-size:13px;white-space:nowrap;position:relative}
+.stn{display:inline-flex;align-items:center;justify-content:center;width:18px;height:18px;border-radius:50%;background:#24324a;font-size:11px;font-weight:800;margin-right:5px;vertical-align:1px}
+#pTabs button.on .stn,#aFormTabs button.on .stn{background:#fff;color:#1d4f86}#pTabs button.done .stn,#aFormTabs button.done .stn{background:#2f8a54;color:#fff;font-size:0}#pTabs button.done .stn::after,#aFormTabs button.done .stn::after{content:'✓';font-size:11px}
+.pstep-nav{display:flex;justify-content:space-between;gap:8px;margin:16px 0 6px}.pstep-nav .pstep-prev{flex:0 0 auto}.pstep-next{flex:1;padding:14px;font-size:15.5px;font-weight:700;border-radius:14px;background:#1d4f86;border:1px solid #6fb2ff;color:#fff}
+.psit-wrap{margin:0 0 8px}#prepPos .card-head .intro,#prepAna .card-head .intro{display:none}.psit{border:1px solid #2f6a45;border-radius:14px;background:#0f1d16;padding:0 12px}.psit.warn{border-color:#6b4f24;background:#1d170c}
+.psit > summary{list-style:none;cursor:pointer;padding:11px 0;font-size:14px;display:flex;align-items:center;gap:6px}.psit > summary::-webkit-details-marker{display:none}.psit > summary::after{content:'⌄';margin-left:auto;color:var(--muted);font-size:18px}.psit[open] > summary::after{content:'⌃'}
+.psit[open]{padding-bottom:10px}.pmore{border:1px dashed #3a4a62;border-radius:12px;padding:0 12px;margin:4px 0}.pmore > summary{cursor:pointer;padding:11px 0;font-size:13.5px;color:#b9d8ff;list-style:none}.pmore > summary::-webkit-details-marker{display:none}.pmore[open]{padding-bottom:8px}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -1408,7 +1416,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .gates{display:flex;flex-direction:column;gap:6px}
 .gate{display:flex;align-items:center;gap:10px;padding:9px 11px;border-radius:12px;border:1px solid var(--line);background:#0e1929}
 .gate .g-ic{flex:none;width:30px;height:30px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:15px;background:#1a2a40;border:1px solid var(--line)}
-.gate b{display:block;font-size:13.5px;font-weight:600}.gate small{display:block;font-size:12px;color:#f7c57c}
+.gate b{display:block;font-size:13.5px;font-weight:600}.gate > div{flex:1;min-width:0}.gate.tap{cursor:pointer}.gate.tap:active{transform:scale(.98)}.g-go{flex:none;font-size:12px;color:#8fc3ff;font-weight:600}.gate small{display:block;font-size:12px;color:#f7c57c}
 .gate.ok{border-color:#26634d;background:#0f2a1c}.gate.ok .g-ic{background:var(--green);border-color:var(--green);color:#06210f;font-weight:800}.gate.ok b{color:#bff0d8}
 .go-btn{width:100%;margin-top:14px;padding:17px;font-size:17px;font-weight:800;border-radius:16px;background:linear-gradient(135deg,#1f9a63,#3bc78b);color:#04210f;box-shadow:0 6px 18px rgba(59,199,139,.25);transition:all .2s}
 .go-btn.off{background:#1a2638;color:#7f93ad;box-shadow:none;border:1px dashed #3a536f}
@@ -2665,6 +2673,7 @@ function stateCardHtml(kind) {
 var stateCardExpanded = false;
 function renderStateCards() {
   [['pStateCard', 'p'], ['aStateCard', 'a']].forEach(([id, k]) => { const el = $(id); if (!el) return; const h = (k === 'p' ? gageBannerHtml() + (dayPlan() ? '' : `<div data-dplan>${dayPlanHtml()}</div>`) + sitPanelHtml(sitsNow({ id: $('tId').value, created: trades.find(x => x.id === $('tId').value)?.created, tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value })) + gainsBannerHtml() : '') + (stateCardExpanded || pauseLeft() > 0 ? stateCardHtml(k) : `<button type="button" class="hq-link" data-scexp>🌡️ Noter mon état <b>· facultatif ›</b></button>`); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } });
+  try { pSitSync(); } catch {}
   const fz = $('pFrozen');
   if (fz) { const l = $('tActivation').value, u = $('tUrge').value; fz.innerHTML = l !== '' ? `📸 Figé dans ta fiche à l’enregistrement : activation <b>${esc(l)}/10</b> · envie <b>${esc(u || '—')}/10</b>` : '📸 Ton état sera figé dans la fiche à l’enregistrement.'; }
 }
@@ -7191,14 +7200,25 @@ function bindDetailSegs(root) {
    22. BULLES DE SECTION : Position et Analyse
    ========================================================================== */
 var pTab = 'uts', aTab = 'uts';
+/* Préparer = un parcours en étapes : une seule étape à l'écran, « Suivant » pour avancer. La situation reste au-dessus, repliable. */
 function setPTab(tab, scroll) {
+  const box = $('pSitBox');
+  if (tab === 'state') {
+    const urgent = (typeof pauseLeft === 'function' && pauseLeft() > 0) || (typeof lossPauseLeft === 'function' && lossPauseLeft() > 0);
+    if (box && (scroll || urgent)) { box.open = true; setTimeout(() => box.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
+    tab = scroll ? (pTab && pTab !== 'state' ? pTab : 'uts') : 'uts'; scroll = false;
+  }
   pTab = tab;
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
+  $('prepPos').querySelectorAll('.ppanel[data-pp]').forEach(p => p.classList.toggle('cur', p.dataset.pp === tab));
+  { const b = $('pTabs').querySelector(`[data-ptab="${tab}"]`); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   if (scroll) scrollToPanel($('prepPos').querySelector(`[data-pp="${tab}"]`), $('pTabs'));
 }
 function setATab(tab, scroll) {
   aTab = tab;
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
+  $('prepAna').querySelectorAll('.apanel[data-pa]').forEach(p => p.classList.toggle('cur', p.dataset.pa === tab));
+  { const b = $('aFormTabs').querySelector(`[data-atab="${tab}"]`); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
   if (scroll) scrollToPanel($('prepAna').querySelector(`[data-pa="${tab}"]`), $('aFormTabs'));
 }
 function markPTabs() {
@@ -7207,7 +7227,7 @@ function markPTabs() {
     state: actAge() <= cfgN('fresh') && pauseLeft() <= 0,
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
     uts: UTS.some(([k]) => utHas(newPUT[k])),
-    read: ['tEntryType', 'tAnticip', 'tConfirm', 'tExecution'].every(v),
+    read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
     test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
@@ -7422,6 +7442,49 @@ document.addEventListener('click', e => {
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
 foldify(['aReading', 'aScenario'], ['aScenario'], 'aFoldProg');
+/* ---------- le parcours en étapes ---------- */
+var P_STEPS = [['uts', '🔭', 'Marché'], ['read', '🧠', 'Scénario'], ['levels', '🎯', 'Trade'], ['test', '🪞', 'Confrontation'], ['go', '⚡', 'Go']];
+var A_STEPS = [['uts', '🔭', 'Lecture'], ['scen', '🧭', 'Scénario'], ['next', '➡️', 'Suite']];
+function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
+  root.classList.add('stepper');
+  const tb = $(tabsId);
+  tb.querySelectorAll(`[data-${tabAttr}]`).forEach(b => { const i = steps.findIndex(x => x[0] === b.dataset[tabAttr]); if (i < 0) b.classList.add('hide'); else b.innerHTML = `<span class="stn">${i + 1}</span>${steps[i][1]} ${steps[i][2]}`; });
+  steps.forEach(([k], i) => {
+    const p = root.querySelector(`[data-${attr}="${k}"]`); if (!p || p.querySelector(':scope > .pstep-nav')) return;
+    const prev = steps[i - 1], next = steps[i + 1];
+    p.insertAdjacentHTML('beforeend', `<div class="pstep-nav">${prev ? `<button type="button" class="ghost pstep-prev" data-stepgo="${prev[0]}">← ${prev[2]}</button>` : '<span></span>'}${next ? `<button type="button" class="pstep-next" data-stepgo="${next[0]}">Suivant · ${next[1]} ${next[2]} →</button>` : ''}</div>`);
+  });
+  root.addEventListener('click', e => { const b = e.target.closest('[data-stepgo]'); if (b) { e.preventDefault(); setFn(b.dataset.stepgo, true); } });
+}
+(() => {
+  const root = $('prepPos');
+  const sp = root.querySelector('[data-pp="state"]');
+  if (sp && !$('pSitBox')) {
+    const det = document.createElement('details'); det.id = 'pSitBox'; det.className = 'psit';
+    const sum = document.createElement('summary'); sum.id = 'pSitSum'; sum.textContent = '🧭 Ta situation'; det.open = false;
+    det.appendChild(sum);
+    [...sp.childNodes].filter(n => !(n.matches && n.matches('h3.sec-title'))).forEach(n => det.appendChild(n));
+    sp.querySelector('h3.sec-title')?.remove(); sp.appendChild(det); sp.classList.add('psit-wrap');
+    det.querySelector(':scope > p.hint')?.remove();
+  }
+  const rf = $('riskFrame'), lv = root.querySelector('[data-pp="levels"] .grid'); if (rf && lv) { lv.prepend(rf); rf.style.marginTop = '0'; rf.classList.add('full'); }
+  const rd = root.querySelector('[data-pp="read"] .grid'), more = document.createElement('details');
+  more.className = 'full pmore'; more.innerHTML = '<summary>➕ Plus de détails <span class="hint">(facultatif) · contexte des UT, moment d’entrée, gestion</span></summary>';
+  ['tContext', 'tExecution', 'tManagement'].forEach(id => { const w = $(id)?.closest('.fold'); if (w) more.appendChild(w); });
+  const capl = rd && rd.querySelector('.capline'); if (rd && capl) rd.insertBefore(more, capl);
+  stepperInit(root, 'pp', 'pTabs', 'ptab', P_STEPS, setPTab);
+  stepperInit($('prepAna'), 'pa', 'aFormTabs', 'atab', A_STEPS, setATab);
+  setATab(typeof aTab !== 'undefined' && aTab ? aTab : 'uts');
+})();
+function pSitSync() {
+  const sm = $('pSitSum'), box = $('pSitBox'); if (!sm || !box) return;
+  const ks = sitsNow({ id: $('tId').value, tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value }), left = pauseLeft();
+  sm.innerHTML = left > 0 ? `<b class="tc-bad">⏸ Pause : encore ${left} min</b>` : ks.length ? `<b class="tc-warn">⚠️ Prudence</b> · ${ks.length > 1 ? ks.length + ' situations à risque' : esc(SIT_DEF[ks[0]][1].toLowerCase())}` : '<b class="tc-ok">✅ Feu vert</b> · aucune situation à risque';
+  box.classList.toggle('warn', !!ks.length || left > 0);
+  const plan = !!box.querySelector('.dplan'), key = $('tId').value + '|' + (ks.length ? 1 : 0) + (plan ? 'p' : '');
+  if (plan && !ks.length && left <= 0) sm.innerHTML = '<b class="tc-info">🗓 D’abord : ton plan du jour</b> · 20 s';
+  if (box.dataset.auto !== key) { box.dataset.auto = key; box.open = ks.length > 0 || left > 0 || plan; }
+}
 brMount('tAnticip', ['main', 'alt', 'inv'], { main: 'Ex. Rebond sur 43 700 puis retour vers 44 000.', alt: 'Ex. Cassure de 43 700 : retour vers 43 400.', inv: 'Ex. Clôture H1 sous 43 650.' });
 brMount('aScenario', ['main', 'alt', 'inv', 'cond'], { main: 'Ex. Rejet du 2 640 puis extension vers 2 668.', alt: 'Ex. Cassure du 2 640 : retour vers 2 615.', inv: 'Ex. Clôture H4 sous 2 626.', cond: 'Ex. Mèche de rejet en H1.' });
 ['input', 'change'].forEach(ev => {
@@ -7470,9 +7533,7 @@ addEventListener('scroll', () => {
       return;
     }
     if ($('exec').classList.contains('active')) return; /* étapes affichées une à une : pas de suivi au défilement */
-    if (!$('prepare').classList.contains('active')) return;
-    if (!$('prepPos').classList.contains('hide')) spyPanels('#prepPos .ppanel', 'pp', $('pTabs'), 'ptab');
-    if (!$('prepAna').classList.contains('hide')) spyPanels('#prepAna .apanel', 'pa', $('aFormTabs'), 'atab');
+    if (!$('prepare').classList.contains('active')) return; /* Préparer : étapes une à une, pas de suivi au défilement */
   });
 }, { passive: true });
 
@@ -8148,7 +8209,7 @@ function renderWork() {
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing.length} point${prepMissing.length > 1 ? 's' : ''} : touche l’anneau en bas` : ''],
     full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : ['Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
-    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans Comportement'],
+    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'coche les faits du graphique · étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     [$('tEntryType').value === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là', $('tTiming').checked, ''],
     ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
@@ -8161,7 +8222,7 @@ function renderWork() {
     const rr = Number.isFinite(e) && Number.isFinite(st) && Number.isFinite(tp) && e !== st ? Math.abs(tp - e) / Math.abs(e - st) : NaN;
     const q = x => x ? `<b>${esc(String(x))}</b>` : '<b class="tc-bad">?</b>';
     $('goMirror').innerHTML = `<div class="go-mir"><small>Tu t’apprêtes à</small><div>${dir === 'Achat' ? '<span class="dpill buy">▲ acheter</span>' : dir === 'Vente' ? '<span class="dpill sell">▼ vendre</span>' : q('')} ${q(lot)} lot${Number(lot) > 1 ? 's' : ''} de ${q(inst)}</div><div class="go-mir-n"><span>Risque ${q(Number.isFinite(risk) ? Math.round(risk) : '')}</span><span>Visée ${q(Number.isFinite(rr) ? rr.toFixed(2) + ' R' : '')}</span><span>Stop ${q(v('tStop'))}</span></div><p>N’agis que si tout est réuni. Sinon, tu ne fais rien.</p></div>`; }
-  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map(([l, o, why], i) => `<div class="gate ${o ? 'ok' : 'ko'}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div></div>`).join('') + '</div>';
+  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map(([l, o, why], i) => `<div class="gate ${o ? 'ok' : 'ko'}${!o && i < 6 ? ' tap' : ''}" data-gate="${i}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div>${!o && i < 6 ? `<span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span>` : ''}</div>`).join('') + '</div>';
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
   const gb = $('goBtn');
@@ -8171,6 +8232,16 @@ function renderWork() {
   $('tGoLot').placeholder = v('tLotPlan') || 'Lot';
 }
 $('goBtn').onclick = () => $('btnExecuted').click();
+/* chaque feu rouge mène à l'endroit qui le règle : pas de recherche */
+$('gates').addEventListener('click', e => {
+  const g = e.target.closest('.gate.tap'); if (!g) return;
+  const i = +g.dataset.gate, full = !lastFx || lastFx.full;
+  if (i === 0) { prepGoto(prepMissing[0]); return; }
+  if (i === 5) { const t = $('tTiming'); t.checked = !t.checked; t.dispatchEvent(new Event('change', { bubbles: true })); return; }
+  if (i === 1 && !full) { setPTab('levels', true); return; }
+  if (i === 2 && !full) { prepGoto('raison écrite'); return; }
+  setPTab('test', true);
+});
 $('btnExecuted').onclick = async () => {
   try { updatePrepareStatus(); renderWork(); } catch (e) { /* recalcul au clic : les limites ont pu changer depuis l'ouverture de la fiche */ }
   if ($('btnExecuted').classList.contains('off')) { toast('Pas encore : ' + $('btnExecuted').dataset.why, true); setPTab('go', true); return; }
@@ -8806,7 +8877,7 @@ function renderConfront() {
   if ($('cfWhy').dataset.k !== whyKey) {
     $('cfWhy').dataset.k = whyKey;
     $('cfWhy').innerHTML = reason.length < 15
-      ? `<div class="cf-ch bad">Tu n’as pas écrit pourquoi ce trade mérite ton capital. Sans phrase, pas de trade.</div><button type="button" class="secondary small-btn" style="margin-top:8px" data-pgo="read">✍️ L’écrire dans Synthèse</button>`
+      ? `<div class="cf-ch bad">Tu n’as pas écrit pourquoi ce trade mérite ton capital. Sans phrase, pas de trade.</div><button type="button" class="secondary small-btn" style="margin-top:8px" data-pgo="reason">✍️ L’écrire · étape 2 Scénario</button>`
       : `<blockquote class="cf-quote">« ${esc(reason)} »</blockquote><div class="hint" style="margin:6px 0 0">Ça tiendrait devant un trader que tu respectes ?</div>`;
   }
   if (reason.length < 15) or.push('raison non écrite');
@@ -8853,7 +8924,7 @@ function renderConfront() {
   $('workTest').innerHTML = `<div class="cf-verdict v-${tone}"><div class="cf-vic">${tone === 'green' ? '✓' : tone === 'red' ? '✕' : '!'}</div><div class="cf-vt">${title.replace(/^\S+\s/, '')}</div>${tone === 'green' ? '<div class="okline">Tu peux attendre ton signal, sans le forcer.</div>' : list.map(x => `<div class="${tone === 'red' ? 'badline' : 'warnline'}">✗ ${esc(x)}</div>`).join('')}</div>`;
   return tone === 'green';
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-pgo]'); if (b) setPTab(b.dataset.pgo, true); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-pgo]'); if (b) { if (b.dataset.pgo === 'reason') prepGoto('raison écrite'); else setPTab(b.dataset.pgo, true); } });
 $('tReason').addEventListener('input', updatePrepareStatus);
 $('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / niveau suit ce que tu écris, sans bouger le champ */
 
