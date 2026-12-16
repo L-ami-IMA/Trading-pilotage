@@ -1227,7 +1227,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .pcv{display:block;width:100%;height:auto;margin:4px 0 2px;background:#0c1422;border:1px solid #1f2c40;border-radius:12px}.pcv-a{font-size:10px;fill:#8a97ab}.pcv-z{font-size:9.5px;font-weight:600}.pcv-z.ok{fill:#7fd69a}.pcv-z.bad{fill:#ff8f9c}.pcv-l{font-size:11px;font-weight:700;fill:#fff}
 .pcv-msg{font-size:14px;line-height:1.4;margin:2px 0 6px}.pcv-dot{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:5px;vertical-align:middle}
 .pcv-duo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:2px 0 6px}.pcv-duo div{padding:9px 11px;border-radius:11px;background:#0f1a2b;border:1px solid var(--line)}.pcv-duo small{display:block;font-size:11.5px;color:var(--muted)}.pcv-duo b{font-size:21px}.pcv-duo .ok{border-color:#2f6a45}.pcv-duo .ok b{color:#7fd69a}.pcv-duo .bad{border-color:#6e313b}.pcv-duo .bad b{color:#ff8f9c}.pcv-duo .warn{border-color:#6b4f24}.pcv-duo .warn b{color:#f0c060}
-.pc-leg small{color:var(--muted)}.dq-cell:not([class*="k-"]){opacity:.45}
+.pc-leg small{color:var(--muted)}.cm-lock{margin-top:10px;padding:9px 11px;border-radius:11px;background:#0f1a2b;border:1px solid #2a3a52;font-size:13.5px;line-height:1.35}.cm-lock b{display:block;font-size:14px}.cm-lock span{display:block;color:var(--muted);margin-top:2px}.cm-lock.bad{border-color:#6e313b;background:#241319}.cm-lock.bad b{color:#ffc2c8}.cm-next{margin-top:8px;font-size:13.5px;padding:7px 10px;border-radius:10px;border:1px dashed #5c6b82;background:#141d2c}.cm-next span{color:var(--muted)}.pcv-dia{display:inline-block;width:8px;height:8px;background:#e0606f;border:1.5px solid #b79cf5;transform:rotate(45deg);margin-right:6px;vertical-align:middle}.pcv-hole{background:transparent!important;border:1.5px solid #8a97ab}.pcv-pend{font-size:13px;padding:7px 10px;border-radius:10px;background:#141d2c;border:1px dashed #5c6b82;color:#c9d3e2}.dq-cell:not([class*="k-"]){opacity:.45}
 .sh-top{display:flex;align-items:flex-end;justify-content:space-between;margin:2px 0 2px}.sh-top small{display:block;font-size:12.5px;color:var(--muted)}.sh-top b{display:block;font-size:34px;line-height:1.1}.sh-top span{font-size:12.5px;color:var(--muted)}
 .sh-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:8px 0 6px}.sh-t{padding:10px 12px;border-radius:12px;background:#0f1a2b;border:1px solid var(--line);display:flex;flex-direction:column;gap:3px}.sh-t.wide{grid-column:1/-1}
 .sh-t small{font-size:12px;color:var(--muted)}.sh-t > b{font-size:22px;line-height:1.15}.sh-t > span{font-size:11.5px;color:var(--muted);line-height:1.35}
@@ -2807,6 +2807,7 @@ function updateHeaderBadge() {
   const badge = $('headerActBadge');
   { const sk = sitsNow({}), pl = pauseLeft();
     if (pl > 0) { badge.textContent = `⏸ ${pl} min`; badge.className = 'badge bad'; badge.title = 'Pause en cours'; }
+    else if (sk.includes('streak')) { const z = decStreakAt(); badge.textContent = `🛑 ${z.k} mauvaises décisions`; badge.className = 'badge bad'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
     else if (sk.length && curPage !== 'home') { badge.textContent = `⚠️ ${sk.length > 1 ? sk.length + ' situations' : SIT_DEF[sk[0]][1].replace(/ (du jour ou plus|au-dessus de ton habitude)$/, '')}`; badge.className = 'badge warn'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
     else { badge.textContent = '🌡️'; badge.className = 'badge hb-quiet'; badge.title = 'Thermomètre (facultatif)'; }
     if (curPage === 'prepare') updatePrepareStatus();
@@ -3619,33 +3620,42 @@ function quadOf(t) {
 }
 /* deux graphiques qui parlent : ta discipline trade par trade, et où va ton argent selon que tu tiens tes règles ou non */
 function procCurvesHtml(done) {
-  const sc = done.filter(t => !processScore(t).pending).sort((a, b) => execTsOf(a) - execTsOf(b));
-  if (sc.length < 2) return '<p class="hint" style="margin:8px 0 0">Graphiques : il faut au moins 2 positions clôturées avec « plan respecté ? » renseigné.</p>';
-  const n = sc.length, W = 340, L = 26, Rm = 44, H = 150, T = 10, B = 22, pw = W - L - Rm, x = i => L + (n === 1 ? pw / 2 : i * pw / (n - 1));
+  const allT = [...done].sort((a, b) => execTsOf(a) - execTsOf(b));
+  const sc = allT.filter(t => !processScore(t).pending), pend = allT.filter(t => processScore(t).pending);
+  const pendMsg = pend.length ? `<div class="pcv-msg pcv-pend">⏳ <b>${pend.length} trade${pend.length > 1 ? 's' : ''} sans bilan</b> ${pend.length > 1 ? 'ne sont pas comptés' : 'n’est pas compté'} dans ces graphiques${pend.some(t => Number(t.close?.pnl) < 0) ? ` (dont ${pend.filter(t => Number(t.close?.pnl) < 0).length} perte${pend.filter(t => Number(t.close?.pnl) < 0).length > 1 ? 's' : ''})` : ''}. Remplis « Plan respecté ? » pour ${pend.length > 1 ? 'les' : 'le'} compter.</div>` : '';
+  if (sc.length < 2) return pendMsg + '<p class="hint" style="margin:8px 0 0">Graphiques : il faut au moins 2 positions clôturées avec « plan respecté ? » renseigné.</p>';
+  /* l'axe X porte TOUS les trades clôturés : un trade sans bilan laisse un trou visible au lieu de disparaître */
+  const N = allT.length, n = sc.length, pos = sc.map(t => allT.indexOf(t));
+  const W = 340, L = 26, Rm = 44, H = 150, T = 10, B = 22, pw = W - L - Rm, x = i => L + (N === 1 ? pw / 2 : i * pw / (N - 1));
   const fr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
   const ps = sc.map(t => processScore(t).n), roll = ps.map((_, i) => { const w = ps.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
-  const dq = sc.map(t => decisionScore(t).n), dRoll = dq.map((_, i) => { const w = dq.slice(Math.max(0, i - 4), i + 1).filter(v => v !== null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
+  /* décision : indépendante du bilan « plan respecté », donc comptée sur tous les trades notés */
+  const dq = allT.map(t => decisionScore(t).n), dRoll = dq.map((_, i) => { const w = dq.slice(Math.max(0, i - 4), i + 1).filter(v => v !== null); return dq[i] === null && !w.length ? null : w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
   const yS = v => T + (5 - v) / 5 * (H - T - B), path = (pts) => pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${yS(v).toFixed(1)}`).join('');
   const col = v => v === 5 ? '#4fbf7a' : v >= 3 ? '#e0a640' : '#e0606f';
+  const dCol = v => v >= 4 ? '#4fbf7a' : v >= 2.5 ? '#e0a640' : '#e0606f';
   const last = roll[n - 1], dPts = dRoll.map((v, i) => [i, v]).filter(([, v]) => v !== null), dLast = dPts.length ? dPts[dPts.length - 1][1] : null;
+  const dDots = dq.map((v, i) => [i, v]).filter(([, v]) => v !== null);
   const prev = n >= 6 ? roll[n - 6] : roll[0], trendD = last - prev;
-  const tone = v => v >= 4.5 ? 'ok' : v >= 3 ? 'warn' : 'bad', f1 = v => v.toFixed(1).replace('.', ',');
+  const f1 = v => v.toFixed(1).replace('.', ',');
   const lab = (v, y, c, txt) => `<g><rect x="${W - Rm + 4}" y="${(y - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${c}"/><text x="${W - Rm / 2 + 1}" y="${(y + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${txt}</text></g>`;
   let ly1 = yS(last), ly2 = dLast !== null ? yS(dLast) : null; if (ly2 !== null && Math.abs(ly1 - ly2) < 19) { if (ly1 <= ly2) ly2 = ly1 + 19; else ly1 = ly2 + 19; }
   const g1 = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Discipline trade par trade">
     <rect x="${L}" y="${yS(5)}" width="${pw}" height="${yS(4.5) - yS(5)}" fill="#4fbf7a" opacity=".13"/><rect x="${L}" y="${yS(4.5)}" width="${pw}" height="${yS(3) - yS(4.5)}" fill="#e0a640" opacity=".08"/><rect x="${L}" y="${yS(3)}" width="${pw}" height="${yS(0) - yS(3)}" fill="#e0606f" opacity=".08"/>
     ${[5, 3, 0].map(v => `<text x="${L - 6}" y="${yS(v) + 4}" text-anchor="end" class="pcv-a">${v}</text>`).join('')}
     <text x="${L + 4}" y="${yS(5) + 11}" class="pcv-z ok">règles tenues</text><text x="${L + 4}" y="${yS(0) - 5}" class="pcv-z bad">règles cassées</text>
-    ${ps.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="3.4" fill="${col(v)}"/>`).join('')}
-    ${dPts.length > 1 ? `<path d="${path(dPts)}" fill="none" stroke="#b79cf5" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
-    <path d="${path(roll.map((v, i) => [i, v]))}" fill="none" stroke="#e8eef7" stroke-width="2.6" stroke-linejoin="round"/>
+    ${pend.map(t => { const i = allT.indexOf(t), kb = pos.filter(q => q < i).length, hy = kb ? roll[kb - 1] : roll[0]; return `<line x1="${x(i).toFixed(1)}" x2="${x(i).toFixed(1)}" y1="${yS(5)}" y2="${yS(0)}" stroke="#8a97ab" stroke-width="1.2" stroke-dasharray="2 3" opacity=".7"/><circle cx="${x(i).toFixed(1)}" cy="${yS(hy).toFixed(1)}" r="3.6" fill="#0c1422" stroke="#8a97ab" stroke-width="1.4"/>`; }).join('')}
+    ${ps.map((v, k) => `<circle cx="${x(pos[k]).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="3.4" fill="${col(v)}"/>`).join('')}
+    ${dPts.length > 1 ? `<path d="${path(dPts)}" fill="none" stroke="#b79cf5" stroke-width="1.6" stroke-dasharray="5 4" opacity=".75"/>` : ''}
+    ${dDots.map(([i, v]) => { const cx = x(i), cy = yS(v), r = 4; return `<path d="M${cx.toFixed(1)},${(cy - r).toFixed(1)}L${(cx + r).toFixed(1)},${cy.toFixed(1)}L${cx.toFixed(1)},${(cy + r).toFixed(1)}L${(cx - r).toFixed(1)},${cy.toFixed(1)}Z" fill="${dCol(v)}" stroke="#b79cf5" stroke-width="1.4"/>`; }).join('')}
+    <path d="${path(roll.map((v, k) => [pos[k], v]))}" fill="none" stroke="#e8eef7" stroke-width="2.6" stroke-linejoin="round"/>
     ${lab(last, ly1, col(last >= 4.5 ? 5 : last >= 3 ? 4 : 1), f1(last))}${dLast !== null ? lab(dLast, ly2, '#6b55b0', f1(dLast)) : ''}
-    <text x="${L}" y="${H - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
+    <text x="${L}" y="${H - 6}" class="pcv-a">${fr(execTsOf(allT[0]))}</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(allT[N - 1]))}</text></svg>`;
   /* où va l'argent : R cumulé des trades à règles tenues vs cassées */
   const rOf = t => { const r = rReal(t); return Number.isFinite(r) ? r : 0; };
   let cg = 0, cb = 0; const G = [[ -0.5, 0 ]], Bd = [[ -0.5, 0 ]];
-  sc.forEach((t, i) => { if (processScore(t).n === 5) { cg += rOf(t); G.push([i, cg]); } else { cb += rOf(t); Bd.push([i, cb]); } });
-  G.push([n - 1, cg]); Bd.push([n - 1, cb]);
+  sc.forEach((t, k) => { if (processScore(t).n === 5) { cg += rOf(t); G.push([pos[k], cg]); } else { cb += rOf(t); Bd.push([pos[k], cb]); } });
+  G.push([N - 1, cg]); Bd.push([N - 1, cb]);
   const all = [0, ...G.map(p => p[1]), ...Bd.map(p => p[1])], lo = Math.min(...all), hi = Math.max(...all), H2 = 150;
   const yR = v => T + (hi - v) / ((hi - lo) || 1) * (H2 - T - B), xs = i => i < 0 ? L : x(i);
   const step = P => P.map(([i, v], j) => j ? `L${xs(i).toFixed(1)},${yR(P[j - 1][1]).toFixed(1)}L${xs(i).toFixed(1)},${yR(v).toFixed(1)}` : `M${xs(i).toFixed(1)},${yR(v).toFixed(1)}`).join('');
@@ -3655,18 +3665,26 @@ function procCurvesHtml(done) {
     <line x1="${L}" x2="${W - Rm}" y1="${yR(0)}" y2="${yR(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${L - 6}" y="${yR(0) + 4}" text-anchor="end" class="pcv-a">0</text>
     <path d="${step(G)}" fill="none" stroke="#4fbf7a" stroke-width="2.6"/><path d="${step(Bd)}" fill="none" stroke="#e0606f" stroke-width="2.6"/>
     ${lab(cg, gy, '#2f8a54', r2(cg))}${lab(cb, by, '#a83a48', r2(cb))}
-    <text x="${L}" y="${H2 - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H2 - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
+    <text x="${L}" y="${H2 - 6}" class="pcv-a">${fr(execTsOf(allT[0]))}</text><text x="${W - Rm}" y="${H2 - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(allT[N - 1]))}</text></svg>`;
   const nG = sc.filter(t => processScore(t).n === 5).length, nB = n - nG, tot = cg + cb;
-  const msg1 = trendD < -0.3 ? `<b class="tc-bad">↘ Ta discipline baisse</b> sur tes derniers trades (${f1(prev)} → ${f1(last)}).` : trendD > 0.3 ? `<b class="tc-ok">↗ Ta discipline remonte</b> (${f1(prev)} → ${f1(last)}).` : `Ta discipline est <b>stable</b> autour de ${f1(last)}/5.`;
+  /* « stable » seulement si le niveau est bon : une moyenne basse qui ne bouge pas est un blocage, pas une stabilité */
+  const msg1 = trendD < -0.3 ? `<b class="tc-bad">↘ Ta discipline baisse</b> sur tes derniers trades (${f1(prev)} → ${f1(last)}).`
+    : trendD > 0.3 ? `<b class="tc-ok">↗ Ta discipline remonte</b> (${f1(prev)} → ${f1(last)}).`
+    : last >= 4.5 ? `Ta discipline est <b class="tc-ok">stable</b> autour de ${f1(last)}/5.`
+    : `Ta discipline est <b class="${last >= 3 ? 'tc-warn' : 'tc-bad'}">bloquée à ${f1(last)}/5</b> : ${nG ? `seulement <b>${nG}</b> trade${nG > 1 ? 's' : ''} sur ${n} respecte${nG > 1 ? 'nt' : ''}` : `aucun de tes ${n} trades ne respecte`} toutes tes règles.`;
   const msg2 = cb < -0.2 ? `Sans tes trades hors règles, tu serais à <b class="tc-ok">${rR(cg)}</b> au lieu de <b>${rR(tot)}</b>.` : cb > 0.2 ? `<b class="tc-warn">Attention</b> : tes trades hors règles sont positifs (${rR(cb)}). C’est de la chance, elle finira par se payer.` : '';
   const clean = sc.filter(t => processScore(t).n === 5 && Number(t.close.pnl) < 0).length, luck = sc.filter(t => processScore(t).n < 5 && Number(t.close.pnl) > 0).length;
   return `<div class="esub">⚙ Ta discipline, trade par trade</div>
-    <div class="pcv-msg">${msg1}</div>${g1}
-    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>un trade (couleur = sa note)</span><span><i class="pc-key" style="border-color:#e8eef7"></i>moyenne sur 5</span>${dPts.length > 1 ? '<span><i class="pc-key dq"></i>décision</span>' : ''}</div>
+    <div class="pcv-msg">${msg1}</div>${pendMsg}${g1}
+    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>règles (couleur = note)</span><span><i class="pc-key" style="border-color:#e8eef7"></i>moyenne sur 5</span>${dDots.length ? '<span><i class="pcv-dia"></i>décision du trade</span>' : ''}${pend.length ? '<span><i class="pcv-dot pcv-hole"></i>sans bilan</span>' : ''}</div>
     <div class="esub">💰 Où va ton argent</div>
     <div class="pcv-duo"><div class="ok"><small>Règles tenues · ${nG} trade${nG > 1 ? 's' : ''}</small><b>${rR(cg)}</b></div><div class="${cb < 0 ? 'bad' : 'warn'}"><small>Règles cassées · ${nB} trade${nB > 1 ? 's' : ''}</small><b>${rR(cb)}</b></div></div>
     ${g2}${msg2 ? `<div class="pcv-msg">${msg2}</div>` : ''}
     <div class="pc-leg"><span>🧼 Pertes propres <b>${clean}</b> <small>(perdu en respectant toutes tes règles)</small></span><span>🎲 Gains de chance <b class="${luck ? 'tc-warn' : ''}">${luck}</b> <small>(gagné en cassant une règle)</small></span></div>`;
+}
+function streakAlertHtml() {
+  const z = decStreakAt(); if (!z.active) return '';
+  return `<div class="ev-ans bad"><small>🛑 Série en cours</small><b>${z.k} pertes d’affilée sur mauvaise décision</b><small>Décision ≤ 1,5/5 à chaque fois${z.r ? ` · ${rR(z.r)}` : ''}. Ta lecture n’est pas fiable en ce moment : pause avant le prochain trade.</small></div>`;
 }
 /* matrice discipline × décision : où va l'argent, et donc quoi travailler */
 function quadMatrixHtml(done) {
@@ -4617,6 +4635,7 @@ document.addEventListener('click', async e => {
   catch (err) { toast('Erreur : ' + err.message, true); }
 });
 function renderEvolution() {
+  rollCommit().then(ok => { if (ok) { renderEvolution(); renderHome(); } });
   evKey = evKeyNow();
   renderWeek();
   if ($('eCal')) $('eCal').innerHTML = discCalHtml();
@@ -4708,7 +4727,7 @@ function renderEvolution() {
   const greens = dcards.filter(c => c[4] === 'ok'), shown = dcards.filter(c => c[4] === 'bad' || c[4] === 'warn');
   evAlerts = alerts;
   const dtile = c => `<div class="dt ${c[4]}"><span class="dt-ic">${c[0]}</span><b>${c[2]}</b><small>${esc(c[1])}</small>${c[3] ? `<em>${esc(String(c[3]).replace(/<[^>]+>/g, ''))}</em>` : ''}</div>`;
-  $('eDisc').innerHTML = !PE.length ? empty : `<div class="ev-ans ${dTone}"><b>${alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : 'Aucune alerte'}</b><small>${alerts.length ? 'Ce qui a cassé tes règles sur la période' : 'Tes règles ont tenu sur toute la période'}</small></div>` +
+  $('eDisc').innerHTML = !PE.length ? empty : streakAlertHtml() + `<div class="ev-ans ${dTone}"><b>${alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : 'Aucune alerte'}</b><small>${alerts.length ? 'Ce qui a cassé tes règles sur la période' : 'Tes règles ont tenu sur toute la période'}</small></div>` +
     (shown.length ? `<div class="dtiles">${[...shown].sort((a, b) => rank[a[4]] - rank[b[4]]).map(dtile).join('')}</div>` : '') +
     (greens.length ? `<details class="ev-green"><summary>✅ <b>${greens.length}</b> indicateur${greens.length > 1 ? 's' : ''} au vert <span class="hint">· ${greens.map(c => c[0]).join(' ')}</span></summary><div class="kpis" style="margin-top:8px">${greens.map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div></details>` : '') +
     procCurvesHtml(done) + `<p class="hint" style="margin:8px 0 0">Indicateurs sur les positions exécutées dans la période (date d’entrée).</p>`;
@@ -5502,7 +5521,7 @@ function renderSettingsExtras() {
   if ($('bkAge')) $('bkAge').innerHTML = `<div class="bk-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}">${d === null ? '⚠ Aucune sauvegarde encore : tes données ne sont que sur cet appareil.' : `Dernière sauvegarde : <b>${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}</b>`}</div>${storeSafe === true ? '<p class="hint" style="margin:6px 0 0">🔒 Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.</p>' : storeSafe === false ? '<p class="hint" style="margin:6px 0 0">⚠ Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’app sur l’écran d’accueil et exporte chaque semaine.</p>' : ''}`;
 }
 $('saveSettings').onclick = async () => {
-  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, dayOff: settings.dayOff || {}, dayPlans: settings.dayPlans || {}, gageLog: settings.gageLog || {}, laterT: settings.laterT || null, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
+  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitNext: settings.commitNext || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, dayOff: settings.dayOff || {}, dayPlans: settings.dayPlans || {}, gageLog: settings.gageLog || {}, laterT: settings.laterT || null, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [] };
   Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
   n.pvOk = $('sPvOk').checked;
   n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
@@ -5771,7 +5790,7 @@ function renderSession() {
   const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
   const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
   const skS = sitsNow({});
-  const sc = left > 0 ? 'bad' : skS.length ? 'warn' : 'ok';
+  const sc = left > 0 || skS.includes('streak') ? 'bad' : skS.length ? 'warn' : 'ok';
   const st = left > 0 ? `Pause ${left} min` : skS.length ? `⚠️ ${skS.map(k => SIT_DEF[k][1]).join(' · ')}` : '✅ Aucune situation à risque';
   const chips = [
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
@@ -6443,6 +6462,7 @@ function nextAction() {
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) en cours : gère-la avec ton plan, puis clôture-la.`, btn: 'Gérer mes positions en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
   const rcx = riskContext(Date.now(), '');
+  { const z = decStreakAt(); if (z.active) return { tone: 'bad', text: `🛑 ${z.k} pertes d’affilée sur mauvaise décision. Pas de nouveau trade tant que ta tête n’est pas reposée : relis plutôt ces ${z.k} trades.`, btn: '📒 Relire ces trades', run: () => go('journal') }; }
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
@@ -6655,40 +6675,42 @@ function renderWeek() {
       ${pride.some(x => x.p !== null) ? `<div class="esub">Fierté</div>${prideBars}` : ''}` : ''}
     ${(() => {
       const c = settings.commit || null, st = commitStatus(c), sug = commitSuggest(), hist = (settings.commitHist || []).slice(-4).reverse();
-      const pick = c && st && !st.over ? c.rule : (sug ? sug.R[0] : '');
+      const locked = commitLocked(c), fixL = commitFixLeft(c), nx = settings.commitNext && ruleOf(settings.commitNext.rule) ? settings.commitNext : null, resum = commitResumable();
+      const pick = locked ? (nx ? nx.rule : sug && sug.R[0] !== c.rule ? sug.R[0] : '') : c && st && !st.over ? c.rule : nx ? nx.rule : (sug ? sug.R[0] : '');
       const chip = R => `<button type="button" class="chip ${R[0] === pick ? 'on' : ''} ${sug && sug.R[0] === R[0] ? 'sug' : ''}" data-cm="${R[0]}">${R[1]} ${esc(R[2])}</button>`;
       const lead = sug ? sug.R : ruleOf(pick);
       const form = `<div id="cmRules">${lead ? `<div class="cm-rules">${chip(lead)}</div>${sug ? `<p class="hint" style="margin:6px 0 0">⚑ La règle que tu as le moins tenue : rompue ${sug.bad} fois sur ${sug.n} en 30 jours.</p>` : ''}
         <details class="cm-more"><summary class="hint">Autre règle (${COMMIT.length - 1})</summary><div class="cm-rules">${COMMIT.filter(R => R !== lead).map(chip).join('')}</div></details>` : `<div class="cm-rules">${COMMIT.map(chip).join('')}</div>`}</div>
         <label style="margin-top:10px">Comment je vais m’y prendre <span class="hint">(facultatif)</span></label>
-        <textarea id="weekCommit" rows="2" placeholder="${esc(worst ? worst.act : 'Ex. : si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(c && st && !st.over ? c.text || '' : '')}</textarea>
-        <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">${st && !st.over ? 'Changer d’engagement' : 'M’engager pour 7 jours'}</button></div>`;
+        <textarea id="weekCommit" rows="2" placeholder="${esc(worst ? worst.act : 'Ex. : si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(locked ? (nx ? nx.text || '' : '') : c && st && !st.over ? c.text || '' : nx ? nx.text || '' : '')}</textarea>
+        <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">${locked ? (nx ? '📌 Changer la suite' : '📌 Programmer pour après') : st && !st.over ? 'Corriger' : 'M’engager pour 7 jours'}</button></div>`;
       const legacy = !st && commit ? `<p style="margin:4px 0 0">« ${esc(commit)} »</p><p class="hint" style="margin:4px 0 0">Pas mesurable tel quel : choisis la règle qui le traduit.</p>` : '';
-      const histH = hist.length ? `<div class="cm-hist">${hist.map(h => { const R = ruleOf(h.rule); return R ? `<span class="badge ${h.of ? (h.kept === h.of ? 'ok' : 'bad') : ''}" title="${esc(R[2])} · depuis le ${esc(new Date(h.since).toLocaleDateString('fr-FR'))}">${R[1]} ${h.of ? h.kept + '/' + h.of : '—'}${h.changed ? ' · changé' : ''}</span>` : ''; }).join('')}</div>` : '';
+      const histH = hist.length ? `<div class="cm-hist">${hist.map(h => { const R = ruleOf(h.rule); return R ? `<span class="badge ${h.changed ? 'bad' : h.of ? (h.kept === h.of ? 'ok' : 'bad') : ''}" title="${esc(R[2])} · depuis le ${esc(new Date(h.since).toLocaleDateString('fr-FR'))}">${R[1]} ${h.of ? h.kept + '/' + h.of : '—'}${h.changed ? ' · abandonné' : ''}</span>` : ''; }).join('')}</div>` : '';
+      const lockH = locked ? `<div class="cm-lock${st.broke.length ? ' bad' : ''}"><b>🔒 Va jusqu’au bout : ${esc(fmtDay(commitEnd(c)))}</b><span>${st.broke.length ? `Rompu ${st.broke.length} fois. Il ne s’efface pas : chaque position tenue d’ici là compte quand même.` : 'Réussi ou raté, il compte. On ne change pas de règle en cours de route.'}</span></div>` : '';
+      const nextH = nx && st && !st.over ? `<div class="cm-next">📌 <span>Ensuite, à partir du ${esc(fmtDay(commitEnd(c)))} :</span> <b>${ruleOf(nx.rule)[1]} ${esc(ruleOf(nx.rule)[2])}</b></div>` : '';
+      const resH = resum ? `<div class="cm-lock bad"><b>↩ Tu as abandonné « ${esc(ruleOf(resum.rule)[2].toLowerCase())} » avant la fin</b><span>Sa semaine court jusqu’au ${esc(fmtDay(new Date(toTs(resum.since) + 7 * 864e5)))}. Reprends-le là où il en était : ton engagement actuel passera ensuite.</span><button type="button" class="small-btn" id="cmResume" style="margin-top:6px">↩ Reprendre cet engagement</button></div>` : '';
       return `<div class="insight ${st ? (st.over ? (st.broke.length ? 'bad' : st.of ? 'ok' : 'info') : st.broke.length ? 'bad' : 'info') : 'info'}" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0">
         <small>${st ? (st.over ? 'Engagement · bilan' : 'Engagement en cours') : 'Engagement pour 7 jours'}</small>
         ${st ? commitStatusHtml(st, c) : legacy}
-        ${st && !st.over ? `<details class="cm-edit" style="margin-top:8px"><summary class="hint">Modifier l’engagement</summary>${form}</details>` : `<div style="margin-top:${st || legacy ? 10 : 2}px">${st ? '<div class="hint" style="margin-bottom:2px">Nouvel engagement :</div>' : ''}${form}</div>`}
+        ${resH}${lockH}${nextH}
+        ${st && !st.over ? `<details class="cm-edit" style="margin-top:8px"><summary class="hint">${locked ? (nx ? 'Changer la règle programmée ensuite' : 'Programmer la règle d’après') : `Corriger une erreur (encore ${fixL} min)`}</summary>${form}</details>` : `<div style="margin-top:${st || legacy ? 10 : 2}px">${st ? '<div class="hint" style="margin-bottom:2px">Nouvel engagement :</div>' : ''}${form}</div>`}
         ${histH ? `<div class="hint" style="margin-top:10px">Précédents</div>${histH}` : ''}
       </div></div>`;
     })()}`;
   { const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
     if ((trades.length || analyses.length) && d >= 7) $('weekCard').querySelector('.sec-title').insertAdjacentHTML('afterend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
+  if ($('cmResume')) $('cmResume').onclick = () => resumeCommit().catch(err => toast('Erreur : ' + err.message, true));
   $('cmRules').onclick = e => { const b = e.target.closest('[data-cm]'); if (!b) return; $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); };
   $('weekCard').querySelectorAll('[data-cm-open]').forEach(b => b.onclick = () => { go('journal'); showT(b.dataset.cmOpen); });
   $('weekSave').onclick = async () => {
     const rule = $('cmRules').querySelector('.on')?.dataset.cm;
     if (!rule) { toast('Choisis la règle sur laquelle tu t’engages.', true); return; }
     const text = $('weekCommit').value.trim(), prev = settings.commit, st = commitStatus(prev);
-    if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast('C’est déjà ton engagement en cours.'); return; }
-    const hist = [...(settings.commitHist || [])];
-    /* l'ancien engagement est archivé avec son score réel, même s'il est changé en cours de route */
-    if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
-    const next = { ...settings, commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
+    if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast(commitLocked(prev) ? '🔒 C’est ton engagement en cours : choisis la règle d’après.' : 'C’est déjà ton engagement en cours.'); return; }
+    const cp = commitPatch(rule, text);
     try {
-      await dbPut('meta', { ...next, id: 'settings' });
-      settings = next;
-      toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.');
+      await patchSettings(cp.patch);
+      toast(commitToast(cp.mode, rule));
       document.activeElement?.blur();
       renderEvolution(); renderHome();
     } catch (err) { toast('Erreur : ' + err.message, true); }
@@ -10338,7 +10360,8 @@ function sitCostVal(k) {
 function sitPanelHtml(keys) {
   if (!keys.length) return '';
   const P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), rule = P ? (P.parade || (O && O[2]) || '') : '', les = sitLesson(keys);
-  return `<div class="hv hv-warn"><div class="hv-top"><span class="hv-i">⚠️</span><div><b>Prudence</b><small>${keys.length > 1 ? keys.length + ' situations à risque' : '1 situation à risque'} en ce moment</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>
+  const ST = keys.includes('streak') ? decStreakAt() : null;
+  return `<div class="hv hv-${ST ? 'bad' : 'warn'}"><div class="hv-top"><span class="hv-i">${ST ? '⛔' : '⚠️'}</span><div><b>${ST ? 'Stop' : 'Prudence'}</b><small>${ST ? `${ST.k} pertes d’affilée sur mauvaise décision${ST.r ? ' · ' + rR(ST.r) : ''} : ta lecture n’est pas fiable en ce moment` : `${keys.length > 1 ? keys.length + ' situations à risque' : '1 situation à risque'} en ce moment`}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>
     ${les ? `<div class="hv-les">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></div>` : ''}
     <div data-sitcards data-sitkeys="${keys.join(',')}">${sitCardsHtml(keys)}</div>`;
 }
@@ -10346,7 +10369,8 @@ function sitCardsHtml(keys) {
   const cards = keys.map(k => {
     const D = SIT_DEF[k], m = sitMirror(k), c = sitCostVal(k);
     let big = '', sub = '';
-    if (c.n >= 2 && c.sum <= -0.5) { big = `<b class="sc-big bad">${rR(c.sum)}</b>`; sub = 'coût sur 30 jours'; }
+    if (k === 'streak') { const z = decStreakAt(); big = `<b class="sc-big bad">${z.k}</b>`; sub = `pertes d’affilée · décision ≤ 1,5/5${z.r ? ' · ' + rR(z.r) : ''}`; }
+    else if (c.n >= 2 && c.sum <= -0.5) { big = `<b class="sc-big bad">${rR(c.sum)}</b>`; sub = 'coût sur 30 jours'; }
     else if (m && Number.isFinite(m.r)) { big = `<b class="sc-big ${m.r < 0 ? 'bad' : 'neu'}">${rR(m.r)}</b>`; sub = m.r > 0 ? `en moyenne ici · ${m.n} trades · gain de chance` : `en moyenne ici · ${m.n} trades`; }
     else { big = `<b class="sc-big mute">${D[0]}</b>`; sub = 'pas encore assez de trades'; }
     let bars = '';
@@ -10368,9 +10392,10 @@ document.addEventListener('click', e => {
 /* le verdict, une seule couleur, tout en haut */
 function homeVerdictHtml(n, skH, left) {
   const G = gageActive(), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst);
-  const vt = left > 0 || G || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
+  const ST = skH.includes('streak') ? decStreakAt() : null;
+  const vt = left > 0 || G || ST || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
   const T = { ok: ['✅', 'Feu vert'], warn: ['⚠️', 'Prudence'], bad: ['⛔', 'Stop'] }[vt];
-  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
+  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : ST ? `${ST.k} pertes d’affilée sur mauvaise décision${ST.r ? ' · ' + rR(ST.r) : ''} : ta lecture n’est pas fiable, fais une pause` : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
   const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
   return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
 }
@@ -10487,6 +10512,7 @@ document.addEventListener('click', async e => {
    et quand elle parle, elle t'oppose ton propre historique et tes propres mots.
    ========================================================================== */
 var SIT_DEF = {
+  streak: ['🛑', 'Série de mauvaises décisions', '3 pertes d’affilée avec une décision ≤ 1,5/5, il y a moins de 24 h'],
   pol: ['🗑', 'Trade de pollution', 'tu l’as senti toi-même : il va te voler du temps et de la tranquillité'],
   gage: ['🔒', 'Gage en cours', 'tu t’es engagé à ne pas trader pendant 24 h'],
   offplan: ['🗓', 'Hors de ton plan du jour', 'instrument ou nombre de positions non prévu ce matin'],
@@ -10498,8 +10524,9 @@ var SIT_DEF = {
   big: ['⚖️', 'Risque au-dessus de ton habitude', 'plus de 1,3 × ton risque médian'],
   late: ['🌙', 'Heure inhabituelle', 'en dehors de tes heures habituelles']
 };
-var SIT_ORDER = ['gage', 'pol', 'loss', 'offplan', 'gains', 'noprep', 'big', 'nth', 'rush', 'late'];
+var SIT_ORDER = ['gage', 'streak', 'pol', 'loss', 'offplan', 'gains', 'noprep', 'big', 'nth', 'rush', 'late'];
 var SIT_SHOCK = {
+  streak: 'Trois fois d’affilée, ta lecture t’a trompé. Ce n’est pas le marché qui est contre toi : c’est ta lecture qui n’est pas fiable aujourd’hui.',
   pol: 'Tu l’as écrit toi-même : ce trade va occuper ta tête. Gagnant ou perdant, il te coûtera du temps de vie.',
   gage: 'Tu t’es toi-même interdit de trader jusqu’à la fin de ton gage. Ce trade-là, c’est exactement celui que tu voulais t’empêcher de prendre.',
   offplan: 'Ce matin, à froid, tu avais décidé autre chose. Qu’est-ce qui a changé : le marché, ou toi ?',
@@ -10513,6 +10540,7 @@ var SIT_SHOCK = {
 };
 /* une question factuelle, plus dure à esquiver qu'un « comment te sens-tu » : [question, [valeur, libellé, mauvais ?]] */
 var SIT_Q = {
+  streak: ['Tes 3 dernières lectures étaient fausses. Qu’est-ce qui rend celle-ci différente ?', [['yes', 'Un setup écrit à froid, revu', 0], ['no', 'Rien, je le sens', 1]]],
   pol: ['Il va prendre de la place dans ta tête. Vaut-il ta soirée ?', [['yes', 'Oui, il la vaut', 0], ['no', 'Non, il ne la vaut pas', 1]]],
   gage: ['Ton gage court encore. Qu’est-ce qui justifie de le rompre ?', [['yes', 'Une urgence réelle', 0], ['no', 'Rien, j’ai juste envie', 1]]],
   offplan: ['Ce trade n’était pas dans ton plan du matin. Qu’est-ce qui a changé ?', [['yes', 'Le marché, objectivement', 0], ['no', 'Moi, pas le marché', 1]]],
@@ -10527,11 +10555,21 @@ var SIT_Q = {
 const riskAtEntry = t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop }); return r !== null && r > 0 ? r : num(t.tRisk) || NaN; };
 const isWinT = t => { const r = rReal(t); return Number.isFinite(r) ? r > 0.02 : Number(t.close?.pnl) > 0; };
 const isLossT = t => { const r = rReal(t); return (Number.isFinite(r) ? r < -0.02 : Number(t.close?.pnl) < 0) || ['gave', 'lost'].includes(t.tSecure); };
+/* série de pertes sur mauvaise décision (≤ 1,5/5), clôturées avant at ; active si la dernière date de moins de 24 h */
+const DEC_STREAK_MIN = 3;
+function decStreakAt(at = Date.now(), ex) {
+  const s = trades.filter(t => t.id !== ex && isClosed(t) && closedTs(t) <= at).sort((a, b) => closedTs(b) - closedTs(a));
+  let k = 0, r = 0;
+  for (const t of s) { const D = decisionScore(t); if (!isLossT(t) || D.n === null || D.n > 1.5) break; k++; const x = rReal(t); if (Number.isFinite(x)) r += x; }
+  const lastTs = k ? closedTs(s[0]) : 0;
+  return { k, r, active: k >= DEC_STREAK_MIN && at - lastTs <= 864e5 };
+}
 /* situations au moment at ; o = { retro, risk, createdTs, excludeId } */
 function sitsAt(at, o = {}) {
   const out = [], ex = o.excludeId;
   const closedB = trades.filter(t => t.id !== ex && isClosed(t) && closedTs(t) <= at).sort((a, b) => closedTs(b) - closedTs(a));
   if (o.pol) out.push('pol');
+  if (decStreakAt(at, ex).active) out.push('streak');
   if (closedB.some(t => at - closedTs(t) <= 60 * 6e4 && isLossT(t))) out.push('loss');
   { const G = Object.values(settings.gageLog || {}).find(g => toTs(g.at) <= at && at < toTs(g.until)); if (G) out.push('gage'); }
   { const P = dayPlan(dayOf(at)); if (P) { const ins = String(o.instr || '').trim().toUpperCase(), n = trades.filter(t => t.id !== ex && isExec(t) && execTsOf(t) < at && dayOf(execTsOf(t)) === dayOf(at)).length;
@@ -10589,7 +10627,7 @@ function sitBlockHtml(keys, opts = {}) {
   if (!keys.length) return '';
   const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k); return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${m || esc(SIT_SHOCK[k])}</span></div>`; }).join('');
   const les = opts.lesson === false ? null : sitLesson(keys), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), nm = String(settings.firstName || '').trim();
-  return `<div class="sit-box ${keys.length >= 2 ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
+  return `<div class="sit-box ${keys.length >= 2 || keys.includes('streak') ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
 }
 /* phase de gains : ton schéma à toi */
 function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
@@ -10784,15 +10822,16 @@ function ruleCardHtml(t) {
   const k = ruleBrokenBy(t), R = k && ruleOf(k); if (!R) return '';
   const c = settings.commit, st = commitStatus(c), cur = st && !st.over && c.rule === k;
   return `<div class="rrule" data-rrule="${t.id}"><small>🔁 La règle qui en sort</small><b>${R[1]} ${esc(R[2])}</b><p>« ${esc(IFTHEN[k] || '')} »</p>
-    ${cur ? `<span class="badge ok">🤝 Ton engagement en cours · ${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}</span>` : `<button type="button" class="small-btn" data-rcommit="${k}">🤝 M’engager 7 jours</button>${st && !st.over ? `<small class="hint" style="display:block;margin-top:4px">remplace ton engagement : ${esc(st.R[2].toLowerCase())}</small>` : ''}`}</div>`;
+    ${cur ? `<span class="badge ok">🤝 Ton engagement en cours · ${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}</span>` : `${settings.commitNext?.rule === k && commitLocked(c) ? `<span class="badge">📌 Programmé pour après le ${esc(fmtDay(commitEnd(c)))}</span>` : `<button type="button" class="small-btn" data-rcommit="${k}">${commitLocked(c) ? '📌 Programmer pour après' : '🤝 M’engager 7 jours'}</button>${commitLocked(c) ? `<small class="hint" style="display:block;margin-top:4px">🔒 Ton engagement « ${esc(st.R[2].toLowerCase())} » va jusqu’au bout : ${esc(fmtDay(commitEnd(c)))}</small>` : st && !st.over ? `<small class="hint" style="display:block;margin-top:4px">corrige ton engagement de tout à l’heure</small>` : ''}`}`}</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-rcommit]'); if (!b) return;
   const k = b.dataset.rcommit, box = b.closest('[data-rrule]'), t = trades.find(x => x.id === box?.dataset.rrule);
   b.disabled = true;
   try {
-    await patchSettings(commitPatch(k, IFTHEN[k] || ''));
-    toast('Engagé pour 7 jours : ' + ruleOf(k)[2].toLowerCase() + '.');
+    const cp = commitPatch(k, IFTHEN[k] || '');
+    await patchSettings(cp.patch);
+    toast(commitToast(cp.mode, k));
     if (box && t) box.outerHTML = ruleCardHtml(t);
     renderHome();
   } catch (err) { b.disabled = false; toast('Erreur : ' + err.message, true); }
@@ -10843,7 +10882,7 @@ function renderProto() {
       <div class="pstep" data-ps="what"><span class="pn">2</span><div class="pb"><label>Ce qui s’est passé <span class="hint">(les faits, pas le jugement)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : stop éloigné de 43 650 à 43 580 sur le DJ."></textarea></div></div>
       <div class="pstep" data-ps="trig"><span class="pn">3</span><div class="pb"><label>Le déclencheur <span class="hint">(ce que j’ai ressenti juste avant)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : le prix approchait du stop, j’ai eu peur de prendre la perte."></textarea></div></div>
       <div class="pstep" data-ps="tom"><span class="pn">4</span><div class="pb"><label>Ce que je fais demain <span class="hint">(une seule action)</span></label><textarea data-pr="tom" rows="2" placeholder="Ex. : relevé d’état avant la séance US, une seule fiche."></textarea></div></div>
-      ${R ? `<label class="chk-big"><input type="checkbox" data-pr="commit" checked><span>M’engager 7 jours : <b>${esc(R[2])}</b><br><small class="hint">« ${esc(IFTHEN[rule] || '')} »${st && !st.over && settings.commit.rule !== rule ? ' · remplace ton engagement en cours' : ''}</small></span></label>` : ''}
+      ${R ? `<label class="chk-big"><input type="checkbox" data-pr="commit" checked><span>${commitLocked() && settings.commit.rule !== rule ? `📌 Programmer après ton engagement en cours (jusqu’au ${esc(fmtDay(commitEnd(settings.commit)))}) : <b>${esc(R[2])}</b>` : `M’engager 7 jours : <b>${esc(R[2])}</b>`}<br><small class="hint">« ${esc(IFTHEN[rule] || '')} »</small></span></label>` : ''}
       <button type="button" data-pr-go disabled style="width:100%;margin-top:8px;padding:14px">🧭 Clore ma journée</button>
       <p class="hint" style="margin:6px 0 0">Le bouton s’active quand les 4 étapes sont cochées en vert.</p>
     </div>`;
@@ -10892,11 +10931,48 @@ function protoReady(box) {
     if (b && b.dataset.prGo === '') b.textContent = ok ? '🧭 Clore ma journée' : `🧭 Clore ma journée · ${n}/${P.length}`; }
   return ok;
 }
+/* Un engagement en cours ne se change pas : il va au bout de ses 7 jours, réussi ou raté.
+   15 min pour corriger une erreur de saisie ; ensuite, une nouvelle règle est programmée pour la suite. */
+const COMMIT_FIX_MIN = 15;
+function commitFixLeft(c = settings.commit) { const st = commitStatus(c); return st && !st.over ? Math.max(0, Math.ceil(COMMIT_FIX_MIN - (Date.now() - toTs(c.since)) / 6e4)) : 0; }
+function commitLocked(c = settings.commit) { const st = commitStatus(c); return !!(st && !st.over && !commitFixLeft(c)); }
+const commitEnd = c => new Date(toTs(c.since) + 7 * 864e5);
+const fmtDay = d => d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+/* résultat : { patch, mode: 'same' | 'fix' | 'queued' | 'new' } */
 function commitPatch(rule, text) {
-  const prev = settings.commit, st = commitStatus(prev), hist = [...(settings.commitHist || [])];
-  if (prev && prev.rule === rule && st && !st.over) return { commit: { ...prev, text }, weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
-  if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
-  return { commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') };
+  const prev = settings.commit, st = commitStatus(prev), hist = [...(settings.commitHist || [])], wk = (r, t) => ruleOf(r)[2] + (t ? ' · ' + t : '');
+  if (prev && prev.rule === rule && st && !st.over) return { mode: 'same', patch: { commit: { ...prev, text }, weekly: wk(rule, text) } };
+  if (commitLocked(prev)) return { mode: 'queued', patch: { commitNext: { rule, text, at: new Date().toISOString() } } };
+  if (st && !st.over) return { mode: 'fix', patch: { commit: { rule, text, since: prev.since }, weekly: wk(rule, text) } };
+  if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: false });
+  return { mode: 'new', patch: { commit: { rule, text, since: new Date().toISOString() }, commitNext: null, commitHist: hist.slice(-12), weekly: wk(rule, text) } };
+}
+function commitToast(mode, rule) {
+  const l = ruleOf(rule)[2].toLowerCase(), c = settings.commit;
+  return mode === 'queued' ? `📌 Programmé pour après le ${fmtDay(commitEnd(c))} : ${l}. Ton engagement en cours continue.`
+    : mode === 'fix' ? `Corrigé : ${l}.` : mode === 'same' ? 'Engagement mis à jour.' : `Engagé pour 7 jours : ${l}.`;
+}
+/* fin des 7 jours : l'engagement est archivé avec son vrai score, la règle programmée prend la suite */
+async function rollCommit() {
+  const c = settings.commit, st = commitStatus(c), nx = settings.commitNext;
+  if (!st || !st.over || !nx || !ruleOf(nx.rule)) return false;
+  const hist = [...(settings.commitHist || []), { rule: c.rule, text: c.text || '', since: c.since, kept: st.kept, of: st.of, changed: false }];
+  try { await patchSettings({ commit: { rule: nx.rule, text: nx.text || '', since: new Date().toISOString() }, commitNext: null, commitHist: hist.slice(-12), weekly: ruleOf(nx.rule)[2] + (nx.text ? ' · ' + nx.text : '') }); }
+  catch (err) { return false; }
+  toast(`🤝 Nouvel engagement pour 7 jours : ${ruleOf(nx.rule)[2].toLowerCase()}.`);
+  return true;
+}
+/* un engagement abandonné en cours de route (ancienne version de l'app) dont la semaine n'est pas finie : on peut le reprendre */
+function commitResumable() {
+  const h = [...(settings.commitHist || [])].reverse().find(x => x.changed);
+  return h && ruleOf(h.rule) && Date.now() < toTs(h.since) + 7 * 864e5 && settings.commit && toTs(settings.commit.since) > toTs(h.since) ? h : null;
+}
+async function resumeCommit() {
+  const h = commitResumable(); if (!h) return;
+  const cur = settings.commit, hist = (settings.commitHist || []).filter(x => x !== h);
+  await patchSettings({ commit: { rule: h.rule, text: h.text || '', since: h.since }, commitNext: cur && cur.rule !== h.rule ? { rule: cur.rule, text: cur.text || '', at: new Date().toISOString() } : settings.commitNext || null, commitHist: hist, weekly: ruleOf(h.rule)[2] + (h.text ? ' · ' + h.text : '') });
+  toast(`↩ Engagement repris : ${ruleOf(h.rule)[2].toLowerCase()}, jusqu’au ${fmtDay(commitEnd(settings.commit))}.`);
+  renderEvolution(); renderHome();
 }
 var protoDraft = {};
 function keepProto(e) {
@@ -10928,7 +11004,7 @@ $('hProto').addEventListener('click', async e => {
     const entry = { at: new Date().toISOString(), why: info.map(x => x[2]), what: g('what'), trig: g('trig'), tom: g('tom'), rule };
     const patch = { dayLog: { ...(settings.dayLog || {}), [todayKey()]: entry } };
     if (box.querySelector('[data-gage="1"]')?.checked) { entry.gage = true; patch.gageLog = { ...(settings.gageLog || {}), [todayKey()]: { at: entry.at, until: new Date(Date.now() + 24 * 36e5).toISOString(), why: gageTriggered() } }; }
-    if (box.querySelector('[data-pr="commit"]')?.checked && ruleOf(rule)) Object.assign(patch, commitPatch(rule, IFTHEN[rule] || ''));
+    if (box.querySelector('[data-pr="commit"]')?.checked && ruleOf(rule)) Object.assign(patch, commitPatch(rule, IFTHEN[rule] || '').patch);
     try { await patchSettings(patch); } catch (err) { toast('Erreur : ' + err.message, true); return; }
     try { navigator.vibrate?.([30, 60, 30]); } catch (er) { }
     toast('Journée close. Demain, tu repars de ce que tu viens d’écrire.');
