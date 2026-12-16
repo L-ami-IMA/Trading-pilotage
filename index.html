@@ -1211,7 +1211,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .sc-bars i{display:block;height:8px;border-radius:4px}.sc-bars i.bad{background:#e0606f}.sc-bars i.neu{background:#7d8796}.sc-big.neu{color:#c9d6e6}.sc-bars i.ok{background:#4fbf7a}
 .sc-det{display:flex;flex-direction:column;gap:5px;padding:11px 12px;border-radius:12px;background:#1e1a10;border:1px solid #c9952f;margin:0 0 10px;font-size:13.5px;line-height:1.45}.sc-hint{font-size:11.5px;color:var(--muted);text-align:center;margin:0 0 10px}
 .dplan-line{display:flex;align-items:center;gap:10px;width:100%;padding:11px 14px;border-radius:12px;background:#0f1d31;border:1px solid #2f6aa6;color:var(--text);font-size:15px;text-align:left;margin:0 0 10px}.dplan-line.full{border-color:#c9952f}.dplan-line.full .dpl-n{color:#f0c060;font-weight:700}
-.dpl-i{font-size:18px}.dpl-t{flex:1}.dpl-c{color:var(--muted);font-size:18px}
+.dpl-i{font-size:18px}.dpl-t{flex:1;display:flex;flex-direction:column;gap:1px}.dpl-t small{font-size:12px;color:#d6caff}.dpl-c{color:var(--muted);font-size:18px}
 .vd-t u{text-decoration:none;font-size:13px;color:var(--muted);font-weight:500;margin-left:2px}.vd-t em{display:block;font-style:normal;font-size:11.5px;color:var(--muted);margin-top:4px}.vd-t em.tc-bad{color:#ff8f9c}.vd-t em.tc-ok{color:#7fd69a}
 .vd-seg{display:grid;grid-template-columns:repeat(5,1fr);gap:3px;margin-top:4px}.vd-seg i{height:6px;border-radius:3px;background:#24324a}.vd-t.k-ok .vd-seg i.on{background:#4fbf7a}.vd-t.k-warn .vd-seg i.on{background:#e0a640}.vd-t.k-bad .vd-seg i.on{background:#e0606f}
 .vd-t b.tc-ok{color:#7fd69a}.vd-t b.tc-bad{color:#ff8f9c}.vd-note{font-size:11.5px;color:var(--muted);text-align:center;margin:-2px 0 2px}
@@ -1289,6 +1289,22 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 #tDetail .modebar{margin:6px 0 10px}#tDetail .rfoot [data-rtab=close]{display:none}#tDetail #rTabs{display:none!important}
 .rh-jc{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.rh-jc .jc-tag .badge{font-size:13.5px}.rhero .rh-res b.jc-r{font-size:26px}
 #tDetail details.rfold{transition:background .2s}#tDetail details.rfold > summary{padding:2px 0}#tDetail details.rfold:not([open]):active{background:#132036}
+.sx{border:1px solid #2c3a52;border-radius:16px;padding:12px 14px;background:#0d1626;display:flex;flex-direction:column;gap:10px;margin:4px 0 10px}
+.sx-h{display:flex;justify-content:space-between;align-items:baseline}.sx-h b{font-size:17px}.sx-h span{font-size:12.5px;color:var(--muted)}.sx .dplan-line,.sx .dplan{margin:0}
+.sx-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.sx-t{display:flex;flex-direction:column;gap:3px;padding:10px 12px;border-radius:12px;background:#131c2b;border:1px solid var(--line)}
+.sx-t small{font-size:12px;color:var(--muted)}.sx-t > b{font-size:24px;line-height:1.1}.sx-t > b i{font-style:normal;font-size:14px;color:var(--muted);font-weight:600}.sx-n{font-size:11.5px;color:#9fc4ff;text-align:left;background:none;border:0}
+.sx-dots{display:flex;gap:5px;margin-top:2px}.sx-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #3a4a62}.sx-dots i.on{background:#6fb2ff;border-color:#6fb2ff}.sx-dots i.over{background:#e0606f;border-color:#e0606f}
+.sx-stop{padding:10px 12px;border-radius:12px;background:#131c2b;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.sx-stop.warn{border-color:#6b4f24}.sx-stop.bad{border-color:#c4404f;background:#22121a}
+.sx-sh{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}.sx-sh b{font-size:17px}.sx-bar{height:10px;border-radius:5px;background:#1c2738;overflow:hidden}.sx-bar i{display:block;height:100%;border-radius:5px;background:#6fb2ff}.sx-stop.warn .sx-bar i{background:#e0a640}.sx-stop.bad .sx-bar i{background:#e0606f}
+.sx-sf{display:flex;flex-direction:column;gap:1px}.sx-sf span{font-size:13px}.sx-sf small{font-size:11.5px;color:var(--muted)}
+.sx-xp{display:flex;flex-direction:column;gap:4px}.sx-xp .sh-bar{flex:none;width:100%}.sx-xp span{font-size:12.5px;color:#c9d6e6}.sx-xp small{font-size:12px}
+.sx-d{display:flex;flex-wrap:wrap;gap:6px}.sx-c{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:#1c2738;color:#c9d6e6}.sx-c.ok{background:#0f2a1c;color:#7fd69a}.sx-c.bad{background:#2a1116;color:#ff8f9c}
+.sx-tl > summary{font-size:13.5px;color:#b9d8ff;cursor:pointer;list-style:none;padding:4px 0}.sx-tl > summary::-webkit-details-marker{display:none}.sx-tl > summary::after{content:' ⌄';color:var(--muted)}.sx-tl[open] > summary::after{content:' ⌃'}
+.sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
+.sx-end{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:14px;background:#0f2a1c;border:1px solid #2f8a54;color:#b9f0cd;font-size:14px}.sx-cf{margin:-2px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
+.hero-next .hfeu small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
+.capx{display:flex;flex-direction:column;gap:8px}.cx{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:#0f1a2b;border:1px solid var(--line);color:var(--text)}.cx.ok{border-color:#2f6a45}.cx.warn{border-color:#6b4f24}.cx.bad{border-color:#6e313b}
+.cx small{font-size:12px;color:var(--muted);font-weight:600}.cx > b{font-size:17px;line-height:1.3}.cx .sh-bar{width:100%;flex:none}.cx-s{font-size:12.5px;color:#c9d6e6}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -1578,13 +1594,12 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
     <div class="tabbar" id="hTabs">
       <button type="button" data-htab="now">🧭 Maintenant</button>
       <button type="button" data-htab="todo" id="hTodoTab">📋 À traiter</button>
-      <button type="button" data-htab="cap">🎯 Cap</button>
+      <button type="button" data-htab="cap">🎯 Ton cap</button>
     </div>
 
     <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
       <div id="hProto"></div>
       <div id="hState"></div>
-      <div class="esub">📏 Mes limites du jour</div>
       <div id="hDay"></div>
       <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
       <div class="tiles two" style="margin-top:6px">
@@ -1596,10 +1611,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 
     <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
 
-    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap et ma journée</h3>
+    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Ton cap</h3>
       <div id="hAlert"></div><div id="hRemind"></div>
-      <div class="esub">Ma journée</div>
-      <div id="recent"></div>
+      <div id="recent" class="hide"></div>
     </div>
 
 
@@ -3193,8 +3207,8 @@ function updatePrepareStatus() {
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
   else if (gate && sitsNow({}).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
-  if (gate && cfg0('loss') && dayLoss(ds) >= cfg0('loss')) viol.push('limite de perte du jour (perte + risque ouvert)');
-  if (gate && cfg0('maxPos') && ds.n >= cfg0('maxPos')) viol.push('max positions du jour');
+  if (gate && dayStopLine() && dayLoss(ds) >= dayStopLine()) viol.push('ligne d’arrêt du jour atteinte (perte + risque ouvert)');
+  if (gate && dayMaxPos() && ds.n >= dayMaxPos()) viol.push('max positions du jour');
   if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) viol.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
   if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
   if (gate && ds.addViol > 0) viol.push('renfort hors règle aujourd’hui : journée terminée');
@@ -3202,7 +3216,7 @@ function updatePrepareStatus() {
   if (gate && (settings.dayLog || {})[todayKey()]) viol.push('journée close (protocole) : plus aucune position aujourd’hui');
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
-  if (gate && cfg0('loss') && Number.isFinite(_rk) && dayLoss(ds) + _rk > cfg0('loss') && dayLoss(ds) < cfg0('loss')) viol.push('limite du jour dépassée avec ce risque');
+  if (gate && dayStopLine() && Number.isFinite(_rk) && dayLoss(ds) + _rk > dayStopLine() + 0.5 && dayLoss(ds) < dayStopLine()) viol.push('ce trade dépasserait ta ligne d’arrêt du jour');
   const sc = scaleRisk();
   if (sc && sc.unknown) todo.push('risque total du fractionnement incalculable (valeur du point, entrée, stop, lot)');
   if (sc && !sc.unknown) {
@@ -5003,11 +5017,8 @@ function renderHome() {
     ${les ? `<div class="hv-les">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></div>` : ''}
     ${skH.length ? `<div data-sitcards data-sitkeys="${skH.join(',')}">${sitCardsHtml(skH)}</div>` : ''}
     ${gainsBannerHtml()}
-    <div data-dplan>${dayPlanHtml()}</div>
-    ${expoCardHtml()}
     <button type="button" class="hgauge hide" id="hGauge" aria-hidden="true"></button>
-    <div class="hero-next"><div class="hfeu"><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
-    ${capLineHtml()}
+    <div class="hero-next"><div class="hfeu"><small>Prochaine étape</small><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
     ${hqOpen || left > 0 ? '' : `<button type="button" class="hq-link" data-hqopen>🌡️ Noter mon état <b>· facultatif${a && !stale ? ` · ${emoji} ${esc(word).toLowerCase()} ${esc(ago(a.date))}` : ''} ›</b></button>`}
     <div class="hero-q${hqOpen ? '' : ' hide'}"><small>Ton état maintenant :</small>
       <div class="qa-states sm hq4">
@@ -5074,41 +5085,23 @@ function renderHome() {
       LANES.map(([k, ic, ti, verb, tn, n, fn]) => `<section class="lane ${tn}" id="lane-${k}"><div class="lane-h"><span class="lane-ic">${ic}</span><div class="lane-t"><b>${esc(ti)}</b><small>${esc(verb)}</small></div><span class="lane-n">${n}</span></div><div class="lane-b">${fn()}</div></section>`).join('')
     : '<div class="empty">✅ Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
-  /* 3. limites du jour : jauges lisibles d’un coup d’œil */
-  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), dl = dayLoss(d);
-  const toneOf = r => r >= 1 ? 'bad' : r >= 0.7 ? 'warn' : 'ok';
-  const gauge = (label, val, max, sub) => max
-    ? `<div class="gauge"><div class="g-h"><span>${label}</span><b>${val} / ${max}</b></div><div class="bt"><i class="b-${toneOf(val / max)}" style="width:${Math.min(100, Math.round(val / max * 100))}%"></i></div>${sub ? `<small>${sub}</small>` : ''}</div>`
-    : `<div class="gauge"><div class="g-h"><span>${label}</span><b>${val}</b></div><small>Aucune limite fixée · <button type="button" class="linkbtn" style="margin:0" onclick="go('backup')">Fixer</button></small></div>`;
-  const budget = loss ? Math.max(0, loss - dl) : null, posLeft = mp ? Math.max(0, mp - d.n) : null;
-  const sayDay = posLeft === 0 || budget === 0 ? `<div class="hsay bad">Plus aucune entrée aujourd’hui : ${posLeft === 0 ? 'maximum de positions atteint' : 'budget de risque épuisé'}.</div>`
-    : (posLeft !== null || budget !== null) ? `<div class="hsay">Il te reste ${posLeft !== null ? `<b>${posLeft} position${posLeft > 1 ? 's' : ''}</b>` : ''}${posLeft !== null && budget !== null ? ' et ' : ''}${budget !== null ? `<b>${Math.round(budget)}</b> de risque possible` : ''} aujourd’hui.</div>` : '';
-  const todayCl = trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === dayOf(Date.now())), todaySc = todayCl.filter(t => !processScore(t).pending), todayOk = todaySc.filter(t => processScore(t).n === 5).length;
-  const thin = (label, val, max) => max ? `<div class="tbar"><div><span>${label}</span><b>${val} / ${max}</b></div><div class="bt"><i class="b-${toneOf(val / max)}" style="width:${Math.min(100, Math.round(val / max * 100))}%"></i></div></div>` : `<div class="tbar"><div><span>${label}</span><b>${val}</b></div><small class="hint">Aucune limite fixée · <button type="button" class="linkbtn" style="margin:0" onclick="go('backup')">Fixer</button></small></div>`;
-  $('hDay').innerHTML = sayDay + `<div class="tbars">
-      ${thin('Positions', d.n, mp)}
-      ${thin('Risque utilisé', Math.round(dl), loss)}
-      ${loss ? `<small class="hint">Risque utilisé = perte réalisée ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)} (pire cas).</small>` : ''}
-    </div>
-    <div class="kpis k3">${[
-      kpiCard('Conformes', todaySc.length ? `${todayOk}/${todaySc.length}` : '—', todaySc.length ? 'clôturées aujourd’hui' : todayCl.length ? 'bilan à faire' : 'aucune clôturée', !todaySc.length ? '' : todayOk === todaySc.length ? 'ok' : 'bad'),
-      kpiCard('Stops éloignés', d.moved, '', d.moved ? 'bad' : 'ok'),
-      kpiCard('Lots > plan', d.over, '', d.over ? 'bad' : 'ok')
-    ].join('')}</div>${syncHtml()}`;
+  /* 3. ta séance : plan, positions, montant par trade, ligne d'arrêt, discipline du jour, fin de séance */
+  $('hDay').innerHTML = seanceHtml();
   renderSession();
 
   /* 4. mon cap : point à surveiller, engagement, rappels */
   const w = topWeakness(), cm = String(settings.weekly || '').trim();
-  $('hAlert').className = 'cap-grid';
-  $('hAlert').innerHTML =
-    (() => {
-      const st = commitStatus(settings.commit);
-      if (st && !st.over) return `<div class="cap-card ${st.broke.length ? 'warn' : 'ok'}" style="cursor:pointer" onclick="goCommit()"><h4>🎯 Mon engagement · encore ${st.daysLeft} j</h4><p>${st.R[1]} ${esc(st.R[2])}</p><small class="hint">${st.of ? `${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}${st.broke.length ? ` · <span class="tc-bad">${st.broke.length} rompue${st.broke.length > 1 ? 's' : ''}</span>` : ''}` : 'Pas encore de position cette semaine'}</small></div>`;
-      if (st && st.over) return `<div class="cap-card ${st.broke.length ? 'warn' : 'ok'}"><h4>🎯 Engagement terminé</h4><div class="todo-row" style="padding:4px 0 0"><span>${st.R[1]} ${st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'aucune position'}</span><button type="button" class="small-btn" onclick="goCommit()">Bilan et nouveau</button></div></div>`;
-      return `<div class="cap-card"><h4>🎯 Mon engagement</h4><div class="todo-row" style="padding:4px 0 0"><span class="hint">${cm ? esc(cm) + ' · pas mesurable' : 'Pas encore d’engagement pour la semaine.'}</span><button type="button" class="small-btn" onclick="goCommit()">Le fixer</button></div></div>`;
-    })() +
-    (() => { const xi = exposureInfo(); return xi && xi.drift ? `<div class="cap-card warn"><h4>📈 Dérive d’exposition</h4><p>Risque moyen de tes 5 dernières positions : <b>${xi.last}</b> contre <b>${xi.med}</b> d’habitude (+${Math.round((xi.ratio - 1) * 100)} %).</p><small class="hint">${xi.winDays >= 2 ? `${xi.winDays} jours gagnants d’affilée : c’est ton schéma de dérapage. Reviens à ton risque de base.` : 'Ton exposition grimpe : est-ce une décision prise à froid ?'}</small></div>` : ''; })() +
-    (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> cas concernés (${Math.round(w.rate * 100)} %)</p></div>` : '');
+  $('hAlert').className = 'capx';
+  $('hAlert').innerHTML = (() => {
+    const st = commitStatus(settings.commit), r = prepRate(), xi = exposureInfo(), out = [];
+    if (st && !st.over) out.push(`<button type="button" class="cx ${st.broke.length ? 'bad' : 'ok'}" onclick="goCommit()"><small>🤝 Ton engagement · encore ${st.daysLeft} j</small><b>${st.R[1]} ${esc(st.R[2])}</b>${st.of ? `<span class="vd-dots">${Array.from({ length: st.of }, (_, i) => `<i class="${i < st.kept ? 'ok' : 'bad'}"></i>`).join('')}</span><span class="cx-s ${st.broke.length ? 'tc-bad' : 'tc-ok'}">${st.kept} tenue${st.kept > 1 ? 's' : ''} sur ${st.of}</span>` : '<span class="cx-s">Aucune position depuis : il sera mesuré à la prochaine.</span>'}</button>`);
+    else if (st && st.over) out.push(`<button type="button" class="cx warn" onclick="goCommit()"><small>🤝 Engagement terminé</small><b>${st.R[1]} ${st.kept} tenue${st.kept > 1 ? 's' : ''} sur ${st.of}</b><span class="cx-s">Fais le bilan et fixe le suivant ›</span></button>`);
+    else out.push(`<button type="button" class="cx warn" onclick="goCommit()"><small>🤝 Ton engagement de la semaine</small><b>${cm ? esc(cm) : 'Pas encore fixé'}</b><span class="cx-s">Une seule règle à tenir cette semaine · le fixer ›</span></button>`);
+    if (r.n) { const pc = Math.round(100 * r.prep / r.n); out.push(`<div class="cx ${pc >= 80 ? 'ok' : 'bad'}"><small>📸 Préparées avant d’entrer · 30 j</small><b>${r.prep} sur ${r.n}</b><div class="sh-bar"><i class="${pc >= 80 ? 'ok' : 'bad'}" style="width:${pc}%"></i></div><span class="cx-s">${pc >= 80 ? 'Continue : c’est ce qui fait monter ton droit.' : 'Une position non préparée ne compte jamais pour ton droit.'}</span></div>`); }
+    if (w) out.push(`<div class="cx warn"><small>⚠ Ton point faible · 30 j</small><b>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))}</b><div class="sh-bar"><i class="bad" style="width:${Math.round(w.rate * 100)}%"></i></div><span class="cx-s">${w.n} cas sur ${w.total} (${Math.round(w.rate * 100)} %)</span></div>`);
+    if (xi && xi.drift) out.push(`<div class="cx bad"><small>📈 Dérive d’exposition</small><b>+${Math.round((xi.ratio - 1) * 100)} % de risque</b><span class="cx-s">Tes 5 dernières positions : ${xi.last} contre ${xi.med} d’habitude.</span></div>`);
+    return out.join('');
+  })();
   renderRemind();
 
   /* 5. ma journée : relevés, préparations, entrées, sorties d'aujourd'hui, dans l'ordre (le détail vit dans le Journal) */
@@ -5125,7 +5118,7 @@ function renderHome() {
   const tlRow = x => `<div class="tl" tabindex="0" role="button" data-rk="${x.k}" data-rid="${x.id}"><span class="tl-t">${new Date(x.ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</span><span class="tl-i ${x.tone}">${x.icon}</span><div class="tl-m"><b>${x.title}</b><small>${x.sub}</small></div></div>`;
   const older = ev.slice(0, Math.max(0, ev.length - 5)), recentEv = ev.slice(-5);
   const html = ev.length ? (older.length ? `<details class="ev-more sm tl-older"><summary>${older.length} moment${older.length > 1 ? 's' : ''} plus tôt</summary><div class="tl-list">${older.map(tlRow).join('')}</div></details>` : '') + `<div class="tl-list">${recentEv.map(tlRow).join('')}</div>` : '';
-  $('recent').innerHTML = html ? html : '<div class="empty">Rien encore aujourd’hui. La journée commence par un relevé d’état.</div>';
+  if ($('hDayTl')) { $('hDayTl').innerHTML = html || '<p class="hint" style="margin:6px 0">Rien encore aujourd’hui.</p>'; const sm = $('hDayTlSum'); if (sm) sm.textContent = ev.length ? `🕘 Ma journée · ${ev.length} moment${ev.length > 1 ? 's' : ''}` : '🕘 Ma journée'; }
 }
 
 function syncLinks() {
@@ -5797,13 +5790,13 @@ function execBreaches(t, atTs, liveOpt) {
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push('journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
   const stop0 = live ? t.tStop : stopAt(t, at), lotA = String(t.tLotActual ?? '').trim();
-  const r = riskReal(t, { stop: stop0 }), lim = cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
   const dd = sgn(t.tDirection), e0 = num(t.tEntryActual), s0 = num(stop0);
   /* un stop au niveau ou au-delà de l'entrée n'est pas « sans risque » à l'ouverture : c'est une saisie incohérente */
   if (dd && Number.isFinite(e0) && Number.isFinite(s0) && dd * (e0 - s0) <= 0) { notes.push(`stop ${stop0} du mauvais côté de l’entrée ${t.tEntryActual} : vérifie tes prix`); out.ack = true; }
   if (lim && lossDone >= lim) out.push('limite de perte du jour atteinte');
   else if (lim && r !== null && lossDone + ds.exposed + r > lim + 1e-9) out.push(`pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
-  if (cfg0('maxPos') && ds.n >= cfg0('maxPos')) out.push(`maximum de ${cfg0('maxPos')} positions atteint`);
+  { const mpx = k === todayKey() ? dayMaxPos() : cfg0('maxPos'); if (mpx && ds.n >= mpx) out.push(`maximum de ${mpx} positions atteint`); }
   const cap = k === todayKey() ? riskCap() : cfg0('riskDef');
   if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque ${lotA ? 'réel' : 'estimé (lot prévu)'} ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
   if (r === null && (cap > 0 || lim)) { notes.push(`risque réel non calculable : ${riskWhyUnk(t)} · plafond non vérifié`); out.ack = true; }
@@ -5833,7 +5826,7 @@ function breachPatch(br, at) {
   return { ...(br.length ? { execBreach: [...br] } : {}), ...(ev.length ? { events: ev } : {}) };
 }
 function renderSession() {
-  const d = dayStats(), loss = cfg0('loss'), mp = cfg0('maxPos'), a = acts[0], left = pauseLeft();
+  const d = dayStats(), loss = dayStopLine(), mp = dayMaxPos(), a = acts[0], left = pauseLeft(), per = riskCap();
   const pc = loss && dayLoss(d) >= loss ? 'bad' : loss && dayLoss(d) >= loss * 0.7 ? 'warn' : d.pnl < 0 ? 'warn' : '';
   const nc = mp && d.n >= mp ? 'bad' : mp && d.n === mp - 1 ? 'warn' : '';
   const skS = sitsNow({});
@@ -5842,7 +5835,8 @@ function renderSession() {
   const chips = [
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
-    ...(loss ? [`<span class="badge ${pc}" title="Limite du jour − perte réalisée − risque ouvert au stop">Risque encore possible ${Math.max(0, Math.round(loss - dayLoss(d)))} / ${loss}</span>`] : []),
+    ...(per ? [`<span class="badge">Par trade ${Math.round(per)} € max</span>`] : []),
+    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt −${Math.round(loss)} € · aujourd’hui −${Math.round(dayLoss(d))} €</span>`] : []),
     ...(d.exposed > 0 ? [`<span class="badge ${pc}" title="Perte possible si tous les stops ouverts sont touchés. Ce n’est pas le drawdown réel du compte.">Risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops éloignés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
@@ -5850,7 +5844,7 @@ function renderSession() {
   const tones = [sc, nc, pc, d.moved ? 'bad' : '', d.over ? 'bad' : ''];
   const worst = tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'ok';
   const em = left > 0 ? '⏸' : skS.length ? '⚠️' : '✅';
-  const sum = [em + (left > 0 ? ` pause ${left} min` : skS.length ? ' situation à risque' : ''), mp ? `reste ${Math.max(0, mp - d.n)} pos.` : `${d.n} pos.`, ...(loss ? [`risque ${Math.max(0, Math.round(loss - dayLoss(d)))} dispo`] : []), ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
+  const sum = [em + (left > 0 ? ` pause ${left} min` : skS.length ? ' situation à risque' : ''), `${d.n}${mp ? '/' + mp : ''} position${(mp || d.n) > 1 ? 's' : ''}`, ...(per ? [`${Math.round(per)} €/trade`] : []), ...(loss && dayLoss(d) >= loss ? ['ligne d’arrêt atteinte'] : []), ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
   $('sessionBar').innerHTML = `<button type="button" class="sess-sum ${worst === 'ok' ? '' : worst}" data-sess aria-expanded="${sessOpen}"><b class="dot ${worst}"></b><span>${esc(sum)}</span><i>${sessOpen ? '▴' : '▾'}</i></button>${sessOpen ? `<div class="sess-det">${chips.join('')}</div>` : ''}`;
 }
 var sessOpen = false;
@@ -6494,7 +6488,7 @@ function statusBadgeCore(t) {
   return String(t.tEntryActual || '').trim() ? '<span class="badge warn">🧭 En gestion</span>' : '<span class="badge">Préparée</span>';
 }
 function nextAction() {
-  const d = dayStats(), left = pauseLeft(), loss = cfg0('loss'), mp = cfg0('maxPos');
+  const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
   if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
   const llp = lossPauseLeft();
@@ -10112,6 +10106,11 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]'
 function todayKey() { return new Date().toLocaleDateString('sv'); }
 function riskTodayVal() { const rt = settings.riskToday; return rt && rt.date === todayKey() ? num(rt.value) || 0 : 0; }
 function riskCapNoExpo() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
+/* Le cadre du jour. Pas de « reste à dépenser » : un nombre de positions, un montant max par trade, et une ligne d'arrêt
+   (le pire cas que tu t'autorises : tes positions × ton droit, ou ta limite de perte si elle est plus basse). */
+function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'function' ? dayPlan() : null, p0 = P && P.maxPos ? Number(P.maxPos) : 0; return s0 > 0 && p0 > 0 ? Math.min(s0, p0) : s0 > 0 ? s0 : p0; }
+function dayStopLine() { const l = cfg0('loss'), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
+function dayStopSrc() { const l = cfg0('loss'), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : 'ta limite de perte du jour'; }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
 function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
@@ -10704,6 +10703,46 @@ function expoEvoHtml() {
     <div><b>✂️ Pour chaque trade</b><span>Faits du graphique faibles ou situation à risque : moitié du droit. Faits « casino » : pas de droit. Jamais plus que le palier.</span></div></div>
     ${H.length ? `<div class="xs-prs" style="margin-top:6px">${H.map(h => `<div class="exh ${h.to > h.from ? 'ok' : 'bad'}"><span>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span><b>${h.to > h.from ? '⬆️ ' + fpct(EXPO_T[h.to]) : h.to < h.from ? '⬇️ ' + fpct(EXPO_T[h.to]) : '↺ compteur à zéro'}</b><small>${esc(h.why)}</small></div>`).join('')}</div>` : ''}`;
 }
+
+/* ---------- Accueil : la carte « Ta séance » ---------- */
+function seanceHtml() {
+  const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), used = dayLoss(d), real = Math.max(0, -d.pnl), X = expoLadder();
+  const k = todayKey(), synced = !!(settings.syncLog || {})[k];
+  const dateL = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dots = mp ? `<span class="sx-dots">${Array.from({ length: Math.max(mp, d.n) }, (_, i) => `<i class="${i < d.n ? (i >= mp ? 'over' : 'on') : ''}"></i>`).join('')}</span>` : '';
+  const pct = stop ? Math.min(100, Math.round(100 * used / stop)) : 0, reached = stop && used >= stop - 0.5;
+  const todayCl = trades.filter(t => isClosed(t) && dayOf(closedTs(t)) === dayOf(Date.now())), sc = todayCl.filter(t => !processScore(t).pending), ok = sc.filter(t => processScore(t).n === 5).length;
+  const disc = [sc.length ? `<span class="sx-c ${ok === sc.length ? 'ok' : 'bad'}">${ok === sc.length ? '✓' : '✗'} ${ok} sur ${sc.length} dans les règles</span>` : todayCl.length && !(X && X.pend.length) ? `<span class="sx-c">⏳ ${todayCl.length} bilan${todayCl.length > 1 ? 's' : ''} à faire</span>` : '',
+    d.moved ? `<span class="sx-c bad">🛑 ${d.moved} stop${d.moved > 1 ? 's' : ''} éloigné${d.moved > 1 ? 's' : ''}</span>` : '', d.over ? `<span class="sx-c bad">⚖️ ${d.over} lot${d.over > 1 ? 's' : ''} > plan</span>` : ''].filter(Boolean);
+  const days = [...new Set(trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).map(t => dayOf(execTsOf(t))))], conf = days.filter(x => (settings.syncLog || {})[x]).length;
+  return `<div class="sx">
+    <div class="sx-h"><b>📅 Ta séance</b><span>${esc(dateL)}</span></div>
+    <div data-dplan>${dayPlanHtml()}</div>
+    <div class="sx-g">
+      <div class="sx-t"><small>Positions</small><b class="${mp && d.n >= mp ? 'tc-warn' : ''}">${d.n}${mp ? ` <i>sur ${mp}</i>` : ''}</b>${dots || '<span class="sx-n">pas de maximum fixé</span>'}</div>
+      <div class="sx-t"><small>Par trade, au maximum</small><b>${per ? Math.round(per) + ' €' : '—'}</b>${X ? `<button type="button" class="sx-n linkbtn" data-exi style="margin:0;padding:0;min-height:0">🎚 ton droit ${fpct(X.pct)} ⓘ</button>` : '<span class="sx-n">fixe ton risque dans Réglages</span>'}</div>
+    </div>
+    ${stop ? `<div class="sx-stop ${reached ? 'bad' : pct >= 70 ? 'warn' : ''}">
+      <div class="sx-sh"><span>🛡 Ligne d’arrêt du jour</span><b>−${Math.round(stop)} €</b></div>
+      <div class="sx-bar"><i style="width:${pct}%"></i></div>
+      <div class="sx-sf"><span>${reached ? '<b>Atteinte : la séance s’arrête ici.</b>' : used > 0 ? `Aujourd’hui : <b>−${Math.round(real)} €</b>${d.exposed > 0 ? ` réalisés · <b>${d.expEst ? '≈' : ''}${Math.round(d.exposed)} €</b> encore en jeu` : ''}` : 'Rien d’engagé aujourd’hui.'}</span><small>${esc(dayStopSrc())} · ton pire cas, pas un budget</small></div>
+    </div>` : ''}
+    ${X && X.next ? `<div class="sx-xp"><span>🎚 ${X.streak}/${EXPO_N} trades propres vers ${fpct(X.next)}</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div>${X.pend.length ? `<small class="tc-warn">⏳ ${X.pend.length} bilan${X.pend.length > 1 ? 's' : ''} à faire sous ${Math.min(...X.pend.map(p2 => p2.left))} h, sinon le compteur repart à zéro.</small>` : ''}</div>` : ''}
+    <div class="sx-d">${disc.length ? disc.join('') : '<span class="sx-c ok">✓ Aucun écart aujourd’hui</span>'}</div>
+    <details class="sx-tl"><summary id="hDayTlSum">🕘 Ma journée</summary><div id="hDayTl"></div></details>
+    ${synced ? `<div class="sx-end ok"><span>🌙 <b>Séance close</b> · journal complet</span><button type="button" class="linkbtn" data-sync-undo style="margin:0">annuler</button></div>`
+      : `<button type="button" class="sx-end-b" data-sync-go>🌙 Clore ma séance<small>Toutes mes positions cTrader d’aujourd’hui sont saisies ici${d.n ? '' : ' (ou je n’ai pas tradé)'}</small></button>`}
+    ${days.length ? `<p class="sx-cf">Journal confirmé complet ${conf} jour${conf > 1 ? 's' : ''} sur ${days.length} de trading (30 j) : c’est ce qui rend tes statistiques vraies.</p>` : ''}
+  </div>`;
+}
+document.addEventListener('click', async e => {
+  const g = e.target.closest('[data-sync-go]'), u = e.target.closest('[data-sync-undo]'); if (!g && !u) return;
+  const L = { ...(settings.syncLog || {}) };
+  if (g) L[todayKey()] = new Date().toISOString(); else delete L[todayKey()];
+  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+  if (g) toast('🌙 Séance close : ton journal du jour est complet.');
+  renderHome();
+});
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
 const gageCfg = () => settings.gage || {};
@@ -10712,7 +10751,7 @@ function gageTriggered(k = todayKey()) {
   const d = dayStats(), out = [];
   if (gageCfg().stop && d.moved) out.push('stop');
   if (gageCfg().adds && d.addViol) out.push('adds');
-  if (gageCfg().loss && cfg0('loss') && Math.max(0, -d.pnl) >= cfg0('loss')) out.push('loss');
+  if (gageCfg().loss && dayStopLine() && Math.max(0, -d.pnl) >= dayStopLine()) out.push('loss');
   return out;
 }
 const gageActive = () => { const now = Date.now(); return Object.values(settings.gageLog || {}).find(g => toTs(g.at) <= now && now < toTs(g.until)) || null; };
@@ -10733,7 +10772,8 @@ function dayPlanHtml() {
   const P = dayPlan();
   if (P && !planEdit && !planOpen) {
     const nT = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === todayKey()).length, full = nT >= P.maxPos;
-    return `<button type="button" class="dplan-line${full ? ' full' : ''}" data-plan-open><span class="dpl-i">🗓</span><span class="dpl-t">${(P.instr || []).map(esc).join(' · ')} · <b>${P.maxPos} max</b> · <span class="dpl-n">${nT} prise${nT > 1 ? 's' : ''}</span></span><span class="dpl-c">⌄</span></button>`;
+    const O = OBST.find(o => o[0] === P.obst);
+    return `<button type="button" class="dplan-line${full ? ' full' : ''}" data-plan-open><span class="dpl-i">🗓</span><span class="dpl-t"><b>${(P.instr || []).map(esc).join(' · ')}</b>${O ? `<small>${esc(O[1])}</small>` : ''}</span><span class="dpl-c">⌄</span></button>`;
   }
   if (P && !planEdit) {
     const O = OBST.find(o => o[0] === P.obst);
@@ -10896,7 +10936,7 @@ function sitBlockHtml(keys, opts = {}) {
 function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
 function gainsBannerHtml() {
   if (!gainsPhase()) return '';
-  const mp = cfg0('maxPos');
+  const mp = dayMaxPos();
   return `<div class="sit-gains">🚀 <b>Phase de gains : c’est là que tu dérapes d’habitude.</b><span>Lot du plan, pas plus${mp ? ` · ${mp} position${mp > 1 ? 's' : ''} max aujourd’hui` : ''} · stops qui ne s’éloignent jamais.</span></div>`;
 }
 /* une position classée « pas prise » pour cause de situation à risque (compte comme patience) */
@@ -11104,7 +11144,7 @@ function dayOverInfo() {
   if (d.addViol) out.push(['viol', 'adds', 'renfort hors règle']);
   if (d.breach) out.push(['viol', 'limits', 'entrée hors limites']);
   if (cfg0('streak') && lossStreak() >= cfg0('streak')) out.push(['limit', 'seq', `${lossStreak()} pertes d’affilée`]);
-  if (cfg0('loss') && Math.max(0, -d.pnl) >= cfg0('loss')) out.push(['limit', 'seq', 'limite de perte du jour']);
+  if (dayStopLine() && Math.max(0, -d.pnl) >= dayStopLine()) out.push(['limit', 'seq', 'ligne d’arrêt du jour']);
   return out;
 }
 /* écarts datés de la journée : stop éloigné, renfort hors règle, entrée hors limites, et toute entrée après la clôture */
