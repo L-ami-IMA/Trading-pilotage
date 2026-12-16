@@ -1268,6 +1268,27 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .exi h4{margin:14px 0 6px;font-size:14.5px}.exi p{margin:0;font-size:13.5px;line-height:1.45;color:#d6dfeb}.exi-now{font-size:13.5px;margin:4px 0 6px}.exi-n{font-size:12.5px!important;color:var(--muted)!important;margin-top:8px!important}
 .exi-l{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:5px;font-size:13.5px;line-height:1.4}.exi-c{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}.exi-c div{padding:8px 9px;border-radius:10px;font-size:12.5px;line-height:1.35;background:#131c2b;border:1px solid var(--line)}.exi-c b{display:block;font-size:13px;margin-bottom:2px}.exi-c .ok{border-color:#2f6a45}.exi-c .warn{border-color:#6b4f24}.exi-c .bad{border-color:#6e313b}
 .esub .exi-b{font-weight:600}.esub:has(.exi-b){display:flex;align-items:center;gap:8px}
+.ut-strip-wrap{display:none!important}
+.ut-seg{display:flex;gap:4px;margin:0 0 6px}.ut-seg span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px}.ut-seg i{display:block;width:100%;height:8px;border-radius:4px;background:#24324a}.ut-seg small{font-size:10.5px;color:var(--muted)}
+.ut-seg .t-up i{background:#4fbf7a}.ut-seg .t-down i{background:#e0606f}.ut-seg .t-range i{background:#e0a640}.ut-seg .t-unsure i{background:#7d8796}
+.utblock[data-put],.utblock[data-ut]{padding:8px 10px;margin:6px 0}.utblock .ut-h{display:grid!important;grid-template-columns:48px 1fr 40px;gap:8px;align-items:center}
+.utblock .ut-name{cursor:pointer;display:flex;flex-direction:column;line-height:1.05}.utblock .ut-name small{font-size:10px;color:var(--muted)}
+.utblock .ut-h .trends{display:grid!important;grid-template-columns:repeat(3,1fr);gap:5px}.utblock .ut-h .trends button{width:auto!important;height:40px!important;font-size:13.5px!important;padding:0 2px;white-space:nowrap}
+.utblock .trends button.ut-unsure{display:none}.utblock .trends button.ut-unsure.on{display:block;grid-column:1/-1;height:28px!important;font-size:12px!important}
+.utblock .trends button.on[data-trend=up]{background:#14482b;border-color:#4fbf7a;color:#b9f0cd}.utblock .trends button.on[data-trend=down]{background:#5a1f28;border-color:#e0606f;color:#ffd0d6}.utblock .trends button.on[data-trend=range]{background:#4a3410;border-color:#e0a640;color:#ffe2a8}
+.ut-open{height:40px;min-height:0;padding:0;border-radius:10px;background:#131c2b;border:1px dashed #3a4a62;color:#9fb0c6;font-size:13px;white-space:nowrap}.ut-open.has{border-style:solid;border-color:#3f7cc4;color:#b9d8ff;font-size:12px}.ut-open.on{background:#1d4f86;border-color:#6fb2ff;color:#fff;font-size:17px}
+.utblock.ut-closed .srows,.utblock.ut-closed .ut-tools,.utblock.ut-closed .ut-tags,.utblock[data-enh] .ut-prev{display:none!important}
+.utblock:not(.ut-closed)[data-enh]{border-color:#3f7cc4;background:#0f1d31}.utblock:not(.ut-closed) .ut-tools{margin-top:8px}
+.ut-sum{display:flex;gap:8px;align-items:center;margin:7px 0 0 56px;cursor:pointer}.ut-sth{display:flex;gap:4px;flex:none}.ut-sth img{width:52px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #2c3a52}.ut-sth i{font-style:normal;font-size:11px;color:var(--muted);align-self:center}
+.ut-stx{min-width:0;display:flex;flex-direction:column;gap:3px}.ut-stx em{font-size:12.5px;color:#c9d6e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ut-stg{display:flex;gap:4px;flex-wrap:wrap}.ut-stg b{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#1a2b42;color:#b9d8ff}
+.utr{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin:6px 0;background:#0c1626}.utr > summary{list-style:none;cursor:pointer}.utr > summary::-webkit-details-marker{display:none}
+.utr-h{display:flex;align-items:center;gap:10px}.utr-h > b{font-size:16px;min-width:40px}.utr-t{font-size:13px;font-weight:700;padding:5px 10px;border-radius:9px;background:#1c2738;color:#c9d6e6}.utr-t.t-up{background:#14482b;color:#b9f0cd}.utr-t.t-down{background:#5a1f28;color:#ffd0d6}.utr-t.t-range{background:#4a3410;color:#ffe2a8}
+.utr-n{font-size:12px;color:var(--muted)}.utr-c{margin-left:auto;color:var(--muted);font-size:18px;transition:transform .15s}.utr[open] .utr-c{transform:rotate(180deg)}.utr-p:empty{display:none}.ut-seg + .utalign .ua-bar{display:none}
+.utr-p{display:flex;gap:8px;align-items:center;margin-top:7px;padding-left:50px}.utr[open] .utr-p{display:none}.utr-b{display:none}.utr[open] .utr-b{display:block;margin-top:8px}
+#tDetail.m-read > .row:first-child{display:none}#tDetail.m-read #tPhase{display:none}
+#tDetail .modebar{margin:6px 0 10px}#tDetail .rfoot [data-rtab=close]{display:none}#tDetail #rTabs{display:none!important}
+.rh-jc{display:flex;flex-direction:column;gap:8px;margin:10px 0 4px}.rh-jc .jc-tag .badge{font-size:13.5px}.rhero .rh-res b.jc-r{font-size:26px}
+#tDetail details.rfold{transition:background .2s}#tDetail details.rfold > summary{padding:2px 0}#tDetail details.rfold:not([open]):active{background:#132036}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -8172,6 +8193,7 @@ $('btnExecuted').onclick = async () => {
 };
 renderAllPUT();
 
+setTimeout(() => { try { utEnhance(); utSyncAll('p'); utSyncAll('a'); } catch (e) { console.warn(e); } }, 0);
 /* ==========================================================================
    31. TENDANCE PAR UT, CALCUL PRIX ↔ $ DANS L'ANALYSE
    ========================================================================== */
@@ -8205,6 +8227,7 @@ function utSync(sc, k) {
   pv.classList.toggle('hide', open || !txt);
   pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';
   pv.dataset.utprev = sc + ':' + k;
+  try { utSumSync(sc, k); } catch {}
 }
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
 function utSetOpen(sc, k, open) { const key = sc + ':' + k; open ? utOpen.add(key) : utOpen.delete(key); utSync(sc, k); }
@@ -8212,6 +8235,52 @@ document.addEventListener('input', e => {
   const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
   if (blk && e.target.matches('textarea')) { const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', ((sc === 'a' ? newUT : newPUT)[k].images || []).some(r => String(r.note || '').trim())); }
 });
+
+/* ---------- UT en grille compacte : une ligne par UT, l'aperçu dessous, une seule UT ouverte à la fois ---------- */
+var UT_TAGS = [...new Set([...document.querySelectorAll('[data-uttag]')].map(b => b.dataset.uttag))];
+function utSplitNote(txt) {
+  const parts = String(txt || '').split(/\s*·\s*|\n/).map(x => x.trim()).filter(Boolean);
+  return { tags: parts.filter(p => UT_TAGS.includes(p)), text: parts.filter(p => !UT_TAGS.includes(p)).join(' · ') };
+}
+function utEnhance() {
+  document.querySelectorAll('.utblock[data-put],.utblock[data-ut]').forEach(blk => {
+    if (blk.dataset.enh) return; blk.dataset.enh = '1';
+    const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut, h = blk.querySelector('.ut-h');
+    const L = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range' };
+    blk.querySelectorAll('.trends [data-trend]').forEach(b => { if (L[b.dataset.trend]) b.innerHTML = L[b.dataset.trend]; else b.classList.add('ut-unsure'); });
+    const ob = document.createElement('button'); ob.type = 'button'; ob.className = 'ut-open'; ob.dataset.utopen = sc + ':' + k; ob.setAttribute('aria-label', `Captures, note et repères ${k}`); h.appendChild(ob);
+    const sum = document.createElement('div'); sum.className = 'ut-sum hide'; sum.dataset.utopen = sc + ':' + k; h.after(sum);
+    utSumSync(sc, k);
+  });
+}
+function utSumSync(sc, k) {
+  const blk = utBlk(sc, k); if (!blk || !blk.dataset.enh) return;
+  const u = (sc === 'a' ? newUT : newPUT)[k] || {}, rows = u.images || [], caps = rows.filter(r => r.data), open = utOpen.has(sc + ':' + k);
+  const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
+  const ob = blk.querySelector('.ut-open'); ob.classList.toggle('on', open); ob.classList.toggle('has', !!(caps.length || text || tags.length));
+  ob.innerHTML = open ? '⌃' : caps.length || text || tags.length ? `${caps.length ? '📎' + caps.length : ''}${text ? '✍️' : ''}${!caps.length && !text && tags.length ? '🏷' : ''}` : '＋';
+  const sum = blk.querySelector('.ut-sum'), show = !open && (caps.length || text || tags.length);
+  sum.classList.toggle('hide', !show);
+  if (show) sum.innerHTML = `${caps.length ? `<span class="ut-sth">${caps.slice(0, 3).map((r, i) => `<img src="${r.data}" alt="" loading="lazy" data-utz="${sc}:${k}:${i}">`).join('')}${caps.length > 3 ? `<i>+${caps.length - 3}</i>` : ''}</span>` : ''}<span class="ut-stx">${text ? `<em>« ${esc(text.length > 70 ? text.slice(0, 70) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
+  blk.classList.toggle('ut-closed', !open);
+}
+function utToggle(sc, k) {
+  const key = sc + ':' + k, src = sc === 'a' ? newUT : newPUT, wasOpen = utOpen.has(key);
+  /* une seule UT ouverte : on referme les autres (et on nettoie leurs notes vides) */
+  [...utOpen].filter(x => x.startsWith(sc + ':') && x !== key).forEach(x => { const kk = x.split(':')[1], rows = src[kk].images; for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1); utOpen.delete(x); sc === 'a' ? renderUT(kk) : renderPUT(kk); });
+  if (wasOpen) { const rows = src[k].images; for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1); utOpen.delete(key); }
+  else utOpen.add(key);
+  sc === 'a' ? renderUT(k) : renderPUT(k);
+  if (!wasOpen) { const blk = utBlk(sc, k); setTimeout(() => { const r = blk.getBoundingClientRect(), top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--subtop')) || 56) + 70; if (r.top < top || r.top > innerHeight * 0.55) window.scrollBy({ top: r.top - top, behavior: 'smooth' }); }, 30); }
+}
+document.addEventListener('click', e => {
+  const z = e.target.closest('[data-utz]');
+  if (z) { e.stopPropagation(); const [sc, k, i] = z.dataset.utz.split(':'), items = galleryItems(sc), row = ((sc === 'a' ? newUT : newPUT)[k].images.filter(r => r.data))[+i]; openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row))); return; }
+  const o = e.target.closest('[data-utopen]');
+  if (o) { const [sc, k] = o.dataset.utopen.split(':'); utToggle(sc, k); return; }
+  const nm = e.target.closest('.utblock .ut-name');
+  if (nm) { const blk = nm.closest('.utblock'); utToggle(blk.dataset.put ? 'p' : 'a', blk.dataset.put || blk.dataset.ut); }
+}, true);
 /* ---------- bandeau multi-UT : la lecture d’un coup d’œil + alignement avec la direction ---------- */
 function utBlk(sc, k) { return document.querySelector(sc === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`); }
 function utAlignHtml(src, dir) {
@@ -8244,7 +8313,9 @@ function renderUtStrip(sc) {
     return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
   }).join('');
   const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign');
-  if (al) al.innerHTML = utAlignHtml(src, sc === 'p' ? $('tDirection').value : $('aOppDir')?.value || '');
+  const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
+  const seg = `<div class="ut-seg">${vis.map(([k]) => { const t = (src[k] || {}).trend || ''; return `<span class="t-${t || 'none'}"><i></i><small>${k}</small></span>`; }).join('')}</div>`;
+  if (al) al.innerHTML = seg + utAlignHtml(src, sc === 'p' ? $('tDirection').value : $('aOppDir')?.value || '');
 }
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-utgo]');
@@ -8833,26 +8904,25 @@ function richText(s) {
   });
   return out.join('');
 }
+/* lecture (journal, fiche) : même grille compacte que la saisie : barre d'alignement, une ligne par UT, le détail au toucher */
 function utStrip(uts) {
-  const u = uts || {};
-  return `<div class="utstrip">${UTS.map(([k]) => {
-    const tr = (u[k] && u[k].trend) || '', has = rowsOf(u[k]).some(rowFilled);
-    return `<div class="utt ${tr || (has ? '' : 'off')}"><small>${k}</small><b>${tr ? TREND[tr][0] : has ? '✎' : '·'}</b><span>${tr ? TREND[tr][1] : has ? 'Lu' : '—'}</span></div>`;
-  }).join('')}</div>`;
+  const u = uts || {}, used = UTS.filter(([k]) => (u[k] && u[k].trend) || rowsOf(u[k]).some(rowFilled));
+  if (!used.length) return '';
+  return `<div class="ut-seg" style="margin:4px 0 6px">${used.map(([k]) => `<span class="t-${(u[k] && u[k].trend) || 'none'}"><i></i><small>${k}</small></span>`).join('')}</div>`;
 }
+document.addEventListener('click', e => { if (e.target.closest('.utr-p img')) e.preventDefault(); }, true); /* toucher une miniature l'agrandit sans replier la ligne */
 function utReadBlocks(uts, gal) {
-  const u = uts || {};
-  const only = UTS.filter(([k]) => u[k] && u[k].trend && !rowsOf(u[k]).some(rowFilled));
-  const line = only.length ? `<div class="ut-only"><small>Tendance seule</small>${only.map(([k]) => `<span class="tpill ${u[k].trend}">${k} ${TREND[u[k].trend][0]}</span>`).join('')}</div>` : '';
-  return line + UTS.filter(([k]) => u[k] && rowsOf(u[k]).some(rowFilled)).map(([k, l]) => {
-    const rows = rowsOf(u[k]).filter(rowFilled), tr = u[k].trend;
-    const body = rows.map(r => {
-      let img = '';
-      if (r.data) { gal.push({ data: r.data, name: r.name, note: r.note, label: `${l} · ${k}` }); img = `<img src="${r.data}" alt="" loading="lazy" data-gz="${gal.length - 1}">`; }
-      const n = richText(r.note);
-      return `<div class="utread-shot">${img}${n ? `<div class="rtext">${n}</div>` : ''}</div>`;
-    }).join('');
-    return `<div class="utread"><div class="utread-h"><b>${l} · ${k}</b>${tr ? `<span class="tpill ${tr}">${TREND[tr][0]} ${TREND[tr][1]}</span>` : ''}</div>${body || '<div class="utread-shot hint">Tendance seule, sans note.</div>'}</div>`;
+  const u = uts || {}, LBL = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range', unsure: '? Incertain' };
+  return UTS.filter(([k]) => u[k] && (u[k].trend || rowsOf(u[k]).some(rowFilled))).map(([k, l]) => {
+    const rows = rowsOf(u[k]).filter(rowFilled), tr = u[k].trend || '', caps = rows.filter(r => r.data);
+    const idx = caps.map(r => { gal.push({ data: r.data, name: r.name, note: r.note, label: `${l} · ${k}` }); return gal.length - 1; });
+    const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
+    const pill = tr ? `<span class="utr-t t-${tr}">${LBL[tr] || ''}</span>` : '<span class="utr-t">—</span>';
+    const prev = `${caps.length ? `<span class="ut-sth">${idx.slice(0, 3).map(i => `<img src="${gal[i].data}" alt="" loading="lazy" data-gz="${i}">`).join('')}${caps.length > 3 ? `<i>+${caps.length - 3}</i>` : ''}</span>` : ''}<span class="ut-stx">${text ? `<em>« ${esc(text.length > 60 ? text.slice(0, 60) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
+    if (!rows.length) return `<div class="utr"><div class="utr-h"><b>${k}</b>${pill}<span class="utr-n">tendance seule</span></div></div>`;
+    let ci = 0;
+    const body = rows.map(r => { const img = r.data ? `<img src="${r.data}" alt="" loading="lazy" data-gz="${idx[ci++]}">` : ''; const n = richText(r.note); return `<div class="utread-shot">${img}${n ? `<div class="rtext">${n}</div>` : ''}</div>`; }).join('');
+    return `<details class="utr"><summary><span class="utr-h"><b>${k}</b>${pill}<span class="utr-c">⌄</span></span><span class="utr-p">${prev}</span></summary><div class="utr-b">${body}</div></details>`;
   }).join('');
 }
 function galHtml(list, gal, label) {
@@ -9274,7 +9344,7 @@ function posReadView(t) {
   const GROUPS = [['sum', 'Résumé'], ['plan', 'Plan et exécution'], ['psy', 'Psychologie'], ['media', 'Captures et historique']];
   const secs = [];
   /* chaque section se replie : la fiche se lit comme un sommaire, on ouvre ce qu'on veut voir */
-  const sec = (grp, phase, title, body, right = '') => { if (body) secs.push({ grp, html: `<details class="rsec rfold ph-${phase}" data-r="${grp}"${phase === 'notes' ? ' open' : ''}><summary class="rsec-h"><i class="rph"></i>${title}${right ? `<small>${right}</small>` : ''}<span class="rchev">⌄</span></summary>${body}</details>` }); };
+  const sec = (grp, phase, title, body, right = '') => { if (body) secs.push({ grp, html: `<details class="rsec rfold ph-${phase}" data-r="${grp}"><summary class="rsec-h"><i class="rph"></i>${title}${right ? `<small>${right}</small>` : ''}<span class="rchev">⌄</span></summary>${body}</details>` }); };
   const imgs = t.images || [];
 
   /* en-tête : un seul point focal (le résultat), une phrase-verdict, le parcours, le quadrant, le résumé */
@@ -9282,7 +9352,7 @@ function posReadView(t) {
   const fd = fmtDate(t.tExecAt || t.tDate || t.created), when = `${esc(fd.charAt(0).toUpperCase() + fd.slice(1))}${t.tExecAt && closed && t.closedAt ? ` → ${tm(t.closedAt)}` : ''}`;
   /* le résultat reste lisible mais neutre : le point focal, c'est la qualité du process (quadrant juste dessous) */
   const big = closed
-    ? `<span class="rh-res"><small>Résultat</small><b>${r !== null ? fmtR(r) : sg(pnl)}</b>${r !== null ? `<small>${sg(pnl)}</small>` : ''}</span>`
+    ? `<span class="rh-res"><small>Résultat</small><b class="jc-r ${jcTone(t)}">${r !== null ? fmtR(r) : sg(pnl)}</b>${r !== null ? `<small>${sg(pnl)}</small>` : ''}</span>`
     : `<b class="rh-big" style="font-size:20px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`;
   const V = posVerdict(t), ruler = posRuler(t), story = storyHtml(t);
   const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph);
@@ -9292,8 +9362,8 @@ function posReadView(t) {
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
       <small class="hint rh-when">${when}</small>${closed ? '' : `<div class="rh-meta"><span class="badge ${stat[0]}">${stat[1]}</span></div>`}</div>
       <div class="rh-pnl">${big}</div></div>
-    ${closed ? quadHtml(t) : ''}
-    ${V ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
+    ${closed ? `<div class="rh-jc">${jcBodyHtml(t)}</div>` : ''}
+    ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
     ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans « Bilan & modification », sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
     ${story}
@@ -9331,12 +9401,12 @@ function posReadView(t) {
       (blocks ? `<div class="rsub">Mon scénario</div>${blocks}` : '') +
       (utB ? `<div class="rsub">Lecture par UT</div>${utB}` : '') +
       (changed.length ? `<details class="dt snapchg"><summary>✏️ ${changed.length} champ${changed.length > 1 ? 's' : ''} modifié${changed.length > 1 ? 's' : ''} depuis la photographie</summary>${changed.map(k => `<div class="sc-row"><b>${esc(SNAP_LABELS[k])}</b><span>${esc(S(sf[k]).slice(0, 80) || '—')}</span><i>→</i><span>${esc(S(t[k]).slice(0, 80) || '—')}</span></div>`).join('')}</details>` : '');
-    if (hasUT || blocks || kind) sec('plan', 'prep', 'Préparation figée', body);
+    if (hasUT || blocks || kind) sec('plan', 'prep', 'Préparation figée', body, t.snapshot ? 'avant l’entrée' : 'après coup');
   }
 
   /* 3. sortie */
   const exH = emReadHtml(t);
-  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`);
+  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`, ({ tp: '🎯 TP touché', sl: '🛑 stop touché', manual: '✋ à la main', be: '🔒 break even', trail: '🪜 stop suiveur' })[t.exitm?.how] || '');
   else if (closed) sec('plan', 'exit', 'Gestion de la sortie', `<div class="callout warn"><span>📝</span><div><b>À compléter</b><br>Break even, sécurisation, stop suiveur, type de clôture et ce qu’a fait le marché après coup : c’est ce qui alimente tes statistiques de sortie.</div></div><div class="actions"><button type="button" class="btn-green" data-rtab="exitm">🏁 Remplir la gestion de sortie</button></div>`);
 
   /* 4. à l'entrée */
@@ -9354,8 +9424,9 @@ function posReadView(t) {
   const ctx = riskContext(entryTs(t), t.id);
   const rx = ctx.length ? `<div class="callout bad"><span>🔁</span><div><b>Contexte à risque à l’entrée</b><br>Prise ${Math.round((entryTs(t) - ctx[0].ts) / 60000)} min après : ${esc([...new Set(ctx.map(c => c.label))].join(' + '))}.</div></div>` : '';
   const why = t.source === 'retro' && S(t.tReason) ? `<div class="rblock" style="margin-top:12px"><small>Pourquoi j’ai pris cette position</small><div class="rtext">${richText(t.tReason)}</div></div>` : '';
+  const stR = ({ calm: '😌 calme', tense: '😬 tendu', hot: '🔥 chaud' })[stateOf(t)] || '';
   sec('psy', 'entry', 'Mon état à l’entrée',
-    coldH + (ent.length ? `<div class="vchips">${ent.join('')}</div>` : '') + (selfs ? `<div class="rsub">Ce qui m’a poussé</div><div class="vchips">${selfs}</div>` : '') + (qa ? `<div class="rsub">Confrontation</div>${qa}` : '') + rx + why);
+    coldH + (ent.length ? `<div class="vchips">${ent.join('')}</div>` : '') + (selfs ? `<div class="rsub">Ce qui m’a poussé</div><div class="vchips">${selfs}</div>` : '') + (qa ? `<div class="rsub">Confrontation</div>${qa}` : '') + rx + why, stR);
 
   /* 5. gestion */
   const gs = SELFG.filter(([k]) => (t.tSelfG || []).includes(k)).map(([, l, tn]) => vc(tn === 'neg' ? 'bad' : 'ok', l)).join('');
@@ -9373,7 +9444,7 @@ function posReadView(t) {
   const pb = prideBar(t);
   const verd = Object.entries(VERD_L).filter(([k]) => t.close?.[k]).map(([k, [l, m]]) => `<div class="kv"><span>${l}</span><span class="vchip ${t.close[k] === 'na' ? '' : TONES[t.close[k]] || ''}">${esc(m[t.close[k]] || t.close[k])}</span></div>`).join('');
   const top = [t.close?.plan && PLAN_L[t.close.plan] ? vc(PLAN_L[t.close.plan][0], PLAN_L[t.close.plan][1]) : '', t.close?.emo && STATE_L[t.close.emo] ? vc(STATE_L[t.close.emo][0], 'Clôture ' + STATE_L[t.close.emo][1]) : ''].join('');
-  sec('psy', 'bilan', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (pb ? `<div class="rsub">Suis-je fier ?</div>${pb}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''));
+  sec('psy', 'bilan', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (pb ? `<div class="rsub">Suis-je fier ?</div>${pb}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''), closed ? (decisionScore(t).pending ? `${decisionScore(t).done}/5 verdicts` : 'complet ✓') : '');
 
   /* 7. leçon */
   const c = t.close || {};
@@ -9388,7 +9459,7 @@ function posReadView(t) {
     const h = galHtml(l, gal, () => ph ? PH[ph] : 'Capture');
     return h ? `<div class="rsub">${ph ? PH[ph] : 'Non classées'} · ${l.filter(x => x.data).length}</div>${h}` : '';
   }).join('');
-  sec('media', 'media', 'Captures', shots);
+  sec('media', 'media', 'Captures', shots, (() => { const n = (t.images || []).filter(x => x && x.data).length; return n ? `${n} capture${n > 1 ? 's' : ''}` : ''; })());
 
   /* 9. historique */
   const linked = analyses.filter(a => (t.links || []).includes(a.id)).map(a => `<div class="item t-ok" role="button" tabindex="0" data-goa="${a.id}"><b>🔎 ${esc(anaTitle(a))}</b><small>${esc(String(a.aReading || '').slice(0, 120))}</small></div>`).join('');
@@ -9397,7 +9468,7 @@ function posReadView(t) {
 
   const used = new Set(['sum', ...secs.map(s => s.grp)]);
   const tabs = `<div class="tabbar" id="rTabs">${GROUPS.filter(([g]) => used.has(g)).map(([g, l]) => `<button type="button" data-r="${g}">${l}</button>`).join('')}</div>`;
-  const foot = `<div class="actions" style="margin:4px 0 8px"><button type="button" data-rtab="close">✏️ ${closed ? 'Modifier le bilan' : 'Compléter le bilan'}</button><button type="button" class="secondary" data-reditprep>Modifier la préparation</button></div>`;
+  const foot = `<div class="actions rfoot" style="margin:4px 0 8px"><button type="button" data-rtab="close">✏️ ${closed ? 'Modifier le bilan' : 'Compléter le bilan'}</button><button type="button" class="secondary" data-reditprep>Modifier la préparation</button></div>`;
   return { html: hero + tabs + secs.map(s => s.html).join('') + foot, gal };
 }
 
@@ -10465,10 +10536,10 @@ function statsHeroHtml(done, M) {
 
 /* ---------- Journal : une carte = un point focal (le résultat), un verdict, deux jauges, ce qui a cassé en mots ---------- */
 var PROC_BROKE = ['Pas préparée', 'Stop éloigné', 'Lot plus gros que prévu', 'Renfort hors règle', 'Plan non respecté'];
+function jcTone(t) { const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl, broke = P.items.some(([, o], i) => !o && !(i === 4 && P.pending)); return v < -0.005 ? 'bad' : v > 0.005 && !broke && (P.pending || P.n === 5) ? 'ok' : 'neu'; }
 function jcTopHtml(t) {
   const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl;
-  const broke = P.items.some(([, o], i) => !o && !(i === 4 && P.pending));
-  const tone = v < -0.005 ? 'bad' : v > 0.005 && !broke && (P.pending || P.n === 5) ? 'ok' : 'neu';
+  const tone = jcTone(t);
   const dir = t.tDirection === 'Achat' ? '<span class="dir-buy">▲ Achat</span>' : t.tDirection === 'Vente' ? '<span class="dir-sell">▼ Vente</span>' : '';
   return `<div class="jc-top"><div style="min-width:0"><b class="jc-ins">${esc(t.tInstrument || 'Sans instrument')} ${dir}</b><small>${esc(fmtWhen(t.tExecAt || t.tDate))}${t.tMode ? ' · ' + esc(String(t.tMode).toLowerCase()) : ''}</small></div><b class="jc-r ${tone}">${r !== null ? rR(r) : sg(pnl)}</b></div>`;
 }
