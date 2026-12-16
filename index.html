@@ -103,7 +103,7 @@ input.act-r.urge{background:linear-gradient(90deg,#2b3b55 0,var(--green) 30%,var
 .badge.bad{background:#3f1d23;color:#f5989e;border-color:#6e313b}
 .thumb{width:100%;max-height:230px;object-fit:contain;background:#07101d;border-radius:8px;margin:7px 0;border:1px solid #223247}
 .empty{border:1px dashed #3b506b;border-radius:10px;padding:16px;text-align:center;color:var(--muted)}
-.hide{display:none!important}
+.hide{display:none!important}.gone{display:none!important}.hp-cap:has(#hRemind.hide){display:none}.hp-cap #hRemind{margin-top:0!important}.hp-now{padding-top:12px}
 .timeline{border-left:2px solid #42658e;padding-left:14px}
 .event{margin:12px 0}
 .event small{display:block;color:var(--muted)}
@@ -1535,18 +1535,17 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 <main>
   <!-- ACCUEIL -->
   <section id="home" class="page active">
-    <div class="tabbar" id="hTabs">
+    <div class="tabbar hide" id="hTabs">
       <button type="button" data-htab="now">🧭 Maintenant</button>
       <button type="button" data-htab="todo" id="hTodoTab">📋 À traiter</button>
       <button type="button" data-htab="cap">🎯 Cap</button>
     </div>
 
-    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
+    <div class="hpanel hp-now" data-ph="now">
       <div id="hProto"></div>
       <div id="hState"></div>
-      <div class="esub">📏 Mes limites du jour</div>
       <div id="hDay"></div>
-      <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
+      <div id="hTilesBox" class="gone"><div class="esub">➕ Nouvelle saisie</div>
       <div class="tiles two" style="margin-top:6px">
         <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
         <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
@@ -1556,10 +1555,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 
     <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
 
-    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Mon cap et ma journée</h3>
+    <div class="hpanel hp-cap" data-ph="cap">
       <div id="hAlert"></div><div id="hRemind"></div>
-      <div class="esub">Ma journée</div>
-      <div id="recent"></div>
+      <div id="recent" class="gone"></div>
     </div>
 
 
@@ -1648,7 +1646,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       <div class="card-head">
         <div>
           <h2 id="tHeading">Préparer une position</h2>
-          <p class="intro">Prépare la position avant l'entrée puis complète la fiche après exécution.</p>
         </div>
         <div class="actions" style="margin-top:0">
           <span id="tStatusBadge" class="badge">Brouillon</span>
@@ -1669,7 +1666,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
         <button type="button" data-ptab="go">⏳ Déclenchement</button>
       </div>
 
-      <div class="ppanel" data-pp="state"><h3 class="sec-title">🧭 Ta situation, avant tout graphique</h3>
+      <div class="ppanel" data-pp="state"><h3 class="sec-title">🧭 Ta situation</h3>
         <div id="pauseSas"></div>
         <p class="hint" style="margin:0 0 8px">D’abord le contexte, ensuite le marché : l’app te dit si tu es dans une situation où tu dérapes d’habitude.</p>
       <div id="quickAct" class="qa">
@@ -1690,7 +1687,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture des marchés</h3>
         <div class="instcol" style="margin-bottom:10px"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <div style="margin-bottom:10px"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint" style="margin:6px 0 0">Choisis le mode : seules les UT utiles s’affichent.</p></div>
-        <p class="hint" style="margin:0 0 10px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
         <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
         <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div>
         <div class="utblock" data-put="W1">
@@ -1739,7 +1735,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       </div>
 
       <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario <span class="fold-prog" id="tFoldProg"></span></h3>
-        <p class="hint" style="margin:-4px 0 10px">Une idée par carte : touche pour écrire, « Suivant » pour enchaîner. Une phrase suffit.</p>
         <div id="anaRef"></div>
         <div class="grid">
           <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">🎯 Sur le niveau<small>anticipation</small></button><button type="button" class="chip scn scn-green" data-sc="conf">✅ Après un signal<small>confirmation</small></button></div><div id="etInfo"></div></div>
@@ -1783,7 +1778,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       </div>
 
       <div class="ppanel" data-pp="test"><h3 class="sec-title">🪞 Confrontation</h3>
-        <p class="hint" style="margin:0 0 10px">Pas de case cochée par réflexe : tu réponds, l’app te renvoie tes propres chiffres et tes contradictions.</p>
         <div class="grid" style="margin-bottom:6px">
         <input type="hidden" id="tProba"><input type="hidden" id="tFx"><div class="full" data-fxh="t"></div>
         <div class="full hide" id="convBox"><label>Séquence à risque + avantage faible : quels éléments de convergence habituels sont réellement présents ici ? (3 minimum)</label><textarea id="tConv"></textarea></div>
@@ -1815,7 +1809,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
           <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
         </div>
         <button type="button" id="goBtn" class="go-btn off">🔒 Pas encore</button>
-        <p class="hint" style="margin:8px 0 0;text-align:center">Passe l’ordre chez ton broker, puis touche le bouton : la fiche est figée à cet instant.</p>
         <details class="dt hide"><summary>Corrections après exécution</summary>
           <div class="grid">
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
@@ -1853,7 +1846,6 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       </div>
       <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
         
-        <p class="hint" style="margin:0 0 8px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
         <div class="ut-strip-wrap"><div class="ut-strip" id="aUtStrip"></div></div><div id="aUtAlign" style="margin-bottom:6px"></div>
         <div class="utblock" data-ut="W1">
           <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
@@ -2088,12 +2080,10 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       <button type="button" data-etab="week" class="on">📅 Semaine</button>
       <button type="button" data-etab="disc">🛡 Discipline</button>
       <button type="button" data-etab="stats">📊 Chiffres</button>
-      <button type="button" data-etab="mind">🧠 Mental</button>
     </div>
     <div class="epanel on" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
-    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eKpis" class="gone"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div><div id="eMindBox"><div class="esub">🧠 État et comportement</div><div id="eCold"></div><div id="eMind"></div></div></div>
   </section>
 
   <!-- SAUVEGARDE -->
@@ -2554,7 +2544,8 @@ function go(pageId, fromPop) {
   if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();
-  $('sessionBar').classList.toggle('hide', pageId === 'home');
+  /* la barre du jour est la seule source des limites : visible partout, Accueil compris */
+  $('sessionBar').classList.remove('hide');
   setStack();
   requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
@@ -2775,8 +2766,7 @@ function renderActInsight() {
   wk.forEach(a => (a.triggers || []).forEach(t => cnt[t] = (cnt[t] || 0) + 1));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const reds = wk.filter(isRed).length, checked = wk.filter(a => a.checked).length;
-  $('actInsight').innerHTML = `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>
-    <p class="hint" style="margin:8px 0 0">Positions conformes selon ton état déclaré à l’entrée (${cl.length} position${cl.length > 1 ? 's' : ''} avec bilan). C’est ici que tu vois si un état tendu te fait casser tes règles. Le relevé étant facultatif, ces chiffres se remplissent plus lentement ; tes situations à risque (Évolution › Discipline) sont calculées sur toutes tes positions.</p>
+  $('actInsight').innerHTML = `${cl.length ? `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>` : ''}
     <div class="act-hday">7 derniers jours</div>
     <div class="act-wk"><span><b>${wk.length}</b> relevé${wk.length > 1 ? 's' : ''}</span><span class="${reds ? 'tc-bad' : ''}"><b>${reds}</b> en zone rouge</span>${checked ? `<span class="tc-ok"><b>${checked}</b> calme vérifié</span>` : ''}</div>
     ${top.length ? `<div class="act-tops">${top.map(([k, n]) => `<span class="ck-mini${TRIG_RISK.includes(k) ? ' risk' : ''}">${TRIG_EMO[k] || ''} ${esc((TAG_UI[k] || [, k])[1])} <b>${n}×</b></span>`).join('')}</div>` : ''}`;
@@ -3184,8 +3174,7 @@ function updatePrepareStatus() {
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + risk : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;
-    if (!md) lines.push(['warn', 'Choisis Scalping, Day ou Swing : c’est le mode qui fixe la durée et le R du trade, et qui t’alertera s’il dérive.']);
-    else if (c) {
+    if (md && c) {
       const rp = [e, st, t].every(Number.isFinite) && e !== st ? Math.abs(t - e) / Math.abs(e - st) : NaN;
       const out = Number.isFinite(rp) && ((Number.isFinite(c.rmax) && rp > c.rmax + 1e-9) || (Number.isFinite(c.rmin) && rp < c.rmin - 1e-9));
       mets.push([out ? 'warn' : Number.isFinite(rp) ? 'ok' : '', `⏱ ${STY_TAG[md]} <b>${esc(styFrameTxt(md))}</b>`, 'Cadre réglable dans Réglages']);
@@ -3237,7 +3226,7 @@ function updatePrepareStatus() {
     el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
       : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${sc.total.toFixed(2)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
   { const cap = riskCap(), rt = riskTodayVal();
-    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">🔒 plafond ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
+    $('riskFrame').innerHTML = ''; if (0) $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">🔒 plafond ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
@@ -3697,7 +3686,7 @@ function quadMatrixHtml(done) {
     <div class="dq-axes"><span></span><small>Décision ≥ 4/5</small><small>Décision &lt; 4/5</small>
       <small class="dq-y">Règles tenues</small>${cell('both')}${cell('tech')}
       <small class="dq-y">Règles cassées</small>${cell('behav')}${cell('none')}</div>
-    ${top && top[1] ? `<p class="hint" style="margin:6px 2px 0">Chantier principal : <b>${QUAD[top[0]][2].toLowerCase()}</b> (${top[1]}/${qs.length}). ${QUAD[top[0]][3]}</p>` : `<p class="hint" style="margin:6px 2px 0">Toutes tes positions évaluées sont dans la bonne case. Continue.</p>`}`;
+`;
 }
 function procBadge(t, big) {
   if (!isClosed(t)) return '';
@@ -4493,10 +4482,7 @@ function renderVerdict(done, P) {
       ${sc5('🧠 Décision', q10, qPrev, q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
       ${resTile}
     </div>
-    <div class="vd-note">Discipline et décision : moyenne de tes 10 dernières positions clôturées.</div>
     ${ch ? `<button type="button" class="vd-card ${ch.tone}" data-vd="disc"><small>🎯 Ton chantier n°1</small><b>${ch.ic} ${esc(ch.t.charAt(0).toUpperCase() + ch.t.slice(1))}</b>${ch.n ? `<span class="vd-n">${esc(ch.n)}</span>` : ''}${ch.d ? `<span>${esc(ch.d)}</span>` : ''}<i>›</i></button>` : `<div class="vd-card"><small>🎯 Ton chantier n°1</small><span>Pas encore assez de bilans complets pour en dégager un.</span></div>`}
-    ${al.length ? `<div class="vd-card ${al.some(c => c[4] === 'bad') ? 'bad' : 'warn'}"><small>🛡 ${al.length} alerte${al.length > 1 ? 's' : ''} de discipline</small><div class="al-list">${al.slice(0, 3).map(alRow).join('')}</div>${al.length > 3 ? `<details class="al-more"><summary>Voir les ${al.length - 3} autre${al.length - 3 > 1 ? 's' : ''}</summary><div class="al-list">${al.slice(3).map(alRow).join('')}</div></details>` : ''}<button type="button" class="vd-go" data-vd="disc">Comprendre ces alertes ›</button></div>` : ''}
-    <button type="button" class="vd-card ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><small>🤝 Ton engagement de la semaine</small>${eng}<i>›</i></button>
   </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
 }
 /* ---------- Préparer plutôt qu'improviser : série, miroir chiffré, sas ---------- */
@@ -4547,7 +4533,6 @@ function showXSas() {
     <div class="xsas-q"><div class="xsas-ic">⏱</div><h2>Es-tu déjà<br>dans le marché&nbsp;?</h2><p>L’ordre est-il déjà passé chez ton broker&nbsp;?</p></div>
     <div class="xsas-proof">
       ${sitSasHtml()}
-      ${streakHtml(true)}
       ${mirrorHtml()}
       ${back ? `<p class="xsas-back">🛑 Ce sas t’a déjà ramené <b>${back}</b> fois vers une préparation.</p>` : ''}
     </div>
@@ -4620,9 +4605,9 @@ function discCalHtml() {
     <p class="hint" style="margin:6px 0 0">Seul « pas préparé, donc pas d’entrée » compte comme jour tenu : ta règle a fonctionné.</p></div>` : '';
   const kept = cnt.ok + cnt.calm, act = kept + cnt.bad;
   if (!act && !cnt.pend) return '';
-  return `<div class="dcal-w"><div class="dcal-top"><div><small>Jours tenus · 5 semaines</small><b class="${!act ? '' : cnt.bad ? (kept / act >= .7 ? 'tc-warn' : 'tc-bad') : 'tc-ok'}">${act ? `${kept}/${act}` : '—'}</b></div><span class="hint">${cnt.calm ? `dont ${cnt.calm} jour${cnt.calm > 1 ? 's' : ''} où renoncer était la bonne décision` : 'Un jour sans position où tu as renoncé compte comme tenu.'}</span></div>
+  return `<div class="dcal-w"><div class="dcal-top"><div><small>Jours tenus · 5 semaines</small><b class="${!act ? '' : cnt.bad ? (kept / act >= .7 ? 'tc-warn' : 'tc-bad') : 'tc-ok'}">${act ? `${kept}/${act}` : '—'}</b>${cnt.calm ? `<span class="hint">dont ${cnt.calm} jour${cnt.calm > 1 ? 's' : ''} où renoncer était la bonne décision</span>` : ''}</div></div>
     <div class="dcal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div>${picker}
-    <div class="hleg"><span><u class="bg-ok"></u>tenu</span><span><u class="dc-calm"></u>renoncé / pas préparé</span><span><u class="bg-bad"></u>règle cassée</span><span><u class="bg-pe"></u>bilan à faire</span><span>🧭 journée close</span><span>🔒 gage tenu</span></div><p class="hint" style="margin:4px 0 0;text-align:center">Jour gris = pas de trading, neutre. Touche-le pour dire pourquoi (facultatif).</p></div>`;
+    <div class="hleg"><span><u class="bg-ok"></u>tenu</span><span><u class="dc-calm"></u>renoncé / pas préparé</span><span><u class="bg-bad"></u>règle cassée</span><span><u class="bg-pe"></u>bilan à faire</span><span>🧭 journée close</span><span>🔒 gage tenu</span></div></div>`;
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-doff]'), v = e.target.closest('[data-doffset]');
@@ -4691,7 +4676,7 @@ function renderEvolution() {
   };
   const headline = (tone, html) => html ? `<div class="headline ${tone}">${html}</div>` : '';
   let miss = [];
-  const noData = () => { const h = miss.length ? `<div class="nodata">Pas encore de données : ${esc(miss.join(' · '))}. Elles apparaîtront quand tu rempliras ces champs dans tes bilans.</div>` : ''; miss = []; return h; };
+  const noData = () => { const h = 0 ? `<div class="nodata">Pas encore de données : ${esc(miss.join(' · '))}. Elles apparaîtront quand tu rempliras ces champs dans tes bilans.</div>` : ''; miss = []; return h; };
   const ringsOf = (list, pre = '') => { const ok = list.filter(x => x.n); list.filter(x => !x.n).forEach(x => miss.push(pre + x.l.toLowerCase())); return ok.length ? `<div class="rings">${ok.map(rg).join('')}</div>` : ''; };
 
   /* ---------- discipline ---------- */
@@ -4730,7 +4715,7 @@ function renderEvolution() {
   $('eDisc').innerHTML = !PE.length ? empty : streakAlertHtml() + `<div class="ev-ans ${dTone}"><b>${alerts.length ? `${alerts.length} alerte${alerts.length > 1 ? 's' : ''}` : 'Aucune alerte'}</b><small>${alerts.length ? 'Ce qui a cassé tes règles sur la période' : 'Tes règles ont tenu sur toute la période'}</small></div>` +
     (shown.length ? `<div class="dtiles">${[...shown].sort((a, b) => rank[a[4]] - rank[b[4]]).map(dtile).join('')}</div>` : '') +
     (greens.length ? `<details class="ev-green"><summary>✅ <b>${greens.length}</b> indicateur${greens.length > 1 ? 's' : ''} au vert <span class="hint">· ${greens.map(c => c[0]).join(' ')}</span></summary><div class="kpis" style="margin-top:8px">${greens.map(c => kpi(`${c[0]} ${c[1]}`, c[2], c[3], c[4])).join('')}</div></details>` : '') +
-    procCurvesHtml(done) + `<p class="hint" style="margin:8px 0 0">Indicateurs sur les positions exécutées dans la période (date d’entrée).</p>`;
+    procCurvesHtml(done);
 
   /* ---------- chiffres ---------- */
   const sum = sumP(done), prevSum = sumP(prevDone), nR = rs(done).length, rTot = rs(done).reduce((x, y) => x + y, 0);
@@ -4780,7 +4765,6 @@ function renderEvolution() {
     (readNoExec || noSignal ? `<div class="chips" style="margin-top:10px">${readNoExec ? `<span class="chip" style="border-color:var(--amber)">Lecture ok, exécution ratée ${readNoExec}</span>` : ''}${noSignal ? `<span class="chip" style="border-color:var(--amber)">Entré sans signal ${noSignal}</span>` : ''}</div>` : '');
   const cmp = !done.length ? '' : [
     duel('Plan', 'Respecté', done.filter(t => t.close.plan === 'yes'), 'Non respecté', done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'), 'b'),
-    duel('Discipline', 'Conformes 5/5', done.filter(t => !processScore(t).pending && processScore(t).n === 5), 'Hors règle', done.filter(t => !processScore(t).pending && processScore(t).n < 5), 'b'),
     duel('Entrée', 'Anticipation', ant, 'Confirmation', conf),
     duel('Prépa', 'Préparées', done.filter(t => t.source !== 'retro'), 'Après coup', done.filter(t => t.source === 'retro'), 'b'),
     duel('Fiche', '⚡ Express', done.filter(t => t.prepMode === 'express'), '🧪 Confrontation complète', done.filter(t => t.prepMode === 'full')),
@@ -4790,7 +4774,7 @@ function renderEvolution() {
   $('eCmp').innerHTML = skipHtml;
   const pl = done.filter(t => t.close.plan === 'yes'), pn = done.filter(t => t.close.plan === 'no' || t.close.plan === 'partial'), aY = avgR(pl), aN = avgR(pn);
   const ans = pl.length >= CMP_MIN && pn.length >= CMP_MIN && Number.isFinite(aY) && Number.isFinite(aN) ? (aY > aN ? ['ok', 'Oui : tes trades dans le plan rapportent plus', `${rR(aY)} contre ${rR(aN)} par position`] : ['warn', 'Pas encore visible dans tes chiffres', `${rR(aY)} dans le plan, ${rR(aN)} hors plan : la règle tient quand même`]) : ['', 'Pas encore assez de positions pour trancher', `Il faut ${CMP_MIN} positions de chaque côté`];
-  $('eProof').innerHTML = cmp ? `<div class="esub">⚖️ Face à face · ce que rapporte chaque façon de faire</div><div class="ev-ans ${ans[0]}"><small>Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}<p class="hint" style="margin:6px 0 0">Chiffre = R moyen par trade. Le côté hors règle reste gris, même quand il gagne.</p>` : '';
+  $('eProof').innerHTML = cmp ? `<div class="esub">⚖️ Face à face · ce que rapporte chaque façon de faire</div><div class="ev-ans ${ans[0]}"><small>Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}` : '';
   miss = [];
   renderVerdict(done, P);
 
@@ -4820,14 +4804,14 @@ function renderEvolution() {
     (topE || topG ? `<div class="mh ${costT ? 'bad' : 'warn'}"><small>${costT ? '💸 L’émotion qui te coûte le plus' : '🧭 L’émotion qui te pilote le plus souvent'}</small><div class="mh-two">${topE ? mCard('À l’entrée', topE) : ''}${topG ? mCard('Pendant la position', topG) : ''}</div></div>` : '') + `
     ${eRows.length ? `<div class="esub" style="margin-top:0">Moteurs d’entrée</div>${tagChips(eRows)}` : (miss.push('moteurs d’entrée'), '')}
     ${gRows.length ? `<div class="esub">Moteurs de gestion</div>${tagChips(gRows)}` : (miss.push('moteurs de gestion'), '')}
-    <div class="esub">Dans quel état tu trades</div><div class="st3">
-      <div><small>À l’entrée</small>${stTiles(PE, stateOf)}</div>
-      <div><small>À la clôture</small>${stTiles(done, t => t.close.emo)}</div>
+    ${PE.some(t => stateOf(t)) || done.some(t => t.close.emo) || PE.some(t => t.tHonest) ? `<div class="esub">Dans quel état tu trades</div><div class="st3">
+      ${PE.some(t => stateOf(t)) ? `<div><small>À l’entrée</small>${stTiles(PE, stateOf)}</div>` : ''}
+      ${done.some(t => t.close.emo) ? `<div><small>À la clôture</small>${stTiles(done, t => t.close.emo)}</div>` : ''}
       ${PE.some(t => t.tHonest) ? `<div><small>Honnêteté avec toi-même</small>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Je me mentais'], ['ok', 'warn', 'bad'])}</div>` : (miss.push('honnêteté'), '')}
-    </div>
+    </div>` : ''}
     ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)), 'a') + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)), 'a'); return md ? `<div class="esub">Émotion ou maîtrise : ce que ça donne</div><div class="pr">${md}</div>${luckOnce()}` : ''; })()}
     ${PE.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(PE.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('R moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed'), true], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse'), true]])}` : ''}
-    ${aP.length ? `<div class="esub">Déclencheurs notés dans tes relevés</div>${hbars(trig.map(([t, n]) => ({ l: `${TRIG_EMO[t] || ''} ${esc((TAG_UI[t] || [, t])[1])}`, n, tone: TRIG_RISK.includes(t) ? 'neg' : 'neu', avg: NaN })))}` : ''}${noData()}`;
+    ${trig.length ? `<div class="esub">Déclencheurs notés dans tes relevés</div>${hbars(trig.map(([t, n]) => ({ l: `${TRIG_EMO[t] || ''} ${esc((TAG_UI[t] || [, t])[1])}`, n, tone: TRIG_RISK.includes(t) ? 'neg' : 'neu', avg: NaN })))}` : ''}${noData()}`;
 }
 
 /* ---------- Relecture après coup : file d'attente, progression, carte à réponse directe ---------- */
@@ -4930,11 +4914,12 @@ function kpiCard(l, v, sub, tone) {
 var hqOpen = false;
 function capLineHtml() {
   const r = prepRate(), cs = commitStatus(settings.commit), xi = exposureInfo(), parts = [];
-  if (r.n) parts.push(`<span class="cap-i ${r.prep / r.n >= 0.8 ? 'ok' : 'bad'}">📸 Préparées <b>${r.prep}/${r.n}</b></span>`);
-  parts.push(cs && !cs.over ? `<button type="button" class="cap-i ${cs.broke.length ? 'bad' : 'ok'}" onclick="goCommit()">${cs.R[1]} ${esc(cs.R[2])} · <b>${cs.of ? `${cs.kept}/${cs.of} tenue${cs.kept > 1 ? 's' : ''}` : 'en cours'}</b></button>`
-    : `<button type="button" class="cap-i warn" onclick="goCommit()">🤝 Pas d’engagement cette semaine · <b>le fixer ›</b></button>`);
+  /* Accueil : seulement ce qui demande d'agir ; le reste vit dans Évolution */
   if (xi && xi.drift) parts.push(`<span class="cap-i bad">📈 Exposition <b>+${Math.round((xi.ratio - 1) * 100)} %</b> : tu montes le risque</span>`);
-  return `<div class="hcap"><small>Mon cap</small>${parts.join('')}</div>`;
+  if (r.n >= 5 && r.prep / r.n < 0.8) parts.push(`<span class="cap-i bad">📸 Préparées <b>${r.prep}/${r.n}</b></span>`);
+  if (cs && !cs.over && cs.broke.length) parts.push(`<button type="button" class="cap-i bad" onclick="goCommit()">${cs.R[1]} Engagement rompu <b>${cs.broke.length}×</b></button>`);
+  if (!cs || cs.over) parts.push(`<button type="button" class="cap-i warn" onclick="goCommit()">🤝 Pas d’engagement · <b>le fixer ›</b></button>`);
+  return parts.length ? `<div class="hcap">${parts.join('')}</div>` : '';
 }
 function renderHome() {
   const n = nextAction();
@@ -4964,7 +4949,7 @@ function renderHome() {
     ${gainsBannerHtml()}
     <div data-dplan>${dayPlanHtml()}</div>
     <button type="button" class="hgauge hide" id="hGauge" aria-hidden="true"></button>
-    <div class="hero-next"><div class="hfeu"><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
+    <div class="hero-next">${HV.usedText ? '' : `<div class="hfeu"><b>${esc(n.text)}</b></div>`}${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
     ${capLineHtml()}
     ${hqOpen || left > 0 ? '' : `<button type="button" class="hq-link" data-hqopen>🌡️ Noter mon état <b>· facultatif${a && !stale ? ` · ${emoji} ${esc(word).toLowerCase()} ${esc(ago(a.date))}` : ''} ›</b></button>`}
     <div class="hero-q${hqOpen ? '' : ' hide'}"><small>Ton état maintenant :</small>
@@ -5043,30 +5028,14 @@ function renderHome() {
     : (posLeft !== null || budget !== null) ? `<div class="hsay">Il te reste ${posLeft !== null ? `<b>${posLeft} position${posLeft > 1 ? 's' : ''}</b>` : ''}${posLeft !== null && budget !== null ? ' et ' : ''}${budget !== null ? `<b>${Math.round(budget)}</b> de risque possible` : ''} aujourd’hui.</div>` : '';
   const todayCl = trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === dayOf(Date.now())), todaySc = todayCl.filter(t => !processScore(t).pending), todayOk = todaySc.filter(t => processScore(t).n === 5).length;
   const thin = (label, val, max) => max ? `<div class="tbar"><div><span>${label}</span><b>${val} / ${max}</b></div><div class="bt"><i class="b-${toneOf(val / max)}" style="width:${Math.min(100, Math.round(val / max * 100))}%"></i></div></div>` : `<div class="tbar"><div><span>${label}</span><b>${val}</b></div><small class="hint">Aucune limite fixée · <button type="button" class="linkbtn" style="margin:0" onclick="go('backup')">Fixer</button></small></div>`;
-  $('hDay').innerHTML = sayDay + `<div class="tbars">
-      ${thin('Positions', d.n, mp)}
-      ${thin('Risque utilisé', Math.round(dl), loss)}
-      ${loss ? `<small class="hint">Risque utilisé = perte réalisée ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)} (pire cas).</small>` : ''}
-    </div>
-    <div class="kpis k3">${[
-      kpiCard('Conformes', todaySc.length ? `${todayOk}/${todaySc.length}` : '—', todaySc.length ? 'clôturées aujourd’hui' : todayCl.length ? 'bilan à faire' : 'aucune clôturée', !todaySc.length ? '' : todayOk === todaySc.length ? 'ok' : 'bad'),
-      kpiCard('Stops éloignés', d.moved, '', d.moved ? 'bad' : 'ok'),
-      kpiCard('Lots > plan', d.over, '', d.over ? 'bad' : 'ok')
-    ].join('')}</div>${syncHtml()}`;
+  /* les limites du jour vivent dans la barre du haut ; ici ne reste que la confirmation de fin de séance */
+  $('hDay').innerHTML = syncHtml();
   renderSession();
 
   /* 4. mon cap : point à surveiller, engagement, rappels */
   const w = topWeakness(), cm = String(settings.weekly || '').trim();
   $('hAlert').className = 'cap-grid';
-  $('hAlert').innerHTML =
-    (() => {
-      const st = commitStatus(settings.commit);
-      if (st && !st.over) return `<div class="cap-card ${st.broke.length ? 'warn' : 'ok'}" style="cursor:pointer" onclick="goCommit()"><h4>🎯 Mon engagement · encore ${st.daysLeft} j</h4><p>${st.R[1]} ${esc(st.R[2])}</p><small class="hint">${st.of ? `${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}${st.broke.length ? ` · <span class="tc-bad">${st.broke.length} rompue${st.broke.length > 1 ? 's' : ''}</span>` : ''}` : 'Pas encore de position cette semaine'}</small></div>`;
-      if (st && st.over) return `<div class="cap-card ${st.broke.length ? 'warn' : 'ok'}"><h4>🎯 Engagement terminé</h4><div class="todo-row" style="padding:4px 0 0"><span>${st.R[1]} ${st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'aucune position'}</span><button type="button" class="small-btn" onclick="goCommit()">Bilan et nouveau</button></div></div>`;
-      return `<div class="cap-card"><h4>🎯 Mon engagement</h4><div class="todo-row" style="padding:4px 0 0"><span class="hint">${cm ? esc(cm) + ' · pas mesurable' : 'Pas encore d’engagement pour la semaine.'}</span><button type="button" class="small-btn" onclick="goCommit()">Le fixer</button></div></div>`;
-    })() +
-    (() => { const xi = exposureInfo(); return xi && xi.drift ? `<div class="cap-card warn"><h4>📈 Dérive d’exposition</h4><p>Risque moyen de tes 5 dernières positions : <b>${xi.last}</b> contre <b>${xi.med}</b> d’habitude (+${Math.round((xi.ratio - 1) * 100)} %).</p><small class="hint">${xi.winDays >= 2 ? `${xi.winDays} jours gagnants d’affilée : c’est ton schéma de dérapage. Reviens à ton risque de base.` : 'Ton exposition grimpe : est-ce une décision prise à froid ?'}</small></div>` : ''; })() +
-    (w ? `<div class="cap-card warn"><h4>⚠ À surveiller · 30 jours</h4><p>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))} : <b>${w.n} / ${w.total}</b> cas concernés (${Math.round(w.rate * 100)} %)</p></div>` : '');
+  $('hAlert').innerHTML = '';
   renderRemind();
 
   /* 5. ma journée : relevés, préparations, entrées, sorties d'aujourd'hui, dans l'ordre (le détail vit dans le Journal) */
@@ -5088,7 +5057,7 @@ function renderHome() {
 
 function syncLinks() {
   $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(anaTitle(a))}</option>`).join('');
-  $('tLinksBox').classList.toggle('hide', !analyses.length);
+  $('tLinksBox').classList.add('hide'); /* le lien se fait depuis « Partir d’une analyse » */
   renderXAna();
 }
 
@@ -6052,7 +6021,7 @@ function renderBridge() {
       .sort((x, y) => y.sc - x.sc).slice(0, 12).map(x => x.a);
     html += `<div class="abridge"><div class="abridge-h"><b>${linked.length ? 'Lier une autre analyse' : '🔎 Partir d’une analyse ?'}</b>${analyses.length > 6 ? `<input id="bridgeQ" placeholder="Chercher…" value="${esc(bridgeQ)}" autocomplete="off">` : ''}</div>
       ${list.length ? `<div class="acarousel">${list.map(a => anaCard(a, usedIds.has(a.id))).join('')}</div>` : '<p class="hint" style="margin:6px 0 0">Aucune analyse ne correspond.</p>'}
-      <p class="hint" style="margin:6px 0 0">⬇ Importer remplit les champs vides (UT, captures, synthèse, niveaux). 🔗 Lier garde juste l’analyse sous tes yeux.</p></div>`;
+</div>`;
   } else if (!linked.length) {
     html += analyses.length ? `<button type="button" class="linkbtn" data-apick style="margin:0 0 8px">🔗 Lier une analyse</button>` : '';
   }
@@ -6699,7 +6668,7 @@ function renderWeek() {
       </div></div>`;
     })()}`;
   { const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
-    if ((trades.length || analyses.length) && d >= 7) $('weekCard').querySelector('.sec-title').insertAdjacentHTML('afterend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
+    if (0) $('weekCard').querySelector('.sec-title').insertAdjacentHTML('afterend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
   if ($('cmResume')) $('cmResume').onclick = () => resumeCommit().catch(err => toast('Erreur : ' + err.message, true));
   $('cmRules').onclick = e => { const b = e.target.closest('[data-cm]'); if (!b) return; $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); };
   $('weekCard').querySelectorAll('[data-cm-open]').forEach(b => b.onclick = () => { go('journal'); showT(b.dataset.cmOpen); });
@@ -7591,6 +7560,7 @@ $('ePer').onclick = e => {
 };
 /* vrais onglets : une seule section affichée, la page reste courte */
 function setETab(k) {
+  if (k === 'mind') k = 'stats'; /* Mental est fondu dans Chiffres */
   $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x.dataset.etab === k));
   $('evolution').querySelectorAll('.epanel').forEach(x => x.classList.toggle('on', x.dataset.pe === k));
   const top = $('eTabs').getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle($('eTabs')).top) || 0);
@@ -8085,7 +8055,7 @@ function applyUTFilter() {
   mb.classList.toggle('hide', !pri || (!hidden && !utShowAll));
   mb.textContent = utShowAll ? '− Seulement les UT du mode' : `+ Autres UT (${hidden})`;
   renderUtStrip('p');
-  $('utModeHint').textContent = pri ? `${$('tMode').value} : ${pri.join(' › ')} en priorité.` : 'Choisis le mode : seules les UT utiles s’affichent.';
+  $('utModeHint').textContent = pri ? `${$('tMode').value} : ${pri.join(' › ')} en priorité.` : '';
 }
 $('utMore').onclick = () => { utShowAll = !utShowAll; applyUTFilter(); };
 $('tMode').addEventListener('change', applyUTFilter);
@@ -8117,7 +8087,7 @@ function renderWork() {
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing.length} point${prepMissing.length > 1 ? 's' : ''} : touche l’anneau en bas` : ''],
     full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : ['Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
-    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'à déclarer dans Comportement'],
+    ['Forte probabilité', pr === 'high', pr ? 'avantage : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds aux faits du graphique'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     [$('tEntryType').value === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là', $('tTiming').checked, ''],
     ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
@@ -8130,7 +8100,7 @@ function renderWork() {
     const rr = Number.isFinite(e) && Number.isFinite(st) && Number.isFinite(tp) && e !== st ? Math.abs(tp - e) / Math.abs(e - st) : NaN;
     const q = x => x ? `<b>${esc(String(x))}</b>` : '<b class="tc-bad">?</b>';
     $('goMirror').innerHTML = `<div class="go-mir"><small>Tu t’apprêtes à</small><div>${dir === 'Achat' ? '<span class="dpill buy">▲ acheter</span>' : dir === 'Vente' ? '<span class="dpill sell">▼ vendre</span>' : q('')} ${q(lot)} lot${Number(lot) > 1 ? 's' : ''} de ${q(inst)}</div><div class="go-mir-n"><span>Risque ${q(Number.isFinite(risk) ? Math.round(risk) : '')}</span><span>Visée ${q(Number.isFinite(rr) ? rr.toFixed(2) + ' R' : '')}</span><span>Stop ${q(v('tStop'))}</span></div><p>N’agis que si tout est réuni. Sinon, tu ne fais rien.</p></div>`; }
-  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map(([l, o, why], i) => `<div class="gate ${o ? 'ok' : 'ko'}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div></div>`).join('') + '</div>';
+  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map((g, i) => [...g, i]).filter(([, o, , i]) => !o && i !== 5).map(([l, o, why, i]) => `<div class="gate ${o ? 'ok' : 'ko'}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div></div>`).join('') + '</div>';
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
   const gb = $('goBtn');
@@ -8525,7 +8495,7 @@ function renderLive() {
   };
   box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
   box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
-  if ($('pStreak')) $('pStreak').innerHTML = streakHtml(false);
+  if ($('pStreak')) $('pStreak').innerHTML = '';
 }
 async function liveSave(t0, patch, label, more = []) {
   const nowIso = new Date().toISOString();
@@ -9390,7 +9360,7 @@ function posReadView(t) {
    ========================================================================== */
 function exitStatsHtml(done) {
   const E = done.filter(t => t.exitm && Object.values(t.exitm).some(v => v !== '' && v != null)).map(t => ({ t, st: t.exitm, c: exitCalc(emCtxT(t), t.exitm) }));
-  if (!E.length) return `<p class="hint" style="margin:0">Aucune sortie renseignée sur la période (onglet 🏁 Sortie de la clôture).</p>`;
+  if (!E.length) return `<p class="hint" style="margin:0">Aucune sortie renseignée sur la période.</p>`;
   const pct = (n, d) => d ? Math.round(100 * n / d) : null;
   const tone3 = p => p === null ? '' : p >= 70 ? 'ok' : p >= 40 ? 'warn' : 'bad';
   const ring = (p, label, sub, tone) => { const Rr = 26, C = 2 * Math.PI * Rr; return `<div class="ring ${tone ? 'r-' + tone : ''}"><svg viewBox="0 0 64 64" width="72" height="72"><circle cx="32" cy="32" r="${Rr}" class="rbg"/><circle cx="32" cy="32" r="${Rr}" class="rfg" stroke-dasharray="${(C * (p || 0) / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 32 32)"/><text x="32" y="37" text-anchor="middle" class="rtx">${p === null ? '—' : p + '%'}</text></svg><b>${label}</b><small>${sub}</small></div>`; };
@@ -10008,8 +9978,8 @@ function renderFxUI(fx, gate) {
   p.classList.toggle('fx-exp', !fx.full);
   setHtml(b, fx.full
     ? `<div class="fxb full"><b class="fxb-t">🧪 Confrontation complète exigée</b><div class="fxb-why">${fx.why.map(w => `<span>${esc(String(w).charAt(0).toUpperCase() + String(w).slice(1))}</span>`).join('')}</div><small>Dans ces moments-là, le cerveau se raconte une histoire : les 7 questions sont là pour ça.${fxForce ? ' <button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</small></div>`
-    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme : ton état, tes niveaux, une phrase, ton avantage. 60 secondes.<small>Avantage pas « forte proba », état tendu, perte récente ou 2ᵉ position du jour : la confrontation complète revient d’elle-même.</small></div>`);
-  setHtml($('fxNote'), fx.full ? '' : `<div class="cf-ch ok" style="margin:10px 0">⚡ Mode express : réponds aux faits du graphique et écris pourquoi ce trade mérite ton capital (question 4). Le reste de l’interrogatoire est facultatif.<div style="margin-top:8px"><button type="button" class="ghost small-btn" data-fxforce>🧪 Faire quand même la confrontation complète</button></div></div>`);
+    : '');
+  setHtml($('fxNote'), fx.full ? '' : `<div class="cf-ch ok" style="margin:10px 0">⚡ <b>Express</b> · faits du graphique + question 4. Le reste est facultatif.<div style="margin-top:8px"><button type="button" class="ghost small-btn" data-fxforce>🧪 Faire quand même la confrontation complète</button></div></div>`);
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -10399,9 +10369,10 @@ function homeVerdictHtml(n, skH, left) {
   const ST = skH.includes('streak') ? decStreakAt() : null;
   const vt = left > 0 || G || ST || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
   const T = { ok: ['✅', 'Feu vert'], warn: ['⚠️', 'Prudence'], bad: ['⛔', 'Stop'] }[vt];
-  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : ST ? `${ST.k} pertes d’affilée sur mauvaise décision${ST.r ? ' · ' + rR(ST.r) : ''} : ta lecture n’est pas fiable, fais une pause` : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
+  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : vt !== 'ok' && n.tone !== 'ok' && !skH.length ? n.text : ST ? `${ST.k} pertes d’affilée sur mauvaise décision${ST.r ? ' · ' + rR(ST.r) : ''} : ta lecture n’est pas fiable, fais une pause` : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
   const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
-  return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
+  const usedText = !(left > 0) && !G && vt !== 'ok' && n.tone !== 'ok' && !skH.length;
+  return { vt, usedText, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
 }
 
 /* ---------- Chiffres : ton résultat en un coup d'œil (courbe en R, creux, gain moyen contre perte moyenne) ---------- */
@@ -10721,8 +10692,7 @@ function sitStatsHtml() {
   const sorted = rows.slice().sort((a, b) => a.m.ok - b.m.ok), worst = sorted[0];
   return `<div class="esub">⚠️ Tes situations à risque, chiffrées</div>
     <div class="pcv-msg">C’est <b>${esc(SIT_DEF[worst.k][1].toLowerCase())}</b> que tu tiens le moins tes règles : <b class="tc-${tn(worst.m.ok)}">${worst.m.ok} %</b>${base ? `, contre <b class="tc-ok">${base.ok} %</b> quand tout est calme` : ''}.</div>
-    <div class="ss-grid">${base ? card('✅', 'Aucune situation', base, true) : ''}${sorted.map(x => card(SIT_DEF[x.k][0], esc(SIT_DEF[x.k][1]), x.m)).join('')}</div>
-    <p class="hint" style="margin:6px 0 0">Calculé sur les faits (heures, résultats, risque), jamais sur ce que tu déclares. Un R positif hors règles reste gris : c’est de la chance.</p>`;
+    <div class="ss-grid">${base ? card('✅', 'Aucune situation', base, true) : ''}${sorted.map(x => card(SIT_DEF[x.k][0], esc(SIT_DEF[x.k][1]), x.m)).join('')}</div>`;
 }
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
    Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
@@ -10796,7 +10766,7 @@ document.addEventListener('click', e => {
 function coldMindHtml() {
   const R0 = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).length);
   const q = coldQueue().length;
-  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${R0.length} relecture(s) à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
+  if (R0.length < 3) return ''; if (0) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${R0.length} relecture(s) à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
   const tot = R0.reduce((a, t) => a + t.cold.claims.length, 0), bad = R0.reduce((a, t) => a + (t.cold.wrong || []).length, 0), okP = Math.round(100 * (tot - bad) / tot);
   const rows = CLAIMS.map(([k]) => ({ k, ...coldStat(k) })).filter(x => x.n >= 2).sort((a, b) => b.wrong / b.n - a.wrong / a.n);
   const worst = rows.find(x => x.wrong);
@@ -11190,7 +11160,6 @@ document.addEventListener('keydown', e => {
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
-  $('sessionBar').classList.add('hide');
   setStack();
   $('aDate').value = now();
   $('tDate').value = now();
