@@ -1258,6 +1258,11 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .item.ai2{border-left-color:var(--line)!important}.ai-top{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}.ai-t{display:block;font-size:16px;line-height:1.25}.ai-top small{display:block;font-size:12px;color:var(--muted);margin-top:1px}
 .ai-v{flex:none;font-size:12.5px;font-weight:700;padding:4px 9px;border-radius:999px;background:#1c2738;border:1px solid #2c3a52;color:#c9d6e6;white-space:nowrap}.ai-v.ok{background:#0f2a1c;border-color:#2f8a54;color:#7fd69a}.ai-v.warn{background:#2a2010;border-color:#c9952f;color:#f0c060}
 .ai-out{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px;margin-top:6px;padding-top:6px;border-top:1px dashed #2a374c;font-size:12.5px;color:#c9d6e6}.ai-out small{color:var(--muted)}.ai-out b{margin-left:auto;font-size:16px}
+.exc{padding:11px 13px;border-radius:12px;background:#0f1a2b;border:1px solid #2f6aa6;margin:0 0 10px;display:flex;flex-direction:column;gap:7px}.exc-top{display:flex;align-items:center;gap:10px}.exc-i{font-size:24px}.exc-top small{display:block;font-size:12px;color:var(--muted)}.exc-top b{font-size:20px}.exc-top b i{font-style:normal;font-size:13px;color:#c9d6e6;font-weight:600}
+.exc-p{display:flex;flex-direction:column;gap:4px}.exc-p span{font-size:12.5px;color:#c9d6e6}.exc-ev{font-size:13px;font-weight:600;padding:6px 9px;border-radius:9px}.exc-ev.ok{background:#0f2a1c;color:#7fd69a}.exc-ev.bad{background:#2a1116;color:#ff8f9c}
+.exl{display:grid;grid-template-columns:repeat(8,1fr);gap:3px}.exl span{font-size:10px;text-align:center;padding:5px 0;border-radius:6px;background:#1c2738;color:#7d8796}.exl span.done{background:#1d4f2f;color:#b9f0cd}.exl span.cur{background:#2f6aa6;color:#fff;font-weight:800;box-shadow:0 0 0 2px #6fb2ff}
+.exr{display:flex;flex-direction:column;gap:6px}.exr div{padding:8px 10px;border-radius:10px;background:#131c2b;font-size:13px;line-height:1.4}.exr b{display:block;font-size:13px}.exr span{color:#c9d6e6}
+.exh{display:grid;grid-template-columns:52px auto 1fr;gap:8px;align-items:baseline;font-size:13px}.exh span{color:var(--muted);font-size:12px}.exh.ok b{color:#7fd69a}.exh.bad b{color:#ff8f9c}.exh small{color:var(--muted)}
 .item.cold{border-left-color:#8fb3e0}.cold-ch{margin:6px 0 4px}.cold-ch .chip.off{background:#3a1820;border-color:#8a2c3a;color:#ffb3bd;text-decoration:line-through}
 .small-btn.warn{background:#7a5a1e}
 .coldfb{margin:6px 0 2px;padding:8px 10px;border-radius:10px;font-size:13.5px;border:1px solid #6b4f24;background:#241c0c}.coldfb.bad{border-color:#6e313b;background:#241319;color:#ffd0d6}
@@ -3133,7 +3138,7 @@ function updatePrepareStatus() {
   const gate = isNew || !String(oldT?.tEntryActual || '').trim();
   /* plafond de risque fixé à froid : dans une fiche non exécutée, le risque ne peut que baisser */
   { const cap = riskCap(), r0 = num(v('tRisk'));
-    if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : fixé à froid dans tes réglages. Ici, il ne peut que baisser.`, true); } }
+    if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
   /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
@@ -3202,6 +3207,9 @@ function updatePrepareStatus() {
   if (geo && pv && lp > 0) {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${rl.toFixed(2)}</b>${risk > 0 ? ' / ' + risk : ''}`]);
+    { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: inst, tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: dir });
+      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `🎚 Droit <b>${Math.round(XC.eurT)} €</b>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
+        if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} €) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} €)${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + risk : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;
@@ -3258,7 +3266,7 @@ function updatePrepareStatus() {
     el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
       : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${sc.total.toFixed(2)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
   { const cap = riskCap(), rt = riskTodayVal();
-    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">🔒 plafond ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
+    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
@@ -4749,7 +4757,7 @@ function renderEvolution() {
 
   /* ---------- sorties ---------- */
   $('eExit').innerHTML = exitStatsHtml(done);
-  if ($('eExpo')) $('eExpo').innerHTML = expoHtml(done);
+  if ($('eExpo')) $('eExpo').innerHTML = expoEvoHtml() + expoHtml(done);
   if ($('eHero')) $('eHero').innerHTML = statsHeroHtml(done, money() ? { sum, prev: ePer ? sum - prevSum : null } : null);
 
   /* ---------- processus ---------- */
@@ -4952,6 +4960,7 @@ function renderHome() {
   const verdict = { ok: ['ok', '✅ Feu vert'], warn: ['warn', '⚠ Prudence'], bad: ['bad', '⛔ Stop'] }[n.tone];
   const showBtn = n.btn && n.run !== newTrade;
   const skH = sitsNow({});
+  if (!settings.expoStart && num(settings.acctBase) > 0) patchSettings({ expoStart: new Date().toISOString() }).catch(() => {});
   const HV = homeVerdictHtml(n, skH, left);
   $('hState').className = 'hero s-' + HV.vt;
   const les = skH.length ? sitLesson(skH) : null;
@@ -4967,6 +4976,7 @@ function renderHome() {
     ${skH.length ? `<div data-sitcards data-sitkeys="${skH.join(',')}">${sitCardsHtml(skH)}</div>` : ''}
     ${gainsBannerHtml()}
     <div data-dplan>${dayPlanHtml()}</div>
+    ${expoCardHtml()}
     <button type="button" class="hgauge hide" id="hGauge" aria-hidden="true"></button>
     <div class="hero-next"><div class="hfeu"><b>${esc(n.text)}</b></div>${showBtn ? `<div class="actions"><button type="button" id="hNextBtn">${esc(n.btn)}</button></div>` : ''}</div>
     ${capLineHtml()}
@@ -5215,6 +5225,7 @@ $('import').onchange = async e => {
           ns.dayOff = { ...(ns.dayOff || {}), ...(settings.dayOff || {}) };
           ns.dayPlans = { ...(ns.dayPlans || {}), ...(settings.dayPlans || {}) };
           ns.gageLog = { ...(ns.gageLog || {}), ...(settings.gageLog || {}) };
+          ns.expoStart = settings.expoStart || ns.expoStart || '';
           ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
           if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
           data.settings = ns; restLoose = Object.keys(sp.loose).length;
@@ -5536,6 +5547,7 @@ $('saveSettings').onclick = async () => {
   n.styNotif = $('sStyNotif').checked;
   n.showMoney = $('sMoney').checked;
   n.firstName = ($('sName')?.value || '').trim();
+  n.expoStart = settings.expoStart || '';
   n.acctBase = String(Math.round(num($('sAcctBase')?.value)) || '').replace('NaN', ''); n.acctType = $('sAcctType')?.value || '2step';
   n.gage = { on: !!$('sGageOn')?.checked, stop: !!$('sGageStop')?.checked, adds: !!$('sGageAdds')?.checked, loss: !!$('sGageLoss')?.checked };
   /* 0 n'est pas une valeur pour une pause ou un seuil : ramené au défaut, et dit clairement */
@@ -7042,7 +7054,7 @@ async function saveExecuted() {
   const sm = STATE_LU()[v('xState')];
   if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); rec.tState = v('xState'); }
   rec.hot = hotSnap(rec);
-  rec.sits = sitsAt(toTs(rec.tExecAt) || Date.now(), { retro: true, risk: riskAtEntry(rec), excludeId: rec.id, instr: rec.tInstrument || '', pol: fxPolN(rec.tFx) > 0 });
+  rec.sits = sitsAt(toTs(rec.tExecAt) || Date.now(), { retro: true, risk: riskAtEntry(rec), excludeId: rec.id, instr: rec.tInstrument || '', pol: fxPolN(rec.tFx) > 0, now: true });
   Object.assign(rec, {
     noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
     events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
@@ -10021,7 +10033,9 @@ document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]'
 /* ---------- risque : plafond fixé à froid, réduction du jour, dérive d'exposition ---------- */
 function todayKey() { return new Date().toLocaleDateString('sv'); }
 function riskTodayVal() { const rt = settings.riskToday; return rt && rt.date === todayKey() ? num(rt.value) || 0 : 0; }
-function riskCap() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
+function riskCapNoExpo() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
+function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
+function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
     /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
@@ -10473,7 +10487,8 @@ function expoHtml(done) {
   /* la pire journée, face à la limite FTMO */
   const byD = {}; done.forEach(t => { const k = dayOf(closedTs(t)), p = Number(t.close?.pnl); if (Number.isFinite(p)) byD[k] = (byD[k] || 0) + p; });
   const worstD = Object.entries(byD).sort((a, b) => a[1] - b[1])[0], wPct = worstD ? 100 * worstD[1] / base : 0;
-  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 8px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= dLim * 0.5 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / dLim))}%"></i></div><b class="${-wPct >= dLim * 0.5 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:-4px 0 8px">La barre pleine = la limite FTMO de perte journalière (${dLim} % du capital de départ).</p>` : '';
+  const ownL = cfg0('loss') > 0 ? 100 * cfg0('loss') / base : null, refL = ownL || dLim, wE = worstD ? -worstD[1] : 0;
+  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 4px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= refL * 0.8 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / refL))}%"></i></div><b class="${-wPct >= refL * 0.8 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:0 0 8px">${Math.round(wE)} € perdus le ${esc(new Date(worstD[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} (trades clôturés). Barre pleine = ${ownL ? `<b>ta</b> limite de perte du jour (${Math.round(cfg0('loss'))} €, soit ${f2(ownL)})` : `la limite FTMO (${dLim} %)`}. Limite FTMO : ${dLim} % = ${Math.round(base * dLim / 100).toLocaleString('fr-FR')} €.</p>` : '';
   if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${oddHtml}${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
   const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
   const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
@@ -10515,6 +10530,68 @@ function expoHtml(done) {
     <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ. Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-odd-t]'); if (b) { e.stopPropagation(); go('journal'); showT(b.dataset.oddT); } });
+
+/* ==========================================================================
+   DROIT D'EXPOSITION : il se gagne lentement (20 trades propres, espérance positive),
+   il se perd vite (une faute grave = un palier de moins). Calculé sur les faits, jamais sur tes déclarations.
+   La qualité du trade peut seulement réduire la mise, jamais l'augmenter.
+   ========================================================================== */
+var EXPO_T = [0.10, 0.125, 0.15, 0.20, 0.25, 0.30, 0.40, 0.50], EXPO_N = 20, _expoC = null;
+function expoLadder() {
+  const base = num(settings.acctBase); if (!(base > 0)) return null;
+  const start = toTs(settings.expoStart) || Date.now();
+  const L = trades.filter(t => isClosed(t) && execTsOf(t) >= start).sort((a, b) => execTsOf(a) - execTsOf(b));
+  const key = start + '|' + L.map(t => t.id + (t.updated || '')).join(',');
+  if (_expoC && _expoC.key === key) return _expoC.v;
+  let lvl = 0, rs = []; const hist = [];
+  for (const t of L) {
+    const P = processScore(t), e = 100 * (riskAtEntry(t) || 0) / base, right = EXPO_T[lvl];
+    const why = stopWidened(t) ? 'stop éloigné' : addViolation(t) ? 'renfort hors règle' : (t.execBreach || []).length ? 'tes limites dépassées à l’entrée' : !P.items[2][1] ? 'lot plus gros que prévu' : e > 0 && e <= 3 && e > right * 1.1 ? 'exposition au-dessus de ton droit' : '';
+    if (why) { hist.push({ at: execTsOf(t), from: lvl, to: Math.max(0, lvl - 1), why, id: t.id }); lvl = Math.max(0, lvl - 1); rs = []; continue; }
+    if (P.pending) continue;
+    if (P.n === 5) {
+      const r = rReal(t); rs.push(Number.isFinite(r) ? r : 0); if (rs.length > EXPO_N) rs.shift();
+      const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
+      if (rs.length >= EXPO_N && avg > 0 && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} trades propres d’affilée, ${rR(avg)} par trade`, id: t.id }); lvl++; rs = []; }
+    } else rs = [];
+  }
+  const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
+  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base };
+  _expoC = { key, v }; return v;
+}
+/* pour une position précise : la qualité ne peut que diminuer le droit */
+function expoForCandidate(c) {
+  const X = expoLadder(); if (!X) return null;
+  let f = 1; const why = []; const fc = fxCalc(c.tFx, false);
+  if (fc && fc.done) { if (fc.pr === 'casino') { f = 0; why.push('faits du graphique : casino'); } else if (fc.pr === 'low') { f = 0.5; why.push('faits du graphique faibles'); } }
+  const sk = sitsNow(c).filter(k => ['loss', 'gage', 'pol', 'offplan', 'late', 'gains'].includes(k));
+  if (sk.length) { f = Math.min(f, 0.5); why.push(SIT_DEF[sk[0]][1].toLowerCase()); }
+  const cap = riskCapNoExpo(), eur = X.eur * f;
+  return { ...X, f, why, eurT: Math.round((cap > 0 ? Math.min(cap, eur) : eur) * 100) / 100, capped: cap > 0 && cap < eur };
+}
+const fpct = v => { const t = Number(v).toFixed(3).replace(/0$/, ''); return t.replace('.', ',') + ' %'; };
+function expoLadderHtml(X, big) {
+  return `<div class="exl">${EXPO_T.map((p, i) => `<span class="${i < X.lvl ? 'done' : i === X.lvl ? 'cur' : ''}">${fpct(p)}</span>`).join('')}</div>`;
+}
+function expoCardHtml() {
+  const X = expoLadder(); if (!X) return '';
+  const last = X.hist[X.hist.length - 1], recent = last && Date.now() - last.at < 2 * 864e5 ? last : null;
+  return `<div class="exc"><div class="exc-top"><span class="exc-i">🎚</span><div><small>Ton droit d’exposition</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div></div>
+    ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres${X.streak >= EXPO_N ? ' · il faut une espérance positive' : ` · encore ${EXPO_N - X.streak} pour passer à ${fpct(X.next)}`}</span></div>` : '<div class="exc-p"><span>Palier maximum atteint.</span></div>'}
+    ${recent ? `<div class="exc-ev ${recent.to > recent.from ? 'ok' : 'bad'}">${recent.to > recent.from ? `⬆️ Palier gagné : ${fpct(EXPO_T[recent.to])} (${esc(recent.why)})` : recent.to < recent.from ? `⬇️ Palier perdu : ${esc(recent.why)}` : `↺ Compteur remis à zéro : ${esc(recent.why)}`}</div>` : ''}</div>`;
+}
+function expoEvoHtml() {
+  const X = expoLadder(); if (!X) return '';
+  const H = X.hist.slice(-6).reverse();
+  return `<div class="esub">🎚 Ton droit d’exposition</div>
+    <div class="exc" style="margin-bottom:6px"><div class="exc-top"><span class="exc-i">🎚</span><div><small>Palier actuel · depuis le ${esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div></div>
+    ${expoLadderHtml(X)}
+    ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres d’affilée${X.avg !== null ? ` · ${rR(X.avg)} par trade` : ''}</span></div>` : ''}</div>
+    <div class="exr"><div><b>⬆️ Pour monter</b><span>${EXPO_N} trades d’affilée dans toutes tes règles (préparée, stop tenu, lot respecté, renforts conformes, plan respecté), avec une espérance positive.</span></div>
+    <div><b>⬇️ Pour descendre</b><span>Une seule faute grave : stop éloigné, lot plus gros que prévu, renfort hors règle, ou exposition au-dessus de ton droit. Un trade simplement hors règles remet le compteur à zéro.</span></div>
+    <div><b>✂️ Pour chaque trade</b><span>Faits du graphique faibles ou situation à risque : moitié du droit. Faits « casino » : pas de droit. Jamais plus que le palier.</span></div></div>
+    ${H.length ? `<div class="xs-prs" style="margin-top:6px">${H.map(h => `<div class="exh ${h.to > h.from ? 'ok' : 'bad'}"><span>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span><b>${h.to > h.from ? '⬆️ ' + fpct(EXPO_T[h.to]) : h.to < h.from ? '⬇️ ' + fpct(EXPO_T[h.to]) : '↺ compteur à zéro'}</b><small>${esc(h.why)}</small></div>`).join('')}</div>` : ''}`;
+}
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
 const gageCfg = () => settings.gage || {};
@@ -10595,6 +10672,7 @@ document.addEventListener('click', async e => {
    et quand elle parle, elle t'oppose ton propre historique et tes propres mots.
    ========================================================================== */
 var SIT_DEF = {
+  overright: ['🎚', 'Au-dessus de ton droit d’exposition', 'tu risques plus que le palier gagné par ta discipline'],
   pol: ['🗑', 'Trade de pollution', 'tu l’as senti toi-même : il va te voler du temps et de la tranquillité'],
   gage: ['🔒', 'Gage en cours', 'tu t’es engagé à ne pas trader pendant 24 h'],
   offplan: ['🗓', 'Hors de ton plan du jour', 'instrument ou nombre de positions non prévu ce matin'],
@@ -10606,8 +10684,9 @@ var SIT_DEF = {
   big: ['⚖️', 'Risque au-dessus de ton habitude', 'plus de 1,3 × ton risque médian'],
   late: ['🌙', 'Heure inhabituelle', 'en dehors de tes heures habituelles']
 };
-var SIT_ORDER = ['gage', 'pol', 'loss', 'offplan', 'gains', 'noprep', 'big', 'nth', 'rush', 'late'];
+var SIT_ORDER = ['gage', 'overright', 'pol', 'loss', 'offplan', 'gains', 'noprep', 'big', 'nth', 'rush', 'late'];
 var SIT_SHOCK = {
+  overright: 'Ce droit, tu l’as gagné trade après trade. Le dépasser maintenant, c’est le perdre au prochain bilan.',
   pol: 'Tu l’as écrit toi-même : ce trade va occuper ta tête. Gagnant ou perdant, il te coûtera du temps de vie.',
   gage: 'Tu t’es toi-même interdit de trader jusqu’à la fin de ton gage. Ce trade-là, c’est exactement celui que tu voulais t’empêcher de prendre.',
   offplan: 'Ce matin, à froid, tu avais décidé autre chose. Qu’est-ce qui a changé : le marché, ou toi ?',
@@ -10621,6 +10700,7 @@ var SIT_SHOCK = {
 };
 /* une question factuelle, plus dure à esquiver qu'un « comment te sens-tu » : [question, [valeur, libellé, mauvais ?]] */
 var SIT_Q = {
+  overright: ['Pourquoi ce trade mériterait-il plus que ce que ta discipline t’a donné ?', [['yes', 'Je réduis mon lot', 0], ['no', 'Je garde ce lot', 1]]],
   pol: ['Il va prendre de la place dans ta tête. Vaut-il ta soirée ?', [['yes', 'Oui, il la vaut', 0], ['no', 'Non, il ne la vaut pas', 1]]],
   gage: ['Ton gage court encore. Qu’est-ce qui justifie de le rompre ?', [['yes', 'Une urgence réelle', 0], ['no', 'Rien, j’ai juste envie', 1]]],
   offplan: ['Ce trade n’était pas dans ton plan du matin. Qu’est-ce qui a changé ?', [['yes', 'Le marché, objectivement', 0], ['no', 'Moi, pas le marché', 1]]],
@@ -10640,6 +10720,7 @@ function sitsAt(at, o = {}) {
   const out = [], ex = o.excludeId;
   const closedB = trades.filter(t => t.id !== ex && isClosed(t) && closedTs(t) <= at).sort((a, b) => closedTs(b) - closedTs(a));
   if (o.pol) out.push('pol');
+  if (o.now && o.risk > 0) { try { const X = expoLadder(); if (X && o.risk > X.eur * 1.05) out.push('overright'); } catch {} }
   if (closedB.some(t => at - closedTs(t) <= 60 * 6e4 && isLossT(t))) out.push('loss');
   { const G = Object.values(settings.gageLog || {}).find(g => toTs(g.at) <= at && at < toTs(g.until)); if (G) out.push('gage'); }
   { const P = dayPlan(dayOf(at)); if (P) { const ins = String(o.instr || '').trim().toUpperCase(), n = trades.filter(t => t.id !== ex && isExec(t) && execTsOf(t) < at && dayOf(execTsOf(t)) === dayOf(at)).length;
@@ -10663,7 +10744,7 @@ function sitsOfTrade(t) {
 /* maintenant, pour une position sur le point d'être prise (c = position candidate) */
 function sitsNow(c = {}) {
   const lot = num(c.tLotActual || c.tLotPlan), risk = riskReal({ ...c, tLotActual: c.tLotActual || c.tLotPlan, tEntryActual: c.tEntryActual || c.tEntryPlan }) || num(c.tRisk) || 0;
-  return sitsAt(Date.now(), { retro: !!c.retro, risk, createdTs: c.forEntry ? (c.created ? toTs(c.created) : (window.__prepOpenedAt || 0)) : 0, excludeId: c.id, instr: c.forEntry || c.tInstrument ? (c.tInstrument || '') : undefined, pol: fxPolN(c.tFx) > 0 });
+  return sitsAt(Date.now(), { retro: !!c.retro, risk, createdTs: c.forEntry ? (c.created ? toTs(c.created) : (window.__prepOpenedAt || 0)) : 0, excludeId: c.id, instr: c.forEntry || c.tInstrument ? (c.tInstrument || '') : undefined, pol: fxPolN(c.tFx) > 0, now: true });
 }
 /* ton passé dans cette situation (au moins 5 positions) */
 function sitMirror(k) {
