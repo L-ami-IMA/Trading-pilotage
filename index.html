@@ -10464,13 +10464,17 @@ function jcBodyHtml(t) {
 /* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
 function expoHtml(done) {
   const base = num(settings.acctBase); if (!(base > 0)) return '<div class="esub">📏 Ton exposition</div><p class="hint">Renseigne ton capital de départ dans Réglages pour voir ton exposition en % du compte.</p>';
-  const L = done.map(t => ({ t, e: 100 * riskAtEntry(t) / base, r: rReal(t), p: Number(t.close?.pnl) })).filter(x => x.e > 0 && Number.isFinite(x.r)).sort((a, b) => a.e - b.e);
+  const L0 = done.map(t => ({ t, e: 100 * riskAtEntry(t) / base, r: rReal(t), p: Number(t.close?.pnl) })).filter(x => x.e > 0 && Number.isFinite(x.r)).sort((a, b) => a.e - b.e);
+  /* une exposition aberrante (plus de 3 % sur un seul trade, ou 15 fois ton habitude) vient presque toujours d'une saisie : stop, lot ou valeur du point.
+     On la met de côté pour ne pas fausser l'échelle ni les moyennes, et on te la montre pour que tu la corriges. */
+  const med0 = L0.length ? L0[Math.floor(L0.length / 2)].e : 0, odd = L0.filter(x => x.e > 3 || (med0 > 0 && x.e > 15 * med0)), L = L0.filter(x => !odd.includes(x));
+  const oddHtml = odd.length ? `<div class="sit-later ready" style="margin:6px 0 8px"><b>⚠️ ${odd.length} trade${odd.length > 1 ? 's' : ''} à vérifier, mis de côté</b><span>Exposition impossible : ${odd.map(x => `<button type="button" class="linkbtn" style="margin:0" data-odd-t="${x.t.id}">${esc(x.t.tInstrument || '—')} · ${esc(new Date(execTsOf(x.t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} · ${x.e.toFixed(1).replace('.', ',')} %</button>`).join(', ')}. Vérifie le stop, le lot ou la valeur du point.</span></div>` : '';
   const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + ' %', f1 = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' %';
   /* la pire journée, face à la limite FTMO */
   const byD = {}; done.forEach(t => { const k = dayOf(closedTs(t)), p = Number(t.close?.pnl); if (Number.isFinite(p)) byD[k] = (byD[k] || 0) + p; });
   const worstD = Object.entries(byD).sort((a, b) => a[1] - b[1])[0], wPct = worstD ? 100 * worstD[1] / base : 0;
   const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 8px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= dLim * 0.5 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / dLim))}%"></i></div><b class="${-wPct >= dLim * 0.5 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:-4px 0 8px">La barre pleine = la limite FTMO de perte journalière (${dLim} % du capital de départ).</p>` : '';
-  if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
+  if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${oddHtml}${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
   const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
   const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
   const T = [['🟢', 'Faible', L.filter(x => x.e < c1)], ['🟡', 'Moyenne', L.filter(x => x.e >= c1 && x.e < c2)], ['🔴', 'Élevée', L.filter(x => x.e >= c2)]].filter(x => x[2].length);
@@ -10485,14 +10489,14 @@ function expoHtml(done) {
     : rho >= 0.3 ? ['ok', '<b>Plus tu t’exposes, mieux ça se passe.</b> Tu sembles grossir sur tes meilleurs setups. Garde-le sous tes limites.']
     : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ton trade : autant la garder constante.'];
   /* nuage de points : exposition (horizontal) contre résultat en R (vertical) */
-  const W = 340, H = 170, Lm = 30, Rm = 10, Tp = 10, B = 24, eMax = Math.max(...L.map(x => x.e), lim || 0) * 1.08, rMin = Math.min(-1.2, ...L.map(x => x.r)), rMax = Math.max(1.2, ...L.map(x => x.r));
+  const W = 340, H = 170, Lm = 30, Rm = 10, Tp = 10, B = 24, eMax = Math.max(...L.map(x => x.e), lim || 0) * 1.12, rMin = Math.min(-1.2, ...L.map(x => x.r)), rMax = Math.max(1.2, ...L.map(x => x.r));
   const X = e => Lm + e / eMax * (W - Lm - Rm), Y = r => Tp + (rMax - r) / (rMax - rMin) * (H - Tp - B);
   const svg = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exposition contre résultat">
     <line x1="${Lm}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${Lm - 4}" y="${Y(0) + 4}" text-anchor="end" class="pcv-a">0 R</text>
     <text x="${Lm - 4}" y="${Y(rMax) + 8}" text-anchor="end" class="pcv-a">${rMax.toFixed(1).replace('.', ',')}</text><text x="${Lm - 4}" y="${Y(rMin)}" text-anchor="end" class="pcv-a">${rMin.toFixed(1).replace('.', ',')}</text>
-    ${lim ? `<line x1="${X(lim)}" x2="${X(lim)}" y1="${Tp}" y2="${H - B}" stroke="#e0a640" stroke-dasharray="4 3"/><text x="${X(lim) - 3}" y="${Tp + 9}" text-anchor="end" class="pcv-z" fill="#f0c060">ta limite</text>` : ''}
+    ${lim ? `<line x1="${X(lim)}" x2="${X(lim)}" y1="${Tp}" y2="${H - B}" stroke="#e0a640" stroke-dasharray="4 3"/><text x="${X(lim) > W - 70 ? X(lim) - 4 : X(lim) + 4}" y="${Tp + 9}" text-anchor="${X(lim) > W - 70 ? 'end' : 'start'}" class="pcv-z" fill="#f0c060">ta limite</text>` : ''}
     ${L.map(x => `<circle cx="${X(x.e).toFixed(1)}" cy="${Y(x.r).toFixed(1)}" r="4" fill="${x.r > 0.02 ? (processScore(x.t).n === 5 ? '#4fbf7a' : '#9aa6b8') : '#e0606f'}" opacity=".85"/>`).join('')}
-    <text x="${Lm}" y="${H - 6}" class="pcv-a">0 %</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${f2(eMax)} du compte</text></svg>`;
+    ${[0.25, 0.5, 0.75].map(k => `<text x="${X(eMax * k).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="pcv-a">${f2(eMax * k)}</text>`).join('')}<text x="${Lm}" y="${H - 6}" class="pcv-a">0</text></svg>`;
   /* par instrument */
   const ins = {}; L.forEach(x => { const k = String(x.t.tInstrument || '—').toUpperCase(); (ins[k] = ins[k] || []).push(x); });
   const insRows = Object.entries(ins).filter(([, A]) => A.length >= 2).map(([k, A]) => [k, st(A), A.length]).sort((a, b) => b[1].mE - a[1].mE);
@@ -10502,7 +10506,7 @@ function expoHtml(done) {
       <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par trade (médiane)${lim ? ` · ta limite : ${f2(lim)}` : ''}</span></div>
       <div class="sh-t ${over ? 'bad' : 'ok'}"><small>Au-dessus de ta limite</small><b class="${over ? 'tc-bad' : 'tc-ok'}">${lim ? `${over} sur ${n}` : '—'}</b><span>${lim ? 'trades trop exposés' : 'renseigne ton risque par trade'}</span></div>
     </div>
-    ${dayCard}
+    ${oddHtml}${dayCard}
     <div class="pcv-msg ${verdict[0] ? 'tc-' + verdict[0] : ''}" style="color:inherit">${verdict[1]}</div>
     ${svg}
     <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>
@@ -10510,6 +10514,7 @@ function expoHtml(done) {
     ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">exposé ${f2(S.mE)} en moyenne · ${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
     <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ. Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).</p>`;
 }
+document.addEventListener('click', e => { const b = e.target.closest('[data-odd-t]'); if (b) { e.stopPropagation(); go('journal'); showT(b.dataset.oddT); } });
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
 const gageCfg = () => settings.gage || {};
