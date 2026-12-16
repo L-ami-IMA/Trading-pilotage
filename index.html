@@ -1601,6 +1601,11 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ctc-a{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;align-items:center}
 .ctc-a select{flex:1 1 160px;min-width:0;padding:8px 10px;font-size:13px}
 .ctc-yes{background:#1f6e55;border-color:#2f9a77}
+.ctcut-b{width:100%;text-align:left;background:#1a2a40;border:1px dashed #4b6a91;border-radius:12px;padding:10px 12px;margin:0 0 10px;font-size:13.5px;font-weight:400}
+.ctcut-b b{display:block;margin-top:2px;color:#9cc7ff}
+.ctcut{border:1px solid #4b6a91;border-radius:12px;padding:12px;background:#13233a;margin:0 0 12px}
+.ctcut p{margin:6px 0 8px;font-size:13px;color:var(--muted)}
+.ctcut input{margin-bottom:4px}
 </style>
 </head>
 <body>
@@ -11765,7 +11770,9 @@ async function ctSync(manual) {
     c = await ctSession();
     const acc = Number(CT.acc), now = Date.now();
     const firstTrade = Math.min(...[...trades, ...skipped].filter(isExec).map(execTsOf).filter(Number.isFinite), now);
-    const from0 = CT.lastSync ? toTs(CT.lastSync) - 3 * 864e5 : Math.max(now - 30 * 864e5, firstTrade - 864e5);
+    /* on récupère 30 jours la première fois ; ce qui s'affiche à rapprocher part de ta première fiche (modifiable) */
+    const from0 = CT.lastSync ? toTs(CT.lastSync) - 3 * 864e5 : now - 30 * 864e5;
+    const match0 = Math.max(now - 30 * 864e5, firstTrade - 864e5);
     const deals = { ...(CT.deals || {}) };
     let n = 0;
     for (let to = now; to > from0; to -= 7 * 864e5) {
@@ -11786,7 +11793,7 @@ async function ctSync(manual) {
       (L.symbol || []).forEach(s => { if (need.includes(s.symbolId)) syms[s.symbolId] = { ...(syms[s.symbolId] || {}), name: s.symbolName }; });
       try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
     }
-    await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(from0).toISOString(), lastErr: '' });
+    await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(match0).toISOString(), lastErr: '' });
     const upd = await ctFollowLinked();
     const auto = await ctAfterScan(c);
     c.close();
@@ -11889,6 +11896,7 @@ function ctRender() {
     ${ok ? `<div class="ct-st ${CT.lastErr ? 'bad' : 'ok'}"><b>${CT.lastErr ? '⚠️ Erreur à la dernière synchro' : '✅ Connecté · compte ' + esc(CT.acc)}</b>
       <small>${ctBusy ? '<span class="ct-spin">◌</span> ' + esc(ctMsg) : CT.lastSync ? 'Dernière synchro ' + esc(ago(CT.lastSync)) : 'Pas encore synchronisé'}${left !== null ? ` · jeton valable encore ~${Math.max(0, left)} j${CT.rtok ? ' (renouvelé seul après 20 j)' : ''}` : ''}</small>
       ${CT.lastErr ? `<small class="tc-bad">${esc(CT.lastErr)}</small>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement auto refusé : ${esc(CT.tokErr)}. Recolle un jeton avant ${left > 0 ? left + ' j' : 'maintenant'}.</small>` : ''}
+      ${CT.matchFrom ? `<small>📦 Positions importées à partir du ${esc(new Date(CT.matchFrom).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} · <button type="button" class="linkbtn" data-ct-cutopen2 style="margin:0;padding:0;min-height:0">modifier</button></small>` : ''}
       <div class="actions" style="margin-top:8px"><button type="button" class="small-btn" data-ct-sync ${ctBusy ? 'disabled' : ''}>🔄 Synchroniser</button><button type="button" class="ghost small-btn" data-ct-edit>${edit ? 'Fermer' : '🔑 Modifier les accès'}</button></div></div>` : '<p class="hint" style="margin:0 0 6px">Lecture seule : l’app lit tes transactions et l’historique des prix, ne passe jamais d’ordre. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
     ${edit ? `<div class="grid ct-keys">
       <div class="full"><label>Client ID <small class="hint">(Spotware → Applications → Credentials)</small></label><input id="ctCid" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CT?.cid || '')}"></div>
@@ -11979,9 +11987,40 @@ document.addEventListener('click', async e => {
   go('exec'); setXTab('s1');
   toast('📥 Faits importés de cTrader. Complète comment tu es entré : c’est le prix d’un trade non préparé.');
 });
+/* début du suivi : les positions d'avant l'app ne se rapprochent pas (pas de contexte à inventer, stats de discipline intactes) */
+var ctCutOpen = false;
+const ctDayStart = k => new Date(k + 'T00:00').getTime();
+function ctCutDefault() {
+  const own = [...trades, ...skipped].filter(t => t.source !== 'retro').map(t => toTs(t.created || t.tDate)).filter(Number.isFinite);
+  return new Date(own.length ? Math.min(...own) : Date.now()).toLocaleDateString('sv');
+}
+function ctCutHtml() {
+  const k = ctCutDraft || ctCutDefault(), from = ctDayStart(k), L = ctLinkedIds(), cur0 = toTs(CT && CT.matchFrom || 0);
+  const free = ctPositions().filter(p => !L.has(p.id));
+  const n = free.filter(p => p.openTs >= cur0 && p.openTs < from).length, back = free.filter(p => p.openTs >= from && p.openTs < cur0).length;
+  return `<div class="ctcut"><b>📦 Positions d’avant l’app</b><p>Ce qui précède ton suivi n’a pas de fiche à rapprocher : on ne te demande pas d’inventer un contexte, et tes stats de discipline restent justes. Ces positions ne sont pas supprimées chez cTrader, juste pas importées.</p>
+    <label>Je suis mon trading dans l’app depuis le</label><input type="date" data-ct-cutdate value="${esc(k)}" max="${new Date().toLocaleDateString('sv')}">
+    <div class="actions"><button type="button" class="small-btn" data-ct-cutgo ${n || back ? '' : 'disabled'}>${n ? `✅ Ne pas importer ${n} position${n > 1 ? 's' : ''} d’avant le ${esc(new Date(from).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}` : back ? `↩ Réafficher ${back} position${back > 1 ? 's' : ''} depuis le ${esc(new Date(from).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}` : 'Rien ne change avec cette date'}</button><button type="button" class="ghost small-btn" data-ct-cutx>Annuler</button></div></div>`;
+}
+var ctCutDraft = '';
+document.addEventListener('input', e => { const i = e.target.closest?.('[data-ct-cutdate]'); if (!i) return; ctCutDraft = i.value; const box = i.closest('.ctcut'); const nb = document.createElement('div'); nb.innerHTML = ctCutHtml(); box.querySelector('.actions').replaceWith(nb.querySelector('.actions')); });
+document.addEventListener('click', async e => {
+  if (e.target.closest('[data-ct-cutopen]')) { ctCutOpen = true; ctCutDraft = ''; renderHome(); return; }
+  if (e.target.closest('[data-ct-cutopen2]')) { ctCutOpen = true; ctCutDraft = CT && CT.matchFrom ? new Date(CT.matchFrom).toLocaleDateString('sv') : ''; go('home'); renderHome(); setTimeout(() => { const l = $('lane-ct'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast('Aucune position à rapprocher en ce moment : rien à modifier.'); }, 120); return; }
+  if (e.target.closest('[data-ct-cutx]')) { ctCutOpen = false; renderHome(); return; }
+  if (e.target.closest('[data-ct-cutgo]')) {
+    const k = ctCutDraft || ctCutDefault(), before = ctPending().length;
+    await ctSave({ matchFrom: new Date(ctDayStart(k)).toISOString() });
+    ctCutOpen = false; ctCutDraft = ''; renderAll(); ctRender();
+    const d = ctPending().length - before;
+    toast(`📦 Suivi à partir du ${new Date(ctDayStart(k)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${d < 0 ? `${-d} position${d < -1 ? 's' : ''} d’avant l’app laissée${d < -1 ? 's' : ''} de côté` : d > 0 ? `${d} position${d > 1 ? 's' : ''} réaffichée${d > 1 ? 's' : ''}` : 'rien ne change'}. Modifiable dans Réglages → cTrader.`);
+  }
+});
 function ctLaneHtml() {
-  const P = ctPending();
-  return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>` + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${P.length - 5} autre(s) ensuite, de la plus récente à la plus ancienne.</p>` : '');
+  const P = ctPending(), oldest = P.length ? P[P.length - 1].openTs : 0;
+  return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`
+    + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
+    + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${P.length - 5} autre(s) ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 /* « Clore ma séance » : la séance n'est pas complète tant qu'une position cTrader du jour n'est pas rapprochée */
 function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
