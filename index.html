@@ -1311,6 +1311,12 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-d{display:flex;flex-wrap:wrap;gap:6px}.sx-c{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:#1c2738;color:#c9d6e6}.sx-c.ok{background:#0f2a1c;color:#7fd69a}.sx-c.bad{background:#2a1116;color:#ff8f9c}
 .sx-tl > summary{font-size:13.5px;color:#b9d8ff;cursor:pointer;list-style:none;padding:4px 0}.sx-tl > summary::-webkit-details-marker{display:none}.sx-tl > summary::after{content:' ⌄';color:var(--muted)}.sx-tl[open] > summary::after{content:' ⌃'}
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
+.ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
+.sx-chk{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:14px;background:#131c2b;border:1px solid #3f5f9a}.sx-chk-h{font-weight:700;font-size:15px}
+.sx-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;font-size:13.5px;background:#0f1724;border:1px solid var(--line)}.sx-row>b{font-size:17px;width:18px;text-align:center}.sx-row>span{flex:1}
+.sx-row.ok{border-color:#2f8a54;background:#0f2a1c}.sx-row.ok>b{color:#4fbf7a}.sx-row.bad{border-color:#c4404f;background:#22121a}.sx-row.bad>b{color:#e0606f}.sx-row .small-btn{margin:0;white-space:nowrap}
+.sx-spin{width:16px;height:16px;border-radius:50%;border:2px solid #3f5f9a;border-top-color:#9fc4ff;animation:sxspin .8s linear infinite}@keyframes sxspin{to{transform:rotate(360deg)}}
+.sx-chk-s{margin:0;font-size:11.5px;color:var(--muted)}.sx-chk-b{display:flex;gap:8px;justify-content:space-between}.sx-chk-b .small-btn{margin:0}
 .sx-end{display:flex;justify-content:space-between;align-items:center;padding:11px 13px;border-radius:14px;background:#0f2a1c;border:1px solid #2f8a54;color:#b9f0cd;font-size:14px}.sx-cf{margin:-2px 0 0;font-size:11.5px;color:var(--muted);text-align:center}
 .hero-next .hfeu small{display:block;font-size:11.5px;color:var(--muted);font-weight:400}
 .capx{display:flex;flex-direction:column;gap:8px}.cx{display:flex;flex-direction:column;align-items:flex-start;gap:4px;width:100%;text-align:left;padding:12px 14px;border-radius:14px;background:#0f1a2b;border:1px solid var(--line);color:var(--text)}.cx.ok{border-color:#2f6a45}.cx.warn{border-color:#6b4f24}.cx.bad{border-color:#6e313b}
@@ -3840,7 +3846,7 @@ function planInvalidation(t) {
 function showT(id, fromPop, mode, tab0) {
   const t = trades.find(x => x.id === id);
   if (!t) return;
-  const d = $('tDetail');
+  const d = $('tDetail'); d.dataset.tid = id;
   const RV = posReadView(t);
   d.classList.remove('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
@@ -3853,6 +3859,7 @@ function showT(id, fromPop, mode, tab0) {
       <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
     </div>
     <div id="tPhase">${phaseHtml(t, true)}</div>
+    ${ctWatchHtml(t)}
     <div class="modebar"><button type="button" data-mode="read">📖 Lecture</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
     <div class="rview">${RV.html}</div>
 
@@ -4918,6 +4925,7 @@ function reviewCard(t) {
     <small>Clôturée ${esc(ago(ca))}${S2(t.tExitActual) ? ' · sortie ' + esc(t.tExitActual) : ''}${em.how && st === 'after' ? ' · ' + esc(emHowLabel(em.how)) : ''}</small>
     <div class="rv-q"><span class="rv-step">${step}</span>${q}</div>
     <div class="eseg">${opts.map(([v, l, s]) => `<button type="button" data-rv-set="${key}:${v}" class="${s ? 'sug' : ''}">${l}</button>`).join('')}</div>${opts.some(o => o[2]) ? '<small class="hint" style="display:block;margin-top:5px">💡 Bordure dorée : suggéré d’après ton prix de sortie.</small>' : ''}
+    ${ctWatchHtml(t)}
     <div class="rv-foot"><button type="button" class="ghost small-btn" data-rv-skip>Pas de données</button><button type="button" class="ghost small-btn" data-rv-open>Prix et détails ›</button></div>
   </div>`;
 }
@@ -10672,20 +10680,60 @@ function seanceHtml() {
     <div class="sx-d">${disc.length ? disc.join('') : '<span class="sx-c ok">✓ Aucun écart aujourd’hui</span>'}</div>
     <details class="sx-tl"><summary id="hDayTlSum">🕘 Ma journée</summary><div id="hDayTl"></div></details>
     ${synced ? `<div class="sx-end ok"><span>🌙 <b>Séance close</b> · journal complet</span><button type="button" class="linkbtn" data-sync-undo style="margin:0">annuler</button></div>`
-      : `<button type="button" class="sx-end-b" data-sync-go>🌙 Clore ma séance<small>Toutes mes positions cTrader d’aujourd’hui sont saisies ici${d.n ? '' : ' (ou je n’ai pas tradé)'}</small></button>`}
+      : sxCheck ? sxCheckHtml() : `<button type="button" class="sx-end-b" data-sync-go>🌙 Clore ma séance<small>${typeof ctReady === 'function' && ctReady() ? 'Je vérifie cTrader : positions non saisies et positions ouvertes' : 'Toutes mes positions d’aujourd’hui sont saisies ici'}${d.n ? '' : ' (ou je n’ai pas tradé)'}</small></button>`}
     ${days.length ? `<p class="sx-cf">Journal confirmé complet ${conf} jour${conf > 1 ? 's' : ''} sur ${days.length} de trading (30 j) : c’est ce qui rend tes statistiques vraies.</p>` : ''}
   </div>`;
 }
-document.addEventListener('click', async e => {
-  const g = e.target.closest('[data-sync-go]'), u = e.target.closest('[data-sync-undo]'); if (!g && !u) return;
-  if (g && typeof ctReady === 'function' && ctReady()) {
-    const P = ctTodayPending();
-    if (P.length && !armOnce(g)) { toast(`🔗 ${P.length} position${P.length > 1 ? 's' : ''} cTrader d’aujourd’hui pas encore rapprochée${P.length > 1 ? 's' : ''} (À traiter). Ton journal n’est pas complet. Touche à nouveau pour clore quand même.`, true); return; }
-  }
-  const L = { ...(settings.syncLog || {}) };
-  if (g) L[todayKey()] = new Date().toISOString(); else delete L[todayKey()];
+/* ---------- Clore ma séance : vérification cTrader EN DIRECT avant de clore ----------
+   1. synchro immédiate avec cTrader (pas les données d'il y a 5 min)  2. deux contrôles visibles : positions du jour non saisies, positions encore ouvertes
+   3. tout vert → séance close ; sinon la liste dit quoi faire, « clore quand même » reste possible mais signalé. */
+var sxCheck = null; /* null | { busy } | { ct, ok, at, pend, open, err } */
+function sxOpenList() {
+  const app = trades.filter(t => isExec(t) && !isClosed(t)), ids = new Set(app.map(t => t.ct && t.ct.posId).filter(Boolean));
+  const ctOpen = typeof ctReady === 'function' && ctReady() ? ctPositions().filter(p => !p.closed && !ids.has(p.id) && trades.some(t => t.ct && t.ct.posId === p.id)) : [];
+  return { app, ctOpen, n: app.length + ctOpen.length }; /* ctOpen : ouverte chez cTrader alors que ta fiche la dit clôturée */
+}
+async function sxRunCheck() {
+  const ct = typeof ctReady === 'function' && ctReady();
+  sxCheck = { busy: true, ct }; renderHome();
+  let ok = false;
+  if (ct) { ok = await ctSync(false); }
+  const pend = ct ? ctTodayPending() : [], O = sxOpenList();
+  sxCheck = { ct, ok, at: ct ? (ok ? new Date().toISOString() : CT.lastSync || '') : '', pend: pend.length, open: O.n, err: ct && !ok ? (CT.lastErr || 'cTrader injoignable') : '' };
+  if (!sxCheck.pend && !sxCheck.open && (!ct || ok)) { sxCheck = null; await sxCloseNow(); return; }
+  try { navigator.vibrate?.(sxCheck.pend || sxCheck.open ? [60, 40, 60] : 15); } catch (er) { }
+  renderHome();
+}
+async function sxCloseNow(forced) {
+  const L = { ...(settings.syncLog || {}) }; L[todayKey()] = new Date().toISOString();
   try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-  if (g) toast('🌙 Séance close : ton journal du jour est complet.');
+  sxCheck = null;
+  toast(forced ? '🌙 Séance close, avec des points ouverts : tu les retrouves dans À traiter.' : '🌙 Séance close : journal complet, aucune position ouverte.', !!forced);
+  renderHome();
+}
+function sxCheckHtml() {
+  const c = sxCheck;
+  if (c.busy) return `<div class="sx-chk"><div class="sx-chk-h">🌙 Avant de clore</div><div class="sx-row busy"><span class="sx-spin"></span><span>${c.ct ? 'Vérification avec cTrader…' : 'Vérification de tes fiches…'}</span></div></div>`;
+  const tm = c.at ? new Date(c.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
+  const row = (good, okT, badT, btn, act) => `<div class="sx-row ${good ? 'ok' : 'bad'}"><b>${good ? '✓' : '✗'}</b><span>${good ? okT : badT}</span>${good ? '' : `<button type="button" class="small-btn" data-sx-go="${act}">${btn} ›</button>`}</div>`;
+  return `<div class="sx-chk">
+    <div class="sx-chk-h">🌙 Avant de clore</div>
+    ${c.ct ? row(!c.pend, 'Toutes tes positions cTrader du jour sont saisies', `${plur(c.pend, 'position cTrader')} du jour pas encore ${c.pend > 1 ? 'enregistrées' : 'enregistrée'}`, 'Rapprocher', 'ct') : ''}
+    ${row(!c.open, 'Aucune position ouverte', `${plur(c.open, 'position')} encore ${c.open > 1 ? 'ouvertes' : 'ouverte'}`, 'Gérer', 'live')}
+    <p class="sx-chk-s ${c.err ? 'tc-warn' : ''}">${!c.ct ? 'cTrader non connecté : seules tes fiches sont vérifiées.' : c.err ? `⚠️ cTrader n’a pas répondu : ${esc(String(c.err).replace(/\.$/, ''))}. Vérifié sur les données de ${tm || '—'}.` : `Vérifié en direct avec cTrader à ${tm}.`}</p>
+    <div class="sx-chk-b"><button type="button" class="ghost small-btn" data-sx-retry>🔄 Revérifier</button><button type="button" class="ghost small-btn tc-warn" data-sx-force>Clore quand même</button></div>
+  </div>`;
+}
+document.addEventListener('click', async e => {
+  const go2 = e.target.closest('[data-sx-go]');
+  if (go2) { const k = go2.dataset.sxGo; go('home'); document.querySelector('[data-htab=todo]')?.click(); setTimeout(() => { const el = $('lane-' + k); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 8, behavior: 'smooth' }); }, 120); return; }
+  if (e.target.closest('[data-sx-retry]')) { sxRunCheck(); return; }
+  const f = e.target.closest('[data-sx-force]');
+  if (f) { if (!armOnce(f)) { f.textContent = 'Touche encore pour clore'; return; } sxCloseNow(true); return; }
+  const g = e.target.closest('[data-sync-go]'), u = e.target.closest('[data-sync-undo]'); if (!g && !u) return;
+  if (g) { try { navigator.vibrate?.(10); } catch (er) { } sxRunCheck(); return; }
+  const L = { ...(settings.syncLog || {}) }; delete L[todayKey()];
+  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
   renderHome();
 });
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
@@ -11641,13 +11689,33 @@ async function ctAfterScan(c) {
   let n = 0;
   for (const t of todo) {
     try {
-      const r = await ctAfterOne(c, t); if (!r) continue;
-      const k = afterKeyOf(t.exitm.how), u = { ...t, exitm: { ...t.exitm, [k]: r.v, afterAuto: { k, v: r.v, at: new Date().toISOString(), why: r.why, final: r.final } }, events: [...(t.events || []), { date: new Date().toISOString(), label: `🤖 Après coup détecté : ${(RV_AFTER[k][1].find(o => o[0] === r.v) || [, r.v])[1]} · ${r.why}` }] };
-      if (r.v === 'wait') { if (t.exitm[k] === 'wait') continue; u.exitm.waitAt = new Date().toISOString(); u.events.pop(); }
+      const r = await ctAfterOne(c, t), nowI = new Date().toISOString(), x0 = toTs(t.tExitAt || t.closedAt);
+      const watch = { at: nowI, until: new Date(x0 + 24 * 36e5).toISOString(), why: r ? r.why : 'Il manque l’entrée, le stop initial ou le TP dans la fiche : complète-la pour lancer le suivi.', bad: !r };
+      if (!r || (r.v === 'wait' && t.exitm[afterKeyOf(t.exitm.how)] === 'wait' && !r.final)) { const u0 = { ...t, exitm: { ...t.exitm, watch } }; await dbPut('trades', u0); upsert(trades, u0); continue; }
+      const k = afterKeyOf(t.exitm.how), u = { ...t, exitm: { ...t.exitm, [k]: r.v, watch, afterAuto: { k, v: r.v, at: new Date().toISOString(), why: r.why, final: r.final } }, events: [...(t.events || []), { date: new Date().toISOString(), label: `🤖 Après coup détecté : ${(RV_AFTER[k][1].find(o => o[0] === r.v) || [, r.v])[1]} · ${r.why}` }] };
+      if (r.v === 'wait') { if (t.exitm[k] === 'wait' && !r.final) continue; u.exitm.waitAt = new Date().toISOString(); u.events.pop(); }
       await dbPut('trades', u); upsert(trades, u); if (r.v !== 'wait') n++;
     } catch {}
   }
   return n;
+}
+/* état du suivi SL / TP après ta sortie : démarré ? vérifié quand ? jusqu'à quand ? tranché ? */
+function ctWatchHtml(t) {
+  if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return '';
+  const em = t.exitm || {}, x0 = toTs(t.tExitAt || t.closedAt); if (!Number.isFinite(x0)) return '';
+  const age = Date.now() - x0, A = em.afterAuto, W = em.watch, k = afterKeyOf(em.how);
+  if (age > 31 * 864e5 && !A) return '';
+  const hm = ts0 => { const ts = typeof ts0 === 'number' ? ts0 : toTs(ts0), d0 = new Date(ts), td = dayOf(Date.now()) === dayOf(ts); return td ? d0.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d0.toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+  let tone = 'info', title, sub, btn = false;
+  if (A && A.final && A.v !== 'wait') { tone = 'ok'; title = '🤖 Tranché avec cTrader'; sub = A.why; }
+  else if (A && A.final) { tone = 'warn'; title = '🤖 Impossible de trancher'; sub = A.why; }
+  else if (!em.how) { tone = 'warn'; title = '🤖 Suivi SL / TP en pause'; sub = 'Dis d’abord comment tu as clôturé (manuel, TP, SL…) : le suivi démarre aussitôt.'; }
+  else if (!k) return '';
+  else if (em[k] && em[k] !== 'wait' && !A) return ''; /* tu as répondu toi-même */
+  else if (W && W.bad) { tone = 'warn'; title = '🤖 Suivi impossible'; sub = W.why; }
+  else if (age < 20 * 6e4) { title = '🤖 Suivi SL / TP'; sub = `Démarre à ${hm(x0 + 20 * 6e4)}, 20 min après ta sortie.`; btn = false; }
+  else { title = '🤖 Suivi en cours'; sub = `${W ? `Ni SL ni TP touché · vérifié à ${hm(W.at)}` : 'Pas encore vérifié'} · surveillé jusqu’à ${hm(x0 + 24 * 36e5)}`; btn = true; }
+  return `<div class="ctw ${tone}"><div><b>${title}</b><span>${esc(sub)}</span></div>${btn ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
 function ctSymOf(t) {
   if (t.ct && t.ct.symId) return t.ct.symId;
@@ -11723,7 +11791,13 @@ function ctRender() {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ct-sync],[data-ct-edit],[data-ct-save],[data-ct-forget],[data-ct-mapsave]'); if (!b) return;
   const box = $('ctBox');
-  if (b.hasAttribute('data-ct-sync')) { ctSync(true); return; }
+  if (b.hasAttribute('data-ct-sync')) {
+    const det = b.closest('#tDetail'), tid = det && det.dataset.tid;
+    b.disabled = true; b.textContent = '⏳ Vérification…';
+    await ctSync(true);
+    if (tid && !$('tDetail').classList.contains('hide')) showT(tid); /* la fiche ouverte montre tout de suite le nouvel état */
+    return;
+  }
   if (b.hasAttribute('data-ct-edit')) { box.dataset.edit = box.dataset.edit === '1' ? '' : '1'; ctRender(); return; }
   if (b.hasAttribute('data-ct-forget')) { if (!armOnce(b)) { toast('Touche à nouveau pour oublier tes accès cTrader (tes fiches restent intactes).'); return; } await ctSave({ cid: '', csec: '', tok: '', rtok: '', tokAt: '' }); box.dataset.edit = ''; ctRender(); renderHome(); toast('Accès cTrader oubliés.'); return; }
   if (b.hasAttribute('data-ct-mapsave')) {
