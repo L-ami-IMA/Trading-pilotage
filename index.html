@@ -1312,8 +1312,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-tl > summary{font-size:13.5px;color:#b9d8ff;cursor:pointer;list-style:none;padding:4px 0}.sx-tl > summary::-webkit-details-marker{display:none}.sx-tl > summary::after{content:' ⌄';color:var(--muted)}.sx-tl[open] > summary::after{content:' ⌃'}
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
 .ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
+.em-trail .em-aft{display:none!important}.lv-trail{margin:6px 0;padding:7px 10px;border-radius:10px;background:#0f2a1c;border:1px solid #2f8a54;font-size:12.5px;color:#b9f0cd}.xmode button{flex:1}.xm-hint{margin:6px 0 0;font-size:12.5px;color:#9fc4ff;line-height:1.4}#tPxGrid.trail .pr-tp{display:none}
 .ts-sws{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ts-sw{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:#131c2b;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:600}.ts-sw i{width:26px;height:15px;border-radius:8px;background:#2a3850;position:relative;transition:background .15s}.ts-sw i::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#8a97ab;transition:left .15s,background .15s}.ts-sw.on{color:var(--txt);border-color:#3f5f9a;background:#16253b}.ts-sw.on i{background:#2f8a54}.ts-sw.on i::after{left:13px;background:#fff}.ts-sw:disabled{opacity:.45}
-.ts-sty{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px;border-radius:12px;background:#0f1724;border:1px solid var(--line)}.ts-sh,.ts-sr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center}.ts-sh b{font-size:13px}.ts-sr span{display:flex;flex-direction:column;text-align:left}.ts-sr span b{font-size:12.5px}.ts-sr span small{font-size:10.5px;color:var(--muted)}.ts-sr em{font-style:normal;font-size:12.5px;font-weight:700;padding:4px 0;border-radius:7px}.ts-sr em.best{background:#0f2a1c;outline:1px solid #2f8a54}
+.ts-sty{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px;border-radius:12px;background:#0f1724;border:1px solid var(--line)}.ts-sh,.ts-sr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center}.ts-sh b{font-size:13px}.ts-sr span{display:flex;flex-direction:column;text-align:left}.ts-sr span b{font-size:12.5px}.ts-sr span small{font-size:10.5px;color:var(--muted)}.ts-sr em{font-style:normal;font-size:12.5px;font-weight:700;padding:4px 0;border-radius:7px}.ts-sr em.ts-na{grid-column:2/-1;font-weight:400;font-size:11.5px;color:var(--muted)}.ts-sr.few{opacity:.55}.ts-sr em.best{background:#0f2a1c;outline:1px solid #2f8a54}
 .ts-run{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#131c2b;border:1px solid var(--line)}.ts-run>span{display:flex;align-items:center;gap:8px;font-size:13.5px}
 .ts-v{padding:10px 12px;border-radius:12px;background:#131c2b;border:1px solid var(--line);font-size:13.5px;line-height:1.4;margin-bottom:8px}.ts-v.ok{border-color:#2f8a54;background:#0f2a1c}.ts-v.warn{border-color:#6b4f24;background:#22190e}
 .ts-list{display:flex;flex-direction:column;gap:6px}.ts-r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:11px;background:#0f1724;border:1px solid var(--line)}.ts-r.me{border-color:#3f5f9a}.ts-r.best{border-color:#2f8a54;background:#0f2a1c}
@@ -1880,6 +1881,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
         <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
         <div class="full" id="tLadder"></div>
+        <div class="full"><label>Sortie <small class="hint">· décidée avant d’entrer</small></label><select id="tExitMode" class="hide"><option value="">TP fixe</option><option value="trail">Suiveur 1 R</option></select>
+          <div class="seg xmode" data-for="tExitMode"><button type="button" data-v="">🎯 TP fixe</button><button type="button" data-v="trail">🪜 Suiveur 1 R</button></div>
+          <p class="xm-hint hide" id="tTrailHint">🪜 Pas de TP : ton stop suivra le meilleur prix à <b>1 R</b> de distance. Active le stop suiveur dans cTrader dès l’entrée, puis ne touche plus à rien.</p></div>
         <div class="full pxgrid" id="tPxGrid">
           <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="tTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
           <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="tEntryPlan" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="tEntryNote"></div></div>
@@ -2384,12 +2388,14 @@ let newT = [];
 
 const $ = id => document.getElementById(id);
 const isClosed = t => t.close?.pnl !== undefined && t.close.pnl !== '';
+/* sortie prévue en suiveur 1 R (figée dans la fiche avant l'entrée) */
+const trailOf = t => String(t.snapshot?.fields?.tExitMode || t.tExitMode || '') === 'trail';
 
 const TF = [
   'tDate','tInstrument','tDirection','tMode',
   'tUT1','tUT2','tUT3','tActivation',
   'tLotPlan','tLotActual','tRisk','tUrge',
-  'tEntryPlan','tEntryActual','tStop','tTarget',
+  'tEntryPlan','tEntryActual','tStop','tTarget','tExitMode',
   'tContext','tSetup','tExecution','tFractal',
   'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale'
 ];
@@ -3237,7 +3243,16 @@ function syncAccept() {
 }
 $('tAcceptAmt').addEventListener('input', () => { if ($('tAccept').value === 'no') $('tAccept').value = ''; updatePrepareStatus(); });
 $('tAcceptNo').onclick = () => { const no = $('tAccept').value !== 'no'; $('tAccept').value = no ? 'no' : ''; if (no) $('tAcceptAmt').value = ''; updatePrepareStatus(); };
+/* sortie prévue : TP fixe (par défaut) ou suiveur 1 R. En suiveur, pas de TP exigé : la fiche reste complète, tes droits et stats intacts. */
+const isTrailPlan = () => $('tExitMode') && $('tExitMode').value === 'trail';
+function applyExitMode() {
+  const tr = isTrailPlan();
+  $('tPxGrid').classList.toggle('trail', tr); $('tTrailHint').classList.toggle('hide', !tr);
+  document.querySelector('[data-rrctx="pos"]')?.closest('.full')?.classList.toggle('hide', tr);
+  if (tr && $('tTarget').value) { $('tTarget').value = ''; $('tGain').value = ''; } /* un TP resté là contredirait ton plan */
+}
 function updatePrepareStatus() {
+  applyExitMode();
   requestAnimationFrame(growAll);
   fxSync('t');
   if (tplReady) { clearStubs(); applyTplHints(); renderEtInfo(); renderBridge(); renderLadderPos(); }
@@ -3246,7 +3261,7 @@ function updatePrepareStatus() {
   /* question 3 : le plan écrit se vérifie tout seul (niveaux remplis) ; ta réponse, c'est le pré-mortem */
   /* question 2 : plus d'avis, les faits du graphique répondent */
   { const c = fxCalc($('tFx').value, false); if (c) $('tAnsQual').value = c.done ? (c.pr === 'high' ? 'yes' : 'no') : ''; }
-  { const H = [['tEntryPlan'], ['tStop'], ['tTarget'], ['tLotPlan'], ['tAnticip']].filter(([k]) => !$(k).value.trim()).length; $('tAnsPlan').value = ($('tPremortem').value.trim().length >= 10) ? (H ? 'no' : 'yes') : ''; }
+  { const H = [['tEntryPlan'], ['tStop'], ['tTarget'], ['tLotPlan'], ['tAnticip']].filter(([k]) => !$(k).value.trim() && !(k === 'tTarget' && isTrailPlan())).length; $('tAnsPlan').value = ($('tPremortem').value.trim().length >= 10) ? (H ? 'no' : 'yes') : ''; }
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
   const v = id => $(id).value.trim();
   const isNew = !$('tId').value;
@@ -3270,7 +3285,7 @@ function updatePrepareStatus() {
   need(v('tDirection'), 'direction');
   need(v('tEntryPlan'), 'entrée');
   need(v('tStop'), 'stop');
-  need(v('tTarget'), 'objectif');
+  need(v('tTarget') || isTrailPlan(), 'objectif');
   need(v('tLotPlan'), 'lot prévu');
   need(v('tRisk'), 'risque max');
   need(v('tReason').length >= 15, 'raison écrite');
@@ -3317,7 +3332,8 @@ function updatePrepareStatus() {
   const lines = [], mets = [];
   const e = num(v('tEntryPlan')), st = num(v('tStop')), t = num(v('tTarget')), dir = v('tDirection');
   if (left > 0) lines.push(['warn', `Pause active : encore ${left} min. Pas d’entrée avant.`]);
-  if ([e, st, t].every(Number.isFinite) && e !== st) {
+  if (isTrailPlan()) mets.push(['ok', '🪜 <b>Suiveur 1 R</b> · pas de TP']);
+  else if ([e, st, t].every(Number.isFinite) && e !== st) {
     const wrong = dir === 'Achat' ? !(st < e && t > e) : dir === 'Vente' ? !(st > e && t < e) : false;
     mets.push(wrong ? ['bad', '📐 Stop / objectif du mauvais côté'] : ['ok', `📐 Ratio <b>${frN((Math.abs(t - e) / Math.abs(e - st)), 2)} R</b>`]);
   } else mets.push(['', '📐 Ratio —']);
@@ -3954,7 +3970,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <!-- ④ BILAN -->
     <div class="tpanel" data-p="bilan" data-ts="s4"><h3 class="sec-title">🪞 Bilan</h3>
       <div class="grid">
-        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">🟠 Partiellement</button><button type="button" data-v="no">❌ Non</button></div></div>
+        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">🟠 Partiellement</button><button type="button" data-v="no">❌ Non</button></div>${trailOf(t) ? '<p class="xm-hint">🪜 Ta sortie prévue était le <b>suiveur 1 R</b> : sortie par le suiveur ou par ton stop = plan respecté. Clôture à la main avant = écart.</p>' : ''}</div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
         <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">🔧 Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
@@ -4203,6 +4219,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     return { dir: t0.tDirection, entry: num($('cEntry').value || sf.tEntryPlan || t0.tEntryPlan), stop: num(sf.tStop || t0.stopInit || $('cStopF').value), tp: num(sf.tTarget || $('cTargetF').value), exit: num($('cExit').value), pnl: num($('cPnl').value), lot: num($('cLot').value || sf.tLotPlan), inst: t0.tInstrument, loss: num(sf.tLoss || t0.tLoss), risk: num(sf.tRisk || t0.tRisk) };
   };
   emMount('c', emDefaults(t), ctxC);
+  $('cEm')?.classList.toggle('em-trail', trailOf(t)); /* suiveur prévu : l'après coup se calcule avec cTrader, pas de question à la main */
   ['cExit', 'cPnl', 'cEntry', 'cLot', 'cStopF', 'cTargetF'].forEach(i => $(i).addEventListener('input', () => emUpdate('c')));
 
   /* mode lecture / bilan */
@@ -4887,6 +4904,7 @@ function reviewState(t) {
   const em = t.exitm || {};
   if (em.reviewSkip) return 'skip';
   if (!em.how) return 'how';
+  if (trailOf(t)) return 'done'; /* suiveur prévu : rien à demander, cTrader compare tout seul ta sortie au suiveur */
   const av = em[afterKeyOf(em.how)];
   if (av === 'wait') return Date.now() - toTs(em.waitAt || 0) < 20 * 36e5 ? 'waiting' : 'after';
   return av ? 'done' : 'after';
@@ -6143,7 +6161,7 @@ $('dupLast').onclick = () => {
 const SNAP_LABELS = {
   tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
-  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tConv: 'Convergence déclarée', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif',
+  tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tConv: 'Convergence déclarée', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif', tExitMode: 'Sortie prévue',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
   tReason: 'Pourquoi du capital', tAccept: 'Perte au stop acceptée', tConfirm: 'Signal attendu', tExecution: 'Endroit et moment d’entrée', tManagement: 'Gestion / sortie anticipée', tScale: 'Entrée fractionnée prévue'
 };
@@ -7118,7 +7136,7 @@ function markPTabs() {
   const v = k => $(k).value.trim();
   const ok = {
     state: actAge() <= cfgN('fresh') && pauseLeft() <= 0,
-    levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'].every(v),
+    levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
     uts: UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
     test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
@@ -8544,7 +8562,8 @@ function liveCardHtml(t, psy, compact, psyOpen) {
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     ${posRuler(t) ? `<div class="lv-ruler">${posRuler(t)}</div>` : ''}
-    <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
+    <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? '<span class="lv-px ok">🪜 <b>suiveur 1 R</b></span>' : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
+    ${trailOf(t) ? '<div class="lv-trail">🪜 Ton plan : <b>stop suiveur 1 R actif dans cTrader</b>. Laisse-le faire, ne coupe pas à la main.</div>' : ''}
     <div class="lv-acts">
       <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
       <button type="button" class="chip pos${st.k === 'lock' ? ' on' : ''}" data-lv-act="lock">🛡 Stop en gain${st.k === 'lock' ? ' ✓' : ''}</button>
@@ -9091,9 +9110,9 @@ function emHtml(st) {
     <div class="emsub" data-show="trail=yes"><div class="emq-q">A-t-il été <b>déclenché</b> ?</div>${emSeg('trailHit', YN, st)}
       <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>
   <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', EM_HOW, st)}<div data-calc="how"></div>
-    <div class="emsub" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
-    <div class="emsub" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
-    <div class="emsub" data-show="how=sl"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon stop, le prix…</div>${emSeg('afterS', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxS', pxAfterLabel('S', ''), st)}</div></div>
+    <div class="emsub em-aft" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
+    <div class="emsub em-aft" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
+    <div class="emsub em-aft" data-show="how=sl"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon stop, le prix…</div>${emSeg('afterS', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxS', pxAfterLabel('S', ''), st)}</div></div>
   </div>
   <div class="emq"><div class="emq-q">🌿 Ce trade t’a-t-il <b>pollué</b> ?</div>${emSeg('pol', [['no', '🌿 Non, je l’ai oublié', 'ok'], ['yes', '😣 Oui, il m’a occupé l’esprit', 'bad']], st)}</div>
   <div class="emq"><div class="emq-q">👀 Combien de fois l’as-tu <b>regardé</b> ?</div>${emSeg('looks', [['few', '0–2 fois', 'ok'], ['some', '3–10 fois', 'warn'], ['lots', '🔁 Sans arrêt', 'bad']], st)}</div>
@@ -9138,7 +9157,7 @@ function emReadHtml(t) {
   const c = exitCalc(emCtxT(t), st), H = emCalcHtml(c, st);
   const yn = (v, yes, no) => v === 'yes' ? `<span class="vchip ok">${yes}</span>` : v === 'no' ? `<span class="vchip">${no}</span>` : '';
   return `<div class="vchips">${st.how ? `<span class="vchip strong">${emHowLabel(st.how)}</span>` : ''}${yn(st.be, '🔒 Break even posé', '🔓 Pas de break even')}${yn(st.part, '✂️ Gains sécurisés en partie', 'Pas de sécurisation partielle')}${yn(st.trail, st.trailHit === 'yes' ? '🪜 Stop suiveur déclenché' : '🪜 Stop suiveur posé', 'Pas de stop suiveur')}</div>` +
-    [H.how, H.part, H.trail].filter(Boolean).join('') + (H.verdict || '');
+    [H.how, H.part, H.trail].filter(Boolean).join('') + (trailOf(t) ? '' : H.verdict || '');
 }
 window.__emReady = true;
 emMount('x', {}, emCtxX);
@@ -11685,8 +11704,27 @@ async function ctFollowLinked() {
 }
 
 /* ---------- après coup automatique : bougies M1 jusqu'à 24 h après la sortie ---------- */
+/* suiveur prévu mais sortie autrement (main, BE, TP) : que t'aurait donné le suiveur ? Rejoué avec les bougies cTrader. */
+async function ctTrailCmpScan(c) {
+  const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && ['manual', 'be', 'tp'].includes(t.exitm?.how) && !t.exitm?.trailCmp?.final
+    && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
+  let n = 0;
+  for (const t of todo) {
+    try {
+      const I = trailInputs(t), bars = await trailBars(c, t, I); if (!bars || !bars.length) continue;
+      const o = {}, sim = trailSimOne(I, bars, 'tr1', I.capTs, o), real = rReal(t), end = Math.min(I.capTs, I.t0 + TRAIL_H * 36e5);
+      const final = o.done || now >= end;
+      const u = { ...t, exitm: { ...t.exitm, trailCmp: { sim, real, diff: real - sim, final, at: new Date().toISOString() } } };
+      if (final) u.events = [...(t.events || []), { date: new Date().toISOString(), label: `🪜 Suiveur prévu : il aurait fait ${rR(sim)}, tu as fait ${rR(real)} en sortant ${emHowLabel(t.exitm.how).toLowerCase()}` }];
+      await dbPut('trades', u); upsert(trades, u); if (final) n++;
+    } catch { }
+  }
+  return n;
+}
 async function ctAfterScan(c) {
+  try { await ctTrailCmpScan(c); } catch { }
   const now = Date.now(), todo = trades.filter(t => {
+    if (trailOf(t)) return false; /* les trades en suiveur ont leur propre comparaison */
     if (!isClosed(t) || !t.exitm || !t.exitm.how) return false;
     const k = afterKeyOf(t.exitm.how); if (!k) return false;
     const v = t.exitm[k]; if (v && v !== 'wait' && !t.exitm.afterAuto) return false; /* déjà répondu par toi */
@@ -11707,7 +11745,18 @@ async function ctAfterScan(c) {
   return n;
 }
 /* état du suivi SL / TP après ta sortie : démarré ? vérifié quand ? jusqu'à quand ? tranché ? */
+function trailStatusHtml(t) {
+  if (!trailOf(t) || !isClosed(t)) return '';
+  const how = t.exitm?.how, C = t.exitm?.trailCmp;
+  if (!how) return '<div class="ctw info"><div><b>🪜 Sortie prévue : suiveur 1 R</b><span>Dis comment tu es sorti : par le suiveur, ton stop, ou à la main.</span></div></div>';
+  if (how === 'trail' || how === 'sl') return `<div class="ctw ok"><div><b>🪜 Plan de sortie respecté</b><span>${how === 'trail' ? 'Sortie par ton stop suiveur, comme prévu.' : 'Ton stop initial a été touché avant que le suiveur ne démarre : c’est le plan.'}</span></div></div>`;
+  const lab = emHowLabel(how).replace(/^\S+\s/, '').toLowerCase();
+  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b><span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
+  const ct = typeof ctReady === 'function' && ctReady();
+  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b><span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
+}
 function ctWatchHtml(t) {
+  if (trailOf(t)) return trailStatusHtml(t);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return '';
   const em = t.exitm || {}, x0 = toTs(t.tExitAt || t.closedAt); if (!Number.isFinite(x0)) return '';
   const age = Date.now() - x0, A = em.afterAuto, W = em.watch, k = afterKeyOf(em.how);
@@ -11789,10 +11838,12 @@ function trailInputs(t) {
   const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0), t0 = execTsOf(t);
   if (!d || !Number.isFinite(e) || !(R > 0) || !Number.isFinite(t0) || !Number.isFinite(rReal(t))) return null;
   const mode = String(sf.tMode || t.tMode || '').trim(), dm = mode ? styCfg(mode)?.dmax : NaN;
-  return { d, e, sl0, tp: Number.isFinite(tp) && d * (tp - e) > 0 ? tp : NaN, R, t0, mode, capTs: Number.isFinite(dm) && dm > 0 ? t0 + dm * 6e4 : Infinity };
+  return { d, e, sl0, tp: Number.isFinite(tp) && d * (tp - e) > 0 ? tp : NaN, R, t0, mode, trail: trailOf(t), capTs: Number.isFinite(dm) && dm > 0 ? t0 + dm * 6e4 : Infinity };
 }
-function trailSimOne(I, bars, rule, endTs = Infinity) {
+function trailSimOne(I, bars, rule, endTs = Infinity, out = {}) {
+  if (rule === 'plan' && I.trail) rule = 'tr1'; /* pour un trade prévu en suiveur, « ton plan » = le suiveur */
   const { d, e, sl0, tp, R } = I, toR = px => d * (px - e) / R;
+  out.done = true;
   let stop = sl0, best = e, last = null;
   for (const b of bars) {
     if (b.ts > endTs) break; /* durée max du style atteinte : on sort au prix du moment, comme ta règle de style l'exige */
@@ -11806,6 +11857,7 @@ function trailSimOne(I, bars, rule, endTs = Infinity) {
     if (rule === 'tr1') { const s = best - d * R; stop = d > 0 ? Math.max(stop, s) : Math.min(stop, s); }
     if (rule === 'tr05' && gain >= 1) { const s = best - d * 0.5 * R; stop = d > 0 ? Math.max(stop, s) : Math.min(stop, s); }
   }
+  out.done = false; /* pas encore sortie : la valeur dépend du dernier prix connu */
   return last ? toR(last.cl) : NaN; /* toujours ouverte à la fin de la fenêtre : valeur au dernier prix */
 }
 async function trailBars(c, t, I) {
@@ -11872,8 +11924,10 @@ async function renderTrail() {
   const styHtml = !O.sty ? '' : (() => {
     const G = STY_ORDER.map(m => [m, rows.filter(r => r.mode === m)]).concat([['', rows.filter(r => !STY_ORDER.includes(r.mode))]]).filter(([, g]) => g.length);
     return `<div class="ts-sty"><div class="ts-sh"><span></span>${RULES.map(r => `<b title="${esc(r.l)}">${r.ic}${r.k === 'tr05' ? '½' : ''}</b>`).join('')}</div>${G.map(([m, g]) => {
-      const tots = RULES.map(r => total(g, r.k)), bi = tots.indexOf(Math.max(...tots));
-      return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi ? 'best ' : ''}${v >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(v).replace(' R', '').replace('R', '')}</em>`).join('')}</div>`;
+      /* trop peu de trades une fois les 2 meilleurs retirés : on n'affiche pas des « 0 » trompeurs */
+      if (O.top && g.length <= 2) return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span><em class="ts-na">trop peu une fois les 2 meilleurs retirés</em></div>`;
+      const tots = RULES.map(r => total(g, r.k)), hi = Math.max(...tots), bi = tots.filter(v => Math.abs(v - hi) < 0.005).length > 1 ? -1 : tots.indexOf(hi);
+      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best ' : ''}${v >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(v).replace(' R', '').replace('R', '')}</em>`).join('')}</div>`;
     }).join('')}<small class="hint">En R. ✋ toi · 🎯 plan pur · 🔒 BE puis TP · 🪜 suiveur 1 R · 🪜½ suiveur serré. Sous 5 trades, un style ne dit encore rien.</small></div>`;
   })();
   box.innerHTML = `${head}
