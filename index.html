@@ -1302,6 +1302,10 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-dots{display:flex;gap:5px;margin-top:2px}.sx-dots i{width:16px;height:16px;border-radius:50%;border:2px solid #3a4a62}.sx-dots i.on{background:#6fb2ff;border-color:#6fb2ff}.sx-dots i.over{background:#e0606f;border-color:#e0606f}
 .sx-stop{padding:10px 12px;border-radius:12px;background:#131c2b;border:1px solid var(--line);display:flex;flex-direction:column;gap:6px}.sx-stop.warn{border-color:#6b4f24}.sx-stop.bad{border-color:#c4404f;background:#22121a}
 .sx-sh{display:flex;justify-content:space-between;align-items:baseline;font-size:13.5px}.sx-sh b{font-size:17px}.sx-bar{height:10px;border-radius:5px;background:#1c2738;overflow:hidden}.sx-bar i{display:block;height:100%;border-radius:5px;background:#6fb2ff}.sx-stop.warn .sx-bar i{background:#e0a640}.sx-stop.bad .sx-bar i{background:#e0606f}
+.sx-cad{display:flex;flex-direction:column;gap:8px}.sx-t-stop.warn{border-color:#6b4f24}.sx-t-stop.bad{border-color:#c4404f;background:#22121a}.sx-sdots i{width:13px;height:13px}.sx-dots i.play{background:#e8a33a;border-color:#e8a33a}.sx-n2{color:var(--muted)!important}
+.sx-why{margin:0;font-size:13px;color:var(--muted);line-height:1.4}.sx-why b{color:var(--txt)}.sx-why s{opacity:.7}
+.sx-st{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;font-size:13px}.sx-pos{display:flex;align-items:center;gap:6px;color:var(--muted)}.sx-pos .sx-dots{margin:0}.sx-pos .sx-dots i{width:12px;height:12px}
+.sx-foot{font-size:11.5px;color:var(--muted)}
 .sx-sf{display:flex;flex-direction:column;gap:1px}.sx-sf span{font-size:13px}.sx-sf small{font-size:11.5px;color:var(--muted)}
 .sx-xp{display:flex;flex-direction:column;gap:4px}.sx-xp .sh-bar{flex:none;width:100%}.sx-xp span{font-size:12.5px;color:#c9d6e6}.sx-xp small{font-size:12px}
 .sx-d{display:flex;flex-wrap:wrap;gap:6px}.sx-c{font-size:12.5px;font-weight:600;padding:5px 10px;border-radius:999px;background:#1c2738;color:#c9d6e6}.sx-c.ok{background:#0f2a1c;color:#7fd69a}.sx-c.bad{background:#2a1116;color:#ff8f9c}
@@ -10039,10 +10043,11 @@ function riskCapNoExpo() { const d = cfg0('riskDef'), t = riskTodayVal(); return
 function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'function' ? dayPlan() : null, p0 = P && P.maxPos ? Number(P.maxPos) : 0; return s0 > 0 && p0 > 0 ? Math.min(s0, p0) : s0 > 0 ? s0 : p0; }
 /* « Repartir petit » réduit tout le cadre du jour, pas seulement le risque par trade :
    la perte max du jour baisse dans la même proportion (risque 125 au lieu de 250 → perte max 375 au lieu de 750). */
-function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), t = riskTodayVal(); return l > 0 && d > 0 && t > 0 && t < d ? t / d : 1; }
+/* une seule règle : la perte max du jour suit TON RISQUE PAR TRADE dans la même proportion, quelle que soit la raison (repartir petit, droit d'exposition) */
+function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCap(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
 function dayLossLim() { const l = cfg0('loss'); return l > 0 ? Math.round(l * dayLossCut() * 100) / 100 : 0; }
 function dayStopLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
-function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 ? `ta perte max du jour (${Math.round(cfg0('loss'))} €), réduite comme ton risque aujourd’hui` : 'ta limite de perte du jour'; }
+function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} €) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
@@ -10645,15 +10650,24 @@ function seanceHtml() {
   return `<div class="sx">
     <div class="sx-h"><b>📅 Ta séance</b><span>${esc(dateL)}</span></div>
     <div data-dplan>${dayPlanHtml()}</div>
-    <div class="sx-g">
-      <div class="sx-t"><small>Positions aujourd’hui</small><b class="${mp && d.n >= mp ? 'tc-warn' : ''}">${d.n}${mp ? ` <i>sur ${mp}</i>` : ''}</b>${dots || '<span class="sx-n">pas de maximum fixé</span>'}</div>
-      <div class="sx-t"><small>Par trade, au maximum</small><b>${per ? Math.round(per) + ' €' : '—'}</b>${X ? `<button type="button" class="sx-n linkbtn" data-exi style="margin:0;padding:0;min-height:0">🎚 ton droit ${fpct(X.pct)} ⓘ</button>` : '<span class="sx-n">fixe ton risque dans Réglages</span>'}</div>
-    </div>
-    ${stop ? `<div class="sx-stop ${reached ? 'bad' : pct >= 70 ? 'warn' : ''}">
-      <div class="sx-sh"><span>🛡 Ligne d’arrêt du jour</span><b>−${Math.round(stop)} €</b></div>
-      <div class="sx-bar"><i style="width:${pct}%"></i></div>
-      <div class="sx-sf"><span>${reached ? '<b>Atteinte : la séance s’arrête ici.</b>' : used > 0 ? `Aujourd’hui : <b>−${Math.round(real)} €</b>${d.exposed > 0 ? ` réalisés · <b>${d.expEst ? '≈' : ''}${Math.round(d.exposed)} €</b> encore en jeu` : ''}` : 'Rien d’engagé aujourd’hui.'}</span><small>${esc(dayStopSrc())} · ton pire cas, pas un budget</small></div>
-    </div>` : ''}
+    ${(() => { /* TON CADRE DU JOUR : risque par trade → ligne d'arrêt, exprimée en stops pleins. Un seul raisonnement à lire. */
+      const L0 = cfg0('loss'), R0 = cfg0('riskDef'), cut = dayLossCut(), byPos = stop && mp > 0 && per > 0 && mp * per <= dayLossLim() + 0.5;
+      const nStops = stop && per > 0 ? Math.floor((stop + 0.5) / per) : 0, lost = per > 0 ? Math.min(nStops, Math.floor((real + 0.5) / per)) : 0, inPlay = per > 0 ? Math.max(0, Math.min(nStops, Math.ceil((used - 0.5) / per)) - lost) : 0; /* rouge = perdu, orange = encore en jeu */
+      const left = Math.max(0, stop - used), leftStops = per > 0 ? Math.floor((left + 0.5) / per) : 0;
+      const tileR = `<div class="sx-t"><small>Par trade</small><b>${per ? Math.round(per) + ' €' : '—'}</b>${X ? `<button type="button" class="sx-n linkbtn" data-exi style="margin:0;padding:0;min-height:0">🎚 ton droit ${fpct(X.pct)} ⓘ</button>` : per ? '<span class="sx-n">ton risque max</span>' : '<span class="sx-n">fixe-le dans Réglages</span>'}</div>`;
+      const tileS = stop ? `<div class="sx-t sx-t-stop ${reached ? 'bad' : pct >= 70 ? 'warn' : ''}"><small>Ligne d’arrêt</small><b>−${Math.round(stop)} €</b>${nStops >= 1 && nStops <= 10 ? `<span class="sx-dots sx-sdots" title="stops pleins">${Array.from({ length: nStops }, (_, i) => `<i class="${i < lost ? 'over' : i < lost + inPlay ? 'play' : ''}"></i>`).join('')}</span><span class="sx-n sx-n2">${byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : `= ${nStops} stop${nStops > 1 ? 's' : ''} plein${nStops > 1 ? 's' : ''}`}</span>` : `<span class="sx-n sx-n2">${esc(dayStopSrc())}</span>`}</div>` : `<div class="sx-t"><small>Ligne d’arrêt</small><b>—</b><span class="sx-n">fixe ta perte max dans Réglages</span></div>`;
+      const why = stop && !byPos && cut < 1 && L0 > 0 && R0 > 0 ? `<p class="sx-why">Ta règle : <b>${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour</b> (${Math.round(L0)} € ÷ ${Math.round(R0)} €). Aujourd’hui ton risque est à ${Math.round(per)} €, donc ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} × ${Math.round(per)} € = <b>${Math.round(dayLossLim())} €</b>.</p>` : '';
+      const status = reached ? '<b class="tc-bad">Atteinte : la séance s’arrête ici.</b>'
+        : used > 0 ? `${real > 0.5 ? `Perdu <b class="tc-bad">−${Math.round(real)} €</b>` : 'Aucune perte'}${d.exposed > 0 ? ` · <b class="tc-warn">${d.expEst ? '≈' : ''}${Math.round(d.exposed)} €</b> en jeu` : ''} · reste <b>${Math.round(left)} €</b>${per > 0 ? (leftStops ? ` = ${leftStops} stop${leftStops > 1 ? 's' : ''}` : ' : moins d’un stop plein') : ''}`
+        : 'Rien d’engagé aujourd’hui.';
+      const posL = mp ? `<span class="sx-pos">Positions <b class="${d.n >= mp ? 'tc-warn' : ''}">${d.n} sur ${mp}</b> ${dots}</span>` : `<span class="sx-pos">${plur(d.n, 'position')} aujourd’hui</span>`;
+      return `<div class="sx-cad">
+      <div class="sx-g">${tileR}${tileS}</div>
+      ${why}
+      ${stop ? `<div class="sx-bar"><i style="width:${pct}%"></i></div>` : ''}
+      <div class="sx-st"><span>${status}</span>${posL}</div>
+      ${stop ? '<small class="sx-foot">La ligne d’arrêt est ton pire cas, pas un budget à dépenser.</small>' : ''}
+    </div>`; })()}
     ${X && X.next ? `<div class="sx-xp"><span>🎚 ${X.streak}/${EXPO_N} trades propres vers ${fpct(X.next)}</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div>${X.pend.length ? `<small class="tc-warn">⏳ ${X.pend.length} bilan${X.pend.length > 1 ? 's' : ''} à faire sous ${Math.min(...X.pend.map(p2 => p2.left))} h, sinon le compteur repart à zéro.</small>` : ''}</div>` : ''}
     <div class="sx-d">${disc.length ? disc.join('') : '<span class="sx-c ok">✓ Aucun écart aujourd’hui</span>'}</div>
     <details class="sx-tl"><summary id="hDayTlSum">🕘 Ma journée</summary><div id="hDayTl"></div></details>
