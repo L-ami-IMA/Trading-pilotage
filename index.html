@@ -1312,6 +1312,10 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-tl > summary{font-size:13.5px;color:#b9d8ff;cursor:pointer;list-style:none;padding:4px 0}.sx-tl > summary::-webkit-details-marker{display:none}.sx-tl > summary::after{content:' ⌄';color:var(--muted)}.sx-tl[open] > summary::after{content:' ⌃'}
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
 .ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
+.ts-run{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#131c2b;border:1px solid var(--line)}.ts-run>span{display:flex;align-items:center;gap:8px;font-size:13.5px}
+.ts-v{padding:10px 12px;border-radius:12px;background:#131c2b;border:1px solid var(--line);font-size:13.5px;line-height:1.4;margin-bottom:8px}.ts-v.ok{border-color:#2f8a54;background:#0f2a1c}.ts-v.warn{border-color:#6b4f24;background:#22190e}
+.ts-list{display:flex;flex-direction:column;gap:6px}.ts-r{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) auto;gap:8px;align-items:center;padding:8px 10px;border-radius:11px;background:#0f1724;border:1px solid var(--line)}.ts-r.me{border-color:#3f5f9a}.ts-r.best{border-color:#2f8a54;background:#0f2a1c}
+.ts-l{display:flex;flex-direction:column;min-width:0}.ts-l b{font-size:13px}.ts-l small{font-size:11px;color:var(--muted)}.ts-bar{height:8px;border-radius:4px;background:#1c2738;overflow:hidden}.ts-bar i{display:block;height:100%;border-radius:4px}.ts-bar i.p{background:#4fbf7a}.ts-bar i.n{background:#e0606f}.ts-t{font-size:14px;white-space:nowrap}
 .sx-chk{display:flex;flex-direction:column;gap:7px;padding:12px;border-radius:14px;background:#131c2b;border:1px solid #3f5f9a}.sx-chk-h{font-weight:700;font-size:15px}
 .sx-row{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:11px;font-size:13.5px;background:#0f1724;border:1px solid var(--line)}.sx-row>b{font-size:17px;width:18px;text-align:center}.sx-row>span{flex:1}
 .sx-row.ok{border-color:#2f8a54;background:#0f2a1c}.sx-row.ok>b{color:#4fbf7a}.sx-row.bad{border-color:#c4404f;background:#22121a}.sx-row.bad>b{color:#e0606f}.sx-row .small-btn{margin:0;white-space:nowrap}
@@ -2205,7 +2209,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
     </div>
     <div class="epanel on" data-pe="week" id="weekCard"></div>
     <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eExpo"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eCmp"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eExpo"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eTrail"></div><div id="eCmp"></div></div>
     <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
   </section>
 
@@ -4785,6 +4789,7 @@ function renderEvolution() {
 
   /* ---------- sorties ---------- */
   $('eExit').innerHTML = exitStatsHtml(done);
+  renderTrail();
   if ($('eExpo')) $('eExpo').innerHTML = expoEvoHtml() + expoHtml(done);
   if ($('eHero')) $('eHero').innerHTML = statsHeroHtml(done, money() ? { sum, prev: ePer ? sum - prevSum : null } : null);
 
@@ -11762,6 +11767,100 @@ async function ctAfterOne(c, t) {
   }
   return null;
 }
+
+/* ==========================================================================
+   STOP SUIVEUR · REJOUÉ SUR TES VRAIS TRADES
+   Avant d'adopter une règle de suiveur, on la rejoue sur tes positions clôturées avec les bougies M1 de cTrader :
+   même entrée, même stop initial, seule la gestion de sortie change. Résultats en R, comparés à ce que tu as fait.
+   Prudence intégrée : dans une bougie, le stop est testé AVANT de profiter du plus haut (jamais d'optimisme sur l'ordre).
+   ========================================================================== */
+var TRAIL_RULES = [
+  { k: 'plan', ic: '🎯', l: 'Plan pur', d: 'SL initial et TP fixes, aucune intervention' },
+  { k: 'be1', ic: '🔒', l: 'BE à +1 R puis TP', d: 'stop à l’entrée dès +1 R, TP inchangé' },
+  { k: 'tr1', ic: '🪜', l: 'Suiveur 1 R', d: 'le stop suit le meilleur prix à 1 R de distance, sans TP' },
+  { k: 'tr05', ic: '🪜', l: 'Suiveur serré 0,5 R dès +1 R', d: 'SL initial jusqu’à +1 R, puis suit à 0,5 R, sans TP' }
+];
+var TRAIL_H = 72; /* heures max rejouées après l'entrée */
+var trailRun = null; /* { done, total } pendant le calcul */
+function trailInputs(t) {
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan);
+  const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0), t0 = execTsOf(t);
+  if (!d || !Number.isFinite(e) || !(R > 0) || !Number.isFinite(t0) || !Number.isFinite(rReal(t))) return null;
+  return { d, e, sl0, tp: Number.isFinite(tp) && d * (tp - e) > 0 ? tp : NaN, R, t0 };
+}
+function trailSimOne(I, bars, rule) {
+  const { d, e, sl0, tp, R } = I, toR = px => d * (px - e) / R;
+  let stop = sl0, best = e;
+  for (const b of bars) {
+    const adv = d > 0 ? b.lo : b.hi, fav = d > 0 ? b.hi : b.lo;
+    if (d * (adv - stop) <= 0) return toR(stop); /* stop touché (testé en premier : prudent) */
+    if ((rule === 'plan' || rule === 'be1') && Number.isFinite(tp) && d * (fav - tp) >= 0) return toR(tp);
+    if (d * (fav - best) > 0) best = fav;
+    const gain = toR(best);
+    if (rule === 'be1' && gain >= 1) stop = d > 0 ? Math.max(stop, e) : Math.min(stop, e);
+    if (rule === 'tr1') { const s = best - d * R; stop = d > 0 ? Math.max(stop, s) : Math.min(stop, s); }
+    if (rule === 'tr05' && gain >= 1) { const s = best - d * 0.5 * R; stop = d > 0 ? Math.max(stop, s) : Math.min(stop, s); }
+  }
+  return bars.length ? toR(bars[bars.length - 1].cl) : NaN; /* toujours ouverte à la fin de la fenêtre : valeur au dernier prix */
+}
+async function trailBars(c, t, I) {
+  const sym = ctSymOf(t); if (!sym) return null;
+  const end = Math.min(Date.now(), I.t0 + TRAIL_H * 36e5), out = [];
+  for (let from = I.t0 - 6e4; from < end; from += 24 * 36e5) {
+    const to = Math.min(end, from + 24 * 36e5);
+    const br = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: sym, period: 1, fromTimestamp: Math.floor(from), toTimestamp: Math.floor(to) });
+    (br.trendbar || []).forEach(b => { const lo = Number(b.low) / 1e5; out.push({ ts: b.utcTimestampInMinutes * 6e4, lo, hi: lo + Number(b.deltaHigh || 0) / 1e5, cl: lo + Number(b.deltaClose || 0) / 1e5 }); });
+    await new Promise(r => setTimeout(r, 200)); /* on ménage le serveur cTrader */
+  }
+  return out.filter(b => b.ts >= I.t0 - 6e4).sort((a, b) => a.ts - b.ts);
+}
+async function trailSimRun() {
+  if (typeof ctReady !== 'function' || !ctReady()) { toast('Connecte d’abord cTrader : Réglages → cTrader.', true); return; }
+  if (trailRun) return;
+  const prev = (await dbGet('meta', 'trailSim').catch(() => null)) || { id: 'trailSim', rows: {} };
+  const todo = trades.filter(t => isClosed(t) && trailInputs(t) && ctSymOf(t) && !prev.rows[t.id + '|' + (t.updated || '')])
+    .sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, 60);
+  trailRun = { done: 0, total: todo.length }; renderTrail();
+  let c, err = '';
+  try {
+    if (todo.length) c = await ctSession();
+    for (const t of todo) {
+      const I = trailInputs(t), bars = await trailBars(c, t, I);
+      if (bars && bars.length) prev.rows[t.id + '|' + (t.updated || '')] = { id: t.id, real: rReal(t), ...Object.fromEntries(TRAIL_RULES.map(r => [r.k, trailSimOne(I, bars, r.k)])) };
+      trailRun.done++; renderTrail();
+    }
+  } catch (e) { err = e.message || 'cTrader injoignable'; }
+  try { c && c.close(); } catch { }
+  prev.at = new Date().toISOString(); await dbPut('meta', prev).catch(() => { });
+  trailRun = null; renderTrail();
+  toast(err ? 'Stop suiveur : ' + err : `🪜 ${plur(todo.length, 'trade')} rejoué${todo.length > 1 ? 's' : ''}.`, !!err);
+}
+async function renderTrail() {
+  const box = $('eTrail'); if (!box) return;
+  const ct = typeof ctReady === 'function' && ctReady();
+  const S = (await dbGet('meta', 'trailSim').catch(() => null)) || { rows: {} };
+  const live = new Map(trades.filter(isClosed).map(t => [t.id + '|' + (t.updated || ''), t]));
+  const rows = Object.entries(S.rows).filter(([k]) => live.has(k)).map(([, v]) => v).filter(v => Number.isFinite(v.real));
+  const eligible = trades.filter(t => isClosed(t) && trailInputs(t)).length;
+  const head = '<div class="esub">🪜 Stop suiveur · rejoué sur tes trades</div>';
+  if (trailRun) { box.innerHTML = `${head}<div class="ts-run"><span class="sx-spin"></span><span>Rejeu avec cTrader… <b>${trailRun.done}/${trailRun.total}</b></span><div class="sh-bar"><i class="ok" style="width:${trailRun.total ? Math.round(100 * trailRun.done / trailRun.total) : 0}%"></i></div></div>`; return; }
+  if (!ct) { box.innerHTML = `${head}<p class="hint">Connecte cTrader (Réglages) : l’app rejoue tes trades avec les vrais prix minute par minute pour voir si un stop suiveur t’aurait rapporté plus.</p>`; return; }
+  const btn = (txt) => `<button type="button" class="small-btn" data-trail-run>${txt}</button>`;
+  if (!rows.length) { box.innerHTML = `${head}<p class="hint">Même entrée, même stop initial : seule la sortie change. ${eligible ? `${plur(eligible, 'trade')} ${eligible > 1 ? 'peuvent' : 'peut'} être rejoué${eligible > 1 ? 's' : ''} (60 max).` : 'Aucun trade avec entrée, stop initial et sortie renseignés.'}</p>${eligible ? btn('▶ Rejouer mes trades') : ''}`; return; }
+  const n = rows.length, sum = k => rows.reduce((a, r) => a + (Number.isFinite(r[k]) ? r[k] : 0), 0);
+  const real = sum('real'), L = [{ k: 'real', ic: '✋', l: 'Ce que tu as fait', d: 'tes sorties réelles' }, ...TRAIL_RULES].map(r => ({ ...r, tot: r.k === 'real' ? real : sum(r.k), win: rows.filter(x => (r.k === 'real' ? x.real : x[r.k]) > 0.02).length }));
+  const best = [...L].sort((a, b) => b.tot - a.tot)[0], mx = Math.max(...L.map(r => Math.abs(r.tot)), 0.01);
+  const few = n < 20, diff = best.tot - real;
+  const verdict = best.k === 'real' ? ['ok', `<b>Tes sorties actuelles font mieux</b> que chaque règle testée sur ces ${n} trades : pas de raison d’ajouter un suiveur pour l’instant.`]
+    : diff / n < 0.1 ? ['', `<b>Écart trop faible</b> : ${rR(diff)} sur ${n} trades, soit ${rR(diff / n)} par trade. Un suiveur ne changerait presque rien.`]
+    : [few ? 'warn' : 'ok', `<b>${best.ic} ${best.l}</b> aurait fait <b>${rR(diff)}</b> de plus que toi sur ${n} trades (${rR(diff / n)} par trade).${few ? ' Échantillon encore petit : attends 20 trades avant d’en faire une règle.' : ''}`];
+  box.innerHTML = `${head}
+    <div class="ts-v ${verdict[0]}">${verdict[1]}</div>
+    <div class="ts-list">${L.map(r => `<div class="ts-r${r === best ? ' best' : ''}${r.k === 'real' ? ' me' : ''}"><div class="ts-l"><b>${r.ic} ${r.l}</b><small>${r.d} · ${Math.round(100 * r.win / n)} % gagnants</small></div><div class="ts-bar"><i class="${r.tot >= 0 ? 'p' : 'n'}" style="width:${Math.max(2, Math.round(100 * Math.abs(r.tot) / mx))}%"></i></div><b class="ts-t ${r.tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(r.tot)}</b></div>`).join('')}</div>
+    <p class="hint" style="margin:6px 0">Rejoué sur ${plur(n, 'trade')} avec les bougies M1 cTrader (prix bid, spread non compté), jusqu’à ${TRAIL_H} h après l’entrée. Dans une bougie, le stop est testé avant le plus haut : les chiffres sont plutôt pessimistes pour les suiveurs.${S.at ? ` Calculé le ${new Date(S.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}.` : ''}</p>
+    ${eligible > n ? btn(`🔄 Rejouer les ${eligible - n > 1 ? eligible - n + ' nouveaux' : 'nouveau'}`) : ''}`;
+}
+document.addEventListener('click', e => { if (e.target.closest('[data-trail-run]')) { try { navigator.vibrate?.(10); } catch (er) { } trailSimRun(); } });
 
 /* ---------- interface : carte Réglages ---------- */
 function ctRender() {
