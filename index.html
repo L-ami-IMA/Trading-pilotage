@@ -575,6 +575,9 @@ details.lv-wrap:not([open]) > summary b::after{content:' ▸'}
 .vd{margin-top:12px;display:flex;flex-direction:column;gap:8px}
 .vd-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .vd-t{background:#0f1a2b;border:1px solid var(--line);border-top:3px solid var(--line);border-radius:12px;padding:8px 9px;min-width:0}
+button.vd-t{position:relative;display:block;width:100%;text-align:left;color:var(--txt);font:inherit;padding:8px 9px;transition:background .15s,transform .1s}button.vd-t:active{background:#16253b;transform:scale(.97)}
+.vd-t small{padding-right:12px}.vd-t .vd-go-i{position:absolute;right:8px;top:6px;font-style:normal;font-size:16px;color:var(--muted);line-height:1}
+#eDisc,#eDec,#eHero{scroll-margin-top:calc(var(--subtop,56px) + 64px);border-radius:12px}
 .vd-t small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vd-t b{display:block;font-size:22px;line-height:1.2;margin:2px 0}
 .vd-t b i{font-style:normal;font-size:16px;margin-left:3px}
@@ -4572,10 +4575,10 @@ function renderVerdict(done, P) {
   const trend = d10 !== null && dPrev !== null ? (d10 - dPrev > 0.15 ? '<i class="tc-ok">↗</i>' : d10 - dPrev < -0.15 ? '<i class="tc-bad">↘</i>' : '<i class="hint">→</i>') : '';
   const sc5 = (l, v, prev, tone) => { const segs = [1, 2, 3, 4, 5].map(i => `<i class="${v !== null && v >= i - 0.25 ? 'on' : ''}"></i>`).join('');
     const tw = v !== null && prev !== null ? (v - prev > 0.15 ? '<em class="tc-ok">↗ en hausse</em>' : v - prev < -0.15 ? '<em class="tc-bad">↘ en baisse</em>' : '<em>→ stable</em>') : '';
-    return `<div class="vd-t ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v !== null ? v.toFixed(1).replace('.', ',') : '—'}<u>/5</u></b><div class="vd-seg">${segs}</div>${tw || '<em>&nbsp;</em>'}</div>`; };
+    return `<button type="button" class="vd-t ${tone ? 'k-' + tone : ''}" data-vd="disc" data-vda="${l.includes('Décision') ? 'eDec' : 'eDisc'}"><small>${l}</small><b>${v !== null ? v.toFixed(1).replace('.', ',') : '—'}<u>/5</u></b><div class="vd-seg">${segs}</div>${tw || '<em>&nbsp;</em>'}<i class="vd-go-i">›</i></button>`; };
   const qPrev = avgS(cl.slice(10, 20), decisionScore);
   const resV = rr.length ? rT : null;
-  const resTile = `<div class="vd-t k-${resV === null ? 'neu' : resV >= 0 ? 'ok' : 'bad'}"><small>💰 Résultat</small><b class="${resV === null ? '' : resV >= 0 ? 'tc-ok' : 'tc-bad'}">${resV !== null ? rR(resV).replace('.', ',') : (pn > 0 ? '+' : '') + pn.toFixed(0)}</b><em>${money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · ` : ''}${ePer ? `sur ${ePer} jours` : 'depuis le début'}</em></div>`;
+  const resTile = `<button type="button" class="vd-t k-${resV === null ? 'neu' : resV >= 0 ? 'ok' : 'bad'}" data-vd="stats" data-vda="eHero"><small>💰 Résultat</small><b class="${resV === null ? '' : resV >= 0 ? 'tc-ok' : 'tc-bad'}">${resV !== null ? rR(resV).replace('.', ',') : (pn > 0 ? '+' : '') + pn.toFixed(0)}</b><em>${money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · ` : ''}${ePer ? `sur ${ePer} jours` : 'depuis le début'}</em><i class="vd-go-i">›</i></button>`;
   const qs = done.map(quadOf).filter(Boolean), qTop = ['behav', 'none', 'tech'].map(k => [k, qs.filter(q => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
   const w = topWeakness();
   const ch = qs.length >= 2 && qTop[1] ? { ic: QUAD[qTop[0]][1], t: QUAD[qTop[0]][2], n: `${qTop[1]} position${qTop[1] > 1 ? 's' : ''} sur ${qs.length}`, d: QUAD[qTop[0]][3], tone: QUAD[qTop[0]][0] }
@@ -4594,7 +4597,7 @@ function renderVerdict(done, P) {
       ${sc5('🧠 Décision', q10, qPrev, q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
       ${resTile}
     </div>
-    <div class="vd-note">Discipline et décision : moyenne de tes 10 dernières positions clôturées.</div>
+    <div class="vd-note">Discipline et décision : moyenne de tes 10 dernières positions clôturées. Touche une case pour le détail.</div>
     ${ch ? `<button type="button" class="vd-card ${ch.tone}" data-vd="disc"><small>🎯 Ton chantier n°1</small><b>${ch.ic} ${esc(ch.t.charAt(0).toUpperCase() + ch.t.slice(1))}</b>${ch.n ? `<span class="vd-n">${esc(ch.n)}</span>` : ''}${ch.d ? `<span>${esc(ch.d)}</span>` : ''}<i>›</i></button>` : `<div class="vd-card"><small>🎯 Ton chantier n°1</small><span>Pas encore assez de bilans complets pour en dégager un.</span></div>`}
     ${al.length ? `<div class="vd-card ${al.some(c => c[4] === 'bad') ? 'bad' : 'warn'}"><small>🛡 ${al.length} alerte${al.length > 1 ? 's' : ''} de discipline</small><div class="al-list">${al.slice(0, 3).map(alRow).join('')}</div>${al.length > 3 ? `<details class="al-more"><summary>Voir les ${al.length - 3} autre${al.length - 3 > 1 ? 's' : ''}</summary><div class="al-list">${al.slice(3).map(alRow).join('')}</div></details>` : ''}<button type="button" class="vd-go" data-vd="disc">Comprendre ces alertes ›</button></div>` : ''}
     <button type="button" class="vd-card ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><small>🤝 Ton engagement de la semaine</small>${eng}<i>›</i></button>
@@ -4689,18 +4692,19 @@ var evKey = '';
 const evKeyNow = () => `${dataRev}|${trades.length}|${acts.length}|${todayKey()}|${ePer}`;
 var CMP_MIN = 5; /* en dessous, une comparaison ne prouve rien (et peut faire croire que casser une règle paie) */
 /* calendrier de discipline : chaque jour coloré par ce que tu as fait de tes règles, pas par ce que tu as gagné */
+var DAY_OFF = { time: ['🕐', 'Pas le temps'], want: ['😴', 'Pas envie'], prep: ['📸', 'Pas préparé, donc pas d’entrée'], edge: ['🔍', 'Aucune opportunité assez solide'] };
+var DAY_OFF_KEPT = ['prep', 'edge']; /* raisons où ne pas trader = règle tenue */
 function dayDisc(k) {
   const ex = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === k);
   const bad = ex.filter(t => stopWidened(t) || addViolation(t) || (t.execBreach || []).length || (isClosed(t) && !processScore(t).pending && processScore(t).n < 5)).length;
   const pend = ex.filter(t => !isClosed(t) || processScore(t).pending).length;
   const skip = skipped.filter(t => DISC_SKIP.includes(t.skip?.reason) && dayOf(toTs(t.skip.at)) === k).length;
   const proto = !!(settings.dayLog || {})[k];
-  /* jour sans position : la raison notée après coup ; « pas préparé, donc pas d'entrée » = règle tenue */
+  /* jour sans position : la raison notée après coup ; « pas préparé » ou « aucune opportunité assez solide » = règle tenue */
   const off = ex.length ? '' : (settings.dayOff || {})[k] || '';
-  const st = bad ? 'bad' : ex.length ? (pend ? 'pend' : 'ok') : skip || off === 'prep' ? 'calm' : '';
+  const st = bad ? 'bad' : ex.length ? (pend ? 'pend' : 'ok') : skip || DAY_OFF_KEPT.includes(off) ? 'calm' : '';
   return { st, n: ex.length, bad, pend, skip, proto, off };
 }
-var DAY_OFF = { time: ['🕐', 'Pas le temps'], want: ['😴', 'Pas envie'], prep: ['📸', 'Pas préparé, donc pas d’entrée'] };
 var calPick = '';
 function discCalHtml() {
   const W = 5, today = new Date(); today.setHours(12, 0, 0, 0);
@@ -4709,7 +4713,7 @@ function discCalHtml() {
   for (let i = 0; i < W * 7; i++) {
     const d = new Date(start.getTime() + i * 864e5), k = d.toLocaleDateString('sv'), fut = d > today;
     const D = fut ? { st: '' } : dayDisc(k); if (D.st) cnt[D.st]++;
-    const tip = fut ? '' : D.st === 'ok' ? `${D.n} position(s), toutes conformes` : D.st === 'calm' ? (D.skip ? `aucune position, ${D.skip} renoncement(s) par discipline` : 'pas préparé, donc pas d’entrée') : D.st === 'bad' ? `${D.bad} position(s) hors règle sur ${D.n}` : D.st === 'pend' ? `${D.pend} bilan(s) à faire` : D.off ? DAY_OFF[D.off][1].toLowerCase() : 'pas de trading · touche pour dire pourquoi';
+    const tip = fut ? '' : D.st === 'ok' ? `${D.n} position(s), toutes conformes` : D.st === 'calm' ? (D.skip ? `aucune position, ${D.skip} renoncement(s) par discipline` : (DAY_OFF[D.off] || DAY_OFF.prep)[1].toLowerCase()) : D.st === 'bad' ? `${D.bad} position(s) hors règle sur ${D.n}` : D.st === 'pend' ? `${D.pend} bilan(s) à faire` : D.off ? DAY_OFF[D.off][1].toLowerCase() : 'pas de trading · touche pour dire pourquoi';
     const free = !fut && !D.n && !D.skip; /* seuls les jours sans aucune position se renseignent : rien ne recouvre une règle cassée */
     const tag = free ? 'button type="button" data-doff="' + k + '"' : 'i';
     cells.push(`<${tag} class="dc ${fut ? 'fut' : D.st}${k === today.toLocaleDateString('sv') ? ' td' : ''}${calPick === k ? ' pk' : ''}" title="${esc(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (tip ? ' · ' + tip : ''))}">${d.getDate()}${(settings.gageLog || {})[k] ? '<u>🔒</u>' : D.proto ? '<u>🧭</u>' : D.off ? `<u>${DAY_OFF[D.off][0]}</u>` : ''}</${free ? 'button' : 'i'}>`);
@@ -4717,12 +4721,12 @@ function discCalHtml() {
   const pk = calPick ? (settings.dayOff || {})[calPick] || '' : '';
   const picker = calPick ? `<div class="doff-pick"><small>${esc(new Date(calPick + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))} · pourquoi pas de trading ?</small>
     <div class="chips" style="margin-top:6px">${Object.entries(DAY_OFF).map(([v, [ic, l]]) => `<button type="button" class="chip ${pk === v ? 'on' : ''}" data-doffset="${v}">${ic} ${esc(l)}</button>`).join('')}${pk ? '<button type="button" class="chip" data-doffset="">✕ Effacer</button>' : ''}</div>
-    <p class="hint" style="margin:6px 0 0">Seul « pas préparé, donc pas d’entrée » compte comme jour tenu : ta règle a fonctionné.</p></div>` : '';
+    <p class="hint" style="margin:6px 0 0">📸 et 🔍 comptent comme jour tenu : ne pas entrer était la bonne décision.</p></div>` : '';
   const kept = cnt.ok + cnt.calm, act = kept + cnt.bad;
   if (!act && !cnt.pend) return '';
   return `<div class="dcal-w"><div class="dcal-top"><div><small>Jours tenus · 5 semaines</small><b class="${!act ? '' : cnt.bad ? (kept / act >= .7 ? 'tc-warn' : 'tc-bad') : 'tc-ok'}">${act ? `${kept}/${act}` : '—'}</b></div><span class="hint">${cnt.calm ? `dont ${cnt.calm} jour${cnt.calm > 1 ? 's' : ''} où renoncer était la bonne décision` : 'Un jour sans position où tu as renoncé compte comme tenu.'}</span></div>
     <div class="dcal">${['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => `<b>${x}</b>`).join('')}${cells.join('')}</div>${picker}
-    <div class="hleg"><span><u class="bg-ok"></u>tenu</span><span><u class="dc-calm"></u>renoncé / pas préparé</span><span><u class="bg-bad"></u>règle cassée</span><span><u class="bg-pe"></u>bilan à faire</span><span>🧭 journée close</span><span>🔒 gage tenu</span></div><p class="hint" style="margin:4px 0 0;text-align:center">Jour gris = pas de trading, neutre. Touche-le pour dire pourquoi (facultatif).</p></div>`;
+    <div class="hleg"><span><u class="bg-ok"></u>tenu</span><span><u class="dc-calm"></u>renoncé à raison</span><span><u class="bg-bad"></u>règle cassée</span><span><u class="bg-pe"></u>bilan à faire</span><span>🧭 journée close</span><span>🔒 gage tenu</span></div><p class="hint" style="margin:4px 0 0;text-align:center">Jour gris = pas de trading, neutre. Touche-le pour dire pourquoi (facultatif).</p></div>`;
 }
 document.addEventListener('click', async e => {
   const c = e.target.closest('[data-doff]'), v = e.target.closest('[data-doffset]');
@@ -7736,7 +7740,14 @@ function setETab(k) {
   if (scrollY > top) scrollTo({ top, behavior: 'smooth' });
 }
 $('eTabs').onclick = e => { const b = e.target.closest('[data-etab]'); if (b) setETab(b.dataset.etab); };
-$('eVerdict').addEventListener('click', e => { const b = e.target.closest('[data-vd]'); if (b) setETab(b.dataset.vd); });
+$('eVerdict').addEventListener('click', e => {
+  const b = e.target.closest('[data-vd]'); if (!b) return;
+  try { navigator.vibrate?.(10); } catch (er) { }
+  setETab(b.dataset.vd);
+  /* tuile du haut : on descend directement sur le bloc qui l'explique, surligné un instant */
+  const a = b.dataset.vda, el = a && ($(a)?.innerHTML.trim() ? $(a) : a === 'eDec' && $('eDisc')?.innerHTML.trim() ? $('eDisc') : null);
+  if (el) setTimeout(() => { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('hflash'); setTimeout(() => el.classList.remove('hflash'), 1800); }, 60);
+});
 $('jJump').onclick = e => {
   const b = e.target.closest('[data-jb]');
   if (!b) return;
