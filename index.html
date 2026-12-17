@@ -177,7 +177,7 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .xseg button{flex:1;min-width:84px;background:#1a2b42;border:1px solid var(--line);padding:11px 8px}
 .xseg button.on{background:#28619a;border-color:var(--blue);font-weight:600}
 .xc-panel{border-top:1px dashed var(--line);margin-top:8px;padding-top:8px;width:100%}
-.dayh{display:flex;justify-content:space-between;gap:8px;margin:14px 2px 4px;color:var(--muted);font-size:13px}
+.dayh{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin:14px 2px 4px;color:var(--muted);font-size:13px}.dayh>b{white-space:nowrap}.dayh>span{text-align:right}
 #prepare.fast .adv{display:none}
 .card.s-ok{border-left:4px solid var(--green)}
 .card.s-warn{border-left:4px solid var(--amber)}
@@ -577,6 +577,8 @@ details.lv-wrap:not([open]) > summary b::after{content:' ▸'}
 .vd-t{background:#0f1a2b;border:1px solid var(--line);border-top:3px solid var(--line);border-radius:12px;padding:8px 9px;min-width:0}
 button.vd-t{position:relative;display:block;width:100%;text-align:left;color:var(--txt);font:inherit;padding:8px 9px;transition:background .15s,transform .1s}button.vd-t:active{background:#16253b;transform:scale(.97)}
 .vd-t small{padding-right:12px}.vd-t .vd-go-i{position:absolute;right:8px;top:6px;font-style:normal;font-size:16px;color:var(--muted);line-height:1}
+.rv-later{opacity:.85;margin-top:8px}.rv-later span small{display:block;color:var(--muted);font-size:12px;margin-top:2px}
+#pSitBox .hv-top{display:none}#pSitBox .hv:not(:has(.hv-rule)){display:none} /* le résumé du pli dit déjà « Prudence · … » */
 #eDisc,#eDec,#eHero{scroll-margin-top:calc(var(--subtop,56px) + 64px);border-radius:12px}
 .vd-t small{display:block;color:var(--muted);font-size:11.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .vd-t b{display:block;font-size:22px;line-height:1.2;margin:2px 0}
@@ -1276,7 +1278,8 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ut-seg .t-up i{background:#4fbf7a}.ut-seg .t-down i{background:#e0606f}.ut-seg .t-range i{background:#e0a640}.ut-seg .t-unsure i{background:#7d8796}
 .utblock[data-put],.utblock[data-ut]{padding:8px 10px;margin:6px 0}.utblock .ut-h{display:grid!important;grid-template-columns:48px 1fr 40px;gap:8px;align-items:center}
 .utblock .ut-name{cursor:pointer;display:flex;flex-direction:column;line-height:1.05}.utblock .ut-name small{font-size:10px;color:var(--muted)}
-.utblock .ut-h .trends{display:grid!important;grid-template-columns:repeat(3,1fr);gap:5px}.utblock .ut-h .trends button{width:auto!important;height:40px!important;font-size:13.5px!important;padding:0 2px;white-space:nowrap}
+.utblock .ut-h{grid-template-columns:44px minmax(0,1fr) 36px!important}.utblock .ut-h .trends{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;min-width:0}.utblock .ut-h .trends button{overflow:hidden;text-overflow:clip}
+.utblock .ut-h .trends{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.utblock .ut-h .trends button{width:auto!important;height:40px!important;font-size:12.5px!important;padding:0 1px;white-space:nowrap}
 .utblock .trends button.ut-unsure{display:none}.utblock .trends button.ut-unsure.on{display:block;grid-column:1/-1;height:28px!important;font-size:12px!important}
 .utblock .trends button.on[data-trend=up]{background:#14482b;border-color:#4fbf7a;color:#b9f0cd}.utblock .trends button.on[data-trend=down]{background:#5a1f28;border-color:#e0606f;color:#ffd0d6}.utblock .trends button.on[data-trend=range]{background:#4a3410;border-color:#e0a640;color:#ffe2a8}
 .ut-open{height:40px;min-height:0;padding:0;border-radius:10px;background:#131c2b;border:1px dashed #3a4a62;color:#9fb0c6;font-size:13px;white-space:nowrap}.ut-open.has{border-style:solid;border-color:#3f7cc4;color:#b9d8ff;font-size:12px}.ut-open.on{background:#1d4f86;border-color:#6fb2ff;color:#fff;font-size:17px}
@@ -1721,11 +1724,15 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
     <div class="xseg" style="margin:0 0 10px"><button type="button" class="" onclick="go('journal')">📒 Positions</button><button type="button" class="on" onclick="go('analyses')">🔎 Analyses</button></div>
     <div class="card" id="aListCard">
       <h3>Analyses enregistrées</h3>
-      <div class="grid">
+      <select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select>
+      <div class="jbar">
+        <div class="seg jrow" data-for="aSuiteF"><button type="button" data-v="">Toutes</button><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div>
+        <button type="button" class="ghost jfbtn" id="aFiltBtn">⚙︎ Filtres</button>
+      </div>
+      <div id="aFilt" class="grid hide" style="margin-bottom:8px">
         <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes" autocomplete="off"><div id="aListInstChips" class="chips"></div></div>
-        <div class="full"><label>Suite donnée</label><select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select><div class="seg " data-for="aSuiteF"><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div></div>
-        
         <div class="full"><label>Période</label><select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg " data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div></div>
+        <div class="full"><button type="button" class="ghost small-btn" id="aFiltReset">Effacer les filtres</button></div>
       </div>
       <div id="aCount" class="hint"></div>
       <div id="aList"></div>
@@ -2174,9 +2181,9 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
     <div class="evhero">
       <div class="chips" id="ePer" style="margin-top:0;justify-content:center">
         <button type="button" class="chip" data-days="7">7 j</button>
-        <button type="button" class="chip" data-days="30">30 j</button>
+        <button type="button" class="chip on" data-days="30">30 j</button>
         <button type="button" class="chip" data-days="90">90 j</button>
-        <button type="button" class="chip on" data-days="0">Tout</button>
+        <button type="button" class="chip" data-days="0">Tout</button>
       </div>
       <div id="eVerdict"></div>
     </div>
@@ -2227,7 +2234,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
         <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
         <div><label>Stop après N pertes d’affilée</label><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></div>
       </div><div id="sTodayCut"></div></div>
-      <div class="sgrp"><div class="sg-h"><b>⏸ État et pauses</b><small>Ce qui te fait redescendre avant d’agir.</small></div><div class="grid">
+      <div class="sgrp"><div class="sg-h"><b>⏸️ État et pauses</b><small>Ce qui te fait redescendre avant d’agir.</small></div><div class="grid">
         <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
         <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
         <div><label>Pause après une perte (min)</label><input id="sLossPause" type="number" min="0" inputmode="numeric"></div>
@@ -2388,6 +2395,11 @@ function toTs(val) {
   return Number.isFinite(ts) ? ts : 0;
 }
 
+/* nombre affiché à la française (virgule) : uniquement pour l'affichage, jamais pour un calcul ou un attribut SVG */
+/* « 3 positions ouvertes » / « 1 position ouverte » : chaque mot prend un s au pluriel */
+const plur = (n, w) => `${n} ${Number(n) > 1 ? w.split(' ').map(x => /[sx]$/.test(x) ? x : x + 's').join(' ') : w}`;
+const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
+
 function esc(s) {
   return String(s ?? '').replace(/[&<>"']/g, c => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -2471,7 +2483,6 @@ const dbAll = store => dbOp(store, 'readonly', s => s.getAll());
 var dataRev = 0; /* change à chaque écriture : Évolution ne se recalcule que si quelque chose a changé */
 const dbPut = (store, val) => { dataRev++; return dbOp(store, 'readwrite', s => s.put(val)); };
 const dbDel = (store, key) => { dataRev++; return dbOp(store, 'readwrite', s => s.delete(key)); };
-const dbClear = store => { dataRev++; return dbOp(store, 'readwrite', s => s.clear()); };
 
 var dataLoaded = false; /* tant que les positions ne sont pas chargées, aucun assouplissement ne s'applique (rechargement en séance) */
 async function refresh() {
@@ -2874,13 +2885,13 @@ function renderActInsight() {
     const ok = ts.filter(t => processScore(t).n === 5).length, disc = ts.reduce((a, t) => a + processScore(t).n, 0) / ts.length;
     const rs = ts.map(rReal).filter(Number.isFinite), r = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN;
     if (ts.length < CMP_MIN) return `<div class="act-st"><small>${lab}</small><b>${ok}/${ts.length}</b><span>conformes · trop peu pour conclure</span></div>`;
-    return `<div class="act-st ${ok / ts.length >= 0.8 ? 'ok' : ok / ts.length >= 0.5 ? 'warn' : 'bad'}"><small>${lab}</small><b>${ok}/${ts.length}</b><span>conformes · discipline ${disc.toFixed(1)}/5${Number.isFinite(r) ? `<br><i class="act-r-n">${fmtR(r)} moy.</i>` : ''}</span></div>`;
+    return `<div class="act-st ${ok / ts.length >= 0.8 ? 'ok' : ok / ts.length >= 0.5 ? 'warn' : 'bad'}"><small>${lab}</small><b>${ok}/${ts.length}</b><span>conformes · discipline ${disc.toFixed(1).replace('.', ',')}/5${Number.isFinite(r) ? `<br><i class="act-r-n">${fmtR(r)} moy.</i>` : ''}</span></div>`;
   };
   const wk = acts.filter(a => toTs(a.date) >= Date.now() - 7 * 864e5), cnt = {};
   wk.forEach(a => (a.triggers || []).forEach(t => cnt[t] = (cnt[t] || 0) + 1));
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const reds = wk.filter(isRed).length, checked = wk.filter(a => a.checked).length;
-  $('actInsight').innerHTML = `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>
+  $('actInsight').innerHTML = `${cl.length ? `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>` : '<p class="hint" style="margin:0 0 4px">😌 😬 🔥 Pas encore de position clôturée avec un état noté à l’entrée.</p>'}
     <p class="hint" style="margin:8px 0 0">Positions conformes selon ton état déclaré à l’entrée (${cl.length} position${cl.length > 1 ? 's' : ''} avec bilan). C’est ici que tu vois si un état tendu te fait casser tes règles. Le relevé étant facultatif, ces chiffres se remplissent plus lentement ; tes situations à risque (Évolution › Discipline) sont calculées sur toutes tes positions.</p>
     <div class="act-hday">7 derniers jours</div>
     <div class="act-wk"><span><b>${wk.length}</b> relevé${wk.length > 1 ? 's' : ''}</span><span class="${reds ? 'tc-bad' : ''}"><b>${reds}</b> en zone rouge</span>${checked ? `<span class="tc-ok"><b>${checked}</b> calme vérifié</span>` : ''}</div>
@@ -3015,16 +3026,19 @@ $('saveA').onclick = saveAnalysis;
 $('aSearch').oninput = renderAnalyses;
 $('aPeriod').onchange = renderAnalyses;
 $('aSuiteF').onchange = renderAnalyses;
+$('aFiltBtn').onclick = () => $('aFilt').classList.toggle('hide');
+$('aFiltReset').onclick = () => { $('aSearch').value = ''; $('aPeriod').value = ''; renderAnalyses(); };
 
 function renderAnalyses() {
   syncSeg();
   const q = $('aSearch').value.toLowerCase().trim(), su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
+  { const nf = (q ? 1 : 0) + (per ? 1 : 0); $('aFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : ''); $('aFiltBtn').classList.toggle('on', !!nf); }
   const arr = analyses
     .filter(a => !q || [a.aName, a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote, ...Object.values(a.uts || {}).map(u => u.note)].some(x => String(x || '').toLowerCase().includes(q)))
     .filter(a => !su || (su === 'none' ? !a.aNextKind : a.aNextKind === su))
     .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5)
     .sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
-  $('aCount').textContent = analyses.length ? `${arr.length} analyse(s) sur ${analyses.length}` : '';
+  $('aCount').textContent = analyses.length ? `${plur(arr.length, 'analyse')} sur ${analyses.length}` : '';
 
   /* une carte = un verdict (la suite donnée), l'alignement des UT, puis ce que le marché en a dit ; regroupées par jour */
   let lastAD = null;
@@ -3106,7 +3120,7 @@ function showA(id, fromPop) {
     </div>
     <div class="rhero ${a.aNextKind === 'opp' ? 's-ok' : a.aNextKind === 'wait' ? 's-warn' : ''}">
       <div class="rh-inst">${esc(anaTitle(a))}</div>
-      <div class="rh-meta">${a.aInstrument && a.aInstrument !== anaTitle(a) ? `<span class="badge">${esc(a.aInstrument)}</span>` : ''}${a.aBias ? `<span class="badge">Biais ${esc(a.aBias)}</span>` : ''}${suite}${nPos ? `<span class="badge">➜ ${nPos} position(s)</span>` : ''}</div>
+      <div class="rh-meta">${a.aInstrument && a.aInstrument !== anaTitle(a) ? `<span class="badge">${esc(a.aInstrument)}</span>` : ''}${a.aBias ? `<span class="badge">Biais ${esc(a.aBias)}</span>` : ''}${suite}${nPos ? `<span class="badge">➜ ${plur(nPos, 'position')}</span>` : ''}</div>
       <small class="hint" style="display:block;margin:8px 0 12px">${esc(fmtDate(a.aDate || a.created))}${a.updated && a.created && a.updated.slice(0, 16) !== a.created.slice(0, 16) ? ' · mise à jour ' + esc(ago(a.updated)) : ''}</small>
       ${utStrip(a.uts)}${utAlignBar(a.uts)}
       ${heroImg}
@@ -3228,7 +3242,7 @@ function updatePrepareStatus() {
   { const cap = riskCap(), r0 = num(v('tRisk'));
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
-    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join()) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, true); } } }
+    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
   /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
@@ -3289,7 +3303,7 @@ function updatePrepareStatus() {
   if (left > 0) lines.push(['warn', `Pause active : encore ${left} min. Pas d’entrée avant.`]);
   if ([e, st, t].every(Number.isFinite) && e !== st) {
     const wrong = dir === 'Achat' ? !(st < e && t > e) : dir === 'Vente' ? !(st > e && t < e) : false;
-    mets.push(wrong ? ['bad', '📐 Stop / objectif du mauvais côté'] : ['ok', `📐 Ratio <b>${(Math.abs(t - e) / Math.abs(e - st)).toFixed(2)} R</b>`]);
+    mets.push(wrong ? ['bad', '📐 Stop / objectif du mauvais côté'] : ['ok', `📐 Ratio <b>${frN((Math.abs(t - e) / Math.abs(e - st)), 2)} R</b>`]);
   } else mets.push(['', '📐 Ratio —']);
   const risk = num(v('tRisk')), lp = num(v('tLotPlan')), la = num(v('tLotActual'));
   const inst = v('tInstrument'), pv = pvMap()[inst.toUpperCase()];
@@ -3516,7 +3530,7 @@ function renderTrades() {
   const nf = (q ? 1 : 0) + (m ? 1 : 0);
   $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
   $('jFiltBtn').classList.toggle('on', !!nf);
-  document.querySelector('.seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  document.querySelector('#journal .seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   if (st === 'skip') { renderSkipped(q, m); return; }
   const arr = trades
     .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st))
@@ -3529,7 +3543,7 @@ function renderTrades() {
   { const sc = cl.filter(t => !processScore(t).pending), m = sc.length ? sc.reduce((a, t) => a + processScore(t).n, 0) / sc.length : null, clean = sc.filter(t => processScore(t).n === 5).length;
     const dz = cl.map(decisionScore).filter(x => !x.pending), dm = dz.length ? dz.reduce((a, x) => a + x.n, 0) / dz.length : null;
     $('jSummary').innerHTML = arr.length ? `<div class="jsum">
-      <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1)}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1)}/5` : ''}</span></div>
+      <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1).replace('.', ',')}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1).replace('.', ',')}/5` : ''}</span></div>
     </div>${cl.length ? `<div class="js-res">Résultat <b>${rR(rSum)}</b>${money() ? ` · ${sum > 0 ? '+' : ''}${sum.toFixed(0)}` : ''} · ${wins}/${cl.length} gagnantes</div>` : ''}` : ''; }
   const byDay = {};
   arr.forEach(t => { const k = dayOf(execTsOf(t)); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0, r: 0, cl: 0, ok: 0, sc: 0 }; b.n++; if (isClosed(t)) { b.cl++; b.pnl += Number(t.close.pnl) || 0; b.r += rReal(t) ?? 0; const P = processScore(t); if (!P.pending) { b.sc++; if (P.n === 5) b.ok++; } } });
@@ -3543,9 +3557,11 @@ function renderTrades() {
     if (k === lastDay) return '';
     lastDay = k;
     const b = byDay[k];
-    const label = k ? new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) : 'Sans date';
+    const label = k ? (k === todayK ? 'Aujourd’hui' : k === yestK ? 'Hier' : new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })) : 'Sans date';
     const lab = label.charAt(0).toUpperCase() + label.slice(1);
-    return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(lab)}</b><span>${b.n} pos.${b.sc ? ` · <b class="${b.ok === b.sc ? 'tc-ok' : b.ok ? 'tc-warn' : 'tc-bad'}">${b.ok} sur ${b.sc} dans les règles</b>` : ''}${b.cl ? ` · <b class="${b.r < -0.005 ? 'tc-bad' : b.r > 0.005 && b.sc && b.ok === b.sc ? 'tc-ok' : ''}">${rR(b.r)}</b>` : ''}</span></div>`;
+    /* une ligne, lisible d'un coup d'œil : règles tenues (✓/✗) puis résultat du jour */
+    const bits = [b.n > 1 ? `${b.n} pos.` : '', b.sc ? `<b class="${b.ok === b.sc ? 'tc-ok' : b.ok ? 'tc-warn' : 'tc-bad'}">${b.ok === b.sc ? '✓' : '✗'} ${b.ok}/${b.sc} dans les règles</b>` : '', b.cl ? `<b class="${b.r < -0.005 ? 'tc-bad' : b.r > 0.005 && b.sc && b.ok === b.sc ? 'tc-ok' : ''}">${rR(b.r)}</b>` : ''].filter(Boolean);
+    return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(lab)}</b><span>${bits.join(' · ')}</span></div>`;
   };
   const rvIds = new Set(reviewQueue().map(x => x.id));
   /* les 15 plus récentes ; le reste à la demande (la synthèse du haut porte déjà sur tout) */
@@ -3554,9 +3570,9 @@ function renderTrades() {
     const hasPnl = t.close?.pnl !== undefined && t.close.pnl !== '';
     const pnlVal = Number(t.close?.pnl);
     const badgeHtml = hasPnl
-      ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + rReal(t).toFixed(1) + ' R' : ''}</span>`
+      ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>`
       : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : `<span class="badge">Préparée</span>`;
-    const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + rReal(t).toFixed(1) + ' R' : ''}</span>` : '';
+    const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>` : '';
     const nImg = (t.images || []).length;
     return `${dayHead(t)}
       <div class="item ${itemCls(t)}${hasPnl ? ' jc' : ''}" tabindex="0" role="button" data-t="${t.id}">
@@ -3571,7 +3587,7 @@ function renderTrades() {
         ${isClosed(t) ? '' : xcHtml(t, true)}
       </div>
     `;
-  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>Voir les ${moreN} position${moreN > 1 ? 's' : ''} plus ancienne${moreN > 1 ? 's' : ''}</button>` : '') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
+  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>${moreN > 1 ? `Voir les ${moreN} positions plus anciennes` : 'Voir la position plus ancienne'}</button>` : '') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
 
   document.querySelectorAll('[data-t]').forEach(el => {
     el.onclick = e => { if (e.target.closest('.xc')) return; showT(el.dataset.t); };
@@ -3725,7 +3741,7 @@ function decisionScore(t) {
   const n = Math.round(items.reduce((a, [, v]) => a + v, 0) / items.length * 10) / 2;
   return { n, items, done, pending: false, tone: n >= 4 ? 'ok' : n >= 2.5 ? 'warn' : 'bad' };
 }
-const fmt5 = n => (Number.isInteger(n) ? n : n.toFixed(1)) + '/5';
+const fmt5 = n => (Number.isInteger(n) ? n : n.toFixed(1).replace('.', ',')) + '/5';
 /* les deux axes croisés : dit quoi travailler (technique ou comportement) */
 const QUAD = {
   both: ['ok', '🎯', 'Règles tenues · bonne décision', 'À reproduire.'],
@@ -4178,7 +4194,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
   const stickySync = () => {
     const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
-    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : two ? '💾 Enregistrer · en cours' : '💾 Enregistrer') : rd ? '✏️ Compléter le bilan' : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : two ? '💾 Enregistrer · en cours' : '💾 Enregistrer') : rd ? (processScore(t).pending || decisionScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
     $('bilanStickyClose').classList.toggle('hide', !two);
     $('bilanStickyBack').classList.toggle('hide', two);
   };
@@ -4467,116 +4483,25 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
 /* ==========================================================================
    10. ANALYTIQUE, GRAPHIQUES RETINA & VUE D'ENSEMBLE
    ========================================================================== */
-function metric(label, val, sub = '') {
-  return `<div class="stat"><b>${val}</b><small>${label}${sub ? ' · ' + sub : ''}</small></div>`;
-}
 
-function drawChart(canvasId, vals, options = {}, hover = -1) {
-  const c = $(canvasId);
-  c._chart = { vals, options };
-  const dpr = window.devicePixelRatio || 1;
-  const rect = c.getBoundingClientRect();
-  const cssW = rect.width || 860, cssH = 210;
-  c.width = Math.round(cssW * dpr);
-  c.height = Math.round(cssH * dpr);
-  const ctx = c.getContext('2d');
-  ctx.scale(dpr, dpr);
-  ctx.clearRect(0, 0, cssW, cssH);
 
-  const padL = 44, padR = 14, padT = 16, padB = 22;
-  const plotW = cssW - padL - padR, plotH = cssH - padT - padB;
-  const dec = options.decimals ?? 0;
-
-  ctx.strokeStyle = '#24364d';
-  ctx.lineWidth = 1;
-  for (let i = 0; i <= 4; i++) {
-    const y = padT + (i * plotH) / 4;
-    ctx.beginPath(); ctx.moveTo(padL, y); ctx.lineTo(cssW - padR, y); ctx.stroke();
-  }
-  if (!vals.length) {
-    ctx.fillStyle = '#9dafc5';
-    ctx.font = '12px system-ui';
-    ctx.fillText('Données insuffisantes pour tracer la courbe.', padL + 10, padT + plotH / 2);
-    return;
-  }
-
-  const minVal = options.min !== undefined ? options.min : Math.min(0, ...vals);
-  const maxVal = options.max !== undefined ? options.max : Math.max(1, ...vals);
-  const range = maxVal - minVal || 1;
-  const toY = v => padT + plotH - ((v - minVal) / range) * plotH;
-  const toX = i => padL + (vals.length === 1 ? plotW / 2 : (i / (vals.length - 1)) * plotW);
-
-  if (minVal < 0 && maxVal > 0) {
-    ctx.strokeStyle = '#4f6d91';
-    ctx.setLineDash([4, 4]);
-    ctx.beginPath(); ctx.moveTo(padL, toY(0)); ctx.lineTo(cssW - padR, toY(0)); ctx.stroke();
-    ctx.setLineDash([]);
-  }
-  ctx.fillStyle = '#9dafc5';
-  ctx.font = '11px system-ui';
-  ctx.fillText(maxVal.toFixed(dec), 6, padT + 4);
-  ctx.fillText(minVal.toFixed(dec), 6, padT + plotH + 4);
-
-  const color = options.color || '#76b8ff';
-  ctx.strokeStyle = color;
-  ctx.lineWidth = 2.5;
-  ctx.beginPath();
-  vals.forEach((v, i) => i ? ctx.lineTo(toX(i), toY(v)) : ctx.moveTo(toX(i), toY(v)));
-  ctx.stroke();
-  ctx.fillStyle = color;
-  vals.forEach((v, i) => { ctx.beginPath(); ctx.arc(toX(i), toY(v), i === hover ? 5 : 3, 0, Math.PI * 2); ctx.fill(); });
-
-  if (hover >= 0 && hover < vals.length) {
-    const x = toX(hover), y = toY(vals[hover]);
-    ctx.strokeStyle = 'rgba(255,255,255,.25)';
-    ctx.lineWidth = 1;
-    ctx.beginPath(); ctx.moveTo(x, padT); ctx.lineTo(x, padT + plotH); ctx.stroke();
-    const l1 = (options.labels && options.labels[hover]) || 'Point ' + (hover + 1);
-    const l2 = (options.valueLabel || 'Valeur') + ' : ' + vals[hover].toFixed(dec);
-    ctx.font = '12px system-ui';
-    const w = Math.max(ctx.measureText(l1).width, ctx.measureText(l2).width) + 16, h = 40;
-    const bx = Math.max(4, Math.min(cssW - w - 4, x - w / 2));
-    const by = y - h - 10 < 2 ? y + 12 : y - h - 10;
-    ctx.fillStyle = '#17273d';
-    ctx.strokeStyle = '#456791';
-    ctx.beginPath(); ctx.roundRect(bx, by, w, h, 8); ctx.fill(); ctx.stroke();
-    ctx.fillStyle = '#edf4fc';
-    ctx.fillText(l1, bx + 8, by + 16);
-    ctx.fillStyle = color;
-    ctx.fillText(l2, bx + 8, by + 32);
-  }
-}
-function bindChart(id) {
-  const c = $(id);
-  const at = e => {
-    const ch = c._chart;
-    if (!ch || !ch.vals.length) return;
-    const r = c.getBoundingClientRect();
-    const plotW = r.width - 44 - 14;
-    const n = ch.vals.length;
-    const i = n === 1 ? 0 : Math.round(((e.clientX - r.left - 44) / plotW) * (n - 1));
-    drawChart(id, ch.vals, ch.options, Math.max(0, Math.min(n - 1, i)));
-  };
-  c.onpointerdown = at;
-  c.onpointermove = at;
-  c.onpointerleave = e => { if (e.pointerType === 'mouse' && c._chart) drawChart(id, c._chart.vals, c._chart.options); };
-}
-
-var ePer = 0;
+var ePer = 30; /* 30 j par défaut : assez de positions pour juger, assez récent pour agir */
 var evAlerts = [];
 /* le verdict : lisible en 5 secondes, chaque ligne ouvre l'onglet qui l'explique */
-var AL_SHORT = { 'Dérive de style': 'Style', 'Stop éloigné': 'Stop', 'Exposition': 'Expo', 'Lot > plan': 'Lot', 'Récupération': 'Récup.', 'Profit rendu': 'Rendu', 'Renforts': 'Renforts', 'Après coup': 'Hors app', 'Break even': 'BE', 'Photo avant': 'Photo' };
-function renderVerdict(done, P) {
+function renderVerdict(done, P, prevDone = []) {
   const box = $('eVerdict'); if (!box) return;
   const cl = trades.filter(isClosed).sort((a, b) => closeTsOf(b) - closeTsOf(a));
   const avgS = (list, f) => { const v = list.map(f).filter(x => !x.pending).map(x => x.n); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
-  const d10 = avgS(cl.slice(0, 10), processScore), dPrev = avgS(cl.slice(10, 20), processScore), q10 = avgS(cl.slice(0, 10), decisionScore);
+  /* une seule règle à l'écran : les 3 cases suivent la période choisie ; tendance = période précédente de même durée */
+  const MIN_N = 3, nDone = done.filter(t => !processScore(t).pending).length;
+  const few = nDone < MIN_N, prevOk = ePer && prevDone.filter(t => !processScore(t).pending).length >= MIN_N;
+  const d10 = few ? null : avgS(done, processScore), dPrev = !few && prevOk ? avgS(prevDone, processScore) : null, q10 = few ? null : avgS(done, decisionScore);
   const pn = done.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), rr = done.map(rReal).filter(v => v !== null), rT = rr.reduce((a, b) => a + b, 0);
   const trend = d10 !== null && dPrev !== null ? (d10 - dPrev > 0.15 ? '<i class="tc-ok">↗</i>' : d10 - dPrev < -0.15 ? '<i class="tc-bad">↘</i>' : '<i class="hint">→</i>') : '';
   const sc5 = (l, v, prev, tone) => { const segs = [1, 2, 3, 4, 5].map(i => `<i class="${v !== null && v >= i - 0.25 ? 'on' : ''}"></i>`).join('');
     const tw = v !== null && prev !== null ? (v - prev > 0.15 ? '<em class="tc-ok">↗ en hausse</em>' : v - prev < -0.15 ? '<em class="tc-bad">↘ en baisse</em>' : '<em>→ stable</em>') : '';
-    return `<button type="button" class="vd-t ${tone ? 'k-' + tone : ''}" data-vd="disc" data-vda="${l.includes('Décision') ? 'eDec' : 'eDisc'}"><small>${l}</small><b>${v !== null ? v.toFixed(1).replace('.', ',') : '—'}<u>/5</u></b><div class="vd-seg">${segs}</div>${tw || '<em>&nbsp;</em>'}<i class="vd-go-i">›</i></button>`; };
-  const qPrev = avgS(cl.slice(10, 20), decisionScore);
+    return `<button type="button" class="vd-t ${tone ? 'k-' + tone : ''}" data-vd="disc" data-vda="${l.includes('Décision') ? 'eDec' : 'eDisc'}"><small>${l}</small><b>${v !== null ? v.toFixed(1).replace('.', ',') : '—'}<u>/5</u></b><div class="vd-seg">${segs}</div>${few ? `<em>trop peu (${nDone}/${MIN_N})</em>` : tw || '<em>&nbsp;</em>'}<i class="vd-go-i">›</i></button>`; };
+  const qPrev = !few && prevOk ? avgS(prevDone, decisionScore) : null;
   const resV = rr.length ? rT : null;
   const resTile = `<button type="button" class="vd-t k-${resV === null ? 'neu' : resV >= 0 ? 'ok' : 'bad'}" data-vd="stats" data-vda="eHero"><small>💰 Résultat</small><b class="${resV === null ? '' : resV >= 0 ? 'tc-ok' : 'tc-bad'}">${resV !== null ? rR(resV).replace('.', ',') : (pn > 0 ? '+' : '') + pn.toFixed(0)}</b><em>${money() ? `${pn > 0 ? '+' : ''}${pn.toFixed(0)} · ` : ''}${ePer ? `sur ${ePer} jours` : 'depuis le début'}</em><i class="vd-go-i">›</i></button>`;
   const qs = done.map(quadOf).filter(Boolean), qTop = ['behav', 'none', 'tech'].map(k => [k, qs.filter(q => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
@@ -4597,9 +4522,9 @@ function renderVerdict(done, P) {
       ${sc5('🧠 Décision', q10, qPrev, q10 === null ? '' : q10 >= 4 ? 'ok' : q10 >= 2.5 ? 'warn' : 'bad')}
       ${resTile}
     </div>
-    <div class="vd-note">Discipline et décision : moyenne de tes 10 dernières positions clôturées. Touche une case pour le détail.</div>
+    <div class="vd-note">${ePer ? `Les 3 cases : tes positions clôturées sur ${ePer} jours, comparées aux ${ePer} jours d’avant.` : 'Les 3 cases : toutes tes positions clôturées.'} Touche une case pour le détail.</div>
     ${ch ? `<button type="button" class="vd-card ${ch.tone}" data-vd="disc"><small>🎯 Ton chantier n°1</small><b>${ch.ic} ${esc(ch.t.charAt(0).toUpperCase() + ch.t.slice(1))}</b>${ch.n ? `<span class="vd-n">${esc(ch.n)}</span>` : ''}${ch.d ? `<span>${esc(ch.d)}</span>` : ''}<i>›</i></button>` : `<div class="vd-card"><small>🎯 Ton chantier n°1</small><span>Pas encore assez de bilans complets pour en dégager un.</span></div>`}
-    ${al.length ? `<div class="vd-card ${al.some(c => c[4] === 'bad') ? 'bad' : 'warn'}"><small>🛡 ${al.length} alerte${al.length > 1 ? 's' : ''} de discipline</small><div class="al-list">${al.slice(0, 3).map(alRow).join('')}</div>${al.length > 3 ? `<details class="al-more"><summary>Voir les ${al.length - 3} autre${al.length - 3 > 1 ? 's' : ''}</summary><div class="al-list">${al.slice(3).map(alRow).join('')}</div></details>` : ''}<button type="button" class="vd-go" data-vd="disc">Comprendre ces alertes ›</button></div>` : ''}
+    ${al.length ? `<div class="vd-card ${al.some(c => c[4] === 'bad') ? 'bad' : 'warn'}"><small>🛡 ${al.length} alerte${al.length > 1 ? 's' : ''} de discipline</small><div class="al-list">${al.slice(0, 3).map(alRow).join('')}</div>${al.length > 3 ? `<details class="al-more"><summary>${al.length - 3 > 1 ? `Voir les ${al.length - 3} autres` : 'Voir la dernière'}</summary><div class="al-list">${al.slice(3).map(alRow).join('')}</div></details>` : ''}<button type="button" class="vd-go" data-vd="disc">Comprendre ces alertes ›</button></div>` : ''}
     <button type="button" class="vd-card ${cs && !cs.over ? (cs.broke.length ? 'bad' : 'ok') : 'warn'}" data-vd="week"><small>🤝 Ton engagement de la semaine</small>${eng}<i>›</i></button>
   </div>` : '<p class="hint" style="margin:8px 0 0;text-align:center">Ton verdict apparaîtra après tes premières positions clôturées.</p>';
 }
@@ -4640,7 +4565,7 @@ function mirrorHtml() {
   const m = prepMirror(); if (!m.prep.n && !m.imp.n) return '';
   /* d'abord le respect du cadre et la qualité d'exécution, ensuite le R, l'argent en dernier : on prépare parce que c'est le métier, pas parce que ça rapporte */
   const tone = x => !Number.isFinite(x.disc) ? '' : x.disc >= 4.5 ? 'ok' : x.disc >= 3 ? 'warn' : 'bad';
-  const tile = (l, x) => `<div class="duel-t ${x.n ? tone(x) : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.disc) ? x.disc.toFixed(1) + '/5' : '—'}</b><span>${x.n ? `discipline · plan respecté ${x.plan === null ? '—' : x.plan + ' %'}<br>${Number.isFinite(x.r) ? `${x.r > 0 ? '+' : ''}${x.r.toFixed(2)} R / pos. · ` : ''}n = ${x.n}` : 'aucune'}</span></div>`;
+  const tile = (l, x) => `<div class="duel-t ${x.n ? tone(x) : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.disc) ? x.disc.toFixed(1).replace('.', ',') + '/5' : '—'}</b><span>${x.n ? `discipline · plan respecté ${x.plan === null ? '—' : x.plan + ' %'}<br>${Number.isFinite(x.r) ? `${x.r > 0 ? '+' : ''}${frN(x.r, 2)} R / pos. · ` : ''}n = ${x.n}` : 'aucune'}</span></div>`;
   return `<div class="duel-cap">Tes chiffres, 90 jours · discipline d’abord</div><div class="duel">${tile('🎯 Préparées', m.prep)}<span class="duel-vs">vs</span>${tile('⚡ Hors app', m.imp)}</div>`;
 }
 function xDirty() { return ['xInstrument', 'xEntry', 'xStop', 'xLot'].some(k => $(k).value.trim()); }
@@ -4713,7 +4638,7 @@ function discCalHtml() {
   for (let i = 0; i < W * 7; i++) {
     const d = new Date(start.getTime() + i * 864e5), k = d.toLocaleDateString('sv'), fut = d > today;
     const D = fut ? { st: '' } : dayDisc(k); if (D.st) cnt[D.st]++;
-    const tip = fut ? '' : D.st === 'ok' ? `${D.n} position(s), toutes conformes` : D.st === 'calm' ? (D.skip ? `aucune position, ${D.skip} renoncement(s) par discipline` : (DAY_OFF[D.off] || DAY_OFF.prep)[1].toLowerCase()) : D.st === 'bad' ? `${D.bad} position(s) hors règle sur ${D.n}` : D.st === 'pend' ? `${D.pend} bilan(s) à faire` : D.off ? DAY_OFF[D.off][1].toLowerCase() : 'pas de trading · touche pour dire pourquoi';
+    const tip = fut ? '' : D.st === 'ok' ? `${plur(D.n, 'position')}, toutes conformes` : D.st === 'calm' ? (D.skip ? `aucune position, ${plur(D.skip, 'renoncement')} par discipline` : (DAY_OFF[D.off] || DAY_OFF.prep)[1].toLowerCase()) : D.st === 'bad' ? `${plur(D.bad, 'position')} hors règle sur ${D.n}` : D.st === 'pend' ? `${plur(D.pend, 'bilan')} à faire` : D.off ? DAY_OFF[D.off][1].toLowerCase() : 'pas de trading · touche pour dire pourquoi';
     const free = !fut && !D.n && !D.skip; /* seuls les jours sans aucune position se renseignent : rien ne recouvre une règle cassée */
     const tag = free ? 'button type="button" data-doff="' + k + '"' : 'i';
     cells.push(`<${tag} class="dc ${fut ? 'fut' : D.st}${k === today.toLocaleDateString('sv') ? ' td' : ''}${calPick === k ? ' pk' : ''}" title="${esc(d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }) + (tip ? ' · ' + tip : ''))}">${d.getDate()}${(settings.gageLog || {})[k] ? '<u>🔒</u>' : D.proto ? '<u>🧭</u>' : D.off ? `<u>${DAY_OFF[D.off][0]}</u>` : ''}</${free ? 'button' : 'i'}>`);
@@ -4813,14 +4738,14 @@ function renderEvolution() {
   const styC = PE.filter(t => String(t.tEntryActual || '').trim()).map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode);
   const styUp = styC.filter(([, r]) => r.dir === 'up').length, styDown = styC.filter(([, r]) => r.dir === 'down').length, styRel = styC.filter(([, r]) => r.relabel && !r.dir).length, styN = styUp + styDown + styRel;
   const dcards = [
-    ['⏱', 'Dérive de style', styN, styC.length ? `${styUp} ⤴ trop long · ${styDown} ⤵ trop court${styRel ? ` · ${styRel} requalifié(s)` : ''} / ${styC.length}` : 'mode non renseigné', styN ? (styUp + styRel ? 'bad' : 'warn') : styC.length ? 'ok' : ''],
+    ['⏱', 'Dérive de style', styN, styC.length ? `${styUp} ⤴ trop long · ${styDown} ⤵ trop court${styRel ? ` · ${plur(styRel, 'requalifié')}` : ''} / ${styC.length}` : 'mode non renseigné', styN ? (styUp + styRel ? 'bad' : 'warn') : styC.length ? 'ok' : ''],
     ['🧭', 'Stop éloigné', stopMoved, `/ ${PE.length}`, stopMoved ? 'bad' : 'ok'],
     ...(() => { const xi = exposureInfo(); return xi ? [['📈', 'Exposition', `${xi.ratio >= 1 ? '+' : ''}${Math.round((xi.ratio - 1) * 100)} %`, `5 dernières ${xi.last} vs médiane ${xi.med}`, xi.drift ? 'bad' : xi.ratio > 1.1 ? 'warn' : 'ok']] : []; })(),
     ['⚖️', 'Lot > plan', lotOver, dAvg === null ? '' : `${dAvg > 0 ? '+' : ''}${dAvg.toFixed(0)} % moy.`, lotOver ? 'bad' : 'ok'],
     ['🔁', 'Récupération', rec.length, `${sg(recSum)} · ${rR(recR)}`, rec.length ? 'bad' : 'ok'],
     ['💸', 'Profit rendu', gave, `/ ${lat.length} en profit`, gave ? 'bad' : 'ok'],
     ['➕', 'Renforts', adds, (() => { const ad = PE.filter(t => Number(t.tAdds) > 0), v = ad.filter(addViolation).length, u = ad.filter(addUnplanned).length; return ad.length ? `${ad.length - v - u} conformes · ${u} non prévus · ${v} hors règle` : ''; })(), PE.some(addViolation) ? 'bad' : PE.some(addUnplanned) ? 'warn' : 'ok'],
-    ['⏱', 'Après coup', retro, `${feel} feeling · ${impulse} impulsif(s)`, retro ? 'warn' : 'ok'],
+    ['⏱', 'Après coup', retro, `${feel} feeling · ${plur(impulse, 'impulsif')}`, retro ? 'warn' : 'ok'],
     ['🔒', 'Break even', lat.length ? `${be}/${lat.length}` : '—', '', lat.length ? (be / lat.length >= 0.5 ? 'ok' : 'warn') : ''],
     ['📸', 'Photo avant', withSnap.length ? `${pre}/${withSnap.length}` : '—', '', withSnap.length ? (pre === withSnap.length ? 'ok' : 'warn') : '']
   ];
@@ -4844,7 +4769,7 @@ function renderEvolution() {
   $('eKpis').innerHTML = [
     kpi('Préparées', PE.length ? pct(prepared, PE.length) + ' %' : '—', `${prepared}/${PE.length} exécutées`, tone3(pct(prepared, PE.length))),
     kpi('Plan respecté', planSet.length ? pct(planYes, planSet.length) + ' %' : '—', `${planYes}/${planSet.length}`, tone3(pct(planYes, planSet.length))),
-    kpi('Positions · analyses', `${PE.length} · ${anaN}`, `exécutée(s) · ${done.length} clôturée(s)`, '')
+    kpi('Positions · analyses', `${PE.length} · ${anaN}`, `dont ${plur(done.length, 'clôturée')}`, '')
   ].join('');
 
   /* ---------- sorties ---------- */
@@ -4853,21 +4778,10 @@ function renderEvolution() {
   if ($('eHero')) $('eHero').innerHTML = statsHeroHtml(done, money() ? { sum, prev: ePer ? sum - prevSum : null } : null);
 
   /* ---------- processus ---------- */
-  const rateOf = (label, key, good) => {
-    const rt = done.filter(t => t.close[key] && t.close[key] !== 'na');
-    if (!rt.length) return { l: label, p: null, n: 0, g: 0 };
-    const g = rt.filter(t => good.includes(t.close[key])).length;
-    return { l: label, p: pct(g, rt.length), n: rt.length, g };
-  };
-  const PRS = { entry: 'Prise', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
-  const decR = [rateOf('Lecture', 'read', ['ok']), rateOf('Anticip.', 'anticip', ['ok']), rateOf('Confirm.', 'confirm', ['given']), rateOf('Exécution', 'exec', ['ok']), rateOf('Plan', 'plan', ['yes'])];
-  const prideR = PRIDE.map(([k]) => {
-    const r = done.filter(t => t.close.pride?.[k]);
-    if (!r.length) return { l: PRS[k], p: null, n: 0, g: 0 };
-    const g = r.filter(t => t.close.pride[k] === 'good').length;
-    return { l: PRS[k], p: pct(g, r.length), n: r.length, g };
-  });
-  const scored = [...decR, ...prideR].filter(x => x.p !== null);
+  /* exactement les 5 critères de la note « Décision » (DQ), même barème : la barre et la note racontent la même chose */
+  const DQ_S = { read: 'Lecture', anticip: 'Anticipation', confirm: 'Confirmation', exec: 'Exécution', redo: 'Je referais' };
+  const decR = Object.entries(DQ).map(([k, [, m]]) => { const v = done.map(t => m[t.close?.[k]]).filter(x => x !== undefined && x !== null); return { l: DQ_S[k], p: v.length ? Math.round(100 * v.reduce((a, b) => a + b, 0) / v.length) : null, n: v.length, g: v.filter(x => x === 1).length }; });
+  const scored = decR.filter(x => x.p !== null); /* le titre ne parle que des critères affichés juste dessous */
   const best = [...scored].sort((a, b) => b.p - a.p)[0], worstR = [...scored].sort((a, b) => a.p - b.p)[0];
   const exOk = t => t.close.exec === 'ok';
   const readNoExec = done.filter(t => t.close.read === 'ok' && t.close.exec && !exOk(t)).length;
@@ -4875,7 +4789,7 @@ function renderEvolution() {
   const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
   function rg(x) { return ring(x.p, x.l, x.n ? `${x.g}/${x.n}` : '—', tone3(x.p)); }
   const SK = skipped.filter(t => !ePer || toTs(t.skip.at) >= now - ePer * DAY), prepN = trades.filter(t => t.source !== 'retro' && (!ePer || toTs(t.created || t.tDate) >= now - ePer * DAY)).length;
-  const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> abandonnée(s) sur ${SK.length + prepN} préparée(s) · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite, scénario invalidé). Orange : hésitation ou entrée manquée. Ce chiffre ne se mélange jamais à tes positions exécutées.</small>` : '';
+  const skipHtml = SK.length ? `<div class="esub">🚫 Positions pas prises</div><p style="margin:0 0 8px;font-size:14px"><b>${SK.length}</b> ${SK.length > 1 ? 'abandonnées' : 'abandonnée'} sur ${plur(SK.length + prepN, 'préparée')} · <b>${pct(SK.length, SK.length + prepN)} %</b></p>${stack(SKIP_R.map(([k, l], i) => [l, SK.filter(t => t.skip.reason === k).length, ['ok', 'warn', 'warn', 'ok', 'ok', 'ok', ''][i]]).filter(x => x[1]))}<small class="hint" style="display:block;margin-top:4px">Vert : renoncer par discipline (pas de signal, état, limite, scénario invalidé). Orange : hésitation ou entrée manquée. Ce chiffre ne se mélange jamais à tes positions exécutées.</small>` : '';
   const bars = list => list.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="b-${x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad'}" style="width:${x.p}%"></i></div><div class="bv" title="${x.g}/${x.n}">${x.p}%</div></div>`).join('');
   const decBars = bars(decR);
   $('eDec').innerHTML = !done.length ? '' :
@@ -4896,7 +4810,7 @@ function renderEvolution() {
   const ans = pl.length >= CMP_MIN && pn.length >= CMP_MIN && Number.isFinite(aY) && Number.isFinite(aN) ? (aY > aN ? ['ok', 'Oui : tes trades dans le plan rapportent plus', `${rR(aY)} contre ${rR(aN)} par position`] : ['warn', 'Pas encore visible dans tes chiffres', `${rR(aY)} dans le plan, ${rR(aN)} hors plan : la règle tient quand même`]) : ['', 'Pas encore assez de positions pour trancher', `Il faut ${CMP_MIN} positions de chaque côté`];
   $('eProof').innerHTML = cmp ? `<div class="esub">⚖️ Face à face · ce que rapporte chaque façon de faire</div><div class="ev-ans ${ans[0]}"><small>Ta discipline paie-t-elle ?</small><b>${ans[1]}</b><small>${ans[2]}</small></div><div class="pr">${cmp}</div>${luckOnce()}<p class="hint" style="margin:6px 0 0">Chiffre = R moyen par trade. Le côté hors règle reste gris, même quand il gagne.</p>` : '';
   miss = [];
-  renderVerdict(done, P);
+  renderVerdict(done, P, prevDone);
 
   /* ---------- mental ---------- */
   const tagRows = (list, field) => list.map(([k, l, tone]) => {
@@ -4924,14 +4838,17 @@ function renderEvolution() {
     (topE || topG ? `<div class="mh ${costT ? 'bad' : 'warn'}"><small>${costT ? '💸 L’émotion qui te coûte le plus' : '🧭 L’émotion qui te pilote le plus souvent'}</small><div class="mh-two">${topE ? mCard('À l’entrée', topE) : ''}${topG ? mCard('Pendant la position', topG) : ''}</div></div>` : '') + `
     ${eRows.length ? `<div class="esub" style="margin-top:0">Moteurs d’entrée</div>${tagChips(eRows)}` : (miss.push('moteurs d’entrée'), '')}
     ${gRows.length ? `<div class="esub">Moteurs de gestion</div>${tagChips(gRows)}` : (miss.push('moteurs de gestion'), '')}
-    <div class="esub">Dans quel état tu trades</div><div class="st3">
-      <div><small>À l’entrée</small>${stTiles(PE, stateOf)}</div>
-      <div><small>À la clôture</small>${stTiles(done, t => t.close.emo)}</div>
-      ${PE.some(t => t.tHonest) ? `<div><small>Honnêteté avec toi-même</small>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Je me mentais'], ['ok', 'warn', 'bad'])}</div>` : (miss.push('honnêteté'), '')}
-    </div>
+    ${(() => { /* une rangée de zéros ne dit rien : chaque bloc n'apparaît que s'il a au moins une réponse */
+      const stIn = PE.some(t => stateOf(t)), stOut = done.some(t => t.close.emo), hon = PE.some(t => t.tHonest);
+      if (!stIn) miss.push('état à l’entrée'); if (!stOut) miss.push('état à la clôture'); if (!hon) miss.push('honnêteté');
+      return stIn || stOut || hon ? `<div class="esub">Dans quel état tu trades</div><div class="st3">
+      ${stIn ? `<div><small>À l’entrée</small>${stTiles(PE, stateOf)}</div>` : ''}
+      ${stOut ? `<div><small>À la clôture</small>${stTiles(done, t => t.close.emo)}</div>` : ''}
+      ${hon ? `<div><small>Honnêteté avec toi-même</small>${cnt3(PE, t => t.tHonest, ['yes', 'half', 'no'], ['🪞 Franc', '🤔 Moitié', '🙈 Je me mentais'], ['ok', 'warn', 'bad'])}</div>` : ''}
+    </div>` : ''; })()}
     ${(() => { const md = duel('Entrée', 'Émotion', done.filter(t => has(t, 'tSelf', negE)), 'Maîtrisée', done.filter(t => has(t, 'tSelf', posE) && !has(t, 'tSelf', negE)), 'a') + duel('Gestion', 'Émotion', done.filter(t => has(t, 'tSelfG', negG)), 'Discipline', done.filter(t => has(t, 'tSelfG', posG) && !has(t, 'tSelfG', negG)), 'a'); return md ? `<div class="esub">Émotion ou maîtrise : ce que ça donne</div><div class="pr">${md}</div>${luckOnce()}` : ''; })()}
-    ${PE.some(t => t.source === 'retro') ? `<div class="esub">Entrée hors app</div>${cnt3(PE.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('R moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed'), true], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse'), true]])}` : ''}
-    ${aP.length ? `<div class="esub">Déclencheurs notés dans tes relevés</div>${hbars(trig.map(([t, n]) => ({ l: `${TRIG_EMO[t] || ''} ${esc((TAG_UI[t] || [, t])[1])}`, n, tone: TRIG_RISK.includes(t) ? 'neg' : 'neu', avg: NaN })))}` : ''}${noData()}`;
+    ${PE.some(t => t.source === 'retro' && t.tPrep) ? `<div class="esub">Entrée hors app</div>${cnt3(PE.filter(t => t.source === 'retro'), t => t.tPrep, ['thought', 'mixed', 'impulse'], ['🧠 Préparé', '🫀 Feeling', '⚡ Impulsif'], ['ok', 'warn', 'bad'])}${trio3('R moyen', [['🧠 Préparé', done.filter(t => t.tPrep === 'thought')], ['🫀 Feeling', done.filter(t => t.tPrep === 'mixed'), true], ['⚡ Impulsif', done.filter(t => t.tPrep === 'impulse'), true]])}` : ''}
+    ${trig.length ? `<div class="esub">Déclencheurs notés dans tes relevés</div>${hbars(trig.map(([t, n]) => ({ l: `${TRIG_EMO[t] || ''} ${esc((TAG_UI[t] || [, t])[1])}`, n, tone: TRIG_RISK.includes(t) ? 'neg' : 'neu', avg: NaN })))}` : ''}${noData()}`;
 }
 
 /* ---------- Relecture après coup : file d'attente, progression, carte à réponse directe ---------- */
@@ -4958,6 +4875,20 @@ function reviewState(t) {
 }
 function recentClosed() { const since = Date.now() - RV_DAYS * 864e5; return trades.filter(t => isClosed(t) && closedTs(t) >= since); }
 function reviewQueue() { return recentClosed().filter(t => ['how', 'after'].includes(reviewState(t))).sort((a, b) => closedTs(b) - closedTs(a)); }
+/* dose quotidienne : 3 relectures par jour, les plus instructives d'abord (règle cassée, sortie où tu es intervenu).
+   Le reste attend sans peser sur le compteur : 3 par jour, c'est tenable ; 23 d'un coup, on n'en relit aucune. */
+const RV_PER_DAY = 3;
+let rvExtra = false; /* « continuer quand même » : vaut pour la séance en cours */
+function rvPrio(t) {
+  const P = processScore(t);
+  return (!P.pending && P.n < 5 ? 2 : 0) + (['manual', 'trail', 'be'].includes(t.exitm?.how) ? 1 : 0) + (reviewState(t) === 'after' ? 0.5 : 0);
+}
+function rvDaily() {
+  const q = reviewQueue().sort((a, b) => rvPrio(b) - rvPrio(a) || closedTs(b) - closedTs(a));
+  const tk = dayOf(Date.now()), doneToday = trades.filter(t => t.exitm?.rvAt && dayOf(toTs(t.exitm.rvAt)) === tk).length;
+  const left = Math.max(0, RV_PER_DAY - doneToday), today = rvExtra ? q : q.slice(0, left);
+  return { q, today, later: q.length - today.length, doneToday, left };
+}
 function reviewProgress() {
   const base = recentClosed().filter(t => reviewState(t) !== 'skip'), done = base.filter(t => reviewState(t) === 'done');
   const man = done.filter(t => ['manual', 'trail', 'be'].includes(t.exitm.how) && ['tp', 'sl'].includes(t.exitm.afterM));
@@ -5019,6 +4950,7 @@ $('hTodo').addEventListener('click', async e => {
     label = k === 'how' ? 'Clôture : ' + emHowLabel(v) : v === 'wait' ? 'Après coup : trop tôt pour juger, à revoir demain' : 'Après coup : ' + set.textContent.replace('💡', '').trim();
   }
   const nowIso = new Date().toISOString();
+  if (skip || reviewState({ ...t, exitm: em }) === 'done') em.rvAt = nowIso; /* compte dans la dose du jour */
   const updated = { ...t, exitm: em, events: [...(t.events || []), { date: nowIso, label }], updated: nowIso };
   try { await dbPut('trades', updated); upsert(trades, updated); } catch (err) { toast('Erreur : ' + err.message, true); return; }
   if (reviewState(updated) === 'done') { const p = reviewProgress(); toast(`${rvVerdict(exitCalc(emCtxT(updated), em))} · ${p.done}/${p.n} relues`); }
@@ -5027,19 +4959,8 @@ $('hTodo').addEventListener('click', async e => {
   renderAll();
 });
 
-function kpiCard(l, v, sub, tone) {
-  return `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
-}
 /* mon cap, au moment où il sert : juste avant d'agir */
 var hqOpen = false;
-function capLineHtml() {
-  const r = prepRate(), cs = commitStatus(settings.commit), xi = exposureInfo(), parts = [];
-  if (r.n) parts.push(`<span class="cap-i ${r.prep / r.n >= 0.8 ? 'ok' : 'bad'}">📸 Préparées <b>${r.prep}/${r.n}</b></span>`);
-  parts.push(cs && !cs.over ? `<button type="button" class="cap-i ${cs.broke.length ? 'bad' : 'ok'}" onclick="goCommit()">${cs.R[1]} ${esc(cs.R[2])} · <b>${cs.of ? `${cs.kept}/${cs.of} tenue${cs.kept > 1 ? 's' : ''}` : 'en cours'}</b></button>`
-    : `<button type="button" class="cap-i warn" onclick="goCommit()">🤝 Pas d’engagement cette semaine · <b>le fixer ›</b></button>`);
-  if (xi && xi.drift) parts.push(`<span class="cap-i bad">📈 Exposition <b>+${Math.round((xi.ratio - 1) * 100)} %</b> : tu montes le risque</span>`);
-  return `<div class="hcap"><small>Mon cap</small>${parts.join('')}</div>`;
-}
 function renderHome() {
   const n = nextAction();
   if (protoPending()) { n.tone = 'bad'; n.btn = '🧭 Clore ma journée (protocole)'; n.run = () => { protoOpen = true; renderProto(); $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
@@ -5106,35 +5027,38 @@ function renderHome() {
       ${x.aNextKind === 'opp' ? `<div class="meta"><span>entrée ${esc(x.aOppEntry || '—')}</span><span>SL ${esc(x.aOppStop || '—')}</span><span>TP ${esc(x.aOppTarget || '—')}</span><span>${esc(ago(x.updated || x.created))}</span></div>` : `<small>${esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small><div class="meta"><span>${esc(ago(x.updated || x.created))}</span></div>`}
     </div>`;
   const grp = (title, tone, list, render, max = 4) => list.length
-    ? `<div class="grp-h ${tone}"><span>${title}</span><b>${list.length}</b></div>${list.slice(0, max).map(render).join('')}${list.length > max ? `<p class="hint" style="margin:4px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : ''}`
+    ? `<div class="grp-h ${tone}"><span>${title}</span><b>${list.length}</b></div>${list.slice(0, max).map(render).join('')}${list.length > max ? `<p class="hint" style="margin:4px 2px 0">+ ${plur(list.length - max, 'autre')} dans le journal.</p>` : ''}`
     : '';
-  const rvq = reviewQueue();
+  const RV = rvDaily(), rvq = RV.today;
+  const rvLater = RV.later ? `<div class="rvsum rv-later"><span>${RV.today.length ? `+ ${RV.later} plus tard` : `✅ ${RV.doneToday} relue${RV.doneToday > 1 ? 's' : ''} aujourd’hui · ${RV.later} plus tard`}<small>${RV_PER_DAY} par jour suffisent</small></span><button type="button" class="ghost small-btn" data-rvextra>Continuer quand même</button></div>` : '';
   /* la relecture n'est pas urgente : une carte résumée, dépliée à la demande */
-  const rvHtml = !rvq.length ? '' : !rvOpen ? `<div class="rvsum"><span>${rvq.length} sortie${rvq.length > 1 ? 's' : ''} à relire · deux touches chacune</span><button type="button" class="small-btn" data-rvopen>Commencer</button></div>` : `${reviewIntro(reviewProgress())}${(() => {
+  const rvHtml = !RV.q.length ? '' : !rvq.length ? rvLater : !rvOpen ? `<div class="rvsum"><span>${rvq.length} sortie${rvq.length > 1 ? 's' : ''} à relire aujourd’hui · deux touches chacune</span><button type="button" class="small-btn" data-rvopen>Commencer</button></div>${rvLater}` : `${reviewIntro(reviewProgress())}${(() => {
     const f = rvq.find(t => t.id === rvFocus) || rvq[0], rest = rvq.filter(t => t !== f);
-    return reviewCard(f) + rest.slice(0, 4).map(t => `<div class="rvmini ${itemCls(t)}"><div><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small>Clôturée ${esc(ago(t.closedAt || t.tDate))} · ${reviewState(t) === 'how' ? '2 questions' : '1 question'}</small></div>${statusBadgeCore(t)}<button type="button" class="ghost small-btn" data-rv-focus="${t.id}">Relire</button></div>`).join('') + (rest.length > 4 ? `<p class="hint" style="margin:6px 2px 0">+ ${rest.length - 4} autre(s) ensuite.</p>` : '');
+    return reviewCard(f) + rest.slice(0, 4).map(t => `<div class="rvmini ${itemCls(t)}"><div><b>${esc(t.tInstrument || '—')} · ${dirHtml(t)}</b><small>Clôturée ${esc(ago(t.closedAt || t.tDate))} · ${reviewState(t) === 'how' ? '2 questions' : '1 question'}</small></div>${statusBadgeCore(t)}<button type="button" class="ghost small-btn" data-rv-focus="${t.id}">Relire</button></div>`).join('') + (rest.length > 4 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(rest.length - 4, 'autre')} ensuite.</p>` : '') + rvLater;
   })()}`;
   const cq = coldQueue();
-  const coldHtml = cq.length ? `${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:6px 2px 0">+ ${cq.length - 1} autre(s) ensuite, une à la fois.</p>` : ''}` : '';
+  const coldHtml = cq.length ? `${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(cq.length - 1, 'autre')} ensuite, une à la fois.</p>` : ''}` : '';
   const ctP = typeof ctPending === 'function' ? ctPending() : [];
-  const nTodo = live.length + prepd.length + opps.length + waits.length + rvq.length + cq.length + ctP.length;
-  $('hTodoTab').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  /* le chiffre ne compte que ce qui demande un geste maintenant ; les analyses en attente et les relectures reportées n'y pèsent pas */
+  const nUrg = live.length + ctP.length + prepd.length + opps.length + rvq.length + Math.min(cq.length, 1);
+  const nTodo = nUrg + waits.length + RV.q.length + cq.length;
+  $('hTodoTab').textContent = '📋 À traiter' + (nUrg ? ' · ' + nUrg : '');
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
-  $('hTodoTitle').textContent = '📋 À traiter' + (nTodo ? ' · ' + nTodo : '');
+  $('hTodoTitle').textContent = '📋 À traiter' + (nUrg ? ' · ' + nUrg : '');
   /* une « voie » par type de tâche : couleur, icône, ce qu'il y a à faire, le nombre. Ordre = urgence. */
-  const body = (list, render, max) => list.slice(0, max).map(render).join('') + (list.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${list.length - max} autre(s) dans le journal.</p>` : '');
+  const body = (list, render, max) => list.slice(0, max).map(render).join('') + (list.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(list.length - max, 'autre')} dans le journal.</p>` : '');
   const LANES = [
     ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length, () => body(live, t => liveCardHtml(t, true, false), 6)],
     ['ct', '🔗', 'À rapprocher', 'Tes positions cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
     ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
     ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
     ['cold', '🪞', 'Relecture à froid', 'Ce que tu as déclaré en entrant, vu d’aujourd’hui · 10 s', 'violet', cq.length, () => coldHtml],
-    ['rv', '🔍', 'À relire', 'Tes sorties, deux touches chacune', 'amber', rvq.length, () => rvHtml],
+    ['rv', '🔍', 'À relire', rvq.length ? `Tes sorties du jour, deux touches chacune` : 'Ta dose du jour est faite', rvq.length ? 'amber' : 'grey', RV.q.length, () => rvHtml, rvq.length || '✓'],
     ['wait', '⏳', 'Analyses en attente', 'Rien à faire tant que le marché n’a pas parlé', 'grey', waits.length, () => body(waits, aItem, 3)]
   ].filter(l => l[5]);
   $('hTodo').innerHTML = nTodo
-    ? (LANES.length > 1 ? `<div class="lane-map">${LANES.map(([k, ic, ti, , tn, n]) => `<button type="button" class="lane-chip ${tn}" data-lane="${k}"><span>${ic}</span>${esc(ti)}<b>${n}</b></button>`).join('')}</div>` : '') +
-      LANES.map(([k, ic, ti, verb, tn, n, fn]) => `<section class="lane ${tn}" id="lane-${k}"><div class="lane-h"><span class="lane-ic">${ic}</span><div class="lane-t"><b>${esc(ti)}</b><small>${esc(verb)}</small></div><span class="lane-n">${n}</span></div><div class="lane-b">${fn()}</div></section>`).join('')
+    ? (LANES.length > 1 ? `<div class="lane-map">${LANES.map(([k, ic, ti, , tn, n, , shown]) => `<button type="button" class="lane-chip ${tn}" data-lane="${k}"><span>${ic}</span>${esc(ti)}<b>${shown ?? n}</b></button>`).join('')}</div>` : '') +
+      LANES.map(([k, ic, ti, verb, tn, n, fn, shown]) => `<section class="lane ${tn}" id="lane-${k}"><div class="lane-h"><span class="lane-ic">${ic}</span><div class="lane-t"><b>${esc(ti)}</b><small>${esc(verb)}</small></div><span class="lane-n">${shown ?? n}</span></div><div class="lane-b">${fn()}</div></section>`).join('')
     : '<div class="empty">✅ Rien en attente. Prépare ta prochaine analyse ou ta prochaine position.</div>';
 
   /* 3. ta séance : plan, positions, montant par trade, ligne d'arrêt, discipline du jour, fin de séance */
@@ -5175,7 +5099,7 @@ function renderHome() {
 
 function syncLinks() {
   $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}">${esc(anaTitle(a))}</option>`).join('');
-  $('tLinksBox').classList.toggle('hide', !analyses.length);
+  /* la liste brute reste cachée : le lien se fait par les cartes « Partir d’une analyse » (doublon visuel supprimé) */
   renderXAna();
 }
 
@@ -5311,7 +5235,7 @@ $('import').onchange = async e => {
       $('importConfirmArea').innerHTML = '';
       await loadSettings();
       await refresh();
-      toast(restLoose ? `Restauration terminée. ${restLoose} règle(s) plus souple(s) dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
+      toast(restLoose ? `Restauration terminée. ${plur(restLoose, 'règle plus souple')} dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
     };
   } catch (err) {
     toast('Erreur import JSON : ' + err.message, true);
@@ -5437,10 +5361,6 @@ function itemCls(t) {
 }
 /* les 5 points de discipline, lisibles d'un coup d'œil */
 var PROC_IC = ['📸', '🛑', '⚖️', '➕', '📋'], PROC_SH = ['Préparée', 'Stop', 'Lot', 'Renforts', 'Plan'];
-function procIconsHtml(t) {
-  const P = processScore(t);
-  return `<span class="picons">${P.items.map(([l, o], i) => `<span class="pic ${o ? 'ok' : 'bad'}${i === 4 && P.pending ? ' pend' : ''}" title="${esc(l)}">${PROC_IC[i]}<small>${PROC_SH[i]}</small></span>`).join('')}</span>`;
-}
 /* étiquette de la position : le croisement process × résultat, ce qui compte vraiment */
 function procTagHtml(t) {
   if (!isClosed(t)) return '';
@@ -5751,9 +5671,6 @@ function dayOf(ts) { return Number.isFinite(ts) && ts > 0 ? new Date(ts).toLocal
 function isExec(t) { return !!String(t?.tEntryActual || '').trim(); }
 function execTsOf(t) { return toTs(t.tExecAt || t.tDate || t.created); }
 function closeTsOf(t) { return toTs(t.closedAt || t.tExitAt || t.tExecAt || t.tDate || t.created); }
-/* date du premier stop éloigné (journal des stops) ; ancienne fiche sans journal : date d'exécution */
-function widenDays(t) { const L = (t.stopLog || []).filter(x => x.widened).map(x => dayOf(toTs(x.at))); return L.length ? L : stopWidened(t) ? [dayOf(execTsOf(t))] : []; }
-function addViolDays(t) { const L = (t.addsLog || []).filter(x => x.violation).map(x => dayOf(toTs(x.at))); return L.length ? L : addViolation(t) ? [dayOf(execTsOf(t))] : []; }
 /* Risque réel au stop : entrée, stop et lot RÉELLEMENT exécutés × valeur du point (o remplace des champs).
    Stop au-delà de l'entrée (break even, stop en gain) = 0. Valeur du point, stop ou lot inconnu : null, jamais inventé. */
 function riskReal(t, o = {}) {
@@ -5856,7 +5773,7 @@ function execBreaches(t, atTs, liveOpt) {
   if (ds.moved > 0) out.push('stop éloigné plus tôt dans la journée');
   if (ds.addViol > 0) out.push('renfort hors règle plus tôt dans la journée');
   if (ds.breach > 0) out.push('entrée hors limites plus tôt dans la journée');
-  if (ds.unk > 0) notes.push(`${ds.unk} écart(s) ancien(s) sans heure précise ce jour-là : impossible de dire s’ils précèdent cette entrée`);
+  if (ds.unk > 0) notes.push(`${plur(ds.unk, 'écart ancien')} sans heure précise ce jour-là : impossible de dire s’ils précèdent cette entrée`);
   if (!live && out.length && toTs(settings.rulesAt) > at) notes.push('évalué avec tes règles actuelles : elles ont changé depuis cette entrée');
   out.notes = notes;
   return out;
@@ -6015,13 +5932,13 @@ function ladderHtml(o) {
   (o.scale || []).forEach((l, i) => { g += line(l.px, '#8fb3e0', `+${i + 1}`, `${l.lot} lot`, true, 1.4); });
   const same = x => Number.isFinite(o.exit) && Number.isFinite(x) && Math.abs(o.exit - x) <= Math.abs(dist) * 1e-6;
   const exAt = same(tp) ? 'tp' : same(sl) ? 'sl' : same(e) ? 'e' : '';
-  if (Number.isFinite(tp)) g += line(tp, wrongTp ? 'var(--red)' : '#6fe0a8', exAt === 'tp' ? '🏁 TP' : 'TP', Number.isFinite(gain$) ? `+${gain$.toFixed(2)}${Number.isFinite(rr) ? ` · ${rr.toFixed(2)} R` : ''}` : Number.isFinite(rr) ? `${rr.toFixed(2)} R` : '');
+  if (Number.isFinite(tp)) g += line(tp, wrongTp ? 'var(--red)' : '#6fe0a8', exAt === 'tp' ? '🏁 TP' : 'TP', Number.isFinite(gain$) ? `+${gain$.toFixed(2)}${Number.isFinite(rr) ? ` · ${frN(rr, 2)} R` : ''}` : Number.isFinite(rr) ? `${frN(rr, 2)} R` : '');
   g += line(sl, wrongSl ? '#ff5d6c' : '#ff9aa6', exAt === 'sl' ? '🏁 SL' : 'SL', Number.isFinite(risk$) ? `−${risk$.toFixed(2)} · 1 R` : '1 R');
   g += line(e, '#e6edf7', exAt === 'e' ? '🏁 E' : 'E', o.lot > 0 ? `${o.lot} lot` : '', false, 2.4);
-  if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#5b9cff', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${xr.toFixed(2)} R` : '', true, 2); }
+  if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#5b9cff', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${frN(xr, 2)} R` : '', true, 2); }
   const over = Number.isFinite(risk$) && o.riskMax > 0 && risk$ > o.riskMax * 1.001;
   const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? rr.toFixed(2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
+  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? frN(rr, 2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
   const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${risk$.toFixed(2)}, au-delà de ton maximum (${o.riskMax}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
   const ruler = wrongSl ? '' : planRuler({ d, e, sl, tp: wrongTp ? NaN : tp, exit: o.exit, scale: o.scale, f });
   return tiles + ruler + warn;
@@ -6178,7 +6095,7 @@ function etIssue() {
   return null;
 }
 function renderEtInfo() {
-  const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${x.r.toFixed(2)} R</b> en moyenne` : ''} <span class="hint">(${x.n})</span>${x.bad ? ` <span class="tc-warn">· ${x.bad} résultat${x.bad > 1 ? 's' : ''} à vérifier</span>` : ''}` : `${lab} <span class="hint">pas encore d’historique</span>`;
+  const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${frN(x.r, 2)} R</b> en moyenne` : ''} <span class="hint">(${x.n})</span>${x.bad ? ` <span class="tc-warn">· ${x.bad} résultat${x.bad > 1 ? 's' : ''} à vérifier</span>` : ''}` : `${lab} <span class="hint">pas encore d’historique</span>`;
   const a = etStats('Anticipation'), c = etStats('Confirmation'), iss = etIssue(), et = $('tEntryType').value;
   const etH = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
   if ($('etInfo')._h !== etH) { $('etInfo')._h = etH; $('etInfo').innerHTML = etH; } /* redessiné seulement s'il change */
@@ -6260,7 +6177,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
   const ea = num(f.tEntryPlan), er = num(t.tEntryFirst || t.tEntryActual);
-  const slip = Number.isFinite(ea) && Number.isFinite(er) ? (Math.abs(er - ea) < 1e-9 ? ' · entrée pile au prix prévu' : ` · écart d’entrée ${+(er - ea).toFixed(5)} (${((er - ea) / ea * 100).toFixed(2)} %)`) : '';
+  const slip = Number.isFinite(ea) && Number.isFinite(er) ? (Math.abs(er - ea) < 1e-9 ? ' · entrée pile au prix prévu' : ` · écart d’entrée ${+(er - ea).toFixed(5)} (${frN(((er - ea) / ea * 100), 2)} %)`) : '';
   const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
   const lotOver = lotOverPlan(t, f.tLotPlan);
@@ -6281,98 +6198,11 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   if (b) { b.textContent = ok === null ? 'intégrité non vérifiable' : ok ? 'intégrité vérifiée' : 'altérée'; b.className = 'badge ' + (ok === null ? '' : ok ? 'ok' : 'bad'); }
 }
 
-function qualityInsights(done) {
-  const rated = key => done.filter(t => t.close[key] && t.close[key] !== 'na');
-  const ratio = (key, f, good = true) => {
-    const r = rated(key);
-    if (!r.length) return ['—', ''];
-    const n = r.filter(t => f(t.close[key])).length, p = n / r.length;
-    const tone = good ? (p >= 0.7 ? 'ok' : p >= 0.4 ? 'warn' : 'bad') : (n === 0 ? 'ok' : p <= 0.2 ? 'warn' : 'bad');
-    return [`${n} / ${r.length}`, tone];
-  };
-  const row = (l, v, tone) => { const [txt, tn] = Array.isArray(v) ? v : [v, tone || '']; return `<p>${l} : <b class="${tn ? 'tc-' + tn : ''}">${txt}</b></p>`; };
-  const avgOf = a => a.length ? a.reduce((x, t) => x + (Number(t.close.pnl) || 0), 0) / a.length : NaN;
-  const avgRow = (l, a) => { const v = avgOf(a); return row(l, [Number.isFinite(v) ? `${v.toFixed(2)} (n = ${a.length})` : '—', v > 0 ? 'ok' : v < 0 ? 'bad' : ''] ); };
-  const cnt = (n, bad = 'warn') => [String(n), n > 0 ? bad : 'ok'];
-  const exOk = t => t.close.exec === 'ok', rd = t => t.close.read;
-  const withSnap = trades.filter(t => t.snapshot);
-  const stopsMoved = withSnap.filter(stopWidened).length;
-  const legacyEarly = done.filter(t => t.close.anticipation === 'Anticipation trop précoce').length;
-  const ant = done.filter(t => t.tEntryType === 'Anticipation'), conf = done.filter(t => t.tEntryType === 'Confirmation');
-  const pre = withSnap.filter(t => !t.snapshot.legacy && t.snapshot.preExec).length;
-  return `<h3 style="margin-top:14px">Lecture · anticipation · confirmation · exécution</h3>` +
-    row('Lecture juste', ratio('read', v => v === 'ok')) +
-    row('Anticipation juste et bien timée', ratio('anticip', v => v === 'ok')) +
-    row('Anticipation juste mais mal timée', ratio('anticip', v => v === 'early' || v === 'late', false)) +
-    row('Signal de confirmation donné', ratio('confirm', v => v === 'given')) +
-    row('Entrées sans attendre le signal', ratio('confirm', v => v === 'skipped', false)) +
-    row('Exécution correcte', ratio('exec', v => v === 'ok')) +
-    row('Bonne lecture mais exécution ratée', cnt(done.filter(t => rd(t) === 'ok' && t.close.exec && !exOk(t)).length)) +
-    row('Lecture fausse ou partielle mais exécution correcte', cnt(done.filter(t => (rd(t) === 'ko' || rd(t) === 'partial') && exOk(t)).length, 'warn')) +
-    avgRow('Résultat moyen · entrées en anticipation', ant) +
-    avgRow('Résultat moyen · entrées sur confirmation', conf) +
-    (() => {
-      const w = trades.filter(t => Number(t.tLotPlan) > 0 && Number(t.tLotActual) > 0);
-      if (!w.length) return '';
-      const m = w.reduce((a, t) => a + (Number(t.tLotActual) - Number(t.tLotPlan)) / Number(t.tLotPlan) * 100, 0) / w.length;
-      return row('Écart moyen lot réel vs prévu', [`${m > 0 ? '+' : ''}${m.toFixed(1)} % (n = ${w.length})`, Math.abs(m) <= 5 ? 'ok' : Math.abs(m) <= 20 ? 'warn' : 'bad']);
-    })() +
-    (() => {
-      if (!trades.length) return '';
-      const prep = trades.filter(t => t.source !== 'retro'), retro = trades.filter(t => t.source === 'retro');
-      const keys = ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tTarget', 'tLotPlan', 'tRisk'];
-      const full = t => keys.every(k => String(t.snapshot?.fields?.[k] || '').trim()) && t.snapshot?.checks?.noMiss && t.snapshot?.checks?.quality && t.snapshot?.checks?.plan;
-      const c = prep.filter(full).length, pc = prep.length ? c / prep.length : 0;
-      return row('Positions préparées avant entrée', [`${prep.length} / ${trades.length}`, prep.length === trades.length ? 'ok' : 'warn']) +
-        row('Positions saisies après exécution', cnt(retro.length)) +
-        row('Fiches de préparation complètes', [`${c} / ${prep.length}`, prep.length ? (pc >= 0.7 ? 'ok' : pc >= 0.4 ? 'warn' : 'bad') : '']) +
-        avgRow('Résultat moyen · préparées', done.filter(t => t.source !== 'retro')) +
-        avgRow('Résultat moyen · saisies après coup', done.filter(t => t.source === 'retro')) +
-        '<p class="hint">Cette comparaison montre une tendance, elle ne prouve pas une causalité.</p>';
-    })() +
-    (() => {
-      const lat = trades.filter(t => t.tLatent === 'profit');
-      const neg = ['casino', 'dominated', 'revenge', 'fomo', 'impulse', 'impatience'], pos = ['think', 'control', 'patient'];
-      const hasNeg = t => (t.tSelf || []).some(k => neg.includes(k)), hasPos = t => selfTrue(t).some(k => pos.includes(k));
-      const tagged = trades.filter(t => (t.tSelf || []).length);
-      if (!lat.length && !tagged.length) return '';
-      const kept = lat.filter(t => t.tSecure === 'be').length, gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)).length;
-      return (lat.length ? row('Positions passées en profit latent', String(lat.length)) + row('… avec break even posé', [`${kept} / ${lat.length}`, kept / lat.length >= 0.5 ? 'ok' : 'warn']) + row('… profit rendu au marché', cnt(gave, 'bad')) : '') +
-        (tagged.length ? avgRow('Résultat moyen · casino / dominé / impulsif', done.filter(hasNeg)) + avgRow('Résultat moyen · réfléchi / maîtrise / patient', done.filter(t => hasPos(t) && !hasNeg(t))) + row('Honnêteté : « je me mens »', cnt(trades.filter(t => t.tHonest === 'no').length)) : '');
-    })() +
-    (() => {
-      const rows = PRIDE.map(([k, short]) => {
-        const r = done.filter(t => t.close.pride?.[k]);
-        if (!r.length) return null;
-        const g = r.filter(t => t.close.pride[k] === 'good').length;
-        return { label: short, n: r.length, g, p: g / r.length };
-      }).filter(Boolean);
-      if (!rows.length) return '';
-      const best = [...rows].sort((a, b) => b.p - a.p)[0], worst = [...rows].sort((a, b) => a.p - b.p)[0];
-      return '<h3 style="margin-top:14px">Ce dont je suis fier, ou pas</h3>' +
-        rows.map(r => row('Fier · ' + r.label, [`${r.g} / ${r.n}`, r.p >= 0.7 ? 'ok' : r.p >= 0.4 ? 'warn' : 'bad'])).join('') +
-        (rows.length > 1 && best.label !== worst.label ? row('Mon point fort', [best.label, 'ok']) + row('À travailler en priorité', [worst.label, 'bad']) : '');
-    })() +
-    (() => {
-      const gneg = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], gpos = ['discipline', 'cool', 'patience'];
-      const hasN = t => (t.tSelfG || []).some(k => gneg.includes(k)), hasP = t => (t.tSelfG || []).some(k => gpos.includes(k));
-      const imp = trades.filter(t => t.tPrep === 'impulse'), th = trades.filter(t => t.tPrep === 'thought');
-      let out = '';
-      if (trades.some(t => (t.tSelfG || []).length)) out += avgRow('Résultat moyen · gestion dictée par cupidité / ego / peur', done.filter(hasN)) + avgRow('Résultat moyen · gestion disciplinée', done.filter(t => hasP(t) && !hasN(t)));
-      if (imp.length || th.length) out += row('Positions impulsives (hors app)', cnt(imp.length, 'bad')) + avgRow('Résultat moyen · impulsives', done.filter(t => t.tPrep === 'impulse')) + avgRow('Résultat moyen · feeling', done.filter(t => t.tPrep === 'mixed')) + avgRow('Résultat moyen · préparées hors app', done.filter(t => t.tPrep === 'thought'));
-      return out;
-    })() +
-    row('Positions renforcées', cnt(trades.filter(t => Number(t.tAdds) > 0).length)) +
-    row('Stops éloignés après la préparation', cnt(stopsMoved, 'bad')) +
-    row('Photographies prises avant exécution', [`${pre} / ${withSnap.length}`, withSnap.length && pre === withSnap.length ? 'ok' : 'warn']) +
-    (legacyEarly ? row('Anticipations trop précoces (ancien champ)', legacyEarly) : '');
-}
 
 /* ==========================================================================
    16. CLÔTURE EXPRESS, MODE RAPIDE
    ========================================================================== */
 var prepMissing = [];
-var fastMode = false;
 function applyFast() { $('prepare').classList.remove('fast'); }
 
 function passStatus(t, st) {
@@ -6468,8 +6298,8 @@ const xcHandler = async e => {
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
       toast(DISC_SKIP.includes(reason)
-        ? `🧘 Bien joué. Ne pas entrer quand ${{ signal: 'le signal ne vient pas', state: 'ton état n’est pas bon', limit: 'ta limite est atteinte', invalid: 'le scénario ne tient plus' }[reason]}, c’est le métier. ${patienceCount()} fiche(s) non prise(s) par discipline ce mois-ci.`
-        : `Notée comme pas prise. Tu as ${skipped.length} position(s) abandonnée(s) dans Journal › 🚫 Pas prises.`);
+        ? `🧘 Bien joué. Ne pas entrer quand ${{ signal: 'le signal ne vient pas', state: 'ton état n’est pas bon', limit: 'ta limite est atteinte', invalid: 'le scénario ne tient plus' }[reason]}, c’est le métier. ${patienceCount() > 1 ? patienceCount() + ' fiches non prises' : patienceCount() + ' fiche non prise'} par discipline ce mois-ci.`
+        : `Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;
   }
@@ -6554,15 +6384,15 @@ function nextAction() {
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
-  if (toClose.length) return { tone: 'warn', text: `${toClose.length} position(s) en cours : gère-la avec ton plan, puis clôture-la.`, btn: 'Gérer mes positions en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
+  if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: toClose.length > 1 ? 'Gérer mes positions en cours' : 'Gérer ma position en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
   if (trades.length + analyses.length >= 3 && bkD >= 7) return { tone: 'ok', text: `💾 ${settings.lastExport ? Math.floor(bkD) + ' jours sans sauvegarde' : 'Aucune sauvegarde encore'} : tes données ne sont que sur ce téléphone.`, btn: 'Sauvegarder en un geste', run: exportBackup };
-  const rvN = reviewQueue().length;
-  if (rvN) return { tone: 'ok', text: `🔍 ${rvN} sortie(s) à relire après coup : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => { rvOpen = true; renderHome(); setTimeout(() => ($('hTodo').querySelector('[data-rv]') || $('hTodo')).scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } };
+  const rvN = rvDaily().today.length;
+  if (rvN) return { tone: 'ok', text: `🔍 ${plur(rvN, 'sortie')} à relire aujourd’hui : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => { rvOpen = true; renderHome(); setTimeout(() => ($('hTodo').querySelector('[data-rv]') || $('hTodo')).scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } };
   { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + (sk.length - 1) + ' autre(s)' : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
@@ -6612,7 +6442,7 @@ $('hTodo').addEventListener('click', e => {
   const ia = e.target.closest('[data-open-a]');
   if (ia) { go('analyses'); showA(ia.dataset.openA); }
 });
-$('hTodo').addEventListener('click', e => { if (e.target.closest('[data-rvopen]')) { rvOpen = true; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
+$('hTodo').addEventListener('click', e => { if (e.target.closest('[data-rvextra]')) { rvExtra = true; rvOpen = true; renderHome(); return; } if (e.target.closest('[data-rvopen]')) { rvOpen = true; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
 $('hState').addEventListener('click', e => { if (e.target.closest('[data-hqopen]')) { hqOpen = true; renderHome(); } });
 $('recent').onclick = e => {
   const it = e.target.closest('[data-rk]');
@@ -6668,7 +6498,7 @@ const WEAK = [
 const inDays = (a, b) => trades.filter(t => { const ts = closeTsOf(t); return ts >= Date.now() - a * 864e5 && ts < Date.now() - b * 864e5; });
 const sumPnl = arr => arr.filter(isClosed).reduce((x, t) => x + (Number(t.close.pnl) || 0), 0);
 const sumR = arr => arr.filter(isClosed).reduce((x, t) => x + (rReal(t) ?? 0), 0);
-const sg = v => Math.abs(v) < 0.005 ? '0' : (v > 0 ? '+' : '') + v.toFixed(2);
+const sg = v => Math.abs(v) < 0.005 ? '0' : (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.00$/, '').replace('.', ',');
 const money = () => !!settings.showMoney;
 
 /* ---------- Engagement hebdomadaire : une règle mesurable, suivie position par position ----------
@@ -6758,7 +6588,7 @@ function renderWeek() {
       <div class="sh-t"><small>Résultat sur 7 jours</small><b class="${r > 0 ? 'tc-ok' : r < 0 ? 'tc-bad' : ''}">${rR(r)}</b><span>${money() ? sg(pnl) + ' · ' : ''}${Number.isFinite(rPrev) && prev.length ? `semaine d’avant : ${rR(rPrev)}` : `${wk.length} position${wk.length > 1 ? 's' : ''}`}</span></div>
     </div>
     ${planPct !== null ? `<div class="xs-pr" style="margin:2px 0 6px"><span>📋 Plan respecté</span><div class="sh-bar"><i class="${planPct >= 70 ? 'ok' : 'bad'}" style="width:${planPct}%"></i></div><b>${planYes} sur ${planSet.length}</b></div>` : ''}
-    ${cl.length ? `<div class="esub">Jour par jour</div>${hist}<div class="stack-leg" style="justify-content:center"><span><u class="bg-ok"></u>dans les règles</span><span><u class="bg-bad"></u>hors règle</span><span><u class="bg-pe"></u>bilan à faire</span></div>` : '<p class="hint" style="margin:8px 0;text-align:center">Aucune position clôturée ces 7 derniers jours.</p>'}
+    ${cl.length ? `<div class="esub">Jour par jour</div>${hist}` : '<p class="hint" style="margin:8px 0;text-align:center">Aucune position clôturée ces 7 derniers jours.</p>'}
     ${wk.length ? `
       ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
       ${!worst ? '' : ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · ${worst.cost < 0 ? `<span class="tc-bad">${sg(worst.cost)}</span>` : '<span class="hint">rien coûté cette fois : la règle tient quand même</span>'}` : '—')}
@@ -6995,10 +6825,6 @@ function syncNext() {
 $('aNextKind').addEventListener('change', syncNext);
 
 const posOf = a => trades.filter(t => (t.links || []).includes(a.id));
-function anaMark(a) {
-  const n = posOf(a).length;
-  return (a.aNextKind === 'opp' ? ' · 🟢' : a.aNextKind === 'wait' ? ' · 🟠' : '') + (n ? ` · ➜ ${n} pos.` : '');
-}
 function nextHtml(a) {
   const dir = a.aOppDir === 'Achat' ? '▲ Achat' : a.aOppDir === 'Vente' ? '▼ Vente' : '';
   let box = '';
@@ -7007,7 +6833,7 @@ function nextHtml(a) {
     const lad = planRuler({ d: sgn(a.aOppDir), e: num(a.aOppEntry), sl: num(a.aOppStop), tp: num(a.aOppTarget) });
     box = `<div class="callout ok" style="margin-top:0"><span>🟢</span><div><b>Opportunité proche</b> ${dirPill(a.aOppDir)} ${a.aOppType ? `<span class="badge">${esc(a.aOppType)}</span>` : ''}</div></div>
       ${lad ? `<div style="margin-top:10px">${lad}</div>` : ''}
-      <div class="mtiles">${[['Ratio', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '', 'au TP', ''], ['Lot', a.aOppLot, '', ''], ['Risque max', a.aOppRisk, '', ''], ['Perte au stop', a.aOppLoss, '', 'bad'], ['Gain visé', a.aOppGain, '', 'ok']].filter(x => String(x[1] || '').trim()).map(([l, v, sub, tn]) => mtile(l, esc(v), sub, tn)).join('')}</div>
+      <div class="mtiles">${[['Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'au TP', ''], ['Lot', a.aOppLot, '', ''], ['Risque max', a.aOppRisk, '', ''], ['Perte au stop', a.aOppLoss, '', 'bad'], ['Gain visé', a.aOppGain, '', 'ok']].filter(x => String(x[1] || '').trim()).map(([l, v, sub, tn]) => mtile(l, esc(v), sub, tn)).join('')}</div>
       ${richText(a.aOppCond) ? `<div class="rblock" style="margin-top:14px"><small>🔑 Condition de déclenchement</small><div class="rtext">${richText(a.aOppCond)}</div></div>` : ''}
       <div class="actions"><button type="button" id="aToPos" class="btn-green">＋ Préparer une position depuis cette analyse</button></div>`;
   } else if (a.aNextKind === 'wait') {
@@ -8112,12 +7938,6 @@ function finalizeUT(u) {
 }
 function utLabel(u) { return UTS.filter(([k]) => utHas(u[k])).map(([k]) => k).join(' › '); }
 function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}${a.aUT ? ' · ' + a.aUT : ''}`; }
-function utsHtml(a) {
-  const u = a.uts || {};
-  const used = UTS.filter(([k]) => (u[k] && u[k].trend) || rowsOf(u[k]).some(rowFilled));
-  if (!used.length) return '<div class="empty">Aucune lecture par UT.</div>';
-  return used.map(([k, l]) => `<div class="utblock has"><div class="ut-h"><b>${l} · ${k}</b>${u[k] && u[k].trend ? `<span class="badge">Tendance : ${TREND[u[k].trend][0]} ${TREND[u[k].trend][1]}</span>` : ""}</div><div class="srows" data-vut="${k}"></div></div>`).join('');
-}
 function renderShotRows(el, list, opts = {}) {
   if (opts.countId && $(opts.countId)) $(opts.countId).textContent = list.length ? ' · ' + list.length : '';
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
@@ -8276,7 +8096,7 @@ function renderWork() {
     const risk = pv && Number(lot) > 0 && Number.isFinite(e) && Number.isFinite(st) ? Math.abs(e - st) * Number(lot) * pv : num(v('tRisk'));
     const rr = Number.isFinite(e) && Number.isFinite(st) && Number.isFinite(tp) && e !== st ? Math.abs(tp - e) / Math.abs(e - st) : NaN;
     const q = x => x ? `<b>${esc(String(x))}</b>` : '<b class="tc-bad">?</b>';
-    $('goMirror').innerHTML = `<div class="go-mir"><small>Tu t’apprêtes à</small><div>${dir === 'Achat' ? '<span class="dpill buy">▲ acheter</span>' : dir === 'Vente' ? '<span class="dpill sell">▼ vendre</span>' : q('')} ${q(lot)} lot${Number(lot) > 1 ? 's' : ''} de ${q(inst)}</div><div class="go-mir-n"><span>Risque ${q(Number.isFinite(risk) ? Math.round(risk) : '')}</span><span>Visée ${q(Number.isFinite(rr) ? rr.toFixed(2) + ' R' : '')}</span><span>Stop ${q(v('tStop'))}</span></div><p>N’agis que si tout est réuni. Sinon, tu ne fais rien.</p></div>`; }
+    $('goMirror').innerHTML = `<div class="go-mir"><small>Tu t’apprêtes à</small><div>${dir === 'Achat' ? '<span class="dpill buy">▲ acheter</span>' : dir === 'Vente' ? '<span class="dpill sell">▼ vendre</span>' : q('')} ${q(lot)} lot${Number(lot) > 1 ? 's' : ''} de ${q(inst)}</div><div class="go-mir-n"><span>Risque ${q(Number.isFinite(risk) ? Math.round(risk) : '')}</span><span>Visée ${q(Number.isFinite(rr) ? frN(rr, 2) + ' R' : '')}</span><span>Stop ${q(v('tStop'))}</span></div><p>N’agis que si tout est réuni. Sinon, tu ne fais rien.</p></div>`; }
   $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map(([l, o, why], i) => `<div class="gate ${o ? 'ok' : 'ko'}${!o && i < 6 ? ' tap' : ''}" data-gate="${i}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div>${!o && i < 6 ? `<span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span>` : ''}</div>`).join('') + '</div>';
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
@@ -8350,7 +8170,6 @@ function utSync(sc, k) {
   try { utSumSync(sc, k); } catch {}
 }
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
-function utSetOpen(sc, k, open) { const key = sc + ':' + k; open ? utOpen.add(key) : utOpen.delete(key); utSync(sc, k); }
 document.addEventListener('input', e => {
   const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
   if (blk && e.target.matches('textarea')) { const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', ((sc === 'a' ? newUT : newPUT)[k].images || []).some(r => String(r.note || '').trim())); }
@@ -8588,8 +8407,8 @@ function stopState(t) {
   if (!d || !Number.isFinite(e) || !Number.isFinite(s)) return { k: 'unk', tone: 'warn', label: '⚠ Stop non renseigné' };
   const risk0 = Number.isFinite(s0) && s0 !== e ? Math.abs(e - s0) : NaN, lock = d * (s - e), r = lock / risk0;
   if (Math.abs(lock) <= Math.abs(e) * 1e-9 + 1e-9) return { k: 'be', tone: 'ok', label: '🔒 À break even', r: 0 };
-  if (lock > 0) return { k: 'lock', tone: 'ok', label: `🛡 Profit sécurisé${Number.isFinite(r) ? ' ' + sg(r) + ' R' : ''}`, r };
-  return { k: 'open', tone: '', label: `⛔ Risque ouvert${Number.isFinite(r) ? ' ' + r.toFixed(2) + ' R' : ''}`, r };
+  if (lock > 0) return { k: 'lock', tone: 'ok', label: `🛡 Profit sécurisé${Number.isFinite(r) ? ' ' + rR(r) : ''}`, r };
+  return { k: 'open', tone: '', label: `⛔ Risque ouvert${Number.isFinite(r) ? ' ' + rR(r) : ''}`, r };
 }
 /* break even / stop en gain : uniquement des gestes qui protègent. Éloigner passe par « Stop déplacé » et sa confrontation. */
 function secureStopPatch(t, kind, px) {
@@ -8715,7 +8534,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${(t.tMoments || []).length} relevé(s)</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
+    ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${plur((t.tMoments || []).length, 'relevé')}</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
     ${xcHtml(t)}
   </div>`;
@@ -8813,7 +8632,7 @@ function renderXDock() {
   if (v('xPrep') === 'impulse' && v('xProba') === 'high') add('warn', 'imphigh', 'impulsif mais « forte proba » : vraiment ?', 'ctx');
   if (v('xHonest') === 'no') add('warn', 'liar', 'tu admets ne pas être honnête : écris ce que tu ne voulais pas voir', 'ctx');
   if (v('xPrRisk') === 'good' && v('xEntry') && !v('xStop')) add('bad', 'riskgood', 'fier du risque sans stop posé', 'res');
-  if (/manuel avant le TP/.test(rr.note)) add('info', 'early', `coupée avant le TP : ${sg(rr.real)} R au lieu de ${rr.planned.toFixed(2)} R prévus`, 'res');
+  if (/manuel avant le TP/.test(rr.note)) add('info', 'early', `coupée avant le TP : ${sg(rr.real)} R au lieu de ${frN(rr.planned, 2)} R prévus`, 'res');
   const rank = { miss: 0, bad: 1, warn: 2, info: 3 };
   iss.sort((a, b) => rank[a[0]] - rank[b[0]]);
   const block = iss.filter(i => i[0] === 'miss' || i[0] === 'bad').length, warns = iss.filter(i => i[0] === 'warn').length;
@@ -8836,8 +8655,13 @@ $('xIssues').onclick = e => { const b = e.target.closest('[data-xgo]'); if (b) s
 $('xGuard').onclick = () => { const b = $('xIssues').querySelector('[data-xgo]'); if (b) b.click(); };
 renderXDock();
 /* ---------- Bulles d'instrument ---------- */
+/* tes favoris d'abord, puis les instruments que tu trades vraiment (les plus récents) : la bulle utile est toujours sous le pouce */
 function favList() {
-  return (String(settings.favs || '').trim() ? String(settings.favs) : 'BTC, DJ, DAX').split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
+  const own = String(settings.favs || '').trim(), split = v => v.split(/[\n;,]+/).map(x => x.trim()).filter(Boolean);
+  const rec = [...trades, ...skipped].map(t => [t.created || t.tDate, t.tInstrument]).concat(analyses.map(a => [a.created || a.aDate, a.aInstrument]))
+    .sort((x, y) => toTs(y[0]) - toTs(x[0])).map(x => String(x[1] || '').trim()).filter(Boolean);
+  const all = [...new Map([...(own ? split(own) : []), ...rec, ...(own ? [] : split('DAX, DJ, NASDAQ, BTC'))].map(x => [x.toUpperCase(), x])).values()];
+  return all.slice(0, own ? Math.max(split(own).length, 8) : 6);
 }
 function fillInst(cid, iid) {
   const el = $(cid), cur = $(iid).value.trim(), favs = favList();
@@ -8882,7 +8706,7 @@ function cfStats() {
   [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(b.textContent, done.filter(t => (t.tSelf || []).includes(b.dataset.self))));
   if (v('tInstrument') && v('tDirection')) add(`${v('tInstrument')} · ${v('tDirection').toLowerCase()}`, done.filter(t => String(t.tInstrument || '').toUpperCase() === v('tInstrument').toUpperCase() && t.tDirection === v('tDirection')));
   if (!rows.length) return '<p class="hint" style="margin:0;grid-column:1/-1">Pas encore assez d’historique : remplis la fiche, tes chiffres apparaîtront ici.</p>';
-  return rows.map(r => `<div class="cf-stat ${r.avg < 0 ? 'bad' : r.avg > 0 ? 'ok' : ''}"><span>${esc(r.label)}</span><b>${sg(r.avg)}</b><small>moy. · ${r.n} trade(s) · ${r.wr} % gagnants</small></div>`).join('');
+  return rows.map(r => `<div class="cf-stat ${r.avg < 0 ? 'bad' : r.avg > 0 ? 'ok' : ''}"><span>${esc(r.label)}</span><b>${sg(r.avg)}</b><small>moy. · ${plur(r.n, 'trade')} · ${r.wr} % gagnants</small></div>`).join('');
 }
 function renderConfront() {
   const v = k => $(k).value.trim(), q = x => x ? `<b>${esc(x)}</b>` : '<b class="tc-bad">?</b>';
@@ -8897,7 +8721,7 @@ function renderConfront() {
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')];
   const negOn = selfOn.filter(b => b.classList.contains('neg'));
   const stTxt = !a ? '' : (red ? '🔥 chaud' : stTense(a) ? '😬 tendu' : '😌 calme') + ' · ' + ago(a.date);
-  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${q(v('tLotPlan'))} lot(s) de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? loss + ' $' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
+  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${plur(q(v('tLotPlan')), 'lot')} de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? loss + ' $' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
   $('cfStats').innerHTML = cfStats();
 
   const rd = [], or = [], full = !lastFx || lastFx.full;
@@ -8992,7 +8816,7 @@ $('tCheckNotes').onclick = () => { if ($('tCheckNotes').children.length > 1) $('
 /* ==========================================================================
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)
    ========================================================================== */
-const fmtR = v => Math.abs(v) < 0.005 ? '0 R' : (v > 0 ? '+' : '') + v.toFixed(2) + ' R';
+const fmtR = v => rR(v); /* un seul format de R dans toute l'app : +1,5 R · −1 R · 0 R */
 const pctTxt = v => Number.isFinite(v) ? Math.round(v) + ' %' : '—';
 function fmtDate(s) {
   const ts = toTs(s);
@@ -9106,7 +8930,7 @@ function planVsRealHtml(t) {
   const riskOver = Number.isFinite(realRisk) && Number(f.tRisk) > 0 && realRisk > Number(f.tRisk) * 1.05;
   const slip = Number.isFinite(ea) && Number.isFinite(er0) ? er0 - ea : NaN;
   const _ = '<div class="cmp">' +
-    (t.tEntryFirst ? row('PRU', t.tEntryFirst, t.tEntryActual, ch('warn', `${t.tAdds || 1} renfort(s)`)) : '') +
+    (t.tEntryFirst ? row('PRU', t.tEntryFirst, t.tEntryActual, ch('warn', `${plur(t.tAdds || 1, 'renfort')}`)) : '') +
     row('Entrée', f.tEntryPlan, t.tEntryFirst || t.tEntryActual, Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
     row('Stop', f.tStop, t.tStop, moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
     row('Objectif', f.tTarget, t.tTarget, s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
@@ -9195,7 +9019,7 @@ function emCalcHtml(c, st) {
     } else out.part = line('', 'Indique le prix de la sortie partielle (et le % fermé) pour chiffrer ce que tu as sécurisé.');
   }
   if (st.trail === 'yes') {
-    if (st.trailHit === 'yes' && Number.isFinite(c.trailR)) out.trail = line(c.trailR > 0 ? 'ok' : 'warn', `🪜 Déclenché à <b>${esc(st.trailPrice)}</b> : <b>${fmtR(c.trailR)}</b>${u(c.trailR)}<br><b>${pctTxt(c.trailPctTP)}</b> du chemin vers le TP · variation du prix ${Number.isFinite(c.trailMove) ? (c.trailMove > 0 ? '+' : '') + c.trailMove.toFixed(2) + ' %' : '—'}${c.trailR <= 0 ? '<br>Déclenché sous ton prix d’entrée : le suiveur n’a rien protégé.' : ''}`);
+    if (st.trailHit === 'yes' && Number.isFinite(c.trailR)) out.trail = line(c.trailR > 0 ? 'ok' : 'warn', `🪜 Déclenché à <b>${esc(st.trailPrice)}</b> : <b>${fmtR(c.trailR)}</b>${u(c.trailR)}<br><b>${pctTxt(c.trailPctTP)}</b> du chemin vers le TP · variation du prix ${Number.isFinite(c.trailMove) ? (c.trailMove > 0 ? '+' : '') + frN(c.trailMove, 2) + ' %' : '—'}${c.trailR <= 0 ? '<br>Déclenché sous ton prix d’entrée : le suiveur n’a rien protégé.' : ''}`);
     else if (st.trailHit === 'yes') out.trail = line('', 'Indique le prix de déclenchement pour calculer le pourcentage.');
     else if (st.trailHit === 'no') out.trail = line('', 'Stop suiveur posé mais pas déclenché : la position s’est clôturée autrement.');
   }
@@ -9341,7 +9165,7 @@ function posVerdict(t) {
     else if (c.verdict === 'even') ex = 'même résultat que si tu avais laissé faire';
   }
   if (!ex) { const P = processScore(t); if (P.tag) { ex = P.tag[1].replace(/^\S+\s/, '').replace(' ✓', '').toLowerCase(); tone = P.tag[0]; } }
-  if (!ex && Number(t.tAdds) > 0) ex = `${t.tAdds} renfort(s)`;
+  if (!ex && Number(t.tAdds) > 0) ex = `${plur(t.tAdds, 'renfort')}`;
   return { txt: read + (ex ? ', ' + ex : ''), tone };
 }
 /* Règle horizontale en R : stop (−1R), entrée (0), TP, sortie, pic, prix après la sortie */
@@ -9395,18 +9219,7 @@ function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t.replace(/R$/, ' R
 function rS(v) {
   if (!Number.isFinite(v)) return '—';
   if (Math.abs(v) < 0.005) return '0';
-  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '') + 'R';
-}
-/* Quadrant règles × décision, en mini-grille */
-function quadHtml(t) {
-  const P = processScore(t), D = decisionScore(t), Q = quadOf(t);
-  const cells = [['both', 'Règles tenues · bonne décision'], ['tech', 'Règles tenues · lecture à travailler'], ['behav', 'Règles cassées · bonne lecture'], ['none', 'Règles et lecture à reprendre']];
-  const grid = `<div class="qgrid" aria-hidden="true">${cells.map(([k]) => `<i class="${Q && Q.k === k ? 'on t-' + Q.q[0] : ''}"></i>`).join('')}</div>`;
-  const title = Q ? Q.q[2] : P.pending ? 'Bilan à compléter' : `Décision : ${D.done}/5 verdicts`;
-  const sub = Q ? Q.q[3] : 'Renseigne le plan respecté et les verdicts pour situer cette position.';
-  return `<div class="rquad">${grid}<div style="min-width:0"><b>${esc(title)}</b><small>${esc(sub)}</small>
-    <div class="rscores"><span class="tc-${P.tone || 'x'}">Discipline <b>${P.n}/5</b></span><span class="tc-${D.tone || 'x'}">Décision <b>${D.pending ? '—' : fmt5(D.n)}</b></span></div>
-    <div class="rdots">${P.items.map(([l, o]) => `<i class="${o ? 'ok' : 'bad'}" title="${esc(l)}"></i>`).join('')}</div>${prideBar(t)}</div></div>`;
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'R';
 }
 function prideBar(t) {
   const pr = t.close?.pride || {};
@@ -9432,17 +9245,6 @@ function baCompare(beforeIm, afterIm, gal, labels = ['Avant', 'Après']) {
   return `<div class="bacmp" style="--x:50%"><img src="${afterIm.data}" alt="" data-gz="${i1}"><img class="ba-top" src="${beforeIm.data}" alt="" data-gz="${i0}">
     <button type="button" class="ba-zoom" data-gz="${i0}" aria-label="Agrandir">⤢</button><span class="ba-l">${esc(labels[0])}</span><span class="ba-r">${esc(labels[1])}</span><i class="ba-bar"></i>
     <input type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(labels[0])} et ${esc(labels[1])}" oninput="this.parentNode.style.setProperty('--x',this.value+'%')"></div>`;
-}
-/* Chiffres qui défilent à l'ouverture (désactivé si l'utilisateur réduit les animations) */
-function animateCounts(root) {
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-  root.querySelectorAll('[data-cu]').forEach(el => {
-    const v = Number(el.dataset.cu), f = el.dataset.cuf, fin = el.textContent;
-    if (!Number.isFinite(v) || !v) return;
-    const t0 = performance.now(), D = 650;
-    const step = now => { const p = Math.min(1, (now - t0) / D), e = 1 - Math.pow(1 - p, 3), x = v * e; el.textContent = p < 1 ? (f === 'R' ? fmtR(x) : sg(x)) : fin; if (p < 1) requestAnimationFrame(step); };
-    requestAnimationFrame(step);
-  });
 }
 /* Alignement des UT : combien vont dans le même sens */
 function utAlignBar(uts) {
@@ -9497,7 +9299,7 @@ function posReadView(t) {
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
   sec('plan', 'exec', 'Prise de position',
     (tags.trim() ? `<div class="rh-meta" style="margin:0 0 12px">${tags}</div>` : '') +
-    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? rr.planned.toFixed(2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '', r > 0 ? 'ok' : r < 0 ? 'bad' : '')}${mtile('Lot', `${esc(lotP || '—')} → ${esc(t.tLotActual || '—')}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', esc(sf.tRisk || t.tRisk || '—'))}${mtile('Perte au stop', esc(sf.tLoss || t.tLoss || '—'))}${mtile('Gain visé', esc(sf.tGain || t.tGain || '—'))}</div>` +
+    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '', r > 0 ? 'ok' : r < 0 ? 'bad' : '')}${mtile('Lot', `${esc(lotP || '—')} → ${esc(t.tLotActual || '—')}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', esc(sf.tRisk || t.tRisk || '—'))}${mtile('Perte au stop', esc(sf.tLoss || t.tLoss || '—'))}${mtile('Gain visé', esc(sf.tGain || t.tGain || '—'))}</div>` +
     (t.snapshot ? `<div class="rsub">Prévu → réel</div>${planVsRealHtml(t)}` : '') +
     (lad ? `<details class="dt rlad"><summary>Échelle des prix</summary><div class="ladwrap">${lad}</div></details>` : '') +
     (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
@@ -9554,7 +9356,7 @@ function posReadView(t) {
   if (t.tLatent === 'profit') lat.push(vc('ok', `💰 Passée en profit${S(t.tPeak) ? ' · pic +' + esc(t.tPeak) : ''}`));
   if (t.tLatent === 'never') lat.push(vc('', '🚫 Jamais en profit'));
   if (t.tSecure && SECURE_L[t.tSecure]) lat.push(vc(SECURE_L[t.tSecure][0], SECURE_L[t.tSecure][1]));
-  if (Number(t.tAdds) > 0) lat.push(vc('warn', `➕ ${esc(t.tAdds)} renfort(s)`));
+  if (Number(t.tAdds) > 0) lat.push(vc('warn', `➕ ${plur(esc(t.tAdds), 'renfort')}`));
   const pk = num(t.tPeak);
   const latTxt = t.tLatent === 'profit' && pk > 0 && Number.isFinite(pnl) && closed ? (pnl >= pk ? `<div class="emline ok">Tu as encaissé ${sg(pnl)} pour un pic de +${pk.toFixed(2)}.</div>` : `<div class="emline ${pnl < 0 ? 'bad' : 'warn'}">Pic à +${pk.toFixed(2)}, clôture à ${sg(pnl)} : ${(pk - pnl).toFixed(2)} rendus (${Math.round((pk - pnl) / pk * 100)} % du pic).</div>`) : '';
   const moves = (t.events || []).filter(e => /^Stop (déplacé|éloigné|rapproché)|^Break even|^Profit sécurisé|^Renfort|^État pendant/.test(e.label)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
@@ -9630,7 +9432,7 @@ function exitStatsHtml(done) {
   const hasU = money() && (secU.length || misU.length), uSplit = hasU && Math.abs(netU) >= 0.5 && Math.sign(netU) !== Math.sign(netR);
   const uIn = hasU && !uSplit ? ' (' + sg(netU) + ')' : '';
   const uNote = uSplit ? `<br><small class="hint">En argent : ${sg(netU)}. Le signe diffère parce qu’un R ne vaut pas la même somme d’une position à l’autre : les interventions qui t’ont coûté portaient sur des positions plus grosses en argent.</small>` : '';
-  const head = rated.length ? `<div class="headline ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}">${netR > 0.05 ? `✅ Tes interventions sur les sorties t’ont <b>rapporté ${fmtR(netR)}</b>${uIn} par rapport à laisser faire ton SL / TP.` : netR < -0.05 ? `❌ Tes interventions sur les sorties t’ont <b>coûté ${fmtR(netR)}</b>${uIn} : laisse davantage travailler ton plan.` : '⚖️ Tes interventions sur les sorties sont neutres : ni gain ni perte nette par rapport au plan.'}<br><small class="hint">Sur ${rated.length} sortie(s) relue(s) après coup · ${right.length} fois raison.</small>${uNote}</div>` : '';
+  const head = rated.length ? `<div class="headline ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}">${netR > 0.05 ? `✅ Tes interventions sur les sorties t’ont <b>rapporté ${fmtR(netR)}</b>${uIn} par rapport à laisser faire ton SL / TP.` : netR < -0.05 ? `❌ Tes interventions sur les sorties t’ont <b>coûté ${fmtR(netR)}</b>${uIn} : laisse davantage travailler ton plan.` : '⚖️ Tes interventions sur les sorties sont neutres : ni gain ni perte nette par rapport au plan.'}<br><small class="hint">Sur ${plur(rated.length, 'sortie relue')} après coup · ${right.length} fois raison.</small>${uNote}</div>` : '';
   const gainEx = D.filter(x => x.c.exitR > 0.02), lossEx = D.filter(x => x.c.exitR < -0.02);
   const aPctTP = avg(fin(gainEx, x => x.c.exitPctTP)), aPctSL = avg(fin(lossEx, x => -x.c.exitR * 100));
   /* suiveur */
@@ -9749,8 +9551,8 @@ function styleCheck(t, o = {}) {
     else if (Number.isFinite(c.rmin) && res.rPlan < c.rmin - 1e-9) push('warn', `R prévu ${res.rPlan.toFixed(2)} pour un ${STY_SHORT[decl]} (cadre ≥ ${c.rmin} R) : objectif de ${STY_SHORT[styOfR(res.rPlan) || prv] || 'style plus court'}.`);
   }
   if (Number.isFinite(res.rNow) && Number.isFinite(tp0) && Math.abs(tpNow - tp0) > risk * 0.02) {
-    if (Number.isFinite(c.rmax) && res.rNow > c.rmax && !(res.rPlan > c.rmax)) { push('bad', `TP repoussé à ${res.rNow.toFixed(2)} R (cadre ${STY_SHORT[decl]} ≤ ${c.rmax} R) : ton ${STY_SHORT[decl]} est en train de devenir un ${STY_SHORT[nxt] || 'trade plus long'}.`); res.dir = res.dir || 'up'; }
-    else if (Number.isFinite(c.rmin) && res.rNow < c.rmin && !(res.rPlan < c.rmin)) { push('warn', `TP rapproché à ${res.rNow.toFixed(2)} R (cadre ${STY_SHORT[decl]} ≥ ${c.rmin} R) : ça ressemble à un ${STY_SHORT[prv] || 'trade plus court'}. Peur de rendre ?`); res.dir = res.dir || 'down'; }
+    if (Number.isFinite(c.rmax) && res.rNow > c.rmax && !(res.rPlan > c.rmax)) { push('bad', `TP repoussé à ${frN(res.rNow, 2)} R (cadre ${STY_SHORT[decl]} ≤ ${c.rmax} R) : ton ${STY_SHORT[decl]} est en train de devenir un ${STY_SHORT[nxt] || 'trade plus long'}.`); res.dir = res.dir || 'up'; }
+    else if (Number.isFinite(c.rmin) && res.rNow < c.rmin && !(res.rPlan < c.rmin)) { push('warn', `TP rapproché à ${frN(res.rNow, 2)} R (cadre ${STY_SHORT[decl]} ≥ ${c.rmin} R) : ça ressemble à un ${STY_SHORT[prv] || 'trade plus court'}. Peur de rendre ?`); res.dir = res.dir || 'down'; }
   }
   /* durée */
   const inTs = toTs(o.execAt ?? t.tExecAt);
@@ -9799,7 +9601,7 @@ function styleCheck(t, o = {}) {
 function styleBoxHtml(t, o = {}, title = '⏱ Cadre de style') {
   const r = styleCheck(t, o);
   if (!r.mode) return `<div class="sty"><div class="sty-h"><b>${title}</b><span class="badge">mode non choisi</span></div><ul><li class="hint">${esc(r.msgs[0][1])}</li></ul></div>`;
-  const bar = r.open && Number.isFinite(r.ratio) ? (() => { const tn = r.ratio >= 1 ? 'bad' : r.ratio >= 0.75 ? 'warn' : ''; const w = Math.min(100, r.ratio * 100 / 1.25); return `<div class="sty-bar ${tn}"><i style="width:${w.toFixed(1)}%"></i><u style="left:80%"></u></div><div class="sty-leg"><span>${fmtDur(r.dur)}</span><span>limite ${fmtDur(r.cfg.dmax)}</span></div>`; })() : '';
+  const bar = r.open && Number.isFinite(r.ratio) ? (() => { const tn = r.ratio >= 1 ? 'bad' : r.ratio >= 0.75 ? 'warn' : ''; const w = Math.min(100, r.ratio * 100 / 1.25); return `<div class="sty-bar ${tn}"><i style="width:${frN(w, 1)}%"></i><u style="left:80%"></u></div><div class="sty-leg"><span>${fmtDur(r.dur)}</span><span>limite ${fmtDur(r.cfg.dmax)}</span></div>`; })() : '';
   return `<div class="sty ${r.level}"><div class="sty-h"><b>${title} · ${esc(r.mode)}</b><span class="hint" style="margin:0;font-size:12px">${esc(styFrameTxt(r.mode))}</span></div>${r.tag ? `<span class="badge ${r.level === 'bad' ? 'bad' : 'warn'}" style="margin-top:6px">${esc(r.tag)}</span>` : ''}${bar}<ul>${r.msgs.map(([tn, m]) => `<li class="${tn}">${esc(m)}</li>`).join('')}</ul></div>`;
 }
 function styleBadge(t) {
@@ -10384,7 +10186,6 @@ function goHomeTo(id) {
 /* ---------- Questionnaires : la question suivante vient se poser juste au-dessus de la barre du bas ----------
    Après une réponse à choix unique, si la question suivante (ou la sous-question qui vient d'apparaître) est cachée
    par la barre d'enregistrement / la navigation, on la remonte juste ce qu'il faut. Jamais plus haut. */
-var QH_SEL = '.emq-q, .cfq-q, .full > label, .fld > label, .xq-q';
 function bottomObstacle() {
   const vv = window.visualViewport, vb = vv ? vv.offsetTop + vv.height : innerHeight;
   let top = vb;
@@ -10460,7 +10261,6 @@ var FX_POL = [
   ['t', 'Cette position va-t-elle me laisser serein, ou me voler mon temps ?', [['calm', '🧘 Stop et objectif posés, je ferme l’écran', 0], ['watch', '👀 Je vais la surveiller sans arrêt', 1]]],
   ['s', 'Si elle touche mon stop, je passe quand même une bonne soirée ?', [['ok', '👍 Oui', 0], ['rum', '😣 Non, je vais ruminer', 1]]],
   ['r', 'Si je la laisse passer, demain à froid je serai…', [['frust', '😤 Frustré : c’était mon trade', 0], ['relief', '😮‍💨 Soulagé', 1]]]];
-var FX_ENT = [['early', '⏩ Trop tôt : avant le niveau ou le signal', 1], ['level', '🎯 Sur le niveau', 0], ['signal', '✅ Au signal', 0], ['late', '🏃 En retard : le prix était parti', 1]];
 function fxParse(s) { if (s && typeof s === 'object') return s; try { return JSON.parse(s || '{}') || {}; } catch { return {}; } }
 function fxGet(p) { return fxParse($(p + 'Fx')?.value); }
 function fxRsN(F) { return new Set((F.rs || []).filter(r => r && r.k && String(r.txt || '').trim().length >= 3).map(r => r.k)).size; }
@@ -10541,7 +10341,6 @@ function fxHtml(p) {
   <div class="fx-box pol"><div class="fx-h">🌿 Ton temps de vie <span class="fxdots">${dots}</span></div>${ph}
     ${pn ? `<div class="fx-pol bad"><b>🗑 ${pn > 1 ? pn + ' signaux' : '1 signal'} de pollution</b>${p === 't' ? '<button type="button" class="sitg-no" data-fx-skip>🚫 Je ne la prends pas</button>' : ''}</div>` : POLx.every(([k]) => F[k]) ? '<div class="fx-pol ok"><b>🌿 Bon pour ta tête</b><span>Stop et objectif posés, puis loin de l’écran.</span></div>' : ''}${fxPolMirror()}</div>`;
 }
-function fxRsTxt(F) { return String(fxRsN(F)); }
 function fxWrite(p, F) {
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p === 'x'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
@@ -10683,8 +10482,8 @@ function jcBodyHtml(t) {
   const broke = P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? PROC_BROKE[i] : null).filter(Boolean);
   const tag = procTagHtml(t);
   return `${tag ? `<div class="jc-tag">${tag}</div>` : ''}
-    <div class="jc-g">${g('Règles', P.n, P.pending && !broke.length, 'bilan à faire')}${g('Décision', D.n, D.pending, `${D.done}/5`)}</div>
-    <div class="jc-br ${broke.length ? 'bad' : 'ok'}">${broke.length ? broke.map(b => `✗ ${b}`).join(' · ') : P.pending ? '✓ Aucune règle cassée pour l’instant · bilan à faire' : '✓ Toutes tes règles tenues'}</div>`;
+    <div class="jc-g">${g('Règles', P.n, P.pending && !broke.length, '')}${g('Décision', D.n, D.pending, `${D.done}/5`)}</div>
+    <div class="jc-br ${broke.length ? 'bad' : 'ok'}">${broke.length ? broke.map(b => `✗ ${b}`).join(' · ') : P.pending ? '✓ Aucune règle cassée pour l’instant' : '✓ Toutes tes règles tenues'}</div>`;
 }
 
 /* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
@@ -10707,11 +10506,12 @@ function expoHtml(done) {
   const T = [['🟢', 'Faible', L.filter(x => x.e < c1)], ['🟡', 'Moyenne', L.filter(x => x.e >= c1 && x.e < c2)], ['🔴', 'Élevée', L.filter(x => x.e >= c2)]].filter(x => x[2].length);
   const st = A => { const w = A.filter(x => x.r > 0.02).length, R = A.reduce((a, x) => a + x.r, 0) / A.length, P = A.reduce((a, x) => a + (Number.isFinite(x.p) ? x.p : 0), 0); return { w: Math.round(100 * w / A.length), R, P: 100 * P / base, lo: A[0].e, hi: A[A.length - 1].e, mE: A.reduce((a2, x) => a2 + x.e, 0) / A.length }; };
   /* corrélation de Spearman (sur les rangs : robuste aux trades extrêmes) */
-  const rank = arr => { const ix = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), rk = Array(arr.length); ix.forEach(([, i], k) => rk[i] = k); return rk; };
+  /* rangs moyens pour les ex aequo : sinon des expositions identiques fabriquent une corrélation qui n'existe pas */
+  const rank = arr => { const ix = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), rk = Array(arr.length); for (let k = 0; k < ix.length;) { let j = k; while (j + 1 < ix.length && Math.abs(ix[j + 1][0] - ix[k][0]) < 1e-9) j++; for (let m = k; m <= j; m++) rk[ix[m][1]] = (k + j) / 2; k = j + 1; } return rk; };
   const rx = rank(L.map(x => x.e)), ry = rank(L.map(x => x.r)), mx = (n - 1) / 2;
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (rx[i] - mx) * (ry[i] - mx); sxx += (rx[i] - mx) ** 2; syy += (ry[i] - mx) ** 2; }
-  const rho = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, enough = n >= 10;
-  const verdict = !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
+  const rho = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, enough = n >= 10, flat = L[n - 1].e / L[0].e < 1.25; /* mise quasi constante : rien à comparer */
+  const verdict = flat ? ['ok', `<b>Ta mise est constante</b> (autour de ${f2(med)}) : aucun lien taille / résultat à chercher, c’est exactement ce qu’on veut.`] : !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
     : rho <= -0.3 ? ['bad', '<b>Plus tu t’exposes, moins tu gagnes.</b> Tes gros trades sont tes moins bons : la taille vient sans doute de l’émotion, pas de la qualité du setup.']
     : rho >= 0.3 ? ['ok', '<b>Plus tu t’exposes, mieux ça se passe.</b> Tu sembles grossir sur tes meilleurs setups. Garde-le sous tes limites.']
     : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ton trade : autant la garder constante.'];
@@ -10735,11 +10535,11 @@ function expoHtml(done) {
     </div>
     ${oddHtml}${dayCard}
     <div class="pcv-msg ${verdict[0] ? 'tc-' + verdict[0] : ''}" style="color:inherit">${verdict[1]}</div>
-    ${svg}
-    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>
-    <div class="ss-grid" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span></div>`; }).join('')}</div>
-    ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">exposé ${f2(S.mE)} en moyenne · ${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
-    <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ. Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).</p>`;
+    ${flat ? '' : `${svg}
+    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>`}
+    <div class="ss-grid${flat ? ' hide' : ''}" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span></div>`; }).join('')}</div>
+    ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">${flat ? '' : `exposé ${f2(S.mE)} en moyenne · `}${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
+    <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ.${flat ? '' : ' Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).'}</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-odd-t]'); if (b) { e.stopPropagation(); go('journal'); showT(b.dataset.oddT); } });
 
@@ -10818,14 +10618,6 @@ function expoRulesHtml() {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-exi]')) { e.stopPropagation(); const el = document.createElement('div'); el.className = 'sitg'; el.innerHTML = expoRulesHtml(); document.body.appendChild(el); el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-exi-close]')) el.remove(); }); return; }
 });
-function expoCardHtml() {
-  const X = expoLadder(); if (!X) return '';
-  const last = X.hist[X.hist.length - 1], recent = last && Date.now() - last.at < 2 * 864e5 ? last : null;
-  return `<div class="exc"><div class="exc-top"><span class="exc-i">🎚</span><div style="flex:1"><small>Ton droit d’exposition</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div><button type="button" class="exi-b" data-exi>ⓘ Les règles</button></div>
-    ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres${X.streak >= EXPO_N ? ' · il faut une espérance positive' : ` · encore ${EXPO_N - X.streak} pour passer à ${fpct(X.next)}`}</span></div>` : '<div class="exc-p"><span>Palier maximum atteint.</span></div>'}
-    ${X.pend.length ? `<div class="exc-ev warn">⏳ ${X.pend.length} bilan${X.pend.length > 1 ? 's' : ''} à faire : sans bilan dans les ${Math.min(...X.pend.map(p2 => p2.left))} h, ton compteur repart à zéro.</div>` : ''}
-    ${recent ? `<div class="exc-ev ${recent.to > recent.from ? 'ok' : 'bad'}">${recent.to > recent.from ? `⬆️ Palier gagné : ${fpct(EXPO_T[recent.to])} (${esc(recent.why)})` : recent.to < recent.from ? `⬇️ Palier perdu : ${esc(recent.why)}` : `↺ Compteur remis à zéro : ${esc(recent.why)}`}</div>` : ''}</div>`;
-}
 function expoEvoHtml() {
   const X = expoLadder(); if (!X) return '';
   const H = X.hist.slice(-6).reverse();
@@ -10854,7 +10646,7 @@ function seanceHtml() {
     <div class="sx-h"><b>📅 Ta séance</b><span>${esc(dateL)}</span></div>
     <div data-dplan>${dayPlanHtml()}</div>
     <div class="sx-g">
-      <div class="sx-t"><small>Positions</small><b class="${mp && d.n >= mp ? 'tc-warn' : ''}">${d.n}${mp ? ` <i>sur ${mp}</i>` : ''}</b>${dots || '<span class="sx-n">pas de maximum fixé</span>'}</div>
+      <div class="sx-t"><small>Positions aujourd’hui</small><b class="${mp && d.n >= mp ? 'tc-warn' : ''}">${d.n}${mp ? ` <i>sur ${mp}</i>` : ''}</b>${dots || '<span class="sx-n">pas de maximum fixé</span>'}</div>
       <div class="sx-t"><small>Par trade, au maximum</small><b>${per ? Math.round(per) + ' €' : '—'}</b>${X ? `<button type="button" class="sx-n linkbtn" data-exi style="margin:0;padding:0;min-height:0">🎚 ton droit ${fpct(X.pct)} ⓘ</button>` : '<span class="sx-n">fixe ton risque dans Réglages</span>'}</div>
     </div>
     ${stop ? `<div class="sx-stop ${reached ? 'bad' : pct >= 70 ? 'warn' : ''}">
@@ -11063,7 +10855,6 @@ function sitLesson(keys) {
   const t = L.find(x => sitsOfTrade(x).some(k => keys.includes(k))) || L.find(x => processScore(x).n < 5);
   return t ? { txt: String(t.close.lesson).trim(), when: new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) } : null;
 }
-function sitChipsHtml(keys) { return keys.map(k => `<span class="sit-chip">${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</span>`).join(''); }
 /* bloc « ton passé » : situations, chiffres, ta leçon */
 function sitBlockHtml(keys, opts = {}) {
   if (!keys.length) return '';
@@ -11234,7 +11025,7 @@ document.addEventListener('click', e => {
 function coldMindHtml() {
   const R0 = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).length);
   const q = coldQueue().length;
-  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${R0.length} relecture(s) à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
+  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${plur(R0.length, 'relecture')} à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
   const tot = R0.reduce((a, t) => a + t.cold.claims.length, 0), bad = R0.reduce((a, t) => a + (t.cold.wrong || []).length, 0), okP = Math.round(100 * (tot - bad) / tot);
   const rows = CLAIMS.map(([k]) => ({ k, ...coldStat(k) })).filter(x => x.n >= 2).sort((a, b) => b.wrong / b.n - a.wrong / a.n);
   const worst = rows.find(x => x.wrong);
@@ -11316,9 +11107,9 @@ function renderProto() {
       <h3>🧭 Fin de journée : reprendre la main</h3><button type="button" class="pf-sum" data-protoopen>3 lignes à écrire, puis tu clos ta journée <b>›</b></button>
       <div class="why">${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
       <div class="shock">${esc(msg)}</div>
-      ${open ? `<p class="hint" style="margin:0 0 8px">${open} position(s) encore ouverte(s) : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}
+      ${open ? `<p class="hint" style="margin:0 0 8px">${plur(open, 'position')} encore ${open > 1 ? 'ouvertes' : 'ouverte'} : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}
       <div class="pstep" data-ps="closed"><span class="pn">1</span><div class="pb">${(() => { const gt = gageTriggered(); if (!gt.length) return '<label class="chk-big"><input type="checkbox" data-pr="closed"><span>J’ai fermé cTrader et annulé mes ordres en attente.</span></label>';
-        return open ? `<div class="gage-step off">🔒 <b>Ton gage : ${esc(gt.map(x => GAGE_T[x].toLowerCase()).join(', '))}</b><span>Ferme d’abord ta ou tes ${open} position(s) ouverte(s) : on ne bloque jamais cTrader avec une position en vie. Ensuite, cette étape s’activera.</span></div><input type="checkbox" data-pr="closed" hidden>`
+        return open ? `<div class="gage-step off">🔒 <b>Ton gage : ${esc(gt.map(x => GAGE_T[x].toLowerCase()).join(', '))}</b><span>Ferme d’abord ta ou tes ${plur(open, 'position ouverte')} : on ne bloque jamais cTrader avec une position en vie. Ensuite, cette étape s’activera.</span></div><input type="checkbox" data-pr="closed" hidden>`
           : `<label class="chk-big gage-step"><input type="checkbox" data-pr="closed" data-gage="1"><span>🔒 <b>Gage : j’ai bloqué cTrader dans Stay Focused pour 24 h</b><br><small class="hint">Mode strict activé · application <b>et</b> sites cTrader / FTMO · aucune position ouverte, ordres en attente annulés. Déclenché par : ${esc(gt.map(x => GAGE_T[x].toLowerCase()).join(', '))}.</small></span></label>`; })()}</div></div>
       <div class="pstep" data-ps="what"><span class="pn">2</span><div class="pb"><label>Ce qui s’est passé <span class="hint">(les faits, pas le jugement)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : stop éloigné de 43 650 à 43 580 sur le DJ."></textarea></div></div>
       <div class="pstep" data-ps="trig"><span class="pn">3</span><div class="pb"><label>Le déclencheur <span class="hint">(ce que j’ai ressenti juste avant)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : le prix approchait du stop, j’ai eu peur de prendre la perte."></textarea></div></div>
@@ -11424,13 +11215,6 @@ $('hProto').addEventListener('click', async e => {
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }
 });
 
-/* ---------- fin de séance : le journal contient-il TOUTES les positions passées dans cTrader ? ---------- */
-function syncHtml() {
-  const k = todayKey(), log = settings.syncLog || {}, ok = !!log[k];
-  const days = [...new Set(trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).map(t => dayOf(execTsOf(t))))];
-  const conf = days.filter(x => log[x]).length;
-  return `<label class="chk-big" style="margin-top:10px${ok ? ';border-color:var(--green);background:#0f2a1c' : ''}"><input type="checkbox" data-sync ${ok ? 'checked' : ''}><span>Fin de séance : toutes mes positions cTrader d’aujourd’hui sont saisies ici${dayStats().n ? '' : ' (ou je n’ai pas tradé)'}.<small class="hint" style="display:block;margin-top:2px">${days.length ? `Journal confirmé complet ${conf}/${days.length} jour${days.length > 1 ? 's' : ''} de trading sur 30 j.` : 'L’app ne voit pas ton courtier : c’est toi qui garantis que rien ne manque.'}</small></span></label>`;
-}
 $('hDay').addEventListener('change', async e => {
   const c = e.target.closest('[data-sync]'); if (!c) return;
   const L = { ...(settings.syncLog || {}) };
@@ -12031,7 +11815,7 @@ function ctLaneHtml() {
   const P = ctPending(), oldest = P.length ? P[P.length - 1].openTs : 0;
   return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`
     + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
-    + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${P.length - 5} autre(s) ensuite, de la plus récente à la plus ancienne.</p>` : '');
+    + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 /* « Clore ma séance » : la séance n'est pas complète tant qu'une position cTrader du jour n'est pas rapprochée */
 function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
