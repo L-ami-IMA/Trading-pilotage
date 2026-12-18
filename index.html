@@ -1312,7 +1312,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-tl > summary{font-size:13.5px;color:#b9d8ff;cursor:pointer;list-style:none;padding:4px 0}.sx-tl > summary::-webkit-details-marker{display:none}.sx-tl > summary::after{content:' ⌄';color:var(--muted)}.sx-tl[open] > summary::after{content:' ⌃'}
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
 .ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
-.em-trail .em-aft{display:none!important}.lv-trail{margin:6px 0;padding:7px 10px;border-radius:10px;background:#0f2a1c;border:1px solid #2f8a54;font-size:12.5px;color:#b9f0cd}.xmode button{flex:1}.xm-hint{margin:6px 0 0;font-size:12.5px;color:#9fc4ff;line-height:1.4}#tPxGrid.trail .pr-tp{display:none}
+.em-trail .em-aft{display:none!important}.bq-why{display:block;font-size:11px;color:#f0c27a;font-weight:500}.xm-hint.warn-h{color:#f0c27a}.lv-trail{margin:6px 0;padding:7px 10px;border-radius:10px;background:#0f2a1c;border:1px solid #2f8a54;font-size:12.5px;color:#b9f0cd}.xmode button{flex:1}.xm-hint{margin:6px 0 0;font-size:12.5px;color:#9fc4ff;line-height:1.4}#tPxGrid.trail .pr-tp{display:none}
 .ts-sws{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ts-sw{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:#131c2b;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:600}.ts-sw i{width:26px;height:15px;border-radius:8px;background:#2a3850;position:relative;transition:background .15s}.ts-sw i::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#8a97ab;transition:left .15s,background .15s}.ts-sw.on{color:var(--txt);border-color:#3f5f9a;background:#16253b}.ts-sw.on i{background:#2f8a54}.ts-sw.on i::after{left:13px;background:#fff}.ts-sw:disabled{opacity:.45}
 .ts-sty{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px;border-radius:12px;background:#0f1724;border:1px solid var(--line)}.ts-sh,.ts-sr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center}.ts-sh b{font-size:13px}.ts-sr span{display:flex;flex-direction:column;text-align:left}.ts-sr span b{font-size:12.5px}.ts-sr span small{font-size:10.5px;color:var(--muted)}.ts-sr em{font-style:normal;font-size:12.5px;font-weight:700;padding:4px 0;border-radius:7px}.ts-sr em.ts-na{grid-column:2/-1;font-weight:400;font-size:11.5px;color:var(--muted)}.ts-sr.few{opacity:.55}.ts-sr em.best{background:#0f2a1c;outline:1px solid #2f8a54}
 .ts-run{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#131c2b;border:1px solid var(--line)}.ts-run>span{display:flex;align-items:center;gap:8px;font-size:13.5px}
@@ -4011,6 +4011,11 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   `;
 
   $('cPlan').value = t.close?.plan || '';
+  /* suiveur prévu + sortie autrement : les données disent « non ». Présélectionné, modifiable, mais un « oui » contraire reste visible. */
+  { const how = t.exitm?.how, dataNo = trailOf(t) && ['manual', 'be', 'tp'].includes(how);
+    $('cPlan').dataset.auto = dataNo ? 'no' : '';
+    if (dataNo && !t.close?.plan) $('cPlan').value = 'no';
+    if (dataNo) $('cPlan').closest('.full')?.insertAdjacentHTML('beforeend', `<p class="xm-hint warn-h" id="cPlanAuto">🤖 Suiveur prévu, sortie ${esc(emHowLabel(how).replace(/^\S+\s/, '').toLowerCase())} détectée : « ❌ Non » présélectionné. Tu peux changer, mais un « Oui » restera signalé sur la fiche.</p>`); }
   $('cRedo').value = t.close?.redo || '';
   const redoHint = () => { const r = $('cRedo').value, p = Number($('cPnl').value); $('cRedoHint').textContent = !r ? 'Juge la décision, pas le résultat : regret émotionnel ou vraie leçon ?' : r === 'yes' && p < 0 ? 'Alors cette perte est un coût normal de ton métier. Rien à corriger, tout à accepter.' : r === 'no' && p > 0 ? 'Ce gain ne valide rien : ne le laisse pas t’apprendre la mauvaise leçon.' : r === 'yes' ? 'Décision à reproduire.' : r === 'adjust' ? 'Note l’ajustement dans tes enseignements : c’est là qu’est le progrès.' : 'Écris ce que tu changerais : c’est la vraie leçon de ce trade.'; };
   $('cRedo').addEventListener('change', redoHint); $('cPnl').addEventListener('input', redoHint); redoHint();
@@ -4101,6 +4106,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       close: {
         pnl: $('cPnl').value,
         plan: $('cPlan').value,
+        planVsData: $('cPlan').dataset.auto === 'no' && $('cPlan').value === 'yes' ? 'override' : '',
         redo: $('cRedo').value,
         proud: t0.close?.proud || '',
         pride: { entry: $('cPrEntry').value, flow: $('cPrFlow').value, secure: $('cPrSecure').value, exit: $('cPrExit').value, risk: $('cPrRisk').value },
@@ -4937,7 +4943,7 @@ function reviewCard(t) {
   if (st === 'how') {
     const c = exitCalc(emCtxT(t), {}), near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.03;
     const sug = !Number.isFinite(c.exitR) ? '' : near(c.exitR, c.rTP) ? 'tp' : near(c.exitR, -1) ? 'sl' : near(c.exitR, 0) ? 'be' : 'manual';
-    q = 'Comment s’est-elle clôturée ?'; key = 'how'; step = '1/2';
+    q = 'Comment s’est-elle clôturée ?' + (em.howAsk ? ' <small class="hint">Sortie trop proche d’un de tes niveaux pour que l’app tranche seule.</small>' : ''); key = 'how'; step = '1/2';
     opts = EM_HOW.map(([v, l]) => [v, l, v === sug]);
   } else {
     key = afterKeyOf(em.how); step = '2/2';
@@ -5328,6 +5334,7 @@ function bilanGuide(d, t) {
       x.blk.classList.toggle('bq-next', !done && x !== cur);
       { const vals = x.ids.map(i => $(i)?.value || ''), tn = vals.map(v => ({ good: 'ok', mid: 'warn', bad: 'bad' }[v] || TONES[v] || '')); x.blk.querySelector('.bq-sum').dataset.tone = tn.includes('bad') ? 'bad' : tn.includes('warn') ? 'warn' : ''; }
       x.blk.querySelector('.bq-sum').innerHTML = `<span>${x.lab}</span><b>${x.ids.length > 1 ? x.ids.map(i => PR[$(i).value] || '·').join(' ') : esc(txt(x.id))}</b><i>modifier</i>`;
+      if (x.id === 'cPlan' && $('cPlan').dataset.auto === 'no') x.blk.querySelector('.bq-sum span').innerHTML = `${x.lab}<small class="bq-why">🤖 ${$('cPlan').value === 'yes' ? 'contraire aux données : sera signalé' : 'sortie avant ton suiveur'}</small>`;
     });
     /* le verdict en direct : discipline (règles) × décision (verdicts) */
     const close = { ...(t.close || {}), plan: $('cPlan').value, redo: $('cRedo').value, read: $('cRead').value, anticip: $('cAnticip').value, confirm: $('cConfirm').value, exec: $('cExec').value };
@@ -11705,6 +11712,38 @@ async function ctFollowLinked() {
 
 /* ---------- après coup automatique : bougies M1 jusqu'à 24 h après la sortie ---------- */
 /* suiveur prévu mais sortie autrement (main, BE, TP) : que t'aurait donné le suiveur ? Rejoué avec les bougies cTrader. */
+/* déduit la façon dont la position s'est fermée, à partir des prix : tranché seulement quand c'est net, sinon on te demande.
+   best = meilleur prix atteint entre l'entrée et la sortie (bougies cTrader) : sert à reconnaître un suiveur 1 R prévu. */
+function autoHowOf(t, best) {
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan), x = num(t.tExitActual);
+  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - s0);
+  if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0) return null; /* sorties partielles : à toi de dire */
+  const tol = 0.05 * R, grey = 0.15 * R, at = lv => Number.isFinite(lv) && Math.abs(x - lv) <= tol, near = lv => Number.isFinite(lv) && Math.abs(x - lv) <= grey;
+  const moved = Number.isFinite(s1) && Math.abs(s1 - s0) > tol;
+  if (at(tp)) return { v: 'tp', why: 'sortie au prix de ton TP' };
+  if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
+  if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : null;
+  if (trailOf(t) && Number.isFinite(best)) {
+    const lvl = best - d * R; /* niveau du suiveur 1 R au moment de la sortie */
+    if (Math.abs(x - lvl) <= Math.max(tol, 0.1 * R) || d * (x - lvl) < 0) return { v: 'trail', why: 'sortie au niveau de ton suiveur 1 R (1 R sous le meilleur prix)' };
+    return { v: 'manual', why: `sortie au-dessus du niveau du suiveur (${String(+lvl.toFixed(2)).replace('.', ',')}) : coupée avant qu’il soit touché` };
+  }
+  if ([tp, s0, s1, e].some(near)) return null; /* trop proche d'un niveau pour trancher */
+  return { v: 'manual', why: 'sortie loin de tous tes niveaux (TP, stop, entrée)' };
+}
+async function ctAutoHowScan(c) {
+  const now = Date.now(), todo = trades.filter(t => isClosed(t) && !t.exitm?.how && !t.exitm?.howAsk && Number.isFinite(num(t.tExitActual)) && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5).slice(0, 15);
+  let n = 0;
+  for (const t of todo) {
+    let best = NaN;
+    if (trailOf(t) && c) { try { const I = trailInputs(t); if (I) { const bars = await trailBars(c, t, I), xT = toTs(t.tExitAt || t.closedAt); (bars || []).filter(b => b.ts <= xT).forEach(b => { const f = I.d > 0 ? b.hi : b.lo; if (!Number.isFinite(best) || I.d * (f - best) > 0) best = f; }); } } catch { } }
+    const r = autoHowOf(t, best), nowI = new Date().toISOString();
+    const u = r ? { ...t, exitm: { ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: nowI } }, events: [...(t.events || []), { date: nowI, label: `🤖 Clôture détectée : ${emHowLabel(r.v)} (${r.why})` }] }
+      : { ...t, exitm: { ...(t.exitm || {}), howAsk: true } }; /* ambigu : on te le demandera, sans réessayer à chaque synchro */
+    await dbPut('trades', u); upsert(trades, u); if (r) n++;
+  }
+  return n;
+}
 async function ctTrailCmpScan(c) {
   const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && ['manual', 'be', 'tp'].includes(t.exitm?.how) && !t.exitm?.trailCmp?.final
     && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
@@ -11722,6 +11761,7 @@ async function ctTrailCmpScan(c) {
   return n;
 }
 async function ctAfterScan(c) {
+  try { await ctAutoHowScan(c); } catch { }
   try { await ctTrailCmpScan(c); } catch { }
   const now = Date.now(), todo = trades.filter(t => {
     if (trailOf(t)) return false; /* les trades en suiveur ont leur propre comparaison */
@@ -11751,13 +11791,18 @@ function trailStatusHtml(t) {
   if (!how) return '<div class="ctw info"><div><b>🪜 Sortie prévue : suiveur 1 R</b><span>Dis comment tu es sorti : par le suiveur, ton stop, ou à la main.</span></div></div>';
   if (how === 'trail' || how === 'sl') return `<div class="ctw ok"><div><b>🪜 Plan de sortie respecté</b><span>${how === 'trail' ? 'Sortie par ton stop suiveur, comme prévu.' : 'Ton stop initial a été touché avant que le suiveur ne démarre : c’est le plan.'}</span></div></div>`;
   const lab = emHowLabel(how).replace(/^\S+\s/, '').toLowerCase();
-  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b><span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
+  const ovr = t.close?.planVsData === 'override' ? '<span class="tc-warn">⚠️ Plan déclaré respecté malgré cette sortie.</span>' : '';
+  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
   const ct = typeof ctReady === 'function' && ctReady();
-  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b><span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
+  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
+function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
 function ctWatchHtml(t) {
-  if (trailOf(t)) return trailStatusHtml(t);
-  if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return '';
+  if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
+  if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
+  return howAutoHtml(t) + ctWatchCore(t);
+}
+function ctWatchCore(t) {
   const em = t.exitm || {}, x0 = toTs(t.tExitAt || t.closedAt); if (!Number.isFinite(x0)) return '';
   const age = Date.now() - x0, A = em.afterAuto, W = em.watch, k = afterKeyOf(em.how);
   if (age > 31 * 864e5 && !A) return '';
