@@ -11240,12 +11240,14 @@ function renderProto() {
   }
   const prev = Object.keys(log).filter(x => x < k).sort().pop();
   if (prev && settings.repriseAck !== k && Date.parse(k) - Date.parse(prev) <= 4 * 864e5) {
-    const L = log[prev], base = cfg0('riskDef'), half = base > 0 ? Math.round(base / 2 * 100) / 100 : 0, done = riskTodayVal() > 0;
+    /* « repartir petit » = la moitié de ce que tu as VRAIMENT le droit de risquer aujourd'hui (base ET droit d'exposition), pas de ta base seule */
+    const L = log[prev], base = cfg0('riskDef'), cur = riskCap() || base, half = cur > 0 ? Math.round(cur / 2 * 100) / 100 : 0, done = riskTodayVal() > 0;
+    const lossHalf = cfg0('loss') > 0 && base > 0 ? Math.round(cfg0('loss') * half / base) : 0, nSt = cfg0('loss') > 0 && base > 0 ? String(+(cfg0('loss') / base).toFixed(2)).replace('.', ',') : '';
     box.innerHTML = `<div class="proto rep"><h3>🌅 Reprise</h3>
       <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc((L.why || []).join(', '))}). Tu avais écrit pour aujourd’hui :</p>
       <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>
       ${L.trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(L.trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
-      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${riskTodayVal()} par trade${dayLossCut() < 1 ? ` · perte max ${Math.round(dayLossLim())}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : risque ${half} par trade${cfg0('loss') > 0 ? ` · perte max ${Math.round(cfg0('loss') / 2)}` : ''} aujourd’hui</button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} € par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} €` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} €)${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;
   }
@@ -11304,7 +11306,7 @@ $('hProto').addEventListener('click', async e => {
   const h = e.target.closest('[data-rep-half]');
   if (h) {
     try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    toast(`Aujourd’hui : risque ${h.dataset.repHalf} par trade${dayLossCut() < 1 ? `, perte max ${Math.round(dayLossLim())}` : ''}${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())}` : ''}. Demain, retour à ta base.`);
+    toast(`Aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Demain, retour à ton droit normal.`);
     renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }
