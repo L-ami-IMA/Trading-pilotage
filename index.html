@@ -1175,7 +1175,7 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .mg-mo-d{margin-top:12px}.mg-mo-d>summary{cursor:pointer;font-size:14px;color:#cfe0f5;padding:6px 2px}
 .dplan{border:1px solid #3f7cc4;background:#10233b;border-radius:14px;padding:12px;margin:0 0 10px;display:flex;flex-direction:column;gap:6px}.dplan.ok{border-color:#2f6aa6;background:#0f1d31}
 .dplan-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}.dplan-h b{font-size:15px;color:#b9d8ff}.dplan-s{font-size:12.5px;color:var(--muted);margin-top:4px}
-.dplan .chips{margin:0}.dplan-n{display:grid!important;grid-template-columns:repeat(3,1fr) 1.3fr;gap:6px}.dplan-n input{min-height:44px;text-align:center;font-size:16px;border-radius:10px;padding:0 6px}.dplan-n input.on{border-color:#5aa0ec;background:#1d4f86;color:#fff}.dplan textarea{min-height:52px}.dplan-go{margin-top:6px}.dplan-l{display:flex;flex-wrap:wrap}
+.dplan .chips{margin:0}.dplan-n{display:grid!important;grid-template-columns:repeat(3,1fr) 1.3fr;gap:6px}.dplan-n input{min-height:44px;text-align:center;font-size:16px;border-radius:10px;padding:0 6px}.dplan-n input.on{border-color:#5aa0ec;background:#1d4f86;color:#fff}.dplan textarea{min-height:52px}.dplan-go{margin-top:6px}.dplan-go.dim{opacity:.45}.dplan-miss{display:block;margin-top:6px;font-size:13px;color:#f0c36a}.dplan .chip.on{background:#28619a;border-color:#5aa0ec;color:#fff;font-weight:600;box-shadow:0 0 0 2px #5aa0ec inset}.dplan-flash{animation:dplanFlash .9s ease 2;border-radius:12px}@keyframes dplanFlash{0%,100%{box-shadow:none}50%{box-shadow:0 0 0 3px #f0c36a}}.dplan-l{display:flex;flex-wrap:wrap}
 .dplan-o{display:flex;flex-direction:column;gap:2px;padding:8px 10px;border-radius:10px;background:#141c2c;border-left:3px solid #7d64c9}.dplan-o small{color:var(--muted);font-size:12px}.dplan-o span{font-size:13px;font-style:italic;color:#d6caff}
 .sit-ask{font-size:15px;margin:0 0 8px;color:#fff}
 .sit-later{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:#151d2a;border:1px dashed #4a566a;margin:0 0 10px}.sit-later.ready{border-style:solid;border-color:#c9952f;background:#2a2010}.sit-later span{font-size:13px;color:#c9d6e6}.sit-later .small-btn{margin-top:4px}
@@ -10906,7 +10906,7 @@ function dayPlanHtml() {
     <small class="dplan-s">Positions maximum aujourd’hui</small><div class="seg dplan-n">${[1, 2, 3].map(n => `<button type="button" class="${d.maxPos === n ? 'on' : ''}" data-pl-n="${n}">${n}</button>`).join('')}<input type="number" inputmode="numeric" min="1" max="50" data-pl-nx class="${d.maxPos > 3 ? 'on' : ''}" value="${d.maxPos > 3 ? d.maxPos : ''}" placeholder="Autre" aria-label="Autre nombre de positions"></div>
     <small class="dplan-s">Mon obstacle le plus probable aujourd’hui</small><div class="chips">${OBST.map(o => `<button type="button" class="chip${d.obst === o[0] ? ' on' : ''}" data-pl-o="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
     ${d.obst ? `<small class="dplan-s">Ma parade <span class="hint">(si… alors…)</span></small><textarea rows="2" data-pl-p>${esc(d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '')}</textarea>` : ''}
-    <button type="button" class="dplan-go" data-pl-go ${d.instr.length && d.obst ? '' : 'disabled'}>✅ Valider mon plan</button></div>`;
+    ${d.instr.length && d.obst ? '' : `<small class="dplan-miss">Il manque : ${[d.instr.length ? '' : 'un instrument', d.obst ? '' : 'un obstacle'].filter(Boolean).join(' et ')}</small>`}<button type="button" class="dplan-go${d.instr.length && d.obst ? '' : ' dim'}" data-pl-go>✅ Valider mon plan</button></div>`;
 }
 document.addEventListener('input', e => {
   const x = e.target.closest?.('[data-pl-nx]'); if (!x) return;
@@ -10929,6 +10929,12 @@ document.addEventListener('click', async e => {
   if (po) { if (d.obst !== po.dataset.plO) { d.obst = po.dataset.plO; d.parade = ''; } renderDayPlan(); return; }
   if (e.target.closest('[data-pl-go]')) {
     const nx = host.querySelector('[data-pl-nx]'), nv = nx ? Math.round(num(nx.value)) : NaN; if (Number.isFinite(nv) && nv >= 1) d.maxPos = nv;
+    if (!d.instr.length || !d.obst) {
+      const miss = !d.instr.length ? host.querySelector('[data-pl-i]')?.parentElement : host.querySelector('[data-pl-o]')?.parentElement;
+      toast(!d.instr.length ? 'Touche au moins un instrument (DJ, DAX…) pour valider ton plan.' : 'Choisis ton obstacle le plus probable pour valider ton plan.', true);
+      if (miss) { miss.classList.remove('dplan-flash'); void miss.offsetWidth; miss.classList.add('dplan-flash'); miss.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
+      return;
+    }
     if (!(d.maxPos >= 1)) { toast('Choisis ton nombre de positions maximum.', true); return; }
     const plan = { instr: d.instr, maxPos: d.maxPos, obst: d.obst, parade: (d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '').trim(), at: new Date().toISOString() };
     try { await patchSettings({ dayPlans: { ...(settings.dayPlans || {}), [todayKey()]: plan } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
