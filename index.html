@@ -1313,6 +1313,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
 .ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
 .em-trail .em-aft{display:none!important}.bq-why{display:block;font-size:11px;color:#f0c27a;font-weight:500}.xm-hint.warn-h{color:#f0c27a}.lv-trail{margin:6px 0;padding:7px 10px;border-radius:10px;background:#0f2a1c;border:1px solid #2f8a54;font-size:12.5px;color:#b9f0cd}.xmode button{flex:1}.xm-hint{margin:6px 0 0;font-size:12.5px;color:#9fc4ff;line-height:1.4}#tPxGrid.trail .pr-tp{display:none}
+.pva{display:flex;flex-direction:column;gap:6px;margin-top:8px}.pva-r{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px 10px;border-radius:10px;background:#0f1724;border:1px solid var(--line);font-size:12.5px}.pva-r>b{font-size:13px}.pva-r>span{flex:1 1 200px;color:var(--muted)}.pva-r>span b{color:var(--txt)}.pva-r.ok{border-color:#2f8a54}.pva-r.bad{border-color:#c4404f;background:#22121a}.pva-r .small-btn{margin:0}
 .ts-acts{display:flex;gap:8px;flex-wrap:wrap}.ts-acts .small-btn{margin:0}
 .ts-sws{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ts-sw{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:#131c2b;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:600}.ts-sw i{width:26px;height:15px;border-radius:8px;background:#2a3850;position:relative;transition:background .15s}.ts-sw i::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#8a97ab;transition:left .15s,background .15s}.ts-sw.on{color:var(--txt);border-color:#3f5f9a;background:#16253b}.ts-sw.on i{background:#2f8a54}.ts-sw.on i::after{left:13px;background:#fff}.ts-sw:disabled{opacity:.45}
 .ts-sty{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px;border-radius:12px;background:#0f1724;border:1px solid var(--line)}.ts-sh,.ts-sr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center}.ts-sh b{font-size:13px}.ts-sr span{display:flex;flex-direction:column;text-align:left}.ts-sr span b{font-size:12.5px}.ts-sr span small{font-size:10.5px;color:var(--muted)}.ts-sr em{font-style:normal;font-size:12.5px;font-weight:700;padding:4px 0;border-radius:7px}.ts-sr em.ts-na{grid-column:2/-1;font-weight:400;font-size:11.5px;color:var(--muted)}.ts-sr.few{opacity:.55}.ts-sr em.best{background:#0f2a1c;outline:1px solid #2f8a54}
@@ -2269,7 +2270,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
       </div></div>
       <div class="sgrp"><div class="sg-h"><b>📈 Instruments</b><small>La valeur du point sert à calculer ton risque réel.</small></div><div class="grid">
         <div class="full"><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="DJ, BTC, EURUSD"></div>
-        <div class="full"><label>Valeur d’1 point de prix pour 1,00 lot (€ / $)</label><div id="pvTable" class="pv-tab"></div><textarea id="sPv" class="hide" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
+        <div class="full"><label>Valeur d’1 point de prix pour 1,00 lot (€ / $)</label><div id="pvTable" class="pv-tab"></div><div id="pvAudit"></div><textarea id="sPv" class="hide" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
         <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
       </div></div>
       <div class="sgrp"><div class="grid">
@@ -2496,8 +2497,10 @@ function dbOp(storeName, mode, fn) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, mode);
     const r = fn(tx.objectStore(storeName));
-    r.onsuccess = () => resolve(r.result);
     r.onerror = () => reject(r.error);
+    /* écriture : « fait » seulement quand le téléphone a validé la transaction (sinon une fermeture brutale peut perdre la donnée) */
+    if (mode === 'readwrite') { tx.oncomplete = () => resolve(r.result); tx.onabort = tx.onerror = () => reject(tx.error || r.error || new Error('écriture annulée')); }
+    else r.onsuccess = () => resolve(r.result);
   });
 }
 
@@ -3333,6 +3336,7 @@ function updatePrepareStatus() {
   const lines = [], mets = [];
   const e = num(v('tEntryPlan')), st = num(v('tStop')), t = num(v('tTarget')), dir = v('tDirection');
   if (left > 0) lines.push(['warn', `Pause active : encore ${left} min. Pas d’entrée avant.`]);
+  { const A = pvAudit().find(a => a.bad && a.k === String(v('tInstrument')).trim().toUpperCase()); if (A) mets.push(['bad', `⚠️ <b>Risque affiché faux ?</b> Tes stops ${esc(A.k)} coûtent ${String(+A.med.toFixed(2)).replace('.', ',')} × le risque affiché : corrige la valeur du point (Réglages)`]); }
   if (isTrailPlan()) mets.push(['ok', '🪜 <b>Suiveur 1 R</b> · pas de TP']);
   else if ([e, st, t].every(Number.isFinite) && e !== st) {
     const wrong = dir === 'Achat' ? !(st < e && t > e) : dir === 'Vente' ? !(st > e && t < e) : false;
@@ -3454,7 +3458,7 @@ function newTrade() {
 }
 
 $('tFiles').onchange = async e => {
-  newT.push(...await processImages(e.target.files, 'before'));
+  newT.push(...await processImages(e.target.files, 'before')); saveDraftT();
   renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
   e.target.value = '';
 };
@@ -4016,6 +4020,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   { const how = t.exitm?.how, dataNo = trailOf(t) && ['manual', 'be', 'tp'].includes(how);
     $('cPlan').dataset.auto = dataNo ? 'no' : '';
     if (dataNo && !t.close?.plan) $('cPlan').value = 'no';
+    $('cPlanAuto')?.remove();
     if (dataNo) $('cPlan').closest('.full')?.insertAdjacentHTML('beforeend', `<p class="xm-hint warn-h" id="cPlanAuto">🤖 Suiveur prévu, sortie ${esc(emHowLabel(how).replace(/^\S+\s/, '').toLowerCase())} détectée : « ❌ Non » présélectionné. Tu peux changer, mais un « Oui » restera signalé sur la fiche.</p>`); }
   $('cRedo').value = t.close?.redo || '';
   const redoHint = () => { const r = $('cRedo').value, p = Number($('cPnl').value); $('cRedoHint').textContent = !r ? 'Juge la décision, pas le résultat : regret émotionnel ou vraie leçon ?' : r === 'yes' && p < 0 ? 'Alors cette perte est un coût normal de ton métier. Rien à corriger, tout à accepter.' : r === 'no' && p > 0 ? 'Ce gain ne valide rien : ne le laisse pas t’apprendre la mauvaise leçon.' : r === 'yes' ? 'Décision à reproduire.' : r === 'adjust' ? 'Note l’ajustement dans tes enseignements : c’est là qu’est le progrès.' : 'Écris ce que tu changerais : c’est la vraie leçon de ce trade.'; };
@@ -5405,7 +5410,7 @@ function itemCls(t) {
   return P.pending ? 't-pend' : P.n === 5 ? 't-win' : P.n >= 3 ? 't-mid' : 't-loss';
 }
 /* les 5 points de discipline, lisibles d'un coup d'œil */
-var PROC_IC = ['📸', '🛑', '⚖️', '➕', '📋'], PROC_SH = ['Préparée', 'Stop', 'Lot', 'Renforts', 'Plan'];
+var PROC_SH = ['Préparée', 'Stop', 'Lot', 'Renforts', 'Plan'];
 /* étiquette de la position : le croisement process × résultat, ce qui compte vraiment */
 function procTagHtml(t) {
   if (!isClosed(t)) return '';
@@ -5478,7 +5483,7 @@ addEventListener('resize', () => {
 });
 
 let dTimer;
-$('prepare').addEventListener('input', () => {
+const saveDraftT = () => {
   if ($('tId').value) return;
   clearTimeout(dTimer);
   dTimer = setTimeout(() => {
@@ -5486,20 +5491,25 @@ $('prepare').addEventListener('input', () => {
     const d = { id: 'draftT' };
     TF.forEach(k => d[k] = $(k).value);
     ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);
-    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].images.map(r => r.note || '')]));
+    d.utsN = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].images.map(r => ({ ...r }))])); /* image + annotations, pas seulement la note */
+    d.imgsT = newT.map(r => ({ ...r }));
     d.trendsP = Object.fromEntries(UTS.map(([k]) => [k, newPUT[k].trend]));
     d.selfP = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
     dbPut('meta', d).catch(() => {});
   }, 600);
-});
+};
+$('prepare').addEventListener('input', saveDraftT);
+$('prepare').addEventListener('change', saveDraftT);
 
 async function restoreDraft() {
   const d = await dbGet('meta', 'draftT');
-  if (!d || !(d.tInstrument || d.tContext || d.tReason || d.tStop)) return;
+  if (!d || !(d.tInstrument || d.tContext || d.tReason || d.tStop || (d.imgsT || []).length || Object.values(d.utsN || {}).some(v => (v || []).some(r => r && (r.data || r.note))))) return;
   TF.forEach(k => $(k).value = d[k] ?? '');
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
   if (d.trendsP) UTS.forEach(([k]) => { newPUT[k].trend = d.trendsP[k] || ''; });
-  if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newPUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
+  const row = n => n && typeof n === 'object' ? n : { note: n || '' };
+  if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newPUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(row); });
+  if (Array.isArray(d.imgsT)) { newT = d.imgsT; renderUploadPreview('tPreview', newT); }
   renderAllPUT();
   $('tSelfP').innerHTML = selfChips(d.selfP || []);
   $('tActivationRange').value = d.tActivation || 5;
@@ -5544,6 +5554,43 @@ async function loadSettings() {
   try { renderTodayCut(); } catch {}
 }
 /* valeur du point en petit tableau (le texte INSTRUMENT=valeur reste la donnée enregistrée), cadenas, âge de la sauvegarde */
+/* CONTRÔLE DE LA VALEUR DU POINT : sur tes trades sortis au stop initial, la perte réelle doit valoir ~1 × le risque affiché.
+   Sinon ta valeur du point est fausse, et TOUT ton risque affiché l'est aussi (lot, droit, ligne d'arrêt). */
+function pvAudit() {
+  const pv = pvMap(), by = {};
+  trades.filter(t => isClosed(t) && t.exitm?.how === 'sl' && !(t.addsLog || []).length && !(Number(t.tPart) > 0) && !(t.ct && Number(t.ct.nDeals) > 2)).forEach(t => {
+    const k = String(t.tInstrument || '').trim().toUpperCase(); if (!pv[k]) return;
+    const risk = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop });
+    const gross = t.ct && Number.isFinite(Number(t.ct.gross)) ? Number(t.ct.gross) : NaN; /* hors commission et swap : seul le prix compte ici */
+    const loss = Math.abs(Number.isFinite(gross) ? gross : Number(t.close?.pnl));
+    if (!(risk > 0) || !(loss > 0)) return;
+    (by[k] = by[k] || []).push({ r: loss / risk, ct: Number.isFinite(gross) });
+  });
+  return Object.entries(by).map(([k, L]) => {
+    const v = L.map(x => x.r).sort((a, b) => a - b), n = v.length, med = n % 2 ? v[(n - 1) / 2] : (v[n / 2 - 1] + v[n / 2]) / 2; /* médiane : un glissement isolé ne fausse pas le verdict */
+    return { k, n: L.length, med, ct: L.every(x => x.ct), pv: pv[k], fix: +(pv[k] * med).toPrecision(3), bad: L.length >= 2 && Math.abs(med - 1) > 0.1 };
+  }).sort((a, b) => b.bad - a.bad || b.n - a.n);
+}
+function pvAuditHtml() {
+  const A = pvAudit();
+  if (!A.length) return '<p class="hint" style="margin:6px 0 0">🔍 Contrôle automatique : dès que tu auras 2 trades sortis au stop initial sur un instrument, l’app vérifiera que la perte réelle correspond bien au risque affiché.</p>';
+  return `<div class="pva">${A.map(a => {
+    const x = String(+a.med.toFixed(2)).replace('.', ',');
+    if (a.n < 2) return `<div class="pva-r"><b>${esc(a.k)}</b><span>1 stop seulement : contrôle à partir de 2.</span></div>`;
+    return a.bad ? `<div class="pva-r bad"><b>⚠️ ${esc(a.k)}</b><span>Sur ${a.n} stops, tu as perdu en réalité <b>${x} ×</b> le risque affiché. Ta valeur du point (${String(a.pv).replace('.', ',')}) semble ${a.med > 1 ? 'trop basse' : 'trop haute'} : plutôt <b>${String(a.fix).replace('.', ',')}</b>.${a.ct ? '' : ' (pertes saisies à la main : vérifie-les)'}</span><button type="button" class="small-btn" data-pvfix="${esc(a.k)}=${a.fix}">Corriger</button></div>`
+      : `<div class="pva-r ok"><b>✓ ${esc(a.k)}</b><span>${a.n} stops : perte réelle = ${x} × le risque affiché. Valeur du point juste.</span></div>`;
+  }).join('')}</div>`;
+}
+function renderPvAudit() { const b = $('pvAudit'); if (b) b.innerHTML = pvAuditHtml(); }
+document.addEventListener('click', async e => {
+  const b = e.target.closest('[data-pvfix]'); if (!b) return;
+  if (!armOnce(b)) { b.textContent = 'Touche encore pour corriger'; return; }
+  const [k, v] = b.dataset.pvfix.split('='), m = pvMap(); m[k] = Number(v);
+  const txt = Object.entries(m).map(([a, c]) => `${a}=${c}`).join('\n');
+  try { await patchSettings({ pv: txt }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
+  $('sPv').value = txt; renderPvTable(); renderPvAudit(); updatePrepareStatus();
+  toast(`Valeur du point ${k} : ${String(v).replace('.', ',')}. Tes risques affichés sont recalculés.`);
+});
 function renderPvTable() {
   const box = $('pvTable'); if (!box) return;
   const rows = String($('sPv').value || '').split(/[\n;]+/).map(l => l.split('=')).filter(x => x[0] && x[0].trim()).map(([k, v]) => [k.trim(), (v || '').trim()]);
@@ -5569,7 +5616,7 @@ async function askPersist() {
   } catch {}
 }
 function renderSettingsExtras() {
-  renderPvTable();
+  renderPvTable(); renderPvAudit();
   const ids = { red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', recMin: 'sRecMin', lossPause: 'sLossPause', streak: 'sStreak', riskDef: 'sRiskDef' };
   Object.entries(ids).forEach(([k, id]) => { const lab = $(id)?.previousElementSibling; if (lab && LOOSEN[k] && !lab.querySelector('.lk')) lab.insertAdjacentHTML('beforeend', ' <span class="lk" title="Durcir : immédiat. Assouplir : effet dans 24 h.">🔒</span>'); });
   const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null;
@@ -6418,9 +6465,6 @@ function statusBadgeCore(t) {
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
-  if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
-  const llp = lossPauseLeft();
-  if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
@@ -6428,6 +6472,10 @@ function nextAction() {
   const ls = lossStreak(), lsMax = cfg0('streak');
   if (lsMax && ls >= lsMax) return { tone: 'bad', text: `${ls} pertes d’affilée aujourd’hui : la journée est finie. Ce n’est pas le marché, c’est ta règle, fixée à froid.`, btn: 'Relire mes positions du jour', run: today };
   if (mp && d.n >= mp) return { tone: 'bad', text: `Maximum de positions atteint (${d.n} / ${mp}). Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  /* les pauses viennent APRÈS les fins de journée : « pause 10 min » ne doit jamais masquer « ta journée est terminée » */
+  if (left > 0) return { tone: 'bad', text: `Pause active : encore ${left} min. Pas d’entrée avant.` };
+  const llp = lossPauseLeft();
+  if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
   if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: toClose.length > 1 ? 'Gérer mes positions en cours' : 'Gérer ma position en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
   const rcx = riskContext(Date.now(), '');
@@ -7011,7 +7059,7 @@ async function saveExecuted() {
   });
   if (ctXPos) {
     const p = ctPositions().find(x => x.id === ctXPos);
-    if (p) { rec.ct = ctSummary(p); rec.events.push({ date: nowIso, label: `🔗 Créée depuis cTrader (position ${p.id}) · trade non préparé` }); if (p.closed && !(rec.exitm && rec.exitm.how)) rec.exitm = emStamp({ ...(rec.exitm || {}), how: ctHow(rec, p), howAuto: true }); }
+    if (p) { rec.ct = ctSummary(p); rec.events.push({ date: nowIso, label: `🔗 Créée depuis cTrader (position ${p.id}) · trade non préparé` }); if (p.closed) ctHowApply(rec, p); }
   }
   rec.snapshot = await makeSnapshot(rec, false);
   const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now(), false), xBp = breachPatch(xBr, nowIso);
@@ -7080,7 +7128,8 @@ const saveDraftA = () => {
     if (!db) return;
     const d = { id: 'draftA' };
     AF.forEach(k => d[k] = $(k).value);
-    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => r.note || '')]));
+    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => ({ ...r }))]));
+    d.imgsA = newA.map(r => ({ ...r }));
     d.trends = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].trend]));
     dbPut('meta', d).catch(() => {});
   }, 600);
@@ -7089,10 +7138,11 @@ $('prepAna').addEventListener('input', saveDraftA);
 $('prepAna').addEventListener('change', saveDraftA);
 async function restoreDraftA() {
   const d = await dbGet('meta', 'draftA');
-  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || Object.values(d.uts || {}).some(v => Array.isArray(v) ? v.some(Boolean) : !!v))) return;
+  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || (d.imgsA || []).length || Object.values(d.uts || {}).some(v => Array.isArray(v) ? v.some(r => r && (typeof r === 'object' ? r.data || r.note : r)) : !!v))) return;
   AF.forEach(k => $(k).value = d[k] ?? '');
   if (d.trends) UTS.forEach(([k]) => { newUT[k].trend = d.trends[k] || ''; });
-  if (d.uts) UTS.forEach(([k]) => { const v = d.uts[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => ({ note: n })); });
+  if (d.uts) UTS.forEach(([k]) => { const v = d.uts[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => n && typeof n === 'object' ? n : { note: n || '' }); });
+  if (Array.isArray(d.imgsA)) { newA = d.imgsA; if ($('aPreview')) renderUploadPreview('aPreview', newA); }
   renderAllUT();
   syncNext();
   syncSeg();
@@ -8046,7 +8096,7 @@ function renderUT(k) {
   const box = document.querySelector(`[data-utshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
-  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); utSync('a', k); renderUtStrip('a'); } });
+  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { saveDraftA(); markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); utSync('a', k); renderUtStrip('a'); } });
   if (blk) blk.classList.toggle('has', utHas(newUT[k]));
   utSync('a', k);
   renderUtStrip('a');
@@ -8062,7 +8112,7 @@ $('prepAna').addEventListener('click', e => {
     addImagesToRows(newUT[k].images, imgs);
     utOpen.add('a:' + k);
     renderUT(k);
-    markATabs();
+    markATabs(); saveDraftA();
   });
 });
 renderAllUT();
@@ -8075,7 +8125,7 @@ function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
+  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { saveDraftT(); markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
   if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
   utSync('p', k);
   renderUtStrip('p');
@@ -8111,7 +8161,7 @@ $('prepPos').addEventListener('click', e => {
     addImagesToRows(newPUT[k].images, imgs);
     utOpen.add('p:' + k);
     renderPUT(k);
-    markPTabs();
+    markPTabs(); saveDraftT();
   });
 });
 $('tSelfP').innerHTML = selfChips([]);
@@ -8164,7 +8214,7 @@ $('gates').addEventListener('click', e => {
 });
 $('btnExecuted').onclick = async () => {
   try { updatePrepareStatus(); renderWork(); } catch (e) { /* recalcul au clic : les limites ont pu changer depuis l'ouverture de la fiche */ }
-  if ($('btnExecuted').classList.contains('off')) { toast('Pas encore : ' + $('btnExecuted').dataset.why, true); setPTab('go', true); return; }
+  if ($('btnExecuted').classList.contains('off')) { toast('🔒 Pas encore, il manque : ' + $('btnExecuted').dataset.why.split(' · ').map(x => '✗ ' + x).join(' · '), true); setPTab('go', true); return; } /* ✗ devant : ce sont les feux ROUGES, pas une liste de choses faites */
   const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
   { const g = k => String($(k)?.value ?? '').trim();
     const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });
@@ -8437,7 +8487,8 @@ function rReal(t) {
     const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop, target: '', exit: t.tExitActual });
     if (Number.isFinite(rr.real)) return rr.real;
   }
-  return Number(t.tRisk) > 0 ? Number(t.close.pnl) / Number(t.tRisk) : null;
+  const den = riskAtEntry(t); /* risque réel à la 1re entrée (prix × lot × valeur du point), sinon le risque déclaré */
+  return den > 0 ? Number(t.close.pnl) / den : Number(t.tRisk) > 0 ? Number(t.close.pnl) / Number(t.tRisk) : null;
 }
 
 /* ==========================================================================
@@ -10612,7 +10663,7 @@ function expoLadder() {
     if (P.n === 5) {
       const r = rReal(t); rs.push(Number.isFinite(r) ? r : 0); if (rs.length > EXPO_N) rs.shift();
       const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
-      const waiting = L.some(x => x !== t && execTsOf(x) < execTsOf(t) && processScore(x).pending);
+      const waiting = L.some(x => x !== t && execTsOf(x) < execTsOf(t) && processScore(x).pending && Date.now() - closedTs(x) <= EXPO_LATE); /* passé 48 h, il a déjà remis le compteur à zéro : il ne bloque plus */
       if (rs.length >= EXPO_N && avg > 0 && !waiting && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} trades propres d’affilée, ${rR(avg)} par trade`, id: t.id }); lvl++; rs = []; }
     } else rs = [];
   }
@@ -10727,13 +10778,17 @@ function sxOpenList() {
   const ctOpen = typeof ctReady === 'function' && ctReady() ? ctPositions().filter(p => !p.closed && !ids.has(p.id) && trades.some(t => t.ct && t.ct.posId === p.id)) : [];
   return { app, ctOpen, n: app.length + ctOpen.length }; /* ctOpen : ouverte chez cTrader alors que ta fiche la dit clôturée */
 }
+async function ctSyncNow(manual) {
+  for (let i = 0; i < 60 && ctBusy; i++) await new Promise(r => setTimeout(r, 500)); /* une synchro tourne déjà (ouverture de l'app) : on attend qu'elle finisse */
+  return ctSync(manual);
+}
 async function sxRunCheck() {
   const ct = typeof ctReady === 'function' && ctReady();
   sxCheck = { busy: true, ct }; renderHome();
   let ok = false;
-  if (ct) { ok = await ctSync(false); }
+  if (ct) { ok = await ctSyncNow(false); }
   const pend = ct ? ctTodayPending() : [], O = sxOpenList();
-  sxCheck = { ct, ok, at: ct ? (ok ? new Date().toISOString() : CT.lastSync || '') : '', pend: pend.length, open: O.n, err: ct && !ok ? (CT.lastErr || 'cTrader injoignable') : '' };
+  sxCheck = { ct, ok, at: ct ? (ok ? new Date().toISOString() : CT.lastSync || '') : '', pend: pend.length, open: O.n, err: ct && !ok ? (!navigator.onLine ? 'pas de réseau' : CT.lastErr || 'pas de réponse') : '' };
   if (!sxCheck.pend && !sxCheck.open && (!ct || ok)) { sxCheck = null; await sxCloseNow(); return; }
   try { navigator.vibrate?.(sxCheck.pend || sxCheck.open ? [60, 40, 60] : 15); } catch (er) { }
   renderHome();
@@ -11604,12 +11659,17 @@ function ctDiffs(t, p) {
   return out;
 }
 const fmtHM = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/* clôture vue par cTrader : même règle que partout (autoHowOf). Sorties partielles = prix MOYEN, qui ne dit pas comment chaque morceau est sorti : on demande.
+   Suiveur prévu : il faut les bougies (meilleur prix atteint), c'est la synchro suivante qui tranche. */
 function ctHow(t, p) {
-  const e = num(t.tEntryActual) || p.entry, st = num(t.tStop), tp = num(t.tTarget), d = sgn(p.dir), R = Math.abs(e - num(t.snapshot?.fields?.tStop || t.stopInit || t.tStop)) || Math.abs(e - st);
-  const tol = Number.isFinite(R) && R > 0 ? R * 0.08 : p.exit * 3e-4;
-  if (Number.isFinite(tp) && Math.abs(p.exit - tp) <= tol) return 'tp';
-  if (Number.isFinite(st) && Math.abs(p.exit - st) <= tol) return Math.abs(st - e) <= tol ? 'be' : d * (st - e) > 0 ? 'trail' : 'sl';
-  return 'manual';
+  if (p.partial || trailOf(t)) return null;
+  return autoHowOf({ ...t, tExitActual: String(p.exit), tEntryActual: t.tEntryActual || String(p.entry) });
+}
+function ctHowApply(t, p) {
+  if (t.exitm && t.exitm.how) return;
+  const r = ctHow(t, p);
+  t.exitm = r ? emStamp({ ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: new Date().toISOString() } })
+    : { ...(t.exitm || {}), howAsk: !!p.partial || !trailOf(t) }; /* partiel ou ambigu : question posée ; suiveur : la synchro avec bougies s'en charge */
 }
 function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
 
@@ -11643,7 +11703,7 @@ function ctApplyPatch(t0, p, accept = [], follow = false) {
     t.close = { ...(t.close || {}), pnl: p.net.toFixed(2) };
     t.tExitAt = t.tExitAt || new Date(p.closeTs).toISOString();
     t.closedAt = new Date(p.closeTs).toISOString(); t.closedApprox = false;
-    if (!(t.exitm && t.exitm.how)) t.exitm = emStamp({ ...(t.exitm || {}), how: ctHow(t, p), howAuto: true });
+    ctHowApply(t, p);
     ev.push(`Clôturée chez cTrader à ${ctRaw(p.exit, dg)} · ${sg(p.net)}${p.partial ? ' (sorties partielles)' : ''}`);
   }
   t.ct = ctSummary(p);
@@ -11719,14 +11779,15 @@ async function ctFollowLinked() {
    best = meilleur prix atteint entre l'entrée et la sortie (bougies cTrader) : sert à reconnaître un suiveur 1 R prévu. */
 function autoHowOf(t, best) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan), x = num(t.tExitActual);
-  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - s0);
-  if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0) return null; /* sorties partielles : à toi de dire */
+  const s0 = num(sf.tStop || t.stopInit || t.tStop), s1 = num(t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - s0);
+  if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0 || (t.ct && Number(t.ct.closedLots) > 0 && Number(t.ct.nDeals) > 2)) return null; /* sorties partielles : à toi de dire */
   const tol = 0.05 * R, grey = 0.15 * R, at = lv => Number.isFinite(lv) && Math.abs(x - lv) <= tol, near = lv => Number.isFinite(lv) && Math.abs(x - lv) <= grey;
   const moved = Number.isFinite(s1) && Math.abs(s1 - s0) > tol;
   if (at(tp)) return { v: 'tp', why: 'sortie au prix de ton TP' };
   if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
-  if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : null;
-  if (trailOf(t) && Number.isFinite(best)) {
+  if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : { v: 'sl', why: 'sortie à ton stop rapproché' };
+  if (trailOf(t) && !Number.isFinite(best)) return null; /* suiveur prévu mais pas de bougies : sans le meilleur prix atteint, impossible de savoir si c'était le suiveur ou ta main */
+  if (trailOf(t)) {
     const lvl = best - d * R; /* niveau du suiveur 1 R au moment de la sortie */
     if (Math.abs(x - lvl) <= Math.max(tol, 0.1 * R) || d * (x - lvl) < 0) return { v: 'trail', why: 'sortie au niveau de ton suiveur 1 R (1 R sous le meilleur prix)' };
     return { v: 'manual', why: `sortie au-dessus du niveau du suiveur (${String(+lvl.toFixed(2)).replace('.', ',')}) : coupée avant qu’il soit touché` };
@@ -11799,7 +11860,7 @@ function trailStatusHtml(t) {
   const ct = typeof ctReady === 'function' && ctReady();
   return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
-function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
+function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === 'object' && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
 function ctWatchHtml(t) {
   if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
@@ -12029,7 +12090,7 @@ document.addEventListener('click', async e => {
   if (b.hasAttribute('data-ct-sync')) {
     const det = b.closest('#tDetail'), tid = det && det.dataset.tid;
     b.disabled = true; b.textContent = '⏳ Vérification…';
-    await ctSync(true);
+    await ctSyncNow(true);
     if (tid && !$('tDetail').classList.contains('hide')) showT(tid); /* la fiche ouverte montre tout de suite le nouvel état */
     return;
   }
