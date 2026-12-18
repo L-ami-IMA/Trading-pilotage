@@ -1313,6 +1313,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .sx-end-b{display:flex;flex-direction:column;align-items:center;gap:3px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(180deg,#1b2a4a,#15213a);border:1px solid #3f5f9a;color:#e6eeff;font-size:16px;font-weight:700}.sx-end-b small{font-size:11.5px;font-weight:400;color:#a9bbdc}
 .ctw{display:flex;align-items:center;gap:10px;margin:8px 0;padding:9px 11px;border-radius:11px;border:1px solid #3f5f9a;background:#111c30;font-size:13px}.ctw>div{flex:1;display:flex;flex-direction:column;gap:2px}.ctw span{color:var(--muted);font-size:12.5px}.ctw.ok{border-color:#2f8a54;background:#0f2a1c}.ctw.warn{border-color:#6b4f24;background:#22190e}.ctw .small-btn{margin:0;white-space:nowrap}
 .em-trail .em-aft{display:none!important}.bq-why{display:block;font-size:11px;color:#f0c27a;font-weight:500}.xm-hint.warn-h{color:#f0c27a}.lv-trail{margin:6px 0;padding:7px 10px;border-radius:10px;background:#0f2a1c;border:1px solid #2f8a54;font-size:12.5px;color:#b9f0cd}.xmode button{flex:1}.xm-hint{margin:6px 0 0;font-size:12.5px;color:#9fc4ff;line-height:1.4}#tPxGrid.trail .pr-tp{display:none}
+.ts-acts{display:flex;gap:8px;flex-wrap:wrap}.ts-acts .small-btn{margin:0}
 .ts-sws{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}.ts-sw{display:inline-flex;align-items:center;gap:7px;padding:7px 11px;border-radius:999px;background:#131c2b;border:1px solid var(--line);color:var(--muted);font-size:12.5px;font-weight:600}.ts-sw i{width:26px;height:15px;border-radius:8px;background:#2a3850;position:relative;transition:background .15s}.ts-sw i::after{content:'';position:absolute;top:2px;left:2px;width:11px;height:11px;border-radius:50%;background:#8a97ab;transition:left .15s,background .15s}.ts-sw.on{color:var(--txt);border-color:#3f5f9a;background:#16253b}.ts-sw.on i{background:#2f8a54}.ts-sw.on i::after{left:13px;background:#fff}.ts-sw:disabled{opacity:.45}
 .ts-sty{display:flex;flex-direction:column;gap:4px;margin:0 0 8px;padding:8px;border-radius:12px;background:#0f1724;border:1px solid var(--line)}.ts-sh,.ts-sr{display:grid;grid-template-columns:minmax(0,1.3fr) repeat(5,minmax(0,1fr));gap:4px;align-items:center;text-align:center}.ts-sh b{font-size:13px}.ts-sr span{display:flex;flex-direction:column;text-align:left}.ts-sr span b{font-size:12.5px}.ts-sr span small{font-size:10.5px;color:var(--muted)}.ts-sr em{font-style:normal;font-size:12.5px;font-weight:700;padding:4px 0;border-radius:7px}.ts-sr em.ts-na{grid-column:2/-1;font-weight:400;font-size:11.5px;color:var(--muted)}.ts-sr.few{opacity:.55}.ts-sr em.best{background:#0f2a1c;outline:1px solid #2f8a54}
 .ts-run{display:flex;flex-direction:column;gap:6px;padding:10px;border-radius:12px;background:#131c2b;border:1px solid var(--line)}.ts-run>span{display:flex;align-items:center;gap:8px;font-size:13.5px}
@@ -11918,10 +11919,11 @@ async function trailBars(c, t, I) {
   }
   return out.filter(b => b.ts >= I.t0 - 6e4).sort((a, b) => a.ts - b.ts);
 }
-async function trailSimRun() {
+async function trailSimRun(all) {
   if (typeof ctReady !== 'function' || !ctReady()) { toast('Connecte d’abord cTrader : Réglages → cTrader.', true); return; }
   if (trailRun) return;
   const prev = (await dbGet('meta', 'trailSim').catch(() => null)) || { id: 'trailSim', rows: {} };
+  if (all) prev.rows = {}; /* « tout rejouer » : on repart de zéro (fiches modifiées, nouveaux réglages de style…) */
   const todo = trades.filter(t => isClosed(t) && trailInputs(t) && ctSymOf(t) && !prev.rows[t.id + '|' + (t.updated || '')]?.cap)
     .sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, 60);
   trailRun = { done: 0, total: todo.length }; renderTrail();
@@ -11949,7 +11951,7 @@ async function renderTrail() {
   const eligible = trades.filter(t => isClosed(t) && trailInputs(t)).length;
   const head = '<div class="esub">🪜 Stop suiveur · rejoué sur tes trades</div>';
   if (trailRun) { box.innerHTML = `${head}<div class="ts-run"><span class="sx-spin"></span><span>Rejeu avec cTrader… <b>${trailRun.done}/${trailRun.total}</b></span><div class="sh-bar"><i class="ok" style="width:${trailRun.total ? Math.round(100 * trailRun.done / trailRun.total) : 0}%"></i></div></div>`; return; }
-  if (!ct) { box.innerHTML = `${head}<p class="hint">Connecte cTrader (Réglages) : l’app rejoue tes trades avec les vrais prix minute par minute pour voir si un stop suiveur t’aurait rapporté plus.</p>`; return; }
+  if (!ct) { box.innerHTML = `${head}<div class="ctw warn"><div><b>🔌 cTrader n’est pas connecté sur cette app</b><span>${rows.length ? `Tes derniers résultats (${plur(rows.length, 'trade')}) sont gardés, mais rejouer demande cTrader. ` : ''}Tes accès cTrader ne sont jamais copiés dans les sauvegardes : après une restauration ou sur une nouvelle version ouverte ailleurs, il faut te reconnecter une fois.</span></div><button type="button" class="small-btn" data-go-ct>Connecter ›</button></div>`; return; }
   const btn = (txt) => `<button type="button" class="small-btn" data-trail-run>${txt}</button>`;
   if (!rows.length) { box.innerHTML = `${head}<p class="hint">Même entrée, même stop initial : seule la sortie change. ${eligible ? `${plur(eligible, 'trade')} ${eligible > 1 ? 'peuvent' : 'peut'} être rejoué${eligible > 1 ? 's' : ''} (60 max).` : 'Aucun trade avec entrée, stop initial et sortie renseignés.'}</p>${eligible ? btn('▶ Rejouer mes trades') : ''}`; return; }
   /* contrôles de robustesse, activables par toi (mémorisés) */
@@ -11984,7 +11986,7 @@ async function renderTrail() {
     ${styHtml}
     <div class="ts-list">${L.map(r => `<div class="ts-r${r === best ? ' best' : ''}${r.k === 'real' ? ' me' : ''}"><div class="ts-l"><b>${r.ic} ${r.l}</b><small>${r.d} · ${Math.round(100 * r.win / n)} % gagnants</small></div><div class="ts-bar"><i class="${r.tot >= 0 ? 'p' : 'n'}" style="width:${Math.max(2, Math.round(100 * Math.abs(r.tot) / mx))}%"></i></div><b class="ts-t ${r.tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(r.tot)}</b></div>`).join('')}</div>
     <p class="hint" style="margin:6px 0">Rejoué sur ${plur(n, 'trade')} avec les bougies M1 cTrader (prix bid, spread non compté), jusqu’à ${O.cap ? 'la durée max de ton style (sinon ' + TRAIL_H + ' h)' : TRAIL_H + ' h après l’entrée'}. Dans une bougie, le stop est testé avant le plus haut : les chiffres sont plutôt pessimistes pour les suiveurs.${S.at ? ` Calculé le ${new Date(S.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : ''}</p>
-    ${!hasCap ? btn('🔄 Rejouer avec la durée du style') : eligible > n ? btn(`🔄 Rejouer les ${eligible - n > 1 ? eligible - n + ' nouveaux' : 'nouveau'}`) : ''}`;
+    <div class="ts-acts">${!hasCap ? btn('🔄 Rejouer avec la durée du style') : eligible > n ? btn(`▶ Rejouer les ${eligible - n > 1 ? eligible - n + ' nouveaux' : 'nouveau'}`) : ''}<button type="button" class="ghost small-btn" data-trail-run="all">🔄 Tout rejouer</button></div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-trail-opt]'); if (!b || b.disabled) return;
@@ -11994,7 +11996,7 @@ document.addEventListener('click', async e => {
   try { await patchSettings({ trailOpts: O }); } catch (err) { }
   renderTrail();
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-trail-run]')) { try { navigator.vibrate?.(10); } catch (er) { } trailSimRun(); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-go-ct]')) { go('backup'); setTimeout(() => $('ctBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); return; } if (e.target.closest('[data-trail-run]')) { try { navigator.vibrate?.(10); } catch (er) { } trailSimRun(e.target.closest('[data-trail-run]').dataset.trailRun === 'all'); } });
 
 /* ---------- interface : carte Réglages ---------- */
 function ctRender() {
@@ -12143,7 +12145,8 @@ function ctTodayPending() { const k = todayKey(); return ctPending().filter(p =>
 
 async function ctInit() {
   await ctLoad(); ctRender();
-  if (ctReady()) { renderHome(); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
+  /* la connexion cTrader se charge en parallèle du premier affichage : on redessine TOUT une fois qu'elle est là (sinon un écran peut te croire déconnecté) */
+  if (ctReady()) { renderAll(); if (!$('tDetail').classList.contains('hide') && $('tDetail').dataset.tid) showT($('tDetail').dataset.tid); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ctReady() && !ctBusy && Date.now() - toTs(CT.lastSync || 0) > 5 * 6e4) ctSync(false); });
 
