@@ -12,7 +12,7 @@ const CV_BW0 = { W1: 3, D1: 4, H3: 6, H1: 7, M15: 8, M5: 8 };
 const cvBwFor = ut => { const z = Number((CT && CT.cvZoom || {})[ut]); return z >= 1.2 && z <= 48 ? z : CV_BW0[ut] || 8; };
 let cvZoomT = 0;
 function cvZoomKeep() { clearTimeout(cvZoomT); const ut = CV.ut, bw = Math.round(CV.bw * 10) / 10; cvZoomT = setTimeout(() => { if (CT) ctSave({ cvZoom: { ...(CT.cvZoom || {}), [ut]: bw } }).catch(() => {}); }, 600); }
-const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131 };
+const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131, LTB_SUB: 2135, LTB_UNSUB: 2136 };
 const CV_N = 400;            /* bougies par chargement */
 const CV_AX = 66, CV_TB = 22, CV_RM = 5; /* largeur de l'échelle de prix, hauteur de l'échelle de temps, marge à droite (en bougies) */
 const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#1b2738', axis: '#9dafc5', txt: '#edf4fc', bg: '#0b1220', cross: '#7f93ad' };
@@ -172,10 +172,16 @@ async function cvLoad(resub) {
     else { CV.bars = Object.assign(B, { inst, ut }); CV.off = 0; CV.more = true; CV.cross = null; }
     if (CV.bars.length) CV.last = CV.bars[CV.bars.length - 1].c;
     cvMsg(CV.bars.length ? '' : '📭 Aucune bougie reçue pour cette UT.');
-    if (resub || !prev || prev.id !== sym.id) {
-      if (prev && prev.id !== sym.id) c.send(CV_PT.UNSUB, { ctidTraderAccountId: Number(CT.acc), symbolId: [prev.id] }, 5000).catch(() => {});
-      await c.send(CV_PT.SUB, { ctidTraderAccountId: Number(CT.acc), symbolId: [sym.id], subscribeToSpotTimestamp: true });
+    /* abonnements propres à cette connexion (une nouvelle connexion repart de zéro) */
+    if (c.cvSpotSym !== sym.id) {
+      const acc = Number(CT.acc);
+      if (c.cvLtb && c.cvLtb.sym !== sym.id) { await c.send(CV_PT.LTB_UNSUB, { ctidTraderAccountId: acc, symbolId: c.cvLtb.sym, period: c.cvLtb.per }, 5000).catch(() => {}); c.cvLtb = null; }
+      if (c.cvSpotSym) c.send(CV_PT.UNSUB, { ctidTraderAccountId: acc, symbolId: [c.cvSpotSym] }, 5000).catch(() => {});
+      await c.send(CV_PT.SUB, { ctidTraderAccountId: acc, symbolId: [sym.id], subscribeToSpotTimestamp: true });
+      c.cvSpotSym = sym.id;
     }
+    if (gen !== CV.gen || ut !== CV.ut) return;
+    await cvLiveSub(c, sym, ut);
     CV.live = true; CV.err = '';
   } catch (e) {
     CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
@@ -204,15 +210,40 @@ async function cvSet(inst, ut) {
   if (CV.c) cvLoad(); else cvConnect();
 }
 
-/* prix en direct : la bougie en cours se construit tick par tick */
+/* bougie en cours : l'historique ne donne que les bougies clôturées. L'abonnement « bougie en direct »
+   fait arriver avec chaque prix les vrais O/H/B/C de la bougie en cours (H3 : la H1 en cours, fusionnée). */
+const cvLivePer = ut => CV_UT[ut === 'H3' ? 'H1' : ut][0];
+async function cvLiveSub(c, sym, ut) {
+  const acc = Number(CT.acc), per = cvLivePer(ut), cur = c.cvLtb;
+  if (cur && cur.sym === sym.id && cur.per === per) return;
+  if (cur) { await c.send(CV_PT.LTB_UNSUB, { ctidTraderAccountId: acc, symbolId: cur.sym, period: cur.per }, 5000).catch(() => {}); c.cvLtb = null; }
+  try { await c.send(CV_PT.LTB_SUB, { ctidTraderAccountId: acc, symbolId: sym.id, period: per }, 8000); c.cvLtb = { sym: sym.id, per }; }
+  catch { /* refusé : la bougie se construit quand même tick par tick */ }
+}
+function cvLiveBar(tb) {
+  const B = CV.bars, ut = CV.ut;
+  if (!B.length || B.inst !== CV.inst || B.ut !== ut) return;
+  if (tb.period != null && Number(tb.period) !== cvLivePer(ut) && String(tb.period) !== ({ 5: 'M5', 7: 'M15', 9: 'H1', 12: 'D1', 13: 'W1' })[cvLivePer(ut)]) return;
+  const b = cvBar(tb); if (!Number.isFinite(b.t) || !Number.isFinite(b.l) || !Number.isFinite(b.h)) return;
+  const P = cvPer(ut), L = B[B.length - 1];
+  if (ut === 'H3') {
+    const t3 = Math.floor(b.t / P) * P;
+    if (t3 === L.t) { if (L.tk && b.t === t3) L.o = b.o; L.h = Math.max(L.h, b.h); L.l = Math.min(L.l, b.l); L.c = b.c; delete L.tk; }
+    else if (t3 > L.t) { B.push({ t: t3, o: b.o, h: b.h, l: b.l, c: b.c }); if (CV.off > 0.5) CV.off += 1; }
+    return;
+  }
+  if (b.t === L.t) { L.o = b.o; L.h = b.h; L.l = b.l; L.c = b.c; delete L.tk; }
+  else if (b.t > L.t) { B.push({ t: b.t, o: b.o, h: b.h, l: b.l, c: b.c }); if (CV.off > 0.5) CV.off += 1; }
+}
 function cvSpot(p) {
-  if (p.bid == null) return;
+  if (Array.isArray(p.trendbar)) for (const tb of p.trendbar) cvLiveBar(tb);
+  if (p.bid == null) { if (p.trendbar && p.trendbar.length) cvDirty(); return; }
   const px = Number(p.bid) / 1e5, ts = Number(p.timestamp) || Date.now();
   if (!Number.isFinite(px) || px <= 0) return;
   const B = CV.bars; CV.last = px;
   if (B.length) {
     const P = cvPer(CV.ut), L = B[B.length - 1];
-    if (ts >= L.t + P) { B.push({ t: L.t + Math.floor((ts - L.t) / P) * P, o: px, h: px, l: px, c: px }); if (CV.off > 0.5) CV.off += 1; /* tu regardes le passé : la vue ne bouge pas */ }
+    if (ts >= L.t + P) { B.push({ t: L.t + Math.floor((ts - L.t) / P) * P, o: px, h: px, l: px, c: px, tk: 1 }); if (CV.off > 0.5) CV.off += 1; /* tu regardes le passé : la vue ne bouge pas */ }
     else if (ts >= L.t) { L.c = px; if (px > L.h) L.h = px; if (px < L.l) L.l = px; }
   }
   cvDirty();
