@@ -14,7 +14,7 @@ const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#1b2738', axis: '#9dafc5
 var CV = {
   on: false, inst: '', ut: 'H1', sym: null, bars: [], more: true, loading: false, last: null,
   c: null, connecting: false, live: false, status: '', err: '', gen: 0, retry: 0,
-  off: 0, bw: 9, cross: null, dirty: true, raf: 0, vel: 0, el: null, cv: null, ctx: null, w: 0, h: 0, dpr: 1
+  off: 0, bw: 9, ym: null, yAuto: null, cross: null, dirty: true, raf: 0, vel: 0, el: null, cv: null, ctx: null, w: 0, h: 0, dpr: 1
 };
 
 const cvPer = ut => CV_UT[ut][1];
@@ -28,8 +28,8 @@ function cvBuild() {
   el.id = 'cv'; el.className = 'cv';
   el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><div class="cv-inst" id="cvInst"></div><span class="cv-st" id="cvSt"></span></div>
     <div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div>
-    <div class="cv-wrap" id="cvWrap"><canvas id="cvCanvas"></canvas><div class="cv-msg hide" id="cvMsg"></div></div>
-    <div class="cv-hint">glisse · pince = zoom · appui long = réticule · double toucher = présent</div>`;
+    <div class="cv-wrap" id="cvWrap"><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>↕ Échelle auto</button><div class="cv-msg hide" id="cvMsg"></div></div>
+    <div class="cv-hint">pince : largeur ou hauteur · appui long : réticule · 2 tapes : présent</div>`;
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); cvDirty(); }).observe($('cvWrap'));
@@ -39,6 +39,7 @@ function cvBuild() {
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     const i = e.target.closest('[data-cvinst]'); if (i) { cvSet(i.dataset.cvinst, CV.ut); return; }
     if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); return; }
+    if (e.target.closest('[data-cvauto]')) { CV.ym = null; cvDirty(); return; }
     if (e.target.closest('[data-cvretry]')) { CV.retry = 0; cvConnect(); }
   });
 }
@@ -187,7 +188,7 @@ async function cvMore() {
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
-  CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0;
+  CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null;
   ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
   cvChrome(); cvDirty();
   if (!ctReady()) return;
@@ -256,6 +257,9 @@ function cvDraw() {
   if (!Number.isFinite(lo)) { lo = B[n - 1].l; hi = B[n - 1].h; }
   if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
   const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  CV.yAuto = { lo, hi };
+  if (CV.ym) { lo = CV.ym.mid - CV.ym.span / 2; hi = CV.ym.mid + CV.ym.span / 2; } /* échelle réglée à la main (pincé vertical) */
+  const ab = $('cvAuto'); if (ab && ab.classList.contains('hide') === !!CV.ym) ab.classList.toggle('hide', !CV.ym);
   const y = v => 8 + (hi - v) / (hi - lo) * (PH - 16);
   /* grille et prix */
   const step = cvNice(hi - lo, PH);
@@ -326,33 +330,50 @@ function cvOhlc(x, b, dg) {
 
 /* ---------- gestes ---------- */
 function cvGestures(cv) {
-  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastT = 0, start = null;
+  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false;
+  const PHs = () => Math.max(1, cvPH() - 16);
+  const ymNow = () => CV.ym ? { ...CV.ym } : CV.yAuto ? { mid: (CV.yAuto.lo + CV.yAuto.hi) / 2, span: CV.yAuto.hi - CV.yAuto.lo } : null;
+  const spanOk = v => Math.max(10 ** -cvDig() * 4, Math.min(1e9, v));
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
     cv.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); CV.vel = 0;
     if (P.size === 1) {
-      const p = pt(e); start = p; moved = false; lastX = p.x; lastT = performance.now(); CV.drag = true;
-      clearTimeout(lp); lp = setTimeout(() => { if (!moved && P.size === 1) { CV.cross = { ...p }; navigator.vibrate?.(10); cvDirty(); } }, 380);
+      const p = pt(e); start = p; moved = false; lastX = p.x; lastY = p.y; lastT = performance.now(); CV.drag = true;
+      axis = p.x > cvPW(); /* sur l'échelle de prix : glisser verticalement = écraser / étirer */
+      clearTimeout(lp); if (!axis) lp = setTimeout(() => { if (!moved && P.size === 1) { CV.cross = { ...p }; navigator.vibrate?.(10); cvDirty(); } }, 380);
     } else if (P.size === 2) {
       clearTimeout(lp); const [a, b] = [...P.values()];
-      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, bw: CV.bw, mid: (a.x + b.x) / 2 };
-      pinch.idx = cvIdx(pinch.mid);
+      pinch = { dx: Math.abs(a.x - b.x), dy: Math.abs(a.y - b.y), d: Math.hypot(a.x - b.x, a.y - b.y) || 1, bw: CV.bw, mid: (a.x + b.x) / 2, midY: (a.y + b.y) / 2, ym: ymNow() };
+      pinch.idx = cvIdx(pinch.mid); axis = false;
+      if (pinch.ym) { const hi0 = pinch.ym.mid + pinch.ym.span / 2; pinch.p0 = hi0 - (pinch.midY - 8) / PHs() * pinch.ym.span; }
     }
   });
   cv.addEventListener('pointermove', e => {
     if (!P.has(e.pointerId)) return;
     const p = pt(e); P.set(e.pointerId, p);
     if (P.size === 2 && pinch) {
-      const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
-      CV.bw = Math.max(2, Math.min(48, pinch.bw * d / pinch.d));
-      CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - pinch.mid) / CV.bw + CV_RM;
+      const [a, b] = [...P.values()], dx = Math.abs(a.x - b.x), dy = Math.abs(a.y - b.y);
+      /* pincé horizontal : largeur des bougies ; pincé vertical : échelle de prix ; en diagonale : les deux */
+      const H = pinch.dx >= 40, V = pinch.dy >= 40 && pinch.ym;
+      if (H || !V) {
+        const r = H ? Math.max(dx, 1) / pinch.dx : (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d;
+        CV.bw = Math.max(2, Math.min(48, pinch.bw * r));
+        CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - pinch.mid) / CV.bw + CV_RM;
+      }
+      if (V) {
+        const span = spanOk(pinch.ym.span * pinch.dy / Math.max(dy, 8)), hi = pinch.p0 + (pinch.midY - 8) / PHs() * span;
+        CV.ym = { mid: hi - span / 2, span };
+      }
       cvClamp(); cvDirty(); return;
     }
     if (P.size !== 1) return;
     if (Math.hypot(p.x - start.x, p.y - start.y) > 6) { moved = true; clearTimeout(lp); }
     if (CV.cross) { CV.cross = { ...p }; cvDirty(); return; }
     if (!moved) return;
-    const now = performance.now(), dx = p.x - lastX;
+    const now = performance.now(), dx = p.x - lastX, dy = p.y - lastY;
+    if (axis) { const y0 = ymNow(); if (y0) CV.ym = { mid: y0.mid, span: spanOk(y0.span * Math.exp(dy * 0.006)) }; lastX = p.x; lastY = p.y; lastT = now; cvDirty(); return; }
+    if (CV.ym) CV.ym = { ...CV.ym, mid: CV.ym.mid + dy * CV.ym.span / PHs() }; /* échelle réglée : le doigt déplace aussi en hauteur */
+    lastY = p.y;
     CV.off += dx / CV.bw; cvClamp();
     const dt = Math.max(8, now - lastT), vmax = 2.5 / CV.bw; /* élan plafonné : pas de saut d'un coup dans le passé */
     CV.vel = Math.max(-vmax, Math.min(vmax, 0.8 * (dx / CV.bw / dt) + 0.2 * CV.vel));
@@ -361,14 +382,15 @@ function cvGestures(cv) {
   const end = e => {
     if (!P.has(e.pointerId)) return;
     P.delete(e.pointerId); clearTimeout(lp);
-    if (P.size === 1) { const q = [...P.values()][0]; start = q; lastX = q.x; lastT = performance.now(); moved = true; pinch = null; return; }
+    if (P.size === 1) { const q = [...P.values()][0]; start = q; lastX = q.x; lastY = q.y; lastT = performance.now(); moved = true; pinch = null; return; }
     if (P.size) return;
     CV.drag = false; pinch = null;
-    if (performance.now() - lastT > 80) CV.vel = 0;
+    if (performance.now() - lastT > 80 || axis) CV.vel = 0;
+    axis = false;
     if (!moved) {
       const now = performance.now();
       if (CV.cross && now - tapT > 300) { CV.cross = null; }
-      else if (now - tapT < 300) { CV.off = 0; CV.bw = 9; CV.vel = 0; CV.cross = null; }
+      else if (now - tapT < 300) { CV.off = 0; CV.bw = 9; CV.vel = 0; CV.cross = null; CV.ym = null; }
       tapT = now;
     }
     cvDirty();

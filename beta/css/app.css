@@ -1643,3 +1643,4 @@ body.cv-lock{overflow:hidden}
 .cv-msg .small-btn{font-size:14px;padding:10px 16px}
 .cv-hint{padding:6px 10px 8px;text-align:center;font-size:11.5px;color:#7f93ad}
 body.cv-lock .beta-flag{display:none}
+.cv-auto{position:absolute;right:72px;bottom:30px;z-index:2;min-height:36px;padding:0 14px;border-radius:999px;border:1px solid #4b9af5;background:#10233b;color:#b9d8ff;font-weight:600;font-size:13px}
