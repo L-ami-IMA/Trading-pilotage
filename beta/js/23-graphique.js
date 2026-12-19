@@ -120,18 +120,24 @@ document.addEventListener('visibilitychange', () => {
 /* le symbole cTrader de l'instrument (DJ → US30.cash…), retrouvé une fois puis gardé */
 async function cvSymbol(c, inst) {
   const keep = (CT && CT.cvSyms) || {};
-  if (keep[inst]) return keep[inst];
+  if (keep[inst] && keep[inst].sv === 1) return keep[inst];
   const acc = Number(CT.acc);
   const known = Object.entries(CT.syms || {}).find(([, s]) => s.name && String(ctInstr(s.name)).toUpperCase() === String(inst).toUpperCase());
   let pick = known ? { symbolId: Number(known[0]), symbolName: known[1].name } : null;
+  if (!pick && keep[inst]) pick = { symbolId: keep[inst].id, symbolName: keep[inst].name };
   if (!pick) {
     const L = await c.send(CT_PT.SYMBOLS, { ctidTraderAccountId: acc });
     pick = (L.symbol || []).filter(s => s.enabled !== false && String(ctInstr(s.symbolName)).toUpperCase() === String(inst).toUpperCase()).sort((a, b) => String(a.symbolName).length - String(b.symbolName).length)[0] || null;
   }
   if (!pick) return null;
-  let digits = Number((CT.syms || {})[pick.symbolId]?.digits);
-  if (!Number.isFinite(digits) || !digits) { try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: [Number(pick.symbolId)] }); digits = Number((D.symbol || [])[0]?.digits); } catch {} }
-  const r = { id: Number(pick.symbolId), name: pick.symbolName, digits: Number.isFinite(digits) ? digits : 2 };
+  let digits = Number((CT.syms || {})[pick.symbolId]?.digits), sched = null, tz = 'UTC';
+  /* fiche complète : décimales + horaires de cotation (pour sauter week-end et pauses dans le futur) */
+  try {
+    const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: [Number(pick.symbolId)] }), S = (D.symbol || [])[0] || {};
+    if (!Number.isFinite(digits) || !digits) digits = Number(S.digits);
+    if (Array.isArray(S.schedule) && S.schedule.length) { sched = S.schedule.map(x => [Number(x.startSecond) || 0, Number(x.endSecond) || 0]).filter(x => x[1] > x[0]); tz = S.scheduleTimeZone || 'UTC'; if (!sched.length) sched = null; }
+  } catch {}
+  const r = { id: Number(pick.symbolId), name: pick.symbolName, digits: Number.isFinite(digits) ? digits : 2, sched, tz, sv: 1 };
   await ctSave({ cvSyms: { ...keep, [inst]: r } });
   return r;
 }
@@ -269,7 +275,7 @@ const cvX = i => cvPW() - (CV_RM + (CV.bars.length - 1 - i) - CV.off) * CV.bw;
 const cvIdx = x => CV.bars.length - 1 - ((cvPW() - x) / CV.bw - CV_RM + CV.off);
 function cvClamp() {
   const n = CV.bars.length, vis = cvPW() / CV.bw;
-  const lo = -vis * 0.6, hi = Math.max(0, n - 8);
+  const lo = -vis * 3, hi = Math.max(0, n - 8);
   if (CV.off < lo) { CV.off = lo; CV.vel = 0; } if (CV.off > hi) { CV.off = hi; CV.vel = 0; }
 }
 function cvNice(range, px) {
@@ -315,7 +321,7 @@ function cvDraw() {
   /* temps */
   const every = Math.max(1, Math.ceil(80 / CV.bw)), P = cvPer(CV.ut);
   x.textAlign = 'center'; x.textBaseline = 'top';
-  let lastLbl = -1e9, lastT = i0 > 0 ? B[i0 - 1].t : 0;
+  let lastLbl = -1e9, lastT = i0 > 0 ? cvT(i0 - 1) : 0;
   /* jusqu'au bord droit de l'écran : les heures et jours à venir sont marqués aussi (bougies futures virtuelles) */
   const iEnd = Math.ceil(cvIdx(PW)) + 1;
   for (let i = i0; i <= iEnd; i++) {
@@ -485,12 +491,53 @@ function cvDrSave() { if (CV.drAll) dbPut('meta', { id: 'cvDraws', byInst: CV.dr
 const cvDrList = () => (CV.drAll && CV.drAll[CV.inst]) || [];
 function cvDrSet(list) { if (!CV.drAll) CV.drAll = {}; CV.drAll[CV.inst] = list; cvDrSave(); }
 
+/* ---------- le futur : seulement les heures où l'instrument cote ----------
+   Horaires cTrader : intervalles en secondes depuis dimanche 00:00, dans le fuseau de l'instrument.
+   Sans horaires : fermé du vendredi 21:00 au dimanche 22:00 UTC, sauf si l'historique a des bougies le samedi (BTC). */
+const cvTzF = {}, cvTzC = {};
+function cvTzOff(tz, t) { /* décalage du fuseau en ms à l'instant t */
+  if (!tz || tz === 'UTC') return 0;
+  const k = tz + Math.floor(t / 36e5); if (k in cvTzC) return cvTzC[k];
+  let off = 0;
+  try {
+    const f = cvTzF[tz] || (cvTzF[tz] = new Intl.DateTimeFormat('en-US', { timeZone: tz, hourCycle: 'h23', year: 'numeric', month: 'numeric', day: 'numeric', hour: 'numeric', minute: 'numeric', second: 'numeric' }));
+    const q = {}; for (const x of f.formatToParts(new Date(t))) q[x.type] = Number(x.value);
+    off = Date.UTC(q.year, q.month - 1, q.day, q.hour, q.minute, q.second) - Math.floor(t / 1000) * 1000;
+  } catch {}
+  return (cvTzC[k] = off);
+}
+function cvOpen(t, P) { /* la tranche [t, t+P) a-t-elle au moins un moment de cotation ? */
+  if (P >= 7 * 864e5) return true;
+  const S = CV.sym && CV.sym.sched;
+  if (S) {
+    const ws = (((Math.floor((t + cvTzOff(CV.sym.tz, t)) / 1000) + 4 * 86400) % 604800) + 604800) % 604800, we = ws + P / 1000;
+    return S.some(([a, b]) => (a < we && b > ws) || (a + 604800 < we && b + 604800 > ws));
+  }
+  if (CV.bars.w24 == null) CV.bars.w24 = CV.bars.some(b => new Date(b.t).getUTCDay() === 6);
+  if (CV.bars.w24) return true;
+  const e = t + P - 1, d0 = new Date(t), d1 = new Date(e);
+  const shut = d => { const w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 21) || (w === 0 && h < 22); };
+  return !(shut(d0) && shut(d1) && (e - t) < 2 * 864e5);
+}
+function cvFut(j) { /* heure de la j-ième tranche à venir (0 = dernière bougie) */
+  const B = CV.bars, n = B.length, P = cvPer(CV.ut), L = B[n - 1].t, key = CV.inst + CV.ut + L + (CV.sym ? CV.sym.id : '');
+  let F = CV.fut; if (!F || F.key !== key) F = CV.fut = Object.assign([L], { key });
+  j = Math.min(j, 20000);
+  while (F.length <= j) { let t = F[F.length - 1] + P, k = 0; while (!cvOpen(t, P) && k++ < 2000) t += P; F.push(t); }
+  return F[j];
+}
+
 /* temps ↔ position : les traits gardent leur place quelle que soit l'UT */
 function cvIdxT(t) {
   const B = CV.bars, n = B.length; if (!n) return 0;
   const P = cvPer(CV.ut);
   if (t <= B[0].t) return (t - B[0].t) / P;
-  if (t >= B[n - 1].t) return n - 1 + (t - B[n - 1].t) / P;
+  if (t >= B[n - 1].t) {
+    let hiJ = 1; while (hiJ < 20000 && cvFut(hiJ) <= t) hiJ = Math.min(20000, hiJ * 2);
+    let j = 0; while (hiJ - j > 1) { const m = (j + hiJ) >> 1; if (cvFut(m) <= t) j = m; else hiJ = m; }
+    const a = cvFut(j), b = cvFut(j + 1);
+    return n - 1 + j + (t - a) / Math.max(1, b - a);
+  }
   let a = 0, b = n - 1;
   while (b - a > 1) { const m = (a + b) >> 1; if (B[m].t <= t) a = m; else b = m; }
   return a + (t - B[a].t) / Math.max(1, B[b].t - B[a].t);
@@ -498,7 +545,7 @@ function cvIdxT(t) {
 function cvTIdx(i) {
   const B = CV.bars, n = B.length, P = cvPer(CV.ut);
   if (i <= 0) return B[0].t + i * P;
-  if (i >= n - 1) return B[n - 1].t + (i - (n - 1)) * P;
+  if (i >= n - 1) { const k = i - (n - 1), j = Math.floor(k), a = cvFut(j); return a + (k - j) * (cvFut(j + 1) - a); }
   const a = Math.floor(i); return B[a].t + (i - a) * (B[a + 1].t - B[a].t);
 }
 const cvYp = p => { const m = CV.yMap; return 8 + (m.hi - p) / (m.hi - m.lo) * (cvPH() - 16); };
