@@ -26,10 +26,11 @@ function ctClient(live) {
       const to = setTimeout(() => rej(new Error('Serveur cTrader injoignable (réseau ?).')), 15000);
       ws.onopen = () => { clearTimeout(to); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
       ws.onerror = () => { clearTimeout(to); rej(new Error('Connexion au serveur cTrader impossible.')); };
-      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(new Error('Connexion fermée par le serveur.'))); wait.clear(); };
+      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(new Error('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
       ws.onmessage = ev => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
-        const w = m.clientMsgId && wait.get(m.clientMsgId); if (!w) return;
+        const w = m.clientMsgId && wait.get(m.clientMsgId);
+        if (!w) { if (api.onEvent) try { api.onEvent(m); } catch {} return; } /* messages spontanés du serveur (prix en direct) */
         wait.delete(m.clientMsgId);
         if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; w.rej(e); }
         else w.res(m.payload || {});

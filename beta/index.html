@@ -16,7 +16,7 @@
   <div>
     <h1>📈 Trading</h1>
   </div>
-  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Sauvegarde et restauration" onclick="go('backup')">⚙️</button></div>
+  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="chartBtn" type="button" class="ghost small-btn" aria-label="Graphique en direct" onclick="chartOpen()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3v4M6 15v6M12 2v3M12 13v5M18 6v3M18 17v4" stroke="#9dafc5" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="7" width="4" height="8" rx="1" fill="#3bc78b"/><rect x="10" y="5" width="4" height="8" rx="1" fill="#e6535b"/><rect x="16" y="9" width="4" height="8" rx="1" fill="#3bc78b"/></svg></button><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Sauvegarde et restauration" onclick="go('backup')">⚙️</button></div>
 </header>
 
 <nav id="nav">
@@ -776,6 +776,7 @@
 <script src="js/20-fluidite.js"></script>
 <script src="js/21-ctrader.js"></script>
 <script src="js/22-stop-suiveur.js"></script>
-<script src="js/23-demarrage.js"></script>
+<script src="js/23-graphique.js"></script>
+<script src="js/99-demarrage.js"></script>
 </body>
 </html>

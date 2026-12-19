@@ -214,7 +214,7 @@ $('btnExecuted').onclick = async () => {
     window.__sitG = g; }
   await saveTrade({ executed: { entry, lot } });
 };
-/* « renderAllPUT(); » : appel de démarrage, déplacé dans 23-demarrage.js */
+/* « renderAllPUT(); » : appel de démarrage, déplacé dans 99-demarrage.js */
 
 setTimeout(() => { try { utEnhance(); utSyncAll('p'); utSyncAll('a'); } catch (e) { console.warn(e); } }, 0);
 /* ==========================================================================

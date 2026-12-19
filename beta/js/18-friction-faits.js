@@ -416,7 +416,7 @@ document.addEventListener('input', e => {
   if (rt) { const nx = h.querySelector(`[data-fxrow="${+rt.dataset.fxrt + 1}"]`); if (nx && rt.value.trim().length >= 3) nx.classList.remove('hide'); }
   if (p === 't') updatePrepareStatus();
 });
-/* « fxSync('t'); fxSync('x'); » : appel de démarrage, déplacé dans 23-demarrage.js */
+/* « fxSync('t'); fxSync('x'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 /* Évolution : ce que tes faits et ton temps de vie t'apprennent */
 function fxStatsHtml() {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[1] && x[1].done);

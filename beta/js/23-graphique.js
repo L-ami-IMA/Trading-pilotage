@@ -1,0 +1,383 @@
+/* ==========================================================================
+   GRAPHIQUE EN DIRECT : les bougies de ton broker (cTrader), sur tes 6 UT
+   Lecture seule. Cours acheteur (bid), comme le graphique cTrader.
+   Glisser = se déplacer · pincer = zoomer · appui long = réticule · double toucher = revenir au présent.
+   H3 n'existe pas chez cTrader : elle est construite à partir des bougies H1 (tranches de 3 h, heure UTC).
+   ========================================================================== */
+const CV_UT = { W1: [13, 7 * 864e5], D1: [12, 864e5], H3: [9, 3 * 36e5], H1: [9, 36e5], M15: [7, 9e5], M5: [5, 3e5] };
+const CV_UTS = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
+const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131 };
+const CV_N = 400;            /* bougies par chargement */
+const CV_AX = 66, CV_TB = 22, CV_RM = 5; /* largeur de l'échelle de prix, hauteur de l'échelle de temps, marge à droite (en bougies) */
+const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#1b2738', axis: '#9dafc5', txt: '#edf4fc', bg: '#0b1220', cross: '#7f93ad' };
+
+var CV = {
+  on: false, inst: '', ut: 'H1', sym: null, bars: [], more: true, loading: false, last: null,
+  c: null, connecting: false, live: false, status: '', err: '', gen: 0, retry: 0,
+  off: 0, bw: 9, cross: null, dirty: true, raf: 0, vel: 0, el: null, cv: null, ctx: null, w: 0, h: 0, dpr: 1
+};
+
+const cvPer = ut => CV_UT[ut][1];
+const cvFmt = (v, d) => Number.isFinite(v) ? v.toLocaleString('fr-FR', { minimumFractionDigits: d, maximumFractionDigits: d }) : '—';
+const cvDig = () => Math.min(5, Math.max(0, CV.sym && Number.isFinite(CV.sym.digits) ? CV.sym.digits : 2));
+
+/* ---------- écran ---------- */
+function cvBuild() {
+  if (CV.el) return;
+  const el = document.createElement('div');
+  el.id = 'cv'; el.className = 'cv';
+  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><div class="cv-inst" id="cvInst"></div><span class="cv-st" id="cvSt"></span></div>
+    <div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div>
+    <div class="cv-wrap" id="cvWrap"><canvas id="cvCanvas"></canvas><div class="cv-msg hide" id="cvMsg"></div></div>
+    <div class="cv-hint">glisse · pince = zoom · appui long = réticule · double toucher = présent</div>`;
+  document.body.appendChild(el);
+  CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
+  new ResizeObserver(() => { cvSize(); cvDirty(); }).observe($('cvWrap'));
+  cvGestures(CV.cv);
+  el.addEventListener('click', e => {
+    if (e.target.closest('[data-cvx]')) { chartClose(); return; }
+    const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
+    const i = e.target.closest('[data-cvinst]'); if (i) { cvSet(i.dataset.cvinst, CV.ut); return; }
+    if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); return; }
+    if (e.target.closest('[data-cvretry]')) { CV.retry = 0; cvConnect(); }
+  });
+}
+function cvInsts() {
+  let L = []; try { L = favList(); } catch {}
+  return [...new Set(L.map(x => String(x).trim()).filter(Boolean))].slice(0, 6);
+}
+function cvChrome() {
+  if (!CV.el) return;
+  $('cvInst').innerHTML = cvInsts().map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('');
+  CV.el.querySelectorAll('[data-cvut]').forEach(b => b.classList.toggle('on', b.dataset.cvut === CV.ut));
+  const st = $('cvSt');
+  st.className = 'cv-st ' + (CV.live ? 'ok' : CV.err ? 'bad' : '');
+  st.textContent = CV.live ? '● En direct' : CV.err ? '⚠️ Hors ligne' : CV.connecting || CV.loading ? '◌ Connexion…' : '';
+}
+function cvMsg(html) { const m = $('cvMsg'); if (!m) return; m.innerHTML = html || ''; m.classList.toggle('hide', !html); }
+
+function chartOpen() {
+  cvBuild();
+  CV.on = true; CV.el.classList.add('on'); document.body.classList.add('cv-lock');
+  navPush({ ...(history.state || {}), chart: 1 });
+  if (!CV.inst) CV.inst = (CT && CT.cvInst && cvInsts().includes(CT.cvInst)) ? CT.cvInst : (cvInsts()[0] || 'DAX');
+  if (CT && CT.cvUt && CV_UT[CT.cvUt]) CV.ut = CT.cvUt;
+  cvChrome(); cvSize(); cvDirty();
+  if (!ctReady()) { cvMsg('🔌 Branche ton compte cTrader pour voir le graphique en direct.<br><button type="button" class="small-btn" data-cvset>Ouvrir les réglages cTrader</button>'); return; }
+  cvMsg('');
+  if (!CV.c) cvConnect(); else if (!CV.bars.length) cvLoad();
+}
+function chartClose(fromPop) {
+  if (!CV.on) return;
+  CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock');
+  cvDisconnect();
+  if (!fromPop && history.state && history.state.chart) { ignorePop++; history.back(); }
+}
+
+/* ---------- connexion cTrader ---------- */
+async function cvConnect() {
+  if (!CV.on || CV.connecting || !ctReady()) return;
+  CV.connecting = true; CV.err = ''; cvChrome();
+  const gen = ++CV.gen;
+  try {
+    const c = await ctSession();
+    if (gen !== CV.gen || !CV.on) { c.close(); return; }
+    CV.c = c; CV.retry = 0;
+    c.onEvent = m => { if (m.payloadType === CV_PT.SPOT && m.payload && CV.sym && Number(m.payload.symbolId) === CV.sym.id) cvSpot(m.payload); };
+    c.onClose = () => { if (CV.c !== c) return; CV.c = null; CV.live = false; cvChrome(); if (CV.on && !document.hidden) cvRetryLater(); };
+    CV.connecting = false;
+    await cvLoad(true);
+  } catch (e) {
+    CV.connecting = false; CV.live = false; CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
+    cvChrome();
+    if (!CV.bars.length) cvMsg(`⚠️ ${esc(CV.err)}<br><button type="button" class="small-btn" data-cvretry>Réessayer</button>`);
+    if (CV.on && !e.tok) cvRetryLater();
+  }
+}
+function cvRetryLater() {
+  const d = Math.min(30000, 3000 * 2 ** CV.retry++);
+  setTimeout(() => { if (CV.on && !CV.c && !document.hidden) cvConnect(); }, d);
+}
+function cvDisconnect() {
+  CV.gen++;
+  const c = CV.c; CV.c = null; CV.live = false; CV.connecting = false;
+  if (c) { try { if (CV.sym) c.send(CV_PT.UNSUB, { ctidTraderAccountId: Number(CT.acc), symbolId: [CV.sym.id] }, 3000).catch(() => {}); } catch {} setTimeout(() => c.close(), 300); }
+}
+document.addEventListener('visibilitychange', () => {
+  if (!CV.on) return;
+  if (document.hidden) cvDisconnect(); else { CV.retry = 0; cvConnect(); }
+});
+
+/* le symbole cTrader de l'instrument (DJ → US30.cash…), retrouvé une fois puis gardé */
+async function cvSymbol(c, inst) {
+  const keep = (CT && CT.cvSyms) || {};
+  if (keep[inst]) return keep[inst];
+  const acc = Number(CT.acc);
+  const known = Object.entries(CT.syms || {}).find(([, s]) => s.name && String(ctInstr(s.name)).toUpperCase() === String(inst).toUpperCase());
+  let pick = known ? { symbolId: Number(known[0]), symbolName: known[1].name } : null;
+  if (!pick) {
+    const L = await c.send(CT_PT.SYMBOLS, { ctidTraderAccountId: acc });
+    pick = (L.symbol || []).filter(s => s.enabled !== false && String(ctInstr(s.symbolName)).toUpperCase() === String(inst).toUpperCase()).sort((a, b) => String(a.symbolName).length - String(b.symbolName).length)[0] || null;
+  }
+  if (!pick) return null;
+  let digits = Number((CT.syms || {})[pick.symbolId]?.digits);
+  if (!Number.isFinite(digits) || !digits) { try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: [Number(pick.symbolId)] }); digits = Number((D.symbol || [])[0]?.digits); } catch {} }
+  const r = { id: Number(pick.symbolId), name: pick.symbolName, digits: Number.isFinite(digits) ? digits : 2 };
+  await ctSave({ cvSyms: { ...keep, [inst]: r } });
+  return r;
+}
+
+/* bougies : historique (count bougies avant toTs) ; H3 = H1 regroupées par 3 h */
+function cvBar(b) { const lo = Number(b.low) / 1e5; return { t: Number(b.utcTimestampInMinutes) * 6e4, o: lo + Number(b.deltaOpen || 0) / 1e5, h: lo + Number(b.deltaHigh || 0) / 1e5, l: lo, c: lo + Number(b.deltaClose || 0) / 1e5 }; }
+function cvAgg(B, P) {
+  const out = [];
+  for (const b of B) {
+    const t = Math.floor(b.t / P) * P, L = out[out.length - 1];
+    if (L && L.t === t) { L.h = Math.max(L.h, b.h); L.l = Math.min(L.l, b.l); L.c = b.c; }
+    else out.push({ t, o: b.o, h: b.h, l: b.l, c: b.c });
+  }
+  return out;
+}
+async function cvFetch(c, sym, ut, toTs, n) {
+  const h3 = ut === 'H3', per = CV_UT[ut][0], pMs = h3 ? 36e5 : cvPer(ut), cnt = h3 ? n * 3 : n;
+  const span = Math.min(toTs, pMs * cnt * 3 + 5 * 864e5);
+  const r = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: sym.id, period: per, fromTimestamp: Math.max(0, Math.floor(toTs - span)), toTimestamp: Math.floor(toTs), count: cnt });
+  let B = (r.trendbar || []).map(cvBar).filter(b => Number.isFinite(b.t) && Number.isFinite(b.l)).sort((a, b) => a.t - b.t);
+  if (h3) { B = cvAgg(B, cvPer('H3')); if (B.length > 1) B.shift(); /* la plus ancienne tranche peut être incomplète */ }
+  return B;
+}
+async function cvLoad(resub) {
+  const c = CV.c; if (!c || !CV.on) return;
+  const inst = CV.inst, ut = CV.ut, gen = CV.gen;
+  CV.loading = true; cvChrome();
+  try {
+    const sym = await cvSymbol(c, inst);
+    if (gen !== CV.gen || inst !== CV.inst) return;
+    if (!sym) { CV.loading = false; cvMsg(`🔍 Je ne trouve pas <b>${esc(inst)}</b> chez ton broker. Vérifie le nom dans Réglages → cTrader → Noms des instruments.`); cvChrome(); return; }
+    const prev = CV.sym;
+    CV.sym = sym;
+    const B = await cvFetch(c, sym, ut, Date.now() + 6e4, CV_N);
+    if (gen !== CV.gen || inst !== CV.inst || ut !== CV.ut) return;
+    const same = CV.bars.length && CV.bars.inst === inst && CV.bars.ut === ut;
+    if (same) { /* retour après coupure : on recolle la fin */ const t0 = B.length ? B[0].t : Infinity; CV.bars = Object.assign(CV.bars.filter(b => b.t < t0).concat(B), { inst, ut }); }
+    else { CV.bars = Object.assign(B, { inst, ut }); CV.off = 0; CV.more = true; CV.cross = null; }
+    if (CV.bars.length) CV.last = CV.bars[CV.bars.length - 1].c;
+    cvMsg(CV.bars.length ? '' : '📭 Aucune bougie reçue pour cette UT.');
+    if (resub || !prev || prev.id !== sym.id) {
+      if (prev && prev.id !== sym.id) c.send(CV_PT.UNSUB, { ctidTraderAccountId: Number(CT.acc), symbolId: [prev.id] }, 5000).catch(() => {});
+      await c.send(CV_PT.SUB, { ctidTraderAccountId: Number(CT.acc), symbolId: [sym.id], subscribeToSpotTimestamp: true });
+    }
+    CV.live = true; CV.err = '';
+  } catch (e) {
+    CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
+    if (!CV.bars.length) cvMsg(`⚠️ ${esc(CV.err)}<br><button type="button" class="small-btn" data-cvretry>Réessayer</button>`);
+  } finally { CV.loading = false; cvChrome(); cvDirty(); }
+}
+async function cvMore() {
+  const c = CV.c; if (!c || CV.loading || !CV.more || !CV.bars.length || !CV.sym) return;
+  const inst = CV.inst, ut = CV.ut; CV.loading = true;
+  try {
+    const B = await cvFetch(c, CV.sym, ut, CV.bars[0].t - 1, CV_N);
+    if (inst !== CV.inst || ut !== CV.ut) return;
+    const old = B.filter(b => b.t < CV.bars[0].t);
+    if (!old.length) { CV.more = false; return; }
+    CV.bars = Object.assign(old.concat(CV.bars), { inst, ut });
+  } catch { CV.more = false; } finally { CV.loading = false; cvDirty(); }
+}
+async function cvSet(inst, ut) {
+  if (!inst || !CV_UT[ut]) return;
+  if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
+  CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0;
+  ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
+  cvChrome(); cvDirty();
+  if (!ctReady()) return;
+  if (CV.c) cvLoad(); else cvConnect();
+}
+
+/* prix en direct : la bougie en cours se construit tick par tick */
+function cvSpot(p) {
+  if (p.bid == null) return;
+  const px = Number(p.bid) / 1e5, ts = Number(p.timestamp) || Date.now();
+  if (!Number.isFinite(px) || px <= 0) return;
+  const B = CV.bars; CV.last = px;
+  if (B.length) {
+    const P = cvPer(CV.ut), L = B[B.length - 1];
+    if (ts >= L.t + P) { B.push({ t: L.t + Math.floor((ts - L.t) / P) * P, o: px, h: px, l: px, c: px }); if (CV.off > 0.5) CV.off += 1; /* tu regardes le passé : la vue ne bouge pas */ }
+    else if (ts >= L.t) { L.c = px; if (px > L.h) L.h = px; if (px < L.l) L.l = px; }
+  }
+  cvDirty();
+}
+
+/* ---------- dessin ---------- */
+function cvSize() {
+  const w = $('cvWrap'); if (!w || !CV.cv) return;
+  const r = w.getBoundingClientRect(), dpr = Math.min(3, window.devicePixelRatio || 1);
+  CV.w = Math.max(1, Math.round(r.width)); CV.h = Math.max(1, Math.round(r.height)); CV.dpr = dpr;
+  CV.cv.width = Math.round(CV.w * dpr); CV.cv.height = Math.round(CV.h * dpr);
+  CV.cv.style.width = CV.w + 'px'; CV.cv.style.height = CV.h + 'px';
+}
+function cvDirty() { CV.dirty = true; if (!CV.raf && CV.on) CV.raf = requestAnimationFrame(cvFrame); }
+function cvFrame() {
+  CV.raf = 0;
+  if (CV.vel && !CV.drag) { CV.off += CV.vel * 16; CV.vel *= 0.93; if (Math.abs(CV.vel) < 0.0005) CV.vel = 0; cvClamp(); CV.dirty = true; }
+  if (CV.dirty) { CV.dirty = false; cvDraw(); }
+  if (CV.vel && CV.on) CV.raf = requestAnimationFrame(cvFrame);
+}
+const cvPW = () => CV.w - CV_AX, cvPH = () => CV.h - CV_TB;
+const cvX = i => cvPW() - (CV_RM + (CV.bars.length - 1 - i) - CV.off) * CV.bw;
+const cvIdx = x => CV.bars.length - 1 - ((cvPW() - x) / CV.bw - CV_RM + CV.off);
+function cvClamp() {
+  const n = CV.bars.length, vis = cvPW() / CV.bw;
+  const lo = -vis * 0.6, hi = Math.max(0, n - 8);
+  if (CV.off < lo) { CV.off = lo; CV.vel = 0; } if (CV.off > hi) { CV.off = hi; CV.vel = 0; }
+}
+function cvNice(range, px) {
+  const raw = range / Math.max(1, px / 48), p = 10 ** Math.floor(Math.log10(raw)), f = raw / p;
+  return (f < 1.5 ? 1 : f < 3 ? 2 : f < 7 ? 5 : 10) * p;
+}
+function cvTimeLbl(t, prev) {
+  const d = new Date(t), ut = CV.ut, mo = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
+  if (ut === 'W1') return d.getMonth() === 0 ? String(d.getFullYear()) : mo;
+  if (ut === 'D1') return d.getDate() <= 7 && (!prev || new Date(prev).getMonth() !== d.getMonth()) ? mo : String(d.getDate());
+  const newDay = !prev || new Date(prev).toDateString() !== d.toDateString();
+  return newDay ? `${d.getDate()} ${mo}` : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+function cvDraw() {
+  const x = CV.ctx; if (!x) return;
+  const dpr = CV.dpr, W = CV.w, H = CV.h, PW = cvPW(), PH = cvPH(), B = CV.bars, n = B.length, dg = cvDig();
+  x.setTransform(dpr, 0, 0, dpr, 0, 0);
+  x.fillStyle = CV_COL.bg; x.fillRect(0, 0, W, H);
+  if (!n) return;
+  cvClamp();
+  const i0 = Math.max(0, Math.floor(cvIdx(0)) - 1), i1 = Math.min(n - 1, Math.ceil(cvIdx(PW)) + 1);
+  if (i0 <= 30 && CV.more && !CV.loading) cvMore();
+  let lo = Infinity, hi = -Infinity;
+  for (let i = i0; i <= i1; i++) { if (B[i].l < lo) lo = B[i].l; if (B[i].h > hi) hi = B[i].h; }
+  if (!Number.isFinite(lo)) { lo = B[n - 1].l; hi = B[n - 1].h; }
+  if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
+  const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
+  const y = v => 8 + (hi - v) / (hi - lo) * (PH - 16);
+  /* grille et prix */
+  const step = cvNice(hi - lo, PH);
+  x.font = '11px system-ui,sans-serif'; x.textBaseline = 'middle'; x.lineWidth = 1;
+  for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+    const yy = Math.round(y(v)) + 0.5;
+    x.strokeStyle = CV_COL.grid; x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke();
+    x.fillStyle = CV_COL.axis; x.textAlign = 'left'; x.fillText(cvFmt(v, step < 1 ? Math.min(dg, Math.max(0, -Math.floor(Math.log10(step)))) : 0), PW + 6, yy);
+  }
+  /* temps */
+  const every = Math.max(1, Math.ceil(80 / CV.bw)), P = cvPer(CV.ut);
+  x.textAlign = 'center'; x.textBaseline = 'top';
+  let lastLbl = -1e9, lastT = i0 > 0 ? B[i0 - 1].t : 0;
+  for (let i = i0; i <= i1; i++) {
+    if (Math.round(B[i].t / P) % every) continue;
+    const xx = cvX(i); if (xx < 20 || xx > PW - 20 || xx - lastLbl < 60) continue;
+    lastLbl = xx; const prevT = lastT; lastT = B[i].t;
+    x.strokeStyle = CV_COL.grid; x.beginPath(); x.moveTo(Math.round(xx) + 0.5, 0); x.lineTo(Math.round(xx) + 0.5, PH); x.stroke();
+    x.fillStyle = CV_COL.axis; x.fillText(cvTimeLbl(B[i].t, prevT), xx, PH + 5);
+  }
+  /* bougies */
+  const bw = Math.max(1, Math.min(CV.bw * 0.72, CV.bw - 1));
+  x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
+  for (let pass = 0; pass < 2; pass++) {
+    x.fillStyle = x.strokeStyle = pass ? CV_COL.down : CV_COL.up;
+    x.beginPath();
+    for (let i = i0; i <= i1; i++) { const b = B[i]; if ((b.c < b.o) !== !!pass) continue; const xx = Math.round(cvX(i)) + 0.5; x.moveTo(xx, y(b.h)); x.lineTo(xx, y(b.l)); }
+    x.stroke();
+    for (let i = i0; i <= i1; i++) {
+      const b = B[i]; if ((b.c < b.o) !== !!pass) continue;
+      const xx = cvX(i), t = y(Math.max(b.o, b.c)), bt = y(Math.min(b.o, b.c));
+      x.fillRect(Math.round(xx - bw / 2), Math.round(t), Math.max(1, Math.round(bw)), Math.max(1, Math.round(bt - t)));
+    }
+  }
+  x.restore();
+  /* dernier prix */
+  if (Number.isFinite(CV.last)) {
+    const L = B[n - 1], col = L.c >= L.o ? CV_COL.up : CV_COL.down, yy = Math.round(y(Math.min(hi, Math.max(lo, CV.last)))) + 0.5;
+    x.setLineDash([4, 4]); x.strokeStyle = col; x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); x.setLineDash([]);
+    cvTag(x, cvFmt(CV.last, dg), yy, col, '#06110b');
+  }
+  /* réticule */
+  const k = CV.cross;
+  if (k) {
+    const i = Math.max(0, Math.min(n - 1, Math.round(cvIdx(k.x)))), xx = Math.round(cvX(i)) + 0.5, yy = Math.max(0, Math.min(PH, k.y)), v = hi - (yy - 8) / (PH - 16) * (hi - lo);
+    x.strokeStyle = CV_COL.cross; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, PH); x.moveTo(0, Math.round(yy) + 0.5); x.lineTo(PW, Math.round(yy) + 0.5); x.stroke(); x.setLineDash([]);
+    cvTag(x, cvFmt(v, dg), yy, '#2b3d56', CV_COL.txt);
+    const d = new Date(B[i].t), tl = `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    x.font = '11px system-ui,sans-serif'; const tw = x.measureText(tl).width + 12;
+    x.fillStyle = '#2b3d56'; x.fillRect(Math.max(0, Math.min(PW - tw, xx - tw / 2)), PH + 2, tw, 18);
+    x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
+    cvOhlc(x, B[i], dg);
+  } else cvOhlc(x, B[n - 1], dg);
+}
+function cvTag(x, s, yy, bg, fg) {
+  x.font = 'bold 11px system-ui,sans-serif';
+  const h = 18, pw = cvPW();
+  x.fillStyle = bg; x.fillRect(pw + 1, Math.round(yy - h / 2), CV_AX - 1, h);
+  x.fillStyle = fg; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(s, pw + 5, yy);
+}
+function cvOhlc(x, b, dg) {
+  if (!b) return;
+  const up = b.c >= b.o, s = `${CV.inst} · ${CV.ut}   O ${cvFmt(b.o, dg)}  H ${cvFmt(b.h, dg)}  B ${cvFmt(b.l, dg)}  C ${cvFmt(b.c, dg)}`;
+  x.font = '11.5px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'top';
+  x.fillStyle = 'rgba(11,18,32,.75)'; x.fillRect(4, 4, Math.min(cvPW() - 8, x.measureText(s).width + 10), 18);
+  x.fillStyle = up ? '#a8ecc9' : '#ffc5cc'; x.fillText(s, 9, 7);
+}
+
+/* ---------- gestes ---------- */
+function cvGestures(cv) {
+  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastT = 0, start = null;
+  const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
+  cv.addEventListener('pointerdown', e => {
+    cv.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); CV.vel = 0;
+    if (P.size === 1) {
+      const p = pt(e); start = p; moved = false; lastX = p.x; lastT = performance.now(); CV.drag = true;
+      clearTimeout(lp); lp = setTimeout(() => { if (!moved && P.size === 1) { CV.cross = { ...p }; navigator.vibrate?.(10); cvDirty(); } }, 380);
+    } else if (P.size === 2) {
+      clearTimeout(lp); const [a, b] = [...P.values()];
+      pinch = { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, bw: CV.bw, mid: (a.x + b.x) / 2 };
+      pinch.idx = cvIdx(pinch.mid);
+    }
+  });
+  cv.addEventListener('pointermove', e => {
+    if (!P.has(e.pointerId)) return;
+    const p = pt(e); P.set(e.pointerId, p);
+    if (P.size === 2 && pinch) {
+      const [a, b] = [...P.values()], d = Math.hypot(a.x - b.x, a.y - b.y) || 1;
+      CV.bw = Math.max(2, Math.min(48, pinch.bw * d / pinch.d));
+      CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - pinch.mid) / CV.bw + CV_RM;
+      cvClamp(); cvDirty(); return;
+    }
+    if (P.size !== 1) return;
+    if (Math.hypot(p.x - start.x, p.y - start.y) > 6) { moved = true; clearTimeout(lp); }
+    if (CV.cross) { CV.cross = { ...p }; cvDirty(); return; }
+    if (!moved) return;
+    const now = performance.now(), dx = p.x - lastX;
+    CV.off += dx / CV.bw; cvClamp();
+    const dt = Math.max(8, now - lastT), vmax = 2.5 / CV.bw; /* élan plafonné : pas de saut d'un coup dans le passé */
+    CV.vel = Math.max(-vmax, Math.min(vmax, 0.8 * (dx / CV.bw / dt) + 0.2 * CV.vel));
+    lastX = p.x; lastT = now; cvDirty();
+  });
+  const end = e => {
+    if (!P.has(e.pointerId)) return;
+    P.delete(e.pointerId); clearTimeout(lp);
+    if (P.size === 1) { const q = [...P.values()][0]; start = q; lastX = q.x; lastT = performance.now(); moved = true; pinch = null; return; }
+    if (P.size) return;
+    CV.drag = false; pinch = null;
+    if (performance.now() - lastT > 80) CV.vel = 0;
+    if (!moved) {
+      const now = performance.now();
+      if (CV.cross && now - tapT > 300) { CV.cross = null; }
+      else if (now - tapT < 300) { CV.off = 0; CV.bw = 9; CV.vel = 0; CV.cross = null; }
+      tapT = now;
+    }
+    cvDirty();
+  };
+  cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
+  cv.addEventListener('wheel', e => {
+    e.preventDefault();
+    const mx = pt(e).x, idx = cvIdx(mx);
+    CV.bw = Math.max(2, Math.min(48, CV.bw * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    CV.off = (CV.bars.length - 1 - idx) - (cvPW() - mx) / CV.bw + CV_RM; cvClamp(); cvDirty();
+  }, { passive: false });
+}

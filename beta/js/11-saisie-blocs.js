@@ -292,7 +292,7 @@ $('xSave').onclick = saveExecuted;
 $('xAdds').addEventListener('input', () => $('xAddBox').classList.toggle('hide', !(Number($('xAdds').value) > 0)));
 document.querySelectorAll('[data-xsave]').forEach(b => { b.onclick = saveExecuted; });
 $('xClear').onclick = clearExec;
-/* « clearExec(); » : appel de démarrage, déplacé dans 23-demarrage.js */
+/* « clearExec(); » : appel de démarrage, déplacé dans 99-demarrage.js */
 
 /* ==========================================================================
    21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
@@ -663,8 +663,8 @@ brMount('aScenario', ['main', 'alt', 'inv', 'cond'], { main: 'Ex. Rejet du 2 640
   $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
   $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
 });
-/* « setPTab('state'); » : appel de démarrage, déplacé dans 23-demarrage.js */
-/* « setATab('uts'); » : appel de démarrage, déplacé dans 23-demarrage.js */
+/* « setPTab('state'); » : appel de démarrage, déplacé dans 99-demarrage.js */
+/* « setATab('uts'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 function scrollToPanel(el, bar) {
   if (!el || !bar) return;
   const stack = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;
@@ -843,8 +843,8 @@ $('xFiles').onchange = async () => {
   renderUploadPreview('xPreview', newX, ['before', 'during', 'after']);
   markXTabs();
 };
-/* « setXTab('pos'); » : appel de démarrage, déplacé dans 23-demarrage.js */
-/* « markXTabs(); » : appel de démarrage, déplacé dans 23-demarrage.js */
+/* « setXTab('pos'); » : appel de démarrage, déplacé dans 99-demarrage.js */
+/* « markXTabs(); » : appel de démarrage, déplacé dans 99-demarrage.js */
 
 /* ==========================================================================
    25. ÉVOLUTION ET JOURNAL : bulles de saut
