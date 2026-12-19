@@ -184,7 +184,10 @@ function renderWork() {
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
   const gb = $('goBtn');
-  if (gb) { gb.classList.toggle('off', !can); gb.textContent = can ? '⚡ J’entre maintenant' : `🔒 Pas encore · ${nOk}/${gates.length} feux verts`; }
+  const OA = typeof ordAvail === 'function' && ordAvail(); /* ordres depuis l'appli : le bouton ouvre le ticket pré-rempli */
+  if (gb) { gb.classList.toggle('off', !can); gb.textContent = can ? (OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant') : `🔒 Pas encore · ${nOk}/${gates.length} feux verts`;
+    const gh = gb.nextElementSibling; if (gh && gh.classList.contains('hint')) gh.textContent = OA ? 'Le ticket s’ouvre pré-rempli avec ta fiche. Rien ne part sans ton appui maintenu ; la fiche passe en exécutée au remplissage.' : 'Passe l’ordre chez ton broker, puis touche le bouton : la fiche est figée à cet instant.'; }
+  if (bx.textContent !== (OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant')) bx.textContent = OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant';
   bx.dataset.why = gates.filter(g => !g[1]).map(g => g[0]).join(' · ');
   $('tGoEntry').placeholder = v('tEntryPlan') || 'Prix d’entrée';
   $('tGoLot').placeholder = v('tLotPlan') || 'Lot';
@@ -212,6 +215,7 @@ $('btnExecuted').onclick = async () => {
     if (g.v === 'cancel') return;
     if (g.v === 'skip') { await saveTrade({ skip: 'risk', sit: g }); return; }
     window.__sitG = g; }
+  if (typeof ordAvail === 'function' && ordAvail()) { ordFromPrep({ entry, lot }); return; } /* l'ordre part du ticket ; la fiche passe en exécutée au remplissage */
   await saveTrade({ executed: { entry, lot } });
 };
 /* « renderAllPUT(); » : appel de démarrage, déplacé dans 99-demarrage.js */

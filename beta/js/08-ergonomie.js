@@ -89,6 +89,7 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
   if (document.querySelector('.cv.on')) { chartClose(true); return; }
   const ie = document.querySelector('.ie');
   if (ie) { ie._close(null, true); return; }

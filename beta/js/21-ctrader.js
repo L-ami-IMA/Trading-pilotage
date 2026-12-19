@@ -226,7 +226,14 @@ async function ctSync(manual) {
       try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
     }
     await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(match0).toISOString(), lastErr: '' });
-    const upd = await ctFollowLinked();
+    /* fiche dont l'ordre en attente (passé depuis l'appli) a été rempli : reliée seule, par le n° d'ordre */
+    let lnk = 0;
+    if (typeof ordLinkByOrder === 'function') for (const [t, p] of ordLinkByOrder()) {
+      const u = ctApplyPatch(t, p, [], false); u.ctOrd = { ...(t.ctOrd || {}), status: 'filled' }; u.ord = { ...(t.ord || {}), app: true };
+      u.events.push({ date: new Date().toISOString(), label: '📤 Ordre en attente déclenché chez cTrader' });
+      await dbPut('trades', u); upsert(trades, u); lnk++;
+    }
+    const upd = await ctFollowLinked() + lnk;
     const auto = await ctAfterScan(c);
     c.close();
     ctMsg = '';

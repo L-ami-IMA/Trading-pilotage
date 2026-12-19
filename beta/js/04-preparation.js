@@ -265,7 +265,8 @@ async function saveTrade(opts = {}) {
   /* Pas de forçage : une fiche non conforme ne devient jamais une « position préparée ».
      Déjà entré sans cadre ? → onglet ⏱ Exécutée (classée hors app / impulsive). Le brouillon reste sauvegardé. */
   const old0 = trades.find(t => t.id === $('tId').value);
-  if ((!old0 || !isExec(old0)) && prepMissing.length) {
+  /* un ordre déjà parti chez cTrader est un fait : la fiche l'enregistre toujours (les feux étaient verts à l'ouverture du ticket) */
+  if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered) {
     const hard = prepViol.length > 0;
     toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, hard);
     setPTab(secOf(prepMissing[0]), true);
@@ -316,7 +317,29 @@ async function saveTrade(opts = {}) {
   if (old?.ct) record.ct = old.ct;
   record.updated = new Date().toISOString();
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
+  /* ticket d'ordre : ce qui est réellement parti (stop, objectif, sortie) remplace le plan, la photographie garde la préparation */
+  const ordApply = O => {
+    if (O.stop && O.stop !== String(record.tStop || '')) { record.events.push({ date: record.updated, label: `Stop à l’envoi de l’ordre : ${record.tStop || '—'} → ${O.stop}` }); record.tStop = O.stop; }
+    if (O.stop) record.stopInit = O.stop;
+    if (O.exit) {
+      const m = O.exit.m || 'tp', was = exitPlanOf(record).label;
+      record.tExitMode = m; if (m === 'trail') record.tTrailD = String(O.exit.d || 1); if (m === 'betrail') { record.tBeR = String(O.exit.be || 1); record.tTrailAt = String(O.exit.at || 2); }
+      const now0 = exitPlanOf(record).label; if (now0 !== was) record.events.push({ date: record.updated, label: `Sortie à l’envoi de l’ordre : ${was} → ${now0}` });
+    }
+    if (O.target !== undefined && (record.tExitMode || 'tp') === 'tp' && O.target !== String(record.tTarget || '')) { record.events.push({ date: record.updated, label: `Objectif à l’envoi de l’ordre : ${record.tTarget || '—'} → ${O.target || 'aucun'}` }); record.tTarget = O.target; }
+  };
+  if (opts.ordered) {
+    const O = opts.ordered; ordApply(O);
+    record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: 'pending' };
+    record.ord = { app: true, cid: O.cid, at: O.at, kind: O.kind };
+    record.events.push({ date: record.updated, label: `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
+  }
   if (opts.executed) {
+    if (opts.executed.ct) {
+      ordApply(opts.executed);
+      record.ct = opts.executed.ct; record.ord = opts.executed.ord || { app: true };
+      record.events.push({ date: record.updated, label: `📤 Ordre passé depuis l’appli · position cTrader ${opts.executed.ct.posId}` });
+    }
     const br = execBreaches({ ...record, tEntryActual: opts.executed.entry, tLotActual: opts.executed.lot });
     const bp = breachPatch(br, record.updated);
     if (bp.execBreach) record.execBreach = bp.execBreach;
@@ -333,7 +356,8 @@ async function saveTrade(opts = {}) {
     await dbPut('trades', record);
     upsert(trades, record);
     if (opts.skip) { await skipTrade(record, opts.skip); clearT(); toast('🧘 Bonne décision : classée « pas prise · situation à risque ». Elle compte comme un jour tenu.'); goHomeTo(''); return; }
-    if (opts.executed) { clearT(); renderAll(); toast('Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
+    if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
+    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast('⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();

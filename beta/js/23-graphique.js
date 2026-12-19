@@ -32,7 +32,7 @@ function cvBuild() {
   if (CV.el) return;
   const el = document.createElement('div');
   el.id = 'cv'; el.className = 'cv';
-  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><div class="cv-inst" id="cvInst"></div><span class="cv-st" id="cvSt"></span></div>
+  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><div class="cv-inst" id="cvInst"></div><span class="cv-st" id="cvSt"></span><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">⚡ Ordre</button></div>
     <div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div>
     <div class="cv-wrap" id="cvWrap"><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>↕ Échelle auto</button><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-hint">pince : largeur ou hauteur · appui long : réticule · 2 tapes : présent</div>`;
@@ -43,6 +43,7 @@ function cvBuild() {
   cvGestures(CV.cv);
   el.addEventListener('click', e => {
     if (e.target.closest('[data-cvx]')) { chartClose(); return; }
+    if (e.target.closest('[data-cvord]')) { if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     const i = e.target.closest('[data-cvinst]'); if (i) { cvSet(i.dataset.cvinst, CV.ut); return; }
     if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); return; }
@@ -75,11 +76,14 @@ function chartOpen() {
   if (!ctReady()) { cvMsg('🔌 Branche ton compte cTrader pour voir le graphique en direct.<br><button type="button" class="small-btn" data-cvset>Ouvrir les réglages cTrader</button>'); return; }
   cvMsg('');
   if (!CV.c) cvConnect(); else if (!CV.bars.length) cvLoad();
+  if (typeof ordEnsure === 'function') ordEnsure();
 }
 function chartClose(fromPop) {
   if (!CV.on) return;
   CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock');
   cvDisconnect();
+  if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
+  if (typeof ordEnsure === 'function') ordEnsure();
   if (!fromPop && history.state && history.state.chart) { ignorePop++; history.back(); }
 }
 
@@ -348,6 +352,7 @@ function cvDraw() {
   }
   x.restore();
   cvDrRender(x);
+  if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   /* dernier prix */
   if (Number.isFinite(CV.last)) {
     const L = B[n - 1], col = L.c >= L.o ? CV_COL.up : CV_COL.down, yy = Math.round(y(Math.min(hi, Math.max(lo, CV.last)))) + 0.5;
@@ -443,6 +448,7 @@ function cvGestures(cv) {
     axis = false;
     if (!moved) {
       const now = performance.now();
+      if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { tapT = 0; cvDirty(); return; } /* placement SL / TP / entrée du ticket */
       if (!CV.cross && start && cvDrTap(start.x, start.y)) { tapT = 0; cvDirty(); return; }
       if (CV.cross && now - tapT > 300) { CV.cross = null; }
       else if (now - tapT < 300) { CV.off = 0; CV.bw = cvBwFor(CV.ut); CV.vel = 0; CV.cross = null; CV.ym = null; }

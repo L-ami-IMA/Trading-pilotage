@@ -16,7 +16,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     utiliser que des fonctions de fichiers déjà chargés ; sinon il va dans `99-demarrage.js`.
   - `beta/js/23-graphique.js` : graphique en direct (bouton bougies dans l'en-tête). Données cTrader Open API :
     historique `GET_TRENDBARS` (2137), prix en direct `SUBSCRIBE_SPOTS` (2127, événements 2131) sur une connexion
-    dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Lecture seule (aucun ordre).
+    dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Les ordres passent par `24-ordres.js` (lignes E/SL/TP dessinées par `ordChartDraw`).
     Bougie en cours : l'historique ne la donne pas ; abonnement « bougie en direct » (2135/2136, période de l'UT, H1 pour H3)
     → chaque événement 2131 porte `trendbar` avec ses vrais O/H/B/C (`cvLiveBar`). Repli : construction tick par tick (`tk`).
     Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
@@ -28,6 +28,24 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
     Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
     en entier (poignée ✥ au centre, cachée pendant le glissement ; pas de loupe quand on la glisse en entier, à sa demande) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
+  - `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique ou pilote).
+    Ticket en feuille du bas (bouton « ⚡ Ordre » du graphique, ou « ⚡ Passer l'ordre » de l'onglet Déclenchement d'une fiche,
+    pré-rempli, écarts à la fiche signalés) : ▲/▼, au marché ou à un prix (limite/stop déduit du prix), lot (−/+ au pas cTrader,
+    « lot au risque max » = `riskCap()`), SL obligatoire, TP, sortie TP / suiveur / BE ➜ suiveur, 📍 = placer au doigt sur le
+    graphique (aimant : lignes horizontales puis bougies). Envoi par APPUI MAINTENU (0,8 s ; 2 s si hors règles : risque > max,
+    sans fiche, stop plus large que la fiche). Le bouton n'est jamais redessiné sous le doigt (`OR.hold`), sinon un appui court part.
+    Au marché : SL/TP relatifs avec l'ordre puis recalés au prix exact. Commentaire `TP-app <cid>` + `CT.orSent` écrit AVANT l'envoi.
+    Fiche : remplissage au marché → `saveTrade({ executed: { ct, ord, stop, target, exit } })` (photographie = préparation,
+    `stopInit` = stop réellement envoyé) ; ordre en attente → `saveTrade({ ordered })` (`t.ctOrd`), relié par n° d'ordre à la synchro
+    (`ordLinkByOrder` dans `ctSync`). Sans fiche : position « à rapprocher » comme avant.
+    AmendPositionSLTP : toujours SL ET TP (un champ absent = supprimé chez cTrader). Onglet « En cours » (Reconcile) : P/L en direct,
+    BE, suiveur natif, SL/TP (éloigner = violation, appui 2 s), clôturer ½ / tout, annuler un ordre. Les gestes BE / stop en gain de la
+    carte de suivi d'une fiche reliée partent d'abord chez cTrader (`ordAmendFromFiche`).
+    Pilote de sortie (`CT.orPil` par position) : BE à +X R puis activation du suiveur natif cTrader à la distance prévue
+    (stop = prix − D×R, trailingStopLoss) ; tourne tant que l'appli est ouverte, rattrape à la réouverture (M1, meilleur prix),
+    ne recule jamais un stop, ne ferme jamais d'office (alerte si le plan aurait dû sortir). Suiveur 1 R = natif dès l'entrée.
+    Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
+    lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -59,6 +77,9 @@ dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans
 - À vérifier avec lui : alignement des bougies H3 face à son appli cTrader ; réglage de l'aimant au doigt.
 - Prochaines étapes proposées : canal, zone (rectangle), triangle ; puis vérification de la grille
   « Ce que montre le graphique » par les traits tracés (S/R proches de l'entrée, 3ᵉ passage, cassure-retest).
+- Ordres depuis l’appli en bêta (19/12/2026), testés sur serveur simulé seulement : il doit régénérer son jeton avec l'accès
+  « Trading » pour un vrai essai (compte démo / challenge d'abord). À vérifier avec lui au 1er vrai ordre : unités de volume et
+  `relativeStopLoss` sur ses symboles FTMO, comportement du suiveur natif, message d'erreur exact en lecture seule.
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle),
-  basculer la bêta en version en service (avec son accord), envoi d'ordres (plus tard, compte démo d'abord).
+  basculer la bêta en version en service (avec son accord).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
