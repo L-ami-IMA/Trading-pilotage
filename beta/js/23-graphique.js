@@ -476,19 +476,22 @@ function cvSnap(px, py) {
   cvMagKey = r.key; return r;
 }
 
-/* extrémités dessinées d'une oblique, selon son prolongement (ext : 0 segment, 1 infini côté B, 2 infini des deux côtés).
-   Les anciennes obliques (sans ext) étaient prolongées vers la droite : elles le restent. */
+/* une oblique = deux points d'ancrage A et B (ils fixent la ligne : angle et position) + sa longueur :
+   ka ≤ 0 et kb ≥ 1 disent jusqu'où elle va de chaque côté, en multiples de A→B. Déplacer A ou B fait suivre toute la ligne.
+   ext : 0 segment, 1 infini côté B, 2 infini des deux côtés. Les anciennes obliques (sans ext) étaient prolongées à droite. */
 const cvExt = d => d.ext === undefined ? 1 : d.ext;
 function cvSegPx(d) {
   const PW = cvPW(), ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, e = cvExt(d);
-  let s0 = [ax, ay], s1 = [bx, by];
+  const ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, Number(d.kb) || 1);
   const far = k => [ax + dx * k, ay + dy * k];
+  const e0 = far(ka), e1 = far(kb);
+  let s0 = e0, s1 = e1;
   if (Math.abs(dx) > 0.5) {
     const kR = ((dx > 0 ? PW + 50 : -50) - ax) / dx, kL = ((dx > 0 ? -50 : PW + 50) - ax) / dx;
-    if (e >= 1 && kR > 1) s1 = far(kR);
-    if (e === 2 && kL < 0) s0 = far(kL);
+    if (e >= 1 && kR > kb) s1 = far(kR);
+    if (e === 2 && kL < ka) s0 = far(kL);
   } else if (e >= 1) { const H = cvPH() + 50; s1 = [ax, dy >= 0 ? H : -50]; if (e === 2) s0 = [ax, dy >= 0 ? -50 : H]; }
-  return { ax, ay, bx, by, s0, s1 };
+  return { ax, ay, bx, by, s0, s1, e0, e1, ka, kb };
 }
 
 /* dessin des traits */
@@ -514,11 +517,15 @@ function cvDrRender(x) {
         const g = cvSegPx(d), bx = g.bx, by = g.by;
         x.beginPath(); x.moveTo(g.s0[0], g.s0[1]); x.lineTo(g.s1[0], g.s1[1]); x.stroke();
         if (sel) {
-          for (const [hx, hy] of [[ax, ay], [bx, by]]) {
-            x.beginPath();
-            if (CV.lenMode) { /* mode allonger : poignées carrées, glissent le long du trait */ x.rect(hx - 7, hy - 7, 14, 14); } else x.arc(hx, hy, 7, 0, 7);
-            x.fill(); x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke(); x.strokeStyle = col; x.lineWidth = 2.6;
+          /* bouts de la longueur : carrés (actifs en mode Allonger) */
+          for (const [hx, hy, on] of [[g.e0[0], g.e0[1], g.ka < 0], [g.e1[0], g.e1[1], g.kb > 1]]) {
+            if (!on && !CV.lenMode) continue;
+            x.beginPath(); x.rect(hx - 7, hy - 7, 14, 14); x.fillStyle = CV.lenMode ? col : '#0b1220'; x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
           }
+          /* points d'ancrage : ronds (aimantés, ils fixent la ligne) */
+          x.fillStyle = col;
+          for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 7, 0, 7); x.globalAlpha = CV.lenMode ? 0.45 : 1; x.fill(); x.globalAlpha = 1; x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke(); }
+          x.strokeStyle = col; x.lineWidth = 2.6;
         }
         x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(d.ut, ax + 6, ay - 4);
       } else { x.beginPath(); x.arc(ax, ay, 6, 0, 7); x.fill(); }
@@ -556,7 +563,9 @@ function cvDrHit(px, py) {
     if (d.type === 'h') dist = Math.abs(cvYp(d.a.p) - py);
     else if (d.type === 'seg') {
       const g = cvSegPx(d), ha = Math.hypot(px - g.ax, py - g.ay), hb = Math.hypot(px - g.bx, py - g.by);
-      if (d.id === CV.sel && Math.min(ha, hb) < 24) { handle = ha < hb ? 'a' : 'b'; dist = 0; }
+      const h0 = Math.hypot(px - g.e0[0], py - g.e0[1]), h1 = Math.hypot(px - g.e1[0], py - g.e1[1]);
+      if (d.id === CV.sel && CV.lenMode && Math.min(h0, h1) < 26) { handle = h0 < h1 ? 'ka' : 'kb'; dist = 0; }
+      else if (d.id === CV.sel && !CV.lenMode && Math.min(ha, hb) < 24) { handle = ha < hb ? 'a' : 'b'; dist = 0; }
       else { const [ax, ay] = g.s0, [bx, by] = g.s1, dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)); dist = Math.hypot(px - (ax + k * dx), py - (ay + k * dy)); }
     }
     if (dist < 16 && (!best || dist < best.dist)) best = { d, dist, handle };
@@ -591,8 +600,8 @@ function cvDrChrome() {
   h.classList.toggle('act', !!(CV.tool || CV.sel));
   h.textContent = CV.tool === 'h' ? '➖ Pose le doigt sur le niveau : il s’aimante au haut, bas, ouverture ou clôture le plus proche.'
     : CV.tool === 'seg' ? (CV.pendA ? '╱ Touche le 2ᵉ point.' : '╱ Glisse du 1ᵉʳ au 2ᵉ point (ou touche-les l’un après l’autre).')
-    : CV.sel && CV.lenMode ? '📏 Fais glisser une poignée carrée : le trait s’allonge ou se raccourcit sans changer d’angle.'
-    : CV.sel ? 'Trait sélectionné : glisse-le pour le déplacer, ou tire une poignée ronde (aimantée) pour changer son angle.'
+    : CV.sel && CV.lenMode ? '📏 Tire un bout carré : la ligne s’allonge sans changer d’angle. Tes deux points ronds restent où ils sont.'
+    : CV.sel ? 'Glisse le trait pour le déplacer. Un point rond (aimanté) déplacé fait suivre toute la ligne, longueur comprise.'
     : 'pince : largeur ou hauteur · appui long : réticule · 2 tapes : présent';
 }
 function cvDrInit() {
@@ -659,13 +668,12 @@ function cvDrInit() {
     } else if (ed.mode === 'move') {
       const d = ed.d, o = ed.orig;
       if (d.type === 'h') { const sn = cvSnap(p.x, p.y); ed.snap = sn; d.a = { t: sn.t, p: sn.p }; }
-      else if (ed.handle && CV.lenMode) {
-        /* on projette le doigt sur le trait d'origine : l'angle et la position ne bougent pas, seule la longueur change */
-        const ia = cvIdxT(o.a.t), ib = cvIdxT(o.b.t), ax = cvX(ia), ay = cvYp(o.a.p), bx = cvX(ib), by = cvYp(o.b.p), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
-        let k = ((p.x - ax) * dx + (p.y - ay) * dy) / L2;
-        if (ed.handle === 'b') k = Math.max(0.05, k); else k = Math.min(0.95, k);
-        const pt2 = { t: cvTIdx(ia + k * (ib - ia)), p: o.a.p + k * (o.b.p - o.a.p) };
-        d[ed.handle] = pt2; ed.snap = { p: pt2.p, mag: false };
+      else if (ed.handle === 'ka' || ed.handle === 'kb') {
+        /* allonger : on projette le doigt sur la ligne ; les points d'ancrage A et B ne bougent pas, un nouveau bout est créé */
+        const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
+        const k = ((p.x - ax) * dx + (p.y - ay) * dy) / L2;
+        if (ed.handle === 'kb') d.kb = Math.max(1, k); else d.ka = Math.min(0, k);
+        const kk = ed.handle === 'kb' ? d.kb : d.ka; ed.snap = { p: d.a.p + kk * (d.b.p - d.a.p), mag: false };
       }
       else if (ed.handle) { const sn = cvSnap(p.x, p.y); ed.snap = sn; d[ed.handle] = { t: sn.t, p: sn.p }; }
       else {
