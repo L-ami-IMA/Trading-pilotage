@@ -1,0 +1,422 @@
+/* ==========================================================================
+   CTRADER : lecture seule de ton compte (Open API Spotware)
+   Synchronise tes transactions, les regroupe par position, te les fait rapprocher
+   de tes fiches (une confirmation par position), crée sinon une fiche « hors app »,
+   et répond seul à l'après coup (SL ou TP touché en premier) à partir des bougies M1.
+   Les clés restent dans ce téléphone (IndexedDB, store meta, id « ctrader »), jamais dans la sauvegarde.
+   ========================================================================== */
+var CT = null;                 /* état chargé depuis IndexedDB */
+var ctBusy = false, ctMsg = '', ctXPos = null, ctOpenCard = {};
+const CT_HOST = 'wss://demo.ctraderapi.com:5036', CT_HOST_LIVE = 'wss://live.ctraderapi.com:5036';
+const CT_PT = { APP_AUTH: 2100, ACC_AUTH: 2102, SYMBOLS: 2114, SYMBOL_BY_ID: 2116, DEALS: 2133, BARS: 2137, ERROR: 2142, REFRESH: 2173, HEARTBEAT: 51 };
+const CT_TOK_LIFE = 2628000e3; /* 30 jours */
+const CT_GUESS = [[/GER|DE40|DE30|DAX/i, 'DAX'], [/US30|DJ|WS30|DOW/i, 'DJ'], [/NAS|US100|NDX|USTEC/i, 'NASDAQ'], [/SPX|US500|SP500/i, 'SP500'], [/BTC/i, 'BTC'], [/ETH/i, 'ETH'], [/XAU|GOLD/i, 'XAUUSD'], [/XAG|SILVER/i, 'XAGUSD']];
+
+async function ctLoad() { try { CT = (await dbGet('meta', 'ctrader')) || null; } catch { CT = null; } return CT; }
+async function ctSave(patch) { CT = { ...(CT || { id: 'ctrader' }), ...patch, id: 'ctrader' }; await dbPut('meta', CT); return CT; }
+const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
+
+/* ---------- client WebSocket JSON ---------- */
+function ctClient(live) {
+  let ws, hb, seq = 0;
+  const wait = new Map();
+  const api = {
+    open: () => new Promise((res, rej) => {
+      ws = new WebSocket(live ? CT_HOST_LIVE : CT_HOST);
+      const to = setTimeout(() => rej(new Error('Serveur cTrader injoignable (réseau ?).')), 15000);
+      ws.onopen = () => { clearTimeout(to); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
+      ws.onerror = () => { clearTimeout(to); rej(new Error('Connexion au serveur cTrader impossible.')); };
+      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(new Error('Connexion fermée par le serveur.'))); wait.clear(); };
+      ws.onmessage = ev => {
+        let m; try { m = JSON.parse(ev.data); } catch { return; }
+        const w = m.clientMsgId && wait.get(m.clientMsgId); if (!w) return;
+        wait.delete(m.clientMsgId);
+        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; w.rej(e); }
+        else w.res(m.payload || {});
+      };
+    }),
+    send: (pt, payload, ms = 25000) => new Promise((res, rej) => {
+      const id = 'c' + (++seq); wait.set(id, { res, rej });
+      try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
+      setTimeout(() => { if (wait.has(id)) { wait.delete(id); rej(new Error('Le serveur cTrader ne répond pas.')); } }, ms);
+    }),
+    close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
+  };
+  return api;
+}
+async function ctSession() {
+  const c = ctClient(!!CT.live);
+  await c.open();
+  await c.send(CT_PT.APP_AUTH, { clientId: CT.cid, clientSecret: CT.csec });
+  /* jeton renouvelé seul après 20 jours, par le serveur cTrader lui-même */
+  /* en bêta, jamais de renouvellement du jeton : il invaliderait celui de la vraie appli */
+  if (!IS_BETA && CT.rtok && Date.now() - toTs(CT.tokAt || 0) > 20 * 864e5) {
+    try {
+      const r = await c.send(CT_PT.REFRESH, { refreshToken: CT.rtok });
+      if (r.accessToken) await ctSave({ tok: r.accessToken, rtok: r.refreshToken || CT.rtok, tokAt: new Date().toISOString(), tokErr: '' });
+    } catch (e) { await ctSave({ tokErr: e.message || 'renouvellement refusé' }); }
+  }
+  try { await c.send(CT_PT.ACC_AUTH, { ctidTraderAccountId: Number(CT.acc), accessToken: CT.tok }); }
+  catch (e) { c.close(); const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ton jeton d’accès est expiré ou invalide : régénère-le dans le Sandbox Spotware et colle-le dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
+  return c;
+}
+
+/* ---------- transactions → positions ---------- */
+const ctMoney = (v, md) => (Number(v) || 0) / 10 ** (Number.isFinite(Number(md)) ? Number(md) : 2);
+const ctSide = s => s === 1 || s === 'BUY' ? 'Achat' : 'Vente';
+const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].includes(d.dealStatus);
+function ctPositions() {
+  if (!CT || !CT.deals) return [];
+  const by = {};
+  Object.values(CT.deals).filter(ctOk).forEach(d => { (by[d.positionId] = by[d.positionId] || []).push(d); });
+  return Object.entries(by).map(([pid, ds]) => {
+    ds.sort((a, b) => a.executionTimestamp - b.executionTimestamp);
+    const opens = ds.filter(d => !d.closePositionDetail), closes = ds.filter(d => d.closePositionDetail);
+    if (!opens.length) return null;
+    const sym = (CT.syms || {})[opens[0].symbolId] || {}, lot = Number(sym.lotSize) || 100, vol = d => Number(d.filledVolume ?? d.volume) || 0;
+    const oV = opens.reduce((a, d) => a + vol(d), 0), cV = closes.reduce((a, d) => a + vol(d), 0);
+    const wavg = arr => { const v = arr.reduce((a, d) => a + vol(d), 0); return v ? arr.reduce((a, d) => a + (Number(d.executionPrice) || 0) * vol(d), 0) / v : NaN; };
+    const gross = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.grossProfit, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
+    const swap = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.swap, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
+    /* la commission d'une clôture (closePositionDetail) couvre déjà l'aller ET le retour du volume fermé :
+       on n'ajoute la commission d'ouverture que pour la part encore ouverte (sinon elle compte deux fois) */
+    const commOpen = opens.reduce((a, d) => a + ctMoney(d.commission, d.moneyDigits), 0);
+    const commClose = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.commission, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
+    const comm = commClose + commOpen * Math.max(0, 1 - (oV > 0 ? Math.min(cV, oV) / oV : 0));
+    const closed = oV > 0 && cV >= oV - 1;
+    return {
+      id: String(pid), symId: opens[0].symbolId, symName: sym.name || ('#' + opens[0].symbolId), instr: ctInstr(sym.name), digits: Number(sym.digits) || 2,
+      dir: ctSide(opens[0].tradeSide), openTs: opens[0].executionTimestamp, closeTs: closed ? closes[closes.length - 1].executionTimestamp : null,
+      entry: wavg(opens), entryFirst: Number(opens[0].executionPrice), lots: oV / lot, lotFirst: vol(opens[0]) / lot, adds: opens.length - 1,
+      exit: closes.length ? wavg(closes) : NaN, partial: closes.length > 1, closedLots: cV / lot, gross, swap, comm, net: gross + swap + comm, closed, nDeals: ds.length
+    };
+  }).filter(Boolean).sort((a, b) => b.openTs - a.openTs);
+}
+function ctInstr(symName) {
+  if (!symName) return '';
+  const m = (CT && CT.map) || {};
+  if (m[symName]) return m[symName];
+  const g = CT_GUESS.find(([re]) => re.test(symName));
+  return g ? g[1] : String(symName).replace(/\.cash$|\.c$|\.pro$/i, '').toUpperCase();
+}
+const ctLinkedIds = () => new Set([...trades, ...skipped].map(t => t.ct && t.ct.posId).filter(Boolean).map(String));
+function ctPending() {
+  if (!ctReady() || !CT.deals) return [];
+  const L = ctLinkedIds(), from = toTs(CT.matchFrom || 0);
+  return ctPositions().filter(p => !L.has(p.id) && p.openTs >= from);
+}
+const ctPx = (v, dg) => Number.isFinite(v) ? Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Math.min(dg, 2), maximumFractionDigits: dg }) : '—';
+const ctRaw = (v, dg) => Number.isFinite(v) ? String(Math.round(v * 10 ** dg) / 10 ** dg) : '';
+const ctLots = v => String(Math.round(v * 1000) / 1000);
+
+/* ---------- fiche candidate : même instrument, même sens, entrée proche ---------- */
+function ctCandidates(p) {
+  const L = ctLinkedIds(), same = t => String(t.tInstrument || '').trim().toUpperCase() === String(p.instr).toUpperCase();
+  return trades.filter(t => !(t.ct && t.ct.posId) && same(t) && (!t.tDirection || t.tDirection === p.dir)).map(t => {
+    const ex = isExec(t), ts = ex ? toTs(t.tExecAt || t.tDate) : toTs(t.created || t.tDate);
+    const dt = Math.abs(ts - p.openTs) / 6e4;
+    if (ex && dt > 360) return null;
+    if (!ex && (ts > p.openTs + 15 * 6e4 || p.openTs - ts > 36 * 36e5)) return null;
+    const e = num(ex ? t.tEntryActual : t.tEntryPlan), pe = Number.isFinite(e) && p.entry ? Math.abs(e - p.entry) / p.entry * 1e4 : 50;
+    return { t, sc: dt + pe * 2 + (ex ? 0 : 30) };
+  }).filter(Boolean).sort((a, b) => a.sc - b.sc).map(x => x.t);
+}
+/* écarts entre ta fiche et cTrader : jamais écrasés sans ton accord */
+function ctDiffs(t, p) {
+  const out = [], dg = p.digits, d = (k, lab, mine, real, show) => out.push({ k, lab, mine, real, show });
+  if (isExec(t)) {
+    const e = num(t.tEntryActual); if (Number.isFinite(e) && Math.abs(e - p.entry) > Math.max(10 ** -dg, p.entry * 2e-5)) d('entry', 'Entrée', t.tEntryActual, ctRaw(p.entry, dg), ctPx(p.entry, dg));
+    const l = num(t.tLotActual); if (Number.isFinite(l) && Math.abs(l - p.lots) > 1e-3) d('lot', 'Lot', t.tLotActual, ctLots(p.lots), ctLots(p.lots));
+    const x = toTs(t.tExecAt); if (t.tExecAt && Math.abs(x - p.openTs) > 3 * 6e4) d('execAt', 'Heure d’entrée', fmtHM(x), new Date(p.openTs).toISOString(), fmtHM(p.openTs));
+  }
+  if (p.closed && isClosed(t)) {
+    const xp = num(t.tExitActual); if (Number.isFinite(xp) && Math.abs(xp - p.exit) > Math.max(10 ** -dg, p.exit * 2e-5)) d('exit', 'Sortie', t.tExitActual, ctRaw(p.exit, dg), ctPx(p.exit, dg));
+    const pn = Number(t.close.pnl); if (Number.isFinite(pn) && Math.abs(pn - p.net) > 0.5) d('pnl', 'Résultat', t.close.pnl, p.net.toFixed(2), sg(p.net));
+    const xa = toTs(t.tExitAt || t.closedAt); if ((t.tExitAt || t.closedAt) && Math.abs(xa - p.closeTs) > 3 * 6e4) d('exitAt', 'Heure de sortie', fmtHM(xa), new Date(p.closeTs).toISOString(), fmtHM(p.closeTs));
+  }
+  return out;
+}
+const fmtHM = ts => new Date(ts).toLocaleString('fr-FR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' });
+/* clôture vue par cTrader : même règle que partout (autoHowOf). Sorties partielles = prix MOYEN, qui ne dit pas comment chaque morceau est sorti : on demande.
+   Suiveur prévu : il faut les bougies (meilleur prix atteint), c'est la synchro suivante qui tranche. */
+function ctHow(t, p) {
+  if (p.partial || trailOf(t)) return null;
+  return autoHowOf({ ...t, tExitActual: String(p.exit), tEntryActual: t.tEntryActual || String(p.entry) });
+}
+function ctHowApply(t, p) {
+  if (t.exitm && t.exitm.how) return;
+  const r = ctHow(t, p);
+  t.exitm = r ? emStamp({ ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: new Date().toISOString() } })
+    : { ...(t.exitm || {}), howAsk: !!p.partial || !trailOf(t) }; /* partiel ou ambigu : question posée ; suiveur : la synchro avec bougies s'en charge */
+}
+function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
+
+/* applique une position cTrader à une fiche : remplit les vides, corrige les écarts acceptés */
+function ctApplyPatch(t0, p, accept = [], follow = false) {
+  const nowIso = new Date().toISOString(), t = { ...t0, events: [...(t0.events || [])] }, dg = p.digits, ev = [];
+  const fill = (k, v) => { if (!String(t[k] ?? '').trim()) t[k] = v; };
+  fill('tDirection', p.dir);
+  const wasExec = isExec(t0);
+  fill('tEntryActual', ctRaw(p.entry, dg)); fill('tLotActual', ctLots(p.lots));
+  if (!t.tExecAt) t.tExecAt = new Date(p.openTs).toISOString();
+  if (p.adds > 0) { fill('tEntryFirst', ctRaw(p.entryFirst, dg)); fill('tLotFirst', ctLots(p.lotFirst)); if (!(Number(t.tAdds) > 0)) t.tAdds = String(p.adds); }
+  accept.forEach(k => {
+    if (k === 'entry') t.tEntryActual = ctRaw(p.entry, dg);
+    if (k === 'lot') t.tLotActual = ctLots(p.lots);
+    if (k === 'execAt') t.tExecAt = new Date(p.openTs).toISOString();
+    if (k === 'exit') t.tExitActual = ctRaw(p.exit, dg);
+    if (k === 'pnl') t.close = { ...(t.close || {}), pnl: p.net.toFixed(2) };
+    if (k === 'exitAt') { t.tExitAt = t.closedAt = new Date(p.closeTs).toISOString(); t.closedApprox = false; }
+  });
+  if (accept.length) ev.push(`Corrigé avec cTrader : ${accept.map(k => ({ entry: 'entrée', lot: 'lot', execAt: 'heure d’entrée', exit: 'sortie', pnl: 'résultat', exitAt: 'heure de sortie' }[k])).join(', ')}`);
+  if (!wasExec) {
+    const br = execBreaches({ ...t }, p.openTs, false), bp = breachPatch(br, nowIso);
+    if (bp.execBreach) t.execBreach = bp.execBreach;
+    t.hot = t.hot || hotSnap(t);
+    t.events.push(...(bp.events || []));
+    ev.push(`Exécutée à ${ctRaw(p.entry, dg)} · lot ${ctLots(p.lots)} (cTrader)`);
+  }
+  if (p.closed && !isClosed(t)) {
+    fill('tExitActual', ctRaw(p.exit, dg));
+    t.close = { ...(t.close || {}), pnl: p.net.toFixed(2) };
+    t.tExitAt = t.tExitAt || new Date(p.closeTs).toISOString();
+    t.closedAt = new Date(p.closeTs).toISOString(); t.closedApprox = false;
+    ctHowApply(t, p);
+    ev.push(`Clôturée chez cTrader à ${ctRaw(p.exit, dg)} · ${sg(p.net)}${p.partial ? ' (sorties partielles)' : ''}`);
+  }
+  t.ct = ctSummary(p);
+  if (!follow) ev.unshift(`🔗 Rapprochée avec cTrader (position ${p.id})`);
+  ev.forEach(l => t.events.push({ date: nowIso, label: l }));
+  t.updated = nowIso;
+  return t;
+}
+
+/* ---------- synchronisation ---------- */
+async function ctSync(manual) {
+  if (!ctReady() || ctBusy) { if (manual && !ctReady()) toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return false; }
+  if (!navigator.onLine) { if (manual) toast('Pas de réseau : synchronisation impossible.', true); return false; }
+  ctBusy = true; ctMsg = 'Synchronisation…'; ctRender();
+  let c;
+  try {
+    c = await ctSession();
+    const acc = Number(CT.acc), now = Date.now();
+    const firstTrade = Math.min(...[...trades, ...skipped].filter(isExec).map(execTsOf).filter(Number.isFinite), now);
+    /* on récupère 30 jours la première fois ; ce qui s'affiche à rapprocher part de ta première fiche (modifiable) */
+    const from0 = CT.lastSync ? toTs(CT.lastSync) - 3 * 864e5 : now - 30 * 864e5;
+    const match0 = Math.max(now - 30 * 864e5, firstTrade - 864e5);
+    const deals = { ...(CT.deals || {}) };
+    let n = 0;
+    for (let to = now; to > from0; to -= 7 * 864e5) {
+      const from = Math.max(from0, to - 7 * 864e5);
+      let hi = to, guard = 0;
+      while (guard++ < 20) {
+        const r = await c.send(CT_PT.DEALS, { ctidTraderAccountId: acc, fromTimestamp: Math.floor(from), toTimestamp: Math.floor(hi), maxRows: 500 });
+        const ds = r.deal || [];
+        ds.forEach(d => { if (!deals[d.dealId]) n++; deals[d.dealId] = d; });
+        if (!r.hasMore || !ds.length) break;
+        hi = Math.min(...ds.map(d => d.executionTimestamp)) - 1;
+      }
+    }
+    /* noms, tailles de lot et décimales des instruments utilisés */
+    const syms = { ...(CT.syms || {}) }, need = [...new Set(Object.values(deals).map(d => d.symbolId))].filter(id => !syms[id] || !syms[id].lotSize);
+    if (need.length) {
+      const L = await c.send(CT_PT.SYMBOLS, { ctidTraderAccountId: acc });
+      (L.symbol || []).forEach(s => { if (need.includes(s.symbolId)) syms[s.symbolId] = { ...(syms[s.symbolId] || {}), name: s.symbolName }; });
+      try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
+    }
+    await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(match0).toISOString(), lastErr: '' });
+    const upd = await ctFollowLinked();
+    const auto = await ctAfterScan(c);
+    c.close();
+    ctMsg = '';
+    const pend = ctPending().length;
+    if (manual || n || upd || auto) toast(`🔄 cTrader : ${n} transaction${n > 1 ? 's' : ''} nouvelle${n > 1 ? 's' : ''}${upd ? ` · ${upd} clôture${upd > 1 ? 's' : ''} importée${upd > 1 ? 's' : ''}` : ''}${auto ? ` · ${auto} après coup détecté${auto > 1 ? 's' : ''} 🤖` : ''}${pend ? ` · ${pend} position${pend > 1 ? 's' : ''} à rapprocher` : ''}.`);
+    return true;
+  } catch (e) {
+    try { c && c.close(); } catch {}
+    ctMsg = ''; const hm = ctHuman(e); await ctSave({ lastErr: hm });
+    if (manual || e.tok) toast('cTrader : ' + hm, true);
+    return false;
+  } finally { ctBusy = false; ctRender(); renderAll(); }
+}
+/* erreurs cTrader traduites : ce qui se passe et quoi faire (au lieu du message brut du serveur) */
+function ctHuman(e) {
+  const raw = String((e && (e.code || '')) + ' ' + (e && e.message || '')).trim(), m = (e && e.message) || 'erreur inconnue';
+  if (/CANT_ROUTE|cannot route|SERVER_IS_UNDER_MAINTENANCE|maintenance/i.test(raw))
+    return `🛠 Serveur de trading injoignable : cTrader ou ton broker est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
+  if (/Connexion fermée|impossible|timeout|délai|network|Failed to fetch/i.test(raw))
+    return `📶 Connexion à cTrader interrompue : réseau faible ou serveur indisponible. Réessaie dans un moment. (${m})`;
+  return m;
+}
+/* une fiche déjà rapprochée se met à jour seule quand la position se clôture chez cTrader (ce sont des faits) */
+async function ctFollowLinked() {
+  const P = Object.fromEntries(ctPositions().map(p => [p.id, p]));
+  let n = 0;
+  for (const t of trades.filter(t => t.ct && t.ct.posId)) {
+    const p = P[String(t.ct.posId)]; if (!p) continue;
+    if (p.closed && !isClosed(t)) { const u = ctApplyPatch(t, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
+    else if (p.nDeals !== (t.ct.nDeals || 0)) { const u = { ...t, ct: ctSummary(p) }; await dbPut('trades', u); upsert(trades, u); }
+  }
+  return n;
+}
+
+/* ---------- après coup automatique : bougies M1 jusqu'à 24 h après la sortie ---------- */
+/* suiveur prévu mais sortie autrement (main, BE, TP) : que t'aurait donné le suiveur ? Rejoué avec les bougies cTrader. */
+/* déduit la façon dont la position s'est fermée, à partir des prix : tranché seulement quand c'est net, sinon on te demande.
+   best = meilleur prix atteint entre l'entrée et la sortie (bougies cTrader) : sert à reconnaître un suiveur 1 R prévu. */
+function autoHowOf(t, lvl) { /* lvl : stop qu'aurait eu ton plan de sortie au moment de la sortie (bougies cTrader) */
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan), x = num(t.tExitActual);
+  const s0 = num(sf.tStop || t.stopInit || t.tStop), s1 = num(t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - s0);
+  if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0 || (t.ct && Number(t.ct.closedLots) > 0 && Number(t.ct.nDeals) > 2)) return null; /* sorties partielles : à toi de dire */
+  const tol = 0.05 * R, grey = 0.15 * R, at = lv => Number.isFinite(lv) && Math.abs(x - lv) <= tol, near = lv => Number.isFinite(lv) && Math.abs(x - lv) <= grey;
+  const moved = Number.isFinite(s1) && Math.abs(s1 - s0) > tol;
+  if (at(tp)) return { v: 'tp', why: 'sortie au prix de ton TP' };
+  if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
+  if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : { v: 'sl', why: 'sortie à ton stop rapproché' };
+  if (trailOf(t) && !Number.isFinite(lvl)) return null; /* plan suiveur mais pas de bougies : impossible de savoir si c'était le plan ou ta main */
+  if (trailOf(t)) {
+    const P = exitPlanOf(t), fx = v => String(+v.toFixed(2)).replace('.', ',');
+    if (Math.abs(x - lvl) <= Math.max(tol, 0.1 * R) || d * (x - lvl) < 0) { /* sortie au stop de ton plan (ou en dessous : glissement) */
+      if (Math.abs(lvl - s0) <= tol) return { v: 'sl', why: 'ton stop initial touché, comme prévu' };
+      if (Math.abs(lvl - e) <= tol) return { v: 'be', why: 'ton break even touché, comme prévu' };
+      if (Math.abs(x - e) <= tol) return { v: 'be', why: `sortie au break even alors que ton suiveur aurait dû être plus haut (${fx(lvl)}) : suiveur pas activé ?`, off: true };
+      return { v: 'trail', why: `sortie au niveau de ton suiveur (${esc(P.label)})` };
+    }
+    return { v: 'manual', why: `sortie au-dessus du stop de ton plan (${fx(lvl)}) : coupée avant qu’il soit touché` };
+  }
+  if ([tp, s0, s1, e].some(near)) return null; /* trop proche d'un niveau pour trancher */
+  return { v: 'manual', why: 'sortie loin de tous tes niveaux (TP, stop, entrée)' };
+}
+async function ctAutoHowScan(c) {
+  const now = Date.now(), todo = trades.filter(t => isClosed(t) && !t.exitm?.how && !t.exitm?.howAsk && Number.isFinite(num(t.tExitActual)) && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5).slice(0, 15);
+  let n = 0;
+  for (const t of todo) {
+    let lvl = NaN;
+    if (trailOf(t) && c) { try { const I = trailInputs(t); if (I) { const bars = await trailBars(c, t, I); if (bars && bars.length) lvl = planStopAt(I, I.plan, bars, toTs(t.tExitAt || t.closedAt)); } } catch { } }
+    const r = autoHowOf(t, lvl), nowI = new Date().toISOString();
+    const u = r ? { ...t, exitm: { ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: nowI, off: !!r.off } }, events: [...(t.events || []), { date: nowI, label: `🤖 Clôture détectée : ${emHowLabel(r.v)} (${r.why})` }] }
+      : { ...t, exitm: { ...(t.exitm || {}), howAsk: true } }; /* ambigu : on te le demandera, sans réessayer à chaque synchro */
+    await dbPut('trades', u); upsert(trades, u); if (r) n++;
+  }
+  return n;
+}
+async function ctTrailCmpScan(c) {
+  const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (['manual', 'tp'].includes(t.exitm?.how) || t.exitm?.howAuto?.off) && !t.exitm?.trailCmp?.final
+    && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
+  let n = 0;
+  for (const t of todo) {
+    try {
+      const I = trailInputs(t), bars = await trailBars(c, t, I); if (!bars || !bars.length) continue;
+      const o = {}, sim = trailSimOne(I, bars, 'plan', I.capTs, o), real = rReal(t), end = Math.min(I.capTs, I.t0 + TRAIL_H * 36e5);
+      const final = o.done || now >= end;
+      const u = { ...t, exitm: { ...t.exitm, trailCmp: { sim, real, diff: real - sim, final, at: new Date().toISOString() } } };
+      if (final) u.events = [...(t.events || []), { date: new Date().toISOString(), label: `🪜 Plan prévu (${exitPlanOf(t).label}) : il aurait fait ${rR(sim)}, tu as fait ${rR(real)} en sortant ${emHowLabel(t.exitm.how).toLowerCase()}` }];
+      await dbPut('trades', u); upsert(trades, u); if (final) n++;
+    } catch { }
+  }
+  return n;
+}
+async function ctAfterScan(c) {
+  try { await ctAutoHowScan(c); } catch { }
+  try { await ctTrailCmpScan(c); } catch { }
+  const now = Date.now(), todo = trades.filter(t => {
+    if (trailOf(t)) return false; /* les trades en suiveur ont leur propre comparaison */
+    if (!isClosed(t) || !t.exitm || !t.exitm.how) return false;
+    const k = afterKeyOf(t.exitm.how); if (!k) return false;
+    const v = t.exitm[k]; if (v && v !== 'wait' && !t.exitm.afterAuto) return false; /* déjà répondu par toi */
+    if (v && t.exitm.afterAuto && t.exitm.afterAuto.final) return false;
+    const x = toTs(t.tExitAt || t.closedAt); return Number.isFinite(x) && now - x > 20 * 6e4 && now - x < 30 * 864e5 && ctSymOf(t);
+  }).slice(0, 12);
+  let n = 0;
+  for (const t of todo) {
+    try {
+      const r = await ctAfterOne(c, t), nowI = new Date().toISOString(), x0 = toTs(t.tExitAt || t.closedAt);
+      const watch = { at: nowI, until: new Date(x0 + 24 * 36e5).toISOString(), why: r ? r.why : 'Il manque l’entrée, le stop initial ou le TP dans la fiche : complète-la pour lancer le suivi.', bad: !r };
+      if (!r || (r.v === 'wait' && t.exitm[afterKeyOf(t.exitm.how)] === 'wait' && !r.final)) { const u0 = { ...t, exitm: { ...t.exitm, watch } }; await dbPut('trades', u0); upsert(trades, u0); continue; }
+      const k = afterKeyOf(t.exitm.how), u = { ...t, exitm: { ...t.exitm, [k]: r.v, watch, afterAuto: { k, v: r.v, at: new Date().toISOString(), why: r.why, final: r.final } }, events: [...(t.events || []), { date: new Date().toISOString(), label: `🤖 Après coup détecté : ${(RV_AFTER[k][1].find(o => o[0] === r.v) || [, r.v])[1]} · ${r.why}` }] };
+      if (r.v === 'wait') { if (t.exitm[k] === 'wait' && !r.final) continue; u.exitm.waitAt = new Date().toISOString(); u.events.pop(); }
+      await dbPut('trades', u); upsert(trades, u); if (r.v !== 'wait') n++;
+    } catch {}
+  }
+  return n;
+}
+/* état du suivi SL / TP après ta sortie : démarré ? vérifié quand ? jusqu'à quand ? tranché ? */
+function trailStatusHtml(t) {
+  if (!trailOf(t) || !isClosed(t)) return '';
+  const how = t.exitm?.how, C = t.exitm?.trailCmp;
+  const XP = exitPlanOf(t), off = !!t.exitm?.howAuto?.off && t.exitm?.howAuto?.v === how;
+  if (!how) return `<div class="ctw info"><div><b>Sortie prévue : ${esc(XP.label)}</b><span>Dis comment tu es sorti : par ton plan (stop, break even, suiveur) ou à la main.</span></div></div>`;
+  if (!off && ['trail', 'sl', 'be'].includes(how)) return `<div class="ctw ok"><div><b>✓ Plan de sortie respecté</b><span>${esc(XP.label)} · ${how === 'trail' ? 'sortie par ton suiveur' : how === 'be' ? 'sortie au break even prévu' : 'stop initial touché avant le reste du plan'}.</span></div></div>`;
+  const lab = emHowLabel(how).replace(/^\S+\s/, '').toLowerCase();
+  const ovr = t.close?.planVsData === 'override' ? '<span class="tc-warn">⚠️ Plan déclaré respecté malgré cette sortie.</span>' : '';
+  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
+  const ct = typeof ctReady === 'function' && ctReady();
+  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
+}
+function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === 'object' && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
+function ctWatchHtml(t) {
+  if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
+  if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
+  return howAutoHtml(t) + ctWatchCore(t);
+}
+function ctWatchCore(t) {
+  const em = t.exitm || {}, x0 = toTs(t.tExitAt || t.closedAt); if (!Number.isFinite(x0)) return '';
+  const age = Date.now() - x0, A = em.afterAuto, W = em.watch, k = afterKeyOf(em.how);
+  if (age > 31 * 864e5 && !A) return '';
+  const hm = ts0 => { const ts = typeof ts0 === 'number' ? ts0 : toTs(ts0), d0 = new Date(ts), td = dayOf(Date.now()) === dayOf(ts); return td ? d0.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : d0.toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' }); };
+  let tone = 'info', title, sub, btn = false;
+  if (A && A.final && A.v !== 'wait') { tone = 'ok'; title = '🤖 Tranché avec cTrader'; sub = A.why; }
+  else if (A && A.final) { tone = 'warn'; title = '🤖 Impossible de trancher'; sub = A.why; }
+  else if (!em.how) { tone = 'warn'; title = '🤖 Suivi SL / TP en pause'; sub = 'Dis d’abord comment tu as clôturé (manuel, TP, SL…) : le suivi démarre aussitôt.'; }
+  else if (!k) return '';
+  else if (em[k] && em[k] !== 'wait' && !A) return ''; /* tu as répondu toi-même */
+  else if (W && W.bad) { tone = 'warn'; title = '🤖 Suivi impossible'; sub = W.why; }
+  else if (age < 20 * 6e4) { title = '🤖 Suivi SL / TP'; sub = `Démarre à ${hm(x0 + 20 * 6e4)}, 20 min après ta sortie.`; btn = false; }
+  else { title = '🤖 Suivi en cours'; sub = `${W ? `Ni SL ni TP touché · vérifié à ${hm(W.at)}` : 'Pas encore vérifié'} · surveillé jusqu’à ${hm(x0 + 24 * 36e5)}`; btn = true; }
+  return `<div class="ctw ${tone}"><div><b>${title}</b><span>${esc(sub)}</span></div>${btn ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
+}
+function ctSymOf(t) {
+  if (t.ct && t.ct.symId) return t.ct.symId;
+  const want = String(t.tInstrument || '').trim().toUpperCase(); if (!want || !CT || !CT.syms) return null;
+  const hit = Object.entries(CT.syms).find(([, s]) => ctInstr(s.name).toUpperCase() === want);
+  return hit ? Number(hit[0]) : null;
+}
+async function ctAfterOne(c, t) {
+  const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan);
+  const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0);
+  const k = afterKeyOf(t.exitm.how), x0 = toTs(t.tExitAt || t.closedAt), end = Math.min(Date.now(), x0 + 24 * 36e5), full = Date.now() >= x0 + 24 * 36e5;
+  if (!d || !Number.isFinite(e) || !(R > 0)) return null;
+  if ((k === 'afterM' || k === 'afterS') && !Number.isFinite(tp)) return null;
+  const br = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: ctSymOf(t), period: 1, fromTimestamp: Math.floor(x0 - 6e4), toTimestamp: Math.floor(end) });
+  const bars = (br.trendbar || []).map(b => { const lo = Number(b.low) / 1e5; return { ts: b.utcTimestampInMinutes * 6e4, lo, hi: lo + Number(b.deltaHigh || 0) / 1e5, cl: lo + Number(b.deltaClose || 0) / 1e5 }; })
+    .filter(b => b.ts >= x0 - 6e4).sort((a, b) => a.ts - b.ts);
+  const up = (b, lvl) => b.hi >= lvl, dn = (b, lvl) => b.lo <= lvl;
+  const fav = (b, lvl) => d > 0 ? up(b, lvl) : dn(b, lvl), adv = (b, lvl) => d > 0 ? dn(b, lvl) : up(b, lvl);
+  const hm = ts => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+  const race = (lvlA, isA, lvlB, isB, labA, labB) => {
+    for (const b of bars) {
+      const a = isA(b, lvlA), bb = isB(b, lvlB);
+      if (a && bb) return { both: true, ts: b.ts };
+      if (a) return { v: labA, ts: b.ts };
+      if (bb) return { v: labB, ts: b.ts };
+    }
+    return null;
+  };
+  const note = ' (prix bid cTrader, spread non compté)';
+  if (k === 'afterM' || k === 'afterS') {
+    const lvlAdv = k === 'afterM' ? sl0 : sl0 - d * R;
+    const r = race(tp, fav, lvlAdv, adv, 'tp', k === 'afterM' ? 'sl' : 'run');
+    if (r && r.both) return { v: 'wait', why: 'TP et SL dans la même minute : indéterminé', final: true };
+    if (r) return { v: r.v, why: `${r.v === 'tp' ? 'TP ' + tp : k === 'afterM' ? 'SL initial ' + sl0 : 'encore 1 R contre toi'} touché à ${hm(r.ts)}${note}`, final: true };
+    return full ? { v: 'none', why: 'ni TP ni SL en 24 h' + note, final: true } : { v: 'wait', why: 'rien de touché pour l’instant', final: false };
+  }
+  if (k === 'afterT') {
+    const r = race(tp + d * R, fav, e, adv, 'run', 'back');
+    if (r && r.both) return { v: 'wait', why: 'indéterminé (même minute)', final: true };
+    if (r) return { v: r.v, why: r.v === 'run' ? `encore +1 R après ton TP, à ${hm(r.ts)}${note}` : `revenu à ton entrée à ${hm(r.ts)}${note}` , final: true };
+    if (!full || !bars.length) return { v: 'wait', why: 'pas encore tranché', final: false };
+    const last = bars[bars.length - 1].cl;
+    return { v: d * (last - tp) >= 0 ? 'run' : 'back', why: `24 h après : prix ${d * (last - tp) >= 0 ? 'au-delà' : 'en deçà'} de ton TP${note}`, final: true };
+  }
+  return null;
+}

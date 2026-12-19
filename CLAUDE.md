@@ -1,0 +1,36 @@
+# Trading-pilotage — notes de développement
+
+Journal de trading personnel (Préparer / Exécutée / Accueil / Journal / Évolution), installé comme appli web
+depuis GitHub Pages. Tout est en français. Les données (fiches, analyses, captures, clés cTrader) restent
+sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
+
+## Structure
+
+- `index.html` : **version en service** (fichier unique, ~1,1 Mo). Ne pas la modifier pendant la bêta,
+  sauf correctif urgent, à reporter aussi dans `beta/`.
+- `beta/` : la même appli découpée, à tester avant de remplacer la version en service.
+  - `beta/index.html` : le HTML des écrans ; `beta/css/app.css` : le style.
+  - `beta/js/NN-nom.js` : le code, chargé dans l'ordre des numéros (scripts classiques, pas de modules :
+    les fichiers partagent les mêmes variables globales).
+  - `beta/js/23-demarrage.js` : les appels exécutés au chargement. Règle : un appel au chargement ne peut
+    utiliser que des fonctions de fichiers déjà chargés ; sinon il va dans `23-demarrage.js`.
+  - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
+- `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
+  son propre canal de réglages et ne renouvelle jamais le jeton cTrader.
+- `sw.js` (racine) : ignore `/beta/` et ne supprime que ses propres caches (`trading-v*`).
+
+## Règles de l'utilisateur
+
+- Ergonomie avant tout : écrans visuels, évidents sans interprétation, retour visuel à chaque toucher.
+- Il ne travaille que le prix (aucun indicateur type RSI).
+- UT utilisées : W1, D1, H3, H1, M15, M5 (H3 et non H4 ; les anciennes données H4 sont migrées en H3).
+- Pas de blocage sans raison : sur les règles d'acceptation (contre-tendance, qualité du setup),
+  ne rien changer sans son accord explicite.
+- Montants affichés sans décimales inutiles (`fmM` : 50 et non 50.00).
+- Toujours vérifier soi-même le code (fiabilité) au lieu de seulement relayer.
+- Ne jamais pousser sur GitHub sans son accord ; jamais de clé ni de mot de passe dans le dépôt.
+
+## Vérifier un changement
+
+Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
+dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.

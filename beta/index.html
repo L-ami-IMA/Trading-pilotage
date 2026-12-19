@@ -1,0 +1,781 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,interactive-widget=resizes-content">
+<meta name="theme-color" content="#101827">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="mobile-web-app-capable" content="yes">
+<title>β · Trading — Pilotage &amp; exécution</title>
+<link rel="stylesheet" href="css/app.css">
+</head>
+<body>
+
+<header id="hdr">
+  <div>
+    <h1>📈 Trading</h1>
+  </div>
+  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Sauvegarde et restauration" onclick="go('backup')">⚙️</button></div>
+</header>
+
+<nav id="nav">
+  <button data-page="exec" data-i="⏱" class="nav-exec">Exécutée</button>
+  <button data-page="prepare" data-i="🎯" class="nav-prep">Préparer</button>
+  <button class="active" data-page="home" data-i="🏠">Accueil</button>
+  <button data-page="journal" data-i="📒">Journal</button>
+  <button data-page="evolution" data-i="📈">Évolution</button>
+  <button data-page="backup">Sauvegarde</button>
+</nav>
+<div id="sessionBar" class="sess" aria-live="polite"></div>
+
+<main>
+  <!-- ACCUEIL -->
+  <section id="home" class="page active">
+    <div class="tabbar" id="hTabs">
+      <button type="button" data-htab="now">🧭 Maintenant</button>
+      <button type="button" data-htab="todo" id="hTodoTab">📋 À traiter</button>
+      <button type="button" data-htab="cap">🎯 Ton cap</button>
+    </div>
+
+    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
+      <div id="hProto"></div>
+      <div id="hState"></div>
+      <div id="hDay"></div>
+      <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
+      <div class="tiles two" style="margin-top:6px">
+        <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
+        <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
+      </div>
+      <div style="text-align:center;margin-top:8px"><button type="button" class="linkbtn" id="hTileExe" style="margin:0;background:transparent;border-color:var(--line);color:var(--muted)">⏱ Déjà entré ? Saisir après coup</button></div></div>
+    </div>
+
+    <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
+
+    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Ton cap</h3>
+      <div id="hAlert"></div><div id="hRemind"></div>
+      <div id="recent" class="hide"></div>
+    </div>
+
+
+  </section>
+
+  <!-- ACTIVATION -->
+  <section id="activation" class="page">
+    <div id="actSas"></div>
+    <div class="card act-hero" id="actHero">
+      <div class="act-top"><h2 style="margin:0">🌡️ Mon état</h2><span class="hint" id="actLast"></span></div>
+      <div class="gauge-wrap"><svg id="actGauge" viewBox="0 0 240 186" role="img" aria-label="Jauge d’activation"></svg></div>
+      <div class="act-zone" id="actZone"></div>
+
+      <div class="act-sl">
+        <div class="act-sl-h"><span>⚡ Activation émotionnelle</span><b id="actValue">5/10</b></div>
+        <input id="actRange" class="act-r" type="range" min="0" max="10" value="5" aria-label="Activation de 0 à 10">
+        <div class="act-ticks"><span>calme plat</span><span>tendu</span><span>hors de moi</span></div>
+      </div>
+      <div class="act-sl">
+        <div class="act-sl-h"><span>🎯 Envie d’agir, de cliquer</span><b id="actUrgeV">2/10</b></div>
+        <input id="actUrgeRange" class="act-r urge" type="range" min="0" max="10" value="2" aria-label="Envie d’agir de 0 à 10">
+        <input id="actUrge" type="number" min="0" max="10" value="2" class="hide">
+        <div class="act-ticks"><span>aucune</span><span>ça me démange</span><span>il faut que j’entre</span></div>
+      </div>
+      <div id="actDiag"></div>
+    </div>
+
+    <div class="card ckin act-ck" id="actCk">
+      <div class="ck-q" id="actQ" style="margin-top:0">Qu’est-ce qui est là ?</div>
+      <div class="ck-grid" id="actTrig"></div>
+      <div id="actTrigInfo"></div>
+      <div class="act-ctx-h">Contexte <span class="hint">· facultatif</span></div>
+      <div class="chips act-ctx" id="actCtx">
+        <button type="button" class="chip" data-ctx="Mal dormi">🛌 Mal dormi</button>
+        <button type="button" class="chip" data-ctx="Pressé par le temps">⏳ Pressé</button>
+        <button type="button" class="chip" data-ctx="Distrait">📱 Distrait</button>
+        <button type="button" class="chip" data-ctx="Préoccupation perso">🧠 Préoccupé</button>
+        <button type="button" class="chip" data-ctx="Bonne énergie">🔋 Bonne énergie</button>
+        <button type="button" class="chip" data-ctx="Esprit clair">🧘 Esprit clair</button>
+      </div>
+      <textarea id="actNote" rows="2" placeholder="En une phrase : qu’est-ce qui se passe en toi ?" style="margin-top:10px"></textarea>
+      <div id="actDone"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">📈 Ta journée</h3>
+      <div id="actDay"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">🔍 Ton état et ta discipline</h3>
+      <div id="actInsight"></div>
+    </div>
+
+    <div class="card">
+      <h3 class="sec-title" style="margin-top:0">🗂 Relevés</h3>
+      <div id="actHistory"></div>
+    </div>
+  </section>
+
+  <!-- ANALYSES -->
+  <section id="analyses" class="page">
+    <div class="xseg" style="margin:0 0 10px"><button type="button" class="" onclick="go('journal')">📒 Positions</button><button type="button" class="on" onclick="go('analyses')">🔎 Analyses</button></div>
+    <div class="card" id="aListCard">
+      <h3>Analyses enregistrées</h3>
+      <select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select>
+      <div class="jbar">
+        <div class="seg jrow" data-for="aSuiteF"><button type="button" data-v="">Toutes</button><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div>
+        <button type="button" class="ghost jfbtn" id="aFiltBtn">⚙︎ Filtres</button>
+      </div>
+      <div id="aFilt" class="grid hide" style="margin-bottom:8px">
+        <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes" autocomplete="off"><div id="aListInstChips" class="chips"></div></div>
+        <div class="full"><label>Période</label><select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg " data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div></div>
+        <div class="full"><button type="button" class="ghost small-btn" id="aFiltReset">Effacer les filtres</button></div>
+      </div>
+      <div id="aCount" class="hint"></div>
+      <div id="aList"></div>
+    </div>
+
+    <div id="aDetail" class="card hide"></div>
+  </section>
+
+  <!-- PREPARER -->
+  <section id="prepare" class="page">
+    <div class="xseg" id="prepTabs" style="margin:0 0 10px"><button type="button" data-pt="ana">🔎 Analyse</button><button type="button" class="on" data-pt="pos">🎯 Position</button></div>
+    <div id="prepPos">
+    <div id="pStreak"></div>
+    <div id="pLive"></div>
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="tHeading">Préparer une position</h2>
+          <p class="intro">Prépare la position avant l'entrée puis complète la fiche après exécution.</p>
+        </div>
+        <div class="actions" style="margin-top:0">
+          <span id="tStatusBadge" class="badge">Brouillon</span>
+          <button type="button" class="ghost small-btn" id="dupLast" title="Reprendre instrument, direction, mode et lot de la dernière fiche">⧉ Reprendre</button>
+          <button type="button" class="ghost small-btn" onclick="clearT()">Vider</button>
+        </div>
+      </div>
+      <input type="hidden" id="tId">
+
+      <div id="fxBanner"></div>
+      <div id="anaBridge"></div>
+      <div class="tabbar" id="pTabs">
+        <button type="button" data-ptab="state">🫀 État</button>
+        <button type="button" data-ptab="uts">🔭 Lecture</button>
+        <button type="button" data-ptab="read">🧠 Synthèse</button>
+        <button type="button" data-ptab="levels">🎯 Lot &amp; prix</button>
+        <button type="button" data-ptab="test">🧪 Comportement</button>
+        <button type="button" data-ptab="go">⏳ Déclenchement</button>
+      </div>
+
+      <div class="ppanel" data-pp="state"><h3 class="sec-title">🧭 Ta situation, avant tout graphique</h3>
+        <div id="pauseSas"></div>
+        <p class="hint" style="margin:0 0 8px">D’abord le contexte, ensuite le marché : l’app te dit si tu es dans une situation où tu dérapes d’habitude.</p>
+      <div id="quickAct" class="qa">
+        <span id="qaInfo" class="hide"></span>
+        <div id="pStateCard" class="scard-box"></div>
+        <div id="relDetailP"></div>
+        <div class="hint" id="pFrozen" style="margin-top:10px"></div>
+        <details style="margin-top:6px"><summary class="hint" style="cursor:pointer">Ajuster pour cette fiche (activation / envie)</summary>
+          <div class="grid" style="margin-top:8px">
+            <div><label>Activation (0–10)</label><div class="slider-row"><input id="tActivationRange" type="range" min="0" max="10" value="5"><input id="tActivation" type="number" min="0" max="10" placeholder="0-10"></div></div>
+            <div><label>Envie d'agir (0–10)</label><div class="slider-row"><input id="tUrgeRange" type="range" min="0" max="10" value="2"><input id="tUrge" type="number" min="0" max="10" placeholder="0-10"></div></div>
+          </div>
+        </details>
+      </div>
+        <div id="riskFrame" style="margin-top:12px"></div>
+      </div>
+
+      <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture des marchés</h3>
+        <div class="instcol" style="margin-bottom:10px"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div>
+        <div style="margin-bottom:10px"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint" style="margin:6px 0 0">Choisis le mode : seules les UT utiles s’affichent.</p></div>
+        <p class="hint" style="margin:0 0 10px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
+        <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
+        <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div>
+        <div class="utblock" data-put="W1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="W1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="W1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:W1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:W1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:W1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="D1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">D1</span><small>Journalier</small></div><div class="trends" data-trends="p" data-ut="D1"><button type="button" data-trend="up" title="Haussier" aria-label="D1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="D1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="D1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="D1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="D1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="D1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:D1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:D1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:D1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="H3">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H3</span><small>3 heures</small></div><div class="trends" data-trends="p" data-ut="H3"><button type="button" data-trend="up" title="Haussier" aria-label="H3 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H3 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H3 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H3 incertain">?</button></div></div>
+          <div class="srows" data-putshots="H3"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="H3">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:H3">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:H3">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:H3"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="H1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H1</span><small>1 heure</small></div><div class="trends" data-trends="p" data-ut="H1"><button type="button" data-trend="up" title="Haussier" aria-label="H1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H1 incertain">?</button></div></div>
+          <div class="srows" data-putshots="H1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="H1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:H1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:H1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:H1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="M15">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M15</span><small>15 min</small></div><div class="trends" data-trends="p" data-ut="M15"><button type="button" data-trend="up" title="Haussier" aria-label="M15 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M15 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M15 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M15 incertain">?</button></div></div>
+          <div class="srows" data-putshots="M15"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="M15">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:M15">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:M15">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:M15"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-put="M5">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M5</span><small>5 min</small></div><div class="trends" data-trends="p" data-ut="M5"><button type="button" data-trend="up" title="Haussier" aria-label="M5 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M5 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M5 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M5 incertain">?</button></div></div>
+          <div class="srows" data-putshots="M5"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-putadd="M5">📎 Capture</button><button type="button" class="ut-tool" data-utnote="p:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="p:M5">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="p:M5"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <button type="button" class="ghost small-btn hide" id="utMore" style="margin-top:4px"></button>
+      </div>
+
+      <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario <span class="fold-prog" id="tFoldProg"></span></h3>
+        <p class="hint" style="margin:-4px 0 10px">Une idée par carte : touche pour écrire, « Suivant » pour enchaîner. Une phrase suffit.</p>
+        <div id="anaRef"></div>
+        <div class="grid">
+          <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">🎯 Sur le niveau<small>anticipation</small></button><button type="button" class="chip scn scn-green" data-sc="conf">✅ Après un signal<small>confirmation</small></button></div><div id="etInfo"></div></div>
+          <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H3 en correction vers 43 700, M15 qui ralentit."></textarea></div>
+          <div class="full"><label>Scénario : principal, alternative, invalidation</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
+          <div class="full"><label>Pourquoi cette position mérite-t-elle du capital ?</label><textarea id="tReason" rows="2" placeholder="Ex. Zone D1 testée 3 fois, tendance de fond alignée : stop court, cible à 2 R."></textarea></div>
+          <div class="full"><label>Signal attendu (ou « aucun : entrée sur niveau »)</label><textarea id="tConfirm" rows="2" placeholder="Ex. Clôture M5 au-dessus de la mèche de rejet."></textarea></div>
+          <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution" rows="2" placeholder="Ex. Ordre limite à 43 705, pendant la séance US, avant 16 h."></textarea></div>
+          <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement" rows="2" placeholder="Ex. Break even à +1 R, partiel à 1,5 R, sortie si clôture H1 sous la zone."></textarea></div>
+          <div class="full capline"><b>🖼 Mon scénario</b><button type="button" class="cap-pill" id="tAddBtn">📎 Capture<span id="tPreviewCount"></span></button></div>
+          <div class="full" style="margin-top:-6px"><input id="tFiles" type="file" accept="image/*" multiple hidden><div id="tPreview" class="srows"></div></div>
+          <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea><textarea id="tNotes"></textarea></div>
+        </div>
+      </div>
+
+      <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Lot, prix et risque</h3>
+        <div class="grid">
+        <div class="full"><label>Direction <small class="hint">· après ta lecture</small></label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select><div id="pUtAlign2" style="margin-top:8px"></div></div>
+        <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
+        <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
+        <div class="full" id="tLadder"></div>
+        <div class="full"><label>Sortie <small class="hint">· décidée avant d’entrer</small></label><select id="tExitMode" class="hide"><option value="">TP fixe</option><option value="trail">Suiveur</option><option value="betrail">BE puis suiveur</option></select>
+          <div class="seg xmode" data-for="tExitMode"><button type="button" data-v="">🎯 TP fixe</button><button type="button" data-v="trail">🪜 Suiveur</button><button type="button" data-v="betrail">🔒➜🪜 BE puis suiveur</button></div>
+          <input type="hidden" id="tTrailD"><input type="hidden" id="tBeR"><input type="hidden" id="tTrailAt">
+          <div id="xmTrail" class="xm-box hide"><small>Distance du suiveur</small><div class="rpick" data-rp="tTrailD"></div></div>
+          <div id="xmBe" class="xm-box hide"><small>🔒 Break even à</small><div class="rpick" data-rp="tBeR"></div><small>🪜 Puis suiveur à</small><div class="rpick" data-rp="tTrailAt"></div></div>
+          <p class="xm-hint hide" id="tTrailHint"></p></div>
+        <div class="full pxgrid" id="tPxGrid">
+          <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="tTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+          <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="tEntryPlan" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="tEntryNote"></div></div>
+          <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+        </div>
+        <div class="full"><div class="rrq" data-rrctx="pos"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
+        <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
+          <div class="riskq" id="riskChips"></div>
+          <div id="tLotSug"></div>
+          <div class="rcard-lot"><label for="tLotPlan">Lot prévu</label><input id="tLotPlan" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
+        <div class="full" id="tCalcHint"></div>
+        <details class="dt full" id="scaleBox"><summary>➕ Entrée fractionnée prévue <span class="hint">(facultatif)</span></summary>
+          <p class="hint" style="margin:6px 0 8px">Ordres en plus de l’entrée ci-dessus, même scénario, même stop. Écrits ici, ils sont <b>prévus</b> et figés dans la photographie. Tout renfort hors de cette liste sera « non prévu ».</p>
+          <input id="tScale" class="hide">
+          <div id="scaleRows"></div>
+          <button type="button" class="ghost small-btn" id="scaleAdd">+ Niveau</button>
+          <div id="scaleRisk"></div>
+        </details>
+        </div>
+      </div>
+
+      <div class="ppanel" data-pp="test"><h3 class="sec-title">🪞 Confrontation</h3>
+        <p class="hint" style="margin:0 0 10px">Pas de case cochée par réflexe : tu réponds, l’app te renvoie tes propres chiffres et tes contradictions.</p>
+        <div class="grid" style="margin-bottom:6px">
+        <input type="hidden" id="tProba"><input type="hidden" id="tFx"><div class="full" data-fxh="t"></div>
+        <div class="full hide" id="convBox"><label>Séquence à risque + avantage faible : quels éléments de convergence habituels sont réellement présents ici ? (3 minimum)</label><textarea id="tConv"></textarea></div>
+        </div>
+        <div class="cf-mirror"><small>🪞 Le miroir · voilà ce que tu t’apprêtes à faire</small><div id="cfMirror"></div></div>
+        <div class="esub">📊 Tes chiffres dans la même situation</div>
+        <div id="cfStats" class="cf-stats"></div>
+        <div id="ctrlStats" style="margin-top:8px"></div>
+        <div id="fxNote"></div>
+        <div class="esub" id="cfHead">❓ Interrogatoire</div>
+        <input id="tNoMiss" type="checkbox" hidden><input id="tQuality" type="checkbox" hidden><input id="tPlan" type="checkbox" hidden>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">1</span>Sans ta dernière perte ni l’opportunité ratée, tu prendrais <b>exactement</b> ce trade ?</div><input type="hidden" id="tAnsMiss"><div class="seg" data-for="tAnsMiss"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChMiss"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">2</span>Ce setup est aussi propre que <b>tes meilleurs trades</b> ? <span class="hint">· ce sont tes faits du graphique qui répondent</span></div><input type="hidden" id="tAnsQual"><div class="cf-ch" id="cfChQual"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">3</span>Imagine : ce trade a <b>mal fini</b>. Pourquoi ? <span class="hint">(une phrase)</span></div><input type="hidden" id="tAnsPlan"><textarea id="tPremortem" rows="2" placeholder="Ex. : je suis entré avant le signal, le niveau a cassé."></textarea><div class="cf-ch" id="cfChPlan"></div></div>
+        <div class="cfq fx-keep"><div class="cfq-q"><span class="cfq-n">4</span>Pourquoi ce trade mérite-t-il ton capital ?</div><div id="cfWhy"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">5</span>S’il touche le stop, tu perds <b>combien</b> ? Tape le montant exact : c’est ce que tu encaisses, <b>sans trade de revanche</b> derrière.</div><input type="hidden" id="tAccept"><div class="cf-amt"><input id="tAcceptAmt" type="number" step="0.01" inputmode="decimal" placeholder="Montant en € / $" autocomplete="off"><button type="button" class="ghost small-btn" id="tAcceptNo">❌ Je ne l’accepte pas</button></div><div class="cf-ch" id="cfChAccept"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">6</span>Qu’est-ce qui te pousse <b>vraiment</b> ?</div><div class="chips" id="tSelfP" style="margin-top:0"></div><div class="cf-ch" id="cfChSelf"></div></div>
+        <div class="cfq"><div class="cfq-q"><span class="cfq-n">7</span>Relis le miroir. Franchement ?</div><input type="hidden" id="tHonest"><div class="seg" data-for="tHonest"><button type="button" data-v="yes" data-tone="ok">🪞 Franc</button><button type="button" data-v="half" data-tone="warn">🤔 À moitié</button><button type="button" data-v="no" data-tone="bad">🙈 Je me mens</button></div><div class="cf-ch" id="cfChHonest"></div></div>
+        <p class="cf-next" id="cfLockNote"></p>
+        <div id="workTest" style="margin-top:14px"></div>
+      </div>
+
+      <div class="ppanel" data-pp="go"><h3 class="sec-title">⏳ Déclenchement</h3>
+        <div id="goMirror"></div>
+        <div id="gates" style="margin-top:10px"></div>
+        <label class="chk-big" style="margin-top:10px"><input id="tTiming" type="checkbox"><span id="tTimingTxt">Le timing est là : mon signal est apparu, maintenant.</span></label>
+        <div class="grid" style="margin-top:10px">
+          <div><label>Entrée réelle</label><input id="tGoEntry" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
+        </div>
+        <button type="button" id="goBtn" class="go-btn off">🔒 Pas encore</button>
+        <p class="hint" style="margin:8px 0 0;text-align:center">Passe l’ordre chez ton broker, puis touche le bouton : la fiche est figée à cet instant.</p>
+        <details class="dt hide"><summary>Corrections après exécution</summary>
+          <div class="grid">
+          <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
+          <div><label>Date / heure</label><input id="tDate" type="datetime-local"></div>
+          <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
+          <div><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Prix de sortie réel</label><input id="tExitActual" inputmode="decimal" autocomplete="off"></div>
+          <div><label>Renforcements (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
+        </div>
+      
+        </details>
+      </div>
+    </div>
+    </div>
+    <div id="prepAna" class="hide">
+    <div class="card">
+      <div class="card-head">
+        <div>
+          <h2 id="aHeading">Nouvelle analyse de marché</h2>
+          <p class="intro">Espace indépendant des positions : conserve tes lectures et captures, même sans trade.</p>
+        </div>
+      </div>
+      <input type="hidden" id="aId">
+      <div class="ahead"><div id="aStateCard" class="scard-box" style="margin-bottom:12px"></div><div class="grid">
+        <div class="full instcol"><label>Instrument</label><input id="aInstrument" class="hide" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
+        <div class="full"><label>Nom <small class="hint">· facultatif, l’instrument sert de titre par défaut</small></label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
+        <input type="hidden" id="aDate">
+        <input type="hidden" id="aBias">
+        <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
+      </div></div>
+      <div class="tabbar" id="aFormTabs">
+        <button type="button" data-atab="uts">🔭 UT</button>
+        <button type="button" data-atab="scen">🧭 Scénario</button>
+        <button type="button" data-atab="next">➜ Suite</button>
+      </div>
+      <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
+        
+        <p class="hint" style="margin:0 0 8px">De la plus grande à la plus petite : la tendance d’abord, puis captures et repères.</p>
+        <div class="ut-strip-wrap"><div class="ut-strip" id="aUtStrip"></div></div><div id="aUtAlign" style="margin-bottom:6px"></div>
+        <div class="utblock" data-ut="W1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="W1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="W1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:W1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:W1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:W1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="D1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">D1</span><small>Journalier</small></div><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier" aria-label="D1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="D1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="D1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="D1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="D1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="D1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:D1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:D1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:D1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="H3">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H3</span><small>3 heures</small></div><div class="trends" data-trends="a" data-ut="H3"><button type="button" data-trend="up" title="Haussier" aria-label="H3 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H3 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H3 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H3 incertain">?</button></div></div>
+          <div class="srows" data-utshots="H3"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H3">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H3">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H3">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:H3"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="H1">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">H1</span><small>1 heure</small></div><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier" aria-label="H1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H1 incertain">?</button></div></div>
+          <div class="srows" data-utshots="H1"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H1">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:H1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="M15">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M15</span><small>15 min</small></div><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier" aria-label="M15 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M15 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M15 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M15 incertain">?</button></div></div>
+          <div class="srows" data-utshots="M15"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M15">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M15">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M15">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:M15"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+        <div class="utblock" data-ut="M5">
+          <div class="ut-h"><div class="ut-name"><span class="ut-k">M5</span><small>5 min</small></div><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier" aria-label="M5 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M5 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M5 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M5 incertain">?</button></div></div>
+          <div class="srows" data-utshots="M5"></div>
+          <div class="ut-prev hide"></div>
+          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M5">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M5">🏷 Repères</button></div>
+          <div class="ut-tags hide" data-uttags="a:M5"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
+        </div>
+      </div>
+      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario <span class="fold-prog" id="aFoldProg"></span></h3><div class="grid">
+        <div class="full"><label>Synthèse : ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
+        <div class="full"><label>Scénario principal, alternative, invalidation</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
+        <div class="full capline capbig"><div><b>🖼 Mon scénario futur</b><small>L’image principale de la fiche : trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="aAddBtn">📎 Capture<span id="aPreviewCount"></span></button></div>
+        <div class="full" style="margin-top:-6px"><input id="aFiles" type="file" accept="image/*" multiple hidden><div id="aPreview" class="srows"></div></div>
+        <div class="full hide"><textarea id="aNote"></textarea></div>
+      </div></div>
+      <div class="apanel" data-pa="next"><div class="grid">
+        <div class="full checks-box" id="aNextBox" style="border-color:var(--blue);background:#0e1a2b">
+          <b style="font-size:16px">➜ Suite à donner à cette analyse</b>
+          <p class="hint" style="margin:4px 0 8px">Tout découle de l’analyse : une opportunité proche, ou une attente.</p>
+          <input type="hidden" id="aNextKind">
+          <div class="seg" data-for="aNextKind"><button type="button" data-v="opp">🟢 Opportunité proche</button><button type="button" data-v="wait">🟠 Attente / incompréhension</button></div>
+          <div id="aOpp" class="hide" style="margin-top:12px">
+            <label>Direction <small class="hint">· après ta lecture</small></label>
+            <input type="hidden" id="aOppDir">
+            <div class="seg" data-for="aOppDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div>
+            <div id="aUtAlign2" style="margin-top:8px"></div>
+            <label style="margin-top:8px">Scénario</label>
+            <input type="hidden" id="aOppType">
+            <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
+            <div class="grid" style="margin-top:8px">
+              <div class="full" id="aLadder"></div>
+              <div class="full pxgrid" id="aPxGrid">
+                <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="aOppTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+                <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="aOppEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="aEntryNote"></div></div>
+                <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="aOppStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+              </div>
+              <div class="full"><div class="rrq" data-rrctx="ana"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
+              <div class="full rcard"><div class="rcard-h"><label for="aOppRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="aOppRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
+                <div id="aLotSug"></div>
+                <div class="rcard-lot"><label for="aOppLot">Lot prévu</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
+              <div class="full" id="aCalcHint"></div>
+              <div class="full"><label>Condition de déclenchement</label><textarea id="aOppCond" placeholder="Qu’est-ce qui doit se passer pour entrer ?"></textarea></div>
+            </div>
+          </div>
+          <div id="aWait" class="hide grid" style="margin-top:12px">
+            <div class="full"><label>Ce que j’attends / ce que je ne comprends pas</label><textarea id="aWaitWhat"></textarea></div>
+            <div class="full"><label>Jusqu’où j’attends (niveau, heure, structure)</label><textarea id="aWaitUntil"></textarea></div>
+            <div class="full"><label>Scénario qui lèverait le doute</label><textarea id="aWaitScenario"></textarea></div>
+          </div>
+        </div>      </div></div>
+      <div class="actions">
+        <button id="saveA" class="hide">Enregistrer l'analyse</button>
+        <button class="secondary" onclick="clearA()">Vider le formulaire</button>
+      </div>
+    </div>
+    </div>
+  </section>
+
+  <!-- POSITION DÉJÀ EXÉCUTÉE -->
+  <section id="exec" class="page">
+    <div id="xSas" class="hide"></div>
+    <div id="xLive"></div>
+    <div id="prepExec">
+      <div class="card">
+        <h2 style="margin-top:0">Position déjà exécutée</h2>
+        <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Saisie après coup » : dis-nous si elle était réfléchie ou impulsive, ton journal reste honnête.</p>
+
+        <div class="xstatus"><span>Cette position est…</span><input type="hidden" id="xStatus" value="closed"><div class="seg" data-for="xStatus"><button type="button" data-v="open">⏱ Encore ouverte</button><button type="button" data-v="closed">✅ Clôturée</button></div></div>
+        <div class="tabbar xsteps" id="xTabs">
+          <button type="button" data-xtab="s1"><i>1</i>Entrée</button>
+          <button type="button" data-xtab="s2"><i>2</i>Gestion</button>
+          <button type="button" data-xtab="s3"><i>3</i>Clôture &amp; sortie</button>
+          <button type="button" data-xtab="s4"><i>4</i>Bilan</button>
+        </div>
+
+        <div class="xpanel" data-px="ana" data-xs="s1"><h3 class="sec-title">🔗 Analyse liée</h3>
+          <div id="xAnaBox"></div>
+        </div>
+
+        <div class="xpanel" data-px="pos" data-xs="s1"><h3 class="sec-title">🎯 Prise de position</h3>
+          <div class="grid">
+            <div class="full instrow"><div class="instcol"><label>Instrument</label><input id="xInstrument" class="hide" autocomplete="off"><div id="xInstChips" class="chips"></div></div><div class="fld lotfld"><label>Lot</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div></div>
+            <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
+            <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button></div></div>
+            <div class="full" id="xLadder"></div>
+            <div class="full pxgrid" id="xPxGrid">
+              <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="xTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+              <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="xEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="xEntryNote"></div></div>
+              <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="xStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+            </div>
+            <div class="full"><div class="rrq" data-rrctx="exec"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
+            <div class="full" id="xCalcHint"></div>
+            <div class="full"><label>🕒 Date et heure de l’entrée</label><input id="xDate" type="datetime-local"></div>
+          </div>
+        </div>
+
+        <div class="xpanel" data-px="ctx" data-xs="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
+          <div class="grid">
+            <div class="full"><label>Comment suis-je entré ?</label><input type="hidden" id="xPrep"><div class="seg bub" data-for="xPrep"><button type="button" data-v="thought" data-tone="ok">🧠 Préparé</button><button type="button" data-v="mixed" data-tone="warn">🫀 Feeling</button><button type="button" data-v="impulse" data-tone="bad">⚡ Impulsif</button></div></div>
+            <input type="hidden" id="xProba"><input type="hidden" id="xFx"><div class="full" data-fxh="x"></div>
+            <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg " data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+            <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé par l’émotion</button><button type="button" class="chip neg" data-self="impatience">🕐 Impatience</button><button type="button" class="chip neg" data-self="bored">😴 Ennui</button><button type="button" class="chip neg" data-self="quickgain">🤑 Envie de gagner vite</button><button type="button" class="chip neu" data-self="anticipation">🔮 J’ai anticipé, sans confirmation</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button><button type="button" class="chip pos" data-self="plan">📋 Je suivais mon plan</button></div></div>
+            <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
+            <div class="full"><label>Autre chose à noter <span class="hint">(facultatif)</span></label><textarea id="xNote"></textarea></div>
+          </div>
+        </div>
+
+        <div class="xpanel" data-px="shots" data-xs="s1">
+          <div class="capline" style="margin-top:0"><b>🖼 Mes captures</b><button type="button" class="cap-pill" id="xAddBtn">📎 Capture<span id="xPreviewCount"></span></button></div>
+          <input id="xFiles" type="file" accept="image/*" multiple hidden>
+          <div id="xPreview" class="srows"></div>
+        </div>
+
+        <div class="xnav" data-xs="s1"><button type="button" data-xgo="s2" class="xnext">Suivant : ② Gestion ›</button></div>
+
+        <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title" id="xMgmtT">🧭 Gestion pendant la position</h3>
+          <p class="hint" style="margin:-4px 0 8px" id="xMgmtH">Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.</p>
+          <div class="grid">
+            <div class="full xnow hide"><label>Mon état en ce moment</label><input type="hidden" id="xNowState"><div class="seg " data-for="xNowState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+            <div class="full"><label id="xSelfGL">Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
+            <div class="full xnow hide"><label>J’ai envie de… <span class="hint">(sois franc, rien n’est exécuté)</span></label><div class="chips" id="xUrge"></div><div id="xUrgeMsg"></div></div>
+            <div class="full"><label id="xLatentL">A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never" id="xNeverB">🚫 Jamais en profit</button></div></div>
+            <div class="full hide" id="xLatentBox"><label id="xPeakL">Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px" id="xSecureL">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain" class="xpast">🏁 Sorti en gain</button><button type="button" data-v="gave" class="xpast">😬 Rendu au marché</button><button type="button" class="xpast" data-v="lost">💔 Retourné en perte</button></div><div class="hide" id="xLockBox" style="margin-top:8px"><label>Stop actuel, en gain (prix)</label><input id="xStopNow" inputmode="decimal" autocomplete="off" placeholder="au-delà de ton entrée"></div><div id="xLatentMsg"></div></div>
+            <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
+            <div class="full hide" id="xAddBox"><label>Type de renfort <span class="hint">(le pire s’il y en a eu plusieurs)</span></label><select id="xAddType" class="hide"><option value="">-</option><option value="plan">plan</option><option value="up">up</option><option value="avg">avg</option><option value="over">over</option></select><div class="seg wide" data-for="xAddType"><button type="button" data-v="plan">✅ Prévu dans ma préparation</button><button type="button" data-v="up">🟡 Non prévu, au PRU ou au-dessus</button><button type="button" data-v="avg">🔴 Moyenne non prévue (sous le PRU)</button><button type="button" data-v="over">🔴 Risque total au-delà de mon max</button></div>
+              <p class="hint" style="margin:6px 0 0">Mêmes conséquences qu’en direct : une moyenne non prévue ou un risque dépassé = violation, journée terminée. L’entrée réelle saisie est ton PRU.</p>
+              <div style="margin-top:8px"><label>Première entrée (avant renfort, facultatif)</label><input id="xEntryFirst" inputmode="decimal" autocomplete="off"></div></div>
+          </div>
+        </div>
+
+        <div class="xnav" data-xs="s2"><button type="button" class="ghost" data-xgo="s1">‹ Entrée</button><button type="button" data-xgo="s3" class="xnext" id="xNext2">Suivant : ③ Clôture ›</button></div>
+        <p class="hint xopen-note" data-xs="s2">⏱ Position encore ouverte : tu la clôtureras plus tard depuis sa fiche dans le Journal.</p>
+
+        <div class="xpanel" data-px="res" data-xs="s3"><h3 class="sec-title">📊 Clôture</h3>
+          <div class="grid">
+            <div class="full" id="xLadder2"></div>
+            <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="xExit" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat"></div></div></div>
+            <div class="full rrq" id="xExitQuick"><small>Sortie</small><button type="button" data-xexit="tp">🎯 au TP</button><button type="button" data-xexit="be">⚖️ break even</button><button type="button" data-xexit="sl">⛔ au stop</button></div>
+            <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="xExitAt" type="datetime-local"><button type="button" class="secondary small-btn" id="xExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">Avec l’heure d’entrée (étape ①), elle mesure la durée et contrôle ton style.</small></div>
+            <div class="full" id="xStyle"></div>
+          </div>
+        </div>
+        <div class="xpanel" data-px="exitm" data-xs="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
+          <p class="hint" style="margin:-4px 0 6px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p>
+          <div id="xEm"></div>
+          <div class="grid" style="margin-top:6px">
+            <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
+          </div>
+        </div>
+        <div class="xnav" data-xs="s3"><button type="button" class="ghost" data-xgo="s2">‹ Gestion</button><button type="button" data-xgo="s4" class="xnext">Suivant : ④ Bilan ›</button></div>
+
+        <div class="xpanel" data-px="bil" data-xs="s4"><h3 class="sec-title">🪞 Bilan</h3>
+          <div class="grid">
+            <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
+        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="xRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="xRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="xRedoHint" style="margin-top:6px"></div></div>
+          </div>
+        </div>
+        <div class="xnav" data-xs="s4"><button type="button" class="ghost" data-xgo="s3">‹ Clôture</button></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- JOURNAL -->
+  <section id="journal" class="page">
+    <div class="xseg" style="margin:0 0 10px"><button type="button" class="on" onclick="go('journal')">📒 Positions</button><button type="button" class="" onclick="go('analyses')">🔎 Analyses</button></div>
+    <div class="card" id="jListCard">
+      <select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">En cours</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="review">À relire</option><option value="retro">Hors app</option><option value="impulse">Impulsives</option><option value="skip">Pas prises</option></select>
+      <div class="jbar">
+        <div class="seg jrow" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="open">🟠 En cours</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="review">🔍 À relire</button><button type="button" data-v="retro">⚠ Hors app</button><button type="button" data-v="impulse">⚡ Impulsives</button><button type="button" data-v="skip">🚫 Pas prises</button></div>
+        <button type="button" class="ghost jfbtn" id="jFiltBtn">⚙︎ Filtres</button>
+      </div>
+      <div id="jFilt" class="grid hide" style="margin-bottom:8px">
+        <div class="full"><label>Instrument</label><input id="jSearch" placeholder="Filtrer ou toucher une bulle" autocomplete="off"><div id="jInstChips" class="chips"></div></div>
+        <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div></div>
+        <div class="full"><button type="button" class="ghost small-btn" id="jFiltReset">Effacer les filtres</button></div>
+      </div>
+      <div id="jSummary" class="row" style="margin-top:0"></div>
+      <div id="jJump" class="tabbar"></div>
+      <div id="tList"></div>
+    </div>
+    <div id="tDetail" class="card hide"></div>
+  </section>
+
+  <!-- EVOLUTION -->
+  <section id="evolution" class="page">
+    <div class="evhero">
+      <div class="chips" id="ePer" style="margin-top:0;justify-content:center">
+        <button type="button" class="chip" data-days="7">7 j</button>
+        <button type="button" class="chip on" data-days="30">30 j</button>
+        <button type="button" class="chip" data-days="90">90 j</button>
+        <button type="button" class="chip" data-days="0">Tout</button>
+      </div>
+      <div id="eVerdict"></div>
+    </div>
+    <div class="tabbar" id="eTabs">
+      <button type="button" data-etab="week" class="on">📅 Semaine</button>
+      <button type="button" data-etab="disc">🛡 Discipline</button>
+      <button type="button" data-etab="stats">📊 Chiffres</button>
+      <button type="button" data-etab="mind">🧠 Mental</button>
+    </div>
+    <div class="epanel on" data-pe="week" id="weekCard"></div>
+    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
+    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eExpo"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eTrail"></div><div id="eCmp"></div></div>
+    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
+  </section>
+
+  <!-- SAUVEGARDE -->
+  <section id="backup" class="page">
+    <div class="card">
+      <h2>Sauvegarde et restauration</h2>
+      <p class="intro">Le site héberge le programme, pas tes données. Les positions, analyses et captures restent dans le stockage local du navigateur.</p>
+      <div class="actions">
+        <button id="export">💾 Sauvegarder maintenant (partager ou télécharger)</button>
+        <button class="secondary" id="csv">Exporter journal complet (CSV)</button>
+      </div>
+      <div id="bkAge"></div>
+      <label class="file-btn">📂 Restaurer une sauvegarde (JSON)<input id="import" type="file" accept=".json,application/json"></label>
+      <div id="importConfirmArea"></div>
+      <p class="hint">La restauration remplace les données locales. Exporte d'abord une sauvegarde si tu veux garder l'état actuel.</p>
+    </div>
+
+    <div class="card">
+      <h3>📲 Application</h3>
+      <p class="hint" id="pwaState">Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.</p>
+      <div class="actions" style="margin-top:4px"><button type="button" id="pwaInstall" class="hide">📲 Installer l’application</button></div>
+    </div>
+
+    <div class="card" id="ctCard">
+      <h3>🔌 cTrader · import automatique</h3>
+      <div id="ctBox"></div>
+    </div>
+
+    <div class="card">
+      <h3>Réglages de discipline</h3>
+      <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.<br>🔒 <b>Contrat d’Ulysse</b> : durcir une règle s’applique tout de suite ; l’assouplir (risque plus haut, limite désactivée, pause plus courte…) ne prend effet que <b>24 h plus tard</b>, avec une raison écrite. Une règle qu’on peut changer à chaud n’est pas une règle.</p>
+      <div id="sPending"></div>
+      <div class="sgrp"><div class="sg-h"><b>📏 Mes limites du jour</b><small>Ce qui t’arrête quand la journée dérape.</small></div><div class="grid">
+        <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
+        <div><label>Stop après N pertes d’affilée</label><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></div>
+      </div><div id="sTodayCut"></div></div>
+      <div class="sgrp"><div class="sg-h"><b>⏸️ État et pauses</b><small>Ce qui te fait redescendre avant d’agir.</small></div><div class="grid">
+        <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
+        <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Pause après une perte (min)</label><input id="sLossPause" type="number" min="0" inputmode="numeric"></div>
+        <div><label>Fenêtre « séquence à risque » (min)</label><input id="sRecMin" type="number" min="10" inputmode="numeric"></div>
+        <div><label>Relevé valable (min)</label><input id="sFresh" type="number" min="1" inputmode="numeric"></div>
+      </div></div>
+      <div class="sgrp"><div class="sg-h"><b>💲 Risque</b><small>Fixé à froid : le lot en découle, jamais l’inverse.</small></div><div class="grid">
+        <div><label>Risque par défaut / trade (€ / $)</label><input id="sRiskDef" type="number" min="0" inputmode="decimal" placeholder="100"></div>
+        <div><label>Montants de risque rapide (virgules)</label><input id="sRiskFavs" placeholder="50, 100, 200" inputmode="decimal"></div>
+        <div><label>Tolérance de prix d’un renfort prévu (%)</label><input id="sScaleTol" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.1"></div>
+      </div></div>
+      <div class="sgrp"><div class="sg-h"><b>📈 Instruments</b><small>La valeur du point sert à calculer ton risque réel.</small></div><div class="grid">
+        <div class="full"><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="DJ, BTC, EURUSD"></div>
+        <div class="full"><label>Valeur d’1 point de prix pour 1,00 lot (€ / $)</label><div id="pvTable" class="pv-tab"></div><div id="pvAudit"></div><textarea id="sPv" class="hide" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
+        <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
+      </div></div>
+      <div class="sgrp"><div class="grid">
+        <div class="full"><label style="margin-top:14px">⏱ Cadre par style : durée de la position et R visé</label>
+          <p class="hint" style="margin:0 0 8px">Durées : 45m, 1h, 1h30, 12h, 2j, 1sem. Vide = pas de limite. Un trade qui sort de son cadre est signalé : en cours, à la clôture et dans Évolution.</p>
+          <div class="sty-set">
+            <span></span><small>Durée min</small><small>Durée max</small><small>R min</small><small>R max</small>
+            <b>Scalp</b><input id="sty_S_dmin" placeholder="—"><input id="sty_S_dmax" placeholder="—"><input id="sty_S_rmin" inputmode="decimal" placeholder="—"><input id="sty_S_rmax" inputmode="decimal" placeholder="—">
+            <b>Day</b><input id="sty_D_dmin" placeholder="—"><input id="sty_D_dmax" placeholder="—"><input id="sty_D_rmin" inputmode="decimal" placeholder="—"><input id="sty_D_rmax" inputmode="decimal" placeholder="—">
+            <b>Swing</b><input id="sty_W_dmin" placeholder="—"><input id="sty_W_dmax" placeholder="—"><input id="sty_W_rmin" inputmode="decimal" placeholder="—"><input id="sty_W_rmax" inputmode="decimal" placeholder="—">
+          </div>
+          <label style="margin-top:12px">Ton prénom <span class="hint">(le sas te parle à la 3ᵉ personne : « qu’est-ce que Marc devrait faire ? »)</span></label><input id="sName" autocomplete="off" placeholder="facultatif">
+          <div class="gage-set"><b>🔒 Gage · Stay Focused</b><small class="hint">Si une de ces règles casse, la fin de journée te demande de bloquer cTrader 24 h (application et sites, mode strict), une fois tes positions fermées. Désactiver ou retirer un déclencheur ne s’applique qu’après 24 h.</small>
+            <label class="check"><input id="sGageOn" type="checkbox"> Activer le gage</label>
+            <label class="check"><input id="sGageStop" type="checkbox"> Stop éloigné</label>
+            <label class="check"><input id="sGageAdds" type="checkbox"> Renfort hors règle</label>
+            <label class="check"><input id="sGageLoss" type="checkbox"> Limite de perte du jour dépassée</label></div>
+          <div class="gage-set" style="border-color:#2f6aa6;background:#0f1d31"><b>🏦 Ton compte FTMO</b><small class="hint">Sert à exprimer ton exposition en % du compte, face aux limites FTMO (calculées sur le capital de départ).</small>
+            <label>Capital de départ</label><input id="sAcctBase" inputmode="numeric" placeholder="100000">
+            <label>Type de challenge</label><select id="sAcctType"><option value="2step">2 étapes · perte journalière 5 %</option><option value="1step">1 étape · perte journalière 3 %</option></select></div>
+          <label class="check" style="margin-top:10px"><input id="sMoney" type="checkbox"> 💶 Afficher les montants en argent dans le journal et Évolution <span class="hint">(sinon : R seulement ; le montant reste dans la fiche)</span></label>
+          <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
+        </div>
+      </div></div>
+      <label style="margin-top:14px">Raison, si tu assouplis une règle <span class="hint">(obligatoire dans ce cas, une vraie phrase)</span></label>
+      <textarea id="sWhy" rows="2" placeholder="Ex. : mon compte a grossi de 20 %, mon risque de 0,5 % vaut désormais 120 $."></textarea>
+      <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
+    </div>
+
+    <div class="card">
+      <h3>À savoir</h3>
+      <ul class="hint">
+        <li>Les données ne sont pas envoyées à un serveur externe.</li>
+        <li>Les images sont compressées avant stockage.</li>
+        <li>Le mode privé ou l'effacement des données du navigateur peut supprimer le journal.</li>
+        <li>Pour changer d'appareil, restaure ton JSON.</li>
+      </ul>
+    </div>
+  </section>
+</main>
+
+<!-- BARRE D'ACTION STICKY POUR PREPARATION -->
+<div id="prepareStickyBar" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div id="tCheck" class="pd-metrics"></div>
+    <div id="tCheckNotes" class="pd-notes hide"></div>
+    <div class="pd-guard"><button type="button" id="stickyGuardStatus" class="pd-stop ok">✅</button><div id="pdMissing" class="pd-miss"></div></div>
+    <div class="pd-btns two" style="grid-template-columns:1fr 1fr">
+      <button type="button" class="btn-save-pos" onclick="saveTrade()">💾 Enregistrer la fiche</button>
+      <button type="button" id="btnExecuted" class="btn-green off">⚡ J’entre maintenant</button>
+    </div>
+  </div>
+</div>
+
+<div id="anaDock" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div class="pd-guard"><button type="button" id="aGuard" class="pd-stop todo"></button><div id="aMissing" class="pd-miss"></div></div>
+    <div class="pd-btns" style="grid-template-columns:1fr"><button type="button" id="aSaveDock" class="btn-save-pos-a">💾 Enregistrer l’analyse</button></div>
+  </div>
+</div>
+
+<div id="actDock" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div id="actWill"></div>
+    <button type="button" id="saveAct" class="act-save">Enregistrer</button>
+  </div>
+</div>
+
+<div id="execDock" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div id="xMetrics" class="pd-metrics"></div>
+    <div class="pd-guard"><button type="button" id="xGuard" class="pd-stop ok">✅</button><div id="xIssues" class="pd-miss"></div></div>
+    <div class="pd-btns two">
+      <button type="button" class="ghost" id="xClear">Vider</button>
+      <button type="button" id="xSave">Enregistrer</button>
+    </div>
+  </div>
+</div>
+
+<div id="bilanStickyBar" class="sticky-bar hide">
+  <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
+  <button type="button" id="bilanStickyClose" class="hide">🏁 Clôturer</button>
+  <button type="button" class="secondary" id="bilanStickyBack">Liste</button>
+</div>
+
+<!-- SAS DE RESPIRATION : avant de se déclarer « calme » juste après une perte ou une séquence à risque -->
+<div id="breathe" class="breathe hide" role="dialog" aria-modal="true" aria-labelledby="brTitle">
+  <div class="br-in">
+    <b id="brTitle">30 secondes avant de te déclarer calme</b>
+    <p class="hint" id="brWhy" style="margin:6px 0 0"></p>
+    <div class="br-circle" id="brCircle"><span id="brTxt">Inspire</span></div>
+    <div class="br-left" id="brLeft">30 s</div>
+    <div class="actions" style="justify-content:center">
+      <button type="button" id="brOk" disabled>😌 Je suis vraiment calme</button>
+      <button type="button" class="ghost" id="brCancel">En fait, non</button>
+    </div>
+  </div>
+</div>
+
+<!-- NOTIFICATIONS TOAST -->
+<div id="toastBox" class="toast-box"></div>
+
+<div class="beta-flag">🧪 BÊTA · données séparées</div>
+<script src="js/01-base.js"></script>
+<script src="js/02-activation.js"></script>
+<script src="js/03-analyses.js"></script>
+<script src="js/04-preparation.js"></script>
+<script src="js/05-journal-bilan.js"></script>
+<script src="js/06-analytique.js"></script>
+<script src="js/07-sauvegarde.js"></script>
+<script src="js/08-ergonomie.js"></script>
+<script src="js/09-etat-session.js"></script>
+<script src="js/10-photo-cloture-semaine.js"></script>
+<script src="js/11-saisie-blocs.js"></script>
+<script src="js/12-calculs-etat.js"></script>
+<script src="js/13-multi-ut.js"></script>
+<script src="js/14-suivi-direct.js"></script>
+<script src="js/15-sortie-lecture-stats.js"></script>
+<script src="js/16-style-pwa.js"></script>
+<script src="js/17-editeur-captures.js"></script>
+<script src="js/18-friction-faits.js"></script>
+<script src="js/19-exposition-situations.js"></script>
+<script src="js/20-fluidite.js"></script>
+<script src="js/21-ctrader.js"></script>
+<script src="js/22-stop-suiveur.js"></script>
+<script src="js/23-demarrage.js"></script>
+</body>
+</html>
