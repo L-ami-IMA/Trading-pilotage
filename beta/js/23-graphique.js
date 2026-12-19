@@ -6,6 +6,12 @@
    ========================================================================== */
 const CV_UT = { W1: [13, 7 * 864e5], D1: [12, 864e5], H3: [9, 3 * 36e5], H1: [9, 36e5], M15: [7, 9e5], M5: [5, 3e5] };
 const CV_UTS = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
+/* largeur de bougie au départ : fine en W1/D1 pour voir loin, plus large en intraday pour le détail.
+   Ton zoom est ensuite retenu par UT (CT.cvZoom). */
+const CV_BW0 = { W1: 3, D1: 4, H3: 6, H1: 7, M15: 8, M5: 8 };
+const cvBwFor = ut => { const z = Number((CT && CT.cvZoom || {})[ut]); return z >= 1.2 && z <= 48 ? z : CV_BW0[ut] || 8; };
+let cvZoomT = 0;
+function cvZoomKeep() { clearTimeout(cvZoomT); const ut = CV.ut, bw = Math.round(CV.bw * 10) / 10; cvZoomT = setTimeout(() => { if (CT) ctSave({ cvZoom: { ...(CT.cvZoom || {}), [ut]: bw } }).catch(() => {}); }, 600); }
 const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131 };
 const CV_N = 400;            /* bougies par chargement */
 const CV_AX = 66, CV_TB = 22, CV_RM = 5; /* largeur de l'échelle de prix, hauteur de l'échelle de temps, marge à droite (en bougies) */
@@ -63,6 +69,7 @@ function chartOpen() {
   navPush({ ...(history.state || {}), chart: 1 });
   if (!CV.inst) CV.inst = (CT && CT.cvInst && cvInsts().includes(CT.cvInst)) ? CT.cvInst : (cvInsts()[0] || 'DAX');
   if (CT && CT.cvUt && CV_UT[CT.cvUt]) CV.ut = CT.cvUt;
+  if (!CV.bars.length) CV.bw = cvBwFor(CV.ut);
   cvChrome(); cvSize(); cvDirty();
   if (!ctReady()) { cvMsg('🔌 Branche ton compte cTrader pour voir le graphique en direct.<br><button type="button" class="small-btn" data-cvset>Ouvrir les réglages cTrader</button>'); return; }
   cvMsg('');
@@ -188,6 +195,7 @@ async function cvMore() {
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
+  if (ut !== CV.ut) CV.bw = cvBwFor(ut);
   CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null;
   ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
   cvChrome(); cvDirty();
@@ -238,7 +246,7 @@ function cvNice(range, px) {
 }
 function cvTimeLbl(t, prev) {
   const d = new Date(t), ut = CV.ut, mo = d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '');
-  if (ut === 'W1') return d.getMonth() === 0 ? String(d.getFullYear()) : mo;
+  if (ut === 'W1') return `${mo} ${String(d.getFullYear()).slice(2)}`;
   if (ut === 'D1') return d.getDate() <= 7 && (!prev || new Date(prev).getMonth() !== d.getMonth()) ? mo : String(d.getDate());
   const newDay = !prev || new Date(prev).toDateString() !== d.toDateString();
   return newDay ? `${d.getDate()} ${mo}` : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
@@ -330,7 +338,7 @@ function cvOhlc(x, b, dg) {
 
 /* ---------- gestes ---------- */
 function cvGestures(cv) {
-  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false;
+  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false, zoomed = false;
   const PHs = () => Math.max(1, cvPH() - 16);
   const ymNow = () => CV.ym ? { ...CV.ym } : CV.yAuto ? { mid: (CV.yAuto.lo + CV.yAuto.hi) / 2, span: CV.yAuto.hi - CV.yAuto.lo } : null;
   const spanOk = v => Math.max(10 ** -cvDig() * 4, Math.min(1e9, v));
@@ -357,7 +365,7 @@ function cvGestures(cv) {
       const H = pinch.dx >= 40, V = pinch.dy >= 40 && pinch.ym;
       if (H || !V) {
         const r = H ? Math.max(dx, 1) / pinch.dx : (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d;
-        CV.bw = Math.max(2, Math.min(48, pinch.bw * r));
+        CV.bw = Math.max(1.2, Math.min(48, pinch.bw * r)); zoomed = true;
         CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - pinch.mid) / CV.bw + CV_RM;
       }
       if (V) {
@@ -384,13 +392,13 @@ function cvGestures(cv) {
     P.delete(e.pointerId); clearTimeout(lp);
     if (P.size === 1) { const q = [...P.values()][0]; start = q; lastX = q.x; lastY = q.y; lastT = performance.now(); moved = true; pinch = null; return; }
     if (P.size) return;
-    CV.drag = false; pinch = null;
+    CV.drag = false; if (zoomed) cvZoomKeep(); zoomed = false; pinch = null;
     if (performance.now() - lastT > 80 || axis) CV.vel = 0;
     axis = false;
     if (!moved) {
       const now = performance.now();
       if (CV.cross && now - tapT > 300) { CV.cross = null; }
-      else if (now - tapT < 300) { CV.off = 0; CV.bw = 9; CV.vel = 0; CV.cross = null; CV.ym = null; }
+      else if (now - tapT < 300) { CV.off = 0; CV.bw = cvBwFor(CV.ut); CV.vel = 0; CV.cross = null; CV.ym = null; }
       tapT = now;
     }
     cvDirty();
@@ -399,7 +407,7 @@ function cvGestures(cv) {
   cv.addEventListener('wheel', e => {
     e.preventDefault();
     const mx = pt(e).x, idx = cvIdx(mx);
-    CV.bw = Math.max(2, Math.min(48, CV.bw * (e.deltaY < 0 ? 1.12 : 1 / 1.12)));
+    CV.bw = Math.max(1.2, Math.min(48, CV.bw * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); cvZoomKeep();
     CV.off = (CV.bars.length - 1 - idx) - (cvPW() - mx) / CV.bw + CV_RM; cvClamp(); cvDirty();
   }, { passive: false });
 }
