@@ -582,5 +582,6 @@ function dbRestore(data) {
     (data.analyses || []).forEach(x => A.put(x));
     M.put({ id: 'acts', items: data.acts || data.activations || [] });
     if (data.settings) M.put({ ...data.settings, id: 'settings' });
+    if (data.drawings && typeof data.drawings === 'object') { M.put({ id: 'cvDraws', byInst: data.drawings }); if (typeof CV !== 'undefined') CV.drAll = null; }
   });
 }

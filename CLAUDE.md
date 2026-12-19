@@ -16,7 +16,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     utiliser que des fonctions de fichiers déjà chargés ; sinon il va dans `99-demarrage.js`.
   - `beta/js/23-graphique.js` : graphique en direct (bouton bougies dans l'en-tête). Données cTrader Open API :
     historique `GET_TRENDBARS` (2137), prix en direct `SUBSCRIBE_SPOTS` (2127, événements 2131) sur une connexion
-    dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Lecture seule.
+    dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Lecture seule (aucun ordre).
+    Traits magnétiques (horizontale, oblique) : meta `cvDraws` { byInst }, inclus dans la sauvegarde JSON (`drawings`).
+    Points en temps + prix, donc visibles sur toutes les UT ; couleur = UT de tracé.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),

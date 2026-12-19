@@ -14,7 +14,8 @@ $('export').onclick = () => {
 };
 /* Sauvegarde en un geste : menu de partage du téléphone (Fichiers, Drive, mail…) si dispo, sinon téléchargement */
 async function exportBackup() {
-  const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings };
+  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
+  const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
   const name = `trading-sauvegarde-${new Date().toLocaleDateString('sv')}.json`;
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
   const mark = () => { patchSettings({ lastExport: new Date().toISOString() }).catch(() => {}); setTimeout(renderHome, 0); };
