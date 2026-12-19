@@ -43,3 +43,14 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
+
+## Où on en est (19/12/2026)
+
+- Bêta en test par l'utilisateur : découpage validé, graphique en direct + traits (horizontale, oblique avec
+  allonger / infini / dupliquer / inverser, flèches, style couleur-épaisseur-pointillé) en ligne.
+- À vérifier avec lui : alignement des bougies H3 face à son appli cTrader ; réglage de l'aimant au doigt.
+- Prochaines étapes proposées : canal, zone (rectangle), triangle ; puis vérification de la grille
+  « Ce que montre le graphique » par les traits tracés (S/R proches de l'entrée, 3ᵉ passage, cassure-retest).
+- En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle),
+  basculer la bêta en version en service (avec son accord), envoi d'ordres (plus tard, compte démo d'abord).
+- Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
