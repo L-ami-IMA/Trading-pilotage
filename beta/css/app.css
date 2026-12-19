@@ -1649,3 +1649,8 @@ body.cv-lock .beta-flag{display:none}
 .cv-tools button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff;box-shadow:0 0 0 3px #4b9af555}
 .cv-tools button.del{border-color:#c4404f;background:#2a1219e6}
 .cv-hint.act{color:#b9d8ff;font-size:13px;font-weight:600}
+.cv-selbar{position:absolute;left:8px;right:74px;bottom:28px;z-index:3;display:flex;gap:6px;padding:6px;border-radius:14px;background:#0f1826f2;border:1px solid #2b3d56;box-shadow:0 4px 16px #0009}
+.cv-selbar button{flex:1;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6}
+.cv-selbar button b{font-size:18px;line-height:1}.cv-selbar button small{font-size:11px}
+.cv-selbar button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff}
+.cv-wrap:has(.cv-selbar:not(.hide)) .cv-auto{bottom:96px}
