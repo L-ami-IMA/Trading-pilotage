@@ -21,7 +21,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Points en temps + prix, donc visibles sur toutes les UT ; couleur = UT de tracé, sauf couleur choisie (`col`).
     Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
     Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
-    en entier (poignée ✥ au centre) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
+    en entier (poignée ✥ au centre, cachée pendant le glissement ; la loupe montre alors la pointe et son prix) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),

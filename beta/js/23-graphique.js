@@ -544,7 +544,7 @@ function cvDrRender(x) {
       x.beginPath(); x.moveTo(ax, ay); x.lineTo(ex, ey); x.stroke(); x.setLineDash([]);
       x.beginPath(); x.moveTo(bx, by); x.lineTo(bx - Math.cos(an - 0.45) * hl, by - Math.sin(an - 0.45) * hl); x.lineTo(bx - Math.cos(an + 0.45) * hl, by - Math.sin(an + 0.45) * hl); x.closePath(); x.fill();
       if (sel && CV.endMode && !d.lock) for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 8, 0, 7); x.fill(); x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke(); x.strokeStyle = col; }
-      else if (sel && !d.lock) cvMoveKnob(x, (ax + bx) / 2, (ay + by) / 2, col);
+      else if (sel && !d.lock && !(CV.ed && CV.ed.d === d)) cvMoveKnob(x, (ax + bx) / 2, (ay + by) / 2, col);
     }
     if (d.lock) cvLockMark(x, d);
     x.setLineDash([]);
@@ -574,7 +574,8 @@ function cvLockMark(x, d) {
 /* loupe : le détail sous le doigt, au-dessus du doigt */
 function cvLoupe(x) {
   const e = CV.ed; if (!e || !e.f) return;
-  const R = 52, Z = 2, PW = cvPW(), fx = e.f.x, fy = e.f.y, dpr = CV.dpr;
+  /* lf : point à montrer s'il n'est pas sous le doigt (flèche glissée en entier : sa pointe) */
+  const R = 52, Z = 2, PW = cvPW(), fx = (e.lf || e.f).x, fy = (e.lf || e.f).y, dpr = CV.dpr;
   const cx = Math.max(R + 4, Math.min(PW - R - 4, fx)), cy = fy - 120 < R + 4 ? fy + 120 : fy - 120;
   const s = R / Z, sx = (fx - s) * dpr, sy = (fy - s) * dpr;
   x.save(); x.beginPath(); x.arc(cx, cy, R, 0, 7); x.closePath(); x.fillStyle = CV_COL.bg; x.fill(); x.clip();
@@ -766,6 +767,7 @@ function cvDrInit() {
       else {
         const di = cvIdx(p.x) - cvIdx(ed.p0.x), dp = cvPy(p.y) - cvPy(ed.p0.y);
         d.a = { t: cvTIdx(cvIdxT(o.a.t) + di), p: o.a.p + dp }; d.b = { t: cvTIdx(cvIdxT(o.b.t) + di), p: o.b.p + dp }; ed.snap = null;
+        if (d.type === 'arr') { ed.lf = { x: cvX(cvIdxT(d.b.t)), y: cvYp(d.b.p) }; ed.snap = { p: d.b.p, mag: false }; }
       }
     }
     cvDirty();
