@@ -32,7 +32,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   ne rien changer sans son accord explicite.
 - Montants affichés sans décimales inutiles (`fmM` : 50 et non 50.00).
 - Toujours vérifier soi-même le code (fiabilité) au lieu de seulement relayer.
-- Ne jamais pousser sur GitHub sans son accord ; jamais de clé ni de mot de passe dans le dépôt.
+- GitHub : les mises à jour qui ne touchent que `beta/` peuvent partir sans demander (accord du 19/12/2026).
+  Tout ce qui touche la vraie appli (`index.html`, `sw.js` racine, icônes, manifeste) : toujours demander avant.
+  Jamais de clé ni de mot de passe dans le dépôt.
 
 ## Vérifier un changement
 
