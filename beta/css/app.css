@@ -1653,6 +1653,13 @@ body.cv-lock .beta-flag{display:none}
 .cv-selbar button{flex:1;min-height:44px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6}
 .cv-selbar button b{font-size:18px;line-height:1}.cv-selbar button small{font-size:11px}
 .cv-selbar button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff}
+.cv-selbar button[data-cvact="lock"].on{background:#3a2a0c;border-color:#f5b84b;color:#ffd98a}
+.cv-selbar{gap:4px;padding:5px}.cv-selbar>button,.cv-size{flex:1 1 0;min-width:0}.cv-selbar button{padding:0 1px}.cv-selbar button small{font-size:10.5px;white-space:nowrap}
+.cv-size{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6;padding:3px}
+.cv-size>div{display:flex;gap:4px;width:100%}
+.cv-size button{min-height:26px!important;flex:1;min-width:0;font-size:18px;font-weight:700;padding:0}
+.cv-size button:active{background:#1f4f8a}.cv-size button:disabled{opacity:.35}
+.cv-size small{font-size:10.5px}
 .cv-wrap:has(.cv-selbar:not(.hide)) .cv-auto{bottom:96px}
 .cv-style{position:absolute;left:8px;right:74px;bottom:96px;z-index:3;display:flex;flex-direction:column;gap:10px;padding:12px;border-radius:14px;background:#0f1826f7;border:1px solid #2b3d56;box-shadow:0 4px 16px #0009}
 .cvs-row{display:flex;align-items:center;gap:10px}.cvs-row>span{flex:0 0 74px;font-size:12.5px;color:#9dafc5}

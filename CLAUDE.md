@@ -19,7 +19,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Lecture seule (aucun ordre).
     Traits magnétiques (horizontale, oblique) : meta `cvDraws` { byInst }, inclus dans la sauvegarde JSON (`drawings`).
     Points en temps + prix, donc visibles sur toutes les UT ; couleur = UT de tracé, sauf couleur choisie (`col`).
-    Style par trait : `col`, `w` (1-3), `dash`. Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle).
+    Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
+    Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
+    en entier (poignée ✥ au centre) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -47,7 +49,7 @@ dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans
 ## Où on en est (19/12/2026)
 
 - Bêta en test par l'utilisateur : découpage validé, graphique en direct + traits (horizontale, oblique avec
-  allonger / infini / dupliquer / inverser, flèches, style couleur-épaisseur-pointillé) en ligne.
+  allonger / infini / dupliquer / inverser, flèches déplaçables en entier avec taille −/+, style couleur-épaisseur-pointillé, verrou par trait) en ligne.
 - À vérifier avec lui : alignement des bougies H3 face à son appli cTrader ; réglage de l'aimant au doigt.
 - Prochaines étapes proposées : canal, zone (rectangle), triangle ; puis vérification de la grille
   « Ce que montre le graphique » par les traits tracés (S/R proches de l'entrée, 3ᵉ passage, cassure-retest).
