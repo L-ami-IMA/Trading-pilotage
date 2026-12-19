@@ -15,7 +15,7 @@ function cvZoomKeep() { clearTimeout(cvZoomT); const ut = CV.ut, bw = Math.round
 const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131, LTB_SUB: 2135, LTB_UNSUB: 2136 };
 const CV_N = 400;            /* bougies par chargement */
 const CV_AX = 66, CV_TB = 22, CV_RM = 5; /* largeur de l'échelle de prix, hauteur de l'échelle de temps, marge à droite (en bougies) */
-const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#1b2738', axis: '#9dafc5', txt: '#edf4fc', bg: '#0b1220', cross: '#7f93ad' };
+const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#1f2329', axis: '#9dafc5', txt: '#edf4fc', bg: '#000000', cross: '#7f93ad' };
 
 var CV = {
   on: false, inst: '', ut: 'H1', sym: null, bars: [], more: true, loading: false, last: null,
@@ -283,6 +283,8 @@ function cvTimeLbl(t, prev) {
   const newDay = !prev || new Date(prev).toDateString() !== d.toDateString();
   return newDay ? `${d.getDate()} ${mo}` : `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
 }
+/* heure de la bougie i ; au-delà de la dernière : heure à venir, comme pour les traits (cvTIdx) */
+const cvT = i => cvTIdx(i);
 function cvDraw() {
   const x = CV.ctx; if (!x) return;
   const dpr = CV.dpr, W = CV.w, H = CV.h, PW = cvPW(), PH = cvPH(), B = CV.bars, n = B.length, dg = cvDig();
@@ -314,12 +316,15 @@ function cvDraw() {
   const every = Math.max(1, Math.ceil(80 / CV.bw)), P = cvPer(CV.ut);
   x.textAlign = 'center'; x.textBaseline = 'top';
   let lastLbl = -1e9, lastT = i0 > 0 ? B[i0 - 1].t : 0;
-  for (let i = i0; i <= i1; i++) {
-    if (Math.round(B[i].t / P) % every) continue;
+  /* jusqu'au bord droit de l'écran : les heures et jours à venir sont marqués aussi (bougies futures virtuelles) */
+  const iEnd = Math.ceil(cvIdx(PW)) + 1;
+  for (let i = i0; i <= iEnd; i++) {
+    const t = cvT(i);
+    if (Math.round(t / P) % every) continue;
     const xx = cvX(i); if (xx < 20 || xx > PW - 20 || xx - lastLbl < 60) continue;
-    lastLbl = xx; const prevT = lastT; lastT = B[i].t;
+    lastLbl = xx; const prevT = lastT; lastT = t;
     x.strokeStyle = CV_COL.grid; x.beginPath(); x.moveTo(Math.round(xx) + 0.5, 0); x.lineTo(Math.round(xx) + 0.5, PH); x.stroke();
-    x.fillStyle = CV_COL.axis; x.fillText(cvTimeLbl(B[i].t, prevT), xx, PH + 5);
+    x.fillStyle = CV_COL.axis; x.fillText(cvTimeLbl(t, prevT), xx, PH + 5);
   }
   /* bougies */
   const bw = Math.max(1, Math.min(CV.bw * 0.72, CV.bw - 1));
@@ -346,14 +351,14 @@ function cvDraw() {
   /* réticule */
   const k = CV.cross;
   if (k) {
-    const i = Math.max(0, Math.min(n - 1, Math.round(cvIdx(k.x)))), xx = Math.round(cvX(i)) + 0.5, yy = Math.max(0, Math.min(PH, k.y)), v = hi - (yy - 8) / (PH - 16) * (hi - lo);
+    const i = Math.max(0, Math.round(cvIdx(k.x))), xx = Math.round(cvX(i)) + 0.5, yy = Math.max(0, Math.min(PH, k.y)), v = hi - (yy - 8) / (PH - 16) * (hi - lo);
     x.strokeStyle = CV_COL.cross; x.setLineDash([3, 3]); x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, PH); x.moveTo(0, Math.round(yy) + 0.5); x.lineTo(PW, Math.round(yy) + 0.5); x.stroke(); x.setLineDash([]);
     cvTag(x, cvFmt(v, dg), yy, '#2b3d56', CV_COL.txt);
-    const d = new Date(B[i].t), tl = `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    const d = new Date(cvT(i)), tl = `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
     x.font = '11px system-ui,sans-serif'; const tw = x.measureText(tl).width + 12;
     x.fillStyle = '#2b3d56'; x.fillRect(Math.max(0, Math.min(PW - tw, xx - tw / 2)), PH + 2, tw, 18);
     x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
-    cvOhlc(x, B[i], dg);
+    cvOhlc(x, B[Math.min(i, n - 1)], dg);
   } else cvOhlc(x, B[n - 1], dg);
   cvLoupe(x);
 }
@@ -560,11 +565,11 @@ function cvDrRender(x) {
           /* bouts de la longueur : carrés (actifs en mode Allonger) */
           for (const [hx, hy, on] of [[g.e0[0], g.e0[1], g.ka < 0], [g.e1[0], g.e1[1], g.kb > 1]]) {
             if (!on && !CV.lenMode) continue;
-            x.beginPath(); x.rect(hx - 7, hy - 7, 14, 14); x.fillStyle = CV.lenMode ? col : '#0b1220'; x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
+            x.beginPath(); x.rect(hx - 7, hy - 7, 14, 14); x.fillStyle = CV.lenMode ? col : CV_COL.bg; x.fill(); x.strokeStyle = col; x.lineWidth = 2; x.stroke();
           }
           /* points d'ancrage : ronds (aimantés, ils fixent la ligne) */
           x.fillStyle = col;
-          for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 7, 0, 7); x.globalAlpha = CV.lenMode ? 0.45 : 1; x.fill(); x.globalAlpha = 1; x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke(); }
+          for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 7, 0, 7); x.globalAlpha = CV.lenMode ? 0.45 : 1; x.fill(); x.globalAlpha = 1; x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); }
           x.strokeStyle = col; x.lineWidth = lw;
         }
         x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillText(d.ut, ax + 6, ay - 4);
@@ -574,19 +579,19 @@ function cvDrRender(x) {
       const ex = bx - Math.cos(an) * hl * 0.8, ey = by - Math.sin(an) * hl * 0.8;
       x.beginPath(); x.moveTo(ax, ay); x.lineTo(ex, ey); x.stroke(); x.setLineDash([]);
       x.beginPath(); x.moveTo(bx, by); x.lineTo(bx - Math.cos(an - 0.45) * hl, by - Math.sin(an - 0.45) * hl); x.lineTo(bx - Math.cos(an + 0.45) * hl, by - Math.sin(an + 0.45) * hl); x.closePath(); x.fill();
-      if (sel && CV.endMode && !d.lock) for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 8, 0, 7); x.fill(); x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.stroke(); x.strokeStyle = col; }
+      if (sel && CV.endMode && !d.lock) for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 8, 0, 7); x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); x.strokeStyle = col; }
       else if (sel && !d.lock && !(CV.ed && CV.ed.d === d)) cvMoveKnob(x, (ax + bx) / 2, (ay + by) / 2, col);
     }
     if (d.lock) cvLockMark(x, d);
     x.setLineDash([]);
   }
   x.restore();
-  for (const [p, col] of tags) { const yy = cvYp(p); if (yy > 0 && yy < PH) cvTag(x, cvFmt(p, dg), yy, col, '#0b1220'); }
+  for (const [p, col] of tags) { const yy = cvYp(p); if (yy > 0 && yy < PH) cvTag(x, cvFmt(p, dg), yy, col, CV_COL.bg); }
 }
 /* poignée « déplacer tout » : rond avec 4 flèches */
 function cvMoveKnob(x, cx, cy, col) {
-  x.save(); x.setLineDash([]); x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 2; x.strokeStyle = '#0b1220'; x.stroke();
-  x.strokeStyle = '#0b1220'; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath();
+  x.save(); x.setLineDash([]); x.beginPath(); x.arc(cx, cy, 13, 0, 7); x.fillStyle = col; x.fill(); x.lineWidth = 2; x.strokeStyle = CV_COL.bg; x.stroke();
+  x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.lineCap = 'round'; x.beginPath();
   for (const [ux, uy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const tx = cx + ux * 8, ty = cy + uy * 8; x.moveTo(cx + ux * 3, cy + uy * 3); x.lineTo(tx, ty); x.moveTo(tx, ty); x.lineTo(tx - ux * 3 + uy * 3, ty - uy * 3 + ux * 3); x.moveTo(tx, ty); x.lineTo(tx - ux * 3 - uy * 3, ty - uy * 3 - ux * 3); }
   x.stroke(); x.restore();
 }
@@ -600,7 +605,7 @@ function cvLockMark(x, d) {
   }
   else { lx = cvX(cvIdxT(d.a.t)) + 34; ly = cvYp(d.a.p) - 10; }
   x.save(); x.setLineDash([]); x.font = '12px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  x.fillStyle = '#0b1220cc'; x.beginPath(); x.arc(lx, ly, 9, 0, 7); x.fill(); x.fillText('🔒', lx, ly + 0.5); x.restore();
+  x.fillStyle = '#000000cc'; x.beginPath(); x.arc(lx, ly, 9, 0, 7); x.fill(); x.fillText('🔒', lx, ly + 0.5); x.restore();
 }
 /* loupe : le détail sous le doigt, au-dessus du doigt */
 function cvLoupe(x) {
