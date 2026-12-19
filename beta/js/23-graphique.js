@@ -656,7 +656,7 @@ function cvLockMark(x, d) {
 }
 /* loupe : le détail sous le doigt, au-dessus du doigt */
 function cvLoupe(x) {
-  const e = CV.ed; if (!e || !e.f) return;
+  const e = CV.ed; if (!e || !e.f || e.noLoupe) return;
   /* lf : point à montrer s'il n'est pas sous le doigt (flèche glissée en entier : sa pointe) */
   const R = 52, Z = 2, PW = cvPW(), fx = (e.lf || e.f).x, fy = (e.lf || e.f).y, dpr = CV.dpr;
   const cx = Math.max(R + 4, Math.min(PW - R - 4, fx)), cy = fy - 120 < R + 4 ? fy + 120 : fy - 120;
@@ -850,7 +850,7 @@ function cvDrInit() {
       else {
         const di = cvIdx(p.x) - cvIdx(ed.p0.x), dp = cvPy(p.y) - cvPy(ed.p0.y);
         d.a = { t: cvTIdx(cvIdxT(o.a.t) + di), p: o.a.p + dp }; d.b = { t: cvTIdx(cvIdxT(o.b.t) + di), p: o.b.p + dp }; ed.snap = null;
-        if (d.type === 'arr') { ed.lf = { x: cvX(cvIdxT(d.b.t)), y: cvYp(d.b.p) }; ed.snap = { p: d.b.p, mag: false }; }
+        if (d.type === 'arr') ed.noLoupe = true; /* flèche glissée en entier : pas de loupe, elle gênerait */
       }
     }
     cvDirty();
