@@ -433,6 +433,9 @@ function cvGestures(cv) {
     if (!moved) return;
     const now = performance.now(), dx = p.x - lastX, dy = p.y - lastY;
     if (axis) { const y0 = ymNow(); if (y0) CV.ym = { mid: y0.mid, span: spanOk(y0.span * Math.exp(dy * 0.006)) }; lastX = p.x; lastY = p.y; lastT = now; cvDirty(); return; }
+    /* échelle automatique : un geste nettement vertical (> 12 px, plus vertical qu'horizontal) la fige là où elle est, puis le doigt la déplace.
+       Un défilement horizontal un peu tremblé ne la touche pas. « Auto » ou double toucher : retour à l'échelle automatique. */
+    if (!CV.ym && Math.abs(p.y - start.y) > 12 && Math.abs(p.y - start.y) > 0.8 * Math.abs(p.x - start.x)) { const y0 = ymNow(); if (y0) CV.ym = y0; }
     if (CV.ym) CV.ym = { ...CV.ym, mid: CV.ym.mid + dy * CV.ym.span / PHs() }; /* échelle réglée : le doigt déplace aussi en hauteur */
     lastY = p.y;
     CV.off += dx / CV.bw; cvClamp();
