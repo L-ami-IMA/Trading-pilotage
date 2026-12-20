@@ -10,6 +10,9 @@
    après la cassure ; une clôture revenue de l'autre côté annule). Tant que l'appli est ouverte.
    Sécurité oblique : l'ordre limite chez cTrader expire de lui-même 15 min après son dernier recalage (appli fermée =
    pas d'ordre figé à un prix que la ligne a quitté) ; l'appli le repose à la réouverture si le scénario tient toujours.
+   Robot cloud en marche (battement vu) : l'appli pose tout de suite un ordre GARÉ (limite très loin, volume minimum) dont
+   le commentaire porte tout le plan (lnPlanComment) ; le robot le pose sur la ligne / entre au marché quand il le faut,
+   même appli fermée. L'appli ne fait alors qu'observer ; si le robot s'arrête, elle reprend la main (tant qu'elle est ouverte).
    ========================================================================== */
 const LN_UTS = ['M5', 'M15', 'H1', 'H3'];
 const LN_EXP = [[4, '4 h'], [24, '24 h'], [72, '3 j'], [168, '1 sem']];
@@ -199,7 +202,8 @@ function lnTicketHtml(T) {
   const opt = k === 'touch' ? `<span>${b('minN', 0, 'Prochain')}${[2, 3, 4].map(n => b('minN', n, n + 'ᵉ')).join('')}</span><small>passage</small>`
     : `<span>${LN_UTS.map(u => b('ut', u, u)).join('')}</span><small>clôture</small>`;
   return `<div class="or-seg">${Object.entries(LN_KIND).map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${lab}</button>`).join('')}</div>
-    <div class="ln-opts"><div class="ln-chips">${opt}</div><div class="ln-chips">${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}<small>valable</small></div></div>`;
+    <div class="ln-opts"><div class="ln-chips">${opt}</div><div class="ln-chips">${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}<small>valable</small></div></div>
+    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}</div>`;
 }
 /* clics du mode ligne (renvoie vrai si traité) */
 function lnClick(b) {
@@ -235,9 +239,11 @@ async function lnArm(T, X) {
     s.fid = (trades.find(t => t.ctOrd && t.ctOrd.cid === sid) || {}).id || '';
   } else if (s.fid) await lnFiche(s, `🎯 Entrée sur ligne armée : ${LN_KIND[s.kind]} ${lnMinTxt(s.minN)}`, { status: 'armed', cid: sid, kind: 'line' });
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
+  let rob = false;
+  if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { msg: '☁️ Robot injoignable (' + ordHuman(e) + ') : l’appli surveille tant qu’elle est ouverte' }); } }
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordVib([30, 50, 30]); ordRenderNew();
-  toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. L’appli surveille tant qu’elle est ouverte.`);
+  toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
   ordEnsure(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'onglet */
@@ -268,11 +274,19 @@ async function lnTick() {
   LN.busy = true;
   try {
     if (typeof cvDrLoad === 'function') await cvDrLoad();
-    for (const s0 of lnList()) { try { await lnStep(s0); } catch (e) { await lnSave(s0, { msg: ordHuman(e) }); } }
+    await ordC(); if (OR.rec !== OR.gen) return; /* positions et ordres pas encore relus : on n'agit pas à l'aveugle */
+    for (const s0 of lnList()) {
+      try {
+        if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive()) { await lnRobotPlace(s0); continue; } /* robot (re)lancé : il prend le relais */
+        await lnStep(s0);
+      } catch (e) { await lnSave(s0, { msg: ordHuman(e) }); }
+    }
   } finally { LN.busy = false; ordRenderSoft(); ordChartDirty(); }
 }
 async function lnStep(s) {
+  if (s.robot) return lnRobotObserve(s);
   const now = Date.now();
+  if (s.rcid && lnPosOf(s.rcid)) return lnRobotFilled(s, lnPosOf(s.rcid)); /* entrée faite par le robot juste avant son arrêt */
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
   if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut } }); /* ligne déplacée : l'entrée suit */
@@ -290,7 +304,10 @@ async function lnStep(s) {
   if (s.kind === 'break' || (s.kind === 'retest' && s.phase === 'break')) {
     const hit = closed.find(b => clo(b) > tol);
     if (!hit) return lnSave(s, { msg: '' });
-    if (s.kind === 'break') return lnMarket(s, d, hit);
+    if (s.kind === 'break') {
+      if (hit.t + P < now - Math.max(P, 5 * 6e4)) return lnStop(s, 'expired', '💥 Cassure passée pendant que l’appli était fermée : pas d’entrée en retard');
+      return lnMarket(s, d, hit);
+    }
     await lnFiche(s, `💥 Cassure clôturée en ${s.ut} : j’attends le retour sur la ligne`);
     toast(`💥 ${s.inst} : cassure clôturée en ${s.ut}, j’attends le retour sur la ligne.`); ordVib([20, 40, 20]);
     s = await lnSave(s, { phase: 'retest', state: 'broken', brkT: hit.t + P, msg: '' });
@@ -312,7 +329,7 @@ async function lnLimit(s, d, L, px, tol) {
   const tpD = lnTpD(s), price = ordRound(L, dg), sl = ordRound(price - sd * s.slD, dg), tp = tpD > 0 ? ordRound(price + sd * tpD, dg) : undefined;
   const obl = lnOblique(d), exp = obl ? Math.min(s.exp, now + LN_GTD) : s.exp;
   if (s.orderId && OR.ord[s.orderId]) {
-    if (Math.abs(price - s.ordPx) < tick / 2 && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return;
+    if (Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
     const c = await ordC(), o = OR.ord[s.orderId];
     const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId), volume: Number(o.tradeData.volume), limitPrice: price, stopLoss: sl, expirationTimestamp: exp };
     if (tp) req.takeProfit = tp;
@@ -323,7 +340,7 @@ async function lnLimit(s, d, L, px, tol) {
   if (s.orderId && !OR.ord[s.orderId]) s = await lnSave(s, { orderId: '', cid: '' }); /* expiré (appli fermée) ou disparu : on repose */
   /* prix déjà sur la ligne (à la tolérance près) : on entre au marché, une limite serait refusée */
   if (Number.isFinite(px) && sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol) return lnMarket(s, d, null); return; }
-  const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid;
+  const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD);
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl, tp, exit: s.exit, kind: 'limit', ln: s.sid } } });
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 2, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), limitPrice: price, stopLoss: sl, timeInForce: 1, expirationTimestamp: exp, label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (tp) req.takeProfit = tp;
@@ -338,7 +355,7 @@ async function lnLimit(s, d, L, px, tol) {
 async function lnMarket(s, d, bar) {
   const S = await ordSpecById(s.symId), dg = ordDg(S), sd = s.side, now = Date.now();
   await lnCancelOrder(s);
-  const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid, unit = 10 ** (5 - dg), rel = v => Math.max(unit, Math.round(v * 1e5 / unit) * unit);
+  const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD), unit = 10 ** (5 - dg), rel = v => Math.max(unit, Math.round(v * 1e5 / unit) * unit);
   const q = ordQuote(s.symId), ref = sd > 0 ? q.ask : q.bid;
   const tpD = lnTpD(s);
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl: ref - sd * s.slD, tp: tpD > 0 ? ref + sd * tpD : NaN, exit: s.exit, kind: 'mkt', ln: s.sid } } });
@@ -375,6 +392,7 @@ function lnOrderGone(o) {
   /* un ordre d'une entrée sur ligne (même terminée) n'est pas un « ordre en attente annulé » de fiche */
   const all = Object.values((CT && CT.orLines) || {}), mine = all.find(s => (s.cid && s.cid === o.clientOrderId) || (s.orderId && s.orderId === String(o.orderId)));
   if (!mine) return false;
+  if (mine.robot) { if (lnActive(mine)) setTimeout(() => lnTick().catch(() => { }), 4000); return true; } /* position du robot en route, ou scénario terminé */
   if (lnActive(mine)) lnSave(mine, { orderId: '', cid: '' }).then(() => lnTick()).catch(() => { }); /* expiration de sécurité : on repose si le scénario tient */
   return true;
 }
@@ -382,8 +400,71 @@ async function lnDisarm(sid) {
   const s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s)) return;
   await lnStop(s, 'expired', 'Entrée sur ligne désarmée par toi');
 }
+/* ---------- robot cloud : ordre garé porteur du plan, observation, reprise ---------- */
+/* horaires de cotation (semaine de t) en secondes depuis dimanche 00:00 UTC, comme lnOpenMs les applique */
+function lnWeekTok(inst, t) {
+  const sym = lnSym(inst), S = sym && sym.sched;
+  if (!S || !S.length) return ln24(inst) ? 'c' : 'd';
+  const tz = sym.tz || 'UTC', W = 7 * 864e5;
+  const wsOf = x => { const off = cvTzOff(tz, x); return Math.floor((x + off - 3 * 864e5) / W) * W + 3 * 864e5 - off; };
+  const ws = wsOf(t), corr = cvTzOff(tz, ws) - cvTzOff(tz, ws + 864e5), wsU = Math.floor((t - 3 * 864e5) / W) * W + 3 * 864e5;
+  return S.map(([a, b]) => { const r = (((ws + a * 1000 + corr - wsU) % W) + W) % W / 1000; return `${Math.round(r)}-${Math.round(r + b - a)}`; }).join('.');
+}
+/* tout le plan dans le commentaire de l'ordre (lu par robot/TradingPilotage.cs) */
+function lnPlanComment(s, cid) {
+  const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6));
+  let c = `TP-app ${cid}` + ordExitTok(s.exit, s.slD);
+  if (d.type === 'h') c += ` L=h,${Math.round(d.a.t)},${f(d.a.p)}`;
+  else c += ` L=s,${f(d.a.p)},${f(d.b.p)},${f(Number(d.ka) || 0)},${f(d.kb === undefined ? 1 : Number(d.kb) || 1)},${cvExt(d)} q=${Math.round(lnOpenMs(d.a.t, s.armT, s.inst))},${Math.round(lnOpenMs(d.a.t, d.b.t, s.inst))} w=${lnWeekTok(s.inst, Math.min(d.a.t, s.armT))}`;
+  c += ` k=${s.kind[0]},${s.minN || 0},${s.ut},${Math.round(s.armT)},${Math.round(s.exp)},${f(lnTol(d))},${s.side > 0 ? 1 : -1} o=${f(s.lot)},${f(s.slD)},${f(lnTpD(s) || 0)}`;
+  return c;
+}
+async function lnRobotPlace(s) {
+  const S = await ordSpecById(s.symId), now = Date.now(), cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = lnPlanComment(s, cid);
+  if (comment.length > 500) throw new Error('Plan trop long pour cTrader.');
+  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true } } });
+  const r = await ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid });
+  const oid = String((r.order || {}).orderId || '');
+  await lnSave(s, { robot: true, orderId: oid, cid, rcid: cid, ordPx: NaN, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
+  await lnFiche(s, '☁️ Confiée au robot cloud : il surveille la ligne, même appli fermée', { orderId: oid, cid, status: 'armed' });
+}
+const lnPosOf = cid => cid && Object.values(OR.pos).find(p => { const c = ordCmt(p); return c === 'TP-app ' + cid || c.startsWith('TP-app ' + cid + ' '); });
+async function lnRobotFilled(s, po) {
+  await lnSave(s, { state: 'filled', robot: false, msg: '☁️ Entrée déclenchée par le robot', end: new Date().toISOString() });
+  await lnFiche(s, '☁️ Entrée déclenchée par le robot', { status: 'filled', posId: String(po.positionId) });
+  toast(`✅ ${s.inst} : entrée sur ligne déclenchée par le robot.`); ordVib([30, 50, 30]);
+  if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500); /* la fiche se relie à sa position */
+}
+/* l'appli ouverte regarde ce que fait le robot ; elle ne touche à rien tant qu'il tourne */
+async function lnRobotObserve(s) {
+  const now = Date.now(), alive = ordRobotAlive(), o = s.orderId && OR.ord[s.orderId];
+  if (o) {
+    if (!alive) return lnRobotTakeBack(s);
+    const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
+    if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
+      await lnCancelOrder(s);
+      s = await lnSave(s, { orderId: '', cid: '', geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut } });
+      return lnRobotPlace(s);
+    }
+    return lnSave(s, ordParked(o) ? { state: s.state === 'placed' ? 'wait' : s.state, msg: '' } : { state: 'placed', ordPx: Number(o.limitPrice), msg: '' });
+  }
+  const po = lnPosOf(s.cid); if (po) return lnRobotFilled(s, po);
+  if (!alive) return lnRobotTakeBack(s);
+  if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
+  return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué ou cassure passée). Le détail est dans le journal du robot (cTrader → Algo).');
+}
+async function lnRobotTakeBack(s) {
+  await lnCancelOrder(s);
+  s = await lnSave(s, { robot: false, orderId: '', cid: '', msg: '' });
+  await lnFiche(s, '☁️ Robot arrêté : l’appli reprend la surveillance de la ligne');
+  toast(`☁️ ${s.inst} : robot arrêté, l’appli reprend ton entrée sur ligne tant qu’elle est ouverte.`, true);
+  return lnStep(s);
+}
+
 /* phrase d'état, courte (étiquette du graphique) ou complète (onglet En cours) */
 function lnStateTxt(s, short) {
+  if (s.robot && s.state === 'placed') return short ? '☁️ ordre posé' : `☁️ Ordre posé par le robot à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il le fait suivre la ligne' : ''}`;
+  if (s.robot && s.state === 'wait' && !short) return '☁️ Le robot attend ton scénario : ' + (s.kind === 'touch' ? lnMinTxt(s.minN) : `clôture ${s.ut} ${s.side > 0 ? 'au-dessus' : 'en dessous'} de la ligne${s.kind === 'retest' ? ', puis retour' : ''}`);
   if (s.state === 'placed') return short ? 'ordre posé' : (s.orderId ? `Ordre posé à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il suit la ligne' : ''}` : 'Envoi…');
   if (s.state === 'broken') return short ? 'retour attendu' : `Cassure vue · j’attends le retour sur la ligne (clôture ${s.ut})`;
   if (s.state === 'wait') return s.kind === 'touch' ? (short ? (s.minN ? `${s.minN}ᵉ passage` : 'contact') : (s.msg || lnMinTxt(s.minN))) : (short ? `cassure ${s.ut}` : `J’attends une clôture ${s.ut} ${s.side > 0 ? 'au-dessus' : 'en dessous'} de la ligne`);
@@ -397,7 +478,7 @@ function lnCardsHtml() {
   return act.map(s => {
     const act = lnActive(s), left = s.exp - Date.now(), h = Math.max(0, Math.round(left / 36e5));
     return `<div class="or-pos ln${act ? '' : ' done'}"><div class="or-pos-h"><b>🎯 ${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'} ${ordLotTxt(s.lot)}</b><small>${LN_KIND[s.kind]}${s.kind !== 'touch' ? ' · ' + s.ut : ''}</small></div>
-      <div class="or-pil">${s.geo && s.geo.type === 'seg' ? '╱ oblique' : '― horizontale'} ${esc(s.geo && s.geo.ut || '')} · stop ${ordFmt(s.slD, s.slD < 10 ? 1 : 0)} pts${lnTpD(s) > 0 ? ` · TP ${ordFmt(lnTpD(s), lnTpD(s) < 10 ? 1 : 0)} pts (${frN(lnTpD(s) / s.slD, 1).replace(',0', '')} R)` : ''}<br><b>${esc(lnStateTxt(s))}</b>${act ? ` · ${h >= 1 ? `encore ${h} h` : 'expire bientôt'}` : ''}${s.fid ? ' · 📋 fiche' : ''}</div>
+      <div class="or-pil">${s.geo && s.geo.type === 'seg' ? '╱ oblique' : '― horizontale'} ${esc(s.geo && s.geo.ut || '')} · stop ${ordFmt(s.slD, s.slD < 10 ? 1 : 0)} pts${lnTpD(s) > 0 ? ` · TP ${ordFmt(lnTpD(s), lnTpD(s) < 10 ? 1 : 0)} pts (${frN(lnTpD(s) / s.slD, 1).replace(',0', '')} R)` : ''}<br><b>${esc(lnStateTxt(s))}</b>${act ? ` · ${h >= 1 ? `encore ${h} h` : 'expire bientôt'}` : ''}${s.fid ? ' · 📋 fiche' : ''}${act ? `<br><small>${s.robot ? '☁️ robot cloud : même appli fermée' : '📱 surveillée tant que l’appli est ouverte'}</small>` : ''}</div>
       ${act ? `<div class="or-closes"><button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>✕ Désarmer</b></button></div>` : ''}</div>`;
   }).join('') + doneHtml;
 }

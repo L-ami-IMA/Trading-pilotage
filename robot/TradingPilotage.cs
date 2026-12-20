@@ -1,0 +1,611 @@
+// =====================================================================================================
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 1
+//  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
+//    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop,
+//       jamais de clôture d'office).
+//    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
+//    3. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
+//  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
+//  « Arrêter le pilote » dans l'appli pose un petit ordre garé « TP-stop <position> » : je laisse alors cette position.
+//  Aucun réglage : le plan de chaque ordre est écrit par l'appli dans son commentaire.
+//  Une seule instance suffit, sur n'importe quel symbole et n'importe quelle UT : elle surveille tout le compte.
+// =====================================================================================================
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.Linq;
+using cAlgo.API;
+using cAlgo.API.Internals;
+
+namespace cAlgo.Robots
+{
+    [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
+    public class TradingPilotage : Robot
+    {
+        const string Ver = "1";
+        const string AppTag = "TP-app ";
+        const string HbLabel = "TP-robot";
+        const string HbComment = "TP-robot coeur v1";
+        const string OrdLabel = "Trading-pilotage";
+        const string StopTag = "TP-stop ";
+        const int HbLifeMin = 30, HbEveryMin = 10;
+        const long Minute = 60000L, Hour = 3600000L, Day = 86400000L, Week = 7 * 86400000L;
+        const long Gtd = 15 * 60000L; // un ordre sur OBLIQUE expire seul 15 min après son dernier recalage
+        static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
+        static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+        int _sec;
+        DateTime _hbNext = DateTime.MinValue;
+        readonly Dictionary<int, DateTime> _posWait = new Dictionary<int, DateTime>();
+        readonly Dictionary<int, int> _posFails = new Dictionary<int, int>();
+        readonly Dictionary<int, DateTime> _ordWait = new Dictionary<int, DateTime>();
+        readonly Dictionary<int, int> _ordFails = new Dictionary<int, int>();
+        readonly HashSet<string> _subs = new HashSet<string>();
+        readonly Dictionary<string, Bars> _bars = new Dictionary<string, Bars>();
+        readonly Dictionary<string, string> _said = new Dictionary<string, string>();
+
+        // ------------------------------------------------------------------ démarrage / arrêt / horloge
+        protected override void OnStart()
+        {
+            Print("🤖 Trading-pilotage robot v{0} démarré · compte {1} · {2} position(s), {3} ordre(s) en attente",
+                Ver, Account.Number, Positions.Count(), PendingOrders.Count());
+            Positions.Opened += a => Subscribe(a.Position.SymbolName);
+            foreach (var p in Positions.ToList())
+                if (IsApp(p.Comment)) Subscribe(p.SymbolName);
+            try { CatchUp(); } catch (Exception e) { Print("⚠️ Rattrapage : " + e.Message); }
+            Heartbeat();
+            try { Lines(); } catch (Exception e) { Print("⚠️ Lignes : " + e.Message); }
+            Timer.Start(TimeSpan.FromSeconds(1));
+        }
+
+        protected override void OnTimer()
+        {
+            _sec++;
+            SafePilot(null);
+            if (_sec % 15 == 0)
+            {
+                try { Lines(); } catch (Exception e) { Say("lines", "⚠️ Lignes : " + e.Message); }
+                try { CleanStops(); } catch (Exception e) { Say("stops", "⚠️ Ménage : " + e.Message); }
+            }
+            if (Server.Time >= _hbNext) Heartbeat();
+        }
+
+        protected override void OnStop()
+        {
+            foreach (var o in PendingOrders.Where(x => x.Label == HbLabel).ToList()) CancelPendingOrder(o);
+            Print("🤖 Robot arrêté : battement retiré, l'appli le verra.");
+        }
+
+        // ------------------------------------------------------------------ battement (l'appli sait que je tourne)
+        void Heartbeat()
+        {
+            _hbNext = Server.Time.AddMinutes(HbEveryMin);
+            var exp = Server.Time.AddMinutes(HbLifeMin);
+            var mine = PendingOrders.Where(x => x.Label == HbLabel).ToList();
+            for (int i = 1; i < mine.Count; i++) CancelPendingOrder(mine[i]);
+            if (mine.Count > 0)
+            {
+                var o = mine[0];
+                var r = ModifyPendingOrder(o, o.TargetPrice, o.StopLoss, o.TakeProfit, ProtectionType.Absolute, exp);
+                if (!r.IsSuccessful) Say("hb", "⚠️ Battement non renouvelé : " + r.Error);
+                return;
+            }
+            if (!(Symbol.Bid > 0)) { _hbNext = Server.Time.AddMinutes(1); return; }
+            double px = Math.Round(Symbol.Bid * 0.5, Symbol.Digits);
+            double sl = Math.Round(px * 0.98, Symbol.Digits);
+            var res = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, HbLabel, sl, null,
+                ProtectionType.Absolute, exp, HbComment);
+            if (res.IsSuccessful) Say("hb", "💓 Battement posé (" + SymbolName + ", achat limite à " + px.ToString(Inv) + ", volume minimum) : ne le supprime pas, c'est lui qui dit à l'appli que je tourne.");
+            else { Say("hb", "⚠️ Battement impossible : " + res.Error + " (l'appli me croira arrêté, mais je travaille quand même)"); _hbNext = Server.Time.AddMinutes(2); }
+        }
+
+        // ------------------------------------------------------------------ 1. pilote de sortie
+        class Exit { public char M; public double Be, At, D, R; }
+
+        Exit ExitPlan(string c)
+        {
+            var kv = Kv(c); string v;
+            if (kv == null || !kv.TryGetValue("x", out v)) return null;
+            var a = v.Split(',');
+            if (a.Length < 5 || a[0].Length == 0) return null;
+            var x = new Exit { M = a[0][0], Be = N(a[1]), At = N(a[2]), D = N(a[3]), R = N(a[4]) };
+            if ((x.M != 'b' && x.M != 't') || !(x.R > 0)) return null;
+            if (double.IsNaN(x.Be)) x.Be = 1;
+            if (double.IsNaN(x.At)) x.At = 2;
+            if (double.IsNaN(x.D)) x.D = 1;
+            if (x.M == 't' && x.D <= 1.0001) return null; // suiveur 1 R : natif cTrader dès l'entrée, rien à faire
+            return x;
+        }
+
+        void Subscribe(string name)
+        {
+            if (string.IsNullOrEmpty(name) || _subs.Contains(name)) return;
+            var s = Symbols.GetSymbol(name);
+            if (s == null) return;
+            _subs.Add(name);
+            s.Tick += a => SafePilot(name);
+        }
+
+        void SafePilot(string sym)
+        {
+            try { Pilot(sym); } catch (Exception e) { Say("pil", "⚠️ Pilote : " + e.Message); }
+        }
+
+        // positions que tu as reprises en main (« arrêter » le pilote dans l'appli)
+        HashSet<int> Stopped()
+        {
+            var h = new HashSet<int>();
+            foreach (var o in PendingOrders)
+            {
+                int id;
+                if (o.Comment != null && o.Comment.StartsWith(StopTag) && int.TryParse(o.Comment.Substring(StopTag.Length).Trim(), NumberStyles.Integer, Inv, out id)) h.Add(id);
+            }
+            return h;
+        }
+
+        // ménage : un « TP-stop » dont la position est fermée ne sert plus
+        void CleanStops()
+        {
+            var open = new HashSet<int>(Positions.Select(p => p.Id));
+            foreach (var o in PendingOrders.ToList())
+            {
+                int id;
+                if (o.Comment != null && o.Comment.StartsWith(StopTag) && int.TryParse(o.Comment.Substring(StopTag.Length).Trim(), NumberStyles.Integer, Inv, out id) && !open.Contains(id))
+                    CancelPendingOrder(o);
+            }
+        }
+
+        void Pilot(string sym)
+        {
+            HashSet<int> stopped = null;
+            foreach (var p in Positions.ToList())
+            {
+                if (sym != null && p.SymbolName != sym) continue;
+                var X = ExitPlan(p.Comment);
+                if (X == null || p.HasTrailingStop) continue;
+                if (stopped == null) stopped = Stopped();
+                if (stopped.Contains(p.Id)) continue;
+                DateTime wait;
+                if (_posWait.TryGetValue(p.Id, out wait) && Server.Time < wait) continue;
+                var s = p.Symbol;
+                int d = p.TradeType == TradeType.Buy ? 1 : -1;
+                double px = d > 0 ? s.Bid : s.Ask;
+                if (!(px > 0)) continue;
+                double R = X.R, e = p.EntryPrice, tick = Math.Pow(10, -s.Digits);
+                double g = d * (px - e) / R;
+                double cur = p.StopLoss.HasValue ? p.StopLoss.Value : (d > 0 ? -1e12 : 1e12);
+                double act = X.M == 't' ? X.D - 1 : X.At, dist = X.M == 't' ? X.D : X.At;
+                if (X.M == 'b' && g >= X.Be)
+                {
+                    double be = BreakEven(e, d, s.Digits);
+                    if (d * (be - cur) > tick / 2) { Modify(p, be, false, "🔒 Break even posé à +" + F(X.Be) + " R"); continue; }
+                }
+                if (g >= act && d * (px - cur) >= dist * R * 0.999)
+                {
+                    double sl = Math.Round(px - d * dist * R, s.Digits);
+                    if (d * (sl - cur) <= 0) sl = cur;
+                    Modify(p, sl, true, "🪜 Suiveur activé chez cTrader à " + F(dist) + " R du prix");
+                }
+            }
+        }
+
+        // robot (re)démarré : ce que le plan aurait déjà fait, d'après le meilleur prix atteint depuis l'entrée (M1)
+        void CatchUp()
+        {
+            var stopped = Stopped();
+            foreach (var p in Positions.ToList())
+            {
+                var X = ExitPlan(p.Comment);
+                if (X == null || p.HasTrailingStop || stopped.Contains(p.Id)) continue;
+                var s = p.Symbol;
+                int d = p.TradeType == TradeType.Buy ? 1 : -1;
+                double R = X.R, e = p.EntryPrice, tick = Math.Pow(10, -s.Digits);
+                var B = MarketData.GetBars(TimeFrame.Minute, p.SymbolName);
+                int guard = 0;
+                while (guard++ < 40 && B.Count > 0 && B.OpenTimes[0] > p.EntryTime && B.LoadMoreHistory() > 0) { }
+                double best = e;
+                for (int i = 0; i < B.Count; i++)
+                {
+                    if (B.OpenTimes[i] < p.EntryTime) continue; // minutes complètes après l'entrée
+                    double f = d > 0 ? B.HighPrices[i] : B.LowPrices[i];
+                    if (d * (f - best) > 0) best = f;
+                }
+                double gB = d * (best - e) / R;
+                double cur = p.StopLoss.HasValue ? p.StopLoss.Value : (d > 0 ? -1e12 : 1e12), want = cur;
+                double act = X.M == 't' ? X.D - 1 : X.At, dist = X.M == 't' ? X.D : X.At;
+                if (X.M == 'b' && gB >= X.Be) { double be = BreakEven(e, d, s.Digits); if (d * (be - want) > 0) want = be; }
+                if (gB >= act) { double w = best - d * dist * R; if (d * (w - want) > 0) want = w; }
+                want = Math.Round(want, s.Digits);
+                if (d * (want - cur) <= tick / 2) continue;
+                double px = d > 0 ? s.Bid : s.Ask;
+                if (px > 0 && d * (px - want) <= 0)
+                {
+                    Print("⚠️ {0} #{1} : pendant mon arrêt, ton plan aurait dû te sortir (stop prévu {2}, prix {3}). Je ne ferme rien : à toi de décider.",
+                        p.SymbolName, p.Id, want.ToString(Inv), px.ToString(Inv));
+                    continue;
+                }
+                Modify(p, want, false, "🤖 Rattrapage d'après le meilleur prix atteint");
+            }
+        }
+
+        void Modify(Position p, double sl, bool trail, string why)
+        {
+            var r = ModifyPosition(p, sl, p.TakeProfit, ProtectionType.Absolute, trail);
+            if (r.IsSuccessful)
+            {
+                _posWait.Remove(p.Id); _posFails.Remove(p.Id);
+                Print("{0} · {1} #{2} · stop {3}", why, p.SymbolName, p.Id, sl.ToString(Inv));
+                return;
+            }
+            int n; _posFails.TryGetValue(p.Id, out n); n++; _posFails[p.Id] = n;
+            _posWait[p.Id] = Server.Time.AddSeconds(Math.Min(600, 8 * Math.Pow(2, n - 1))); // 8 s, 16 s, 32 s… 10 min max
+            Say("mod" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : stop non modifié (" + r.Error + "), je réessaie plus tard");
+        }
+
+        static double BreakEven(double e, int d, int dg)
+        {
+            double k = Math.Pow(10, dg);
+            return (d > 0 ? Math.Ceiling(e * k - 1e-6) : Math.Floor(e * k + 1e-6)) / k;
+        }
+
+        // ------------------------------------------------------------------ 2. entrée sur ligne
+        // L'appli pose un ordre « garé » (limite très loin du prix, volume minimum) dont le commentaire porte le plan.
+        // Quand le scénario le demande, je le pose sur la ligne avec le vrai lot (ou j'entre au marché pour une cassure).
+        class Line
+        {
+            public bool Seg; public long Ta; public double Pa, Pb, Ka, Kb; public int Ext;
+            public long Qa, Qab; public string W; public double[] Ws;
+            public char Kind; public int MinN; public string Ut; public long ArmT, Exp; public double Tol; public int Side;
+            public double Lot, SlD, TpD; public bool Native;
+        }
+        class Bar1 { public long T; public double H, L, C; }
+        class Ev { public int N, NR; public bool Brk, Armed; }
+
+        void Lines()
+        {
+            foreach (var o in PendingOrders.ToList())
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(AppTag) || o.Comment.IndexOf(" L=", StringComparison.Ordinal) < 0) continue;
+                DateTime w;
+                if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
+                try { LineStep(o); } catch (Exception e) { Fail(o, e.Message); }
+            }
+        }
+
+        void LineStep(PendingOrder o)
+        {
+            var L = ParseLine(o.Comment);
+            if (L == null) { Say("p" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : plan illisible, je n'y touche pas"); return; }
+            Subscribe(o.SymbolName); // prix en direct de ce symbole
+            var s = o.Symbol;
+            if (!(s.Bid > 0) || !(s.Ask > 0)) return;
+            if (HasPos(Cid(o.Comment))) { Cancel(o, "déjà entré (position ouverte)"); return; }
+            long now = Ms(Server.Time);
+            if (now > L.Exp) { Cancel(o, "⌛ entrée sur ligne expirée"); return; }
+            bool parked = Parked(o, s);
+            double Ln = LineAt(L, now);
+            if (double.IsNaN(Ln))
+            {
+                if (!double.IsNaN(LineAt(L, L.ArmT))) { Cancel(o, "la ligne s'arrête ici"); return; }
+                if (!parked) Park(o, L, s); // la ligne ne commence pas encore
+                return;
+            }
+            long P = Per(L.Ut);
+            var B = UtBars(o.SymbolName, L.Ut, L.ArmT, now);
+            double tol = L.Tol;
+            int sd = L.Side;
+            var closed = B.Where(b => b.T + P <= now && b.T + P > L.ArmT).ToList();
+            Func<Bar1, double> clo = b => { double c = LineAt(L, b.T + P); return double.IsNaN(c) ? double.NaN : sd * (b.C - c); };
+            double px = sd > 0 ? s.Ask : s.Bid;
+            if (L.Kind == 'b' || L.Kind == 'r')
+            {
+                var hit = closed.FirstOrDefault(b => clo(b) > tol);
+                if (hit == null) { if (!parked) Park(o, L, s); return; } // pas encore de cassure clôturée
+                if (L.Kind == 'b')
+                {
+                    if (hit.T + P < now - Math.Max(P, 5 * Minute)) { Cancel(o, "💥 cassure passée pendant mon arrêt : pas d'entrée en retard"); return; }
+                    Market(o, L, s, "💥 Cassure clôturée en " + L.Ut);
+                    return;
+                }
+                long brkT = hit.T + P;
+                if (closed.Any(b => b.T + P > brkT && clo(b) < -tol)) { Cancel(o, "↩ cassure ratée : clôture revenue de l'autre côté"); return; }
+            }
+            else
+            {
+                if (closed.Any(b => clo(b) < -tol)) { Cancel(o, "clôture de l'autre côté de la ligne : contact annulé"); return; }
+                if (L.MinN > 0 && parked)
+                {
+                    var hist = B.Skip(Math.Max(0, B.Count - 300)).ToList();
+                    var r = Events(L, hist, P, now);
+                    if (r.N >= L.MinN) { Cancel(o, "le " + L.MinN + "ᵉ passage a déjà eu lieu sans toi"); return; }
+                    if (r.N < L.MinN - 1) { Say("w" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : " + r.N + " passage(s), j'attends le " + (L.MinN - 1) + "ᵉ avant le tien"); return; }
+                    if (!r.Armed) { Say("w" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : passage en cours, j'attends que le prix s'éloigne"); return; }
+                }
+            }
+            OnLine(o, L, s, Ln, px, tol, parked);
+        }
+
+        void OnLine(PendingOrder o, Line L, Symbol s, double Ln, double px, double tol, bool parked)
+        {
+            int sd = L.Side, dg = s.Digits;
+            double tick = Math.Pow(10, -dg);
+            double price = Math.Round(Ln, dg), sl = Math.Round(price - sd * L.SlD, dg);
+            double? tp = L.TpD > 0 ? Math.Round(price + sd * L.TpD, dg) : (double?)null;
+            bool obl = L.Seg && Math.Abs(L.Pb - L.Pa) > 1e-9;
+            long now = Ms(Server.Time);
+            long exp = obl ? Math.Min(L.Exp, now + Gtd) : L.Exp;
+            if (sd * (px - price) <= 0)
+            {
+                // le prix est déjà sur la ligne (ou au-delà) : une limite serait refusée
+                if (Math.Abs(px - price) <= tol) Market(o, L, s, "👆 Contact");
+                return;
+            }
+            if (!parked)
+            {
+                double move = Math.Abs(price - o.TargetPrice);
+                long left = o.ExpirationTime.HasValue ? Ms(o.ExpirationTime.Value) - now : long.MaxValue;
+                if (move < Math.Max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; // pas de requête inutile (FTMO : 2 000 / jour)
+            }
+            double vol = parked ? RealVol(L, s) : o.VolumeInUnits;
+            var r = ModifyPendingOrder(o, price, sl, tp, ProtectionType.Absolute, Dt(exp), vol, L.Native);
+            if (r.IsSuccessful)
+            {
+                _ordFails.Remove(o.Id);
+                if (parked) Print("🎯 {0} #{1} : ordre posé sur la ligne à {2}{3}", o.SymbolName, o.Id, price.ToString(Inv), obl ? " (il suit la ligne)" : "");
+            }
+            else Fail(o, "pose sur la ligne refusée : " + r.Error);
+        }
+
+        void Park(PendingOrder o, Line L, Symbol s)
+        {
+            double m = (s.Bid + s.Ask) / 2;
+            double pk = Math.Round(L.Side > 0 ? m * 0.5 : m * 1.5, s.Digits), sl = Math.Round(pk - L.Side * L.SlD, s.Digits);
+            var r = ModifyPendingOrder(o, pk, sl, null, ProtectionType.Absolute, Dt(L.Exp), s.VolumeInUnitsMin, false);
+            if (r.IsSuccessful) Print("🅿️ {0} #{1} : ordre regaré (le scénario n'est plus d'actualité pour l'instant)", o.SymbolName, o.Id);
+            else Fail(o, "impossible de regarer l'ordre : " + r.Error);
+        }
+
+        void Market(PendingOrder o, Line L, Symbol s, string why)
+        {
+            double pip = s.PipSize;
+            double? tpPips = L.TpD > 0 ? L.TpD / pip : (double?)null;
+            var r = ExecuteMarketOrder(L.Side > 0 ? TradeType.Buy : TradeType.Sell, o.SymbolName, RealVol(L, s), OrdLabel,
+                L.SlD / pip, tpPips, o.Comment, L.Native);
+            if (!r.IsSuccessful) { Fail(o, "entrée au marché refusée : " + r.Error); return; }
+            CancelPendingOrder(o); // si l'annulation échoue, le tour suivant voit la position (HasPos) et réessaie
+            Print("{0} : entrée au marché {1} {2} · position #{3}", why, o.SymbolName, L.Side > 0 ? "▲" : "▼",
+                r.Position != null ? r.Position.Id.ToString(Inv) : "?");
+        }
+
+        void Cancel(PendingOrder o, string why)
+        {
+            var r = CancelPendingOrder(o);
+            if (r.IsSuccessful) Print("🎯 {0} #{1} : {2} → ordre retiré", o.SymbolName, o.Id, why);
+            else Fail(o, why + " mais annulation refusée : " + r.Error);
+        }
+
+        void Fail(PendingOrder o, string why)
+        {
+            int n; _ordFails.TryGetValue(o.Id, out n); n++; _ordFails[o.Id] = n;
+            _ordWait[o.Id] = Server.Time.AddSeconds(Math.Min(600, 30 * Math.Pow(2, n - 1))); // 30 s, 1 min, 2 min… 10 min max
+            Say("f" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : " + why);
+        }
+
+        bool Parked(PendingOrder o, Symbol s)
+        {
+            double m = (s.Bid + s.Ask) / 2;
+            return Math.Abs(o.TargetPrice - m) > 0.2 * m;
+        }
+
+        double RealVol(Line L, Symbol s)
+        {
+            return s.NormalizeVolumeInUnits(s.QuantityToVolumeInUnits(L.Lot));
+        }
+
+        bool HasPos(string cid)
+        {
+            if (string.IsNullOrEmpty(cid)) return false;
+            string pre = AppTag + cid + " ";
+            return Positions.Any(p => p.Comment != null && (p.Comment.StartsWith(pre) || p.Comment == AppTag + cid));
+        }
+
+        static string Cid(string c)
+        {
+            var t = c.Split(' ');
+            return t.Length > 1 ? t[1] : "";
+        }
+
+        // prix de la ligne à l'instant t (ms UTC), en temps de COTATION comme l'appli (NaN hors de sa longueur)
+        double LineAt(Line L, long t)
+        {
+            if (!L.Seg) return L.Pa;
+            if (L.Qab == 0) return double.NaN;
+            double u = (L.Qa + OpenMs(L.ArmT, t, L)) / (double)L.Qab;
+            double ka = Math.Min(0, L.Ka), kb = Math.Max(1, L.Kb);
+            if ((u < ka - 1e-9 && L.Ext < 2) || (u > kb + 1e-9 && L.Ext < 1)) return double.NaN;
+            return L.Pa + (L.Pb - L.Pa) * u;
+        }
+
+        // millisecondes de cotation entre t0 et t1 (signé) : horaires envoyés par l'appli (w=…), sinon 24/7 (c)
+        // ou fermé du vendredi 21:00 au dimanche 22:00 UTC (d)
+        double OpenMs(long t0, long t1, Line L)
+        {
+            if (t1 < t0) return -OpenMs(t1, t0, L);
+            if (t1 == t0) return 0;
+            if (L.W == "c") return t1 - t0;
+            double tot = 0;
+            if (L.Ws != null && L.Ws.Length >= 2)
+            {
+                for (long ws = Flr(t0 - 3 * Day, Week) * Week + 3 * Day - Week; ws < t1; ws += Week) // dimanche 00:00 UTC
+                    for (int i = 0; i + 1 < L.Ws.Length; i += 2)
+                        tot += Ov(ws + (long)(L.Ws[i] * 1000), ws + (long)(L.Ws[i + 1] * 1000), t0, t1);
+                return tot;
+            }
+            tot = t1 - t0;
+            for (long f = Flr(t0 - Day, Week) * Week + Day + 21 * Hour - Week; f < t1; f += Week) // un vendredi 21:00 UTC
+                tot -= Ov(f, f + 49 * Hour, t0, t1);
+            return tot;
+        }
+
+        static double Ov(long s, long e, long t0, long t1) { return Math.Max(0, Math.Min(e, t1) - Math.Max(s, t0)); }
+        static long Flr(long a, long b) { long q = a / b; if (a % b != 0 && ((a < 0) != (b < 0))) q--; return q; }
+
+        // passages et cassures, exactement comme l'appli (lnEvents)
+        Ev Events(Line L, List<Bar1> bars, long P, long now)
+        {
+            double tol = L.Tol, sep = 3 * tol;
+            bool armed = true, brk = false;
+            int side = 0, n = 0, nR = 0;
+            long from = L.Seg ? long.MinValue : L.Ta - P;
+            foreach (var b in bars)
+            {
+                if (b.T < from) continue;
+                double Lm = LineAt(L, b.T + P / 2), Lc = LineAt(L, b.T + P);
+                if (double.IsNaN(Lm)) continue;
+                bool touch = b.H >= Lm - tol && b.L <= Lm + tol;
+                int tEv = 0;
+                if (touch && armed) { if (brk) { nR++; tEv = 2; } else { n++; tEv = 1; } armed = false; }
+                if (b.L > Lm + sep || b.H < Lm - sep) armed = true;
+                bool fin = b.T + P <= now;
+                double cl = double.IsNaN(Lc) ? Lm : Lc;
+                int cs = !fin ? 0 : b.C > cl + tol ? 1 : b.C < cl - tol ? -1 : 0;
+                if (cs != 0)
+                {
+                    if (side != 0 && cs != side)
+                    {
+                        if (tEv == 1) n--; else if (tEv == 2) nR--; // la bougie qui traverse n'est pas un passage
+                        brk = true; nR = 0; armed = false;
+                    }
+                    side = cs;
+                }
+            }
+            return new Ev { N = n, NR = nR, Brk = brk, Armed = armed };
+        }
+
+        // bougies CLOSES de l'UT (H3 = H1 regroupées par 3 h UTC, comme l'appli), depuis avant l'armement
+        List<Bar1> UtBars(string sym, string ut, long armT, long now)
+        {
+            TimeFrame tf = ut == "M5" ? TimeFrame.Minute5 : ut == "M15" ? TimeFrame.Minute15 : TimeFrame.Hour;
+            long baseP = ut == "M5" ? 5 * Minute : ut == "M15" ? 15 * Minute : Hour;
+            int grp = ut == "H3" ? 3 : 1;
+            string key = sym + "|" + (ut == "H3" ? "H1" : ut);
+            Bars b;
+            if (!_bars.TryGetValue(key, out b)) { b = MarketData.GetBars(tf, sym); _bars[key] = b; }
+            long need = Math.Min(armT, now - 310L * grp * baseP) - 2 * grp * baseP;
+            int guard = 0;
+            while (guard++ < 30 && b.Count > 0 && Ms(b.OpenTimes[0]) > need && b.LoadMoreHistory() > 0) { }
+            var res = new List<Bar1>();
+            for (int i = 0; i < b.Count; i++)
+            {
+                long t = Ms(b.OpenTimes[i]);
+                if (t + baseP > now) continue; // bougie en cours : l'appli ne la compte pas non plus
+                double h = b.HighPrices[i], l = b.LowPrices[i], c = b.ClosePrices[i];
+                if (grp == 1) { res.Add(new Bar1 { T = t, H = h, L = l, C = c }); continue; }
+                long g = Flr(t, 3 * baseP) * 3 * baseP;
+                var last = res.Count > 0 ? res[res.Count - 1] : null;
+                if (last != null && last.T == g) { last.H = Math.Max(last.H, h); last.L = Math.Min(last.L, l); last.C = c; }
+                else res.Add(new Bar1 { T = g, H = h, L = l, C = c });
+            }
+            return res;
+        }
+
+        static long Per(string ut)
+        {
+            return ut == "M5" ? 5 * Minute : ut == "M15" ? 15 * Minute : ut == "H3" ? 3 * Hour : Hour;
+        }
+
+        // plan écrit par l'appli dans le commentaire :
+        //  L=h,<t ancre ms>,<prix>  ou  L=s,<prix a>,<prix b>,<ka>,<kb>,<ext>  + q=<cotation a→armement ms>,<cotation a→b ms>
+        //  k=<t|b|r>,<Nᵉ passage>,<UT>,<armement ms>,<fin ms>,<tolérance>,<sens ±1>   o=<lot>,<stop pts>,<objectif pts>
+        //  w=<début-fin.début-fin…> (secondes depuis dimanche 00:00 UTC) | c (24/7) | d (fermé ven 21 h → dim 22 h UTC)
+        Line ParseLine(string c)
+        {
+            var kv = Kv(c);
+            if (kv == null) return null;
+            string ls, ks, os;
+            if (!kv.TryGetValue("L", out ls) || !kv.TryGetValue("k", out ks) || !kv.TryGetValue("o", out os)) return null;
+            var a = ls.Split(','); var k = ks.Split(','); var oo = os.Split(',');
+            var L = new Line();
+            if (a[0] == "h" && a.Length >= 3)
+            {
+                L.Seg = false; L.Ta = Lg(a[1]); L.Pa = N(a[2]);
+            }
+            else if (a[0] == "s" && a.Length >= 6)
+            {
+                L.Seg = true; L.Pa = N(a[1]); L.Pb = N(a[2]); L.Ka = N(a[3]); L.Kb = N(a[4]); L.Ext = (int)Lg(a[5]);
+                string qs;
+                if (!kv.TryGetValue("q", out qs)) return null;
+                var q = qs.Split(',');
+                if (q.Length < 2) return null;
+                L.Qa = Lg(q[0]); L.Qab = Lg(q[1]);
+                if (L.Qab == 0 || double.IsNaN(L.Pb)) return null;
+                if (double.IsNaN(L.Ka)) L.Ka = 0;
+                if (double.IsNaN(L.Kb)) L.Kb = 1;
+            }
+            else return null;
+            if (k.Length < 7 || oo.Length < 3 || k[0].Length == 0) return null;
+            L.Kind = k[0][0]; L.MinN = (int)Lg(k[1]); L.Ut = k[2]; L.ArmT = Lg(k[3]); L.Exp = Lg(k[4]); L.Tol = N(k[5]);
+            L.Side = N(k[6]) > 0 ? 1 : -1;
+            L.Lot = N(oo[0]); L.SlD = N(oo[1]); L.TpD = N(oo[2]);
+            if (double.IsNaN(L.TpD)) L.TpD = 0;
+            string w;
+            L.W = kv.TryGetValue("w", out w) ? w : "d";
+            if (L.W != "c" && L.W != "d")
+            {
+                var ws = new List<double>();
+                foreach (var part in L.W.Split('.'))
+                {
+                    var se = part.Split('-');
+                    if (se.Length == 2 && !double.IsNaN(N(se[0])) && !double.IsNaN(N(se[1]))) { ws.Add(N(se[0])); ws.Add(N(se[1])); }
+                }
+                L.Ws = ws.ToArray();
+            }
+            string x;
+            if (kv.TryGetValue("x", out x)) { var xa = x.Split(','); L.Native = xa.Length >= 4 && xa[0] == "t" && N(xa[3]) <= 1.0001; }
+            if ("tbr".IndexOf(L.Kind) < 0 || !(L.Ut == "M5" || L.Ut == "M15" || L.Ut == "H1" || L.Ut == "H3")) return null;
+            if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || double.IsNaN(L.Pa) || L.Exp <= 0 || L.ArmT <= 0) return null;
+            return L;
+        }
+
+        // ------------------------------------------------------------------ outils
+        static bool IsApp(string c) { return c != null && c.StartsWith(AppTag); }
+
+        static Dictionary<string, string> Kv(string c)
+        {
+            if (!IsApp(c)) return null;
+            var d = new Dictionary<string, string>();
+            foreach (var t in c.Split(' '))
+            {
+                int i = t.IndexOf('=');
+                if (i > 0) d[t.Substring(0, i)] = t.Substring(i + 1);
+            }
+            return d;
+        }
+
+        static double N(string s)
+        {
+            double v;
+            return double.TryParse(s, NumberStyles.Float, Inv, out v) ? v : double.NaN;
+        }
+
+        static long Lg(string s)
+        {
+            double v = N(s);
+            return double.IsNaN(v) || double.IsInfinity(v) ? 0 : (long)Math.Round(v);
+        }
+
+        static string F(double v) { return v.ToString("0.##", Inv); }
+        static long Ms(DateTime t) { return (long)(t - Epoch).TotalMilliseconds; }
+        static DateTime Dt(long ms) { return Epoch.AddMilliseconds(ms); }
+
+        // un message par sujet, seulement s'il change (journal lisible, pas de répétition toutes les 15 s)
+        void Say(string key, string msg)
+        {
+            string prev;
+            if (_said.TryGetValue(key, out prev) && prev == msg) return;
+            _said[key] = msg;
+            Print(msg);
+        }
+    }
+}
