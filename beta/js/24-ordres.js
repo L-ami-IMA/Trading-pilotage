@@ -1039,14 +1039,14 @@ function ordChartGestures(cv) {
     const p = pt(e), yy = p.y - drag.off; if (!drag.moved && Math.abs(p.y - drag.p0.y) < 4) return;
     if (!drag.moved) { drag.moved = true; if (drag.k === 'price' && OT.type === 'mkt') { OT.type = 'px'; OT.typeAuto = false; ordRenderNew(); } } /* l'entrée au marché tirée devient un ordre à un prix */
     const sn = ordMagnet(p.x, yy); if (!sn) return;
-    CV.ed = { mode: 'ord', f: { x: p.x, y: yy }, snap: sn }; /* loupe du graphique */
+    /* pas de loupe (à sa demande) : le prix exact est déjà dans l'étiquette à droite */
     ordSetField(drag.k, ordRaw(sn.p, ordDg(OT.spec)));
     cvDirty();
   }, { capture: true });
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     e.stopImmediatePropagation();
-    const k = drag.k, moved = drag.moved; drag = null; OR.drag = null; CV.ed = null;
+    const k = drag.k, moved = drag.moved; drag = null; OR.drag = null;
     if (moved) { ordVib(12); const v = ordNum(OT[k]); if (Number.isFinite(v)) toast(`${({ sl: '⛔ Stop', tp: '🎯 Objectif', price: '➜ Entrée' })[k]} à ${ordFmt(v, ordDg(OT.spec))}`); }
     cvDirty();
   };
