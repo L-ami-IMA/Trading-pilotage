@@ -1809,3 +1809,6 @@ body.cv-lock .or-panel{max-height:56vh}
 .or-row.or-sl .or-pin{border-color:#ff5c6c;background:#2a1219}.or-row.or-tp .or-pin{border-color:#3bc78b;background:#0f2a1f}.or-row.or-price .or-pin{border-color:#4b9af5;background:#10233b}
 .or-row.or-sl .or-pin.on{box-shadow:0 0 0 3px #ff5c6c66}.or-row.or-tp .or-pin.on{box-shadow:0 0 0 3px #3bc78b66}
 .or-row.or-sl .or-lab{color:#ffb3bb}.or-row.or-tp .or-lab{color:#a9f0cd}.or-row.or-e .or-lab,.or-row.or-price .or-lab{color:#b9d8ff}
+/* point du prix actuel sur la règle : légendé, rien à deviner */
+.or-rule{margin-top:20px}
+.or-rule .r-now .r-lbl{position:absolute;bottom:calc(100% + 4px);left:50%;transform:translateX(-50%);font-style:normal;font-size:10.5px;font-weight:700;color:#b9d8ff;white-space:nowrap}

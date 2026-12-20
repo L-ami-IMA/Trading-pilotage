@@ -211,7 +211,7 @@ function ordState(T = OT) {
   const S = T.spec, dg = ordDg(S), q = S ? ordQuote(S.id) : {}, d = T.side;
   const mkt = T.type === 'mkt', price = ordNum(T.price), ask = q.ask, bid = q.bid;
   const ref = mkt ? (d > 0 ? ask : d < 0 ? bid : NaN) : price;
-  const sl = ordNum(T.sl), tp = ordNum(T.tp), lot = ordNum(T.lot), pv = pvMap()[String(T.inst || '').toUpperCase()];
+  const sl = ordNum(T.sl), tp = T.exit.m === 'tp' ? ordNum(T.tp) : NaN, lot = ordNum(T.lot), pv = pvMap()[String(T.inst || '').toUpperCase()]; /* TP gardé de côté en sortie suiveur, repris en revenant à TP fixe */
   const dist = Number.isFinite(ref) && Number.isFinite(sl) ? Math.abs(ref - sl) : NaN;
   const risk = pv && Number.isFinite(dist) && lot > 0 ? dist * lot * pv : NaN;
   const rr = Number.isFinite(tp) && dist > 0 ? d * (tp - ref) / dist : NaN;
@@ -316,7 +316,7 @@ function ordFromPrep(ex) {
   const m = g('tExitMode') || 'tp';
   OT = ordNewTicket({
     inst, side: dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0, type: 'mkt', price: Number.isFinite(entry) ? g('tEntryPlan') : '',
-    lot: ex.lot || g('tLotPlan'), sl: g('tStop'), tp: m === 'tp' ? g('tTarget') : '', fid: g('tId') || '__new', from: 'prep',
+    lot: ex.lot || g('tLotPlan'), sl: g('tStop'), tp: g('tTarget'), fid: g('tId') || '__new', from: 'prep',
     plan: { lot: g('tLotPlan'), sl: g('tStop'), tp: g('tTarget'), entry: g('tEntryPlan'), m },
     exit: { m, d: num(g('tTrailD')) || 1, be: num(g('tBeR')) || 1, at: num(g('tTrailAt')) || 2 }
   });
@@ -438,7 +438,7 @@ function ordBarHtml(X) {
   const seg = (a, b, cls) => `<i class="${cls}" style="left:${P(a).toFixed(1)}%;width:${(P(b) - P(a)).toFixed(1)}%"></i>`;
   const cR = Number.isFinite(cur) ? Math.max(lo, Math.min(hi, X.d * (cur - X.ref) / R)) : NaN;
   return `<div class="or-rule">${seg(-1, 0, 'r-sl')}${Number.isFinite(tpR) ? seg(0, tpR, 'r-tp') : seg(0, hi, 'r-tr')}
-    <em style="left:${at(-1)}">SL −1 R</em><em class="e" style="left:${at(0)}">E</em>${Number.isFinite(tpR) ? `<em style="left:${at(tpR)}">TP +${frN(tpR, 1).replace(',0', '')} R</em>` : `<em style="left:${at(hi - 0.5)}">🪜</em>`}${Number.isFinite(cR) && !X.mkt ? `<b class="r-now" style="left:${at(cR)}" title="prix actuel"></b>` : ''}</div>`;
+    <em style="left:${at(-1)}">SL −1 R</em><em class="e" style="left:${at(0)}">E</em>${Number.isFinite(tpR) ? `<em style="left:${at(tpR)}">TP +${frN(tpR, 1).replace(',0', '')} R</em>` : `<em style="left:${at(hi - 0.5)}">🪜</em>`}${Number.isFinite(cR) && !X.mkt ? `<b class="r-now" style="left:${at(cR)}"><span class="r-lbl">prix</span></b>` : ''}</div>`;
 }
 function ordSendBox(X) {
   const box = $('orSendBox'); if (!box) return;
@@ -537,7 +537,7 @@ async function ordClick(e) {
   if (b.dataset.orInst && !T.fid) { if (b.dataset.orInst === T.inst) return; OT = ordNewTicket({ inst: b.dataset.orInst, side: T.side, type: T.type, exit: T.exit }); ordRender(); ordLoadSpec(); if (CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); return; }
   if (b.dataset.orSide) { T.side = +b.dataset.orSide; T.state = ''; ordVib(10); ordRenderNew(); return; }
   if (b.dataset.orType) { T.type = b.dataset.orType; T.typeAuto = false; if (T.type === 'px' && !T.price && T.spec) { const q = ordQuote(T.spec.id), r = T.side > 0 ? q.ask : q.bid; if (Number.isFinite(r)) T.price = ordRaw(r, ordDg(T.spec)); } ordRenderNew(); return; }
-  if (b.dataset.orExit) { T.exit = { ...T.exit, m: b.dataset.orExit }; if (T.exit.m !== 'tp') T.tp = ''; else if (T.plan && T.plan.tp && !T.tp) T.tp = T.plan.tp; ordRenderNew(); return; }
+  if (b.dataset.orExit) { T.exit = { ...T.exit, m: b.dataset.orExit }; if (T.exit.m === 'tp' && !T.tp && T.plan && T.plan.tp) T.tp = T.plan.tp; ordVib(6); ordRenderNew(); return; }
   if (b.dataset.orEx) { const k = b.dataset.orEx, dir = +b.dataset.dir, x = { ...T.exit }; x[k] = Math.max(k === 'd' ? 1 : 0.5, Math.min(6, +(x[k] + dir * 0.5).toFixed(1))); if (x.at <= x.be) x.at = x.be + 0.5; T.exit = x; ordRenderNew(); return; }
   if (b.dataset.orPick) { ordPickStart(b.dataset.orPick); return; }
   /* onglet En cours */
@@ -862,7 +862,7 @@ function ordPosRule(d, e, sl, tp, px) {
   if (tp > 0) h += seg(e, tp, 'r-tp');
   h += seg(e, px, d * (px - e) >= 0 ? 'r-run w' : 'r-run l');
   const same = sl > 0 && Math.abs(P(sl) - P(e)) < 7;
-  return `<div class="or-rule pos">${h}${sl > 0 && !same ? `<em style="left:${at(sl)}">SL</em>` : ''}<em class="e" style="left:${at(e)}">${same ? '🔒 E = SL' : 'E'}</em>${tp > 0 ? `<em style="left:${at(tp)}">TP</em>` : ''}<b class="r-now" style="left:${at(px)}"></b></div>`;
+  return `<div class="or-rule pos">${h}${sl > 0 && !same ? `<em style="left:${at(sl)}">SL</em>` : ''}<em class="e" style="left:${at(e)}">${same ? '🔒 E = SL' : 'E'}</em>${tp > 0 ? `<em style="left:${at(tp)}">TP</em>` : ''}<b class="r-now" style="left:${at(px)}"><span class="r-lbl">prix</span></b></div>`;
 }
 
 /* ---------- pilote de sortie ---------- */
