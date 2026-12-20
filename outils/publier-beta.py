@@ -1,0 +1,76 @@
+#!/usr/bin/env python3
+"""Publie la bêta (beta/) comme version en service (racine du dépôt).
+
+Usage : python3 outils/publier-beta.py   (depuis la racine du dépôt)
+
+- Copie beta/css et beta/js à la racine (les anciens fichiers js/ de la racine sont remplacés en entier).
+- Racine index.html = beta/index.html, avec : manifeste de l'appli installée, titre sans « β », sans bandeau BÊTA.
+- Racine sw.js : tout demandé au réseau d'abord (une mise à jour arrive en entier, jamais un mélange),
+  copie de chaque fichier gardée pour l'usage hors ligne, cache « trading-v<N+1> » (les anciens trading-v* sont effacés),
+  ne touche jamais à /beta/.
+- La base de données ne change pas : à la racine, IS_BETA est faux → base « tradingPilotageClean » (les vraies données).
+- Ne touche ni au manifeste, ni aux icônes, ni au dossier beta/.
+"""
+import os, re, shutil, sys
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+B = os.path.join(ROOT, 'beta')
+
+def main():
+    html = open(os.path.join(B, 'index.html'), encoding='utf-8').read()
+    n = 0
+    html, k = re.subn(r'<title>β · ', '<title>', html); n += k
+    html, k = re.subn(r'(<link rel="icon"[^>]*>)', r'<link rel="manifest" href="manifest.webmanifest">\n\1', html, count=1); n += k
+    html, k = re.subn(r'\s*<div class="beta-flag">[^<]*</div>', '', html); n += k
+    if n != 3: sys.exit(f'index.html : transformations attendues 3, faites {n} — vérifier beta/index.html')
+    for d in ('css', 'js'):
+        dst = os.path.join(ROOT, d)
+        if os.path.isdir(dst): shutil.rmtree(dst)
+        shutil.copytree(os.path.join(B, d), dst)
+    open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(html)
+
+    js = sorted(os.listdir(os.path.join(ROOT, 'js')))
+    old = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
+    m = re.search(r"trading-v(\d+)", old); ver = int(m.group(1)) + 1 if m else 2
+    files = ['./', './index.html', './manifest.webmanifest', './css/app.css'] + [f'./js/{f}' for f in js] + ['./icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon.png']
+    sw = f"""/* Service worker de la version en service (généré par outils/publier-beta.py — ne pas modifier à la main).
+   Tous les fichiers sont d'abord demandés au réseau : une mise à jour arrive en entier, jamais un mélange
+   d'ancien et de nouveau code. La copie en cache ne sert que hors connexion.
+   La bêta (dossier beta/) a son propre service worker et son propre cache : on n'y touche pas. */
+const CACHE = 'trading-v{ver}';
+const FILES = {files!r};
+
+self.addEventListener('install', e => {{
+  /* copie hors ligne de tous les fichiers ; un échec réseau ici n'empêche pas l'installation */
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(f => c.add(new Request(f, {{ cache: 'no-cache' }})).catch(() => {{}})))).then(() => self.skipWaiting()));
+}});
+
+self.addEventListener('activate', e => {{
+  e.waitUntil(caches.keys()
+    .then(keys => Promise.all(keys.filter(k => k.startsWith('trading-v') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+}});
+
+self.addEventListener('fetch', e => {{
+  const req = e.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  if (new URL(req.url).pathname.includes('/beta/')) return;
+  e.respondWith(fetch(req, {{ cache: 'no-cache' }})
+    .then(res => {{ if (res.ok) {{ const copy = res.clone(); caches.open(CACHE).then(c => c.put(req.mode === 'navigate' ? './index.html' : req, copy)); }} return res; }})
+    .catch(() => caches.match(req.mode === 'navigate' ? './index.html' : req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./') : Response.error()))));
+}});
+
+/* toucher une alerte de style ramène dans l'app */
+self.addEventListener('notificationclick', e => {{
+  e.notification.close();
+  e.waitUntil(self.clients.matchAll({{ type: 'window', includeUncontrolled: true }}).then(list => {{
+    const w = list[0];
+    return w ? w.focus() : self.clients.openWindow('./');
+  }}));
+}});
+"""
+    open(os.path.join(ROOT, 'sw.js'), 'w', encoding='utf-8').write(sw)
+    print(f'Publié : index.html + css/ + {len(js)} fichiers js/ ; sw.js → trading-v{ver}')
+
+if __name__ == '__main__':
+    main()

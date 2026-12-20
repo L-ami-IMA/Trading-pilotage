@@ -6,9 +6,12 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Structure
 
-- `index.html` : **version en service** (fichier unique, ~1,1 Mo). Ne pas la modifier pendant la bêta,
-  sauf correctif urgent, à reporter aussi dans `beta/`.
-- `beta/` : la même appli découpée, à tester avant de remplacer la version en service.
+- Racine (`index.html`, `css/`, `js/`, `sw.js`) : **version en service**, GÉNÉRÉE depuis la bêta par
+  `python3 outils/publier-beta.py` (bascule du 20/12/2026, à sa demande). Ne jamais modifier ces fichiers à la main :
+  on modifie `beta/`, on teste, puis on publie (toujours avec son accord). Le script ajoute le manifeste, enlève « β » et le
+  bandeau BÊTA, régénère `sw.js` (réseau d'abord, cache `trading-vN` incrémenté, liste des fichiers pour le hors-ligne).
+  L'ancienne version en un seul fichier reste dans l'historique git (commit 1ab9d92 et avant) pour revenir en arrière.
+- `beta/` : canal de test (même code, base séparée `tradingPilotageBeta`), à tester avant chaque publication.
   - `beta/index.html` : le HTML des écrans ; `beta/css/app.css` : le style.
   - `beta/js/NN-nom.js` : le code, chargé dans l'ordre des numéros (scripts classiques, pas de modules :
     les fichiers partagent les mêmes variables globales).
@@ -63,7 +66,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
   son propre canal de réglages et ne renouvelle jamais le jeton cTrader.
-- `sw.js` (racine) : ignore `/beta/` et ne supprime que ses propres caches (`trading-v*`).
+- `sw.js` (racine, généré) : ignore `/beta/` et ne supprime que ses propres caches (`trading-v*`).
 
 ## Règles de l'utilisateur
 
@@ -82,8 +85,14 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
+Avant une publication : simuler la mise à jour sur place (ancienne version servie, données écrites par elle, fichiers remplacés
+au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
+ouverture hors ligne, aucune erreur.
 
-## Où on en est (19/12/2026)
+## Où on en est (20/12/2026)
+
+- Bêta publiée comme version en service le 20/12/2026 (graphique, traits, ordres, pilote, console refondue).
+  Mise à jour simulée : données identiques, mêmes écrans, hors ligne OK. La bêta reste le canal de test.
 
 - Bêta en test par l'utilisateur : découpage validé, graphique en direct + traits (horizontale, oblique avec
   allonger / infini / dupliquer / inverser, flèches déplaçables en entier avec taille −/+, style couleur-épaisseur-pointillé, verrou par trait) en ligne.
@@ -93,6 +102,5 @@ dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans
 - Ordres depuis l’appli en bêta (19/12/2026), testés sur serveur simulé seulement : il doit régénérer son jeton avec l'accès
   « Trading » pour un vrai essai (compte démo / challenge d'abord). À vérifier avec lui au 1er vrai ordre : unités de volume et
   `relativeStopLoss` sur ses symboles FTMO, comportement du suiveur natif, message d'erreur exact en lecture seule.
-- En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle),
-  basculer la bêta en version en service (avec son accord).
+- En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
