@@ -72,8 +72,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     (orange). Tolérance par ligne (`d.tol`, sinon selon l'UT de tracé, ex. DAX H1 ≈ 5 pts). Barre « trading » au-dessus de la barre du
     trait : ①②③ Passages (`d.pass`), ± tolérance, 🎯 Entrée sur ligne. Ticket : 3ᵉ choix « 📏 Ligne » (ou 📍 sur une ligne) →
     👆 Contact (dès le prochain / 2ᵉ / 3ᵉ / 4ᵉ passage) · 💥 Cassure (clôture M5/M15/H1/H3) · ↩ Retour (cassure clôturée puis
-    limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop en POINTS et TP en R
-    (ils suivent la ligne, dessinés en parallèle). Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
+    limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop ET TP en POINTS, indépendants (`slD`, `tpD`, R affiché ;
+    anciens `tpR` convertis par `lnTpD`) : ils suivent la ligne, dessinés en parallèle. Échelle du graphique avec ticket : calée UNE fois
+    (`OR.fit`, remis à zéro par `ordRenderNew`), pas à chaque −/+, sinon la ligne réglée reste collée au bord et les autres bougent. Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
     limite recalée quand la ligne bouge (2109) ; sur OBLIQUE l'ordre expire de lui-même 15 min après son dernier recalage (appli
     fermée = jamais d'ordre figé) et est reposé au retour ; cassure → marché (SL/TP relatifs). Ligne déplacée = l'entrée suit.
     Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.

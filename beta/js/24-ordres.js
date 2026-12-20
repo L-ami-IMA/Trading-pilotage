@@ -215,7 +215,7 @@ function ordState(T = OT) {
   const mkt = !LN && T.type === 'mkt', price = LN ? LN.L : ordNum(T.price), ask = q.ask, bid = q.bid;
   const ref = LN ? LN.L : mkt ? (d > 0 ? ask : d < 0 ? bid : NaN) : price;
   const sl = LN ? (d && Number.isFinite(LN.L) && LN.slD > 0 ? LN.L - d * LN.slD : NaN) : ordNum(T.sl);
-  const tp = T.exit.m !== 'tp' ? NaN : LN ? (d && Number.isFinite(LN.L) && LN.tpR > 0 && LN.slD > 0 ? LN.L + d * LN.tpR * LN.slD : NaN) : ordNum(T.tp), lot = ordNum(T.lot), pv = pvMap()[String(T.inst || '').toUpperCase()]; /* TP gardé de côté en sortie suiveur, repris en revenant à TP fixe */
+  const tp = T.exit.m !== 'tp' ? NaN : LN ? (d && Number.isFinite(LN.L) && LN.tpD > 0 ? LN.L + d * LN.tpD : NaN) : ordNum(T.tp), lot = ordNum(T.lot), pv = pvMap()[String(T.inst || '').toUpperCase()]; /* TP gardé de côté en sortie suiveur, repris en revenant à TP fixe */
   const dist = Number.isFinite(ref) && Number.isFinite(sl) ? Math.abs(ref - sl) : NaN;
   const risk = pv && Number.isFinite(dist) && lot > 0 ? dist * lot * pv : NaN;
   const rr = Number.isFinite(tp) && dist > 0 ? d * (tp - ref) / dist : NaN;
@@ -375,6 +375,7 @@ function ordRender() {
 /* le ticket : du plus important au détail, sans redite. Le bouton d'envoi résume tout. */
 function ordRenderNew() {
   const M = $('orMain'); if (!M || !OT) return;
+  OR.fit = null; /* changement de structure (sens, mode, ligne, sortie) : l'échelle se recale une fois */
   const T = OT, S = T.spec, onChart = typeof CV !== 'undefined' && CV.on;
   if (T.state === 'done' && T.res) { M.innerHTML = ordDoneHtml(T); return; }
   /* contexte en bulles : fiche, brouillon, placement au doigt */
@@ -391,8 +392,8 @@ function ordRenderNew() {
   const steps = k => `<button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T[k]))}" placeholder="${k === 'sl' ? 'obligatoire' : k === 'tp' ? 'facultatif' : k === 'lot' ? 'lot' : 'prix'}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button>`;
   const row = (k, ic, lab) => `<div class="or-row or-${k}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k}"></small></span><div class="or-in">${steps(k)}<button type="button" class="or-pin${T.pick === k ? ' on' : ''}" data-or-pick="${k}" aria-label="Placer sur le graphique">📍</button></div></div>`;
   /* lignes rangées comme sur le graphique : en achat TP en haut, SL en bas. Pas de ligne TP en sortie suiveur (le TP est gardé de côté). */
-  const lnRow = (k, ic, lab, unit) => `<div class="or-row or-${k === 'lnSl' ? 'sl' : 'tp'}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k === 'lnSl' ? 'sl' : 'tp'}"></small></span><div class="or-in"><button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T.ln[k === 'lnSl' ? 'slD' : 'tpR']))}" placeholder="${unit}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button><span class="or-unit">${unit}</span></div></div>`;
-  const priceRows = T.ln ? [T.exit.m === 'tp' ? lnRow('lnTp', '🎯', 'TP', 'R') : '', `<div class="or-row or-e slim"><span class="or-lab">➜ Sur la ligne</span><span class="or-mk"><b id="orLnPx">—</b> <small>bouge avec elle</small></span></div>`, lnRow('lnSl', '⛔', 'Stop', 'pts')].filter(Boolean)
+  const lnRow = (k, ic, lab, unit) => `<div class="or-row or-${k === 'lnSl' ? 'sl' : 'tp'}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k === 'lnSl' ? 'sl' : 'tp'}"></small></span><div class="or-in"><button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T.ln[k === 'lnSl' ? 'slD' : 'tpD']))}" placeholder="${unit}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button><span class="or-unit">${unit}</span></div></div>`;
+  const priceRows = T.ln ? [T.exit.m === 'tp' ? lnRow('lnTp', '🎯', 'TP', 'pts') : '', `<div class="or-row or-e slim"><span class="or-lab">➜ Sur la ligne</span><span class="or-mk"><b id="orLnPx">—</b> <small>bouge avec elle</small></span></div>`, lnRow('lnSl', '⛔', 'Stop', 'pts')].filter(Boolean)
     : [T.exit.m === 'tp' ? row('tp', '🎯', 'TP') : '',
     T.type === 'px' ? row('price', '➜', 'Entrée') : `<div class="or-row or-e slim"><span class="or-lab">➜ Entrée</span><span class="or-mk">au marché <small id="orSub_e"></small></span></div>`,
     row('sl', '⛔', 'Stop')].filter(Boolean);
@@ -493,7 +494,7 @@ function ordInput(e) {
   const i = e.target; if (!OT) return;
   const k = (i.id || '').replace(/^or_/, '');
   if (['price', 'sl', 'tp', 'lot'].includes(k)) { OT[k] = i.value; if (OT.state === 'err') OT.state = ''; ordCalc(); return; }
-  if ((k === 'lnSl' || k === 'lnTp') && OT.ln) { OT.ln[k === 'lnSl' ? 'slD' : 'tpR'] = i.value; ordCalc(); return; }
+  if ((k === 'lnSl' || k === 'lnTp') && OT.ln) { OT.ln[k === 'lnSl' ? 'slD' : 'tpD'] = i.value; ordCalc(); return; }
   if (i.dataset.orEd) { OR.edit[i.dataset.orEd] = i.value; ordEditCalc(); }
 }
 const ordInp = v => String(v ?? '').replace('.', ',');
@@ -502,8 +503,8 @@ function ordStepField(k, dir) {
   const T = OT, S = T && T.spec; if (!S) return;
   const dg = ordDg(S), X = ordState(T);
   if (k === 'lot') { const st = ordLotStep(S), l = Math.max(0, (ordNum(T.lot) || 0) + dir * st); ordSetField('lot', String(+(Math.round(l / st) * st).toFixed(6))); return; }
-  if (k === 'lnSl' || k === 'lnTp') { /* ligne : stop en points, objectif en R */
-    const f = k === 'lnSl' ? 'slD' : 'tpR', st = k === 'lnSl' ? ordStep(S, X.ref) : 0.5, v = Math.max(st, +(((ordNum(T.ln[f]) || 0) + dir * st)).toFixed(6));
+  if (k === 'lnSl' || k === 'lnTp') { /* ligne : stop et objectif en points, indépendants */
+    const f = k === 'lnSl' ? 'slD' : 'tpD', st = ordStep(S, X.ref), v = Math.max(st, +(((ordNum(T.ln[f]) || 0) + dir * st)).toFixed(6));
     T.ln[f] = ordInp(String(v)); const i = $('or_' + k); if (i) i.value = T.ln[f]; ordCalc(); return;
   }
   let base = ordNum(T[k]);
@@ -994,10 +995,15 @@ function ordTicketLines() {
   return L;
 }
 /* échelle du graphique élargie pour que l'entrée, le stop et l'objectif du ticket soient toujours visibles (figée pendant un glissé) */
+/* l'échelle s'élargit UNE fois pour montrer entrée, stop et objectif (ouverture, changement de sens / de mode / de ligne),
+   puis ne bouge plus pendant les réglages : la ligne réglée bouge, pas les autres (une ligne qui sort de l'écran = étiquette au bord) */
 function ordChartRange() {
   if (OR.drag) return OR.drag.range;
-  if (ordTicketOnChart() && OT.ln) { const X = ordState(OT); const v = [X.ref, X.sl, X.tp].filter(Number.isFinite); return v.length ? v : null; }
-  const L = ordTicketLines(); return L.length ? L.map(l => l.p) : null;
+  if (!ordTicketOnChart()) { OR.fit = null; return null; }
+  if (OR.fit && OR.fit.inst === OT.inst) return OR.fit.v;
+  const X = ordState(OT), v = [X.ref, X.sl, X.tp].filter(Number.isFinite);
+  if (!X.d || v.length < 2) return v.length ? v : null; /* pas encore complet : on recalera quand il le sera */
+  OR.fit = { inst: OT.inst, v }; return v;
 }
 function ordChartDraw(x, y, PW, PH, dg) {
   if (typeof CV === 'undefined' || !CV.on) return;
