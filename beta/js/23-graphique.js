@@ -32,20 +32,22 @@ function cvBuild() {
   if (CV.el) return;
   const el = document.createElement('div');
   el.id = 'cv'; el.className = 'cv';
-  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><div class="cv-inst" id="cvInst"></div><span class="cv-st" id="cvSt"></span><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">⚡ Ordre</button></div>
-    <div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div>
-    <div class="cv-wrap" id="cvWrap"><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>↕ Échelle auto</button><div class="cv-msg hide" id="cvMsg"></div></div>
+  /* en-tête sur UNE ligne (à sa demande, pour gagner en hauteur) : ✕ · instrument repliable (＋ / −) · UT défilables au doigt · ● · Ordre */
+  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">✕</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div><span class="cv-st" id="cvSt"></span><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">⚡ Ordre</button></div>
+    <div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>↕ Échelle auto</button><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-hint">pince : largeur ou hauteur · appui long : réticule · 2 tapes : présent</div>`;
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); cvDirty(); }).observe($('cvWrap'));
   cvDrInit();
   cvGestures(CV.cv);
+  CV.cv.addEventListener('pointerdown', () => { if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
   el.addEventListener('click', e => {
     if (e.target.closest('[data-cvx]')) { chartClose(); return; }
     if (e.target.closest('[data-cvord]')) { if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
-    const i = e.target.closest('[data-cvinst]'); if (i) { cvSet(i.dataset.cvinst, CV.ut); return; }
+    if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
+    const i = e.target.closest('[data-cvinst]'); if (i) { CV.instOpen = false; if (i.dataset.cvinst !== CV.inst) cvSet(i.dataset.cvinst, CV.ut); else cvChrome(); return; }
     if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); return; }
     if (e.target.closest('[data-cvauto]')) { CV.ym = null; cvDirty(); return; }
     if (e.target.closest('[data-cvretry]')) { CV.retry = 0; cvConnect(); }
@@ -57,11 +59,18 @@ function cvInsts() {
 }
 function cvChrome() {
   if (!CV.el) return;
-  $('cvInst').innerHTML = cvInsts().map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('');
+  const L = cvInsts(), many = L.length > 1;
+  $('cvIb').innerHTML = `<b>${esc(CV.inst || '—')}</b>${many ? `<i>${CV.instOpen ? '−' : '＋'}</i>` : ''}`;
+  $('cvIb').classList.toggle('on', !!CV.instOpen); $('cvIb').disabled = !many;
+  const ip = $('cvInst'); ip.classList.toggle('hide', !CV.instOpen || !many);
+  ip.innerHTML = L.map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('');
   CV.el.querySelectorAll('[data-cvut]').forEach(b => b.classList.toggle('on', b.dataset.cvut === CV.ut));
+  /* l'UT active reste visible dans la bande (recentrée quand elle change) */
+  if (CV.utShown !== CV.ut) { CV.utShown = CV.ut; const a = CV.el.querySelector(`[data-cvut="${CV.ut}"]`), bar = $('cvUts'); if (a && bar) requestAnimationFrame(() => { bar.scrollTo({ left: a.offsetLeft - (bar.clientWidth - a.offsetWidth) / 2, behavior: 'smooth' }); }); }
   const st = $('cvSt');
   st.className = 'cv-st ' + (CV.live ? 'ok' : CV.err ? 'bad' : '');
-  st.textContent = CV.live ? '● En direct' : CV.err ? '⚠️ Hors ligne' : CV.connecting || CV.loading ? '◌ Connexion…' : '';
+  st.textContent = CV.live ? '●' : CV.err ? '⚠️' : CV.connecting || CV.loading ? '◌' : '';
+  st.title = CV.live ? 'En direct' : CV.err ? 'Hors ligne' : 'Connexion…';
 }
 function cvMsg(html) { const m = $('cvMsg'); if (!m) return; m.innerHTML = html || ''; m.classList.toggle('hide', !html); }
 

@@ -1629,14 +1629,23 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 body.cv-lock{overflow:hidden}
 .cv{position:fixed;inset:0;z-index:9000;display:none;flex-direction:column;background:#000;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
 .cv.on{display:flex}
-.cv-top{display:flex;align-items:center;gap:8px;padding:8px 10px 4px}
-.cv-x{flex:0 0 auto;width:40px;height:40px;border-radius:12px;border:1px solid #2b3d56;background:#121e30;color:#edf4fc;font-size:18px}
+.cv-top{display:flex;align-items:center;gap:5px;padding:6px 8px 4px}
+.cv-x{flex:0 0 auto;width:36px;height:36px;border-radius:12px;border:1px solid #2b3d56;background:#121e30;color:#edf4fc;font-size:18px}
 .cv-inst{flex:1;display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
 .cv-inst button,.cv-uts button{flex:0 0 auto;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6;font-weight:600;font-size:14px}
 .cv-inst button.on,.cv-uts button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff;box-shadow:0 0 0 2px #4b9af544}
-.cv-st{flex:0 0 auto;font-size:12px;color:#9dafc5;white-space:nowrap}.cv-st.ok{color:#3bc78b}.cv-st.bad{color:#f0a13b}
-.cv-uts{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:4px 10px 8px}
-.cv-uts button{padding:0}
+.cv-st{flex:0 0 auto;font-size:13px;color:#9dafc5;white-space:nowrap;min-width:12px;text-align:center}.cv-st.ok{color:#3bc78b}.cv-st.bad{color:#f0a13b}
+/* en-tête sur une ligne : UT dans une bande défilable au doigt (bords estompés = il y en a d'autres) */
+.cv-uts{flex:1 1 auto;min-width:0;display:flex;gap:4px;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity;padding:2px 2px;-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%);mask-image:linear-gradient(90deg,transparent 0,#000 14px,#000 calc(100% - 14px),transparent 100%)}
+.cv-uts::-webkit-scrollbar{display:none}
+.cv-uts button{flex:0 0 auto;min-width:46px;min-height:36px;padding:0 8px;font-size:13.5px;scroll-snap-align:center}
+.cv-uts button:first-child{margin-left:8px}.cv-uts button:last-child{margin-right:8px}
+.cv-ib{flex:0 0 auto;min-height:36px;padding:0 6px 0 10px;border-radius:999px;border:1px solid #2b3d56;background:#121e30;color:#edf4fc;display:flex;align-items:center;gap:5px;font-size:14px}
+.cv-ib b{font-weight:800}.cv-ib i{font-style:normal;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#1f4f8a;color:#fff;font-size:15px;font-weight:700}
+.cv-ib.on{border-color:#4b9af5;box-shadow:0 0 0 2px #4b9af544}.cv-ib:disabled{opacity:1;padding-right:10px}
+.cv-ipop{position:absolute;left:8px;top:6px;z-index:5;display:flex;flex-wrap:wrap;gap:6px;max-width:calc(100% - 90px);padding:6px;border-radius:14px;background:#0f1826f5;border:1px solid #2b3d56;box-shadow:0 6px 20px #000b}
+.cv-ipop button{min-height:38px;padding:0 14px;border-radius:999px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6;font-weight:600;font-size:14px}
+.cv-ipop button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff}
 .cv-wrap{position:relative;flex:1;min-height:0;touch-action:none}
 .cv-wrap canvas{display:block;touch-action:none;-webkit-user-select:none;user-select:none}
 .cv-msg{position:absolute;inset:0;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;text-align:center;padding:24px;color:#c9d6e6;font-size:15px;line-height:1.45;background:#000000e6}
@@ -1831,7 +1840,7 @@ body.cv-lock .or-panel{max-height:58vh}
 /* graphique + ticket : le graphique se range au-dessus de la feuille */
 body.or-on .cv.on{bottom:var(--or-h,0px);padding-bottom:0}
 body.or-on .cv.on .cv-hint{display:none}
-.cv-ord{flex:0 0 auto;min-height:40px;padding:0 12px;border-radius:12px;border:1px solid var(--or-tp);background:#0f2a1f;color:#a9f0cd;font-weight:700;font-size:14px}
+.cv-ord{flex:0 0 auto;min-height:36px;padding:0 10px;border-radius:12px;border:1px solid var(--or-tp);background:#0f2a1f;color:#a9f0cd;font-weight:700;font-size:14px}
 .ct-ord{margin-top:10px;padding:10px;border-radius:12px;background:#0b1322;border:1px solid #2b3d56;display:flex;flex-direction:column;gap:6px}
 .ct-ord .chk-big{margin:0}
 .or-row{grid-template-columns:86px 1fr}
