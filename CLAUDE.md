@@ -44,6 +44,12 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Pilote de sortie (`CT.orPil` par position) : BE à +X R puis activation du suiveur natif cTrader à la distance prévue
     (stop = prix − D×R, trailingStopLoss) ; tourne tant que l'appli est ouverte, rattrape à la réouverture (M1, meilleur prix),
     ne recule jamais un stop, ne ferme jamais d'office (alerte si le plan aurait dû sortir). Suiveur 1 R = natif dès l'entrée.
+    Graphique + ticket : le graphique se range au-dessus de la feuille (`--or-h`, ResizeObserver) et son échelle inclut entrée/SL/TP
+    (`ordChartRange`, figée pendant un glissé). Lignes du ticket = une couleur chacune (`ORC` : entrée bleue, SL rouge, TP vert,
+    ordre en attente orange), attrapées au doigt (±18 px, `ordChartGestures`, capturé avant les traits) avec loupe et aimant
+    (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
+    Brouillon (`CT.orDraft.free` / `.prep`, 24 h) : ✕ ne perd rien, repris à la réouverture (bandeau « Brouillon repris » :
+    Effacer, ou Revenir à la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
     Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
     lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
   - Nouveau module : un numéro avant `99-demarrage.js`.

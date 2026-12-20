@@ -307,6 +307,7 @@ function cvDraw() {
   let lo = Infinity, hi = -Infinity;
   for (let i = i0; i <= i1; i++) { if (B[i].l < lo) lo = B[i].l; if (B[i].h > hi) hi = B[i].h; }
   if (!Number.isFinite(lo)) { lo = B[n - 1].l; hi = B[n - 1].h; }
+  if (typeof ordChartRange === 'function') { const ex = ordChartRange(); if (ex && ex.length) { lo = Math.min(lo, ...ex); hi = Math.max(hi, ...ex); } } /* ticket : entrée, stop et objectif toujours à l'écran */
   if (hi - lo < 1e-9) { hi += 1; lo -= 1; }
   const pad = (hi - lo) * 0.08; lo -= pad; hi += pad;
   CV.yAuto = { lo, hi };
@@ -813,6 +814,7 @@ function cvDrInit() {
     if (e.target.closest('#cvDel') && CV.sel && !(cvDrList().find(d => d.id === CV.sel) || {}).lock) { cvDrSet(cvDrList().filter(d => d.id !== CV.sel)); CV.sel = null; toast('Trait supprimé.'); cvDrChrome(); cvDirty(); }
   });
   /* gestes de tracé : capturés avant la navigation, seulement quand un outil est actif ou qu'on attrape un trait sélectionné */
+  if (typeof ordChartGestures === 'function') ordChartGestures(CV.cv); /* lignes du ticket à glisser : avant les traits */
   const cv = CV.cv, own = new Set();
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
