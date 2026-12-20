@@ -330,9 +330,11 @@ async function saveTrade(opts = {}) {
   };
   if (opts.ordered) {
     const O = opts.ordered; ordApply(O);
-    record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: 'pending' };
+    record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: O.status || 'pending', ...(O.ln ? { ln: O.ln } : {}) };
     record.ord = { app: true, cid: O.cid, at: O.at, kind: O.kind };
-    record.events.push({ date: record.updated, label: `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
+    record.events.push({ date: record.updated, label: O.kind === 'line'
+      ? `🎯 Entrée sur ligne armée depuis l’appli : ${({ touch: 'au contact', break: 'cassure clôturée ' + O.ln.ut, retest: 'cassure puis retour ' + O.ln.ut })[O.ln.kind]}${O.ln.kind === 'touch' && O.ln.minN ? ` (${O.ln.minN}ᵉ passage)` : ''} · lot ${O.lot}`
+      : `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
   }
   if (opts.executed) {
     if (opts.executed.ct) {
@@ -357,7 +359,7 @@ async function saveTrade(opts = {}) {
     upsert(trades, record);
     if (opts.skip) { await skipTrade(record, opts.skip); clearT(); toast('🧘 Bonne décision : classée « pas prise · situation à risque ». Elle compte comme un jour tenu.'); goHomeTo(''); return; }
     if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
-    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast('⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
+    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'line' ? '🎯 Entrée sur ligne armée : ta fiche passera en exécutée au déclenchement.' : '⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();

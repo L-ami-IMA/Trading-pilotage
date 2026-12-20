@@ -1836,3 +1836,22 @@ body.or-on .cv.on .cv-hint{display:none}
 .ct-ord .chk-big{margin:0}
 .or-row{grid-template-columns:86px 1fr}
 .or-panel .or-manual{display:block;margin:6px auto 0;padding:2px 6px;min-height:0;background:none;border:0;box-shadow:none;color:var(--or-mu);font-size:11.5px;text-decoration:underline;text-underline-offset:2px}
+/* barre « trading » d'une ligne sélectionnée (au-dessus de la barre du trait) */
+.cv-lnbar{position:absolute;left:8px;right:74px;bottom:92px;z-index:3;display:flex;gap:4px;padding:5px;border-radius:14px;background:#0f1826f2;border:1px solid #2b3d56;box-shadow:0 4px 16px #0009}
+.cv-lnbar>button,.cv-lnbar>.cv-size{flex:1 1 0;min-width:0}
+.cv-lnbar>button{min-height:42px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border-radius:10px;border:1px solid #2b3d56;background:#121e30;color:#c9d6e6;padding:0 2px}
+.cv-lnbar>button b{font-size:14px;line-height:1}.cv-lnbar>button small{font-size:10.5px;white-space:nowrap}
+.cv-lnbar>button.on{background:#1f4f8a;border-color:#4b9af5;color:#fff}
+.cv-lnbar>button.go{flex:1.4 1 0;background:#10233b;border-color:#4b9af5;color:#cfe4ff}
+/* ticket : options de l'entrée sur ligne */
+.ln-opts{display:flex;flex-direction:column;gap:4px;margin:-2px 0 6px}
+.ln-chips{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.ln-chips>span{display:flex;gap:3px;flex:1}
+.ln-chips button{flex:1;min-height:30px;padding:0 6px;border-radius:8px;border:1px solid var(--or-bd);background:var(--or-s1);color:var(--or-mu);font-weight:700;font-size:12px}
+.ln-chips button.on{background:#1f4f8a;border-color:var(--or-e);color:#fff}
+.ln-chips small{flex:0 0 auto;font-size:11px;color:var(--or-mu);min-width:46px;text-align:right}
+.or-unit{flex:0 0 auto;width:30px;font-size:12px;font-weight:700;color:var(--or-mu);text-align:center}
+.or-pos.ln{border-left-color:var(--or-e)}.or-pos.ln.done{opacity:.6}
+.or-pos.ln .or-pos-h small{font-size:12px;color:var(--or-mu)}
+.ln-done{margin:0 0 8px;padding:6px 10px;border-radius:11px;background:var(--or-s1);border:1px dashed var(--or-bd);font-size:11.5px;color:var(--or-mu);display:flex;flex-direction:column;gap:3px}
+.ln-done div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ln-done span{color:#c9d6e6}

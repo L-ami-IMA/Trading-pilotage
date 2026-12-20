@@ -748,7 +748,13 @@ function cvDrChrome() {
     sb.querySelector('[data-cvact="inf"]').classList.toggle('on', e > 0);
     sb.querySelector('[data-cvact="inf"] small').textContent = ['Infini', '→ ∞', '↔ ∞'][e];
     sb.querySelector('[data-cvact="inv"]').classList.toggle('hide', !(seg || arr) || lk);
-  } else { CV.lenMode = false; CV.endMode = false; CV.styOpen = false; const sp = $('cvStyle'); if (sp) sp.classList.add('hide'); }
+    const lnb = $('cvLnBar'), lineOk = (d.type === 'h' || seg) && typeof lnTol === 'function';
+    if (lnb) {
+      lnb.classList.toggle('hide', !lineOk);
+      if (lineOk) { lnb.querySelector('[data-cvact="pass"]').classList.toggle('on', !!d.pass); const tl = lnb.querySelector('.cv-tol'); tl.classList.toggle('hide', !d.pass); const t = lnTol(d); tl.querySelector('small').textContent = `± ${cvFmt(t, t < 1 ? 2 : t < 10 ? 1 : 0).replace(/,0+$/, '')} pts`; }
+    }
+  } else {
+    const lnb = $('cvLnBar'); if (lnb) lnb.classList.add('hide'); CV.lenMode = false; CV.endMode = false; CV.styOpen = false; const sp = $('cvStyle'); if (sp) sp.classList.add('hide'); }
   const h = $('cvHint');
   h.classList.toggle('act', !!(CV.tool || CV.sel));
   h.textContent = CV.tool === 'h' ? '➖ Pose le doigt sur le niveau : il s’aimante au haut, bas, ouverture ou clôture le plus proche.'
@@ -785,6 +791,15 @@ function cvDrInit() {
     if (d.type === 'arr' && CT) ctSave({ cvArrStyle: { col: d.col, w: d.w, dash: d.dash } }).catch(() => {});
   });
   wrap.appendChild(sb);
+  /* barre « trading » des lignes (horizontale, oblique) : passages numérotés, tolérance de contact, entrée sur la ligne */
+  const lb = document.createElement('div'); lb.className = 'cv-lnbar hide'; lb.id = 'cvLnBar';
+  lb.innerHTML = `<button type="button" data-cvact="pass"><b>①②③</b><small>Passages</small></button><div class="cv-size cv-tol hide"><div><button type="button" data-cvact="tol-" aria-label="Contact plus serré">−</button><button type="button" data-cvact="tol+" aria-label="Contact plus large">+</button></div><small>±</small></div><button type="button" data-cvact="lnent" class="go"><b>🎯</b><small>Entrée sur ligne</small></button>`;
+  wrap.appendChild(lb);
+  lb.addEventListener('click', e => {
+    const b = e.target.closest('[data-cvact]'); if (!b) return;
+    const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d || typeof lnSelAct !== 'function') return;
+    if (lnSelAct(b.dataset.cvact, d, L)) { navigator.vibrate?.(8); cvDrChrome(); cvDirty(); }
+  });
   sb.addEventListener('click', e => {
     const b = e.target.closest('[data-cvact]'); if (!b) return;
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;

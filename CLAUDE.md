@@ -62,6 +62,20 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Annonces = petites bulles `.or-bub`, jamais de gros bandeaux. Ticket entier ≈ 620 px (sans défilement sur son Pixel).
     Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
     lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
+  - `beta/js/25-lignes.js` : passages numérotés et ENTRÉE SUR LIGNE (horizontale ou oblique). Prix d'une ligne à l'instant t =
+    interpolation en temps de COTATION (`lnOpenMs` avec les horaires de `CT.cvSyms`, comme le graphique qui saute week-ends/pauses ;
+    sans horaires : fermé ven 21:00 → dim 22:00 UTC, crypto 24/7) → même prix sur toutes les UT (et plus tard pour le robot).
+    Passage (`lnEvents`) : bougie à ± tolérance de la ligne (mèche comprise), le suivant après éloignement ≥ 3 × tolérance ;
+    cassure = clôture de l'autre côté au-delà de la tolérance (la bougie qui traverse n'est pas un passage) ; retours numérotés à part
+    (orange). Tolérance par ligne (`d.tol`, sinon selon l'UT de tracé, ex. DAX H1 ≈ 5 pts). Barre « trading » au-dessus de la barre du
+    trait : ①②③ Passages (`d.pass`), ± tolérance, 🎯 Entrée sur ligne. Ticket : 3ᵉ choix « 📏 Ligne » (ou 📍 sur une ligne) →
+    👆 Contact (dès le prochain / 2ᵉ / 3ᵉ / 4ᵉ passage) · 💥 Cassure (clôture M5/M15/H1/H3) · ↩ Retour (cassure clôturée puis
+    limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop en POINTS et TP en R
+    (ils suivent la ligne, dessinés en parallèle). Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
+    limite recalée quand la ligne bouge (2109) ; sur OBLIQUE l'ordre expire de lui-même 15 min après son dernier recalage (appli
+    fermée = jamais d'ordre figé) et est reposé au retour ; cassure → marché (SL/TP relatifs). Ligne déplacée = l'entrée suit.
+    Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.
+    Rattrapage du pilote : seulement les minutes complètes APRÈS l'entrée (la minute d'entrée peut contenir des prix d'avant).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -102,5 +116,8 @@ ouverture hors ligne, aucune erreur.
 - Ordres depuis l’appli en bêta (19/12/2026), testés sur serveur simulé seulement : il doit régénérer son jeton avec l'accès
   « Trading » pour un vrai essai (compte démo / challenge d'abord). À vérifier avec lui au 1er vrai ordre : unités de volume et
   `relativeStopLoss` sur ses symboles FTMO, comportement du suiveur natif, message d'erreur exact en lecture seule.
+- Entrée sur ligne + passages en bêta (20/12/2026), testés sur serveur simulé (contact horizontale/oblique, Nᵉ passage, cassure,
+  retour, cassure ratée, fiche). À valider avec lui sur compte démo, puis publier (avec son accord). Ensuite : le robot cTrader
+  dans le cloud (pilote de sortie + entrée sur ligne appli fermée ; plan lu dans le commentaire des ordres ; 1 passage sur PC Windows).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
