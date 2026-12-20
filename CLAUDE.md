@@ -47,7 +47,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     ne recule jamais un stop, ne ferme jamais d'office (alerte si le plan aurait dû sortir). Suiveur 1 R = natif dès l'entrée.
     Graphique + ticket : le graphique se range au-dessus de la feuille (`--or-h`, ResizeObserver) et son échelle inclut entrée/SL/TP
     (`ordChartRange`, figée pendant un glissé). Lignes du ticket = une couleur chacune (`ORC` : entrée bleue, SL rouge, TP vert,
-    ordre en attente orange), attrapées au doigt (±18 px, `ordChartGestures`, capturé avant les traits), SANS loupe (à sa demande : le prix est à droite), avec aimant
+    ordre en attente orange), attrapées UNIQUEMENT par leur étiquette colorée « ⇕ … » (`OR.grips`, marge 6 px ; à sa demande, pour manipuler le graphique sans rien bouger ; `ordChartGestures`, capturé avant les traits), SANS loupe (à sa demande : le prix est à droite), avec aimant
     (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
     Brouillon (`CT.orDraft.free` / `.prep`, 24 h) : ✕ ne perd rien, repris à la réouverture (bandeau « Brouillon repris » :
     Effacer, ou Revenir à la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.

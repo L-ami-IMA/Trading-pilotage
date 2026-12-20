@@ -989,7 +989,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
     x.restore();
     TL.forEach(l => lines.push({ ...l, dash: !(OR.drag && OR.drag.k === l.k), w: OR.drag && OR.drag.k === l.k ? 3 : 2, grip: true }));
   }
-  const m = CV.yMap; if (!m) return;
+  const m = CV.yMap; OR.grips = []; if (!m) return;
   x.save(); x.font = 'bold 11.5px system-ui,sans-serif'; x.textBaseline = 'middle';
   const edge = {};
   lines.forEach(L => {
@@ -1004,11 +1004,14 @@ function ordChartDraw(x, y, PW, PH, dg) {
     const yy = Math.round(y(L.p)) + 0.5;
     x.strokeStyle = L.col; x.lineWidth = L.w || 1.5; x.setLineDash(L.dash ? [7, 4] : []);
     x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); x.setLineDash([]);
-    const lab = L.grip ? '⇕ ' + L.lab : L.lab, tw = x.measureText(lab).width + 12, h = L.grip ? 24 : 18, xx = PW - tw - 6;
+    const lab = L.grip ? '⇕ ' + L.lab : L.lab, tw = x.measureText(lab).width + (L.grip ? 16 : 12), h = L.grip ? 26 : 18;
+    let xx = PW - tw - 6;
+    /* deux étiquettes trop proches en hauteur : la suivante se range à gauche, chacune reste attrapable */
+    if (L.grip) OR.grips.forEach(g => { if (Math.abs((g.y0 + g.y1) / 2 - yy) < h + 2 && xx + tw > g.x0 - 4) xx = g.x0 - 4 - tw; });
     x.fillStyle = L.grip ? L.col : '#000000cc'; x.fillRect(xx, yy - h / 2, tw, h);
     if (!L.grip) { x.strokeStyle = L.col; x.lineWidth = 1; x.strokeRect(xx + 0.5, yy - h / 2 + 0.5, tw - 1, h - 1); }
     x.fillStyle = L.grip ? '#05080f' : L.col; x.textAlign = 'left'; x.fillText(lab, xx + 6, yy);
-    L.lx = xx; /* zone d'accroche de l'étiquette */
+    if (L.grip) OR.grips.push({ k: L.k, p: L.p, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); /* seule l'étiquette s'attrape (à sa demande) */
     if (typeof cvTag === 'function') cvTag(x, cvFmt(L.p, dg), yy, L.col, '#05080f');
   });
   x.restore();
@@ -1020,17 +1023,18 @@ function ordMagnet(px, py) {
   if (best) return best;
   const s = cvSnap(px, py); return s ? { p: s.p, mag: s.mag, kind: s.kind, why: s.mag ? s.kind + ' de bougie' : '' } : null;
 }
-/* glisser une ligne du ticket : attrapée sur toute sa largeur (±18 px) ou par son étiquette ; capturé avant les autres gestes */
+/* glisser une ligne du ticket : attrapée UNIQUEMENT par son étiquette colorée (⇕ …) ; capturé avant les autres gestes */
 function ordChartGestures(cv) {
   let drag = null;
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
     if (drag) { e.stopImmediatePropagation(); return; }
     if (!CV.yMap || (OT && OT.pick)) return;
-    const L = ordTicketLines(); if (!L.length) return;
+    if (!ordTicketLines().length || !(OR.grips || []).length) return;
     const p = pt(e); if (p.x > cvPW()) return;
+    /* seulement sur l'étiquette colorée (marge de 6 px pour le doigt) : ailleurs, le graphique se manipule librement */
     let best = null;
-    L.forEach(l => { const dy = Math.abs(cvYp(l.p) - p.y); if (dy <= 18 && (!best || dy < best.dy)) best = { ...l, dy }; });
+    OR.grips.forEach(g => { if (p.x < g.x0 - 6 || p.x > g.x1 + 6 || p.y < g.y0 - 6 || p.y > g.y1 + 6) return; const dy = Math.abs((g.y0 + g.y1) / 2 - p.y); if (!best || dy < best.dy) best = { ...g, dy }; });
     if (!best) return;
     drag = { id: e.pointerId, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p };
     OR.drag = { k: best.k, range: [CV.yMap.lo, CV.yMap.hi] };
