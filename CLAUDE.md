@@ -50,6 +50,12 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
     Brouillon (`CT.orDraft.free` / `.prep`, 24 h) : ✕ ne perd rien, repris à la réouverture (bandeau « Brouillon repris » :
     Effacer, ou Revenir à la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
+    Console (refonte 20/12) : une info à un seul endroit. Ordre : en-tête (onglets, DÉMO, ●, ✕) · bulles de contexte (fiche,
+    brouillon, 📍) · instruments (seulement sans fiche et hors graphique : sur le graphique le ticket suit l'instrument, `ordOnChartInst`)
+    · ▼/▲ avec prix · Marché | À un prix (« · limite/stop » dans le bouton) · lignes TP/E/SL (pas de ligne TP en sortie suiveur ;
+    entrée au marché = ligne fine) · Lot avec bouton MAX (risque max) et pastille « fiche » · sortie + réglages sur une ligne · règle
+    · pied collant = bulles d'avertissement (`warn` = { t, heavy, act }) + bouton à maintenir qui RÉSUME l'ordre (plus de « Tu vas… »).
+    Annonces = petites bulles `.or-bub`, jamais de gros bandeaux. Ticket entier ≈ 620 px (sans défilement sur son Pixel).
     Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
     lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
   - Nouveau module : un numéro avant `99-demarrage.js`.

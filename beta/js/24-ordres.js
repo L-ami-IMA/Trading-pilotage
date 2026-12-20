@@ -236,14 +236,15 @@ function ordState(T = OT) {
     if (Number.isFinite(tp) && d * (tp - ref) <= 0) miss.push(`Objectif du mauvais côté : ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée`);
   }
   if (CT && CT.live && !CT.ordLive) miss.push('Compte réel : ordres désactivés (Réglages)');
-  if (cap > 0 && risk > cap * 1.001) warn.push(`Risque ${ordMoney(-risk)} : au-delà de ton max (${Math.round(cap)} €)`);
-  if (!pv && d && Number.isFinite(sl)) warn.push(`Risque inconnu : valeur du point de ${T.inst} absente (Réglages)`);
-  if (!T.fid) warn.push('Sans fiche : ce trade comptera comme non préparé');
-  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ft && ft.ctOrd && ft.ctOrd.status === 'pending') warn.push('Un ordre en attente existe déjà pour cette fiche (onglet En cours)'); }
-  if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push('Aucun objectif : sortie à la main ou au stop seulement');
+  /* avertissements courts (bulles au-dessus du bouton) ; heavy = hors de tes règles ou de ta fiche → appui de 2 s */
+  if (cap > 0 && risk > cap * 1.001) warn.push({ t: `Risque ${ordMoney(-risk)} > ton max ${Math.round(cap)} €`, heavy: 1 });
+  if (!pv && d && Number.isFinite(sl)) warn.push({ t: `Valeur du point ${T.inst} inconnue (Réglages)`, heavy: 1 });
+  if (!T.fid) warn.push({ t: 'Sans fiche : compté non préparé', heavy: 1, act: 'prep', al: '📋 Préparer' });
+  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ft && ft.ctOrd && ft.ctOrd.status === 'pending') warn.push({ t: 'Ordre déjà en attente pour cette fiche', heavy: 1 }); }
+  if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push({ t: 'Pas d’objectif' });
   if (T.fid && T.plan) {
-    const pl = ordNum(T.plan.lot); if (pl > 0 && lot > 0 && Math.abs(pl - lot) > 1e-9) warn.push(`Lot ${ordLotTxt(lot)} ≠ fiche ${ordLotTxt(pl)}`);
-    const ps = ordNum(T.plan.sl); if (Number.isFinite(ps) && Number.isFinite(sl) && Math.abs(ps - sl) > 10 ** -dg / 2) warn.push(`Stop ${d * (sl - ps) < 0 ? 'plus loin que' : 'différent de'} ta fiche (${ordFmt(ps, dg)})`);
+    const pl = ordNum(T.plan.lot); if (pl > 0 && lot > 0 && Math.abs(pl - lot) > 1e-9) warn.push({ t: `Lot ${ordLotTxt(lot)} ≠ fiche ${ordLotTxt(pl)}` });
+    const ps = ordNum(T.plan.sl); if (Number.isFinite(ps) && Number.isFinite(sl) && Math.abs(ps - sl) > 10 ** -dg / 2) { const far = d * (sl - ps) < 0; warn.push({ t: `Stop ${far ? 'plus loin que' : '≠'} fiche (${ordFmt(ps, dg)})`, heavy: far ? 1 : 0 }); }
   }
   return { S, dg, q, d, mkt, price, ref, sl, tp, lot, pv, dist, risk, rr, cap, kind, miss, warn };
 }
@@ -356,50 +357,54 @@ function ordRender() {
   const body = $('orBody'); if (!body) return;
   $('orPanel').classList.toggle('compact', !!(OT && OT.compact));
   const acct = CT && CT.live ? '<span class="or-acct live">RÉEL</span>' : '<span class="or-acct">DÉMO</span>';
-  const perm = CT && CT.ordPerm === 'ro' ? `<div class="or-ban bad">🔐 Jeton en lecture seule : cTrader refusera tes ordres. Régénère-le avec l’accès « Trading » (Réglages → cTrader).</div>` : '';
-  const err = OR.err && !OR.c ? `<div class="or-ban warn">${esc(OR.err)} <button type="button" class="small-btn" data-or="retry">Réessayer</button></div>` : '';
-  body.innerHTML = `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">⚡ Nouvel ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">📡 En cours</button></div>${acct}<span id="orConn" class="or-conn"></span><button type="button" class="or-x" data-or="close" aria-label="Fermer">✕</button></div>
-    ${perm}${err}<div id="orMain"></div>`;
+  const bubs = [CT && CT.ordPerm === 'ro' ? '<span class="or-bub bad">🔐 Jeton en lecture seule : régénère-le avec l’accès « Trading »</span>' : '',
+    OR.err && !OR.c ? `<span class="or-bub warn">⚠️ ${esc(OR.err)}<button type="button" data-or="retry">Réessayer</button></span>` : ''].join('');
+  body.innerHTML = `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">⚡ Ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">📡 En cours</button></div>${acct}<span id="orConn" class="or-conn"></span><button type="button" class="or-x" data-or="close" aria-label="Fermer">✕</button></div>
+    ${bubs ? `<div class="or-bubs">${bubs}</div>` : ''}<div id="orMain"></div>`;
   ordHeadSync();
   if (OR.tab === 'pos') ordRenderPos(); else ordRenderNew();
 }
+/* le ticket : du plus important au détail, sans redite. Le bouton d'envoi résume tout. */
 function ordRenderNew() {
   const M = $('orMain'); if (!M || !OT) return;
-  const T = OT, S = T.spec, dg = ordDg(S);
+  const T = OT, S = T.spec, onChart = typeof CV !== 'undefined' && CV.on;
   if (T.state === 'done' && T.res) { M.innerHTML = ordDoneHtml(T); return; }
-  const lock = !!T.fid, insts = (() => { let L = []; try { L = favList(); } catch { } return [...new Set([T.inst, ...L].filter(Boolean))].slice(0, 6); })();
-  const instRow = lock ? `<div class="or-inst"><b>${esc(T.inst)}</b><span class="or-fiche">📋 depuis ta fiche</span></div>`
-    : `<div class="or-inst">${insts.map(x => `<button type="button" data-or-inst="${esc(x)}" class="${x === T.inst ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>`;
-  const draft = T.restored ? `<div class="or-ban draft">📝 Brouillon repris <small>(${esc(ordAgo(T.restored))})</small><button type="button" class="ghost small-btn" data-or="draftclear">${T.from === 'prep' ? '↺ Revenir à la fiche' : '🗑 Effacer'}</button></div>` : '';
-  const free = !T.fid ? `<div class="or-ban warn">⚠️ <b>Sans fiche préparée.</b> Ce trade comptera comme non préparé. <button type="button" class="small-btn" data-or="prep">📋 Préparer d’abord</button></div>` : '';
-  const pick = T.pick ? `<div class="or-ban pick">👆 Touche le graphique pour placer ${({ sl: 'ton stop', tp: 'ton objectif', price: 'ton entrée' })[T.pick]} · aimant : tes lignes et les bougies <button type="button" class="ghost small-btn" data-or="unpick">Annuler</button></div>` : '';
+  /* contexte en bulles : fiche, brouillon, placement au doigt */
+  const bub = [];
+  if (T.fid) bub.push(`<span class="or-bub fiche">📋 Fiche · ${esc(T.inst)}</span>`);
+  if (T.restored) bub.push(`<span class="or-bub">📝 Brouillon ${esc(ordAgo(T.restored))}<button type="button" data-or="draftclear">${T.from === 'prep' ? '↺ Fiche' : '🗑 Effacer'}</button></span>`);
+  if (T.pick) bub.push(`<span class="or-bub pick">👆 Touche le graphique : ${({ sl: 'stop', tp: 'objectif', price: 'entrée' })[T.pick]}<button type="button" data-or="unpick">Annuler</button></span>`);
+  /* instruments : seulement sans fiche et hors graphique (sur le graphique, le ticket suit l'instrument affiché) */
+  let insts = [];
+  if (!T.fid && !onChart) { try { insts = favList(); } catch { } insts = [...new Set([T.inst, ...insts].filter(Boolean))].slice(0, 6); }
+  const instRow = insts.length > 1 ? `<div class="or-inst">${insts.map(x => `<button type="button" data-or-inst="${esc(x)}" class="${x === T.inst ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
   const sideBtn = (d, lab) => `<button type="button" class="or-side ${d > 0 ? 'buy' : 'sell'}${T.side === d ? ' on' : ''}" data-or-side="${d}"><small>${lab}</small><b id="orQ${d > 0 ? 'A' : 'B'}">—</b></button>`;
-  const row = (k, ic, lab) => `<div class="or-row or-${k}" data-row="${k}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k}"></small></span><div class="or-in"><button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T[k]))}" placeholder="${k === 'sl' ? 'obligatoire' : k === 'tp' ? 'facultatif' : 'prix'}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button>${k !== 'lot' ? `<button type="button" class="or-pin${T.pick === k ? ' on' : ''}" data-or-pick="${k}" aria-label="Placer sur le graphique">📍</button>` : ''}</div></div>`;
-  /* les lignes suivent les prix : en achat le TP est en haut et le SL en bas, comme sur le graphique */
-  const priceRows = [T.exit.m === 'tp' ? row('tp', '🎯', 'Objectif') : `<div class="or-row or-tp off"><span class="or-lab">🎯 Objectif</span><span class="or-note">${esc(ordExitTxt(T.exit))} : pas de TP</span></div>`,
-    T.type === 'px' ? row('price', '➜', 'Entrée') : `<div class="or-row or-e"><span class="or-lab">➜ Entrée<small class="or-sub" id="orSub_e"></small></span><b id="orRef">au marché</b></div>`,
-    row('sl', '⛔', 'Stop')];
+  const steps = k => `<button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T[k]))}" placeholder="${k === 'sl' ? 'obligatoire' : k === 'tp' ? 'facultatif' : k === 'lot' ? 'lot' : 'prix'}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button>`;
+  const row = (k, ic, lab) => `<div class="or-row or-${k}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k}"></small></span><div class="or-in">${steps(k)}<button type="button" class="or-pin${T.pick === k ? ' on' : ''}" data-or-pick="${k}" aria-label="Placer sur le graphique">📍</button></div></div>`;
+  /* lignes rangées comme sur le graphique : en achat TP en haut, SL en bas. Pas de ligne TP en sortie suiveur (le TP est gardé de côté). */
+  const priceRows = [T.exit.m === 'tp' ? row('tp', '🎯', 'TP') : '',
+    T.type === 'px' ? row('price', '➜', 'Entrée') : `<div class="or-row or-e slim"><span class="or-lab">➜ Entrée</span><span class="or-mk">au marché <small id="orSub_e"></small></span></div>`,
+    row('sl', '⛔', 'Stop')].filter(Boolean);
   if (T.side < 0) priceRows.reverse();
+  const plotLot = T.plan && ordNum(T.plan.lot) > 0 ? `<button type="button" class="or-tiny" data-or="lotplan">fiche ${esc(ordLotTxt(ordNum(T.plan.lot)))}</button>` : '';
+  const lotRow = `<div class="or-row or-lot"><span class="or-lab">⚖ Lot${plotLot}</span><div class="or-in">${steps('lot')}<button type="button" class="or-max" data-or="lotrisk" id="orLotRisk" aria-label="Lot au risque max"><small>max</small><b id="orLotMax">—</b></button></div></div>`;
   const ex = T.exit, exBtn = (m, l) => `<button type="button" data-or-exit="${m}" class="${ex.m === m ? 'on' : ''}">${l}</button>`;
-  const exParams = ex.m === 'trail' ? `<div class="or-exp">Suit à <button type="button" class="or-mini" data-or-ex="d" data-dir="-1">−</button><b>${frR(ex.d)}</b><button type="button" class="or-mini" data-or-ex="d" data-dir="1">+</button> du meilleur prix${ex.d > 1 ? ` · s’active à +${frR(ex.d - 1)}` : ' · dès l’entrée'}</div>`
-    : ex.m === 'betrail' ? `<div class="or-exp two"><span>🔒 Break even à</span><span><button type="button" class="or-mini" data-or-ex="be" data-dir="-1">−</button><b>+${frR(ex.be)}</b><button type="button" class="or-mini" data-or-ex="be" data-dir="1">+</button></span><span>🪜 Suiveur dès</span><span><button type="button" class="or-mini" data-or-ex="at" data-dir="-1">−</button><b>+${frR(ex.at)}</b><button type="button" class="or-mini" data-or-ex="at" data-dir="1">+</button></span></div>` : '';
-  const pilotNote = ex.m !== 'tp' && !(ex.m === 'trail' && ex.d === 1) ? '<div class="or-pil-note">🤖 L’appli pose le BE et active le suiveur pour toi tant qu’elle est ouverte. Une fois activé, le suiveur tourne chez cTrader même appli fermée.</div>' : ex.m === 'trail' ? '<div class="or-pil-note">🪜 Suiveur natif cTrader dès l’entrée, à la distance de ton stop.</div>' : '';
-  M.innerHTML = `${instRow}${draft}${free}${pick}
+  const mini = (k, dir) => `<button type="button" class="or-mini" data-or-ex="${k}" data-dir="${dir}">${dir < 0 ? '−' : '+'}</button>`;
+  const exParams = ex.m === 'trail' ? `<div class="or-exp"><span>🪜 à ${mini('d', -1)}<b>${frR(ex.d)}</b>${mini('d', 1)} du meilleur prix</span><small>${ex.d > 1 ? `s’active à +${frR(ex.d - 1)} · ` : ''}${ex.d === 1 ? 'suiveur cTrader dès l’entrée' : '🤖 activé par l’appli'}</small></div>`
+    : ex.m === 'betrail' ? `<div class="or-exp"><span>🔒 BE ${mini('be', -1)}<b>+${frR(ex.be)}</b>${mini('be', 1)}</span><span>🪜 ${mini('at', -1)}<b>+${frR(ex.at)}</b>${mini('at', 1)}</span><small>🤖 posés par l’appli ouverte, puis suiveur chez cTrader</small></div>` : '';
+  M.innerHTML = `${bub.length ? `<div class="or-bubs">${bub.join('')}</div>` : ''}${instRow}
     <div class="or-sides">${sideBtn(-1, '▼ Vendre')}<div class="or-spread" id="orSpread"></div>${sideBtn(1, '▲ Acheter')}</div>
-    <div class="or-seg"><button type="button" data-or-type="mkt" class="${T.type === 'mkt' ? 'on' : ''}">Au marché</button><button type="button" data-or-type="px" class="${T.type === 'px' ? 'on' : ''}">À un prix</button></div>
-    <div class="or-kind" id="orKind"></div>
+    <div class="or-seg"><button type="button" data-or-type="mkt" class="${T.type === 'mkt' ? 'on' : ''}">Au marché</button><button type="button" data-or-type="px" class="${T.type === 'px' ? 'on' : ''}">À un prix<small id="orKind"></small></button></div>
     <div class="or-ladder">${priceRows.join('')}</div>
-    ${row('lot', '⚖', 'Lot')}
-    <div class="or-chips"><button type="button" class="chip" data-or="lotrisk" id="orLotRisk">⚖ Lot au risque max</button>${T.plan && T.plan.lot ? `<button type="button" class="chip" data-or="lotplan">📋 Lot de ta fiche · ${esc(T.plan.lot)}</button>` : ''}</div>
-    <div class="or-exit"><span class="or-lab">Sortie</span><div class="or-seg sm">${exBtn('tp', '🎯 TP fixe')}${exBtn('trail', '🪜 Suiveur')}${exBtn('betrail', '🔒 BE ➜ 🪜')}</div>${exParams}${pilotNote}</div>
+    ${lotRow}
+    <div class="or-exit"><div class="or-seg sm">${exBtn('tp', '🎯 TP')}${exBtn('trail', '🪜 Suiveur')}${exBtn('betrail', '🔒 BE ➜ 🪜')}</div>${exParams}</div>
     <div class="or-bar" id="orBar"></div>
-    <div class="or-warn" id="orWarn"></div>
-    ${T.from === 'prep' ? '<button type="button" class="linkbtn or-manual" data-or="manual">Déjà passé dans cTrader ? Noter l’exécution sans envoyer</button>' : ''}
-    <div class="or-foot"><div class="or-sum" id="orSum"></div><div id="orSendBox"></div></div>`;
-  if (T.specErr && !S) $('orKind').innerHTML = `<span class="tc-bad">${esc(T.specErr)}</span>`;
+    ${T.specErr && !S ? `<div class="or-bubs"><span class="or-bub bad">${esc(T.specErr)}</span></div>` : ''}
+    ${T.from === 'prep' ? '<button type="button" class="linkbtn or-manual" data-or="manual">Déjà passé dans cTrader ? Noter sans envoyer</button>' : ''}
+    <div class="or-foot"><div class="or-bubs" id="orWarn"></div><div id="orSendBox"></div></div>`;
   ordCalc();
 }
-function ordExitTxt(ex) { return ex.m === 'trail' ? `🪜 Suiveur ${frR(ex.d)}` : ex.m === 'betrail' ? `🔒 BE +${frR(ex.be)} ➜ 🪜 +${frR(ex.at)}` : '🎯 TP fixe'; }
+function ordExitTxt(ex) { return ex.m === 'trail' ? `🪜 suiveur ${frR(ex.d)}` : ex.m === 'betrail' ? `🔒 BE +${frR(ex.be)} ➜ 🪜 +${frR(ex.at)}` : '🎯 TP fixe'; }
 
 /* calculs affichés : rafraîchis à chaque prix et à chaque frappe, sans redessiner les champs */
 function ordCalc() {
@@ -412,19 +417,16 @@ function ordCalc() {
   }
   const set = (id, h) => { const el = $(id); if (el && el.innerHTML !== h) el.innerHTML = h; };
   set('orQA', ordFmt(X.q.ask, dg)); set('orQB', ordFmt(X.q.bid, dg));
-  set('orSpread', Number.isFinite(X.q.ask) && Number.isFinite(X.q.bid) ? `<small>écart</small><b>${ordFmt(X.q.ask - X.q.bid, dg)}</b>` : '');
-  set('orKind', !S ? (T.specErr ? `<span class="tc-bad">${esc(T.specErr)}</span>` : '◌ Chargement de l’instrument…') : X.d ? `<b>${X.d > 0 ? '▲ Achat' : '▼ Vente'} ${ordKindShort(X.kind)}</b>${X.kind === 'limit' ? (X.d > 0 ? ' · sous le prix' : ' · au-dessus du prix') : X.kind === 'stop' ? (X.d > 0 ? ' · sur cassure au-dessus' : ' · sur cassure en dessous') : X.kind ? '' : ' · indique ton prix'}` : 'Choisis le sens : rien ne part sans ton appui maintenu.');
-  if ($('orRef')) set('orRef', Number.isFinite(X.ref) ? ordFmt(X.ref, dg) : 'au marché');
-  const pts = v => Number.isFinite(v) ? ordFmt(v, Math.min(dg, 1)) + ' pts' : '';
-  set('orSub_sl', Number.isFinite(X.dist) && X.d * (X.ref - X.sl) > 0 ? `${pts(X.dist)} · <b class="tc-bad">${Number.isFinite(X.risk) ? ordMoney(-X.risk) : '1 R'}</b>` : '');
-  set('orSub_tp', Number.isFinite(X.tp) && Number.isFinite(X.ref) && X.d && X.d * (X.tp - X.ref) > 0 ? `${pts(Math.abs(X.tp - X.ref))} · <b class="tc-ok">${Number.isFinite(X.rr) ? frN(X.rr, 1).replace(',0', '') + ' R' : ''}${Number.isFinite(X.risk) && Number.isFinite(X.rr) ? ' · ' + ordMoney(X.risk * X.rr) : ''}</b>` : '');
-  set('orSub_lot', S ? `pas ${ordLotTxt(ordLotStep(S))} · min ${ordLotTxt(ordLotMin(S))}` : '');
-  set('orSub_e', !X.mkt || !Number.isFinite(X.ref) ? '' : T.plan && Number.isFinite(ordNum(T.plan.entry)) ? `fiche ${ordFmt(ordNum(T.plan.entry), dg)}` : '');
-  if ($('orSub_price') && X.d && Number.isFinite(X.price) && Number.isFinite(X.q.ask)) set('orSub_price', `à ${pts(Math.abs(X.price - (X.d > 0 ? X.q.ask : X.q.bid)))} du prix`);
-  const lr = $('orLotRisk'); if (lr) { const can = X.pv && X.cap > 0 && X.dist > 0; lr.disabled = !can; lr.textContent = can ? `⚖ Lot au risque max · ${ordLotTxt(ordLotFor(X, X.cap))}` : X.cap > 0 ? '⚖ Lot au risque max (place ton stop)' : '⚖ Lot au risque max (risque max ? Réglages)'; }
+  set('orSpread', Number.isFinite(X.q.ask) && Number.isFinite(X.q.bid) ? `<small>écart</small><b>${ordFmt(X.q.ask - X.q.bid, Math.min(dg, 1))}</b>` : '');
+  set('orKind', X.kind === 'limit' ? ' · limite' : X.kind === 'stop' ? ' · stop' : '');
+  const pts = v => Number.isFinite(v) ? ordFmt(v, v >= 10 ? 0 : Math.min(dg, 1)) + ' pts' : ''; /* distances lisibles : 24 pts, 3,5 pts */
+  set('orSub_sl', Number.isFinite(X.dist) && X.d * (X.ref - X.sl) > 0 ? `<b>${Number.isFinite(X.risk) ? ordMoney(-X.risk) : '−1 R'}</b> · ${pts(X.dist)}` : '');
+  set('orSub_tp', Number.isFinite(X.rr) && X.rr > 0 ? `<b>${frN(X.rr, 1).replace(',0', '')} R</b>${Number.isFinite(X.risk) ? ' · ' + ordMoney(X.risk * X.rr) : ''}` : '');
+  set('orSub_e', Number.isFinite(X.ref) && T.plan && Number.isFinite(ordNum(T.plan.entry)) ? `· fiche ${ordFmt(ordNum(T.plan.entry), dg)}` : '');
+  set('orSub_price', X.d && Number.isFinite(X.price) && Number.isFinite(X.q.ask) ? `à ${pts(Math.abs(X.price - (X.d > 0 ? X.q.ask : X.q.bid)))}` : '');
+  const lr = $('orLotRisk'); if (lr) { const can = X.pv && X.cap > 0 && X.dist > 0; lr.disabled = !can; set('orLotMax', can ? ordLotTxt(ordLotFor(X, X.cap)) : '—'); lr.title = can ? 'Lot au risque max' : X.cap > 0 ? 'Place ton stop d’abord' : 'Risque max à régler (Réglages)'; }
   set('orBar', ordBarHtml(X));
-  set('orSum', X.d && Number.isFinite(X.lot) ? `Tu vas <b class="${X.d > 0 ? 'tc-ok' : 'tc-bad'}">${X.d > 0 ? '▲ acheter' : '▼ vendre'}</b> <b>${ordLotTxt(X.lot)} lot</b> de <b>${esc(T.inst)}</b> ${X.kind === 'mkt' ? 'au marché' : X.kind ? `à <b>${ordFmt(X.price, dg)}</b>` : ''}${Number.isFinite(X.risk) ? ` · risque <b>${ordMoney(-X.risk)}</b>` : ''}${X.cap > 0 && Number.isFinite(X.risk) ? ` <small>(max ${Math.round(X.cap)})</small>` : ''}${T.exit.m !== 'tp' ? ` · ${esc(ordExitTxt(T.exit))}` : Number.isFinite(X.rr) ? ` · vise <b>${frN(X.rr, 1).replace(',0', '')} R</b>` : ''}` : '');
-  set('orWarn', X.warn.map(w => `<div class="cf-ch warn">⚠️ ${esc(w)}</div>`).join(''));
+  set('orWarn', X.warn.map(w => `<span class="or-bub warn${w.heavy ? ' heavy' : ''}">⚠️ ${esc(w.t)}${w.act ? `<button type="button" data-or="${w.act}">${esc(w.al)}</button>` : ''}</span>`).join(''));
   ordSendBox(X);
   ordDraftTouch();
   ordChartDirty();
@@ -450,18 +452,20 @@ function ordSendBox(X) {
 }
 function ordHoldHtml(X) {
   if (X.miss.length) return `<button type="button" class="or-hold off" disabled><b>${esc(X.miss[0])}</b></button>`;
-  const heavy = X.warn.some(w => /au-delà|Sans fiche|inconnu|existe déjà|plus loin/.test(w)); /* hors de tes règles ou de ta fiche : appui long */
-  const ms = heavy ? 2000 : 800, lab = `${X.d > 0 ? '▲ Acheter' : '▼ Vendre'} ${ordLotTxt(X.lot)} · ${X.kind === 'mkt' ? 'au marché' : ordFmt(X.price, X.dg)}`;
-  return `<button type="button" class="or-hold ${X.d > 0 ? 'buy' : 'sell'}${heavy ? ' heavy' : ''}" data-hold="send" data-ms="${ms}"><span class="or-hold-fill"></span><b>${esc(lab)}</b><small>${heavy ? 'Hors de tes règles · maintiens 2 s' : 'Maintiens pour envoyer'}</small></button>`;
+  const heavy = X.warn.some(w => w.heavy); /* hors de tes règles ou de ta fiche : appui long */
+  const ms = heavy ? 2000 : 800, lab = `${X.d > 0 ? '▲ Acheter' : '▼ Vendre'} ${ordLotTxt(X.lot)} ${OT.inst} · ${X.kind === 'mkt' ? 'au marché' : `${ordKindShort(X.kind)} ${ordFmt(X.price, X.dg)}`}`;
+  const sub = [Number.isFinite(X.risk) ? `risque ${ordMoney(-X.risk)}` : '', OT.exit.m !== 'tp' ? ordExitTxt(OT.exit) : Number.isFinite(X.rr) ? `vise ${frN(X.rr, 1).replace(',0', '')} R` : '', heavy ? 'maintiens 2 s' : 'maintiens'].filter(Boolean).join(' · ');
+  return `<button type="button" class="or-hold ${X.d > 0 ? 'buy' : 'sell'}${heavy ? ' heavy' : ''}" data-hold="send" data-ms="${ms}"><span class="or-hold-fill"></span><b>${esc(lab)}</b><small>${esc(sub)}</small></button>`;
 }
 function ordDoneHtml(T) {
   const r = T.res, dg = ordDg(T.spec), pend = r.kind !== 'mkt';
-  return `<div class="or-done ${pend ? 'pend' : 'ok'}"><div class="or-done-ic">${pend ? '⏳' : '✅'}</div><b>${pend ? 'Ordre posé chez cTrader' : 'Position ouverte'}</b>
-    <div>${r.d > 0 ? '▲ Achat' : '▼ Vente'} <b>${ordLotTxt(r.lot)}</b> ${esc(T.inst)} ${pend ? `· ${ordKindShort(r.kind)} à <b>${ordFmt(r.price, dg)}</b>` : `à <b>${ordFmt(r.price, dg)}</b>`}</div>
-    <div class="or-done-lv"><span class="tc-bad">⛔ ${ordFmt(r.sl, dg)}</span>${Number.isFinite(r.tp) ? `<span class="tc-ok">🎯 ${ordFmt(r.tp, dg)}</span>` : `<span>${esc(ordExitTxt(T.exit))}</span>`}</div>
-    ${r.note ? `<small class="hint">${esc(r.note)}</small>` : ''}
-    ${r.fiche ? `<small class="hint">📋 ${pend ? 'Ta fiche passera en « exécutée » au déclenchement.' : 'Ta fiche est passée en « exécutée », reliée à la position cTrader.'}</small>` : !T.fid ? '<small class="hint">Elle apparaîtra à rapprocher : c’est là que tu diras comment tu es entré.</small>' : ''}
-    <div class="actions" style="justify-content:center"><button type="button" class="small-btn" data-or-tab="pos">📡 Voir en cours</button><button type="button" class="ghost small-btn" data-or="close">Fermer</button></div></div>`;
+  const fiche = r.fiche ? (pend ? '📋 La fiche passera en exécutée au déclenchement' : '📋 Fiche exécutée et reliée') : !T.fid ? '📎 À rapprocher à la synchro' : '';
+  return `<div class="or-done ${pend ? 'pend' : 'ok'}">
+    <div class="or-done-h"><span class="or-done-ic">${pend ? '⏳' : '✅'}</span><b>${pend ? 'Ordre posé chez cTrader' : 'Position ouverte'}</b></div>
+    <div class="or-done-l">${r.d > 0 ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'} <b>${ordLotTxt(r.lot)} ${esc(T.inst)}</b> ${pend ? ordKindShort(r.kind) + ' ' : ''}à <b>${ordFmt(r.price, dg)}</b></div>
+    <div class="or-done-lv"><span class="lv-sl">⛔ ${ordFmt(r.sl, dg)}</span>${Number.isFinite(r.tp) ? `<span class="lv-tp">🎯 ${ordFmt(r.tp, dg)}</span>` : `<span>${esc(ordExitTxt(T.exit))}</span>`}</div>
+    ${fiche || r.note ? `<div class="or-bubs c">${fiche ? `<span class="or-bub">${fiche}</span>` : ''}${r.note ? `<span class="or-bub warn">${esc(r.note)}</span>` : ''}</div>` : ''}
+    <div class="or-done-a"><button type="button" class="small-btn" data-or-tab="pos">📡 Voir en cours</button><button type="button" class="ghost small-btn" data-or="close">Fermer</button></div></div>`;
 }
 
 /* ---------- gestes du ticket ---------- */
@@ -810,7 +814,7 @@ function ordPosCard(po) {
       <div id="orEdBtn"></div><button type="button" class="linkbtn" data-p-act="edx" data-pos="${id}">Annuler</button></div>` : '';
   return `<div class="or-pos ${d > 0 ? 'buy' : 'sell'}${lock ? ' safe' : ''}" data-opos="${id}">
     <div class="or-pos-h"><b>${esc(inst)} ${d > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'} ${ordLotTxt(lots)}</b><span class="or-pl" data-pl="${id}">—</span></div>
-    <div class="or-pos-l"><span>➜ ${ordFmt(e, dg)}</span><span class="${lock ? 'tc-ok' : 'tc-bad'}">⛔ ${sl > 0 ? ordFmt(sl, dg) : 'aucun !'}${trailOn ? ' 🪜' : ''}</span><span class="tc-ok">🎯 ${tp > 0 ? ordFmt(tp, dg) : '—'}</span></div>
+    <div class="or-pos-l"><span>➜ ${ordFmt(e, dg)}</span><span class="${lock ? 'tc-ok' : 'tc-bad'}">⛔ ${sl > 0 ? ordFmt(sl, dg) : 'aucun !'}${trailOn ? ' 🪜' : ''}</span>${tp > 0 ? `<span class="tc-ok">🎯 ${ordFmt(tp, dg)}</span>` : '<span></span>'}</div>
     <div class="or-prule" data-rule="${id}"></div>
     ${t ? `<small class="hint">📋 Fiche reliée${Number.isFinite(R) ? ' · 1 R = ' + ordFmt(R, Math.min(dg, 1)) + ' pts' : ''}</small>` : '<small class="hint">Sans fiche : à rapprocher après la synchro.</small>'}
     ${pilTxt ? `<div class="or-pil">${pilTxt}${pil ? ` <button type="button" class="linkbtn" data-p-act="unpilot" data-pos="${id}">arrêter</button>` : ''}</div>` : ''}
@@ -1085,6 +1089,12 @@ async function ordAmendFromFiche(t, sl) {
     if (Math.abs(Number(po.stopLoss) - v) < 10 ** -ordDg(S) / 2) return true;
     await ordAmendPos(id, { sl: v }); ordVib(15); return true;
   } catch (e) { toast('cTrader : ' + ordHuman(e) + ' Rien n’a été changé.', true); return false; }
+}
+
+/* graphique : changer d'instrument emmène le ticket libre (prix remis à zéro, sens et sortie gardés) */
+function ordOnChartInst(inst) {
+  if (!OR.sheet || !OT || OT.fid || OT.inst === inst || ['sending', 'done'].includes(OT.state)) return;
+  OT = ordNewTicket({ inst, side: OT.side, type: OT.type, exit: OT.exit }); ordRender(); ordLoadSpec();
 }
 
 /* ---------- réglages ---------- */

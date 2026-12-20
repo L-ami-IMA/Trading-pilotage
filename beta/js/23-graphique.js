@@ -214,6 +214,7 @@ async function cvSet(inst, ut) {
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
   if (ut !== CV.ut) CV.bw = cvBwFor(ut);
   CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null; CV.sel = null; CV.pendA = null; CV.tool = null; cvDrChrome();
+  if (typeof ordOnChartInst === 'function') ordOnChartInst(inst); /* le ticket libre suit l'instrument affiché */
   ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
   cvChrome(); cvDirty();
   if (!ctReady()) return;
