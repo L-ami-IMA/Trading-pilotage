@@ -23,7 +23,7 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "1";
+        const string Ver = "2";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
         const string HbComment = "TP-robot coeur v1";
@@ -103,10 +103,17 @@ namespace cAlgo.Robots
         // ------------------------------------------------------------------ 1. pilote de sortie
         class Exit { public char M; public double Be, At, D, R; }
 
+        // plan de sortie : « x=b,BE,activation,distance,R » (ordre du ticket) ou champ sortie du plan de ligne (R = stop)
         Exit ExitPlan(string c)
         {
             var kv = Kv(c); string v;
-            if (kv == null || !kv.TryGetValue("x", out v)) return null;
+            if (kv == null) return null;
+            if (!kv.TryGetValue("x", out v))
+            {
+                var Lp = ParseLine(c);
+                if (Lp == null || Lp.ExitTxt == null || Lp.ExitTxt == "-") return null;
+                v = Lp.ExitTxt.Substring(0, 1) + "," + Lp.ExitTxt.Substring(1) + "," + Lp.SlD.ToString(Inv);
+            }
             var a = v.Split(',');
             if (a.Length < 5 || a[0].Length == 0) return null;
             var x = new Exit { M = a[0][0], Be = N(a[1]), At = N(a[2]), D = N(a[3]), R = N(a[4]) };
@@ -254,8 +261,8 @@ namespace cAlgo.Robots
         // Quand le scénario le demande, je le pose sur la ligne avec le vrai lot (ou j'entre au marché pour une cassure).
         class Line
         {
-            public bool Seg; public long Ta; public double Pa, Pb, Ka, Kb; public int Ext;
-            public long Qa, Qab; public string W; public double[] Ws;
+            public bool Seg; public long Ta; public double Pa, Slope, Lo, Hi; // oblique : prix à l'armement, pente / heure cotée, bornes (min cotées, NaN = prolongée)
+            public string W, ExitTxt; public double[] Ws; // horaires : minutes depuis dimanche 00:00 UTC
             public char Kind; public int MinN; public string Ut; public long ArmT, Exp; public double Tol; public int Side;
             public double Lot, SlD, TpD; public bool Native;
         }
@@ -266,7 +273,7 @@ namespace cAlgo.Robots
         {
             foreach (var o in PendingOrders.ToList())
             {
-                if (o.Comment == null || !o.Comment.StartsWith(AppTag) || o.Comment.IndexOf(" L=", StringComparison.Ordinal) < 0) continue;
+                if (o.Comment == null || !o.Comment.StartsWith(AppTag) || LineTok(o.Comment) == null) continue;
                 DateTime w;
                 if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
                 try { LineStep(o); } catch (Exception e) { Fail(o, e.Message); }
@@ -332,7 +339,7 @@ namespace cAlgo.Robots
             double tick = Math.Pow(10, -dg);
             double price = Math.Round(Ln, dg), sl = Math.Round(price - sd * L.SlD, dg);
             double? tp = L.TpD > 0 ? Math.Round(price + sd * L.TpD, dg) : (double?)null;
-            bool obl = L.Seg && Math.Abs(L.Pb - L.Pa) > 1e-9;
+            bool obl = L.Seg && Math.Abs(L.Slope) > 1e-12;
             long now = Ms(Server.Time);
             long exp = obl ? Math.Min(L.Exp, now + Gtd) : L.Exp;
             if (sd * (px - price) <= 0)
@@ -420,11 +427,9 @@ namespace cAlgo.Robots
         double LineAt(Line L, long t)
         {
             if (!L.Seg) return L.Pa;
-            if (L.Qab == 0) return double.NaN;
-            double u = (L.Qa + OpenMs(L.ArmT, t, L)) / (double)L.Qab;
-            double ka = Math.Min(0, L.Ka), kb = Math.Max(1, L.Kb);
-            if ((u < ka - 1e-9 && L.Ext < 2) || (u > kb + 1e-9 && L.Ext < 1)) return double.NaN;
-            return L.Pa + (L.Pb - L.Pa) * u;
+            double m = OpenMs(L.ArmT, t, L) / (double)Minute; // minutes cotées depuis l'armement
+            if ((!double.IsNaN(L.Lo) && m < L.Lo - 1e-6) || (!double.IsNaN(L.Hi) && m > L.Hi + 1e-6)) return double.NaN;
+            return L.Pa + L.Slope * m / 60.0;
         }
 
         // millisecondes de cotation entre t0 et t1 (signé) : horaires envoyés par l'appli (w=…), sinon 24/7 (c)
@@ -439,7 +444,7 @@ namespace cAlgo.Robots
             {
                 for (long ws = Flr(t0 - 3 * Day, Week) * Week + 3 * Day - Week; ws < t1; ws += Week) // dimanche 00:00 UTC
                     for (int i = 0; i + 1 < L.Ws.Length; i += 2)
-                        tot += Ov(ws + (long)(L.Ws[i] * 1000), ws + (long)(L.Ws[i + 1] * 1000), t0, t1);
+                        tot += Ov(ws + (long)(L.Ws[i] * Minute), ws + (long)(L.Ws[i + 1] * Minute), t0, t1);
                 return tot;
             }
             tot = t1 - t0;
@@ -515,56 +520,99 @@ namespace cAlgo.Robots
             return ut == "M5" ? 5 * Minute : ut == "M15" ? 15 * Minute : ut == "H3" ? 3 * Hour : Hour;
         }
 
-        // plan écrit par l'appli dans le commentaire :
-        //  L=h,<t ancre ms>,<prix>  ou  L=s,<prix a>,<prix b>,<ka>,<kb>,<ext>  + q=<cotation a→armement ms>,<cotation a→b ms>
-        //  k=<t|b|r>,<Nᵉ passage>,<UT>,<armement ms>,<fin ms>,<tolérance>,<sens ±1>   o=<lot>,<stop pts>,<objectif pts>
-        //  w=<début-fin.début-fin…> (secondes depuis dimanche 00:00 UTC) | c (24/7) | d (fermé ven 21 h → dim 22 h UTC)
+        // plan écrit par l'appli dans le commentaire (100 caractères max chez cTrader) :
+        //  TP-app <cid> L<t|b|r, MAJUSCULE = achat><N><UT : 5 f h 3>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<sortie>/<ligne>/<horaires>
+        //  sortie : - | bBE,act,dist | tBE,act,dist   (R = stop)
+        //  ligne  : h,<prix>,<minutes ancre→armement b36>  |  s,<prix à l'armement>,<pente/heure cotée>,<début b36>,<fin b36> (vide = prolongée)
+        //  horaires (oblique) : c 24/7 | d fermé ven 21 h → dim 22 h UTC | <début jour>.<durée>.<jours> b36 | <déb-fin>.<déb-fin>… b36 | -
+        static string LineTok(string c)
+        {
+            foreach (var t in c.Split(' '))
+                if (t.Length > 3 && t[0] == 'L' && t.IndexOf('/') > 0) return t;
+            return null;
+        }
+
+        static bool B36(string s, out long v)
+        {
+            v = 0;
+            if (string.IsNullOrEmpty(s)) return false;
+            int i = 0; bool neg = s[0] == '-';
+            if (neg) i = 1;
+            if (i >= s.Length) return false;
+            for (; i < s.Length; i++)
+            {
+                char ch = s[i];
+                int dgt = ch >= '0' && ch <= '9' ? ch - '0' : ch >= 'a' && ch <= 'z' ? ch - 'a' + 10 : -1;
+                if (dgt < 0) return false;
+                v = v * 36 + dgt;
+            }
+            if (neg) v = -v;
+            return true;
+        }
+
         Line ParseLine(string c)
         {
-            var kv = Kv(c);
-            if (kv == null) return null;
-            string ls, ks, os;
-            if (!kv.TryGetValue("L", out ls) || !kv.TryGetValue("k", out ks) || !kv.TryGetValue("o", out os)) return null;
-            var a = ls.Split(','); var k = ks.Split(','); var oo = os.Split(',');
+            if (!IsApp(c)) return null;
+            var tok = LineTok(c);
+            if (tok == null) return null;
+            var f = tok.Substring(1).Split('/');
+            if (f.Length < 10 || f[0].Length < 3) return null;
             var L = new Line();
-            if (a[0] == "h" && a.Length >= 3)
+            char kc = f[0][0];
+            L.Side = char.IsUpper(kc) ? 1 : -1;
+            L.Kind = char.ToLowerInvariant(kc);
+            string uc = f[0].Substring(f[0].Length - 1); // l'UT est TOUJOURS le dernier caractère (5 et 3 sont aussi des chiffres)
+            L.MinN = (int)Lg(f[0].Substring(1, f[0].Length - 2));
+            L.Ut = uc == "5" ? "M5" : uc == "f" ? "M15" : uc == "h" ? "H1" : uc == "3" ? "H3" : "?";
+            long am, hours;
+            if (!B36(f[1], out am) || !B36(f[2], out hours) || hours <= 0) return null;
+            L.ArmT = am * Minute;
+            L.Exp = L.ArmT + hours * Hour;
+            L.Tol = N(f[3]);
+            L.Lot = N(f[4]); L.SlD = N(f[5]); L.TpD = N(f[6]);
+            if (double.IsNaN(L.TpD)) L.TpD = 0;
+            L.ExitTxt = f[7];
+            if (L.ExitTxt != "-" && (L.ExitTxt.Length < 2 || (L.ExitTxt[0] != 'b' && L.ExitTxt[0] != 't'))) L.ExitTxt = "-";
+            var ex = L.ExitTxt == "-" ? new string[0] : L.ExitTxt.Substring(1).Split(',');
+            L.Native = L.ExitTxt[0] == 't' && ex.Length >= 3 && N(ex[2]) <= 1.0001;
+            var g = f[8].Split(',');
+            long v;
+            if (g[0] == "h" && g.Length >= 3)
             {
-                L.Seg = false; L.Ta = Lg(a[1]); L.Pa = N(a[2]);
+                L.Seg = false; L.Pa = N(g[1]);
+                L.Ta = B36(g[2], out v) ? L.ArmT - v * Minute : 0;
             }
-            else if (a[0] == "s" && a.Length >= 6)
+            else if (g[0] == "s" && g.Length >= 5)
             {
-                L.Seg = true; L.Pa = N(a[1]); L.Pb = N(a[2]); L.Ka = N(a[3]); L.Kb = N(a[4]); L.Ext = (int)Lg(a[5]);
-                string qs;
-                if (!kv.TryGetValue("q", out qs)) return null;
-                var q = qs.Split(',');
-                if (q.Length < 2) return null;
-                L.Qa = Lg(q[0]); L.Qab = Lg(q[1]);
-                if (L.Qab == 0 || double.IsNaN(L.Pb)) return null;
-                if (double.IsNaN(L.Ka)) L.Ka = 0;
-                if (double.IsNaN(L.Kb)) L.Kb = 1;
+                L.Seg = true; L.Pa = N(g[1]); L.Slope = N(g[2]);
+                L.Lo = B36(g[3], out v) ? v : double.NaN;
+                L.Hi = B36(g[4], out v) ? v : double.NaN;
+                if (double.IsNaN(L.Slope)) return null;
             }
             else return null;
-            if (k.Length < 7 || oo.Length < 3 || k[0].Length == 0) return null;
-            L.Kind = k[0][0]; L.MinN = (int)Lg(k[1]); L.Ut = k[2]; L.ArmT = Lg(k[3]); L.Exp = Lg(k[4]); L.Tol = N(k[5]);
-            L.Side = N(k[6]) > 0 ? 1 : -1;
-            L.Lot = N(oo[0]); L.SlD = N(oo[1]); L.TpD = N(oo[2]);
-            if (double.IsNaN(L.TpD)) L.TpD = 0;
-            string w;
-            L.W = kv.TryGetValue("w", out w) ? w : "d";
-            if (L.W != "c" && L.W != "d")
+            L.W = f[9];
+            if (L.W != "c" && L.W != "d" && L.W != "-" && L.W.Length > 0)
             {
                 var ws = new List<double>();
-                foreach (var part in L.W.Split('.'))
+                if (L.W.IndexOf('-') >= 0)
                 {
-                    var se = part.Split('-');
-                    if (se.Length == 2 && !double.IsNaN(N(se[0])) && !double.IsNaN(N(se[1]))) { ws.Add(N(se[0])); ws.Add(N(se[1])); }
+                    foreach (var part in L.W.Split('.'))
+                    {
+                        var se = part.Split('-'); long a, b;
+                        if (se.Length == 2 && B36(se[0], out a) && B36(se[1], out b)) { ws.Add(a); ws.Add(b); }
+                    }
+                }
+                else
+                {
+                    var u = L.W.Split('.'); long st, len, mask;
+                    if (u.Length == 3 && B36(u[0], out st) && B36(u[1], out len) && B36(u[2], out mask))
+                        for (int dd = 0; dd < 7; dd++)
+                            if (((mask >> dd) & 1) == 1) { ws.Add(dd * 1440 + st); ws.Add(dd * 1440 + st + len); }
                 }
                 L.Ws = ws.ToArray();
             }
-            string x;
-            if (kv.TryGetValue("x", out x)) { var xa = x.Split(','); L.Native = xa.Length >= 4 && xa[0] == "t" && N(xa[3]) <= 1.0001; }
             if ("tbr".IndexOf(L.Kind) < 0 || !(L.Ut == "M5" || L.Ut == "M15" || L.Ut == "H1" || L.Ut == "H3")) return null;
-            if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || double.IsNaN(L.Pa) || L.Exp <= 0 || L.ArmT <= 0) return null;
+            if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || double.IsNaN(L.Pa)) return null;
             return L;
         }
 

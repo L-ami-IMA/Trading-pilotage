@@ -29,6 +29,14 @@ Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot 
 8. Sauvegarde : clic droit sur `TradingPilotage` → **Export** (fichier `.algo`) et envoie-le-toi par mail ou Drive.
    Sans PC, tu pourras le réinstaller en ouvrant ce fichier avec cTrader sur le téléphone.
 
+## Mettre à jour le robot (nouvelle version du code)
+
+1. Arrête l'exécution cloud (carré gris).
+2. Ouvre `TradingPilotage.cs` dans cTrader → `Ctrl+A`, colle le nouveau code (bouton **Copy raw file** sur GitHub), `Ctrl+S`,
+   **Construire** (`Ctrl+B`) → « Construction de l'algorithme réussie ».
+3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v2` (ou plus).
+4. Refais l'export `.algo` (avec code source) : l'ancien fichier est périmé.
+
 ## Ensuite, sans PC
 
 - Le robot est synchronisé avec ton cTrader ID : il apparaît dans **cTrader Mobile → Algo**.
@@ -45,6 +53,8 @@ Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot 
 - **Cassure** pendant que le robot était arrêté : pas d'entrée en retard (ordre retiré, le journal dit pourquoi).
 - « arrêter » le pilote d'une position dans l'appli pose une petite marque garée `TP-stop` : le robot laisse alors
   cette position. « reprendre » la retire.
+- Le plan tient dans le commentaire de l'ordre, limité à 100 caractères par cTrader : un plan trop chargé reste
+  surveillé par l'appli seule (elle le dit).
 - FTMO autorise les robots mais limite à 2 000 requêtes par jour : le robot en fait environ 150 (battement)
   + quelques recalages par heure et par oblique.
 - Limites : jours fériés non gérés ; au changement d'heure, le prix d'une oblique tracée avant peut différer

@@ -80,14 +80,17 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.
     Rattrapage du pilote : seulement les minutes complètes APRÈS l'entrée (la minute d'entrée peut contenir des prix d'avant).
   - ROBOT CLOUD (`robot/TradingPilotage.cs`, cBot C#, AccessRights.None, installé une fois sur PC — `robot/LISEZMOI.md`) :
-    fait appli fermée ce que l'appli fait ouverte. Aucun réglage : le PLAN est dans le commentaire des ordres (≤ 512 car.) :
-    `TP-app <cid> x=<b|t>,<BE R>,<activation R>,<distance R>,<R pts>` (pilote ; `ordExitTok`, aussi sur les ordres du ticket
-    et ceux de l'appli sur ligne) ; ligne : `L=h,<t ms>,<prix>` ou `L=s,<pa>,<pb>,<ka>,<kb>,<ext> q=<cotation a→armement>,<a→b>`
-    `w=<intervalles s depuis dim 00:00 UTC>|c|d` `k=<t|b|r>,<N>,<UT>,<armT>,<fin>,<tol>,<sens>` `o=<lot>,<stop pts>,<obj pts>`
-    (`lnPlanComment`). Battement : ordre `TP-robot` (achat limite à ½ prix, volume min) renouvelé toutes les 10 min, vie 30 min
+    fait appli fermée ce que l'appli fait ouverte. Aucun réglage : le PLAN est dans le commentaire des ordres. LIMITE RÉELLE
+    cTrader = 100 caractères (la doc Open API dit 512 : faux, refus « Field comment is too long » vu le 21/12 sur FTMO).
+    Ticket : `TP-app <cid> x=<b|t>,<BE R>,<activation R>,<distance R>,<R pts>` (`ordExitTok`, aussi ordres de l'appli sur ligne).
+    Ligne (`lnPlanComment` / `lnPlanFit`, précision réduite si > 100, sinon l'appli garde la main) : `TP-app <cid 6> L<t|b|r,
+    MAJ = achat><N><UT 5|f|h|3 = DERNIER car.>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<- | bBE,act,dist
+    | tBE,act,dist>/<h,prix,min ancre→armement b36 | s,prix à l'armement,pente par heure cotée,début,fin (min cotées b36, vide =
+    prolongée)>/<horaires : - | c | d | début.durée.jours b36 | déb-fin.… b36, minutes UTC depuis dim 00:00>` (≈ 50-99 car.). Battement : ordre `TP-robot` (achat limite à ½ prix, volume min) renouvelé toutes les 10 min, vie 30 min
     → `ordRobotAlive()`. Robot vu → l'armement pose un ordre GARÉ (limite à ½ ou 1,5 × prix, volume min, `ordParkSend`) que
     le robot pose sur la ligne / remplace par un ordre au marché ; l'appli ne fait qu'observer (`lnRobotObserve`), reprend la
-    main si le battement disparaît (`lnRobotTakeBack`), confie au robot une entrée en attente quand il revient. « arrêter » le
+    main si le battement disparaît (`lnRobotTakeBack`), confie au robot une entrée en attente quand il revient ; si cTrader refuse
+    l'ordre garé, l'appli surveille elle-même et ne retente le robot qu'après 10 min (`robotErr`). « arrêter » le
     pilote d'une position = marque garée `TP-stop <posId>` (« reprendre » l'annule ; le robot fait le ménage). Mécanique cachée
     des listes (`ordVisOrds`). Le robot est sans état (tout recalculé depuis le commentaire et les bougies closes depuis
     l'armement), ne recule jamais un stop, ne ferme jamais d'office, cassure trop ancienne = pas d'entrée (appli aussi).
@@ -137,8 +140,9 @@ ouverture hors ligne, aucune erreur.
 - Entrée sur ligne + passages en bêta (20/12/2026), testés sur serveur simulé (contact horizontale/oblique, Nᵉ passage, cassure,
   retour, cassure ratée, fiche). À valider avec lui sur compte démo, puis publier (avec son accord). Ensuite : le robot cTrader
   dans le cloud (pilote de sortie + entrée sur ligne appli fermée ; plan lu dans le commentaire des ordres ; 1 passage sur PC Windows).
-- Robot cloud écrit le 20/12/2026 (bêta + `robot/`), testé avec un miroir JS du C# sur serveur simulé (compilation C#
-  impossible ici : à faire sur son PC). À faire avec lui : installation sur PC (LISEZMOI), 1er essai sur démo, puis
-  publication de la bêta (la vraie appli n'écrit pas encore le plan dans les commentaires).
+- Robot cloud : installé le 20/12/2026 sur son compte FTMO Demo 7634451 (instance cloud AUDCAD h1, compilé sans erreur,
+  battement vu par l'appli, sauvegarde .algo faite). 21/12 : 1er essai d'entrée sur ligne refusé (commentaire > 100) →
+  format compacté (robot v2 : il doit RECOPIER le code et reconstruire, puis redémarrer l'instance — un PC est nécessaire,
+  ou cTrader Web). Ensuite : refaire l'essai A (ligne) et B (pilote) sur démo, puis publier la bêta (avec son accord).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.

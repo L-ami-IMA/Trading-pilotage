@@ -35,8 +35,10 @@
   const Flr = (a, b) => Math.floor(a / b);
   const Ov = (s, e, t0, t1) => Math.max(0, Math.min(e, t1) - Math.max(s, t0));
   function ExitPlan(c) {
-    const kv = Kv(c); if (!kv || kv.x === undefined) return null;
-    const a = kv.x.split(','); if (a.length < 5 || !a[0]) return null;
+    const kv = Kv(c); if (!kv) return null;
+    let v = kv.x;
+    if (v === undefined) { const Lp = ParseLine(c); if (!Lp || !Lp.ExitTxt || Lp.ExitTxt === '-') return null; v = Lp.ExitTxt[0] + ',' + Lp.ExitTxt.slice(1) + ',' + Lp.SlD; }
+    const a = v.split(','); if (a.length < 5 || !a[0]) return null;
     const x = { M: a[0][0], Be: N(a[1]), At: N(a[2]), D: N(a[3]), R: N(a[4]) };
     if ((x.M !== 'b' && x.M !== 't') || !(x.R > 0)) return null;
     if (isNaN(x.Be)) x.Be = 1; if (isNaN(x.At)) x.At = 2; if (isNaN(x.D)) x.D = 1;
@@ -74,39 +76,45 @@
     PlaceLimitOrder('Buy', s.VolumeInUnitsMin, px, HbLabel, sl, null, exp, HbComment);
   }
   // ---- lignes
+  const LineTok = c => { for (const t of c.split(' ')) if (t.length > 3 && t[0] === 'L' && t.indexOf('/') > 0) return t; return null; };
+  const B36 = s => { if (!s) return null; let i = 0, neg = s[0] === '-'; if (neg) i = 1; if (i >= s.length) return null; let v = 0; for (; i < s.length; i++) { const ch = s[i]; const d = ch >= '0' && ch <= '9' ? ch.charCodeAt(0) - 48 : ch >= 'a' && ch <= 'z' ? ch.charCodeAt(0) - 87 : -1; if (d < 0) return null; v = v * 36 + d; } return neg ? -v : v; };
   function ParseLine(c) {
-    const kv = Kv(c); if (!kv || kv.L === undefined || kv.k === undefined || kv.o === undefined) return null;
-    const a = kv.L.split(','), k = kv.k.split(','), oo = kv.o.split(','), L = {};
-    if (a[0] === 'h' && a.length >= 3) { L.Seg = false; L.Ta = Lg(a[1]); L.Pa = N(a[2]); }
-    else if (a[0] === 's' && a.length >= 6) {
-      L.Seg = true; L.Pa = N(a[1]); L.Pb = N(a[2]); L.Ka = N(a[3]); L.Kb = N(a[4]); L.Ext = Lg(a[5]);
-      if (kv.q === undefined) return null; const q = kv.q.split(','); if (q.length < 2) return null;
-      L.Qa = Lg(q[0]); L.Qab = Lg(q[1]); if (L.Qab === 0 || isNaN(L.Pb)) return null; if (isNaN(L.Ka)) L.Ka = 0; if (isNaN(L.Kb)) L.Kb = 1;
-    } else return null;
-    if (k.length < 7 || oo.length < 3 || !k[0]) return null;
-    L.Kind = k[0][0]; L.MinN = Lg(k[1]); L.Ut = k[2]; L.ArmT = Lg(k[3]); L.Exp = Lg(k[4]); L.Tol = N(k[5]); L.Side = N(k[6]) > 0 ? 1 : -1;
-    L.Lot = N(oo[0]); L.SlD = N(oo[1]); L.TpD = N(oo[2]); if (isNaN(L.TpD)) L.TpD = 0;
-    L.W = kv.w !== undefined ? kv.w : 'd';
-    if (L.W !== 'c' && L.W !== 'd') { const ws = []; for (const part of L.W.split('.')) { const se = part.split('-'); if (se.length === 2 && !isNaN(N(se[0])) && !isNaN(N(se[1]))) { ws.push(N(se[0]), N(se[1])); } } L.Ws = ws; }
-    if (kv.x !== undefined) { const xa = kv.x.split(','); L.Native = xa.length >= 4 && xa[0] === 't' && N(xa[3]) <= 1.0001; }
+    if (!c || !c.startsWith(AppTag)) return null; const tok = LineTok(c); if (!tok) return null;
+    const f = tok.slice(1).split('/'); if (f.length < 10 || f[0].length < 3) return null;
+    const L = {}; const kc = f[0][0]; L.Side = kc !== kc.toLowerCase() ? 1 : -1; L.Kind = kc.toLowerCase(); const uc = f[0].slice(-1); L.MinN = Lg(f[0].slice(1, -1)); L.Ut = { 5: 'M5', f: 'M15', h: 'H1', 3: 'H3' }[uc] || '?';
+    const am = B36(f[1]), hours = B36(f[2]); if (am === null || hours === null || hours <= 0) return null; L.ArmT = am * Minute; L.Exp = L.ArmT + hours * Hour;
+    L.Tol = N(f[3]); L.Lot = N(f[4]); L.SlD = N(f[5]); L.TpD = N(f[6]); if (isNaN(L.TpD)) L.TpD = 0;
+    L.ExitTxt = f[7]; if (L.ExitTxt !== '-' && (L.ExitTxt.length < 2 || !'bt'.includes(L.ExitTxt[0]))) L.ExitTxt = '-';
+    const ex = L.ExitTxt === '-' ? [] : L.ExitTxt.slice(1).split(','); L.Native = L.ExitTxt[0] === 't' && ex.length >= 3 && N(ex[2]) <= 1.0001;
+    const g = f[8].split(',');
+    if (g[0] === 'h' && g.length >= 3) { L.Seg = false; L.Pa = N(g[1]); const v = B36(g[2]); L.Ta = v !== null ? L.ArmT - v * Minute : 0; }
+    else if (g[0] === 's' && g.length >= 5) { L.Seg = true; L.Pa = N(g[1]); L.Slope = N(g[2]); const lo = B36(g[3]), hi = B36(g[4]); L.Lo = lo === null ? NaN : lo; L.Hi = hi === null ? NaN : hi; if (isNaN(L.Slope)) return null; }
+    else return null;
+    L.W = f[9];
+    if (L.W !== 'c' && L.W !== 'd' && L.W !== '-' && L.W.length > 0) {
+      const ws = [];
+      if (L.W.includes('-')) { for (const part of L.W.split('.')) { const se = part.split('-'); const a = B36(se[0]), b = B36(se[1]); if (se.length === 2 && a !== null && b !== null) ws.push(a, b); } }
+      else { const u = L.W.split('.'), st = B36(u[0]), len = B36(u[1]), mask = B36(u[2]); if (u.length === 3 && st !== null && len !== null && mask !== null) for (let dd = 0; dd < 7; dd++) if ((mask >> dd) & 1) ws.push(dd * 1440 + st, dd * 1440 + st + len); }
+      L.Ws = ws;
+    }
     if (!'tbr'.includes(L.Kind) || !['M5', 'M15', 'H1', 'H3'].includes(L.Ut)) return null;
-    if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || isNaN(L.Pa) || L.Exp <= 0 || L.ArmT <= 0) return null;
+    if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || isNaN(L.Pa)) return null;
     return L;
   }
   function OpenMs(t0, t1, L) {
     if (t1 < t0) return -OpenMs(t1, t0, L); if (t1 === t0) return 0;
     if (L.W === 'c') return t1 - t0;
     let tot = 0;
-    if (L.Ws && L.Ws.length >= 2) { for (let ws = Flr(t0 - 3 * Day, Week) * Week + 3 * Day - Week; ws < t1; ws += Week) for (let i = 0; i + 1 < L.Ws.length; i += 2) tot += Ov(ws + Math.trunc(L.Ws[i] * 1000), ws + Math.trunc(L.Ws[i + 1] * 1000), t0, t1); return tot; }
+    if (L.Ws && L.Ws.length >= 2) { for (let ws = Flr(t0 - 3 * Day, Week) * Week + 3 * Day - Week; ws < t1; ws += Week) for (let i = 0; i + 1 < L.Ws.length; i += 2) tot += Ov(ws + Math.trunc(L.Ws[i] * Minute), ws + Math.trunc(L.Ws[i + 1] * Minute), t0, t1); return tot; }
     tot = t1 - t0;
     for (let f = Flr(t0 - Day, Week) * Week + Day + 21 * Hour - Week; f < t1; f += Week) tot -= Ov(f, f + 49 * Hour, t0, t1);
     return tot;
   }
   function LineAt(L, t) {
-    if (!L.Seg) return L.Pa; if (L.Qab === 0) return NaN;
-    const u = (L.Qa + OpenMs(L.ArmT, t, L)) / L.Qab, ka = Math.min(0, L.Ka), kb = Math.max(1, L.Kb);
-    if ((u < ka - 1e-9 && L.Ext < 2) || (u > kb + 1e-9 && L.Ext < 1)) return NaN;
-    return L.Pa + (L.Pb - L.Pa) * u;
+    if (!L.Seg) return L.Pa;
+    const m = OpenMs(L.ArmT, t, L) / Minute;
+    if ((!isNaN(L.Lo) && m < L.Lo - 1e-6) || (!isNaN(L.Hi) && m > L.Hi + 1e-6)) return NaN;
+    return L.Pa + L.Slope * m / 60;
   }
   function Events(L, bars, Pp, nw) {
     const tol = L.Tol, sep = 3 * tol; let armed = true, brk = false, side = 0, n = 0, nR = 0; const from = L.Seg ? -Infinity : L.Ta - Pp;
@@ -143,7 +151,7 @@
   function Market(o, L, s, why) { const r = ExecuteMarketOrder(L.Side > 0 ? 'Buy' : 'Sell', RealVol(L), 'Trading-pilotage', L.SlD / s.PipSize, L.TpD > 0 ? L.TpD / s.PipSize : null, o.Comment, L.Native); if (!r.ok) { Fail(o, 'marché refusé'); return; } CancelPendingOrder(o); Print(`${why} : entrée au marché · position #${r.pos.positionId}`); }
   function OnLine(o, L, s, Ln, px, tol, parked) {
     const sd = L.Side, dg = s.Digits, tick = 10 ** -dg, price = round(Ln, dg), sl = round(price - sd * L.SlD, dg), tp = L.TpD > 0 ? round(price + sd * L.TpD, dg) : null;
-    const obl = L.Seg && Math.abs(L.Pb - L.Pa) > 1e-9, nw = now(), exp = obl ? Math.min(L.Exp, nw + Gtd) : L.Exp;
+    const obl = L.Seg && Math.abs(L.Slope) > 1e-12, nw = now(), exp = obl ? Math.min(L.Exp, nw + Gtd) : L.Exp;
     if (sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol) Market(o, L, s, '👆 Contact'); return; }
     if (!parked) { const move = Math.abs(price - o.TargetPrice), left = o.ExpirationTime ? o.ExpirationTime - nw : Infinity; if (move < Math.max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; }
     const vol = parked ? RealVol(L) : o.VolumeInUnits;
@@ -178,7 +186,7 @@
     }
     OnLine(o, L, s, Ln, px, tol, parked);
   }
-  function Lines() { for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || o.Comment.indexOf(' L=') < 0) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o); } catch (e) { Fail(o, e.message); } } }
+  function Lines() { for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment)) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o); } catch (e) { Fail(o, e.message); } } }
   Object.assign(R, {
     ParseLine, LineAt, OpenMs, Events, Lines, Pilot, Heartbeat, CleanStops,
     start() { R.on = true; Heartbeat(); Lines(); Print('robot démarré'); },

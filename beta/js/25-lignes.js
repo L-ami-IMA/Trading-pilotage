@@ -240,7 +240,7 @@ async function lnArm(T, X) {
   } else if (s.fid) await lnFiche(s, `🎯 Entrée sur ligne armée : ${LN_KIND[s.kind]} ${lnMinTxt(s.minN)}`, { status: 'armed', cid: sid, kind: 'line' });
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
   let rob = false;
-  if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { msg: '☁️ Robot injoignable (' + ordHuman(e) + ') : l’appli surveille tant qu’elle est ouverte' }); } }
+  if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordVib([30, 50, 30]); ordRenderNew();
   toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
@@ -277,8 +277,11 @@ async function lnTick() {
     await ordC(); if (OR.rec !== OR.gen) return; /* positions et ordres pas encore relus : on n'agit pas à l'aveugle */
     for (const s0 of lnList()) {
       try {
-        if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive()) { await lnRobotPlace(s0); continue; } /* robot (re)lancé : il prend le relais */
-        await lnStep(s0);
+        if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive() && !(Date.now() - (s0.robotErr || 0) < 10 * 6e4)) { /* robot (re)lancé : il prend le relais */
+          try { await lnRobotPlace(s0); continue; }
+          catch (e) { await lnSave(s0, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); }
+        }
+        await lnStep(CT.orLines[s0.sid] || s0);
       } catch (e) { await lnSave(s0, { msg: ordHuman(e) }); }
     }
   } finally { LN.busy = false; ordRenderSoft(); ordChartDirty(); }
@@ -410,18 +413,43 @@ function lnWeekTok(inst, t) {
   const ws = wsOf(t), corr = cvTzOff(tz, ws) - cvTzOff(tz, ws + 864e5), wsU = Math.floor((t - 3 * 864e5) / W) * W + 3 * 864e5;
   return S.map(([a, b]) => { const r = (((ws + a * 1000 + corr - wsU) % W) + W) % W / 1000; return `${Math.round(r)}-${Math.round(r + b - a)}`; }).join('.');
 }
-/* tout le plan dans le commentaire de l'ordre (lu par robot/TradingPilotage.cs) */
-function lnPlanComment(s, cid) {
-  const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6));
-  let c = `TP-app ${cid}` + ordExitTok(s.exit, s.slD);
-  if (d.type === 'h') c += ` L=h,${Math.round(d.a.t)},${f(d.a.p)}`;
-  else c += ` L=s,${f(d.a.p)},${f(d.b.p)},${f(Number(d.ka) || 0)},${f(d.kb === undefined ? 1 : Number(d.kb) || 1)},${cvExt(d)} q=${Math.round(lnOpenMs(d.a.t, s.armT, s.inst))},${Math.round(lnOpenMs(d.a.t, d.b.t, s.inst))} w=${lnWeekTok(s.inst, Math.min(d.a.t, s.armT))}`;
-  c += ` k=${s.kind[0]},${s.minN || 0},${s.ut},${Math.round(s.armT)},${Math.round(s.exp)},${f(lnTol(d))},${s.side > 0 ? 1 : -1} o=${f(s.lot)},${f(s.slD)},${f(lnTpD(s) || 0)}`;
-  return c;
+/* tout le plan dans le commentaire de l'ordre (lu par robot/TradingPilotage.cs) — 100 caractères MAX chez cTrader :
+   TP-app <cid> L<t|b|r (MAJUSCULE = achat)><N><UT : 5 f h 3 = M5 M15 H1 H3>/<armement : minutes depuis 1970, b36>/<heures b36>
+     /<tol>/<lot>/<stop pts>/<obj pts>/<sortie : - | bBE,act,dist | tBE,act,dist>/<ligne>/<horaires>
+   ligne : h,<prix>,<minutes de l'ancre à l'armement, b36>  |  s,<prix à l'armement>,<pente par heure cotée>,<début>,<fin>
+     (début / fin en minutes cotées depuis l'armement, b36 ; vide = prolongée)
+   horaires (oblique) : c (24/7) | d (fermé ven 21 h → dim 22 h UTC) | <début du jour>.<durée>.<jours> (b36, minutes UTC, même
+     séance chaque jour) | <début-fin>.<début-fin>… (minutes de la semaine depuis dimanche 00:00 UTC, b36) | - (horizontale) */
+function lnWeekMin(tok) {
+  if (tok === 'c' || tok === 'd') return tok;
+  const iv = tok.split('.').map(x => x.split('-').map(Number)).map(([a, b]) => [Math.round(a / 60), Math.round(b / 60)]);
+  const S0 = ((iv[0][0] % 1440) + 1440) % 1440, L0 = iv[0][1] - iv[0][0];
+  let mask = 0, uni = iv.every(([a, b]) => ((a % 1440) + 1440) % 1440 === S0 && b - a === L0);
+  if (uni) for (const [a] of iv) { const d = Math.floor(a / 1440) % 7; if (mask & (1 << d)) uni = false; mask |= 1 << d; }
+  return uni ? `${S0.toString(36)}.${L0.toString(36)}.${mask.toString(36)}` : iv.map(([a, b]) => `${a.toString(36)}-${b.toString(36)}`).join('.');
 }
+const lnExitTxt = ex => !ex || ex.m === 'tp' ? '-' : `${ex.m === 'betrail' ? 'b' : 't'}${+(ex.be || 1)},${+(ex.at || 2)},${+(ex.d || 1)}`;
+const LN_UTC = { M5: '5', M15: 'f', H1: 'h', H3: '3' };
+function lnPlanComment(s, cid, slopeDigits, l0Extra) {
+  const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6)), b = v => Math.round(v).toString(36);
+  const aM = Math.floor(s.armT / 6e4), aT = aM * 6e4, S0 = OR.spec[s.symId], dg = S0 ? ordDg(S0) : 2;
+  let geo, w = '-';
+  if (d.type === 'h') geo = `h,${f(d.a.p)},${b(Math.max(0, (aT - d.a.t) / 6e4))}`;
+  else {
+    const ab = lnOpenMs(d.a.t, d.b.t, s.inst), qa = lnOpenMs(d.a.t, aT, s.inst); if (!ab) throw new Error('Ligne sans durée cotée');
+    const L0 = d.a.p + (d.b.p - d.a.p) * qa / ab, slope = (d.b.p - d.a.p) / ab * 36e5, e = cvExt(d);
+    const ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, d.kb === undefined ? 1 : Number(d.kb) || 1);
+    const lo = e >= 2 ? '' : b(Math.floor((ka * ab - qa) / 6e4)), hi = e >= 1 ? '' : b(Math.ceil((kb * ab - qa) / 6e4));
+    geo = `s,${+L0.toFixed(dg + (l0Extra === undefined ? 2 : l0Extra))},${+slope.toPrecision(slopeDigits || 6)},${lo},${hi}`;
+    w = lnWeekMin(lnWeekTok(s.inst, Math.min(d.a.t, aT)));
+  }
+  const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0];
+  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(s.slD)}/${f(lnTpD(s) || 0)}/${lnExitTxt(s.exit)}/${geo}/${w}`;
+}
+const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= 100) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
-  const S = await ordSpecById(s.symId), now = Date.now(), cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = lnPlanComment(s, cid);
-  if (comment.length > 500) throw new Error('Plan trop long pour cTrader.');
+  const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
+  if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true } } });
   const r = await ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid });
   const oid = String((r.order || {}).orderId || '');

@@ -92,7 +92,7 @@ async function ordReconcile() {
 const ordIsPending = o => o && !o.closingOrder && [2, 3, 6, 'LIMIT', 'STOP', 'STOP_LIMIT'].includes(o.orderType) && [1, 'ORDER_STATUS_ACCEPTED', undefined].includes(o.orderStatus);
 
 /* ---------- robot cloud (cBot « TradingPilotage », dossier robot/ du dépôt) ----------
-   Il lit le plan dans le commentaire des ordres (« TP-app <cid> x=… L=… »), sans aucun réglage.
+   Il lit le plan dans le commentaire des ordres (« TP-app <cid> x=… » ou « TP-app <cid> L…/…/… », 100 caractères max), sans aucun réglage.
    Battement : ordre « TP-robot » renouvelé toutes les 10 min (vie 30 min) → présent = robot en marche.
    Ordres « garés » : limite très loin du prix, volume minimum, qui porte une entrée sur ligne ; le robot le pose sur la
    ligne quand le scénario le demande. « TP-stop <position> » : tu as repris la main, le robot laisse cette position. */
@@ -100,7 +100,7 @@ const OR_HB_LIFE = 30 * 6e4;
 const ordCmt = o => String((o && o.tradeData && o.tradeData.comment) || '');
 const ordIsHb = o => /^TP-robot/.test(ordCmt(o));
 const ordIsStopMark = o => /^TP-stop /.test(ordCmt(o));
-const ordIsCarrier = o => /^TP-app \S+ .*\bL=/.test(ordCmt(o));
+const ordIsCarrier = o => /^TP-app \S+ L[tbrTBR]\d/.test(ordCmt(o));
 function ordParked(o) {
   const q = ordQuote(o.tradeData && o.tradeData.symbolId), m = (q.bid + q.ask) / 2, p = Number(o.limitPrice || o.stopPrice);
   return Number.isFinite(m) && m > 0 ? Math.abs(p - m) > 0.2 * m : true;
@@ -129,14 +129,22 @@ function ordExitTok(ex, R) {
   const f = v => String(+(+v).toFixed(6));
   return ` x=${ex.m === 'betrail' ? 'b' : 't'},${f(ex.be || 1)},${f(ex.at || 2)},${f(ex.d || 1)},${f(R)}`;
 }
-const ordPosPlan = po => { const m = / x=([bt]),([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(ordCmt(po)); return m && !(m[1] === 't' && Number(m[4]) <= 1) ? { m: m[1], be: +m[2], at: +m[3], d: +m[4] } : null; };
+/* plan de sortie écrit dans un commentaire : « x=b,BE,act,dist,R » (ticket) ou champ sortie du plan de ligne (R = stop) */
+function ordPlanOf(c) {
+  let m = / x=([bt]),([\d.]+),([\d.]+),([\d.]+),([\d.]+)/.exec(c);
+  if (!m) { const L = / L[tbrTBR]\d+[5fh3]\/[^/]*\/[^/]*\/[^/]*\/[^/]*\/([\d.]+)\/[^/]*\/([bt])([\d.]+),([\d.]+),([\d.]+)\//.exec(c); if (L) m = [0, L[2], L[3], L[4], L[5], L[1]]; }
+  return m ? { m: m[1], be: +m[2], at: +m[3], d: +m[4], R: +m[5] } : null;
+}
+const ordPosPlan = po => { const p = ordPlanOf(ordCmt(po)); return p && !(p.m === 't' && p.d <= 1) ? p : null; };
 const ordStopMarkOf = posId => Object.values(OR.ord).find(o => ordIsStopMark(o) && ordCmt(o).slice(8).trim() === String(posId));
 /* ordre garé (volume minimum, très loin du prix) : battement, marque, porteur d'une entrée sur ligne */
 async function ordParkSend(S, side, slD, extra) {
   const q = ordQuote(S.id), mid = (q.bid + q.ask) / 2; if (!(mid > 0)) throw new Error('Prix pas encore reçu : réessaie dans un instant.');
   const dg = ordDg(S), park = ordRound(side > 0 ? mid * 0.5 : mid * 1.5, dg);
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: S.id, orderType: 2, tradeSide: side > 0 ? 1 : 2, volume: S.minVol || S.stepVol || 1, limitPrice: park, stopLoss: ordRound(park - side * slD, dg), label: 'Trading-pilotage', ...extra };
-  const c = await ordC(), r = await c.send(OR_PT.NEW, req, 20000); ordExec(r); return r;
+  const c = await ordC(), r = await c.send(OR_PT.NEW, req, 20000); ordExec(r);
+  if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { }); /* l'ordre est passé : le jeton a bien le droit « Trading » */
+  return r;
 }
 
 /* fiche technique d'un instrument : lot, pas, min/max, décimales */
@@ -812,7 +820,7 @@ function ordPosR(posId, po) {
   const t = ordFicheOf(posId), P = (CT.orPil || {})[posId], e = Number(po.price);
   const s0 = t ? num(t.stopInit || t.snapshot?.fields?.tStop || t.tStop) : P ? P.sl0 : NaN;
   const R = Math.abs(e - s0); if (R > 0) return R;
-  const m = / x=[bt],[\d.]+,[\d.]+,[\d.]+,([\d.]+)/.exec(ordCmt(po)); return m && +m[1] > 0 ? +m[1] : NaN; /* plan écrit pour le robot */
+  const p = ordPlanOf(ordCmt(po)); return p && p.R > 0 ? p.R : NaN; /* plan écrit pour le robot */
 }
 async function ordPosAct(a, posId, b) {
   const po = OR.pos[posId];
