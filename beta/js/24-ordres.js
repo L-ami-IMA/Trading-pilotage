@@ -107,6 +107,8 @@ function ordParked(o) {
 }
 /* ordres à montrer (sans la mécanique du robot : battement, ordres garés, marques) */
 const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !(ordIsCarrier(o) && ordParked(o)));
+/* liste « En cours » : un ordre posé pour une entrée sur ligne est déjà sur sa carte (Désarmer) → pas de doublon */
+const ordListOrds = () => { const own = new Set((typeof lnList === 'function' ? lnList() : []).map(s => String(s.orderId || ''))); return ordVisOrds().filter(o => !own.has(String(o.orderId))); };
 function ordRobot() {
   if (!OR.c || OR.rec !== OR.gen) return null;
   const now = Date.now(), hb = Object.values(OR.ord).find(o => ordIsHb(o) && !(Number(o.expirationTimestamp) > 0 && Number(o.expirationTimestamp) <= now));
@@ -415,7 +417,7 @@ function ordHeadSync() {
   const st = $('orConn'); if (!st) return;
   st.className = 'or-conn ' + (OR.c ? 'ok' : OR.err ? 'bad' : '');
   st.textContent = OR.c ? '●' : OR.err ? '⚠️' : '◌'; st.title = OR.c ? 'En direct' : OR.err ? 'Hors ligne' : 'Connexion…';
-  const n = Object.keys(OR.pos).length + ordVisOrds().length + (typeof lnList === 'function' ? lnList().length : 0), tb = $('orTabPos'); if (tb) tb.innerHTML = `📡 En cours${n ? ` <b>${n}</b>` : ''}`;
+  const n = Object.keys(OR.pos).length + ordListOrds().length + (typeof lnList === 'function' ? lnList().length : 0), tb = $('orTabPos'); if (tb) tb.innerHTML = `📡 En cours${n ? ` <b>${n}</b>` : ''}`;
 }
 function ordRender() {
   if (!OR.sheet) return;
@@ -897,7 +899,7 @@ function ordRenderPos() {
   const M = $('orMain'); if (!M || OR.tab !== 'pos') return;
   if (OR.hold && M.contains(OR.hold.el)) { OR.posDirty = true; return; } /* pas de redessin sous le doigt */
   if (M.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { ordLivePos(); return; }
-  const P = Object.values(OR.pos).sort((a, b) => Number(b.tradeData.openTimestamp) - Number(a.tradeData.openTimestamp)), O = ordVisOrds();
+  const P = Object.values(OR.pos).sort((a, b) => Number(b.tradeData.openTimestamp) - Number(a.tradeData.openTimestamp)), O = ordListOrds();
   const LH = typeof lnCardsHtml === 'function' ? lnCardsHtml() : '';
   const RB = ordRobotHtml();
   if (!OR.c && !P.length && !O.length && !LH) { M.innerHTML = `<div class="or-empty">${OR.err ? esc(OR.err) : '◌ Connexion à cTrader…'}</div>`; return; }

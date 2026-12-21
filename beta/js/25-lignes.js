@@ -135,8 +135,9 @@ function lnChartDraw(x, PW, PH) {
   for (const s of armed) {
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
     const yy = cvYp(L), lab = `🎯 ${LN_KIND[s.kind].split(' ')[1]} ${s.side > 0 ? '▲' : '▼'} · ${lnStateTxt(s, true)}`, tw = x.measureText(lab).width + 12;
-    x.fillStyle = '#10233bee'; x.fillRect(8, yy - 22, tw, 18); x.strokeStyle = ORC.e; x.lineWidth = 1; x.strokeRect(8.5, yy - 21.5, tw - 1, 17);
-    x.fillStyle = '#cfe4ff'; x.fillText(lab, 14, yy - 13);
+    const x0 = 58; /* à droite des boutons d'outils (ne passe plus dessous) */
+    x.fillStyle = '#10233bee'; x.fillRect(x0, yy - 22, tw, 18); x.strokeStyle = ORC.e; x.lineWidth = 1; x.strokeRect(x0 + 0.5, yy - 21.5, tw - 1, 17);
+    x.fillStyle = '#cfe4ff'; x.fillText(lab, x0 + 6, yy - 13);
   }
   x.restore();
 }

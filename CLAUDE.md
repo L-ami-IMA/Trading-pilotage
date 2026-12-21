@@ -142,7 +142,9 @@ ouverture hors ligne, aucune erreur.
   dans le cloud (pilote de sortie + entrée sur ligne appli fermée ; plan lu dans le commentaire des ordres ; 1 passage sur PC Windows).
 - Robot cloud : installé le 20/12/2026 sur son compte FTMO Demo 7634451 (instance cloud AUDCAD h1, compilé sans erreur,
   battement vu par l'appli, sauvegarde .algo faite). 21/12 : 1er essai d'entrée sur ligne refusé (commentaire > 100) →
-  format compacté (robot v2 : il doit RECOPIER le code et reconstruire, puis redémarrer l'instance — un PC est nécessaire,
-  ou cTrader Web). Ensuite : refaire l'essai A (ligne) et B (pilote) sur démo, puis publier la bêta (avec son accord).
+  format compacté → robot v2 installé par lui le 21/12 : essai A RÉUSSI sur démo (vente 0,01 GER40.cash, ordre garé posé par
+  le robot à 25 744,79, SL/TP +250/−250 pts exacts, jeton « Trading » OK). Reste : essai B (pilote BE ➜ suiveur appli
+  fermée), puis publier la bêta (avec son accord). Liste « En cours » : l'ordre d'une entrée sur ligne n'apparaît plus en
+  double (`ordListOrds`).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
