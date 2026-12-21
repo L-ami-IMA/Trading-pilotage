@@ -173,7 +173,8 @@ function opLoose(exT, at) {
 }
 function opDay(k, cut, exT) {
   const live = cut === Infinity, o = { n: 0, pnl: 0, exposed: 0, unk: 0 };
-  opLoose(exT, live ? Date.now() : cut).forEach(p => {
+  let L = []; try { L = opLoose(exT, live ? Date.now() : cut); } catch (e) { console.warn('positions cTrader illisibles', e); } /* une donnée cTrader imprévue ne doit jamais casser l'écran */
+  L.forEach(p => {
     if (!(p.openTs < cut)) return;
     if (dayOf(p.openTs) === k) o.n++;
     if (p.closed && p.closeTs < cut) { if (dayOf(p.closeTs) === k) o.pnl += p.net; }
@@ -193,8 +194,9 @@ function opBook(fid) {
   const B = { n: open.length + ask.length, eur: ds.exposed, est: ds.expEst, unk, wait: A.length, waitEur: A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0), day: ds.n, loss: Math.max(0, -ds.pnl), lim: dayStopLine(), mp: dayMaxPos() };
   OP.bookC = { at: Date.now(), fid, B }; return B;
 }
+const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* petits risques au centime : 0,5 € et non 1 € */
 function opWarn(T, risk) {
-  const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = v => Math.round(v) + ' €';
+  const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
   if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `📡 ${B.n} ouverte${B.n > 1 ? 's' : ''} · ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `📌 ${B.wait} en attente · ${eur(B.waitEur)}` : ''].filter(Boolean).join(' · ') });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
@@ -218,7 +220,7 @@ function opRow(o) {
   return `<button type="button" class="ln-home op-row ${o.cls}" ${o.attr}><span class="lh-ic">${o.d > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'}</span>
     <span class="lh-t"><b>${esc(o.inst)} ${o.d > 0 ? 'achat' : 'vente'} · ${esc(String(o.lot).replace('.', ','))} lot${num(o.lot) >= 2 ? 's' : ''}</b><span class="op-px">➜ ${esc(o.e)} <i>⛔ ${esc(o.s || 'aucun stop vu')}</i> ${o.badge}</span><small>depuis ${esc(fmtDur((Date.now() - o.ts) / 6e4))} · ${o.sub}</small></span><span class="lh-go">›</span></button>`;
 }
-function opRiskBadge(v, st) { return st && (st.k === 'be' || st.k === 'lock') ? `<b class="tc-ok">${st.label}</b>` : Number.isFinite(v) && v > 0 ? `<b class="tc-bad">risque ${Math.round(v)} €</b>` : '<b class="tc-warn">risque inconnu</b>'; }
+function opRiskBadge(v, st) { return st && (st.k === 'be' || st.k === 'lock') ? `<b class="tc-ok">${st.label}</b>` : Number.isFinite(v) && v > 0 ? `<b class="tc-bad">risque ${opEur(v)}</b>` : '<b class="tc-warn">risque inconnu</b>'; }
 /* Journal : bloc « En cours » en tête ; ces positions ne sont pas répétées dans la liste */
 function opHeadHtml(all) {
   const A = opAsk(), T = all ? trades.filter(t => isExec(t) && !isClosed(t)).sort((a, b) => execTsOf(b) - execTsOf(a)) : [];

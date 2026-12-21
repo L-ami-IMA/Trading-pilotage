@@ -152,5 +152,8 @@ ouverture hors ligne, aucune erreur.
 - Prochaines étapes proposées : canal, zone (rectangle), triangle ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
+- Piège vu le 21/12 (vraies données) : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1). `ctPositions` avec une tolérance de 1
+  croyait une position de 0,01 lot déjà clôturée → plantage de la synchro. Corrigé en bêta, PAS dans la version en service
+  (`js/21-ctrader.js`) tant que la bêta n'est pas publiée. Toujours tester aussi avec 0,01 et 0,02 lot.
 - Tests : faux serveur cTrader injecté avant chargement (`fakect.js`, hors dépôt : à recréer si besoin) + Playwright/Chrome
   (`/usr/bin/google-chrome`, 412×915) ; `robot/miroir-test.js` rejoue le robot sur ce faux serveur.

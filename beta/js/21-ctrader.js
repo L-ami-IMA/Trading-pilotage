@@ -89,7 +89,7 @@ function ctPositionsCalc() {
     const commOpen = opens.reduce((a, d) => a + ctMoney(d.commission, d.moneyDigits), 0);
     const commClose = closes.reduce((a, d) => a + ctMoney(d.closePositionDetail.commission, d.closePositionDetail.moneyDigits ?? d.moneyDigits), 0);
     const comm = commClose + commOpen * Math.max(0, 1 - (oV > 0 ? Math.min(cV, oV) / oV : 0));
-    const closed = oV > 0 && cV >= oV - 1;
+    const closed = oV > 0 && closes.length > 0 && cV >= oV - 0.5; /* volumes entiers : 0,01 lot = 1 → une tolérance de 1 la croyait déjà clôturée */
     return {
       id: String(pid), symId: opens[0].symbolId, symName: sym.name || ('#' + opens[0].symbolId), instr: ctInstr(sym.name), digits: Number(sym.digits) || 2,
       dir: ctSide(opens[0].tradeSide), openTs: opens[0].executionTimestamp, closeTs: closed ? closes[closes.length - 1].executionTimestamp : null,
