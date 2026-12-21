@@ -124,28 +124,21 @@ Avant une publication : simuler la mise à jour sur place (ancienne version serv
 au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
 ouverture hors ligne, aucune erreur.
 
-## Où on en est (20/12/2026)
+## Où on en est (21/12/2026)
 
-- Bêta publiée comme version en service le 20/12/2026 (graphique, traits, ordres, pilote, console refondue).
-  Mise à jour simulée : données identiques, mêmes écrans, hors ligne OK. La bêta reste le canal de test.
-
-- Bêta en test par l'utilisateur : découpage validé, graphique en direct + traits (horizontale, oblique avec
-  allonger / infini / dupliquer / inverser, flèches déplaçables en entier avec taille −/+, style couleur-épaisseur-pointillé, verrou par trait) en ligne.
-- À vérifier avec lui : alignement des bougies H3 face à son appli cTrader ; réglage de l'aimant au doigt.
-- Prochaines étapes proposées : canal, zone (rectangle), triangle ; puis vérification de la grille
-  « Ce que montre le graphique » par les traits tracés (S/R proches de l'entrée, 3ᵉ passage, cassure-retest).
-- Ordres depuis l’appli en bêta (19/12/2026), testés sur serveur simulé seulement : il doit régénérer son jeton avec l'accès
-  « Trading » pour un vrai essai (compte démo / challenge d'abord). À vérifier avec lui au 1er vrai ordre : unités de volume et
-  `relativeStopLoss` sur ses symboles FTMO, comportement du suiveur natif, message d'erreur exact en lecture seule.
-- Entrée sur ligne + passages en bêta (20/12/2026), testés sur serveur simulé (contact horizontale/oblique, Nᵉ passage, cassure,
-  retour, cassure ratée, fiche). À valider avec lui sur compte démo, puis publier (avec son accord). Ensuite : le robot cTrader
-  dans le cloud (pilote de sortie + entrée sur ligne appli fermée ; plan lu dans le commentaire des ordres ; 1 passage sur PC Windows).
-- Robot cloud : installé le 20/12/2026 sur son compte FTMO Demo 7634451 (instance cloud AUDCAD h1, compilé sans erreur,
-  battement vu par l'appli, sauvegarde .algo faite). 21/12 : 1er essai d'entrée sur ligne refusé (commentaire > 100) →
-  format compacté → robot v2 installé par lui le 21/12 : essai A RÉUSSI sur démo (vente 0,01 GER40.cash, ordre garé posé par
-  le robot à 25 744,79, SL/TP +250/−250 pts exacts, jeton « Trading » OK). Reste : essai B (pilote BE ➜ suiveur appli
-  fermée), puis publier la bêta (avec son accord). Liste « En cours » : l'ordre d'une entrée sur ligne n'apparaît plus en
-  double (`ordListOrds`). Entrées armées visibles aussi sur l'Accueil (voie « 📌 Entrées armées » de À traiter) et en tête du
-  Journal (`lnHomeHtml`, `jArmedRender`) ; toucher = console sur « En cours » ; fiche armée = badge « 📌 Armée sur ligne ».
+- Version en service = bêta du 20/12 (graphique, traits, ordres, pilote, console refondue). Depuis, SEULEMENT dans `beta/` +
+  `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
+  graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
+  doublon, cassure ancienne = pas d'entrée en retard.
+- Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
+  Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
+- Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
+  À faire : essai B = petit ordre au marché sortie « BE ➜ suiveur », appli FERMÉE, vérifier BE à +1 R puis suiveur à +2 R
+  dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
+  robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
+- À vérifier avec lui : alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
+- Prochaines étapes proposées : canal, zone (rectangle), triangle ; grille « Ce que montre le graphique » vérifiée par les
+  traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
-- Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.
+- Tests : faux serveur cTrader injecté avant chargement (`fakect.js`, hors dépôt : à recréer si besoin) + Playwright/Chrome
+  (`/usr/bin/google-chrome`, 412×915) ; `robot/miroir-test.js` rejoue le robot sur ce faux serveur.
