@@ -252,7 +252,7 @@ const ordNothing = e => /NOTHING_TO_AMEND|nothing to (amend|change)/i.test(Strin
 const ordQuote = id => OR.px[Number(id)] || {};
 let ordCalcRaf = 0, ordPilT = {};
 function ordTick(id) {
-  if (!ordCalcRaf) ordCalcRaf = requestAnimationFrame(() => { ordCalcRaf = 0; if (OT && OT.spec) ordCalc(); if (OR.sheet && OR.tab === 'pos') ordLivePos(); });
+  if (!ordCalcRaf) ordCalcRaf = requestAnimationFrame(() => { ordCalcRaf = 0; if (OT && OT.spec) ordCalc(); if (OR.sheet && OR.tab === 'pos') ordLivePos(); if (typeof opLiveTick === 'function') opLiveTick(); });
   if (Date.now() - (ordPilT[id] || 0) >= 1000) { ordPilT[id] = Date.now(); ordPilotTick(id).catch(() => { }); }
   if (typeof CV !== 'undefined' && CV.on) ordChartDirty();
 }
@@ -598,7 +598,7 @@ function ordHoldCancel(msg) {
   const s = H.el.querySelector('small'); if (msg && s) { const o = s.textContent; s.textContent = msg; setTimeout(() => { if (s.isConnected) s.textContent = o; }, 1600); }
   ordAfterHold();
 }
-function ordAfterHold() { if (OR.posDirty) { OR.posDirty = false; ordRenderPos(); } }
+function ordAfterHold() { if (OR.homeDirty) { OR.homeDirty = false; renderAll(); } if (OR.posDirty) { OR.posDirty = false; ordRenderPos(); } }
 /* relâché n'importe où (même hors du bouton) : l'appui s'arrête là, rien ne part */
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(ordRep); ordRep = null; if (OR.hold) ordHoldCancel('Maintiens jusqu’au bout du remplissage'); }, true));
 function ordHoldEnd() { }
@@ -798,12 +798,20 @@ async function ordAmendPos(posId, o) {
   try { const r = await c.send(OR_PT.AMEND_POS, req, 15000); ordExec(r); return r; }
   catch (e) { if (ordNothing(e)) return null; throw e; }
 }
+/* ½ possible ? au lot minimum (0,01 DAX), la « moitié » serait la position entière */
+function ordHalfVol(vol, S) { const step = (S && S.stepVol) || 1, v = Math.floor(vol / 2 / step) * step; return v >= ((S && S.minVol) || step) ? v : 0; }
 async function ordClosePos(posId, half) {
-  const po = OR.pos[posId]; if (!po) return;
-  const S = await ordSpecById(po.tradeData.symbolId), vol = Number(po.tradeData.volume), step = S.stepVol || 1;
-  const v = half ? Math.max(S.minVol || step, Math.floor(vol / 2 / step) * step) : vol;
-  OR.busy[posId] = half ? 'half' : 'close'; ordRenderPos();
+  posId = String(posId); if (OR.busy[posId]) return;
+  const draw = () => { ordRenderPos(); if (typeof opCloseDraw === 'function') opCloseDraw(posId); };
+  OR.busy[posId] = half ? 'half' : 'close'; draw();
+  /* l'état réel d'abord : la carte de l'Accueil peut servir avant que la connexion soit prête */
+  try { await ordC(); if (!OR.pos[posId] || OR.rec !== OR.gen) await ordReconcile(); }
+  catch (e) { delete OR.busy[posId]; draw(); toast(ordHuman(e) + ' Rien n’a été fermé.', true); return; }
+  const po = OR.pos[posId];
+  if (!po) { delete OR.busy[posId]; draw(); toast('Cette position n’est plus ouverte chez cTrader : je complète ta fiche.'); if (typeof ctSyncNow === 'function') ctSyncNow(false); return; }
   try {
+    const S = await ordSpecById(po.tradeData.symbolId), vol = Number(po.tradeData.volume), v = half ? ordHalfVol(vol, S) : vol;
+    if (!v) { toast('Déjà au lot minimum : impossible d’en fermer la moitié.', true); return; }
     const c = await ordC(), w = ordWait((ty, P) => ty === 'filled' && P.position && String(P.position.positionId) === posId, 15000, { posId });
     w.catch(() => { });
     const r = await c.send(OR_PT.CLOSE, { ctidTraderAccountId: Number(CT.acc), positionId: Number(posId), volume: v }, 15000);
@@ -811,8 +819,9 @@ async function ordClosePos(posId, half) {
     if (OR_EX[r.executionType] !== 'filled') await w.catch(() => null);
     ordVib([30, 50, 30]); toast(half ? '✂️ Moitié clôturée chez cTrader.' : '✕ Position clôturée chez cTrader.');
     const t = ordFicheOf(posId); if (t && half) await liveSave(t, { tSecure: ['be', 'lock'].includes(t.tSecure) ? t.tSecure : 'part', tLatent: 'profit', tPart: (Number(t.tPart) || 0) + 1 }, '✂️ Moitié clôturée chez cTrader (depuis l’appli)');
+    if (half && typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500); /* lot restant, résultat partiel */
   } catch (e) { toast(ordHuman(e), true); ordVib([60, 40, 60]); }
-  finally { delete OR.busy[posId]; ordRenderPos(); }
+  finally { delete OR.busy[posId]; draw(); }
 }
 async function ordCancel(orderId) {
   OR.busy['o' + orderId] = 1; ordRenderPos();
@@ -935,7 +944,7 @@ function ordPosCard(po) {
       ${canPilot ? `<button type="button" class="chip" data-p-act="pilot" data-pos="${id}">🤖 Piloter mon plan</button>` : ''}
       <button type="button" class="chip" data-p-act="edit" data-pos="${id}">✏️ SL / TP</button>
       <button type="button" class="chip" data-p-act="chart" data-pos="${id}">📈</button></div>
-      <div class="or-closes"><button type="button" class="or-hold sm sell" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✂️ Clôturer ½</b></button><button type="button" class="or-hold sm sell" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✕ Clôturer tout</b></button></div>`}
+      <div class="or-closes">${ordHalfVol(Number(po.tradeData.volume), S) ? `<button type="button" class="or-hold sm sell" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✂️ Clôturer ½</b></button>` : '<button type="button" class="or-hold sm off" disabled><b>½ : lot minimum</b></button>'}<button type="button" class="or-hold sm sell" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✕ Clôturer tout</b></button></div>`}
   </div>`;
 }
 function ordOrdCard(o) {

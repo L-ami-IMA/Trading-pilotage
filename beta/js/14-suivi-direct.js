@@ -97,8 +97,9 @@ const isLiveT = t => !!String(t.tEntryActual || '').trim() && !isClosed(t);
 /* gestes de la fiche : allumés selon l'état réel de la position */
 function cpChipsHtml(t) {
   const st = stopState(t), part = Number(t.tPart) > 0 || t.tSecure === 'part';
+  const LK = typeof opLinked === 'function' && opLinked(t);
   const c = (k, cls, on, l) => `<button type="button" class="chip ${cls}${on ? ' on' : ''}" data-cp="${k}">${l}${on ? ' ✓' : ''}</button>`;
-  return c('be', 'pos', st.k === 'be', '🔒 Break even') + c('lock', 'pos', st.k === 'lock', '🛡 Stop en gain') + c('part', 'pos', part, `✂️ Partiel${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}`) + c('stop', '', false, '↕ Stop déplacé') + c('add', 'neg', false, '➕ Renfort');
+  return c('be', 'pos', st.k === 'be', '🔒 Break even') + c('lock', 'pos', st.k === 'lock', '🛡 Stop en gain') + (LK ? '' : c('part', 'pos', part, `✂️ Partiel${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}`)) + c('stop', '', false, LK ? '↕ Stop / TP' : '↕ Stop déplacé') + c('add', 'neg', false, LK ? '➕ Noter un renfort' : '➕ Renfort');
 }
 const latFmt = (t, v) => { const n = Number(String(v).replace(',', '.')), rk = riskR1(t); return !Number.isFinite(n) ? String(v) : rk ? rR(n / rk) : (n > 0 ? '+' : '') + n; };
 function latHistHtml(t) {
@@ -122,33 +123,36 @@ document.addEventListener('input', e => {
   if ($('cLatNowR')) $('cLatNowR').textContent = e.target.value.trim() !== '' && Number.isFinite(v) && rk ? '≈ ' + rR(v / rk) : '';
 });
 function liveCardHtml(t, psy, compact, psyOpen) {
+  const LK = typeof opLinked === 'function' && opLinked(t); /* ouverte chez cTrader : les gestes agissent là-bas, jamais une simple note qui ferait croire à une sortie */
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
   const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
   return `<div class="lv-card${compact ? ' compact' : ''} lvs-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     ${typeof opTag === 'function' ? opTag(t) : ''}
-    ${posRuler(t) ? `<div class="lv-ruler">${posRuler(t)}</div>` : ''}
-    <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? `<span class="lv-px ok"><b>${esc(exitPlanOf(t).label)}</b></span>` : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
+    ${posRuler(t) ? `<div class="lv-ruler" data-lvr="${t.id}">${typeof opRuler === 'function' ? opRuler(t) : posRuler(t)}</div>` : ''}
+    <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? `<span class="lv-px ok"><b>${esc(exitPlanOf(t).label)}</b></span>` : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${LK && Number(t.ct.closedLots) > 0 ? `${ctLots(num(t.tLotActual) - t.ct.closedLots).replace('.', ',')} sur ` : ''}${esc(String(t.tLotActual).replace('.', ','))}</b></span>` : ''}</div>
     ${trailOf(t) && t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId] ? `<div class="lv-trail">🤖 ${esc(exitPlanOf(t).label)} : l’appli pose le break even et active le suiveur pour toi tant qu’elle est ouverte. Ne coupe pas à la main.</div>` : ''}
     ${trailOf(t) && !(t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId]) ? (() => { const P = exitPlanOf(t); return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
     <div class="lv-acts">
       <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
       <button type="button" class="chip pos${st.k === 'lock' ? ' on' : ''}" data-lv-act="lock">🛡 Stop en gain${st.k === 'lock' ? ' ✓' : ''}</button>
-      <button type="button" class="chip pos${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' ✓' : ''}${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}</button>
-      <button type="button" class="chip" data-lv-act="stop">↕ Stop</button>
-      <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>
+      ${LK ? '' : `<button type="button" class="chip pos${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' ✓' : ''}${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}</button>`}
+      <button type="button" class="chip" data-lv-act="stop">${LK ? '↕ Stop / TP' : '↕ Stop'}</button>
+      <button type="button" class="chip neg" data-lv-act="add">${LK ? '➕ Noter un renfort' : '➕ Renfort'}</button>
       ${t.ct && t.ct.posId && typeof ordAvail === 'function' && ordAvail() ? '<button type="button" class="chip" data-lv-act="ord">📡 Gérer chez cTrader</button>' : ''}
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
     ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${plur((t.tMoments || []).length, 'relevé')}</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
+    ${LK ? opCloseHtml(t) : ''}
     ${xcHtml(t)}
   </div>`;
 }
 function renderLive() {
   const box = (id, retro, title, hint) => {
     const el = $(id); if (!el) return;
+    if (OR.hold && el.contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt */
     if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
     if (el.querySelector('.xc-panel:not(.hide)')) return; /* clôture express en cours de saisie : on ne l'efface pas */
     const L = openPositions(retro);
@@ -180,6 +184,7 @@ document.addEventListener('click', async e => {
   if (a === 'open') return openLiveIn(t0.id, 's2');
   if (a === 'ord') { ordOpen({ tab: 'pos', fresh: false }); return; }
   if (a === 'close') return openLiveIn(t0.id, 's3');
+  if (a === 'stop' && opLinked(t0)) { opEditStop(t0.ct.posId); return; }
   if (a === 'stop' || a === 'add') return openLiveIn(t0.id, 's2', a);
   if (a === 'lock') { if (!lockBox) return openLiveIn(t0.id, 's2', 'lock'); lockBox.classList.toggle('hide'); lockBox.querySelector('input').focus(); return; }
   if (a === 'lockx') { lockBox.classList.add('hide'); return; }
@@ -190,7 +195,7 @@ document.addEventListener('click', async e => {
     const atBroker = typeof ordAmendFromFiche === 'function' ? await ordAmendFromFiche(t0, r.patch.tStop) : null;
     if (atBroker === false) return;
     if (atBroker) r.label += ' · posé chez cTrader';
-    if (await liveSave(t0, r.patch, r.label)) toast(r.st.k === 'lock' ? `Profit verrouillé : ${r.st.label.replace('🛡 Profit sécurisé ', '')}. Le reste est du bonus.` : 'Break even noté : cette position ne peut plus te coûter.');
+    if (await liveSave(t0, r.patch, r.label)) toast(r.st.k === 'lock' ? `${atBroker ? '🛡 Stop en gain posé chez cTrader' : 'Profit verrouillé'} : ${r.st.label.replace('🛡 Profit sécurisé ', '')}. Le reste est du bonus.` : (atBroker ? '🔒 Break even posé chez cTrader' : 'Break even noté') + ' : cette position ne peut plus te coûter.');
     return;
   }
   if (a === 'part') {

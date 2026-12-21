@@ -386,7 +386,7 @@ function showT(id, fromPop, mode, tab0) {
       ${isLiveT(t) ? '' : '<p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>'}
       <div id="cStyleM"></div>
 ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips">${cpChipsHtml(t)}</div><div id="cpBox"></div>
-      <div class="mg-vals"><label><small>Stop</small><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
+      <div class="mg-vals"${opLinked(t) ? ` data-op-edit="${t.ct.posId}"` : ''}><label><small>Stop</small><input id="cStopF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
       <div class="mg-lat"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
         <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
         <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
@@ -412,6 +412,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
 
     <!-- ③ CLÔTURE & SORTIE -->
     <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
+      ${opLinked(t) ? `<div class="op-ban"><b>📡 Encore ouverte chez cTrader</b><span>Ferme-la ici : la sortie, l’heure et le résultat se remplissent seuls.</span>${opCloseHtml(t)}</div><details class="op-man"><summary>✍️ Saisir la sortie à la main (ne ferme rien chez cTrader)</summary>` : ''}
       <div class="grid">
         <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="cExit" inputmode="decimal" autocomplete="off" placeholder="prix" value="${esc(t.tExitActual ?? '')}"><div class="fld-usd pxusd"><input id="cPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat" value="${esc(t.close?.pnl ?? '')}"></div></div></div>
         <div class="full rrq" id="cExitQuick"><small>Sortie</small><button type="button" data-cexit="tp">🎯 au TP</button><button type="button" data-cexit="be">⚖️ break even</button><button type="button" data-cexit="sl">⛔ au stop</button></div>
@@ -419,7 +420,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         <div class="full" id="cCalcHint"></div>
         <div class="full" id="cRR"></div>
         <div class="full" id="cStyle"></div>
-      </div>
+      </div>${opLinked(t) ? '</details>' : ''}
     </div>
     <div class="tpanel" data-p="exitm" data-ts="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
       <p class="hint" style="margin:-4px 0 6px">Comment tu es sorti (BE, sécurisation, suiveur, type de clôture), puis ce qu’a fait le marché après coup.</p>
@@ -515,6 +516,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   const saveBilan = async () => {
     const t0 = cur();
     const noteText = $('cNote').value.trim();
+    if (opLinked(cur())) { $('cStopF').value = cur().tStop || ''; $('cTargetF').value = cur().tTarget || ''; } /* stop et objectif viennent de cTrader : une fiche ouverte depuis un moment ne les ramène pas en arrière */
     const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
     { const eT = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : execTsOf(t0), xT = $('cExitAt').value ? new Date($('cExitAt').value).getTime() : NaN, soon = Date.now() + 5 * 6e4;
       if ($('cExecAt').value && eT > soon) { toast('Heure d’entrée dans le futur : vérifie-la.', true); $('cExecAt').focus(); return; }
@@ -881,7 +883,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       if (k === 'be') {
         const r = secureStopPatch(t0, 'be');
         if (r.err) { toast(r.err, true); return; }
-        if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'be'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); toast('Break even noté : cette position ne peut plus te coûter.'); }
+        const ab = await ordAmendFromFiche(t0, r.patch.tStop); if (ab === false) return; if (ab) r.label += ' · posé chez cTrader'; /* d'abord chez cTrader, puis dans la fiche */
+        if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'be'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); toast((ab ? '🔒 Break even posé chez cTrader' : 'Break even noté') + ' : cette position ne peut plus te coûter.'); }
         return;
       }
       const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
@@ -892,8 +895,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       const inp = box.querySelector('[data-lkpx]'), go2 = box.querySelector('[data-lkgo]'), res = box.querySelector('[data-lkres]');
       inp.oninput = () => { const r = secureStopPatch(cur(), 'lock', inp.value); go2.disabled = !!r.err; res.innerHTML = inp.value.trim() ? `<div class="cf-ch ${r.err ? 'warn' : 'ok'}">${esc(r.err || r.st.label)}</div>` : ''; };
       box.querySelector('[data-lkx]').onclick = () => { box.innerHTML = ''; };
-      go2.onclick = async () => { const r = secureStopPatch(cur(), 'lock', inp.value); if (r.err) return toast(r.err, true); if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'lock'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); box.innerHTML = ''; toast(`Profit verrouillé : ${r.st.label.replace('🛡 Profit sécurisé ', '')}.`); } };
+      go2.onclick = async () => { const r = secureStopPatch(cur(), 'lock', inp.value); if (r.err) return toast(r.err, true); go2.disabled = true; const ab = await ordAmendFromFiche(cur(), r.patch.tStop); if (ab === false) { go2.disabled = false; return; } if (ab) r.label += ' · posé chez cTrader'; if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'lock'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); box.innerHTML = ''; toast(`${ab ? '🛡 Stop en gain posé chez cTrader' : 'Profit verrouillé'} : ${r.st.label.replace('🛡 Profit sécurisé ', '')}.`); } };
       inp.focus();
+    } else if (k === 'stop' && opLinked(t0)) { opEditStop(t0.ct.posId);
     } else if (k === 'stop' || k === 'add') {
       /* friction asymétrique : protéger = 1 geste ; augmenter le risque = confrontation au plan figé + raison écrite */
       const box = $('cpBox'), sf = t0.snapshot?.fields || {}, plan = planInvalidation(t0);

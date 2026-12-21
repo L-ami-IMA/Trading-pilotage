@@ -109,6 +109,11 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Ticket : `opWarn` (positions ouvertes, en attente, max du jour, pire cas) → appui 2 s, jamais de blocage.
     Entrée armée sans fiche : « 📋 Préparer avant le déclenchement » (`opPrepStart`, `CT.prepLn`, bandeau `#lnPrepBan`) ; enregistrée avant =
     préparée et reliée ; déclenchée avant l'enregistrement = contexte fondu dans la fiche automatique, reste non préparée.
+    Carte « En cours » (accord du 21/12) : si `opLinked(t)` (ouverte chez cTrader, ordres permis), TOUS les gestes agissent chez cTrader, sur la carte
+    comme dans la fiche : ½ / tout (appui maintenu, `.op-close`, `ordClosePos`), BE, stop en gain, « ↕ Stop / TP » (`opEditStop` → console).
+    Jamais de bouton qui note une sortie sans la faire (Clôture express, Partiel masqués ; saisie à la main repliée et dite telle ; « Noter un
+    renfort » = seule exception, nommée). ½ refusé au lot minimum (`ordHalfVol` : avant, « ½ » de 0,01 lot fermait tout).
+    Barre : `posRuler(t, { live, now })`, prix en R rafraîchi 2×/s (`opLiveTick`), jamais de montant en €. Pas de redessin sous le doigt (`OR.homeDirty`).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),

@@ -120,9 +120,9 @@ $('tList').addEventListener('click', async e => {
   try { await dbPut('trades', rec); skipped = skipped.filter(x => x.id !== t.id); upsert(trades, rec); renderAll(); toast('Position remise dans les préparées.'); } catch (err) { toast('Erreur : ' + err.message, true); }
 });
 function xcHtml(t, compact) {
-  const noExec = !String(t.tEntryActual || '').trim();
+  const noExec = !String(t.tEntryActual || '').trim(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">🧭 Gérer</button><button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}
+    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
       <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>

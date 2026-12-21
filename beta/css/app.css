@@ -1896,3 +1896,8 @@ body.or-on .cv.on .cv-hint{display:none}
 .op-ban{display:flex;flex-direction:column;gap:3px;margin:8px 0;padding:10px 12px;border-radius:12px;border:1px solid #4a566a;background:#151d2a;font-size:13px}
 .op-ban b{font-size:14.5px}.op-ban.ok{border-color:#2f8a63;background:#0f2a20}.op-ban.late{border-color:#c9952f;background:#2a2010}
 .or-bub.info{background:#10233b;border-color:#3f7cc4;color:#cfe4ff;font-weight:600}
+
+/* carte « En cours » : vraie clôture chez cTrader, appui maintenu */
+.op-close{margin:12px 0 0;gap:8px}.op-close .or-hold{min-height:56px;touch-action:pan-y}.op-close .or-hold.sm b{font-size:15px}.op-close .or-sending{grid-column:1/-1}
+.op-wait{display:block;margin:2px 0 0}
+.op-man{margin:10px 0}.op-man>summary{cursor:pointer;padding:10px 0;color:var(--muted);font-size:13.5px}

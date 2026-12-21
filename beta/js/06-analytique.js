@@ -483,6 +483,7 @@ $('hTodo').addEventListener('click', async e => {
 /* mon cap, au moment où il sert : juste avant d'agir */
 var hqOpen = false;
 function renderHome() {
+  if (OR.hold && $('home').contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt : l'appui maintenu irait dans le vide */
   const n = nextAction();
   if (protoPending()) { n.tone = 'bad'; n.btn = '🧭 Clore ma journée (protocole)'; n.run = () => { protoOpen = true; renderProto(); $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); }; }
 

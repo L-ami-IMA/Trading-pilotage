@@ -273,6 +273,7 @@ function riskOpen(t, at = Infinity) {
     o.stop = stopAt(t, at);
     if ((t.addsLog || []).some(a => toTs(a.at) > at) && String(t.tLotFirst ?? '').trim()) o.lot = t.tLotFirst;
   }
+  if (at === Infinity && lotA && Number(t.ct?.closedLots) > 0 && num(lotA) > Number(t.ct.closedLots)) o.lot = String(num(lotA) - Number(t.ct.closedLots)); /* une part déjà clôturée chez cTrader ne risque plus rien */
   const r = riskReal(t, o);
   if (r !== null) return { v: r, est: !lotA && o.lot === undefined };
   const tr = num(t.tRisk); return { v: Number.isFinite(tr) && tr > 0 ? tr : 0, est: true };

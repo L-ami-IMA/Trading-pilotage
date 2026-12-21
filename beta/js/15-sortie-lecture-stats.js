@@ -224,7 +224,8 @@ function posVerdict(t) {
   return { txt: read + (ex ? ', ' + ex : ''), tone };
 }
 /* Règle horizontale en R : stop (−1R), entrée (0), TP, sortie, pic, prix après la sortie */
-function posRuler(t) {
+/* o.live : carte « En cours » → le prix du moment (o.now, en R) sur la barre, sans répéter dessous ce que la barre montre déjà */
+function posRuler(t, o = {}) {
   const em = t.exitm || {}, ctx = emCtxT(t), c = exitCalc(ctx, em);
   if (!(c.rp > 0) || !c.d) return '';
   const closed = isClosed(t), M = [];
@@ -241,11 +242,12 @@ function posRuler(t) {
   const after = em.how === 'tp' ? num(em.pxT) : em.how === 'sl' ? num(em.pxS) : num(em.pxM), afR = c.R(after);
   if (closed && Number.isFinite(afR)) add(afR, { k: 'after', l: 'Après', s: fmtR(afR).replace(' R', 'R') });
   if (em.part === 'yes') add(c.partR, { k: 'part', l: 'Partiel', s: Number.isFinite(c.partR) ? fmtR(c.partR).replace(' R', 'R') : '' });
-  const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs);
+  const now = o.live && Number.isFinite(o.now) ? o.now : NaN;
+  const rs = [...M.map(m => m.r), ...(Number.isFinite(now) ? [now] : [])], lo = Math.min(...rs), hi = Math.max(...rs);
   const W = 340, X0 = 16, X1 = W - 16, span = (hi - lo) || 1, x = r => X0 + (r - lo) / span * (X1 - X0);
   const col = { stop: '#e6535b', entry: '#4b9af5', tp: '#3bc78b', stop2: '#f0a13b', exit: '#f2c14e', peak: '#f0a13b', after: '#9dafc5', part: '#6dd5ed' };
   /* la barre ne porte que des repères (pas de texte qui se chevauche) ; l'histoire se lit dessous, dans l'ordre */
-  const Y = 24, zone = (a, b, fill, op) => `<rect x="${Math.min(x(a), x(b)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(a) - x(b)).toFixed(1)}" height="12" rx="3" fill="${fill}" opacity="${op}"/>`;
+  const Y = o.live ? 40 : 24, zone = (a, b, fill, op) => `<rect x="${Math.min(x(a), x(b)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(a) - x(b)).toFixed(1)}" height="12" rx="3" fill="${fill}" opacity="${op}"/>`;
   let g = zone(-1, 0, '#e6535b', .28) + (Number.isFinite(c.rTP) ? zone(0, c.rTP, '#3bc78b', .2) : '');
   if (Number.isFinite(ex)) g += `<rect class="rl-fill" x="${Math.min(x(0), x(ex)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(ex) - x(0)).toFixed(1)}" height="12" rx="3" fill="${ex >= 0 ? '#3bc78b' : '#e6535b'}"/>`;
   const best = Math.max(Number.isFinite(pkR) ? pkR : -Infinity, Number.isFinite(afR) && em.how !== 'sl' ? afR : -Infinity);
@@ -258,13 +260,19 @@ function posRuler(t) {
     else if (m.k === 'part') g += `<circle cx="${X}" cy="${Y}" r="4.5" fill="${C}" stroke="#0b1626" stroke-width="2"/>`;
     else g += `<line x1="${X}" x2="${X}" y1="${Y - 11}" y2="${Y + 11}" stroke="${C}" stroke-width="2.5"${m.k === 'stop2' ? ' stroke-dasharray="3 2"' : ''}/>`;
   });
+  if (Number.isFinite(now)) { /* prix en direct : du départ jusqu'à maintenant, puis un curseur avec sa valeur en R */
+    const C = now >= 0 ? '#3bc78b' : '#e6535b', X = x(now), tx = Math.max(X0 + 22, Math.min(X1 - 22, X));
+    g += `<rect x="${Math.min(x(0), X).toFixed(1)}" y="${Y - 6}" width="${Math.abs(X - x(0)).toFixed(1)}" height="12" rx="3" fill="${C}"/><circle cx="${X.toFixed(1)}" cy="${Y}" r="8" fill="#fff" stroke="${C}" stroke-width="3.5"/><text x="${tx.toFixed(1)}" y="${Y - 17}" text-anchor="middle" fill="${now >= 0 ? '#7de3b5' : '#ff9aa3'}" font-size="16" font-weight="800">${rS(now)}</text>`;
+  }
   /* trois graduations courtes sous la barre : stop, entrée, objectif (l'entrée s'efface si elle colle au stop) */
   const tick = (r, t, anc) => `<text x="${x(r).toFixed(1)}" y="${Y + 26}" text-anchor="${anc}" fill="#9dafc5" font-size="11">${t}</text>`;
   g += tick(-1, '−1R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
   const svg = `<svg class="rruler" viewBox="0 0 ${W} ${Y + 32}" role="img" aria-label="Parcours de la position en R" font-family="system-ui,sans-serif">${g}</svg>`;
+  const extra = ['part', 'peak', 'stop2'].map(k => M.find(m => m.k === k)).filter(Boolean);
   /* l'histoire, dans l'ordre où elle s'est passée */
   const sw = m => `<i class="sw sw-${m.k === 'exit' || m.k === 'part' ? 'dot' : m.k === 'peak' || m.k === 'after' ? 'tri' : m.k === 'stop2' ? 'dash' : 'tick'}" style="--c:${col[m.k]}"></i>`;
   const chip = m => `<span class="rs-i${m.k === 'exit' ? ' main' : ''}">${sw(m)}${esc(m.l)} <b>${rS(m.r)}</b></span>`;
+  if (o.live) return `<div class="rstory-w">${svg}${extra.length ? `<div class="rl-leg">${extra.map(chip).join('')}</div>` : ''}</div>`;
   const story = ['entry', 'part', 'peak', 'stop2', 'exit', 'after'].map(k => M.find(m => m.k === k)).filter(Boolean);
   const plan = ['stop', 'tp'].map(k => M.find(m => m.k === k)).filter(Boolean);
   return `<div class="rstory-w">${svg}<div class="rl-leg">${story.map(chip).join('<span class="rs-ar">›</span>')}</div><div class="rl-plan">Plan : ${plan.map(chip).join('')}</div></div>`;

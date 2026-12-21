@@ -238,6 +238,42 @@ document.addEventListener('click', async e => {
   if (p) { e.preventDefault(); e.stopPropagation(); opPrepStart(p.dataset.lnPrep, p); }
 });
 
+/* ---------- carte « En cours » : prix en direct et clôture réelle ---------- */
+/* ouverte chez cTrader et modifiable d'ici : les boutons agissent chez cTrader (sinon : anciens boutons qui notent) */
+const opLinked = t => !!(t && t.ct && t.ct.posId && isExec(t) && !isClosed(t) && typeof ordAvail === 'function' && ordAvail() && CT.ordPerm !== 'ro');
+function opNowR(t) { /* prix de sortie possible maintenant (vente : ask, achat : bid), en R du risque de départ */
+  if (!OR.c || !(t.ct && t.ct.posId) || isClosed(t)) return NaN;
+  const q = ordQuote(Number(t.ct.symId)), d = sgn(t.tDirection), px = d > 0 ? q.bid : q.ask, e = num(t.tEntryActual), s0 = num(stop0(t) || t.tStop);
+  return Number.isFinite(px) && d && Math.abs(e - s0) > 0 ? d * (px - e) / Math.abs(e - s0) : NaN;
+}
+const opRuler = t => posRuler(t, { live: true, now: opNowR(t) }) + (opLinked(t) && !Number.isFinite(opNowR(t)) ? '<small class="hint op-wait">📶 Prix en direct en attente…</small>' : '');
+let opTickAt = 0, opTickT = 0;
+function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres visibles */
+  const w = 500 - (Date.now() - opTickAt); if (w > 0) { if (!opTickT) opTickT = setTimeout(() => { opTickT = 0; opLiveTick(); }, w); return; }
+  opTickAt = Date.now();
+  document.querySelectorAll('[data-lvr]').forEach(el => { if (!el.offsetParent) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
+}
+function opCloseIn(t) {
+  const id = String(t.ct.posId), po = OR.pos[id], S = opSpec(Number(t.ct.symId)), b = OR.busy[id];
+  if (b) return `<div class="or-sending">⏳ ${b === 'half' || b === 'close' ? 'Clôture' : 'Envoi'} chez cTrader…</div>`;
+  if (OR.c && OR.rec === OR.gen && !po) return '<div class="or-sending">✅ Fermée chez cTrader · ta fiche se complète…</div>';
+  const vol = po ? Number(po.tradeData.volume) : S && S.lotSize ? Math.round((num(t.tLotActual) - (Number(t.ct.closedLots) || 0)) * S.lotSize) : 0, half = ordHalfVol(vol, S);
+  return `${half ? `<button type="button" class="or-hold sm sell" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✂️ Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>✂️ ½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm sell" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✕ Clôturer tout</b><small>maintiens</small></button>`;
+}
+const opCloseHtml = t => `<div class="or-closes op-close" data-opc="${t.ct.posId}">${opCloseIn(t)}</div>`;
+function opCloseDraw(posId) { const t = ordFicheOf(posId); if (t) document.querySelectorAll(`[data-opc="${posId}"]`).forEach(el => { el.innerHTML = opCloseIn(t); }); }
+document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.op-close')) ordHoldStart(e); });
+document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.op-close')) e.preventDefault(); });
+/* « ↕ Stop / TP » : la console s'ouvre sur cette position, stop et objectif prêts à modifier chez cTrader */
+async function opEditStop(posId) {
+  posId = String(posId); ordOpen({ tab: 'pos', fresh: false });
+  try { await ordC(); if (!OR.pos[posId] || OR.rec !== OR.gen) await ordReconcile(); } catch (e) { toast(ordHuman(e), true); return; }
+  if (!OR.pos[posId]) { toast('Cette position n’est plus ouverte chez cTrader : je complète ta fiche.'); ctSyncNow(false); return; }
+  if (!OR.edit || OR.edit.pos !== posId) ordPosAct('edit', posId);
+  setTimeout(() => document.querySelector(`[data-opos="${posId}"]`)?.scrollIntoView({ block: 'nearest' }), 60);
+}
+document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-op-edit]'); if (x && e.target.closest('#cStopF,#cTargetF')) opEditStop(x.dataset.opEdit); });
+
 /* ---------- préparer AVANT le déclenchement d'une entrée armée ---------- */
 const opLn = sid => ((CT && CT.orLines) || {})[sid];
 const opPrepBtn = s => s.fid ? '' : `<button type="button" class="op-prep" data-ln-prep="${s.sid}">📋 ${CT.prepLn && CT.prepLn.sid === s.sid ? 'Reprendre ma fiche' : 'Préparer avant le déclenchement'}</button>`;
