@@ -1871,3 +1871,14 @@ body.or-on .cv.on .cv-hint{display:none}
 .or-robot.bad{background:#2a1f0c;border-color:#6b4f1c;color:#ffd99a}
 .or-bub.ok{background:#0f2a20;border-color:#2c6b4f;color:#bff0d8}
 .ct-ord .or-robot{margin:6px 0 0}
+
+/* entrées armées (Accueil, Journal) */
+.ln-home{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0 0;padding:10px 12px;border-radius:12px;border:1px solid #6b4f1c;background:#211a0d;color:inherit;font:inherit}
+.ln-home.on{border-color:#c9822b;background:#2b200c}
+.ln-home:active{transform:scale(.99);filter:brightness(1.15)}
+.ln-home .lh-ic{font-size:22px}
+.ln-home .lh-t{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}
+.ln-home .lh-t b{font-size:14.5px}
+.ln-home .lh-t small{font-size:12px;opacity:.85}
+.ln-home .lh-go{font-size:22px;opacity:.6}
+#jArmed:not(:empty){margin:0 0 10px}

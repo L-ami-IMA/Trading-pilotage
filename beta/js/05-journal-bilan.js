@@ -9,6 +9,11 @@ $('jStatus').onchange = renderTrades;
 
 var jShowAll = false;
 document.addEventListener('click', e => { if (e.target.closest('[data-jmore]')) { jShowAll = true; renderTrades(); } });
+/* entrées armées en tête du Journal (elles n'ont pas forcément de fiche) */
+function jArmedRender() {
+  const st = $('jStatus').value, A = ['', 'open', 'today', 'prep'].includes(st) && typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [];
+  $('jArmed').innerHTML = A.length ? `<div class="grp-h warn"><span>📌 Entrées armées · elles attendent le prix</span><b>${A.length}</b></div>${lnHomeHtml()}` : '';
+}
 function renderTrades() {
   syncSeg();
   const q = $('jSearch').value.toLowerCase();
@@ -17,6 +22,7 @@ function renderTrades() {
   $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
   $('jFiltBtn').classList.toggle('on', !!nf);
   document.querySelector('#journal .seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+  jArmedRender();
   if (st === 'skip') { renderSkipped(q, m); return; }
   const arr = trades
     .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st))
@@ -57,7 +63,7 @@ function renderTrades() {
     const pnlVal = Number(t.close?.pnl);
     const badgeHtml = hasPnl
       ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>`
-      : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : `<span class="badge">Préparée</span>`;
+      : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : t.ctOrd && ['armed', 'pending'].includes(t.ctOrd.status) ? `<span class="badge warn">${t.ctOrd.kind === 'line' ? '📌 Armée sur ligne' : '📌 Ordre posé'}</span>` : `<span class="badge">Préparée</span>`;
     const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>` : '';
     const nImg = (t.images || []).length;
     return `${dayHead(t)}

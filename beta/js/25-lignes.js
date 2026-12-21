@@ -511,4 +511,26 @@ function lnCardsHtml() {
       ${act ? `<div class="or-closes"><button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>✕ Désarmer</b></button></div>` : ''}</div>`;
   }).join('') + doneHtml;
 }
+/* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
+function lnHomeHtml() {
+  const A = lnList().sort((a, b) => a.exp - b.exp); if (!A.length) return '';
+  return A.map(s => {
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), ob = s.geo && s.geo.type === 'seg';
+    const L = (() => { try { const d = lnGeo(s); return d ? lnAt(d, Date.now(), s.inst) : NaN; } catch (e) { return NaN; } })();
+    return `<button type="button" class="ln-home ${s.state === 'placed' ? 'on' : ''}" data-ln-open="${s.sid}">
+      <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
+      <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲ achat</span>' : '<span class="tc-bad">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
+        <small>${ob ? '╱ oblique' : '― horizontale'}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
+        <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small></span>
+      <span class="lh-go">›</span></button>`;
+  }).join('');
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-ln-open]'); if (b) ordOpen({ fresh: false, tab: 'pos' }); });
+/* rafraîchit Accueil / Journal quand une entrée change d'état (seulement si ce qu'on y montre a changé) */
+let LN_VSIG = '';
+function lnViewsRefresh() {
+  const sig = lnList().map(s => s.sid + s.state + (s.ordPx || '') + (s.robot ? 1 : 0)).join('|'); if (sig === LN_VSIG) return; LN_VSIG = sig;
+  try { if (curPage === 'home' && typeof renderHome === 'function') renderHome(); if (curPage === 'journal' && typeof jArmedRender === 'function') jArmedRender(); } catch (e) { }
+}
 setInterval(() => { lnTick().catch(() => { }); }, 15000);
+setInterval(() => { try { lnViewsRefresh(); } catch (e) { } }, 3000);

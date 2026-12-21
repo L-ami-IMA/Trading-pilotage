@@ -145,6 +145,7 @@ ouverture hors ligne, aucune erreur.
   format compacté → robot v2 installé par lui le 21/12 : essai A RÉUSSI sur démo (vente 0,01 GER40.cash, ordre garé posé par
   le robot à 25 744,79, SL/TP +250/−250 pts exacts, jeton « Trading » OK). Reste : essai B (pilote BE ➜ suiveur appli
   fermée), puis publier la bêta (avec son accord). Liste « En cours » : l'ordre d'une entrée sur ligne n'apparaît plus en
-  double (`ordListOrds`).
+  double (`ordListOrds`). Entrées armées visibles aussi sur l'Accueil (voie « 📌 Entrées armées » de À traiter) et en tête du
+  Journal (`lnHomeHtml`, `jArmedRender`) ; toucher = console sur « En cours » ; fiche armée = badge « 📌 Armée sur ligne ».
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Tests : serveur cTrader simulé dans la page (faux WebSocket injecté avant chargement) + Playwright/Chrome.

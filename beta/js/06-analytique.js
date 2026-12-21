@@ -562,7 +562,8 @@ function renderHome() {
   const ctP = typeof ctPending === 'function' ? ctPending() : [];
   /* le chiffre ne compte que ce qui demande un geste maintenant ; les analyses en attente et les relectures reportées n'y pèsent pas */
   const nUrg = live.length + ctP.length + prepd.length + opps.length + rvq.length + Math.min(cq.length, 1);
-  const nTodo = nUrg + waits.length + RV.q.length + cq.length;
+  const armed = typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : []; /* entrées armées : elles attendent le prix, rien à faire */
+  const nTodo = nUrg + waits.length + RV.q.length + cq.length + armed.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nUrg ? ' · ' + nUrg : '');
   $('hTilesBox').classList.toggle('hide', nTodo > 0);
   $('hTodoTitle').textContent = '📋 À traiter' + (nUrg ? ' · ' + nUrg : '');
@@ -571,6 +572,7 @@ function renderHome() {
   const LANES = [
     ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length, () => body(live, t => liveCardHtml(t, true, false), 6)],
     ['ct', '🔗', 'À rapprocher', 'Tes positions cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
+    ['armed', '📌', 'Entrées armées', 'Elles attendent le prix · touche pour gérer', 'amber', armed.length, () => lnHomeHtml()],
     ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
     ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
     ['cold', '🪞', 'Relecture à froid', 'Ce que tu as déclaré en entrant, vu d’aujourd’hui · 10 s', 'violet', cq.length, () => coldHtml],
