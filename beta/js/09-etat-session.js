@@ -40,7 +40,7 @@ function pvAudit() {
   const pv = pvMap(), by = {};
   trades.filter(t => isClosed(t) && t.exitm?.how === 'sl' && !(t.addsLog || []).length && !(Number(t.tPart) > 0) && !(t.ct && Number(t.ct.nDeals) > 2)).forEach(t => {
     const k = String(t.tInstrument || '').trim().toUpperCase(); if (!pv[k]) return;
-    const risk = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop });
+    const risk = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop });
     const gross = t.ct && Number.isFinite(Number(t.ct.gross)) ? Number(t.ct.gross) : NaN; /* hors commission et swap : seul le prix compte ici */
     const loss = Math.abs(Number.isFinite(gross) ? gross : Number(t.close?.pnl));
     if (!(risk > 0) || !(loss > 0)) return;
@@ -280,7 +280,7 @@ function riskOpen(t, at = Infinity) {
 /* Statistiques d'une journée vues à un instant donné : seuls comptent les événements ANTÉRIEURS à cut.
    cut = Infinity : la journée telle qu'elle est maintenant. exId : la position qu'on est en train de contrôler.
    unk : écarts anciens sans date précise qu'on ne peut pas situer avant ou après cut (« non vérifiable »). */
-function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId = '') {
+function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId = '', exT = null) {
   const live = cut === Infinity, bf = ts => ts < cut, T = trades.filter(t => t.id !== exId);
   const ex = T.filter(t => isExec(t) && dayOf(execTsOf(t)) === k && bf(execTsOf(t)));
   let unk = 0;
@@ -295,16 +295,17 @@ function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId 
     return false;
   }).length;
   const open = T.filter(t => isExec(t) && bf(execTsOf(t)) && (!isClosed(t) || closeTsOf(t) >= cut)).map(t => riskOpen(t, cut));
+  const X = typeof opDay === 'function' ? opDay(k, cut, exT) : { n: 0, pnl: 0, exposed: 0, unk: 0 }; /* positions cTrader pas encore reliées à une fiche */
   return {
-    n: ex.length,
-    pnl: T.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k && bf(closeTsOf(t))).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0),
+    n: ex.length + X.n,
+    pnl: T.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k && bf(closeTsOf(t))).reduce((a, t) => a + (Number(t.close.pnl) || 0), X.pnl),
     moved: evCount(t => (t.stopLog || []).filter(x => x.widened).map(x => toTs(x.at)), stopWidened),
     over: ex.filter(t => lotOverPlan(t)).length,
     addViol: evCount(t => (t.addsLog || []).filter(x => x.violation).map(x => toTs(x.at)), addViolation),
     breach: ex.filter(t => (t.execBreach || []).length).length,
     /* risque encore ouvert au stop (pas un drawdown réel) ; expEst : au moins une valeur est le risque déclaré, faute de mieux */
-    exposed: open.reduce((a, r) => a + r.v, 0),
-    expEst: open.some(r => r.est && r.v > 0),
+    exposed: open.reduce((a, r) => a + r.v, X.exposed),
+    expEst: open.some(r => r.est && r.v > 0) || X.unk > 0,
     unk
   };
 }
@@ -323,7 +324,7 @@ function execBreaches(t, atTs, liveOpt) {
   /* temps réel = déclaré par l'appelant (bouton « j'entre maintenant »), jamais déduit d'une fenêtre de temps :
      une saisie après coup, même de 20 min, ne voit que ce qui précède son heure d'entrée */
   const given = Number.isFinite(atTs) && atTs > 0, at = given ? atTs : Date.now(), live = liveOpt ?? !given;
-  const k = dayOf(at), ds = dayStats(k, live ? Infinity : at, t.id), out = [], notes = [];
+  const k = dayOf(at), ds = dayStats(k, live ? Infinity : at, t.id, t), out = [], notes = [];
   const left = pauseAt(at), ll = lossPauseAt(at, t.id), ls = lossStreakAt(at, t.id);
   if (left > 0) out.push(`pause active (${left} min)`);
   if (ll > 0) out.push(`pause après perte (${ll} min)`);

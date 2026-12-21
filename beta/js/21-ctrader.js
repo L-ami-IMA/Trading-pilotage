@@ -66,8 +66,13 @@ async function ctSession() {
 const ctMoney = (v, md) => (Number(v) || 0) / 10 ** (Number.isFinite(Number(md)) ? Number(md) : 2);
 const ctSide = s => s === 1 || s === 'BUY' ? 'Achat' : 'Vente';
 const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].includes(d.dealStatus);
+var ctPosC = null; /* recalculé seulement quand les transactions, les noms ou les tailles de lot changent */
 function ctPositions() {
   if (!CT || !CT.deals) return [];
+  if (ctPosC && ctPosC.d === CT.deals && ctPosC.s === CT.syms && ctPosC.m === CT.map) return ctPosC.L.slice();
+  const L = ctPositionsCalc(); ctPosC = { d: CT.deals, s: CT.syms, m: CT.map, L }; return L.slice();
+}
+function ctPositionsCalc() {
   const by = {};
   Object.values(CT.deals).filter(ctOk).forEach(d => { (by[d.positionId] = by[d.positionId] || []).push(d); });
   return Object.entries(by).map(([pid, ds]) => {
@@ -112,6 +117,7 @@ const ctLots = v => String(Math.round(v * 1000) / 1000);
 
 /* ---------- fiche candidate : même instrument, même sens, entrée proche ---------- */
 function ctCandidates(p) {
+  const own = p.cmt && typeof opOwner === 'function' ? opOwner(p) : null; if (own && own !== 'new') return [own]; /* l'ordre est parti de cette fiche */
   const L = ctLinkedIds(), same = t => String(t.tInstrument || '').trim().toUpperCase() === String(p.instr).toUpperCase();
   return trades.filter(t => !(t.ct && t.ct.posId) && same(t) && (!t.tDirection || t.tDirection === p.dir)).map(t => {
     const ex = isExec(t), ts = ex ? toTs(t.tExecAt || t.tDate) : toTs(t.created || t.tDate);
@@ -171,6 +177,7 @@ function ctApplyPatch(t0, p, accept = [], follow = false) {
   });
   if (accept.length) ev.push(`Corrigé avec cTrader : ${accept.map(k => ({ entry: 'entrée', lot: 'lot', execAt: 'heure d’entrée', exit: 'sortie', pnl: 'résultat', exitAt: 'heure de sortie' }[k])).join(', ')}`);
   if (!wasExec) {
+    if (typeof opLineStop === 'function') { const L = opLineStop(t, p); if (L) { Object.assign(t, L.patch); if (L.label) ev.push(L.label); } }
     const br = execBreaches({ ...t }, p.openTs, false), bp = breachPatch(br, nowIso);
     if (bp.execBreach) t.execBreach = bp.execBreach;
     t.hot = t.hot || hotSnap(t);
@@ -234,10 +241,11 @@ async function ctSync(manual) {
       await dbPut('trades', u); upsert(trades, u); lnk++;
     }
     const upd = await ctFollowLinked() + lnk;
+    if (typeof opSyncRead === 'function') await opSyncRead(c).catch(() => { }); /* positions ouvertes : fiches créées, stops réels */
     const auto = await ctAfterScan(c);
     c.close();
     ctMsg = '';
-    const pend = ctPending().length;
+    const pend = ctPending().filter(p => p.closed).length;
     if (manual || n || upd || auto) toast(`🔄 cTrader : ${n} transaction${n > 1 ? 's' : ''} nouvelle${n > 1 ? 's' : ''}${upd ? ` · ${upd} clôture${upd > 1 ? 's' : ''} importée${upd > 1 ? 's' : ''}` : ''}${auto ? ` · ${auto} après coup détecté${auto > 1 ? 's' : ''} 🤖` : ''}${pend ? ` · ${pend} position${pend > 1 ? 's' : ''} à rapprocher` : ''}.`);
     return true;
   } catch (e) {
@@ -274,7 +282,7 @@ async function ctFollowLinked() {
    best = meilleur prix atteint entre l'entrée et la sortie (bougies cTrader) : sert à reconnaître un suiveur 1 R prévu. */
 function autoHowOf(t, lvl) { /* lvl : stop qu'aurait eu ton plan de sortie au moment de la sortie (bougies cTrader) */
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan), x = num(t.tExitActual);
-  const s0 = num(sf.tStop || t.stopInit || t.tStop), s1 = num(t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - s0);
+  const s0 = num(stop0(t) || t.tStop), s1 = num(t.tStop), tp = num(tp0Of(t)), R = Math.abs(e - s0);
   if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0 || (t.ct && Number(t.ct.closedLots) > 0 && Number(t.ct.nDeals) > 2)) return null; /* sorties partielles : à toi de dire */
   const tol = 0.05 * R, grey = 0.15 * R, at = lv => Number.isFinite(lv) && Math.abs(x - lv) <= tol, near = lv => Number.isFinite(lv) && Math.abs(x - lv) <= grey;
   const moved = Number.isFinite(s1) && Math.abs(s1 - s0) > tol;
@@ -391,7 +399,7 @@ function ctSymOf(t) {
 }
 async function ctAfterOne(c, t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan);
-  const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0);
+  const sl0 = num(stop0(t) || t.tStop), tp = num(tp0Of(t)), R = Math.abs(e - sl0);
   const k = afterKeyOf(t.exitm.how), x0 = toTs(t.tExitAt || t.closedAt), end = Math.min(Date.now(), x0 + 24 * 36e5), full = Date.now() >= x0 + 24 * 36e5;
   if (!d || !Number.isFinite(e) || !(R > 0)) return null;
   if ((k === 'afterM' || k === 'afterS') && !Number.isFinite(tp)) return null;

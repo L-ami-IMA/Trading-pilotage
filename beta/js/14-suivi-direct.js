@@ -6,7 +6,7 @@
 function openPositions(retro) { return trades.filter(t => isExec(t) && !isClosed(t) && (t.source === 'retro') === retro).sort((a, b) => execTsOf(b) - execTsOf(a)); }
 /* état du stop : risque ouvert, break even, ou profit verrouillé (en R du risque initial) */
 function stopState(t) {
-  const d = sgn(t.tDirection), e = num(t.tEntryActual), s = num(t.tStop), s0 = num(t.snapshot?.fields?.tStop || t.stopInit);
+  const d = sgn(t.tDirection), e = num(t.tEntryActual), s = num(t.tStop), s0 = num(stop0(t));
   if (!d || !Number.isFinite(e) || !Number.isFinite(s)) return { k: 'unk', tone: 'warn', label: '⚠ Stop non renseigné' };
   const risk0 = Number.isFinite(s0) && s0 !== e ? Math.abs(e - s0) : NaN, lock = d * (s - e), r = lock / risk0;
   if (Math.abs(lock) <= Math.abs(e) * 1e-9 + 1e-9) return { k: 'be', tone: 'ok', label: '🔒 À break even', r: 0 };
@@ -127,6 +127,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
   return `<div class="lv-card${compact ? ' compact' : ''} lvs-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
+    ${typeof opTag === 'function' ? opTag(t) : ''}
     ${posRuler(t) ? `<div class="lv-ruler">${posRuler(t)}</div>` : ''}
     <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? `<span class="lv-px ok"><b>${esc(exitPlanOf(t).label)}</b></span>` : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${esc(t.tLotActual)}</b></span>` : ''}</div>
     ${trailOf(t) && t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId] ? `<div class="lv-trail">🤖 ${esc(exitPlanOf(t).label)} : l’appli pose le break even et active le suiveur pour toi tant qu’elle est ouverte. Ne coupe pas à la main.</div>` : ''}
@@ -155,7 +156,7 @@ function renderLive() {
     const wasOpen = !!el.querySelector('details.lv-wrap[open]'), psyOpen = new Set([...el.querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
     el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, true, true, psyOpen.has(t.id))).join('')}</details>` : '';
   };
-  box('xLive', true, 'Positions hors app en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
+  box('xLive', true, 'Positions sans préparation en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
   box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
   if ($('pStreak')) $('pStreak').innerHTML = streakHtml(false);
 }

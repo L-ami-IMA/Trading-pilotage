@@ -20,7 +20,7 @@ function emDefaults(t) {
 }
 function emCtxT(t) {
   const sf = t.snapshot?.fields || {};
-  return { dir: t.tDirection, entry: num(t.tEntryActual || sf.tEntryPlan || t.tEntryPlan), stop: num(sf.tStop || t.stopInit || t.tStop), tp: num(sf.tTarget || t.tTarget), exit: num(t.tExitActual), pnl: num(t.close?.pnl), lot: num(t.tLotActual || sf.tLotPlan || t.tLotPlan), inst: t.tInstrument, loss: num(sf.tLoss || t.tLoss), risk: num(sf.tRisk || t.tRisk) };
+  return { dir: t.tDirection, entry: num(t.tEntryActual || sf.tEntryPlan || t.tEntryPlan), stop: num(stop0(t) || t.tStop), tp: num(tp0Of(t)), exit: num(t.tExitActual), pnl: num(t.close?.pnl), lot: num(t.tLotActual || sf.tLotPlan || t.tLotPlan), inst: t.tInstrument, loss: num(sf.tLoss || t.tLoss), risk: num(sf.tRisk || t.tRisk) };
 }
 function emCtxX() {
   const v = id => $(id).value.trim();
@@ -286,7 +286,7 @@ function prideBar(t) {
 function storyHtml(t) {
   const sf = t.snapshot?.fields || {}, cl = t.close || {};
   const plan = firstLine(sf.tAnticip || t.tAnticip) || firstLine(sf.tContext || t.tContext);
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
   const real = firstLine(cl.compare) || firstLine(cl.deviation) || (rr.note ? rr.note.charAt(0).toUpperCase() + rr.note.slice(1) : '');
   const les = firstLine(cl.lesson, 180);
   if (!plan && !real && !les) return '';
@@ -348,7 +348,7 @@ function posReadView(t) {
   </div>${ba ? `<div class="rsub">Avant / après · fais glisser</div>${ba}` : ''}</section>`;
 
   /* 1. prise de position */
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
   const lotP = sf.tLotPlan || t.tLotPlan;
   const lad = posLadder(t);
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');

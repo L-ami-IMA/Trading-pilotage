@@ -14,7 +14,7 @@ var TRAIL_H = 72; /* heures max rejouées après l'entrée */
 var trailRun = null; /* { done, total } pendant le calcul */
 function trailInputs(t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan);
-  const sl0 = num(sf.tStop || t.stopInit || t.tStop), tp = num(sf.tTarget || t.tTarget), R = Math.abs(e - sl0), t0 = execTsOf(t);
+  const sl0 = num(stop0(t) || t.tStop), tp = num(tp0Of(t)), R = Math.abs(e - sl0), t0 = execTsOf(t);
   if (!d || !Number.isFinite(e) || !(R > 0) || !Number.isFinite(t0) || !Number.isFinite(rReal(t))) return null;
   const mode = String(sf.tMode || t.tMode || '').trim(), dm = mode ? styCfg(mode)?.dmax : NaN;
   const XP = exitPlanOf(t);
@@ -215,14 +215,14 @@ function ctCardHtml(p) {
   const tLabel = t => `${esc(t.tInstrument || '—')} ${t.tDirection === 'Achat' ? '▲' : t.tDirection === 'Vente' ? '▼' : ''} · ${isExec(t) ? 'exécutée ' + esc(fmtHM(execTsOf(t))) + ' à ' + esc(t.tEntryActual) : 'préparée ' + esc(fmtHM(toTs(t.created || t.tDate))) + (t.tEntryPlan ? ' · entrée prévue ' + esc(t.tEntryPlan) : '')}`;
   const others = trades.filter(t => !(t.ct && t.ct.posId) && t !== sel && Math.abs(toTs(t.tExecAt || t.created || t.tDate) - p.openTs) < 3 * 864e5).slice(0, 12);
   return `<div class="ctc ${p.closed ? (p.net >= 0 ? 'win' : 'loss') : 'live'}" data-ctpos="${p.id}">
-    <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b class="${p.net >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(p.net)}</b>` : '<span class="badge warn">⏱ ouverte</span>'}</span></div>
-    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots)} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span><small>${esc(p.symName)}</small></div>
+    <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b class="${p.net >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(p.net)}</b>` : '<span class="badge warn">❓ quelle fiche ?</span>'}</span></div>
+    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots)} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span>${p.closed || !('stop' in p) ? `<small>${esc(p.symName)}</small>` : `<span>⛔ ${Number.isFinite(p.stop) ? ctPx(p.stop, p.digits) : 'aucun stop vu'}</span><span>${opRiskBadge(opRisk(p))}</span>`}</div>
     ${sel ? `<div class="ctc-f"><small>C’est cette fiche ?</small><b>${tLabel(sel)}</b>
       ${diffs.length ? `<div class="ctc-d"><small>Ta fiche et cTrader diffèrent : coche ce que tu corriges avec cTrader</small>${diffs.map(x => `<label class="check"><input type="checkbox" data-ctfix="${x.k}" checked> ${esc(x.lab)} : <s>${esc(x.mine)}</s> → <b>${esc(x.show)}</b></label>`).join('')}</div>` : ''}</div>`
       : '<div class="ctc-f none"><small>Aucune fiche ne correspond</small><b>Tu as pris cette position sans fiche dans l’app.</b></div>'}
     <div class="ctc-a">
       ${sel ? `<button type="button" class="small-btn ctc-yes" data-ct-link="${sel.id}">✅ Oui, c’est ma fiche</button>` : ''}
-      <button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>➕ Créer la fiche après coup</button>
+      ${p.closed ? `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>➕ Créer la fiche après coup</button>` : `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-op-none>⚡ Non, prise sans fiche</button>`}
       ${others.length || (sel && cands.length > 1) ? `<select data-ct-pick aria-label="Choisir une autre fiche"><option value="">Une autre fiche…</option>${[...new Set([...cands.filter(t => t !== sel), ...others])].map(t => `<option value="${t.id}">${tLabel(t).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>` : ''}
     </div>
     ${sel ? '' : '<p class="hint" style="margin:6px 0 0">Elle comptera comme un trade <b>non préparé</b> : c’est la réalité de ta journée.</p>'}
@@ -236,11 +236,12 @@ document.addEventListener('change', e => {
 document.addEventListener('click', async e => {
   const l = e.target.closest('[data-ct-link]'), r = e.target.closest('[data-ct-retro]');
   if (!l && !r) return;
-  const card = e.target.closest('[data-ctpos]'), p = ctPositions().find(x => x.id === card.dataset.ctpos); if (!p) return;
+  const card = e.target.closest('[data-ctpos]'), p = opById(card.dataset.ctpos); if (!p) return;
   if (l) {
     const t0 = trades.find(t => t.id === l.dataset.ctLink); if (!t0) return;
     const accept = [...card.querySelectorAll('[data-ctfix]:checked')].map(i => i.dataset.ctfix);
     const u = ctApplyPatch(t0, p, accept);
+    if (!p.closed && p.cmt && opCid(p.cmt)) u.ord = { ...(u.ord || {}), app: true }; /* ordre parti de l'appli : le stop de la fiche suit cTrader */
     try { await dbPut('trades', u); upsert(trades, u); delete ctOpenCard[p.id]; } catch (err) { toast('Erreur : ' + err.message, true); return; }
     card.classList.add('ctc-done');
     toast(`🔗 ${u.tInstrument} rapprochée${accept.length ? ` · ${accept.length} correction${accept.length > 1 ? 's' : ''}` : ''}${p.closed && !isClosed(t0) ? ' · clôture importée : fais ton bilan' : ''}.`);
@@ -292,16 +293,16 @@ document.addEventListener('click', async e => {
   }
 });
 function ctLaneHtml() {
-  const P = ctPending(), oldest = P.length ? P[P.length - 1].openTs : 0;
+  const P = ctPending().filter(p => p.closed), oldest = P.length ? P[P.length - 1].openTs : 0;
   return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`
     + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 /* « Clore ma séance » : la séance n'est pas complète tant qu'une position cTrader du jour n'est pas rapprochée */
-function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
+function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => p.closed).filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
 
 async function ctInit() {
-  await ctLoad(); ctRender();
+  await ctLoad(); ctRender(); if (typeof opPeek === 'function') opPeek();
   /* la connexion cTrader se charge en parallèle du premier affichage : on redessine TOUT une fois qu'elle est là (sinon un écran peut te croire déconnecté) */
   if (ctReady()) { renderAll(); if (!$('tDetail').classList.contains('hide') && $('tDetail').dataset.tid) showT($('tDetail').dataset.tid); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
 }

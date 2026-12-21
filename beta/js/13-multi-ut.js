@@ -467,7 +467,7 @@ function rrChips(rr) {
 /* le PnL saisi et les prix (entrée, stop, sortie) racontent-ils le même résultat ? Sinon l'un des deux est faux. */
 function resultMismatch(t) {
   if (!isClosed(t) || Number(t.tAdds) > 0) return null;
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop, target: '', exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: stop0(t) || t.tStop, target: '', exit: t.tExitActual });
   const r = rr.real, pnl = Number(t.close.pnl);
   if (!Number.isFinite(r) || !Number.isFinite(pnl)) return null;
   const bad = (pnl > 0 && r < -0.1) || (pnl < 0 && r > 0.1) || (pnl === 0 && Math.abs(r) > 0.3);
@@ -476,7 +476,7 @@ function resultMismatch(t) {
 function rReal(t) {
   if (!isClosed(t)) return null;
   if (!(Number(t.tAdds) > 0)) {
-    const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop, target: '', exit: t.tExitActual });
+    const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || t.snapshot?.fields?.tEntryPlan, stop: stop0(t) || t.tStop, target: '', exit: t.tExitActual });
     if (Number.isFinite(rr.real)) return rr.real;
   }
   const den = riskAtEntry(t); /* risque réel à la 1re entrée (prix × lot × valeur du point), sinon le risque déclaré */

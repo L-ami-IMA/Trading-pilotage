@@ -9,6 +9,9 @@ $('jStatus').onchange = renderTrades;
 
 var jShowAll = false;
 document.addEventListener('click', e => { if (e.target.closest('[data-jmore]')) { jShowAll = true; renderTrades(); } });
+/* positions ouvertes en tête du Journal ; sous un filtre, seulement celles qui attendent ta réponse */
+const jTop = () => ['', 'today'].includes($('jStatus').value) && !$('jSearch').value && !$('jMode').value;
+function jOpenRender() { const el = $('jOpen'); if (el) el.innerHTML = typeof opHeadHtml === 'function' && (jTop() || $('jStatus').value === 'open') ? opHeadHtml(jTop()) : ''; }
 /* entrées armées en tête du Journal (elles n'ont pas forcément de fiche) */
 function jArmedRender() {
   const st = $('jStatus').value, A = ['', 'open', 'today', 'prep'].includes(st) && typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [];
@@ -22,10 +25,10 @@ function renderTrades() {
   $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
   $('jFiltBtn').classList.toggle('on', !!nf);
   document.querySelector('#journal .seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  jArmedRender();
+  jOpenRender(); jArmedRender();
   if (st === 'skip') { renderSkipped(q, m); return; }
   const arr = trades
-    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st))
+    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st) && !(jTop() && isExec(t) && !isClosed(t)))
     .sort((a, b) => execTsOf(b) - execTsOf(a));
 
   const cl = arr.filter(isClosed);
@@ -74,12 +77,12 @@ function renderTrades() {
           ${hasPnl ? procTagHtml(t) : ''}
         </div>
         ${hasPnl ? jcBodyHtml(t) : ''}
-        <div class="jbadges">${t.cold && (t.cold.wrong || []).length ? '<span class="badge warn">🪞 corrigé à froid</span>' : ''}${resultMismatch(t) ? '<span class="badge warn">⚠ résultat à vérifier</span>' : ''}${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
+        <div class="jbadges">${t.cold && (t.cold.wrong || []).length ? '<span class="badge warn">🪞 corrigé à froid</span>' : ''}${resultMismatch(t) ? '<span class="badge warn">⚠ résultat à vérifier</span>' : ''}${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.auto ? opTag(t) : t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
         <small class="jmeta">${hasPnl ? (money() ? `${sg(pnlVal)} · ` : '') : ''}${hasPnl ? '' : esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate)) + ' · '}lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
         ${isClosed(t) ? '' : xcHtml(t, true)}
       </div>
     `;
-  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>${moreN > 1 ? `Voir les ${moreN} positions plus anciennes` : 'Voir la position plus ancienne'}</button>` : '') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
+  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>${moreN > 1 ? `Voir les ${moreN} positions plus anciennes` : 'Voir la position plus ancienne'}</button>` : '') || ($('jOpen')?.innerHTML || $('jArmed').innerHTML ? '' : trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
 
   document.querySelectorAll('[data-t]').forEach(el => {
     el.onclick = e => { if (e.target.closest('.xc')) return; showT(el.dataset.t); };
@@ -117,7 +120,7 @@ function notExecuted() {
 }
 function stopWidened(t) {
   if ((t.stopLog || []).some(x => x.widened)) return true; /* éloigné à un moment, même s'il a été resserré ensuite */
-  const s0 = num(t.snapshot?.fields?.tStop || t.stopInit), s1 = num(t.tStop), d = sgn(t.tDirection);
+  const s0 = num(stop0(t)), s1 = num(t.tStop), d = sgn(t.tDirection);
   return Number.isFinite(s0) && Number.isFinite(s1) && !!d && d * (s1 - s0) < 0;
 }
 /* Journal daté des stops : la réalité du broker est toujours enregistrée, l'éloignement est toujours une violation,
@@ -125,7 +128,7 @@ function stopWidened(t) {
 function stopLogPatch(t, newStop, at, src) {
   const to = String(newStop ?? '').trim(), from = String(t.tStop ?? '').trim();
   if (!to || to === from) return {};
-  const ref = num(from || t.snapshot?.fields?.tStop || t.stopInit), nv = num(to), d = sgn(t.tDirection);
+  const ref = num(from || stop0(t)), nv = num(to), d = sgn(t.tDirection);
   const widened = Number.isFinite(ref) && Number.isFinite(nv) && !!d && d * (nv - ref) < 0;
   return { stopLog: [...(t.stopLog || []), { at, from, to, widened, src }] };
 }
@@ -203,7 +206,7 @@ function classifyAdd(t, a) {
 /* Score de processus /5 : la qualité d'exécution, indépendante du résultat (contre le biais de résultat) */
 function processScore(t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), S = v => String(v ?? '').trim();
-  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
+  const s0 = num(stop0(t)), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
   const items = [
     ['Préparée avant l’entrée, dans tes limites', t.source !== 'retro' && !!t.snapshot && !t.snapshot.legacy && !!t.snapshot.preExec && !(t.execBreach || []).length],
     ['Stop jamais éloigné', !stopWidened(t)],

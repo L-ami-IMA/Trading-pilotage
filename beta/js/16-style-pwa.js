@@ -65,7 +65,7 @@ function styleCheck(t, o = {}) {
   }
   /* R prévu et R du TP actuel */
   const d = t.tDirection === 'Achat' ? 1 : t.tDirection === 'Vente' ? -1 : 0;
-  const e0 = num(sf.tEntryPlan || t.tEntryPlan), s0 = num(sf.tStop || t.stopInit || t.tStop), tp0 = num(sf.tTarget || t.tTarget);
+  const e0 = num(sf.tEntryPlan || t.tEntryPlan), s0 = num(stop0(t) || t.tStop), tp0 = num(tp0Of(t));
   const risk = Number.isFinite(e0) && Number.isFinite(s0) && e0 !== s0 ? Math.abs(e0 - s0) : NaN;
   res.rPlan = risk > 0 && Number.isFinite(tp0) ? Math.abs(tp0 - e0) / risk : NaN;
   const tpNow = num(o.target ?? t.tTarget);
@@ -92,7 +92,7 @@ function styleCheck(t, o = {}) {
   const dur = res.dur = (outTs - inTs) / 6e4;
   res.ratio = Number.isFinite(c.dmax) && c.dmax > 0 ? dur / c.dmax : NaN;
   res.real = styOfDur(dur, decl);
-  const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: o.exit ?? t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: o.exit ?? t.tExitActual });
   const how = (o.how ?? t.exitm?.how) || '';
   const byPlan = ['sl', 'tp'].includes(how) || /sortie au (stop|TP)|perte au-delà/.test(rr.note);
   res.rReal = rr.real;

@@ -559,9 +559,9 @@ function renderHome() {
   })()}`;
   const cq = coldQueue();
   const coldHtml = cq.length ? `${coldCard(cq[0])}${cq.length > 1 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(cq.length - 1, 'autre')} ensuite, une à la fois.</p>` : ''}` : '';
-  const ctP = typeof ctPending === 'function' ? ctPending() : [];
+  const ctP = typeof ctPending === 'function' ? ctPending().filter(p => p.closed) : [], asks = typeof opAsk === 'function' ? opAsk() : [];
   /* le chiffre ne compte que ce qui demande un geste maintenant ; les analyses en attente et les relectures reportées n'y pèsent pas */
-  const nUrg = live.length + ctP.length + prepd.length + opps.length + rvq.length + Math.min(cq.length, 1);
+  const nUrg = live.length + asks.length + ctP.length + prepd.length + opps.length + rvq.length + Math.min(cq.length, 1);
   const armed = typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : []; /* entrées armées : elles attendent le prix, rien à faire */
   const nTodo = nUrg + waits.length + RV.q.length + cq.length + armed.length;
   $('hTodoTab').textContent = '📋 À traiter' + (nUrg ? ' · ' + nUrg : '');
@@ -570,8 +570,8 @@ function renderHome() {
   /* une « voie » par type de tâche : couleur, icône, ce qu'il y a à faire, le nombre. Ordre = urgence. */
   const body = (list, render, max) => list.slice(0, max).map(render).join('') + (list.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(list.length - max, 'autre')} dans le journal.</p>` : '');
   const LANES = [
-    ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length, () => body(live, t => liveCardHtml(t, true, false), 6)],
-    ['ct', '🔗', 'À rapprocher', 'Tes positions cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
+    ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length + asks.length, () => (typeof opFreshHtml === 'function' ? opFreshHtml() : '') + (asks.length ? opAskHtml() : '') + body(live, t => liveCardHtml(t, true, false), 6)],
+    ['ct', '🔗', 'À rapprocher', 'Clôturées chez cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
     ['armed', '📌', 'Entrées armées', 'Elles attendent le prix · touche pour gérer', 'amber', armed.length, () => lnHomeHtml()],
     ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
     ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
@@ -609,7 +609,7 @@ function renderHome() {
   trades.forEach(t => {
     const nm = `${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}`;
     if (t.source !== 'retro' && isT(t.created)) ev.push({ k: 't', id: t.id, ts: toTs(t.created), icon: '🎯', tone: 'open', title: nm, sub: 'Fiche préparée' });
-    if (isExec(t) && isT(t.tExecAt || t.tDate)) ev.push({ k: 't', id: t.id, ts: toTs(t.tExecAt || t.tDate), icon: '⏱', tone: 'warn', title: nm, sub: t.source === 'retro' ? 'Entrée · hors app' : 'Entrée' });
+    if (isExec(t) && isT(t.tExecAt || t.tDate)) ev.push({ k: 't', id: t.id, ts: toTs(t.tExecAt || t.tDate), icon: '⏱', tone: 'warn', title: nm, sub: t.auto ? 'Entrée · non préparée' : t.source === 'retro' ? 'Entrée · hors app' : 'Entrée' });
     if (isClosed(t) && isT(t.closedAt)) { const P = processScore(t); ev.push({ k: 't', id: t.id, ts: toTs(t.closedAt), icon: P.pending ? '🏁' : P.n === 5 ? '✅' : '⚠️', tone: P.pending ? '' : P.n === 5 ? 'ok' : 'bad', title: nm, sub: 'Sortie' + (P.pending ? ' · bilan à faire' : P.n === 5 ? ' · conforme' : ` · discipline ${P.n}/5`) }); }
   });
   analyses.filter(x => isT(x.created)).forEach(x => ev.push({ k: 'a', id: x.id, ts: toTs(x.created), icon: '🔎', tone: x.aNextKind === 'opp' ? 'ok' : x.aNextKind === 'wait' ? 'warn' : '', title: esc(anaTitle(x)), sub: 'Analyse' + (x.aNextKind === 'opp' ? ' · opportunité' : x.aNextKind === 'wait' ? ' · en attente' : '') }));

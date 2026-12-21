@@ -32,7 +32,7 @@ const ordMoney = v => Number.isFinite(v) ? (v < 0 ? '−' : v > 0 ? '+' : '') + 
 const ordVib = p => { try { navigator.vibrate?.(p); } catch { } };
 
 /* ---------- connexion ---------- */
-function ordNeed() { return ordOn() && !document.hidden && (OR.sheet || ordPilotList().length > 0 || (typeof lnList === 'function' && lnList().length > 0) || (typeof CV !== 'undefined' && CV.on)); } /* graphique ouvert : tes positions et ordres y sont dessinés */
+function ordNeed() { return ordOn() && !document.hidden && (OR.sheet || ordPilotList().length > 0 || (typeof lnList === 'function' && lnList().length > 0) || (typeof CV !== 'undefined' && CV.on) || (typeof opNeed === 'function' && opNeed())); } /* graphique ouvert : tes positions et ordres y sont dessinés */
 function ordEnsure() {
   if (ordNeed()) { clearTimeout(OR.offT); OR.offT = 0; if (!OR.c && !OR.connecting) ordConnect(); return; }
   if (OR.c && !OR.offT) OR.offT = setTimeout(() => { OR.offT = 0; if (!ordNeed()) ordDisconnect(); }, 20000); /* évite d'ouvrir/fermer en boucle */
@@ -86,6 +86,7 @@ async function ordReconcile() {
   const P = { ...(CT.orPil || {}) }; let ch = false;
   Object.keys(P).forEach(id => { if (!pos[id]) { delete P[id]; ch = true; } });
   if (ch) await ctSave({ orPil: P });
+  if (typeof opSeen === 'function') opSeen();
   OR.rec = OR.gen; /* OR.pos / OR.ord sont à jour pour cette connexion */
   ordRobotNote();
 }
@@ -217,6 +218,7 @@ function ordExec(P) {
   }
   OR.waits.slice().forEach(w => { if (w.test(ty, P)) { ordWaitEnd(w); w.res(P); } });
   ordSubNeeded().catch(() => { });
+  if (po && typeof opSoon === 'function') opSoon(); /* position ouverte, fermée ou modifiée : Accueil, Journal et comptes suivent */
   ordRenderSoft(); ordChartDirty();
 }
 function ordWait(test, ms, ids = {}) {
@@ -305,6 +307,7 @@ function ordState(T = OT) {
   if (cap > 0 && risk > cap * 1.001) warn.push({ t: `Risque ${ordMoney(-risk)} > ton max ${Math.round(cap)} €`, heavy: 1 });
   if (!pv && d && Number.isFinite(sl)) warn.push({ t: `Valeur du point ${T.inst} inconnue (Réglages)`, heavy: 1 });
   if (LN) LN.warn.forEach(w => warn.push(w));
+  if (d && typeof opWarn === 'function') { try { warn.push(...opWarn(T, risk)); } catch (e) { } } /* l'ensemble : positions ouvertes, entrées en attente, limites du jour */
   if (!T.fid) warn.push({ t: 'Sans fiche : compté non préparé', heavy: 1, act: 'prep', al: '📋 Préparer' });
   { const ft = T.fid && trades.find(x => x.id === T.fid); if (ft && ft.ctOrd && ['pending', 'armed'].includes(ft.ctOrd.status)) warn.push({ t: 'Ordre déjà en attente pour cette fiche', heavy: 1 }); }
   if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push({ t: 'Pas d’objectif' });
@@ -503,7 +506,7 @@ function ordCalc() {
   set('orSub_price', X.d && Number.isFinite(X.price) && Number.isFinite(X.q.ask) ? `à ${pts(Math.abs(X.price - (X.d > 0 ? X.q.ask : X.q.bid)))}` : '');
   const lr = $('orLotRisk'); if (lr) { const can = X.pv && X.cap > 0 && X.dist > 0; lr.disabled = !can; set('orLotMax', can ? ordLotTxt(ordLotFor(X, X.cap)) : '—'); lr.title = can ? 'Lot au risque max' : X.cap > 0 ? 'Place ton stop d’abord' : 'Risque max à régler (Réglages)'; }
   set('orBar', ordBarHtml(X));
-  set('orWarn', X.warn.map(w => `<span class="or-bub warn${w.heavy ? ' heavy' : ''}">⚠️ ${esc(w.t)}${w.act ? `<button type="button" data-or="${w.act}">${esc(w.al)}</button>` : ''}</span>`).join(''));
+  set('orWarn', X.warn.map(w => `<span class="or-bub ${w.info ? 'info' : 'warn'}${w.heavy ? ' heavy' : ''}">${w.info ? '' : '⚠️ '}${esc(w.t)}${w.act ? `<button type="button" data-or="${w.act}">${esc(w.al)}</button>` : ''}</span>`).join(''));
   ordSendBox(X);
   ordDraftTouch();
   ordChartDirty();
@@ -540,7 +543,7 @@ function ordDoneHtml(T) {
     <div class="or-done-l">${r.d > 0 ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'} <b>${ordLotTxt(r.lot)} ${esc(T.inst)}</b> · ${LN_KIND[r.ln.kind]}${r.ln.kind === 'touch' ? ' · ' + lnMinTxt(r.ln.minN) : ' · clôture ' + r.ln.ut}</div>
     <div class="or-bubs c"><span class="or-bub">👁 L’appli surveille tant qu’elle est ouverte</span>${r.fiche ? '<span class="or-bub">📋 La fiche passera en exécutée au déclenchement</span>' : ''}</div>
     <div class="or-done-a"><button type="button" class="small-btn" data-or-tab="pos">📡 Voir en cours</button><button type="button" class="ghost small-btn" data-or="close">Fermer</button></div></div>`;
-  const fiche = r.fiche ? (pend ? '📋 La fiche passera en exécutée au déclenchement' : '📋 Fiche exécutée et reliée') : !T.fid ? '📎 À rapprocher à la synchro' : '';
+  const fiche = r.fiche ? (pend ? '📋 La fiche passera en exécutée au déclenchement' : '📋 Fiche exécutée et reliée') : !T.fid ? (pend ? '⚡ Sans fiche : comptera non préparée' : '⚡ Comptée non préparée, visible sur Accueil et Journal') : '';
   return `<div class="or-done ${pend ? 'pend' : 'ok'}">
     <div class="or-done-h"><span class="or-done-ic">${pend ? '⏳' : '✅'}</span><b>${pend ? 'Ordre posé chez cTrader' : 'Position ouverte'}</b></div>
     <div class="or-done-l">${r.d > 0 ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'} <b>${ordLotTxt(r.lot)} ${esc(T.inst)}</b> ${pend ? ordKindShort(r.kind) + ' ' : ''}à <b>${ordFmt(r.price, dg)}</b></div>
@@ -762,7 +765,7 @@ function ordLinkByOrder() {
 const ordFicheOf = posId => trades.find(t => t.ct && String(t.ct.posId) === String(posId));
 function ordOnClosed(posId) {
   const P = { ...(CT.orPil || {}) }; if (P[posId]) { delete P[posId]; ctSave({ orPil: P }).catch(() => { }); }
-  if (ordFicheOf(posId)) setTimeout(() => { if (typeof ctSyncNow === 'function') ctSyncNow(false); }, 2500); /* la clôture arrive dans ta fiche par la synchro (faits cTrader) */
+  setTimeout(() => { if (typeof ctSyncNow === 'function') ctSyncNow(false); }, 2500); /* la clôture arrive dans ta fiche par la synchro (faits cTrader) */
 }
 /* stop bougé chez cTrader (suiveur natif, pilote, toi) : la fiche suit, sans noyer le journal (1 fois / min) */
 function ordStopMoved(posId, po) {
@@ -924,7 +927,7 @@ function ordPosCard(po) {
     <div class="or-pos-h"><b>${esc(inst)} ${d > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'} ${ordLotTxt(lots)}</b><span class="or-pl" data-pl="${id}">—</span></div>
     <div class="or-pos-l"><span>➜ ${ordFmt(e, dg)}</span><span class="${lock ? 'tc-ok' : 'tc-bad'}">⛔ ${sl > 0 ? ordFmt(sl, dg) : 'aucun !'}${trailOn ? ' 🪜' : ''}</span>${tp > 0 ? `<span class="tc-ok">🎯 ${ordFmt(tp, dg)}</span>` : '<span></span>'}</div>
     <div class="or-prule" data-rule="${id}"></div>
-    ${t ? `<small class="hint">📋 Fiche reliée${Number.isFinite(R) ? ' · 1 R = ' + ordFmt(R, Math.min(dg, 1)) + ' pts' : ''}</small>` : '<small class="hint">Sans fiche : à rapprocher après la synchro.</small>'}
+    ${t ? `<small class="hint">${t.auto ? '⚡ Non préparée · fiche créée seule' : '📋 Fiche reliée'}${Number.isFinite(R) ? ' · 1 R = ' + ordFmt(R, Math.min(dg, 1)) + ' pts' : ''}</small>` : '<small class="hint">⚡ Sans fiche : réponds sur l’Accueil, « En cours ».</small>'}
     ${pilTxt || robTxt ? `<div class="or-pil">${pilTxt}${pilTxt && robTxt ? '<br>' : ''}${robTxt}${pil || (rp && !rpOff) ? ` <button type="button" class="linkbtn" data-p-act="unpilot" data-pos="${id}">arrêter</button>` : rpOff ? ` <button type="button" class="linkbtn" data-p-act="repilot" data-pos="${id}">reprendre</button>` : ''}</div>` : ''}
     ${busy ? '<div class="or-sending">⏳ Envoi à cTrader…</div>' : E ? edit : `<div class="or-acts">
       <button type="button" class="chip pos${lock && Math.abs(sl - e) < 10 ** -dg ? ' on' : ''}" data-p-act="be" data-pos="${id}">🔒 Break even</button>

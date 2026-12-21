@@ -228,6 +228,7 @@ function clearT() {
   $('tTiming').checked = false;
   $('tGoEntry').value = '';
   $('tGoLot').value = '';
+  if (typeof opPrepClear === 'function') { opPrepClear(); const b = $('lnPrepBan'); if (b) b.innerHTML = ''; }
   clearTimeout(dTimer);
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
@@ -355,8 +356,12 @@ async function saveTrade(opts = {}) {
   }
 
   try {
+    /* fiche écrite pour une entrée déjà armée sur une ligne : reliée à elle, ou fondue dans la fiche « non préparée » si elle a déjà déclenché */
+    const pl = !old && !opts.skip && !opts.executed && !opts.ordered && typeof opPrepSave === 'function' ? await opPrepSave(record) : null;
+    if (pl && pl.merged) { clearT(); renderAll(); toast('⚡ La ligne a déclenché avant ta fiche : ton contexte est gardé, la position compte non préparée.', true); goHomeTo(pl.merged.id); return; }
     await dbPut('trades', record);
     upsert(trades, record);
+    if (pl && pl.armed) { await opPrepLinked(pl.armed, record.id); clearT(); renderAll(); toast(pl.diff.length ? `🎯 Fiche reliée. Attention, c’est l’ordre armé qui partira : ${pl.diff.join(', ')}.` : '🎯 Fiche reliée à ton entrée armée : au déclenchement, la position comptera préparée.', pl.diff.length > 0); goHomeTo(record.id); return; }
     if (opts.skip) { await skipTrade(record, opts.skip); clearT(); toast('🧘 Bonne décision : classée « pas prise · situation à risque ». Elle compte comme un jour tenu.'); goHomeTo(''); return; }
     if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
     if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'line' ? '🎯 Entrée sur ligne armée : ta fiche passera en exécutée au déclenchement.' : '⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }

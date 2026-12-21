@@ -31,7 +31,8 @@ var PROBA = { high: ['ok', '📈 Forte proba'], mid: ['', '⚖️ Proba moyenne'
 function prepBadge(t) {
   let out = '';
   if (t.source === 'retro') {
-    const m = { thought: ['ok', '🧠 Préparé · hors app'], mixed: ['warn', '🫀 Feeling · hors app'], impulse: ['bad', '⚡ Impulsif · hors app'] }[t.tPrep] || ['warn', 'Saisie après coup'];
+    const m = { thought: ['ok', '🧠 Préparé · hors app'], mixed: ['warn', '🫀 Feeling · hors app'], impulse: ['bad', '⚡ Impulsif · hors app'] }[t.tPrep] || ['warn', t.auto ? '⚡ Non préparée' : 'Saisie après coup'];
+    if (t.auto && t.auto.from !== 'ext') m[1] = m[1].replace('hors app', 'sans fiche');
     out += `<span class="badge ${m[0]}">${m[1]}</span> `;
   }
   const pm = PROBA[t.tProba];
@@ -89,6 +90,9 @@ function xHints() {
 }
 ['xStop', 'xEntry', 'xLot'].forEach(i => $(i).addEventListener('input', xHints));
 ['xLatent', 'xSecure'].forEach(i => $(i).addEventListener('change', xHints));
+/* stop et objectif de départ : ceux de la fiche figée ; pour une entrée sur ligne (stop en points, qui suit la ligne), ceux de l'ordre réellement rempli */
+const stop0 = t => t.stopLn ? t.stopInit : (t.snapshot?.fields?.tStop || t.stopInit);
+const tp0Of = t => t.stopLn ? t.tTarget : (t.snapshot?.fields?.tTarget || t.tTarget);
 const sgn = d => d === 'Achat' ? 1 : d === 'Vente' ? -1 : 0;
 const decOf = v => Math.max((String(v).trim().split(/[.,]/)[1] || '').length, 2);
 

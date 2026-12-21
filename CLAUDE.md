@@ -34,7 +34,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
     Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
     en entier (poignée ✥ au centre, cachée pendant le glissement ; pas de loupe quand on la glisse en entier, à sa demande) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
-  - `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique ou pilote).
+  - `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique, pilote ou position ouverte).
     Ticket en feuille du bas (bouton « ⚡ Ordre » du graphique, ou « ⚡ Passer l'ordre » de l'onglet Déclenchement d'une fiche,
     pré-rempli, écarts à la fiche signalés) : ▲/▼, au marché ou à un prix (limite/stop déduit du prix), lot (−/+ au pas cTrader,
     « lot au risque max » = `riskCap()`), SL obligatoire, TP, sortie TP / suiveur / BE ➜ suiveur, 📍 = placer au doigt sur le
@@ -43,7 +43,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Au marché : SL/TP relatifs avec l'ordre puis recalés au prix exact. Commentaire `TP-app <cid>` + `CT.orSent` écrit AVANT l'envoi.
     Fiche : remplissage au marché → `saveTrade({ executed: { ct, ord, stop, target, exit } })` (photographie = préparation,
     `stopInit` = stop réellement envoyé) ; ordre en attente → `saveTrade({ ordered })` (`t.ctOrd`), relié par n° d'ordre à la synchro
-    (`ordLinkByOrder` dans `ctSync`). Sans fiche : position « à rapprocher » comme avant.
+    (`ordLinkByOrder` dans `ctSync`). Sans fiche : fiche « non préparée » créée seule (`26-positions.js`).
     AmendPositionSLTP : toujours SL ET TP (un champ absent = supprimé chez cTrader). Onglet « En cours » (Reconcile) : P/L en direct,
     BE, suiveur natif, SL/TP (éloigner = violation, appui 2 s), clôturer ½ / tout, annuler un ordre. Les gestes BE / stop en gain de la
     carte de suivi d'une fiche reliée partent d'abord chez cTrader (`ordAmendFromFiche`).
@@ -97,6 +97,18 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     FTMO : 2 000 requêtes/jour → recalage d'oblique seulement si ≥ ¼ de tolérance ou expiration à mi-vie (appli aussi).
     Cloud démo/FTMO : 1 instance, arrêt auto à 7 jours (relance depuis cTrader Mobile → Algo). Test : `robot/miroir-test.js`
     = miroir JS ligne à ligne du C# (à tenir à jour avec lui), chargé après le faux serveur : protocole de bout en bout.
+  - `beta/js/26-positions.js` : POSITIONS OUVERTES visibles et comptées dès l'entrée (accord du 21/12). Vérité = Reconcile (2124), lu sur la
+    connexion des ordres (`ordReconcile`, `ordExec` → `opSeen` / `opSoon`) ou dans `ctSync` (`opSyncRead`) ; coup d'œil à chaque ouverture ou
+    retour (`opPeek`), connexion gardée tant qu'une position est ouverte (`opNeed`). `opRun` : position sans fiche → `opAdopt` crée seule
+    une fiche `ct-<compte>-<posId>` (source `retro`, `t.auto` = { from: line | app | ext }, jamais `preExec`) ; si une fiche peut correspondre
+    (`ctCandidates`) → question sur l'Accueil (« Oui, c'est ma fiche » / « Non, prise sans fiche »), jamais reliée d'office ; ordre parti d'une fiche
+    (`opOwner`) → reliée par la synchro. Une position pas encore reliée compte dans `dayStats` (`opDay`), ouverte ou clôturée.
+    « À rapprocher » = seulement les positions déjà clôturées. Journal : bloc « En cours » en tête (`#jOpen`), non répété dans la liste.
+    Stop de départ : `stop0(t)` / `tp0Of(t)` (`12-calculs-etat.js`), à utiliser partout au lieu de `snapshot.fields.tStop` : sur ligne le stop
+    suit la ligne (`t.stopLn`, `opLineStop`), son prix diffère de la fiche sans être une violation. Vu trop tard (stop déjà à BE) = inconnu.
+    Ticket : `opWarn` (positions ouvertes, en attente, max du jour, pire cas) → appui 2 s, jamais de blocage.
+    Entrée armée sans fiche : « 📋 Préparer avant le déclenchement » (`opPrepStart`, `CT.prepLn`, bandeau `#lnPrepBan`) ; enregistrée avant =
+    préparée et reliée ; déclenchée avant l'enregistrement = contexte fondu dans la fiche automatique, reste non préparée.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -129,7 +141,7 @@ ouverture hors ligne, aucune erreur.
 - Version en service = bêta du 20/12 (graphique, traits, ordres, pilote, console refondue). Depuis, SEULEMENT dans `beta/` +
   `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
   graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
-  doublon, cassure ancienne = pas d'entrée en retard.
+  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`).
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
 - Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). Essai A (entrée sur ligne horizontale, robot) RÉUSSI.

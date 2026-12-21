@@ -133,7 +133,7 @@ var sxCheck = null; /* null | { busy } | { ct, ok, at, pend, open, err } */
 function sxOpenList() {
   const app = trades.filter(t => isExec(t) && !isClosed(t)), ids = new Set(app.map(t => t.ct && t.ct.posId).filter(Boolean));
   const ctOpen = typeof ctReady === 'function' && ctReady() ? ctPositions().filter(p => !p.closed && !ids.has(p.id) && trades.some(t => t.ct && t.ct.posId === p.id)) : [];
-  return { app, ctOpen, n: app.length + ctOpen.length }; /* ctOpen : ouverte chez cTrader alors que ta fiche la dit clôturée */
+  return { app, ctOpen, n: app.length + ctOpen.length + (typeof opAsk === 'function' ? opAsk().length : 0) }; /* ctOpen : ouverte chez cTrader alors que ta fiche la dit clôturée */
 }
 async function ctSyncNow(manual) {
   for (let i = 0; i < 60 && ctBusy; i++) await new Promise(r => setTimeout(r, 500)); /* une synchro tourne déjà (ouverture de l'app) : on attend qu'elle finisse */
@@ -309,7 +309,7 @@ var SIT_Q = {
   rush: ['As-tu relu ton invalidation avant de cliquer ?', [['yes', 'Oui', 0], ['no', 'Non', 1]]],
   late: ['Le setup est là, ou tu t’ennuies ?', [['yes', 'Le setup est là', 0], ['no', 'Je m’ennuie un peu', 1]]]
 };
-const riskAtEntry = t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop }); return r !== null && r > 0 ? r : num(t.tRisk) || NaN; };
+const riskAtEntry = t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }); return r !== null && r > 0 ? r : num(t.tRisk) || NaN; };
 const isWinT = t => { const r = rReal(t); return Number.isFinite(r) ? r > 0.02 : Number(t.close?.pnl) > 0; };
 const isLossT = t => { const r = rReal(t); return (Number.isFinite(r) ? r < -0.02 : Number(t.close?.pnl) < 0) || ['gave', 'lost'].includes(t.tSecure); };
 /* situations au moment at ; o = { retro, risk, createdTs, excludeId } */

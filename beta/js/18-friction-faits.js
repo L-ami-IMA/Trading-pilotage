@@ -56,7 +56,7 @@ function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoL
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
     /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
-    .map(t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop }); return r !== null && r > 0 ? r : num(t.snapshot?.fields?.tRisk || t.tRisk); }).filter(x => Number.isFinite(x) && x > 0);
+    .map(t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }); return r !== null && r > 0 ? r : num(t.snapshot?.fields?.tRisk || t.tRisk); }).filter(x => Number.isFinite(x) && x > 0);
   if (ex.length < 8) return null;
   const base = ex.slice(0, -5).sort((a, b) => a - b), last = ex.slice(-5), m = base.length;
   const med = m % 2 ? base[(m - 1) / 2] : (base[m / 2 - 1] + base[m / 2]) / 2;
