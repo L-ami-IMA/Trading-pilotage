@@ -848,26 +848,3 @@ $('xFiles').onchange = async () => {
 /* ==========================================================================
    25. ÉVOLUTION ET JOURNAL : bulles de saut
    ========================================================================== */
-$('ePer').onclick = e => {
-  const b = e.target.closest('[data-days]');
-  if (!b) return;
-  ePer = Number(b.dataset.days);
-  $('ePer').querySelectorAll('button').forEach(x => x.classList.toggle('on', x === b));
-  renderEvolution();
-};
-/* vrais onglets : une seule section affichée, la page reste courte */
-function setETab(k) {
-  $('eTabs').querySelectorAll('[data-etab]').forEach(x => x.classList.toggle('on', x.dataset.etab === k));
-  $('evolution').querySelectorAll('.epanel').forEach(x => x.classList.toggle('on', x.dataset.pe === k));
-  const top = $('eTabs').getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle($('eTabs')).top) || 0);
-  if (scrollY > top) scrollTo({ top, behavior: 'smooth' });
-}
-$('eTabs').onclick = e => { const b = e.target.closest('[data-etab]'); if (b) setETab(b.dataset.etab); };
-$('eVerdict').addEventListener('click', e => {
-  const b = e.target.closest('[data-vd]'); if (!b) return;
-  try { navigator.vibrate?.(10); } catch (er) { }
-  setETab(b.dataset.vd);
-  /* tuile du haut : on descend directement sur le bloc qui l'explique, surligné un instant */
-  const a = b.dataset.vda, el = a && ($(a)?.innerHTML.trim() ? $(a) : a === 'eDec' && $('eDisc')?.innerHTML.trim() ? $('eDisc') : null);
-  if (el) setTimeout(() => { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('hflash'); setTimeout(() => el.classList.remove('hflash'), 1800); }, 60);
-});

@@ -540,7 +540,7 @@
       <div id="jOpen"></div>
       <div id="jTop" class="jtop hide">
         <h2 id="jHead"></h2>
-        <div id="jFr"></div>
+        <div id="jFr" data-noswipe></div>
         <div id="jCap" class="jcap"></div>
       </div>
       <div class="jbar2"><div id="jLeg"></div><button type="button" class="jfb" id="jFiltBtn" aria-label="Autres filtres" aria-expanded="false"></button></div>
@@ -554,25 +554,12 @@
 
   <!-- EVOLUTION -->
   <section id="evolution" class="page">
-    <div class="evhero">
-      <div class="chips" id="ePer" style="margin-top:0;justify-content:center">
-        <button type="button" class="chip" data-days="7">7 j</button>
-        <button type="button" class="chip on" data-days="30">30 j</button>
-        <button type="button" class="chip" data-days="90">90 j</button>
-        <button type="button" class="chip" data-days="0">Tout</button>
-      </div>
-      <div id="eVerdict"></div>
-    </div>
-    <div class="tabbar" id="eTabs">
-      <button type="button" data-etab="week" class="on">📅 Semaine</button>
-      <button type="button" data-etab="disc">🛡 Discipline</button>
-      <button type="button" data-etab="stats">📊 Chiffres</button>
-      <button type="button" data-etab="mind">🧠 Mental</button>
-    </div>
-    <div class="epanel on" data-pe="week" id="weekCard"></div>
-    <div class="epanel" data-pe="disc"><h3 class="sec-title">🛡 Discipline et décision</h3><div id="eCal"></div><div id="eSit"></div><div id="eDisc"></div><div id="eDec"></div></div>
-    <div class="epanel" data-pe="stats"><h3 class="sec-title">📊 Chiffres</h3><div id="eHero"></div><div id="eProof"></div><div id="eExpo"></div><div class="esub">📋 Ta régularité</div><div id="eKpis" class="kpis"></div><div class="esub">🏁 Sorties</div><div id="eExit"></div><div id="eTrail"></div><div id="eCmp"></div></div>
-    <div class="epanel" data-pe="mind"><h3 class="sec-title">🧠 Mental</h3><div id="eCold"></div><div id="eMind"></div></div>
+    <div id="eTabs"><button type="button" data-etab="week" class="on">Bilan</button><button type="button" data-etab="disc">Règles</button><button type="button" data-etab="stats">Résultats</button><button type="button" data-etab="mind">Mental</button></div>
+    <div id="ePer" role="group" aria-label="Période"><button type="button" data-days="7">7 jours</button><button type="button" data-days="30" class="on">30 jours</button><button type="button" data-days="90">90 jours</button><button type="button" data-days="0">Tout</button></div>
+    <div class="epanel on" data-pe="week"><div id="evTop" class="ev-top"></div><div id="evWork"></div><div id="evCommit"></div><div id="evStairs"></div></div>
+    <div class="epanel" data-pe="disc"><div id="evRTop"></div><div id="evRSig"></div><div id="eCal"></div><div id="evRSit"></div><div id="evRead"></div></div>
+    <div class="epanel" data-pe="stats"><div id="evCTop" class="ev-top"></div><div id="evCDuel"></div><div class="ev-ls"><div class="hl hide" id="ev-exit"><button type="button" class="hl-h" data-ev-lane="exit" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eExit"></div></div></div></div><div class="hl hide" id="ev-expo"><button type="button" class="hl-h" data-ev-lane="expo" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eExpo"></div></div></div></div><div class="hl hide" id="ev-trail"><button type="button" class="hl-h" data-ev-lane="trail" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eTrail"></div></div></div></div><div class="hl hide" id="ev-skip"><button type="button" class="hl-h" data-ev-lane="skip" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eCmp"></div></div></div></div><div class="hl hide" id="ev-fx"><button type="button" class="hl-h" data-ev-lane="fx" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eFx"></div></div></div></div></div></div>
+    <div class="epanel" data-pe="mind"><div id="evMTop"></div><div id="eMind"></div><div class="ev-ls"><div class="hl hide" id="ev-cold"><button type="button" class="hl-h" data-ev-lane="cold" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eCold"></div></div></div></div><div class="hl hide" id="ev-trig"><button type="button" class="hl-h" data-ev-lane="trig" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eTrig"></div></div></div></div><div class="hl hide" id="ev-hon"><button type="button" class="hl-h" data-ev-lane="hon" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div id="eHon"></div></div></div></div></div></div>
   </section>
 
   <!-- SAUVEGARDE -->
@@ -762,6 +749,7 @@
 <script src="js/28-accueil.js"></script>
 <script src="js/29-preparer.js"></script>
 <script src="js/30-journal.js"></script>
+<script src="js/31-evolution.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

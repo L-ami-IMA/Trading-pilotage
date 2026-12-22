@@ -103,7 +103,7 @@ async function renderTrail() {
   const live = new Map(trades.filter(isClosed).map(t => [t.id + '|' + (t.updated || ''), t]));
   const rows = Object.entries(S.rows).filter(([k]) => live.has(k)).map(([, v]) => v).filter(v => Number.isFinite(v.real));
   const eligible = trades.filter(t => isClosed(t) && trailInputs(t)).length;
-  const head = '<div class="esub">🪜 Stop suiveur · rejoué sur tes trades</div>';
+  const head = ''; /* le titre est sur la ligne repliable (31-evolution.js) */
   if (trailRun) { box.innerHTML = `${head}<div class="ts-run"><span class="sx-spin"></span><span>Rejeu avec cTrader… <b>${trailRun.done}/${trailRun.total}</b></span><div class="sh-bar"><i class="ok" style="width:${trailRun.total ? Math.round(100 * trailRun.done / trailRun.total) : 0}%"></i></div></div>`; return; }
   if (!ct) { box.innerHTML = `${head}<div class="ctw warn"><div><b>🔌 cTrader n’est pas connecté sur cette app</b><span>${rows.length ? `Tes derniers résultats (${plur(rows.length, 'trade')}) sont gardés, mais rejouer demande cTrader. ` : ''}Tes accès cTrader ne sont jamais copiés dans les sauvegardes : après une restauration ou sur une nouvelle version ouverte ailleurs, il faut te reconnecter une fois.</span></div><button type="button" class="small-btn" data-go-ct>Connecter ›</button></div>`; return; }
   const btn = (txt) => `<button type="button" class="small-btn" data-trail-run>${txt}</button>`;

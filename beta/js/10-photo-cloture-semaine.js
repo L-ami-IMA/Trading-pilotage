@@ -260,8 +260,8 @@ function nextAction() {
   { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + (sk.length - 1) + ' autre(s)' : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
-function topWeakness() {
-  const since = Date.now() - 30 * 864e5;
+function topWeakness(days = 30) {
+  const since = days ? Date.now() - days * 864e5 : -Infinity;
   const rec = trades.filter(t => closeTsOf(t) >= since);
   const defs = [
     ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0],
@@ -390,110 +390,6 @@ function commitSuggest() {
   COMMIT.forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
   return best;
 }
-function goCommit() { go('evolution'); setTimeout(() => setETab('week'), 60); }
-function commitStatusHtml(st, c) {
-  const bar = st.of ? `<div class="cm-bar"><i style="width:${100 * st.kept / st.of}%;background:var(--green)"></i><i style="width:${100 * st.broke.length / st.of}%;background:var(--red)"></i></div>` : '';
-  const head = st.over ? `Semaine terminée : <b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}${st.pct !== null ? ` (${st.pct} %)` : ''}` : st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'Aucune position évaluée pour l’instant';
-  const brk = st.broke.slice(0, 3).map(t => `<button type="button" class="ghost small-btn" data-cm-open="${t.id}">✗ ${esc(t.tInstrument || '—')} · ${esc(new Date(execTsOf(t)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }))}</button>`).join('');
-  return `<div style="font-size:15px;margin-top:2px">${st.R[1]} <b>${esc(st.R[2])}</b></div>${c.text ? `<p class="hint" style="margin:2px 0 0">« ${esc(c.text)} »</p>` : ''}
-    ${bar}<div style="font-size:13px">${head}${st.over ? '' : ` · <span class="hint">encore ${st.daysLeft} j</span>`}${st.wait ? ` · <span class="hint">${st.wait} à évaluer au bilan</span>` : ''}</div>
-    ${brk ? `<div class="cm-hist">${brk}</div>` : ''}`;
-}
-function renderWeek() {
-  if (document.activeElement && document.activeElement.id === 'weekCommit') return;
-  const wk = inDays(7, -1), prev = inDays(14, 7), cl = wk.filter(isClosed);
-  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev);
-  const planSet = cl.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
-  const planPct = planSet.length ? Math.round(100 * planYes / planSet.length) : null;
-  const wkSc = cl.filter(t => !processScore(t).pending), wkOk = wkSc.filter(t => processScore(t).n === 5).length, wkDisc = wkSc.length ? wkSc.reduce((a, t) => a + processScore(t).n, 0) / wkSc.length : null;
-  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal donné', 'confirm', 'given']]
-    .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
-    .filter(Boolean);
-  const PRS = { entry: 'Prise de position', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
-  const pride = PRIDE.map(([k]) => {
-    const rt = cl.filter(t => t.close.pride?.[k]);
-    if (!rt.length) return { k, l: PRS[k], p: null, n: 0 };
-    const g = rt.filter(t => t.close.pride[k] === 'good').length;
-    return { k, l: PRS[k], p: Math.round(100 * g / rt.length), n: rt.length, g };
-  });
-  pride.filter(x => x.p !== null && x.n >= 2).forEach(x => rates.push({ l: 'fier : ' + x.l.toLowerCase(), p: x.p / 100, n: x.n, g: x.g }));
-  rates.sort((a, b) => b.p - a.p);
-  const goodRate = rates.find(x => x.p >= 0.7);
-  const moved = wk.filter(stopWidened).length;
-  const good = goodRate ? `${goodRate.l} ${goodRate.g}/${goodRate.n}` : (wk.length && !moved ? 'Aucun stop éloigné' : '');
-  let worst = null;
-  WEAK.forEach(([label, f, act]) => {
-    const base = wk.filter(weakBase(label)), m = base.filter(f);
-    if (!m.length) return;
-    const rate = m.length / base.length;
-    if (!worst || rate > worst.rate || (rate === worst.rate && m.length > worst.n)) worst = { label, act, n: m.length, of: base.length, rate, cost: sumPnl(m) };
-  });
-  const weakPride = pride.filter(x => x.p !== null && x.p < 70).sort((a, b) => a.p - b.p)[0];
-  /* histogramme sur 7 jours */
-  const days = [];
-  for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push({ k: d.toLocaleDateString('sv'), w: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') }); }
-  const byDay = days.map(d => { const ts = cl.filter(t => dayOf(closeTsOf(t)) === d.k), ps = ts.map(processScore); return { ...d, n: ts.length, ok: ps.filter(x => !x.pending && x.n === 5).length, ko: ps.filter(x => !x.pending && x.n < 5).length, pe: ps.filter(x => x.pending).length }; });
-  const mx = Math.max(1, ...byDay.map(d => d.n));
-  /* chaque jour : combien de positions, et combien conformes (vert), hors règle (rouge), bilan à faire (gris) */
-  const hist = `<div class="hist">${byDay.map(d => { const h = n => Math.round(n / mx * 90); return `<div class="hcol"><b class="${d.n && d.ok === d.n ? 'tc-ok' : d.ko ? 'tc-bad' : ''}">${d.n ? `${d.ok}/${d.n}` : ''}</b><div class="hstk" style="height:${d.n ? Math.max(6, h(d.n)) : 3}px">${d.n ? `${d.ko ? `<i class="bg-bad" style="flex:${d.ko}"></i>` : ''}${d.pe ? `<i class="bg-pe" style="flex:${d.pe}"></i>` : ''}${d.ok ? `<i class="bg-ok" style="flex:${d.ok}"></i>` : ''}` : '<i></i>'}</div><span>${esc(d.w)}</span></div>`; }).join('')}</div><div class="hleg"><span><u class="bg-ok"></u>conformes</span><span><u class="bg-bad"></u>hors règle</span><span><u class="bg-pe"></u>bilan à faire</span></div>`;
-  const prideBars = pride.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="${x.p === null ? '' : 'b-' + (x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad')}" style="width:${x.p || 0}%"></i></div><div class="bv">${x.p === null ? '—' : x.p + '%'}</div></div>`).join('');
-  const commit = String(settings.weekly || '');
-  const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
-  $('weekCard').innerHTML = `
-    <h3 class="sec-title">📅 7 jours</h3>
-    <div class="sh-grid wk-tiles">
-      <div class="sh-t ${!wkSc.length ? '' : wkOk === wkSc.length ? 'ok' : wkOk / wkSc.length >= 0.7 ? 'warn' : 'bad'}"><small>Dans tes règles</small><b class="${!wkSc.length ? '' : wkOk === wkSc.length ? 'tc-ok' : wkOk / wkSc.length >= 0.7 ? 'tc-warn' : 'tc-bad'}">${wkSc.length ? `${wkOk} sur ${wkSc.length}` : '—'}</b><span>${wkDisc !== null ? `discipline ${wkDisc.toFixed(1).replace('.', ',')}/5` : 'aucun bilan cette semaine'}</span></div>
-      <div class="sh-t"><small>Résultat sur 7 jours</small><b class="${r > 0 ? 'tc-ok' : r < 0 ? 'tc-bad' : ''}">${rR(r)}</b><span>${money() ? sg(pnl) + ' · ' : ''}${Number.isFinite(rPrev) && prev.length ? `semaine d’avant : ${rR(rPrev)}` : `${wk.length} position${wk.length > 1 ? 's' : ''}`}</span></div>
-    </div>
-    ${planPct !== null ? `<div class="xs-pr" style="margin:2px 0 6px"><span>📋 Plan respecté</span><div class="sh-bar"><i class="${planPct >= 70 ? 'ok' : 'bad'}" style="width:${planPct}%"></i></div><b>${planYes} sur ${planSet.length}</b></div>` : ''}
-    ${cl.length ? `<div class="esub">Jour par jour</div>${hist}` : '<p class="hint" style="margin:8px 0;text-align:center">Aucune position clôturée ces 7 derniers jours.</p>'}
-    ${wk.length ? `
-      ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
-      ${!worst ? '' : ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · ${worst.cost < 0 ? `<span class="tc-bad">${sg(worst.cost)}</span>` : '<span class="hint">rien coûté cette fois : la règle tient quand même</span>'}` : '—')}
-      ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
-      ${(() => { const c = cl.filter(t => Number(t.close.pnl) < 0 && !processScore(t).pending && processScore(t).n === 5).length; return c ? ins('ok', '🧼', 'Pertes propres', `<b>${c}</b> perte${c > 1 ? 's' : ''} encaissée${c > 1 ? 's' : ''} en respectant tout le plan : c’est de la discipline, pas un échec.`) : ''; })()}
-      ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
-      ${pride.some(x => x.p !== null) ? `<div class="esub">Fierté</div>${prideBars}` : ''}` : ''}
-    ${(() => {
-      const c = settings.commit || null, st = commitStatus(c), sug = commitSuggest(), hist = (settings.commitHist || []).slice(-4).reverse();
-      const pick = c && st && !st.over ? c.rule : (sug ? sug.R[0] : '');
-      const chip = R => `<button type="button" class="chip ${R[0] === pick ? 'on' : ''} ${sug && sug.R[0] === R[0] ? 'sug' : ''}" data-cm="${R[0]}">${R[1]} ${esc(R[2])}</button>`;
-      const lead = sug ? sug.R : ruleOf(pick);
-      const form = `<div id="cmRules">${lead ? `<div class="cm-rules">${chip(lead)}</div>${sug ? `<p class="hint" style="margin:6px 0 0">⚑ La règle que tu as le moins tenue : rompue ${sug.bad} fois sur ${sug.n} en 30 jours.</p>` : ''}
-        <details class="cm-more"><summary class="hint">Autre règle (${COMMIT.length - 1})</summary><div class="cm-rules">${COMMIT.filter(R => R !== lead).map(chip).join('')}</div></details>` : `<div class="cm-rules">${COMMIT.map(chip).join('')}</div>`}</div>
-        <label style="margin-top:10px">Comment je vais m’y prendre <span class="hint">(facultatif)</span></label>
-        <textarea id="weekCommit" rows="2" placeholder="${esc(worst ? worst.act : 'Ex. : si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(c && st && !st.over ? c.text || '' : '')}</textarea>
-        <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">${st && !st.over ? 'Changer d’engagement' : 'M’engager pour 7 jours'}</button></div>`;
-      const legacy = !st && commit ? `<p style="margin:4px 0 0">« ${esc(commit)} »</p><p class="hint" style="margin:4px 0 0">Pas mesurable tel quel : choisis la règle qui le traduit.</p>` : '';
-      const histH = hist.length ? `<div class="cm-hist">${hist.map(h => { const R = ruleOf(h.rule); return R ? `<span class="badge ${h.of ? (h.kept === h.of ? 'ok' : 'bad') : ''}" title="${esc(R[2])} · depuis le ${esc(new Date(h.since).toLocaleDateString('fr-FR'))}">${R[1]} ${h.of ? h.kept + '/' + h.of : '—'}${h.changed ? ' · changé' : ''}</span>` : ''; }).join('')}</div>` : '';
-      return `<div class="insight ${st ? (st.over ? (st.broke.length ? 'bad' : st.of ? 'ok' : 'info') : st.broke.length ? 'bad' : 'info') : 'info'}" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0">
-        <small>${st ? (st.over ? 'Engagement · bilan' : 'Engagement en cours') : 'Engagement pour 7 jours'}</small>
-        ${st ? commitStatusHtml(st, c) : legacy}
-        ${st && !st.over ? `<details class="cm-edit" style="margin-top:8px"><summary class="hint">Modifier l’engagement</summary>${form}</details>` : `<div style="margin-top:${st || legacy ? 10 : 2}px">${st ? '<div class="hint" style="margin-bottom:2px">Nouvel engagement :</div>' : ''}${form}</div>`}
-        ${histH ? `<div class="hint" style="margin-top:10px">Précédents</div>${histH}` : ''}
-      </div></div>`;
-    })()}`;
-  { const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
-    if ((trades.length || analyses.length) && d >= 7) $('weekCard').querySelector('.sec-title').insertAdjacentHTML('afterend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
-  $('cmRules').onclick = e => { const b = e.target.closest('[data-cm]'); if (!b) return; $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); };
-  $('weekCard').querySelectorAll('[data-cm-open]').forEach(b => b.onclick = () => { go('journal'); showT(b.dataset.cmOpen); });
-  $('weekSave').onclick = async () => {
-    const rule = $('cmRules').querySelector('.on')?.dataset.cm;
-    if (!rule) { toast('Choisis la règle sur laquelle tu t’engages.', true); return; }
-    const text = $('weekCommit').value.trim(), prev = settings.commit, st = commitStatus(prev);
-    if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast('C’est déjà ton engagement en cours.'); return; }
-    const hist = [...(settings.commitHist || [])];
-    /* l'ancien engagement est archivé avec son score réel, même s'il est changé en cours de route */
-    if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
-    try {
-      await patchSettings({ commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') });
-      toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.');
-      document.activeElement?.blur();
-      renderEvolution(); renderHome();
-    } catch (err) { toast('Erreur : ' + err.message, true); }
-  };
-}
-
 function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)

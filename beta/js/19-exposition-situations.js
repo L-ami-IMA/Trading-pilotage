@@ -73,19 +73,6 @@ function expoRulesHtml() {
 document.addEventListener('click', e => {
   if (e.target.closest('[data-exi]')) { e.stopPropagation(); const el = document.createElement('div'); el.className = 'sitg'; el.innerHTML = expoRulesHtml(); document.body.appendChild(el); el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-exi-close]')) el.remove(); }); return; }
 });
-function expoEvoHtml() {
-  const X = expoLadder(); if (!X) return '';
-  const H = X.hist.slice(-6).reverse();
-  return `<div class="esub">🎚 Ton droit d’exposition <button type="button" class="exi-b" data-exi style="margin-left:auto">ⓘ Les règles</button></div>
-    <div class="exc" style="margin-bottom:6px"><div class="exc-top"><span class="exc-i">🎚</span><div><small>Palier actuel · depuis le ${esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}</small><b>${fpct(X.pct)} <i>· ${Math.round(X.eur)} € par trade</i></b></div></div>
-    ${expoLadderHtml(X)}
-    ${X.next ? `<div class="exc-p"><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div><span>${X.streak}/${EXPO_N} trades propres d’affilée${X.avg !== null ? ` · ${rR(X.avg)} par trade` : ''}</span></div>` : ''}</div>
-    <div class="exr"><div><b>⬆️ Pour monter</b><span>${EXPO_N} trades d’affilée dans toutes tes règles (préparée, stop tenu, lot respecté, renforts conformes, plan respecté), avec une espérance positive.</span></div>
-    <div><b>⬇️ Pour descendre</b><span>Une seule faute grave : stop éloigné, lot plus gros que prévu, renfort hors règle, ou exposition au-dessus de ton droit. Un trade simplement hors règles, ou un bilan pas fait sous 48 h, remet le compteur à zéro.</span></div>
-    <div><b>✂️ Pour chaque trade</b><span>Faits du graphique faibles ou situation à risque : moitié du droit. Faits « casino » : pas de droit. Jamais plus que le palier.</span></div></div>
-    ${H.length ? `<div class="xs-prs" style="margin-top:6px">${H.map(h => `<div class="exh ${h.to > h.from ? 'ok' : 'bad'}"><span>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span><b>${h.to > h.from ? '⬆️ ' + fpct(EXPO_T[h.to]) : h.to < h.from ? '⬇️ ' + fpct(EXPO_T[h.to]) : '↺ compteur à zéro'}</b><small>${esc(h.why)}</small></div>`).join('')}</div>` : ''}`;
-}
-
 async function ctSyncNow(manual) {
   for (let i = 0; i < 60 && ctBusy; i++) await new Promise(r => setTimeout(r, 500)); /* une synchro tourne déjà (ouverture de l'app) : on attend qu'elle finisse */
   return ctSync(manual);
@@ -361,21 +348,6 @@ document.addEventListener('click', async e => {
 });
 /* Exécutée : le sas « es-tu déjà dans le marché ? » montre ton passé quand la situation est à risque */
 function sitSasHtml() { const k = sitsAt(Date.now(), { retro: true }).filter(x => x !== 'noprep'); return sitPanelHtml(k.length ? ['noprep', ...k] : []); }
-/* Évolution : tes situations à risque, chiffrées sur 100 % de tes positions */
-function sitStatsHtml() {
-  const done = trades.filter(t => isClosed(t) && !processScore(t).pending); if (done.length < 5) return '';
-  const rows = SIT_ORDER.map(k => ({ k, m: (() => { const In = done.filter(t => sitsOfTrade(t).includes(k)); if (In.length < 3) return null; const r = In.map(rReal).filter(Number.isFinite); return { n: In.length, ok: Math.round(100 * In.filter(t => processScore(t).n === 5).length / In.length), r: r.length ? r.reduce((a, b) => a + b, 0) / r.length : NaN }; })() })).filter(x => x.m);
-  const none = done.filter(t => !sitsOfTrade(t).length), rn = none.map(rReal).filter(Number.isFinite);
-  const base = none.length ? { n: none.length, ok: Math.round(100 * none.filter(t => processScore(t).n === 5).length / none.length), r: rn.length ? rn.reduce((a, b) => a + b, 0) / rn.length : NaN } : null;
-  if (!rows.length) return '';
-  const tn = v => v >= 80 ? 'ok' : v >= 60 ? 'warn' : 'bad';
-  const card = (ic, lab, m, ref) => `<div class="ss-c ${ref ? 'ref' : tn(m.ok)}"><span class="ss-h">${ic} ${lab}</span><b class="tc-${tn(m.ok)}">${m.ok} %</b><small>dans tes règles</small><div class="sh-bar"><i class="${tn(m.ok) === 'ok' ? 'ok' : 'bad'}" style="width:${m.ok}%"></i></div><span class="ss-r">${Number.isFinite(m.r) ? `<b class="${m.r < 0 ? 'tc-bad' : ref ? 'tc-ok' : ''}">${rR(m.r)}</b> par trade` : '—'} · ${m.n} trades</span></div>`;
-  const sorted = rows.slice().sort((a, b) => a.m.ok - b.m.ok), worst = sorted[0];
-  return `<div class="esub">⚠️ Tes situations à risque, chiffrées</div>
-    <div class="pcv-msg">C’est <b>${esc(SIT_DEF[worst.k][1].toLowerCase())}</b> que tu tiens le moins tes règles : <b class="tc-${tn(worst.m.ok)}">${worst.m.ok} %</b>${base ? `, contre <b class="tc-ok">${base.ok} %</b> quand tout est calme` : ''}.</div>
-    <div class="ss-grid">${base ? card('✅', 'Aucune situation', base, true) : ''}${sorted.map(x => card(SIT_DEF[x.k][0], esc(SIT_DEF[x.k][1]), x.m)).join('')}</div>
-    <p class="hint" style="margin:6px 0 0">Calculé sur les faits (heures, résultats, risque), jamais sur ce que tu déclares. Un R positif hors règles reste gris : c’est de la chance.</p>`;
-}
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
    Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
    12 h plus tard au moins, tu les confirmes ou tu les corriges (t.cold). Corriger n'abaisse aucun score : c'est de la lucidité.

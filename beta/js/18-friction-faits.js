@@ -467,39 +467,6 @@ document.addEventListener('click', e => {
   sitDetK = sitDetK === c.dataset.sitd ? null : c.dataset.sitd;
   const box = c.closest('[data-sitcards]'); if (box) box.innerHTML = sitCardsHtml(box.dataset.sitkeys ? box.dataset.sitkeys.split(',') : sitsNow({}));
 });
-/* ---------- Chiffres : ton résultat en un coup d'œil (courbe en R, creux, gain moyen contre perte moyenne) ---------- */
-function statsHeroHtml(done, M) {
-  const L = done.filter(t => Number.isFinite(rReal(t))).sort((a, b) => closedTs(a) - closedTs(b));
-  if (!L.length) return '<p class="hint" style="margin:6px 0 10px">Tes chiffres apparaîtront après tes premières positions clôturées.</p>';
-  const R = L.map(rReal), tot = R.reduce((a, b) => a + b, 0), n = R.length, W = R.filter(r => r > 0.02), Lo = R.filter(r => r < -0.02);
-  const winP = Math.round(100 * W.length / n), avgW = W.length ? W.reduce((a, b) => a + b, 0) / W.length : 0, avgL = Lo.length ? Lo.reduce((a, b) => a + b, 0) / Lo.length : 0;
-  let c = 0, peak = 0, dd = 0, ddAt = -1; const cum = R.map((r, i) => { c += r; if (c > peak) peak = c; if (c - peak < dd) { dd = c - peak; ddAt = i; } return c; });
-  const VW = 340, VH = 140, Lm = 8, Rm = 50, T = 12, B = 20, pw = VW - Lm - Rm, x = i => Lm + (n === 1 ? pw : (i + 1) * pw / n), x0 = Lm;
-  const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), y = v => T + (hi - v) / ((hi - lo) || 1) * (VH - T - B);
-  const pts = [[x0, y(0)], ...cum.map((v, i) => [x(i), y(v)])], d = pts.map(([a, b], j) => `${j ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join('');
-  const area = `${d}L${x(n - 1).toFixed(1)},${y(0).toFixed(1)}Z`, colr = tot >= 0 ? '#4fbf7a' : '#e0606f';
-  const fr = t => new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), r1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
-  const svg = `<svg class="pcv" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Courbe de résultat en R">
-    <line x1="${x0}" x2="${VW - Rm}" y1="${y(0)}" y2="${y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/>
-    <path d="${area}" fill="${colr}" opacity=".12"/><path d="${d}" fill="none" stroke="${colr}" stroke-width="2.6" stroke-linejoin="round"/>
-    ${ddAt >= 0 && dd < -0.3 ? `<circle cx="${x(ddAt).toFixed(1)}" cy="${y(cum[ddAt]).toFixed(1)}" r="4.5" fill="#e0606f"/><text x="${(x(ddAt) + (x(ddAt) > VW - Rm - 70 ? -8 : 8)).toFixed(1)}" y="${(y(cum[ddAt]) + 4).toFixed(1)}" text-anchor="${x(ddAt) > VW - Rm - 70 ? 'end' : 'start'}" class="pcv-z bad" paint-order="stroke" stroke="#0c1422" stroke-width="3">creux ${r1(dd)}</text>` : ''}
-    <rect x="${VW - Rm + 4}" y="${(y(tot) - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${tot >= 0 ? '#2f8a54' : '#a83a48'}"/><text x="${VW - Rm / 2 + 1}" y="${(y(tot) + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${r1(tot)}</text>
-    <text x="${x0}" y="${VH - 5}" class="pcv-a">${fr(L[0])}</text><text x="${VW - Rm}" y="${VH - 5}" text-anchor="end" class="pcv-a">${fr(L[n - 1])}</text></svg>`;
-  const per = ePer ? `sur ${ePer} jours` : 'depuis le début', mx = Math.max(avgW, -avgL, 0.1);
-  return `<div class="sh-top"><div><small>Ton résultat ${per}</small><b class="${tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot)}</b><span>${n} trade${n > 1 ? 's' : ''} clôturé${n > 1 ? 's' : ''}${M ? ` · ${sg(M.sum)}${M.prev !== null ? ` (${sg(M.prev)} vs période d’avant)` : ''}` : ''}</span></div></div>
-    ${svg}
-    <div class="sh-grid">
-      <div class="sh-t"><small>Trades gagnants</small><b>${winP} %</b><div class="sh-bar"><i class="ok" style="width:${winP}%"></i></div><span>${W.length} sur ${n}</span></div>
-      <div class="sh-t"><small>Par trade, en moyenne</small><b class="${tot / n >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot / n)}</b><span>ton espérance</span></div>
-      <div class="sh-t wide"><small>Quand tu gagnes / quand tu perds</small>
-        <div class="sh-wl"><span>gagné</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * avgW / mx)}%"></i></div><b class="tc-ok">${W.length ? rR(avgW) : '—'}</b></div>
-        <div class="sh-wl"><span>perdu</span><div class="sh-bar"><i class="bad" style="width:${Math.round(100 * -avgL / mx)}%"></i></div><b class="tc-bad">${Lo.length ? rR(avgL) : '—'}</b></div>
-        <span>${W.length && Lo.length ? (avgW >= -avgL ? `Tes gains sont ${(avgW / -avgL).toFixed(1).replace('.', ',')} fois plus gros que tes pertes.` : `Tes pertes sont plus grosses que tes gains : il te faut plus de ${Math.round(100 * -avgL / (avgW - avgL))} % de trades gagnants pour rester positif.`) : ''}</span></div>
-      <div class="sh-t"><small>Pire creux</small><b class="${dd < -0.3 ? 'tc-bad' : ''}">${dd < -0.05 ? rR(dd) : '0 R'}</b><span>la plus forte baisse depuis un sommet</span></div>
-      <div class="sh-t"><small>Meilleur / pire trade</small><b><span class="tc-ok">${rR(Math.max(...R))}</span> <span class="tc-bad">${rR(Math.min(...R))}</span></b><span>en R</span></div>
-    </div>`;
-}
-
 /* ce qui a cassé, en mots (Journal, Accueil) */
 var PROC_BROKE = ['Pas préparée', 'Stop éloigné', 'Lot plus gros que prévu', 'Renfort hors règle', 'Plan non respecté'];
 
