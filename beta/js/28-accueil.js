@@ -70,7 +70,7 @@ function hmDay(k) {
 function hmVerdict() {
   const n = nextAction(), left = pauseLeft(), lp = lossPauseLeft(), G = gageActive(), sk = sitsNow({}), closed = !!(settings.dayLog || {})[todayKey()], over = protoPending();
   const vt = left > 0 || G || closed || over || n.tone === 'bad' ? 'bad' : sk.length || (n.tone === 'warn' && !hmLiveN()) ? 'warn' : 'ok';
-  return { n, sk, vt, pause: Math.max(left, lp), G, over: over || closed, word: { ok: 'Feu vert', warn: 'Prudence', bad: 'Stop' }[vt] };
+  return { n, sk, vt, pause: Math.max(left, lp), G, over: over || closed, vol: dayVol() && !over, word: { ok: 'Feu vert', warn: 'Prudence', bad: 'Stop' }[vt] };
 }
 const hmLiveL = () => trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).sort((a, b) => execTsOf(b) - execTsOf(a));
 const hmLiveN = () => hmLiveL().length + (typeof opAsk === 'function' ? opAsk().length : 0);
@@ -98,12 +98,12 @@ function hmRingMove() {
 }
 function hmDialHtml(V) {
   const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), lost = Math.max(0, -d.pnl), used = dayLoss(d), live = hmLiveN() > 0, left = mp ? Math.max(0, mp - d.n) : 0;
-  const sub = V.pause > 0 ? `Pause : ${V.pause} min` : V.vt === 'bad' ? 'Plus d’entrée aujourd’hui' : !mp ? (d.n ? `${plur(d.n, 'position')} aujourd’hui` : 'Aucune position') : !left ? 'Plus de position' : d.n ? `Encore ${left} position${left > 1 ? 's' : ''}` : `${plur(left, 'position')} max`;
+  const sub = V.vol ? 'Par choix, jusqu’à demain' : V.pause > 0 ? `Pause : ${V.pause} min` : V.vt === 'bad' ? 'Plus d’entrée aujourd’hui' : !mp ? (d.n ? `${plur(d.n, 'position')} aujourd’hui` : 'Aucune position') : !left ? 'Plus de position' : d.n ? `Encore ${left} position${left > 1 ? 's' : ''}` : `${plur(left, 'position')} max`;
   const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} € par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} €` : ''].filter(Boolean).join(', ');
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
   const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
   const use = stop && used > 0.5 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${Math.min(100, 100 * lost / stop).toFixed(1)}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.5 ? `<b class="l">${Math.round(lost)} € perdus</b>` : '', d.exposed > 0.5 ? `<b class="p">${d.expEst ? '≈ ' : ''}${Math.round(d.exposed)} € en jeu</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
-  return `<div class="hd ${V.vt}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
+  return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
       ${live ? '' : st('l', per ? Math.round(per) + ' €' : '—', 'max par trade')}
       <span class="hd-ring">${hmRing(V.vt, d, mp)}${live ? `<b class="hd-n">${mp ? left : d.n}</b>` : `<span class="hd-c"><b>${V.word}</b><small>${esc(sub)}</small></span>`}</span>
@@ -131,6 +131,7 @@ function hmInfoHtml(d, mp, per, stop, used, lost) {
 const hmRuleNow = sk => { const P = dayPlan(); return !!P && ((P.obst === 'revenge' && sk[0] === 'loss') || (P.obst === 'gains' && sk[0] === 'gains')); };
 function hmWatchHtml(V) {
   const out = [gageBannerHtml(), laterHtml()];
+  if (V.vol) { out.push(hmStoppedHtml()); return out.join(''); }
   if (V.vt === 'bad') {
     if (!V.over && !V.G && !(V.pause > 0)) out.push(`<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>C’est fini pour aujourd’hui</b></div><p>${hmNb(esc(V.n.text))}</p></div>`);
     return out.join('');
@@ -159,7 +160,60 @@ function hmActHtml(V) {
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
   /* Stop ou pause : le graphique n'est plus proposé ici, la suite utile est de relire */
   return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
-    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${bad ? '' : tile('chart', 'chart', 'Graphique')}${tile('state', 'temp', 'Mon état', hqOpen)}</div></div>`;
+    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${bad ? '' : tile('chart', 'chart', 'Graphique')}${tile('state', 'temp', 'Mon état', hqOpen)}</div>${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
+}
+
+/* ---------- « J'arrête pour aujourd'hui » : le choix d'arrêter, écrit d'avance ----------
+   Même journée close que le protocole (settings.dayLog), marquée `vol` : anneau en Stop, toute entrée ensuite = écart (execBreaches).
+   Les ordres et entrées armées qui attendent seraient des entrées malgré toi : ils sont annulés avant, et l'appli vérifie chez cTrader. */
+var hmStop = null; /* null | { wait: null (vérification) ou [clés], ko, busy, at } */
+const hmWaiting = () => typeof ordAvail === 'function' && ordAvail() ? [...lnList().map(s => 'l:' + s.sid), ...ordListOrds().map(o => 'o:' + o.orderId)] : [];
+function hmStopHtml(live) {
+  if (!hmStop) return `<button type="button" class="ha-s" data-hm-stop="ask">${hmIc('moon')}J’arrête pour aujourd’hui</button>`;
+  const n = (hmStop.wait || []).length, chk = !hmStop.wait;
+  return `<div class="ha-q" role="group" aria-label="Arrêter la journée"><b>Plus aucune entrée avant demain ?</b>
+    <p>Toute position prise d’ici minuit comptera comme un écart.${live ? ' Ce qui est déjà ouvert garde son stop et son objectif.' : ''}</p>
+    ${chk ? '<p class="w">Je regarde si des ordres attendent encore…</p>' : n ? `<p class="w"><b>${n > 1 ? `${n} entrées attendent` : '1 entrée attend'} encore le prix.</b> ${n > 1 ? 'Elles seront annulées' : 'Elle sera annulée'}.</p>` : hmStop.ko ? '<p class="w">cTrader ne répond pas : je ne peux pas voir tes ordres en attente.</p>' : ''}
+    <div><button type="button" data-hm-stop="no">Pas encore</button><button type="button" class="go" data-hm-stop="yes" ${chk || hmStop.busy ? 'disabled' : ''}>${hmStop.busy ? 'Un instant…' : n ? `Annuler et arrêter` : 'J’arrête'}</button></div></div>`;
+}
+function hmStoppedHtml() {
+  const L = settings.dayLog[todayKey()], n = hmWaiting().length;
+  return `<div class="hw vol"><div class="hw-t">${hmIc('moon')}<b>Arrêtée à ${new Date(L.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div><p>${hmNb('C’est toi qui as choisi la fin de ta journée. La prochaine entrée, c’est demain.')}</p>
+    ${L.ordKo || n ? `<p class="hw-r">${n ? `${n > 1 ? `${n} entrées attendent` : '1 entrée attend'} encore chez cTrader.` : 'Ordres en attente pas vérifiés : cTrader ne répondait pas.'}</p><button type="button" class="hw-b" data-hm-stop="clean">${n ? 'Annuler' : 'Vérifier maintenant'}</button>` : ''}</div>`;
+}
+/* ce qui attend vraiment chez cTrader, relu maintenant ; une erreur si on ne peut pas le savoir */
+async function hmWaitRead() { if (typeof ordAvail !== 'function' || !ordAvail()) return []; await ordC(); await ordReconcile(); return hmWaiting(); }
+async function hmWaitCancel(W) {
+  for (const w of W) { if (w[0] === 'l') await lnDisarm(w.slice(2)); else await ordCancel(w.slice(2)); }
+  return hmWaitRead();
+}
+async function hmStopGo(a) {
+  if (a === 'no') { hmStop = null; hmHead(); return; }
+  if (a === 'ask') {
+    const S = hmStop = { wait: null, at: Date.now() }; hmHead();
+    try { S.wait = await hmWaitRead(); } catch { S.wait = hmWaiting(); S.ko = true; }
+    if (hmStop === S) hmHead();
+    return;
+  }
+  if (a === 'clean') {
+    try {
+      const left = await hmWaitCancel(await hmWaitRead()), k = todayKey(), L = { ...(settings.dayLog || {})[k] }; if (left.length) throw new Error('un ordre attend encore');
+      delete L.ordKo; await patchSettings({ dayLog: { ...(settings.dayLog || {}), [k]: L } }); toast('Plus aucune entrée en attente.');
+    } catch (e) { toast('Pas confirmé (' + e.message + '). Annule-les dans cTrader.', true); }
+    renderHome(); return;
+  }
+  const S = hmStop; if (!S || !S.wait || S.busy || Date.now() - S.at < 600) return; /* pas de double toucher */
+  S.busy = true; hmHead();
+  let ko = !!S.ko;
+  if (!ko) try {
+    const W = await hmWaitRead(), more = W.filter(w => !S.wait.includes(w));
+    if (more.length) { hmStop = { wait: W, at: Date.now() }; hmHead(); toast('Une autre entrée attend : regarde avant de confirmer.', true); return; } /* jamais annuler ce qu'il n'a pas vu */
+    if (W.length && (await hmWaitCancel(W)).length) ko = true;
+  } catch { ko = true; }
+  try { await patchSettings({ dayLog: { ...(settings.dayLog || {}), [todayKey()]: { at: new Date().toISOString(), vol: true, why: [], ...(ko ? { ordKo: true } : {}) } } }); }
+  catch (e) { S.busy = false; hmHead(); toast('Erreur : ' + e.message, true); return; }
+  hmStop = null; ordVib([30, 60, 30]); toast(ko ? 'Journée arrêtée. Vérifie tes ordres en attente dans cTrader.' : 'Journée arrêtée. À demain.', ko);
+  renderHome(); renderEvolution(); updatePrepareStatus(); window.scrollTo({ top: 0, behavior: 'smooth' });
 }
 function hmStateHtml() {
   if (!hqOpen) return '';
@@ -298,6 +352,7 @@ function renderHome() {
 $('hLive').addEventListener('click', xcHandler);
 $('home').addEventListener('click', async e => {
   const q = s => e.target.closest(s); let b;
+  if ((b = q('[data-hm-stop]'))) { ordVib(8); await hmStopGo(b.dataset.hmStop); return; }
   if (q('[data-hm-info]')) { ordVib(8); hmInfo = !hmInfo; hmHead(); return; }
   if (q('[data-hm-sits]')) { ordVib(8); hmSits = !hmSits; hmHead(); return; }
   if (q('[data-hm-sync]')) { ordVib(8); const n = (hmSync() || [])[1]; if (/à relier/.test(n || '')) { if (!hmGo(ctPending().some(p => p.closed) ? 'ct' : 'live')) ctSyncNow(true); } else ctSyncNow(true); return; }

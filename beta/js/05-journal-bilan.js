@@ -1,94 +1,6 @@
 /* ==========================================================================
    9. JOURNAL & BILAN POST-TRADE
    ========================================================================== */
-$('jSearch').oninput = renderTrades;
-$('jFiltBtn').onclick = () => $('jFilt').classList.toggle('hide');
-$('jFiltReset').onclick = () => { $('jSearch').value = ''; $('jMode').value = ''; renderTrades(); };
-$('jMode').onchange = renderTrades;
-$('jStatus').onchange = renderTrades;
-
-var jShowAll = false;
-document.addEventListener('click', e => { if (e.target.closest('[data-jmore]')) { jShowAll = true; renderTrades(); } });
-/* positions ouvertes en tête du Journal ; sous un filtre, seulement celles qui attendent ta réponse */
-const jTop = () => ['', 'today'].includes($('jStatus').value) && !$('jSearch').value && !$('jMode').value;
-function jOpenRender() { const el = $('jOpen'); if (el) el.innerHTML = typeof opHeadHtml === 'function' && (jTop() || $('jStatus').value === 'open') ? opHeadHtml(jTop()) : ''; }
-/* entrées armées en tête du Journal (elles n'ont pas forcément de fiche) */
-function jArmedRender() {
-  const st = $('jStatus').value, A = ['', 'open', 'today', 'prep'].includes(st) && typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [];
-  $('jArmed').innerHTML = A.length ? `<div class="grp-h warn"><span>📌 Entrées armées · elles attendent le prix</span><b>${A.length}</b></div>${lnHomeHtml()}` : '';
-}
-function renderTrades() {
-  syncSeg();
-  const q = $('jSearch').value.toLowerCase();
-  const m = $('jMode').value, st = $('jStatus').value;
-  const nf = (q ? 1 : 0) + (m ? 1 : 0);
-  $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
-  $('jFiltBtn').classList.toggle('on', !!nf);
-  document.querySelector('#journal .seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  jOpenRender(); jArmedRender();
-  if (st === 'skip') { renderSkipped(q, m); return; }
-  const arr = trades
-    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st) && !(jTop() && isExec(t) && !isClosed(t)))
-    .sort((a, b) => execTsOf(b) - execTsOf(a));
-
-  const cl = arr.filter(isClosed);
-  const sum = cl.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  const rSum = cl.reduce((a, t) => a + (rReal(t) ?? 0), 0);
-  const wins = cl.filter(t => Number(t.close.pnl) > 0).length;
-  { const sc = cl.filter(t => !processScore(t).pending), m = sc.length ? sc.reduce((a, t) => a + processScore(t).n, 0) / sc.length : null, clean = sc.filter(t => processScore(t).n === 5).length;
-    const dz = cl.map(decisionScore).filter(x => !x.pending), dm = dz.length ? dz.reduce((a, x) => a + x.n, 0) / dz.length : null;
-    $('jSummary').innerHTML = arr.length ? `<div class="jsum">
-      <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1).replace('.', ',')}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1).replace('.', ',')}/5` : ''}</span></div>
-    </div>${cl.length ? `<div class="js-res">Résultat <b>${rR(rSum)}</b>${money() ? ` · ${sum > 0 ? '+' : ''}${sum.toFixed(0)}` : ''} · ${wins}/${cl.length} gagnantes</div>` : ''}` : ''; }
-  const byDay = {};
-  arr.forEach(t => { const k = dayOf(execTsOf(t)); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0, r: 0, cl: 0, ok: 0, sc: 0 }; b.n++; if (isClosed(t)) { b.cl++; b.pnl += Number(t.close.pnl) || 0; b.r += rReal(t) ?? 0; const P = processScore(t); if (!P.pending) { b.sc++; if (P.n === 5) b.ok++; } } });
-  let lastDay = null;
-  const todayK = new Date().toLocaleDateString('sv'), yestK = new Date(Date.now() - 864e5).toLocaleDateString('sv'), weekT = Date.now() - 7 * 864e5;
-  const bucketOf = k => k === todayK ? "Aujourd'hui" : k === yestK ? 'Hier' : (k && new Date(k + 'T12:00').getTime() >= weekT) ? 'Cette semaine' : 'Plus ancien';
-  const buckets = [...new Set(Object.keys(byDay).map(bucketOf))];
-  $('jJump').innerHTML = ''; /* les en-têtes de jour suffisent ; « Aujourd'hui » reste un filtre */
-  const dayHead = t => {
-    const k = dayOf(execTsOf(t));
-    if (k === lastDay) return '';
-    lastDay = k;
-    const b = byDay[k];
-    const label = k ? (k === todayK ? 'Aujourd’hui' : k === yestK ? 'Hier' : new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })) : 'Sans date';
-    const lab = label.charAt(0).toUpperCase() + label.slice(1);
-    /* une ligne, lisible d'un coup d'œil : règles tenues (✓/✗) puis résultat du jour */
-    const bits = [b.n > 1 ? `${b.n} pos.` : '', b.sc ? `<b class="${b.ok === b.sc ? 'tc-ok' : b.ok ? 'tc-warn' : 'tc-bad'}">${b.ok === b.sc ? '✓' : '✗'} ${b.ok}/${b.sc} dans les règles</b>` : '', b.cl ? `<b class="${b.r < -0.005 ? 'tc-bad' : b.r > 0.005 && b.sc && b.ok === b.sc ? 'tc-ok' : ''}">${rR(b.r)}</b>` : ''].filter(Boolean);
-    return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(lab)}</b><span>${bits.join(' · ')}</span></div>`;
-  };
-  const rvIds = new Set(reviewQueue().map(x => x.id));
-  /* les 15 plus récentes ; le reste à la demande (la synthèse du haut porte déjà sur tout) */
-  const JMAX = 15, shownArr = jShowAll ? arr : arr.slice(0, JMAX), moreN = arr.length - shownArr.length;
-  $('tList').innerHTML = shownArr.map(t => {
-    const hasPnl = t.close?.pnl !== undefined && t.close.pnl !== '';
-    const pnlVal = Number(t.close?.pnl);
-    const badgeHtml = hasPnl
-      ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>`
-      : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : t.ctOrd && ['armed', 'pending'].includes(t.ctOrd.status) ? `<span class="badge warn">${t.ctOrd.kind === 'line' ? '📌 Armée sur ligne' : '📌 Ordre posé'}</span>` : `<span class="badge">Préparée</span>`;
-    const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>` : '';
-    const nImg = (t.images || []).length;
-    return `${dayHead(t)}
-      <div class="item ${itemCls(t)}${hasPnl ? ' jc' : ''}" tabindex="0" role="button" data-t="${t.id}">
-        ${hasPnl ? jcTopHtml(t) : ''}
-        <div class="row" style="margin-top:0;justify-content:space-between${hasPnl ? ';display:none' : ''}">
-          <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>${t.tMode ? ' · <span class="hint" style="font-weight:400">' + esc(t.tMode) + '</span>' : ''}</b>
-          ${hasPnl ? procTagHtml(t) : ''}
-        </div>
-        ${hasPnl ? jcBodyHtml(t) : ''}
-        <div class="jbadges">${t.cold && (t.cold.wrong || []).length ? '<span class="badge warn">🪞 corrigé à froid</span>' : ''}${resultMismatch(t) ? '<span class="badge warn">⚠ résultat à vérifier</span>' : ''}${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.auto ? opTag(t) : t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
-        <small class="jmeta">${hasPnl ? (money() ? `${sg(pnlVal)} · ` : '') : ''}${hasPnl ? '' : esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate)) + ' · '}lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
-        ${isClosed(t) ? '' : xcHtml(t, true)}
-      </div>
-    `;
-  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>${moreN > 1 ? `Voir les ${moreN} positions plus anciennes` : 'Voir la position plus ancienne'}</button>` : '') || ($('jOpen')?.innerHTML || $('jArmed').innerHTML ? '' : trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
-
-  document.querySelectorAll('[data-t]').forEach(el => {
-    el.onclick = e => { if (e.target.closest('.xc')) return; showT(el.dataset.t); };
-  });
-}
-
 function editT(t, tab) {
   $('tId').value = t.id; goWait = false; lotAuto.tLotPlan = NaN; $('tTiming').checked = false; /* « le signal est là » se dit à chaque fois, jamais repris d'une autre fiche */
   TF.forEach(k => $(k).value = t[k] || '');
@@ -339,21 +251,19 @@ function showT(id, fromPop, mode, tab0) {
   if (!fromPop) navPush({ page: d.id === 'aDetail' ? 'analyses' : 'journal', detail: { k: d.id === 'aDetail' ? 'a' : 't', id } });
   window.scrollTo(0, 0);
   d.innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-top:0">
-      <b style="font-size:16px">${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>
-      <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
-    </div>
+    ${jNavHtml(id)}
+    <div class="je-h"><button type="button" id="closeTD" aria-label="Retour à la liste">${hmIc('back')}</button><b>${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</b></div>
     <div id="tPhase">${phaseHtml(t, true)}</div>
     ${ctWatchHtml(t)}
-    <div class="modebar"><button type="button" data-mode="read">📖 Lecture</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
+    <div class="modebar"><button type="button" data-mode="read">Lire la fiche</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
     <div class="rview">${RV.html}</div>
 
-    <div class="tabbar xsteps" id="tTabs">
-      <button type="button" data-tab="s1"><i>1</i>Entrée</button>
-      <button type="button" data-tab="s2"><i>2</i>Gestion en cours</button>
-      <button type="button" data-tab="s3"><i>3</i>Clôture &amp; sortie</button>
-      <button type="button" data-tab="s4"><i>4</i>Bilan</button>
-      <button type="button" data-tab="history">🕘</button>
+    <div class="tabbar jst" id="tTabs">
+      <button type="button" data-tab="s1">Entrée<i></i></button>
+      <button type="button" data-tab="s2">Gestion<i></i></button>
+      <button type="button" data-tab="s3">Sortie<i></i></button>
+      <button type="button" data-tab="s4">Bilan<i></i></button>
+      <button type="button" data-tab="history" aria-label="Historique">🕘</button>
     </div>
 
     <!-- ① ENTRÉE -->
@@ -701,7 +611,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
   const stickySync = () => {
     const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
-    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : two ? '💾 Enregistrer · en cours' : '💾 Enregistrer') : rd ? (processScore(t).pending || decisionScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd ? (processScore(t).pending || decisionScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
     $('bilanStickyClose').classList.toggle('hide', !two);
     $('bilanStickyBack').classList.toggle('hide', two);
   };

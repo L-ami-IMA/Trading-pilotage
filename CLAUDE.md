@@ -176,6 +176,15 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Barre du pouce (`ppSync`, `ppSyncA`) : « Reste ici » = ce qui manque à l'étape affichée (`prepTodo` + mode, type d'entrée, scénario, demandés mais non bloquants) ; UN gros bouton : « Suivant », puis « Passer l'ordre »
       à la dernière étape ou quand tout est vert. « Garder » seulement si la fiche est complète. Remarques (`#tCheckNotes`) seulement aux étapes Trade et Confrontation.
     · `newTrade()` reprend une fiche commencée au lieu de l'effacer (`ppDirty`) ; « Vider » = deux touches. Bandeau `#sessionBar` masqué sur Préparer.
+  - JOURNAL (`beta/js/30-journal.js`, refonte du 22/12, à sa demande : même esprit). `renderTrades`, `renderSkipped`, `renderAnalyses` sont là ; tout en `j*` / `a*`, style « JOURNAL » en fin d'`app.css`.
+    · UNE COULEUR = UN SENS : vert = règles tenues, rouge = écart, bleu = bilan à faire (`jTone`, tiré de `hmTone`). Gain ou perte = hauteur (au-dessus / au-dessous de zéro), jamais la couleur ; le R est écrit en blanc.
+    · LA FRISE (`jFrise`, 26 dernières clôturées, au doigt) ; sa légende (tenues / écarts / bilans) EST le filtre (`jStatus` = ok / ko / bil). Autres filtres dans le tiroir (`jFiltHtml`), seulement ceux qui ont des positions.
+    · LE TRACÉ (`jTrace`, petit dans la liste, grand en tête de fiche) : schéma fait avec les vrais chiffres (entrée, partiel, plus haut `latAuto.r`, sortie, après), entre stop et objectif ; pas une courbe de prix.
+    · Liste par aujourd'hui / hier / semaine. « Plan respecté ? » se répond dans la liste (`jPlanSave`, même champ `close.plan` que le bilan). Le calendrier de discipline reste dans Évolution (pas de doublon).
+    · Fiche : ‹ › passe à la voisine (`jIds`, sans empiler l'historique), 5 cases = les 5 règles ; en écriture, étapes qui se remplissent et UNE barre d'action (celle du bas).
+  - « J'ARRÊTE POUR AUJOURD'HUI » (22/12, son accord ; `hmStop*` dans `28-accueil.js`) : `settings.dayLog[jour] = { at, vol: true }`. Même journée close que le protocole : toute entrée ensuite = écart (`execBreaches`),
+    alerte lourde dans le ticket (`opWarn`), mais sans questionnaire ni « reprise » le lendemain si rien n'est arrivé (`volOnly`, `dayVol`). Avant d'arrêter : relit cTrader (`hmWaitRead`) et annule les ordres et
+    entrées armées ANNONCÉS (un nouveau venu = on redemande) ; jamais le battement ni les marques du robot, jamais une position ouverte. Annulation pas confirmée = `ordKo` : la journée est arrêtée quand même et la carte propose « Vérifier ».
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -209,7 +218,7 @@ ouverture hors ligne, aucune erreur.
   `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
   graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
   doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12,
-  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12), nouvel Accueil et nouveau Préparer (22/12).
+  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12), nouvel Accueil, nouveau Préparer, nouveau Journal et « J'arrête pour aujourd'hui » (22/12).
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
 - Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). v3 écrite le 22/12, À INSTALLER sur son PC (accès temporaire) : compilation à confirmer. Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
@@ -217,7 +226,6 @@ ouverture hors ligne, aucune erreur.
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
 - À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
-- Proposé, en attente de sa réponse : « J'arrête pour aujourd'hui » (arrêt volontaire : anneau en Stop, toute entrée ensuite = écart).
 - Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).

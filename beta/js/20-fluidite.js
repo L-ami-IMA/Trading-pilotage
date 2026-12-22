@@ -4,7 +4,7 @@
    - toucher un champ : déplacement minimal, seulement si le clavier le cache
    - en écrivant : le bloc grandit vers le haut, son bas (curseur, boutons) reste au ras du clavier
    ========================================================================== */
-const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #xTabs, #eTabs, #jJump, #tTabs, #aTabs, #rTabs, .ut-strip-wrap';
+const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #xTabs, #eTabs, #tTabs, #aTabs, #rTabs, .ut-strip-wrap';
 /* « question » = le bloc qui donne son sens au champ ; un groupe (les trois prix) reste immobile quand on passe d'un champ à l'autre */
 const KB_Q = ['.fold', '.cfq', '.pxgrid', '.rcard', '#scaleRows', '.utblock', '.chk-big', '.full', '.duo > div', '.grid > div'];
 const kbQ = el => { for (const s of KB_Q) { const c = el.closest(s); if (c) return c; } return el; };

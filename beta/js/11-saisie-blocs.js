@@ -703,16 +703,7 @@ addEventListener('scroll', () => {
     if ($('evolution').classList.contains('active')) return; /* onglets réels : pas de suivi au défilement */
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
-    if ($('journal').classList.contains('active') && !$('jListCard').classList.contains('hide')) {
-      const heads = [...document.querySelectorAll('#tList .dayh')];
-      if (heads.length) {
-        let cur = heads[0];
-        const lim = (parseFloat(getComputedStyle($('jJump')).top) || 0) + $('jJump').offsetHeight + 24;
-        heads.forEach(h => { if (h.getBoundingClientRect().top <= lim) cur = h; });
-        $('jJump').querySelectorAll('[data-jb]').forEach(b => b.classList.toggle('on', b.dataset.jb === cur.dataset.bucket));
-      }
-      return;
-    }
+    if ($('journal').classList.contains('active')) return;
     if ($('exec').classList.contains('active')) return; /* étapes affichées une à une : pas de suivi au défilement */
     if (!$('prepare').classList.contains('active')) return; /* Préparer : étapes une à une, pas de suivi au défilement */
   });
@@ -727,7 +718,6 @@ const toggleFilter = (inputId, chipVal, render) => {
   render();
   syncSeg();
 };
-$('jInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('jSearch', b.dataset.v, renderTrades); };
 $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('aSearch', b.dataset.v, renderAnalyses); };
 
 /* ==========================================================================
@@ -881,9 +871,3 @@ $('eVerdict').addEventListener('click', e => {
   const a = b.dataset.vda, el = a && ($(a)?.innerHTML.trim() ? $(a) : a === 'eDec' && $('eDisc')?.innerHTML.trim() ? $('eDisc') : null);
   if (el) setTimeout(() => { el.scrollIntoView({ block: 'start', behavior: 'smooth' }); el.classList.add('hflash'); setTimeout(() => el.classList.remove('hflash'), 1800); }, 60);
 });
-$('jJump').onclick = e => {
-  const b = e.target.closest('[data-jb]');
-  if (!b) return;
-  const h = [...document.querySelectorAll('#tList .dayh')].find(x => x.dataset.bucket === b.dataset.jb);
-  if (h) scrollToPanel(h, $('jJump'));
-};

@@ -352,21 +352,17 @@ function posReadView(t) {
   /* en-tête : un seul point focal (le résultat), une phrase-verdict, le parcours, le quadrant, le résumé */
   const tm = d => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const fd = fmtDate(t.tExecAt || t.tDate || t.created), when = `${esc(fd.charAt(0).toUpperCase() + fd.slice(1))}${t.tExecAt && closed && t.closedAt ? ` → ${tm(t.closedAt)}` : ''}`;
-  /* le résultat reste lisible mais neutre : le point focal, c'est la qualité du process (quadrant juste dessous) */
-  const big = closed
-    ? `<span class="rh-res"><small>Résultat</small><b class="jc-r ${jcTone(t)}">${r !== null ? fmtR(r) : sg(pnl)}</b>${r !== null ? `<small>${sg(pnl)}</small>` : ''}</span>`
-    : `<b class="rh-big" style="font-size:20px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`;
-  const V = posVerdict(t), ruler = posRuler(t), story = storyHtml(t);
+  /* clôturée : le tracé de la position, un mot, puis les 5 règles ; la couleur dit la règle, jamais le gain (30-journal.js) */
+  const V = posVerdict(t), ruler = closed ? '' : posRuler(t), story = storyHtml(t), jt = closed ? jTone(t) : 'live', dq = decisionScore(t);
   const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph);
   const ba = baCompare(shotsOf('before')[0], shotsOf('after')[0], gal, ['Avant', 'Après']);
-  const P0 = closed ? processScore(t) : null, heroTone = closed ? (P0.pending ? 'x' : P0.n === 5 ? 'ok' : P0.n >= 3 ? 'warn' : 'bad') : (stat[0] || 'x');
-  const hero = `<section class="rsec rsec-bare" data-r="sum"><div class="rhero s-${heroTone}">
+  const hero = `<section class="rsec rsec-bare" data-r="sum"><div class="rhero jh ${jt}">
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
-      <small class="hint rh-when">${when}</small>${closed ? '' : `<div class="rh-meta"><span class="badge ${stat[0]}">${stat[1]}</span></div>`}</div>
-      <div class="rh-pnl">${big}</div></div>
-    ${closed ? `<div class="rh-jc">${jcBodyHtml(t)}</div>` : ''}
+      <small class="rh-when">${when}</small></div>
+      ${closed ? `<div class="jh-r"><b>${jRes(t)}</b>${r !== null && money() ? `<small>${sg(pnl)}</small>` : ''}</div>` : `<span class="badge ${stat[0]}">${stat[1]}</span>`}</div>
+    ${closed ? `${jTrace(t, true)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}` : ''}
     ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
-    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans « Bilan & modification », sinon tes statistiques mentent.</div>` : ''; })()}
+    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
     ${story}
     ${closed ? ruleCardHtml(t) : ''}

@@ -331,7 +331,7 @@ function execBreaches(t, atTs, liveOpt) {
   if (ll > 0) out.push(`pause après perte (${ll} min)`);
   if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
   const log = (settings.dayLog || {})[k];
-  if (log && toTs(log.at) && toTs(log.at) <= at) out.push('journée déjà close (protocole)');
+  if (log && toTs(log.at) && toTs(log.at) <= at) out.push(log.vol ? 'journée arrêtée par toi' : 'journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
   const stop0 = live ? t.tStop : stopAt(t, at), lotA = String(t.tLotActual ?? '').trim();
   const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
@@ -399,7 +399,7 @@ setInterval(() => { renderQA(); renderSession(); applyPending(); if (curPage ===
 /* --- saisie rapide --- */
 function syncSeg() {
   fillInst('instChips', 'tInstrument'); fillInst('xInstChips', 'xInstrument'); fillInst('aInstChips', 'aInstrument');
-  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument'], ['#jInstChips', 'jSearch'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
+  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
   const et = $('tEntryType').value;
   document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
@@ -420,7 +420,6 @@ function renderInstChips() {
   const all = [...new Map([...favs, ...rec].map(x => [x.toUpperCase(), x])).values()].slice(0, 12);
   const chipsHtml = all.map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('');
   const filterChips = [...new Map(rec.map(x => [x.toUpperCase(), x])).values()].slice(0, 12).map(x => `<button type="button" class="chip" data-v="${esc(x)}">${esc(x)}</button>`).join('');
-  $('jInstChips').innerHTML = filterChips;
   $('aListInstChips').innerHTML = filterChips;
   syncSeg();
 }

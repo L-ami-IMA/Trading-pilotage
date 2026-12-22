@@ -93,32 +93,13 @@ function passStatus(t, st) {
   if (st === 'review') return reviewQueue().some(x => x.id === t.id);
   if (st === 'impulse') return t.tPrep === 'impulse';
   if (st === 'done') return isClosed(t);
+  if (st === 'skip') return false; /* rangées à part (skipped) */
+  if (st === 'ok' || st === 'ko' || st === 'bil') return isClosed(t) && jTone(t) === { ok: 'ok', ko: 'bad', bil: 'wait' }[st]; /* couleurs du Journal */
   if (st === 'today') { const k = new Date().toLocaleDateString('sv'); return [dayOf(execTsOf(t)), isClosed(t) ? dayOf(closeTsOf(t)) : ''].includes(k); }
   return true;
 }
 
 const SKIP_R = [['risk', '⚠️ Situation à risque'], ['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['invalid', '📉 Scénario invalidé / contexte changé'], ['other', '↔ Autre']];
-function renderSkipped(q, m) {
-  const arr = skipped.filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m)).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at));
-  const by = SKIP_R.map(([k, l]) => [l, arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]);
-  $('jSummary').innerHTML = arr.length ? `<span class="badge">${arr.length} pas prise(s)</span>${by.map(([l, n]) => `<span class="badge">${l} · ${n}</span>`).join('')}` : '';
-  $('jJump').innerHTML = '';
-  $('tList').innerHTML = arr.map(t => `<div class="skip-card">
-      <div class="row"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b><span class="pills"><span class="badge">${esc((SKIP_R.find(r => r[0] === t.skip.reason) || ['', 'Pas prise'])[1])}</span></span></div>
-      <div class="meta"><span>🗓 ${esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span><span>TP ${esc(t.tTarget || '—')}</span></div>
-      ${S2(t.skip.note) ? `<small style="display:block;margin-top:4px">${esc(t.skip.note)}</small>` : ''}
-      <div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="ghost small-btn" data-unskip="${t.id}">↩ Remettre en préparée</button></div>
-    </div>`).join('') || '<div class="empty">Aucune position abandonnée. Quand une position préparée ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</div>';
-}
-$('tList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-unskip]');
-  if (!b) return;
-  const t = skipped.find(x => x.id === b.dataset.unskip);
-  if (!t) return;
-  const nowIso = new Date().toISOString(), rec = { ...t, events: [...(t.events || []), { date: nowIso, label: 'Remise en préparée' }], updated: nowIso };
-  delete rec.skip;
-  try { await dbPut('trades', rec); skipped = skipped.filter(x => x.id !== t.id); upsert(trades, rec); renderAll(); toast('Position remise dans les préparées.'); } catch (err) { toast('Erreur : ' + err.message, true); }
-});
 function xcHtml(t, compact) {
   const noExec = !String(t.tEntryActual || '').trim(), OA = typeof ordAvail === 'function' && ordAvail(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
   /* ordre déjà chez cTrader : ni « exécuté » (il le dira), ni « pas prise » (l'ordre partirait quand même) → on gère l'ordre d'abord */

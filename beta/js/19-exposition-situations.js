@@ -512,6 +512,8 @@ function protoNew(k = todayKey()) {
   });
   return out.sort((a, b) => a.ts - b.ts);
 }
+/* arrêt choisi (« J'arrête pour aujourd'hui », 28-accueil.js) : même journée close, mais sans faute ni questionnaire */
+const volOnly = L => !!L && !!L.vol && !(L.more || []).length, dayVol = () => volOnly((settings.dayLog || {})[todayKey()]);
 function protoPending() { const log = (settings.dayLog || {})[todayKey()]; return log ? protoNew().length > 0 : dayOverInfo().length > 0; }
 var protoOpen = false;
 document.addEventListener('click', e => { if (e.target.closest('[data-protoopen]')) { protoOpen = true; renderProto(); $('hProto').scrollIntoView({ behavior: 'smooth', block: 'start' }); } });
@@ -557,24 +559,25 @@ function renderProto() {
       <label>Ce qui s’est passé <span class="hint">(les faits)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : réouvert le DJ à 16 h 10, une heure après avoir clos ma journée."></textarea>
       <label>Ce qui m’a fait revenir <span class="hint">(le déclencheur)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : j’ai regardé le graphique « juste pour voir »."></textarea>
       <button type="button" data-pr-go="more" data-rule="${esc(rule)}" disabled style="width:100%;margin-top:8px;padding:14px">🧭 Reclore ma journée</button>
-      <p class="hint" style="margin:6px 0 0">Ton engagement pour demain reste : « ${esc(log[k].tom)} »</p>
+      ${log[k].tom ? `<p class="hint" style="margin:6px 0 0">Ton engagement pour demain reste : « ${esc(log[k].tom)} »</p>` : ''}
     </div>`;
     if (protoDraft.k === k + '#r') { ['what', 'trig'].forEach(f => { const el = box.querySelector(`[data-pr="${f}"]`); if (el && protoDraft[f]) el.value = protoDraft[f]; }); if (protoDraft.closed) box.querySelector('[data-pr="closed"]').checked = true; protoReady(box); }
     return;
   }
+  if (volOnly(log[k])) { box.innerHTML = ''; return; } /* dit par l'anneau et la carte d'attention */
   if (log[k]) {
-    box.innerHTML = `<div class="proto done"><h3>✅ Journée close</h3><p style="margin:0">Demain : « ${esc(log[k].tom)} »</p><small class="hint">Ton seul travail maintenant : rester loin des graphiques. Tu as transformé un écart en leçon écrite.</small></div>`;
+    box.innerHTML = `<div class="proto done"><h3>✅ Journée close</h3>${log[k].tom ? `<p style="margin:0">Demain : « ${esc(log[k].tom)} »</p>` : ''}<small class="hint">Ton seul travail maintenant : rester loin des graphiques. Tu as transformé un écart en leçon écrite.</small></div>`;
     return;
   }
-  const prev = Object.keys(log).filter(x => x < k).sort().pop();
+  const prev = Object.keys(log).filter(x => x < k && !volOnly(log[x])).sort().pop(); /* un arrêt choisi et tenu n'appelle pas de « reprise » */
   if (prev && settings.repriseAck !== k && Date.parse(k) - Date.parse(prev) <= 4 * 864e5) {
     /* « repartir petit » = la moitié de ce que tu as VRAIMENT le droit de risquer aujourd'hui (base ET droit d'exposition), pas de ta base seule */
-    const L = log[prev], base = cfg0('riskDef'), cur = riskCap() || base, half = cur > 0 ? Math.round(cur / 2 * 100) / 100 : 0, done = riskTodayVal() > 0;
+    const L = log[prev], M = (L.more || []).slice(-1)[0] || {}, trig = L.trig || M.trig, base = cfg0('riskDef'), cur = riskCap() || base, half = cur > 0 ? Math.round(cur / 2 * 100) / 100 : 0, done = riskTodayVal() > 0;
     const lossHalf = cfg0('loss') > 0 && base > 0 ? Math.round(cfg0('loss') * half / base) : 0, nSt = cfg0('loss') > 0 && base > 0 ? String(+(cfg0('loss') / base).toFixed(2)).replace('.', ',') : '';
     box.innerHTML = `<div class="proto rep"><h3>🌅 Reprise</h3>
-      <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc((L.why || []).join(', '))}). Tu avais écrit pour aujourd’hui :</p>
-      <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>
-      ${L.trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(L.trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
+      <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc(((L.why || []).length ? L.why : M.why || []).join(', '))}).${L.tom ? ` Tu avais écrit pour aujourd’hui :</p>
+      <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>` : '</p>'}
+      ${trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
       <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} € par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} €` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} €)${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;

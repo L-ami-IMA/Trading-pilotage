@@ -203,6 +203,7 @@ function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
   if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `📡 ${B.n} ouverte${B.n > 1 ? 's' : ''} · ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `📌 ${B.wait} en attente · ${eur(B.waitEur)}` : ''].filter(Boolean).join(' · ') });
+  if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
     const worst = B.loss + B.eur + B.waitEur + (Number.isFinite(risk) ? risk : 0);
@@ -226,12 +227,12 @@ function opRow(o) {
 }
 function opRiskBadge(v, st) { return st && (st.k === 'be' || st.k === 'lock') ? `<b class="tc-ok">${st.label}</b>` : Number.isFinite(v) && v > 0 ? `<b class="tc-bad">risque ${opEur(v)}</b>` : '<b class="tc-warn">risque inconnu</b>'; }
 /* Journal : bloc « En cours » en tête ; ces positions ne sont pas répétées dans la liste */
-function opHeadHtml(all) {
-  const A = opAsk(), T = all ? trades.filter(t => isExec(t) && !isClosed(t)).sort((a, b) => execTsOf(b) - execTsOf(a)) : [];
+function opHeadHtml(f, asks) {
+  const A = asks ? opAsk() : [], T = trades.filter(t => isExec(t) && !isClosed(t) && f(t)).sort((a, b) => execTsOf(b) - execTsOf(a));
   if (!A.length && !T.length) return '';
-  return `<div class="grp-h op-h"><span>📡 En cours</span><b>${A.length + T.length}</b></div>${opFreshHtml()}`
+  return `<section class="js"><h3><span>En cours</span></h3><div class="js-l">${opFreshHtml()}`
     + A.map(p => opRow({ cls: 'ask', attr: 'data-op-ask', d: sgn(p.dir), inst: p.instr, lot: ctLots(p.lots), e: opPx(ctRaw(p.entry, p.digits)), s: opPx(ctRaw(p.stop, p.digits)), badge: opRiskBadge(opRisk(p)), ts: p.openTs, sub: '<b class="tc-warn">❓ quelle fiche ? touche pour répondre</b>' })).join('')
-    + T.map(t => { const st = stopState(t), r = riskOpen(t); return opRow({ cls: st.k === 'be' || st.k === 'lock' ? 'safe' : '', attr: `data-op-t="${t.id}"`, d: sgn(t.tDirection), inst: t.tInstrument || '—', lot: t.tLotActual || t.tLotPlan || '—', e: opPx(t.tEntryActual), s: opPx(t.tStop), badge: opRiskBadge(r.v, st), ts: execTsOf(t), sub: t.auto ? `⚡ non préparée · ${OP_FROM[t.auto.from] || ''}` : t.source === 'retro' ? '⚡ saisie après l’entrée' : '📋 préparée' }); }).join('');
+    + T.map(t => { const st = stopState(t), r = riskOpen(t); return opRow({ cls: st.k === 'be' || st.k === 'lock' ? 'safe' : '', attr: `data-op-t="${t.id}"`, d: sgn(t.tDirection), inst: t.tInstrument || '—', lot: t.tLotActual || t.tLotPlan || '—', e: opPx(t.tEntryActual), s: opPx(t.tStop), badge: opRiskBadge(r.v, st), ts: execTsOf(t), sub: t.auto ? `⚡ non préparée · ${OP_FROM[t.auto.from] || ''}` : t.source === 'retro' ? '⚡ saisie après l’entrée' : '📋 préparée' }); }).join('') + '</div></section>';
 }
 const opAskHtml = () => opAsk().map(ctCardHtml).join('');
 document.addEventListener('click', async e => {

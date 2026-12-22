@@ -107,7 +107,7 @@ function updatePrepareStatus() {
   if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
   if (gate && ds.addViol > 0) viol.push('renfort hors règle aujourd’hui : journée terminée');
   if (gate && ds.breach > 0) viol.push('entrée hors limites aujourd’hui : journée terminée');
-  if (gate && (settings.dayLog || {})[todayKey()]) viol.push('journée close (protocole) : plus aucune position aujourd’hui');
+  if (gate && (settings.dayLog || {})[todayKey()]) viol.push(`${dayVol() ? 'journée arrêtée par toi' : 'journée close (protocole)'} : plus aucune position aujourd’hui`);
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
   if (gate && dayStopLine() && Number.isFinite(_rk) && dayLoss(ds) + _rk > dayStopLine() + 0.5 && dayLoss(ds) < dayStopLine()) viol.push('ce trade dépasserait ta ligne d’arrêt du jour');

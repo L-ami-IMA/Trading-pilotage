@@ -104,20 +104,19 @@
 
   <!-- ANALYSES -->
   <section id="analyses" class="page">
-    <div class="xseg" style="margin:0 0 10px"><button type="button" class="" onclick="go('journal')">📒 Positions</button><button type="button" class="on" onclick="go('analyses')">🔎 Analyses</button></div>
+    <div class="jsw"><button type="button" class="" onclick="go('journal')">Positions</button><button type="button" class="on" onclick="go('analyses')">Analyses</button></div>
     <div class="card" id="aListCard">
-      <h3>Analyses enregistrées</h3>
-      <select id="aSuiteF" class="hide"><option value="">Toutes</option><option value="opp">Opportunité</option><option value="wait">Attente</option><option value="none">Sans suite</option></select>
-      <div class="jbar">
-        <div class="seg jrow" data-for="aSuiteF"><button type="button" data-v="">Toutes</button><button type="button" data-v="opp">🟢 Opportunité</button><button type="button" data-v="wait">🟠 Attente</button><button type="button" data-v="none">⚪ Sans suite</button></div>
-        <button type="button" class="ghost jfbtn" id="aFiltBtn">⚙︎ Filtres</button>
+      <select id="aSuiteF" class="hide" aria-hidden="true"><option value=""></option><option value="opp">opp</option><option value="wait">wait</option><option value="none">none</option></select>
+      <div id="aTop" class="hide">
+        <h2 id="aCount" class="jh2"></h2>
+        <div class="jbar2"><div id="aLeg"></div><button type="button" class="jfb" id="aFiltBtn" aria-label="Rechercher et filtrer" aria-expanded="false"></button></div>
       </div>
-      <div id="aFilt" class="grid hide" style="margin-bottom:8px">
-        <div class="full"><label>Recherche</label><input id="aSearch" placeholder="Instrument, UT, mot dans la lecture, le scénario ou les notes" autocomplete="off"><div id="aListInstChips" class="chips"></div></div>
-        <div class="full"><label>Période</label><select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg " data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div></div>
-        <div class="full"><button type="button" class="ghost small-btn" id="aFiltReset">Effacer les filtres</button></div>
+      <div id="aFilt" class="jfilt hide">
+        <input id="aSearch" type="search" placeholder="Un mot de ta lecture, un instrument" autocomplete="off" aria-label="Rechercher">
+        <div id="aListInstChips" class="chips"></div>
+        <select id="aPeriod" class="hide"><option value="">Toutes</option><option value="7">7 jours</option><option value="30">30 jours</option><option value="90">90 jours</option></select><div class="seg" data-for="aPeriod"><button type="button" data-v="7">7 jours</button><button type="button" data-v="30">30 jours</button><button type="button" data-v="90">90 jours</button></div>
+        <button type="button" class="ghost small-btn" id="aFiltReset">Effacer</button>
       </div>
-      <div id="aCount" class="hint"></div>
       <div id="aList"></div>
     </div>
 
@@ -533,22 +532,21 @@
 
   <!-- JOURNAL -->
   <section id="journal" class="page">
-    <div class="xseg" style="margin:0 0 10px"><button type="button" class="on" onclick="go('journal')">📒 Positions</button><button type="button" class="" onclick="go('analyses')">🔎 Analyses</button></div>
+    <div class="jsw"><button type="button" class="on" onclick="go('journal')">Positions</button><button type="button" class="" onclick="go('analyses')">Analyses</button></div>
     <div class="card" id="jListCard">
-      <select id="jStatus" class="hide"><option value="">Toutes</option><option value="prep">Préparées</option><option value="open">En cours</option><option value="done">Clôturées</option><option value="today">Aujourd'hui</option><option value="review">À relire</option><option value="retro">Hors app</option><option value="impulse">Impulsives</option><option value="skip">Pas prises</option></select>
-      <div class="jbar">
-        <div class="seg jrow" data-for="jStatus"><button type="button" data-v="">Toutes</button><button type="button" data-v="today">📅 Aujourd'hui</button><button type="button" data-v="open">🟠 En cours</button><button type="button" data-v="prep">🔵 Préparées</button><button type="button" data-v="done">✅ Clôturées</button><button type="button" data-v="review">🔍 À relire</button><button type="button" data-v="retro">⚠ Hors app</button><button type="button" data-v="impulse">⚡ Impulsives</button><button type="button" data-v="skip">🚫 Pas prises</button></div>
-        <button type="button" class="ghost jfbtn" id="jFiltBtn">⚙︎ Filtres</button>
-      </div>
-      <div id="jFilt" class="grid hide" style="margin-bottom:8px">
-        <div class="full"><label>Instrument</label><input id="jSearch" placeholder="Filtrer ou toucher une bulle" autocomplete="off"><div id="jInstChips" class="chips"></div></div>
-        <div class="full"><label>Mode</label><select id="jMode" class="hide"><option value="">Tous</option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select><div class="seg " data-for="jMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div></div>
-        <div class="full"><button type="button" class="ghost small-btn" id="jFiltReset">Effacer les filtres</button></div>
-      </div>
+      <select id="jStatus" class="hide" aria-hidden="true"><option value=""></option><option value="ok">ok</option><option value="ko">ko</option><option value="bil">bil</option><option value="prep">prep</option><option value="open">open</option><option value="done">done</option><option value="today">today</option><option value="review">review</option><option value="retro">retro</option><option value="impulse">impulse</option><option value="skip">skip</option></select>
+      <select id="jMode" class="hide" aria-hidden="true"><option value=""></option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select>
+      <input id="jSearch" type="hidden" value="">
       <div id="jOpen"></div>
+      <div id="jTop" class="jtop hide">
+        <h2 id="jHead"></h2>
+        <div id="jFr"></div>
+        <div id="jCap" class="jcap"></div>
+      </div>
+      <div class="jbar2"><div id="jLeg"></div><button type="button" class="jfb" id="jFiltBtn" aria-label="Autres filtres" aria-expanded="false"></button></div>
+      <div id="jFilt" class="jfilt hide"></div>
+      <div id="jAct"></div>
       <div id="jArmed"></div>
-      <div id="jSummary" class="row" style="margin-top:0"></div>
-      <div id="jJump" class="tabbar"></div>
       <div id="tList"></div>
     </div>
     <div id="tDetail" class="card hide"></div>
@@ -763,6 +761,7 @@
 <script src="js/27-suivi-lignes.js"></script>
 <script src="js/28-accueil.js"></script>
 <script src="js/29-preparer.js"></script>
+<script src="js/30-journal.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

@@ -231,7 +231,7 @@ function revealNextQ(btn) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
+  if (b.closest('#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
@@ -500,24 +500,8 @@ function statsHeroHtml(done, M) {
     </div>`;
 }
 
-/* ---------- Journal : une carte = un point focal (le résultat), un verdict, deux jauges, ce qui a cassé en mots ---------- */
+/* ce qui a cassé, en mots (Journal, Accueil) */
 var PROC_BROKE = ['Pas préparée', 'Stop éloigné', 'Lot plus gros que prévu', 'Renfort hors règle', 'Plan non respecté'];
-function jcTone(t) { const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl, broke = P.items.some(([, o], i) => !o && !(i === 4 && P.pending)); return v < -0.005 ? 'bad' : v > 0.005 && !broke && (P.pending || P.n === 5) ? 'ok' : 'neu'; }
-function jcTopHtml(t) {
-  const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl;
-  const tone = jcTone(t);
-  const dir = t.tDirection === 'Achat' ? '<span class="dir-buy">▲ Achat</span>' : t.tDirection === 'Vente' ? '<span class="dir-sell">▼ Vente</span>' : '';
-  return `<div class="jc-top"><div style="min-width:0"><b class="jc-ins">${esc(t.tInstrument || 'Sans instrument')} ${dir}</b><small>${esc(fmtWhen(t.tExecAt || t.tDate))}${t.tMode ? ' · ' + esc(String(t.tMode).toLowerCase()) : ''}</small></div><b class="jc-r ${tone}">${r !== null ? rR(r) : sg(pnl)}</b></div>`;
-}
-function jcBodyHtml(t) {
-  const P = processScore(t), D = decisionScore(t);
-  const g = (lab, n, pend, sub) => { const tn = pend ? '' : n >= 4.5 ? 'ok' : n >= 3 ? 'warn' : 'bad'; return `<div class="jc-gg ${tn}"><span>${lab} <b>${pend ? '—' : fmt5(n)}</b>${pend && sub ? ` <small>${sub}</small>` : ''}</span><div class="vd-seg">${[1, 2, 3, 4, 5].map(i => `<i class="${!pend && n >= i - 0.25 ? 'on' : ''}"></i>`).join('')}</div></div>`; };
-  const broke = P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? PROC_BROKE[i] : null).filter(Boolean);
-  const tag = procTagHtml(t);
-  return `${tag ? `<div class="jc-tag">${tag}</div>` : ''}
-    <div class="jc-g">${g('Règles', P.n, P.pending && !broke.length, '')}${g('Décision', D.n, D.pending, `${D.done}/5`)}</div>
-    <div class="jc-br ${broke.length ? 'bad' : 'ok'}">${broke.length ? broke.map(b => `✗ ${b}`).join(' · ') : P.pending ? '✓ Aucune règle cassée pour l’instant' : '✓ Toutes tes règles tenues'}</div>`;
-}
 
 /* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
 function expoHtml(done) {
