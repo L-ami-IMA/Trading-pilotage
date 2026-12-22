@@ -157,7 +157,7 @@ function positionFromAnalysis(id, merge) {
   /* fusion : on ne remplace jamais ce que tu as déjà saisi */
   const set = (k, v) => { if (v && !(merge && $(k).value.trim())) $(k).value = v; };
   set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
-  set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget);
+  set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget); set('tLnE', a.aLnE); set('tLnS', a.aLnS); set('tLnT', a.aLnT);
   set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk); set('tLoss', a.aOppLoss); set('tGain', a.aOppGain);
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   if (!merge) newPUT = cloneUT(null);

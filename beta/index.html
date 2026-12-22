@@ -256,7 +256,7 @@
 
       <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Lot, prix et risque</h3>
         <div class="grid">
-        <div class="full" id="tPlaceBox"><button type="button" class="place-btn" id="tPlace">📈 Placer sur le graphique<small>entrée, stop, objectif : trois touches</small></button></div>
+        <div class="full" id="tPlaceBox"><button type="button" class="place-btn" id="tPlace">📈 Placer sur le graphique<small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
         <div class="full"><label>Direction <small class="hint">· après ta lecture</small></label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select><div id="pUtAlign2" style="margin-top:8px"></div></div>
         <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
@@ -267,10 +267,10 @@
           <div id="xmTrail" class="xm-box hide"><small>Distance du suiveur</small><div class="rpick" data-rp="tTrailD"></div></div>
           <div id="xmBe" class="xm-box hide"><small>🔒 Break even à</small><div class="rpick" data-rp="tBeR"></div><small>🪜 Puis suiveur à</small><div class="rpick" data-rp="tTrailAt"></div></div>
           <p class="xm-hint hide" id="tTrailHint"></p></div>
-        <div class="full pxgrid" id="tPxGrid">
-          <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="tTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
-          <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="tEntryPlan" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="tEntryNote"></div></div>
-          <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+        <div class="full pxgrid" id="tPxGrid"><input type="hidden" id="tLnE"><input type="hidden" id="tLnS"><input type="hidden" id="tLnT">
+          <div class="pxrow pr-tp"><span class="pxlab">🎯 TP<small class="pxln" id="tLnTN"></small></span><input id="tTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+          <div class="pxrow pr-e"><span class="pxlab">➜ Entrée<small class="pxln" id="tLnEN"></small></span><input id="tEntryPlan" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="tEntryNote"></div></div>
+          <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop<small class="pxln" id="tLnSN"></small></span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
         </div>
         <div class="full"><div class="rrq" data-rrctx="pos"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
         <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
@@ -424,12 +424,12 @@
             <input type="hidden" id="aOppType">
             <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
             <div class="grid" style="margin-top:8px">
-              <div class="full" id="aPlaceBox"><button type="button" class="place-btn" id="aPlace">📈 Placer sur le graphique<small>entrée, stop, objectif : trois touches</small></button></div>
+              <div class="full" id="aPlaceBox"><button type="button" class="place-btn" id="aPlace">📈 Placer sur le graphique<small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
               <div class="full" id="aLadder"></div>
-              <div class="full pxgrid" id="aPxGrid">
-                <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="aOppTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
-                <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="aOppEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="aEntryNote"></div></div>
-                <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="aOppStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
+              <div class="full pxgrid" id="aPxGrid"><input type="hidden" id="aLnE"><input type="hidden" id="aLnS"><input type="hidden" id="aLnT">
+                <div class="pxrow pr-tp"><span class="pxlab">🎯 TP<small class="pxln" id="aLnTN"></small></span><input id="aOppTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
+                <div class="pxrow pr-e"><span class="pxlab">➜ Entrée<small class="pxln" id="aLnEN"></small></span><input id="aOppEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="aEntryNote"></div></div>
+                <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop<small class="pxln" id="aLnSN"></small></span><input id="aOppStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
               </div>
               <div class="full"><div class="rrq" data-rrctx="ana"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
               <div class="full rcard"><div class="rcard-h"><label for="aOppRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="aOppRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
@@ -782,6 +782,7 @@
 <script src="js/24-ordres.js"></script>
 <script src="js/25-lignes.js"></script>
 <script src="js/26-positions.js"></script>
+<script src="js/27-suivi-lignes.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

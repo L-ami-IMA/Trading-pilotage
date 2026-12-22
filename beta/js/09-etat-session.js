@@ -517,6 +517,8 @@ function ladderHtml(o) {
   const ruler = wrongSl ? '' : planRuler({ d, e, sl, tp: wrongTp ? NaN : tp, exit: o.exit, scale: o.scale, f });
   return tiles + ruler + warn;
 }
+/* sous « Entrée », « Stop », « TP » : la ligne à laquelle le niveau est accroché */
+function lnNotes(sc) { if (typeof lkBadge !== 'function') return; const F = ORD_PLF[sc]; [['price', 'E'], ['sl', 'S'], ['tp', 'T']].forEach(([k, s]) => { const b = lkBadge(F, k), el = $(sc + 'Ln' + s + 'N'); if (el && el.textContent !== b) el.textContent = b; }); }
 function setHtml(el, h) { if (el && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
 function renderLadderPos() {
   const v = k => $(k).value.trim(), inst = v('tInstrument').toUpperCase();
@@ -525,6 +527,7 @@ function renderLadderPos() {
   $('tPxGrid').classList.toggle('sell', v('tDirection') === 'Vente');
   const e = num(v('tEntryPlan')), st = num(v('tStop'));
   const h = lotSugHtml(v('tInstrument'), e, st, num(v('tRisk')), num(v('tLotPlan')), '');
+  lnNotes('t');
   setHtml($('tLotSug'), h);
   setHtml($('pUtAlign2'), v('tDirection') ? utAlignHtml(newPUT, v('tDirection')) : '');
   $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
@@ -557,6 +560,7 @@ function renderLadderAna() {
   setHtml($('aLadder'), ladderHtml({ dir: v('aOppDir'), e: num(v('aOppEntry')), s: num(v('aOppStop')), t: num(v('aOppTarget')), lot: num(v('aOppLot')), pv: pvMap()[inst.toUpperCase()], riskMax: num(v('aOppRisk')), raw: v('aOppEntry') }));
   $('aPxGrid').classList.toggle('sell', v('aOppDir') === 'Vente');
   const e = num(v('aOppEntry')), st = num(v('aOppStop'));
+  lnNotes('a');
   setHtml($('aLotSug'), lotSugHtml(inst, e, st, num(v('aOppRisk')), num(v('aOppLot')), 'ana'));
   $('aEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
   setHtml($('aUtAlign2'), v('aOppDir') ? utAlignHtml(newUT, v('aOppDir')) : '');

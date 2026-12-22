@@ -135,6 +135,21 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · SÉCURITÉ : après un toucher sur le graphique, le ticket ignore 450 ms de clics (`ordTapGuard`) : il change de taille sous le doigt, le même toucher tombait sur « Vendre ».
       Sens contraire à la fiche = alerte lourde.
     · Non géré : les niveaux d'« entrée fractionnée » ne partent pas avec l'ordre (dit dans le ticket) et une 2ᵉ position ouverte à part est comptée sans fiche.
+  - LIGNES, CANAUX, TRIANGLES ET NIVEAUX ACCROCHÉS (22/12, à sa demande) :
+    · Canal (`chan` : a, b, `dp` = écart de la parallèle, `ext` 1 par défaut ; un seul geste, la parallèle se pose sur l'extrême opposé, `cvChanFit`, poignée ⇕ = `w`)
+      et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies
+      (`cvDrZones`, `d.fill === false` = vide). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
+      veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
+    · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
+    · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : 📍 puis toucher une ligne OU un prix
+      (les lignes utilisables s'éclairent, `ordPicking` ; tracer une ligne pendant l'attente la choisit) ; glisser l'étiquette sur une ligne l'accroche, ailleurs la détache ;
+      ✕ détache. `lkSync` (dans `ordState`) recalcule le prix ; ligne trop courte prolongée seule (`lnReach`). Dans la fiche : champs cachés tLnE/tLnS/tLnT (aLn… analyse),
+      JSON { did, geo, inst, v } valable seulement si le prix écrit = `v` (`lkForm`). Entrée de fiche sur ligne → ticket ouvert en mode ligne (`autoK` : contact ou cassure).
+      Entrée sur ligne + stop / TP sur leurs lignes : `s.lk`, `slD` / `tpD` recalculés (`lnLkDist`), jamais plus loin que `slD0` (risque accepté), ni sous ¼ de `slD0`.
+      Le robot ne connaît que des distances : l'appli ouverte lui renvoie un plan quand l'écart change (`lnReplan` : l'ancien ordre doit être retiré pour de vrai d'abord).
+    · `beta/js/27-suivi-lignes.js` : après l'envoi (`orSent[cid].fol`), le stop suit sa ligne (jamais en arrière) et l'objectif aussi, appli ouverte, 1 envoi / 2 min max.
+      Arrêt : niveau changé à la main, ligne supprimée, « arrêter » (`CT.orFol[posId].slOff / tpOff`). Fiche : `stopLn` / `tpLn` → `stop0` / `tp0Of` ne comptent pas ça comme un écart.
+    · Pendant un glissé d'étiquette l'échelle est vraiment figée (`OR.drag.range` appliqué tel quel dans `cvDraw`). Messages non bloquants sur le graphique.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -167,15 +182,16 @@ ouverture hors ligne, aucune erreur.
 - Version en service = bêta du 20/12 (graphique, traits, ordres, pilote, console refondue). Depuis, SEULEMENT dans `beta/` +
   `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
   graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
-  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12.
+  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12,
+  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12).
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
 - Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
   À faire : essai B = petit ordre au marché sortie « BE ➜ suiveur », appli FERMÉE, vérifier BE à +1 R puis suiveur à +2 R
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
-- À vérifier avec lui : alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
-- Prochaines étapes proposées : canal, zone (rectangle), triangle ; grille « Ce que montre le graphique » vérifiée par les
+- À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
+- Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
 - Piège vu le 21/12 (vraies données) : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1). `ctPositions` avec une tolérance de 1

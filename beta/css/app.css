@@ -1932,3 +1932,20 @@ body.or-plan [data-cvord]{display:none}
 .or-planok.ok{background:#1f8a5a;border-color:#3bc78b}.or-planok.bad{background:#4a1c24;border-color:var(--red)}
 .or-pickline{display:flex;flex-direction:column;gap:4px;padding:16px;margin:6px 0;border-radius:14px;border:1.5px dashed var(--blue);background:#0f2036;text-align:center}
 .or-pickline b{font-size:16px}.or-pickline small{font-size:13px;color:var(--muted)}
+
+/* ---------- 22/12 : canal, triangle, palette élargie, niveaux accrochés à une ligne ---------- */
+.cvs-row>span{flex-basis:62px}.cvs-cols{gap:8px 7px}.cvs-cols button{width:30px;height:30px}.cvs-cols button.auto{min-width:44px;padding:0 6px}
+.cv-wrap:has(.cv-lnbar:not(.hide)) .cv-style{bottom:152px}.cv-wrap:has(.cv-lnbar:not(.hide)) .cv-auto{bottom:152px}
+.cvs-z{display:block;width:100%;height:20px;border-top:2px solid #a9b0ba;border-bottom:2px solid #a9b0ba}.cvs-z.on{background:#9ea8b855}
+.cv-wrap:has(.cv-style:not(.hide)) .cv-tools{opacity:.25;pointer-events:none}
+body.or-on.cv-lock .cv-tools{gap:5px;top:30px}body.or-on.cv-lock .cv-tools button{width:40px;height:38px;border-radius:11px}
+.pxln{display:block;font-size:11.5px;font-weight:700;color:#8fc4ff;line-height:1.1}.pxln:empty{display:none}
+.or-lk{flex:1;min-width:0;height:38px;display:flex;align-items:center;gap:8px;padding:0 10px;border-radius:9px;background:var(--or-s2);border:1.5px solid var(--or-e)}
+.or-lk i{font-style:normal;font-size:20px;font-weight:800;line-height:1}.or-lk span{display:flex;flex-direction:column;min-width:0;line-height:1.15}
+.or-lk small{font-size:11px;color:var(--or-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.or-lk b{font-size:15.5px;font-variant-numeric:tabular-nums}
+.or-row.or-sl .or-lk{border-color:var(--or-sl)}.or-row.or-sl .or-lk i{color:#ff8a96}.or-row.or-tp .or-lk{border-color:var(--or-tp)}.or-row.or-tp .or-lk i{color:#6fe0a8}
+.or-unlk{flex:0 0 auto;width:38px;height:38px;padding:0;border-radius:9px;border:1px solid #33475f;background:var(--or-s2);color:var(--or-mu);font-size:15px;font-weight:700}
+.or-lk:active,.or-unlk:active{filter:brightness(1.3)}
+.or-fol{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin:4px 0;font-size:12.5px;color:#cfe4ff}.or-fol b{font-weight:700}
+/* sur le graphique, un message ne doit pas bloquer le toucher d'une ligne placée dessous */
+body.cv-lock .toast{pointer-events:none}body.cv-lock .toast button{pointer-events:auto}

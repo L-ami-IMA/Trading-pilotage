@@ -92,7 +92,7 @@ function xHints() {
 ['xLatent', 'xSecure'].forEach(i => $(i).addEventListener('change', xHints));
 /* stop et objectif de départ : ceux de la fiche figée ; pour une entrée sur ligne (stop en points, qui suit la ligne), ceux de l'ordre réellement rempli */
 const stop0 = t => t.stopLn ? t.stopInit : (t.snapshot?.fields?.tStop || t.stopInit);
-const tp0Of = t => t.stopLn ? t.tTarget : (t.snapshot?.fields?.tTarget || t.tTarget);
+const tp0Of = t => t.stopLn || t.tpLn ? t.tTarget : (t.snapshot?.fields?.tTarget || t.tTarget);
 const sgn = d => d === 'Achat' ? 1 : d === 'Vente' ? -1 : 0;
 const decOf = v => Math.max((String(v).trim().split(/[.,]/)[1] || '').length, 2);
 

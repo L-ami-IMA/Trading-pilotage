@@ -95,7 +95,7 @@ async function opAdopt(p) {
 function opLineStop(t, p0) {
   if (t.auto || t.stopLn || (t.stopLog || []).length) return null;
   const p = opOpen().find(x => x.id === String(p0.id)); if (!p || !Number.isFinite(p.stop) || !p.cmt) return null;
-  const O = opOrigin(p); if (O.from !== 'line' || !Number.isFinite(O.s0)) return null;
+  const O = opOrigin(p), fol = ((CT.orSent || {})[O.cid] || {}).fol; if ((O.from !== 'line' && !(fol && fol.sl)) || !Number.isFinite(O.s0)) return null; /* entrée ou stop sur une ligne */
   const s0 = ordRaw(O.s0, p.digits), s1 = ordRaw(p.stop, p.digits), was = String(t.tStop || ''), at = new Date().toISOString(), patch = { stopLn: true, stopInit: s0, tStop: s1 };
   if (Number.isFinite(p.target)) patch.tTarget = ordRaw(p.target, p.digits);
   if (s1 !== s0) Object.assign(patch, stopLogPatch({ ...t, tStop: s0 }, s1, at, 'cTrader'));
@@ -317,7 +317,8 @@ async function opPrepStart(sid, btn) {
   const dg = ordDg(opSpec(s.symId)) || 2, g = lnGeo(s), L = g ? lnAt(g, Date.now(), s.inst) : NaN, tpD = lnTpD(s), pv = pvMap()[String(s.inst).toUpperCase()], X = s.exit || {}, set = (k, v) => { if (v !== undefined && v !== '' && v !== null) $(k).value = v; };
   set('tInstrument', s.inst); set('tDirection', s.side > 0 ? 'Achat' : 'Vente'); set('tLotPlan', ordRaw(s.lot, 3));
   if (Number.isFinite(L)) { set('tEntryPlan', ordRaw(L, dg)); set('tStop', ordRaw(L - s.side * s.slD, dg)); if (tpD > 0) set('tTarget', ordRaw(L + s.side * tpD, dg)); }
-  if (pv) set('tRisk', String(+(s.slD * s.lot * pv).toFixed(2)));
+  { const F = ORD_PLF.t; lkWrite(F, 'price', { did: s.did, geo: s.geo }, s.inst); if (s.lk) { lkWrite(F, 'sl', s.lk.sl, s.inst); lkWrite(F, 'tp', s.lk.tp, s.inst); } }
+  if (pv) set('tRisk', String(Math.ceil(s.slD * s.lot * pv * 100 - 1e-6) / 100)); /* arrondi au-dessus : 0,422 € n'est pas « au-delà de 0,42 » */
   if (X.m) { set('tExitMode', X.m); if (X.m === 'trail') set('tTrailD', String(X.d || 1)); if (X.m === 'betrail') { set('tBeR', String(X.be || 1)); set('tTrailAt', String(X.at || 2)); } }
   await ctSave({ prepLn: { sid, at: new Date().toISOString() } });
   ['tInstrument', 'tDirection', 'tExitMode'].forEach(k => $(k).dispatchEvent(new Event('change', { bubbles: true })));

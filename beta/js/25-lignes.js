@@ -99,7 +99,7 @@ function lnChartDraw(x, PW, PH) {
   const inst = CV.inst, P = cvPer(CV.ut), list = cvDrList();
   const armed = Object.values((CT && CT.orLines) || {}).filter(s => lnActive(s) && String(s.inst).toUpperCase() === String(inst).toUpperCase());
   const tk = OR.sheet && OT && OT.ln && String(OT.inst).toUpperCase() === String(inst).toUpperCase() ? OT.ln : null;
-  const show = list.filter(d => (d.type === 'h' || d.type === 'seg') && (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
+  const show = list.flatMap(d => cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
   x.font = 'bold 10.5px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   for (const d of show) {
@@ -121,13 +121,11 @@ function lnChartDraw(x, PW, PH) {
   if (tk && OT.side) {
     const d = lnGeo(tk, list); const X = ordState(OT);
     if (d && X.ln) {
-      const sl = X.ln.slD, tp = X.ln.tpD > 0 && OT.exit.m === 'tp' ? X.ln.tpD : NaN, s = OT.side, step = 6;
-      const path = off => { const pts = []; for (let px = 0; px <= PW; px += step) { const L = lnAt(d, cvTIdx(cvIdx(px)), inst); if (Number.isFinite(L)) pts.push([px, cvYp(L + off)]); } return pts; };
-      const base = path(0), pS = path(-s * sl), pT = Number.isFinite(tp) ? path(s * tp) : null;
-      const band = (A, B, col) => { if (!A.length || !B || !B.length) return; x.beginPath(); A.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); for (let i = B.length - 1; i >= 0; i--) x.lineTo(B[i][0], B[i][1]); x.closePath(); x.fillStyle = col; x.fill(); };
-      band(base, pS, 'rgba(255,92,108,.14)'); if (pT) band(base, pT, 'rgba(59,199,139,.12)');
-      const poly = (A, col, w, dash) => { if (!A.length) return; x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); A.forEach(([px, py], i) => i ? x.lineTo(px, py) : x.moveTo(px, py)); x.stroke(); x.setLineDash([]); };
-      poly(base, ORC.e, 3); poly(pS, ORC.sl, 1.8, [7, 4]); if (pT) poly(pT, ORC.tp, 1.8, [7, 4]);
+      /* stop et objectif : leur propre ligne s'ils y sont accrochés (trait plein), sinon parallèles à l'entrée (pointillé) */
+      const s = OT.side, K = OT.lk || {}, base = lnPx(d, PW), gS = lkGeo(K.sl, inst), gT = OT.exit.m === 'tp' ? lkGeo(K.tp, inst) : null;
+      const pS = gS ? lnPx(gS, PW) : X.ln.slD > 0 ? lnPxOff(base, -s * X.ln.slD) : null, pT = gT ? lnPx(gT, PW) : X.ln.tpD > 0 && OT.exit.m === 'tp' ? lnPxOff(base, s * X.ln.tpD) : null;
+      if (pS) lnBand(x, base, pS, 'rgba(255,92,108,.14)'); if (pT) lnBand(x, base, pT, 'rgba(59,199,139,.12)');
+      lnStroke(x, base, ORC.e, 3); if (pS) lnStroke(x, pS, ORC.sl, gS ? 3 : 1.8, gS ? null : [7, 4]); if (pT) lnStroke(x, pT, ORC.tp, gT ? 3 : 1.8, gT ? null : [7, 4]);
     }
   }
   /* lignes armées : étiquette au bout droit */
@@ -141,11 +139,73 @@ function lnChartDraw(x, PW, PH) {
   }
   x.restore();
 }
-/* géométrie à jour d'une ligne (si tu la déplaces, l'entrée suit) ; sinon celle gardée à l'armement */
-function lnGeo(s, list) {
-  const L = list || ((CV.drAll || {})[s.inst] || []); const d = L.find(x => x.id === s.did);
-  return d || s.geo || null;
+/* une ligne par son identifiant : le trait, ou le bord d'un canal / triangle (« <trait>#0 », « #1 ») */
+function lnFind(did, list, inst) {
+  const [id, n] = String(did || '').split('#'), d = (list || []).find(x => x.id === id); if (!d) return null;
+  return n === undefined ? (cvIsLine(d) ? d : null) : cvEdges(d, inst)[+n] || null;
 }
+/* géométrie à jour d'une ligne (si tu la déplaces, l'entrée suit) ; sinon celle gardée à l'armement */
+function lnGeo(s, list) { return lnFind(s.did, list || (CV.drAll || {})[s.inst] || [], s.inst) || s.geo || null; }
+const lnCopy = d => ({ type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id, ...(d.nm ? { nm: d.nm } : {}) });
+const lnIc = g => !g ? '📏' : g.type === 'h' ? '―' : /^canal/.test(g.nm || '') ? '▱' : g.nm ? '△' : '╱';
+const lnName = g => !g ? 'ligne' : `${lnIc(g)} ${g.type === 'h' ? 'horizontale' : g.nm || 'oblique'}`;
+/* la ligne choisie doit passer par maintenant : trop courte, elle est prolongée vers la droite (null = impossible) */
+function lnReach(l, inst) {
+  const now = Date.now(), ok = x => x && Number.isFinite(lnAt(x, now, inst)); if (ok(l)) return l;
+  const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id);
+  if (!d || now < Math.min(d.a.t, d.b ? d.b.t : Infinity)) { toast('Cette ligne ne commence pas encore : choisis-en une qui passe par maintenant.', true); return null; }
+  const was = d.ext; cvNorm(d); d.ext = Math.max(1, cvIsZone(d) && d.type === 'tri' ? 1 : cvExt(d));
+  const g = lnFind(l.id, L, inst);
+  if (!ok(g)) { if (was === undefined) delete d.ext; else d.ext = was; toast(d.type === 'tri' ? 'La pointe de ce triangle est déjà passée : ce bord n’existe plus maintenant.' : 'Cette ligne ne passe pas par maintenant.', true); return null; }
+  cvDrSave(); cvDirty(); return g;
+}
+
+/* ---------- niveaux accrochés à une ligne (`T.lk` = { price, sl, tp } → { did, geo }) ----------
+   Entrée, stop ou objectif posés sur une horizontale, une oblique ou un bord de canal / triangle : le prix du niveau est celui de la ligne,
+   maintenant, et il la suit. Dans la fiche : champs cachés tLnE / tLnS / tLnT (aLn… pour l'analyse), valables tant que le prix écrit n'a pas été changé à la main. */
+const LK_LAB = { price: '➜ Entrée', sl: '⛔ Stop', tp: '🎯 Objectif' };
+const lkRefOf = l => ({ did: l.id, geo: lnCopy(l) });
+const lkGeo = (k, inst) => k ? lnGeo({ did: k.did, geo: k.geo, inst }) : null;
+const lkMemo = new Map();
+function lkAt(k, inst, t) { /* prix de la ligne maintenant (gardé 5 s : appelé à chaque image) */
+  const g = lkGeo(k, inst); if (!g) return NaN; if (g.type === 'h') return g.a.p;
+  const now = t || Date.now(); if (t) return lnAt(g, t, inst);
+  const key = [inst, g.a.t, g.a.p, g.b.t, g.b.p, g.ka, g.kb, g.ext, Math.floor(now / 5000)].join('|'), C = lkMemo.get(g.id); if (C && C.key === key) return C.v;
+  const v = lnAt(g, now, inst); if (lkMemo.size > 100) lkMemo.clear(); lkMemo.set(g.id, { key, v }); return v;
+}
+const lkSame = (a, b) => !!a && !!b && a.did === b.did;
+const lkPts = (v, dg) => v >= 10 ? Math.round(v * 10) / 10 : ordRound(v, dg);
+/* le ticket suit ses lignes : appelé à chaque calcul */
+function lkSync(T) {
+  const K = T && T.lk; if (!K) return; const dg = T.spec ? ordDg(T.spec) : 2; T.lkEnd = '';
+  for (const k of ['price', 'sl', 'tp']) { if (!K[k]) continue; const v = lkAt(K[k], T.inst); if (Number.isFinite(v)) T[k] = ordInp(ordRaw(v, dg)); else if (!T.lkEnd) T.lkEnd = k; }
+}
+/* accroche un niveau du ticket à une ligne ; faux = refusé (le ticket attend toujours) */
+function lkSet(T, k, l) {
+  const other = k !== 'price' && (T.ln ? T.ln.did : T.lk.price && T.lk.price.did);
+  if (other === l.id) { toast('C’est déjà ta ligne d’entrée : choisis-en une autre.', true); return false; }
+  const g = lnReach(l, T.inst); if (!g) return false;
+  if (T.ln && T.side) { const L = lnAt(lnGeo(T.ln), Date.now(), T.inst), v = lkAt(lkRefOf(g), T.inst), bad = Number.isFinite(L) && (k === 'sl' ? T.side * (L - v) <= 0 : T.side * (v - L) <= 0); if (bad) { toast(`${LK_LAB[k]} du mauvais côté de ta ligne d’entrée pour ${T.side > 0 ? 'un achat' : 'une vente'}.`, true); return false; } }
+  T.lk = { ...T.lk, [k]: lkRefOf(g) }; T.state = ''; lkSync(T); return true;
+}
+function lkOff(T, k) { if (!T.lk || !T.lk[k]) return false; lkSync(T); const K = { ...T.lk }; delete K[k]; T.lk = K; return true; }
+/* fiche et analyse : la ligne est gardée à côté du prix ; prix, instrument ou ligne changés à la main = le prix seul compte */
+function lkForm(F, k) {
+  try { const o = JSON.parse($(F.ln[k]).value || 'null'); return o && o.did && String(o.inst).toUpperCase() === String($(F.inst).value).trim().toUpperCase() && ordNum($(F[k]).value) === ordNum(o.v) ? { did: o.did, geo: o.geo } : null; } catch (e) { return null; }
+}
+function lkWrite(F, k, ref, inst) {
+  const el = $(F.ln[k]), g = ref && lkGeo(ref, inst), s = g ? JSON.stringify({ did: ref.did, geo: lnCopy(g), inst, v: $(F[k]).value }) : ''; if (el.value === s) return false; el.value = s; return true;
+}
+const lkBadge = (F, k) => { const f = lkForm(F, k), g = f && lkGeo(f, String($(F.inst).value).trim()); return g ? `${lnIc(g)} ${g.ut}` : ''; };
+/* ce qui part avec l'ordre : les lignes à suivre ensuite (27-suivi-lignes.js) */
+const lkFol = (K, exit, D0) => { const f = {}; if (K && K.sl) f.sl = K.sl; if (K && K.tp && (!exit || exit.m === 'tp')) f.tp = K.tp; return f.sl || f.tp ? { ...f, D0 } : undefined; };
+/* tracés à l'écran : une ligne, un prix fixe, une zone entre deux */
+function lnPx(g, PW) { if (g.type === 'h') return lnPxFlat(g.a.p, PW); const s = cvSegPx(g), [p, q] = s.s0[0] <= s.s1[0] ? [s.s0, s.s1] : [s.s1, s.s0]; return { x0: p[0], y0: p[1], x1: q[0], y1: q[1] }; }
+const lnPxFlat = (p, PW) => ({ x0: 0, y0: cvYp(p), x1: PW, y1: cvYp(p) });
+const lnPxOff = (A, off) => { const dy = cvYp(off) - cvYp(0); return { ...A, y0: A.y0 + dy, y1: A.y1 + dy }; };
+const lnYat = (A, px) => A.y0 + (A.y1 - A.y0) * (px - A.x0) / ((A.x1 - A.x0) || 1);
+function lnBand(x, A, B, col) { const a = Math.max(A.x0, B.x0, -60), b = Math.min(A.x1, B.x1, CV.w + 60); if (!(b > a)) return; x.beginPath(); x.moveTo(a, lnYat(A, a)); x.lineTo(b, lnYat(A, b)); x.lineTo(b, lnYat(B, b)); x.lineTo(a, lnYat(B, a)); x.closePath(); x.fillStyle = col; x.fill(); }
+function lnStroke(x, A, col, w, dash) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.moveTo(A.x0, A.y0); x.lineTo(A.x1, A.y1); x.stroke(); x.setLineDash([]); }
 
 /* ---------- barre du trait sélectionné : passages, tolérance, entrée ---------- */
 function lnSelAct(k, d, L) {
@@ -154,39 +214,56 @@ function lnSelAct(k, d, L) {
   if (k === 'lnent') {
     if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return true; }
     if (!OR.sheet) ordOpen({ inst: CV.inst, from: 'free' });
-    lnBind(OT, d); return true;
+    { const l = cvLineOf(d, CV.selEdge); if (l) lnBind(OT, l); } return true;
   }
   return false;
 }
 
 /* ---------- ticket : mode « sur une ligne » ---------- */
 function lnBind(T, d) {
-  if (!T || !d || (d.type !== 'h' && d.type !== 'seg')) return;
+  if (!T || !cvIsLine(d)) return;
+  d = lnReach(d, T.inst); if (!d) return;
+  for (const k of ['sl', 'tp']) if (T.lk && T.lk[k] && T.lk[k].did === d.id) lkOff(T, k); /* la ligne d'entrée ne peut pas être aussi le stop */
+  const fresh = !T.ln; lnMake(T, d);
   const q = T.spec ? ordQuote(T.spec.id) : {}, mid = (q.bid + q.ask) / 2, L = lnAt(d, Date.now(), T.inst);
-  const prev = T.ln || {};
-  /* stop et objectif en POINTS depuis la ligne, indépendants : régler l'un ne bouge jamais l'autre (le R s'affiche à côté) */
-  T.ln = { did: d.id, geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id }, kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(CV.ut) ? CV.ut : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
-  if (!T.ln.slD) { /* par défaut : les distances de la fiche, sinon stop = 3 × la tolérance de contact et objectif = 2 × le stop */
-    const pe = T.plan && ordNum(T.plan.entry), ps = T.plan && ordNum(T.plan.sl), pt = T.plan && ordNum(T.plan.tp);
-    T.ln.slD = Number.isFinite(pe) && Number.isFinite(ps) ? String(Math.abs(pe - ps)) : String(3 * lnTol(d));
-    if (!T.ln.tpD) T.ln.tpD = Number.isFinite(pt) && Number.isFinite(pe) ? String(Math.abs(pt - pe)) : String(2 * ordNum(T.ln.slD));
-  }
   OR.fit = null; /* échelle du graphique recalée une fois sur la nouvelle ligne */
   if (Number.isFinite(L) && Number.isFinite(mid) && !T.fid) lnAutoSide(T, L, mid);
+  if (fresh && !T.plan && T.side && Number.isFinite(L)) { /* stop et objectif déjà placés à un prix : ils restent là, comptés depuis la ligne */
+    const dg = T.spec ? ordDg(T.spec) : 2, D = T.side * (L - ordNum(T.sl)), G = T.side * (ordNum(T.tp) - L); if (D > 0) T.ln.slD = String(lkPts(D, dg)); if (G > 0) T.ln.tpD = String(lkPts(G, dg)); else if (D > 0) T.ln.tpD = String(2 * lkPts(D, dg));
+  }
   T.pick = ''; T.state = ''; T.typeAuto = false;
   ordRender(); ordChartDirty(); ordVib(12);
-  toast(`📏 Entrée sur ${d.type === 'h' ? 'l’horizontale' : 'l’oblique'} ${d.ut} : choisis contact, cassure ou retour.`);
+  toast(`📏 Entrée sur ${lnName(d)} ${d.ut} : choisis contact, cassure ou retour.`);
+}
+/* réglages d'une entrée sur ligne (sans rien afficher : sert aussi au ticket ouvert depuis une fiche) */
+function lnMake(T, d) {
+  const prev = T.ln || {};
+  /* stop et objectif en POINTS depuis la ligne, indépendants : régler l'un ne bouge jamais l'autre (le R s'affiche à côté) */
+  T.ln = { did: d.id, geo: lnCopy(d), kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(CV.ut) ? CV.ut : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
+  if (!T.ln.slD) { /* par défaut : les distances de la fiche, sinon stop = 3 × la tolérance de contact et objectif = 2 × le stop */
+    const pe = T.plan && ordNum(T.plan.entry), ps = T.plan && ordNum(T.plan.sl), pt = T.plan && ordNum(T.plan.tp);
+    T.ln.slD = Number.isFinite(pe) && Number.isFinite(ps) ? String(+Math.abs(pe - ps).toFixed(6)) : String(3 * lnTol(d));
+    if (!T.ln.tpD) T.ln.tpD = Number.isFinite(pt) && Number.isFinite(pe) ? String(+Math.abs(pt - pe).toFixed(6)) : String(2 * ordNum(T.ln.slD));
+  }
 }
 /* sens logique : au contact on achète un support (prix au-dessus), sur cassure on vend la cassure d'un support */
 function lnAutoSide(T, L, mid) { const above = mid > L; T.side = T.ln.kind === 'touch' ? (above ? 1 : -1) : (above ? -1 : 1); }
 function lnUnbind(T) { T.ln = null; T.type = 'mkt'; ordRender(); ordChartDirty(); }
 /* état du ticket en mode ligne (appelé par ordState) */
 function lnTicket(T) {
-  const d = lnGeo(T.ln), now = Date.now(), L = d ? lnAt(d, now, T.inst) : NaN, slD = ordNum(T.ln.slD), tpD = lnTpD(T.ln), tpR = slD > 0 && tpD > 0 ? tpD / slD : NaN;
+  const d = lnGeo(T.ln), now = Date.now(), L = d ? lnAt(d, now, T.inst) : NaN, K = T.lk || {}, dg = T.spec ? ordDg(T.spec) : 2;
+  /* stop / objectif sur leur propre ligne : la distance est l'écart entre les deux lignes, maintenant */
+  const vs = K.sl ? lkAt(K.sl, T.inst) : NaN, vt = K.tp ? lkAt(K.tp, T.inst) : NaN;
+  if (Number.isFinite(L)) { if (Number.isFinite(vs)) T.ln.slD = String(lkPts(Math.abs(L - vs), dg)); if (Number.isFinite(vt)) T.ln.tpD = String(lkPts(Math.abs(vt - L), dg)); }
+  const slD = ordNum(T.ln.slD), tpD = lnTpD(T.ln), tpR = slD > 0 && tpD > 0 ? tpD / slD : NaN;
   const q = T.spec ? ordQuote(T.spec.id) : {}, s = T.side, px = s > 0 ? q.ask : q.bid, tol = d ? lnTol(d) : 0, warn = [], miss = [];
   if (!d) miss.push('Ligne introuvable');
   else if (!Number.isFinite(L)) miss.push('La ligne ne passe pas par maintenant (hors de sa longueur)');
   if (!(slD > 0)) miss.push('Indique la distance du stop (pts)');
+  if (s && Number.isFinite(L)) {
+    if (Number.isFinite(vs) && s * (L - vs) <= 0) miss.push(`Stop du mauvais côté : ${s > 0 ? 'sous' : 'au-dessus de'} ta ligne d’entrée`);
+    if (Number.isFinite(vt) && T.exit.m === 'tp' && s * (vt - L) <= 0) miss.push(`Objectif du mauvais côté : ${s > 0 ? 'au-dessus de' : 'sous'} ta ligne d’entrée`);
+  }
   if (s && Number.isFinite(L) && Number.isFinite(px)) {
     const beyond = s * (px - L); /* > 0 : du côté d'où l'on achète (au-dessus pour un achat au contact) */
     if (T.ln.kind === 'touch' && beyond < -tol) warn.push({ t: s > 0 ? 'Prix déjà sous la ligne : support cassé ?' : 'Prix déjà au-dessus : résistance cassée ?', heavy: 1 });
@@ -204,7 +281,7 @@ function lnTicketHtml(T) {
     : `<span>${LN_UTS.map(u => b('ut', u, u)).join('')}</span><small>clôture</small>`;
   return `<div class="or-seg">${Object.entries(LN_KIND).map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${lab}</button>`).join('')}</div>
     <div class="ln-opts"><div class="ln-chips">${opt}</div><div class="ln-chips">${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}<small>valable</small></div></div>
-    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}</div>`;
+    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}${T.lk && (T.lk.sl || (T.lk.tp && T.exit.m === 'tp')) && ordRobotAlive() ? '<span class="or-bub info">Appli fermée : stop et objectif gardent leur dernière distance</span>' : ''}</div>`;
 }
 /* clics du mode ligne (renvoie vrai si traité) */
 function lnClick(b) {
@@ -230,10 +307,10 @@ const lnActive = s => s && ['wait', 'placed', 'broken'].includes(s.state);
 async function lnArm(T, X) {
   const d = lnGeo(T.ln), now = Date.now(), sid = 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5);
   const s = {
-    sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut } : {}) },
+    sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
     kind: T.ln.kind, ut: T.ln.kind === 'touch' ? (LN_UTS.includes(d.ut) ? d.ut : T.ln.ut) : T.ln.ut, minN: T.ln.kind === 'touch' ? T.ln.minN : 0,
     exp: now + T.ln.exp * 36e5, side: X.d, lot: X.lot, slD: X.ln.slD, tpD: T.exit.m === 'tp' && X.ln.tpD > 0 ? X.ln.tpD : 0, exit: T.exit, fid: T.fid && T.fid !== '__new' ? T.fid : '',
-    state: T.ln.kind === 'retest' ? 'wait' : 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
+    lk: lkFol(T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
   };
   if (T.from === 'prep' && T.fid) {
     await saveTrade({ ordered: { kind: 'line', status: 'armed', cid: sid, orderId: '', price: ordRaw(X.ref, X.dg), lot: ordRaw(X.lot, 3), stop: ordRaw(X.ref - X.d * X.ln.slD, X.dg), target: T.exit.m === 'tp' && X.ln.tpD > 0 ? ordRaw(X.ref + X.d * X.ln.tpD, X.dg) : '', exit: T.exit, at: s.at, ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid } } });
@@ -293,13 +370,14 @@ async function lnStep(s) {
   if (s.rcid && lnPosOf(s.rcid)) return lnRobotFilled(s, lnPosOf(s.rcid)); /* entrée faite par le robot juste avant son arrêt */
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
-  if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut } }); /* ligne déplacée : l'entrée suit */
+  if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: lnCopy(d) }); /* ligne déplacée : l'entrée suit */
   const L = lnAt(d, now, s.inst);
   if (!Number.isFinite(L)) { /* hors de la longueur de la ligne : finie (elle existait à l'armement) ou pas encore commencée */
     if (Number.isFinite(lnAt(d, s.armT, s.inst))) return lnStop(s, 'expired', 'La ligne s’arrête ici');
     await lnCancelOrder(s); return lnSave(s, { msg: 'La ligne ne commence pas encore' });
   }
   await ordSpecById(s.symId); await ordSubNeeded();
+  s = await lnLkFollow(s, L, lnTol(d) / 4);
   const B = await lnBarsFor(s), P = cvPer(s.ut), tol = lnTol(d), sd = s.side;
   /* bougies closes depuis l'armement */
   const closed = B.filter(b => b.t + P <= now && b.t + P > s.armT);
@@ -327,13 +405,27 @@ async function lnStep(s) {
   }
   return lnLimit(s, d, L, px, tol);
 }
+/* stop / objectif accrochés à leur propre ligne : leurs distances suivent, sans jamais dépasser le risque accepté à l'armement
+   ni coller le stop à l'entrée (au plus près : ¼ de la distance de départ) */
+function lnLkDist(s, L) {
+  const K = s.lk, S = OR.spec[s.symId], dg = S ? ordDg(S) : 2, p = {}; if (!K || !Number.isFinite(L)) return p;
+  const vs = K.sl ? lkAt(K.sl, s.inst) : NaN, vt = K.tp ? lkAt(K.tp, s.inst) : NaN, D0 = s.slD0 || s.slD;
+  if (Number.isFinite(vs)) { const D = Math.min(D0, s.side * (L - vs)); if (D >= Math.max(lnTol(lnGeo(s)), D0 / 4)) p.slD = lkPts(D, dg); }
+  if (Number.isFinite(vt)) { const D = s.side * (vt - L); if (D > lnTol(lnGeo(s))) p.tpD = lkPts(D, dg); }
+  return p;
+}
+async function lnLkFollow(s, L, step) {
+  const p = lnLkDist(s, L), ch = {}; for (const k of ['slD', 'tpD']) if (p[k] !== undefined && Math.abs(p[k] - (ordNum(s[k]) || 0)) >= Math.max(step, 1e-9)) ch[k] = p[k];
+  return Object.keys(ch).length ? lnSave(s, ch) : s;
+}
 /* ordre limite sur la ligne, recalé quand elle bouge ; sur oblique, il expire de lui-même s'il n'est plus recalé */
 async function lnLimit(s, d, L, px, tol) {
   const S = await ordSpecById(s.symId), dg = ordDg(S), sd = s.side, now = Date.now(), tick = 10 ** -dg;
   const tpD = lnTpD(s), price = ordRound(L, dg), sl = ordRound(price - sd * s.slD, dg), tp = tpD > 0 ? ordRound(price + sd * tpD, dg) : undefined;
   const obl = lnOblique(d), exp = obl ? Math.min(s.exp, now + LN_GTD) : s.exp;
   if (s.orderId && OR.ord[s.orderId]) {
-    if (Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
+    const lvOk = Math.abs(sl - Number(OR.ord[s.orderId].stopLoss)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx) && (!tp || Math.abs(tp - Number(OR.ord[s.orderId].takeProfit)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx));
+    if (lvOk && Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
     const c = await ordC(), o = OR.ord[s.orderId];
     const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId), volume: Number(o.tradeData.volume), limitPrice: price, stopLoss: sl, expirationTimestamp: exp };
     if (tp) req.takeProfit = tp;
@@ -345,7 +437,7 @@ async function lnLimit(s, d, L, px, tol) {
   /* prix déjà sur la ligne (à la tolérance près) : on entre au marché, une limite serait refusée */
   if (Number.isFinite(px) && sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol) return lnMarket(s, d, null); return; }
   const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD);
-  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl, tp, exit: s.exit, kind: 'limit', ln: s.sid } } });
+  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl, tp, exit: s.exit, kind: 'limit', ln: s.sid, fol: s.lk } } });
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 2, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), limitPrice: price, stopLoss: sl, timeInForce: 1, expirationTimestamp: exp, label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (tp) req.takeProfit = tp;
   if (s.exit && s.exit.m === 'trail' && s.exit.d === 1) req.trailingStopLoss = true;
@@ -362,7 +454,7 @@ async function lnMarket(s, d, bar) {
   const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD), unit = 10 ** (5 - dg), rel = v => Math.max(unit, Math.round(v * 1e5 / unit) * unit);
   const q = ordQuote(s.symId), ref = sd > 0 ? q.ask : q.bid;
   const tpD = lnTpD(s);
-  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl: ref - sd * s.slD, tp: tpD > 0 ? ref + sd * tpD : NaN, exit: s.exit, kind: 'mkt', ln: s.sid } } });
+  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl: ref - sd * s.slD, tp: tpD > 0 ? ref + sd * tpD : NaN, exit: s.exit, kind: 'mkt', ln: s.sid, fol: s.lk } } });
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 1, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), relativeStopLoss: rel(s.slD), label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (tpD > 0) req.relativeTakeProfit = rel(tpD);
   if (s.exit && s.exit.m === 'trail' && s.exit.d === 1) req.trailingStopLoss = true;
@@ -451,7 +543,7 @@ const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) 
 async function lnRobotPlace(s) {
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
-  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true } } });
+  await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
   const r = await ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid });
   const oid = String((r.order || {}).orderId || '');
   await lnSave(s, { robot: true, orderId: oid, cid, rcid: cid, ordPx: NaN, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
@@ -471,9 +563,11 @@ async function lnRobotObserve(s) {
     if (!alive) return lnRobotTakeBack(s);
     const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
     if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
-      await lnCancelOrder(s);
-      s = await lnSave(s, { orderId: '', cid: '', geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut } });
-      return lnRobotPlace(s);
+      return lnReplan(s, { geo: lnCopy(d) });
+    }
+    if (s.lk && now - (s.lkAt || 0) > 5 * 6e4) { /* stop / objectif sur une ligne non parallèle : nouveau plan quand l'écart a vraiment changé (5 min au moins entre deux) */
+      const p = lnLkDist(s, lnAt(d, now, s.inst)), far = k => p[k] !== undefined && Math.abs(p[k] - ordNum(s[k])) >= Math.max(lnTol(d), 0.05 * ordNum(s[k]));
+      if (far('slD') || far('tpD')) return lnReplan(s, { ...p, lkAt: now });
     }
     return lnSave(s, ordParked(o) ? { state: s.state === 'placed' ? 'wait' : s.state, msg: '' } : { state: 'placed', ordPx: Number(o.limitPrice), msg: '' });
   }
@@ -481,6 +575,13 @@ async function lnRobotObserve(s) {
   if (!alive) return lnRobotTakeBack(s);
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué ou cassure passée). Le détail est dans le journal du robot (cTrader → Algo).');
+}
+/* nouveau plan pour le robot : l'ancien ordre doit être VRAIMENT retiré d'abord (retrait refusé = il vient peut-être de se remplir → jamais de 2ᵉ ordre) */
+async function lnReplan(s, patch) {
+  const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId) }, 15000);
+  ordExec(r); delete OR.ord[s.orderId];
+  if (lnPosOf(s.cid)) return s;
+  return lnRobotPlace(await lnSave(s, { ...patch, orderId: '', cid: '' }));
 }
 async function lnRobotTakeBack(s) {
   await lnCancelOrder(s);
@@ -507,7 +608,7 @@ function lnCardsHtml() {
   return act.map(s => {
     const act = lnActive(s), left = s.exp - Date.now(), h = Math.max(0, Math.round(left / 36e5));
     return `<div class="or-pos ln${act ? '' : ' done'}"><div class="or-pos-h"><b>🎯 ${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'} ${ordLotTxt(s.lot)}</b><small>${LN_KIND[s.kind]}${s.kind !== 'touch' ? ' · ' + s.ut : ''}</small></div>
-      <div class="or-pil">${s.geo && s.geo.type === 'seg' ? '╱ oblique' : '― horizontale'} ${esc(s.geo && s.geo.ut || '')} · stop ${ordFmt(s.slD, s.slD < 10 ? 1 : 0)} pts${lnTpD(s) > 0 ? ` · TP ${ordFmt(lnTpD(s), lnTpD(s) < 10 ? 1 : 0)} pts (${frN(lnTpD(s) / s.slD, 1).replace(',0', '')} R)` : ''}<br><b>${esc(lnStateTxt(s))}</b>${act ? ` · ${h >= 1 ? `encore ${h} h` : 'expire bientôt'}` : ''}${s.fid ? ' · 📋 fiche' : ''}${act ? `<br><small>${s.robot ? '☁️ robot cloud : même appli fermée' : '📱 surveillée tant que l’appli est ouverte'}</small>` : ''}</div>
+      <div class="or-pil">${esc(lnName(s.geo))} ${esc(s.geo && s.geo.ut || '')} · stop ${s.lk && s.lk.sl ? lnIc(s.lk.sl.geo) + ' ' : ''}${ordFmt(s.slD, s.slD < 10 ? 1 : 0)} pts${lnTpD(s) > 0 ? ` · TP ${s.lk && s.lk.tp ? lnIc(s.lk.tp.geo) + ' ' : ''}${ordFmt(lnTpD(s), lnTpD(s) < 10 ? 1 : 0)} pts (${frN(lnTpD(s) / s.slD, 1).replace(',0', '')} R)` : ''}<br><b>${esc(lnStateTxt(s))}</b>${act ? ` · ${h >= 1 ? `encore ${h} h` : 'expire bientôt'}` : ''}${s.fid ? ' · 📋 fiche' : ''}${act ? `<br><small>${s.robot ? '☁️ robot cloud : même appli fermée' : '📱 surveillée tant que l’appli est ouverte'}</small>` : ''}</div>
       ${act ? `<div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>✕ Désarmer</b></button></div>` : ''}</div>`;
   }).join('') + doneHtml;
 }
@@ -515,12 +616,12 @@ function lnCardsHtml() {
 function lnHomeHtml() {
   const A = lnList().sort((a, b) => a.exp - b.exp); if (!A.length) return '';
   return A.map(s => {
-    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), ob = s.geo && s.geo.type === 'seg';
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), ob = lnName(s.geo);
     const L = (() => { try { const d = lnGeo(s); return d ? lnAt(d, Date.now(), s.inst) : NaN; } catch (e) { return NaN; } })();
     return `<div class="ln-wrap"><button type="button" class="ln-home ${s.state === 'placed' ? 'on' : ''}" data-ln-open="${s.sid}">
       <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
       <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲ achat</span>' : '<span class="tc-bad">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
-        <small>${ob ? '╱ oblique' : '― horizontale'}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
+        <small>${esc(ob)}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
         <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small></span>
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;
   }).join('');
