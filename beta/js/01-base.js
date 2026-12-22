@@ -348,7 +348,7 @@ function go(pageId, fromPop) {
   if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();
-  $('sessionBar').classList.toggle('hide', pageId === 'home');
+  $('sessionBar').classList.toggle('hide', pageId === 'home' || pageId === 'prepare'); /* ces deux écrans disent déjà ta situation */
   setStack();
   requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));

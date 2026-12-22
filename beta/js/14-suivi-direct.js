@@ -337,13 +337,13 @@ function renderConfront() {
   const ctx = isNew ? riskContext(Date.now(), '') : [];
   const why = ctx.length ? `${[...new Set(ctx.map(c => c.label))].join(' + ')} il y a ${Math.round((Date.now() - ctx[0].ts) / 60000)} min` : '';
   const e = num(v('tEntryPlan')), st = num(v('tStop')), tp = num(v('tTarget'));
-  const rr = [e, st, tp].every(Number.isFinite) && e !== st ? (Math.abs(tp - e) / Math.abs(e - st)).toFixed(2) + ' R' : '';
+  const rr = [e, st, tp].every(Number.isFinite) && e !== st ? frN(Math.abs(tp - e) / Math.abs(e - st), 2).replace(',00', '') + ' R' : '';
   const dirW = v('tDirection') === 'Achat' ? 'acheter' : v('tDirection') === 'Vente' ? 'vendre' : '';
   const loss = v('tLoss') || v('tRisk');
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')];
   const negOn = selfOn.filter(b => b.classList.contains('neg'));
   const stTxt = !a ? '' : (red ? '🔥 chaud' : stTense(a) ? '😬 tendu' : '😌 calme') + ' · ' + ago(a.date);
-  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${plur(q(v('tLotPlan')), 'lot')} de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? fmM(num(loss)) + ' €' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
+  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${plur(q(v('tLotPlan').replace('.', ',')), 'lot')} de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? fmM(num(loss)) + ' €' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')}${stTxt || sitsNow({}).length ? ` · État : ${q(stTxt)}` : ''}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
   { const h = cfStats(); $('cfStats').innerHTML = h; const none = !h.includes('cf-stat'); $('cfStats').classList.toggle('hide', none); $('cfStatsH').classList.toggle('hide', none); }
 
   const rd = [], or = [], full = !lastFx || lastFx.full;
@@ -417,7 +417,7 @@ function renderConfront() {
   const title = { red: '🔴 Ne prends pas ce trade', orange: '🟠 Pas encore : travail incomplet', green: full ? '🟢 Feu vert : tu as fait ton travail' : '🟢 Feu vert express : contexte calme, plan écrit, avantage fort' }[tone];
   const list = rd.length ? rd : or;
   /* tant que tu réponds : l'avancement ; le verdict net n'arrive qu'à la fin (le choc garde sa force) */
-  const nAns = answered.filter(Boolean).length, isQ = x => /sans réponse|non choisi|non écrite/.test(x);
+  const nAns = answered.filter(Boolean).length, isQ = x => /sans réponse|non choisi|non écrite|^question \d|relevé d’état|avantage non déclaré/.test(x); /* déjà dit par la question elle-même ou par la barre du bas */
   if (tone === 'orange' && full && nAns < answered.length) {
     const other = or.filter(x => !isQ(x));
     $('workTest').innerHTML = `<div class="cf-prog"><div class="cfp-dots">${answered.map((x, i) => `<i class="${x ? 'ok' : i === firstOpen ? 'cur' : ''}">${i + 1}</i>`).join('')}</div><span><b>${nAns}/${answered.length}</b> réponses · le verdict tombe à la fin</span>${other.length ? `<div class="cfp-other">${other.map(x => `<div class="warnline">✗ ${esc(x)}</div>`).join('')}</div>` : ''}</div>`;
@@ -431,7 +431,7 @@ $('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / ni
 
 $('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol : prepMissing)[0]; if (m) prepGoto(m); else setPTab('go', true); };
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
-$('tCheckNotes').onclick = () => { if ($('tCheckNotes').children.length > 1) $('tCheckNotes').classList.toggle('open'); };
+$('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 
 ['x', 't', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
 

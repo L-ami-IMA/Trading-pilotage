@@ -82,7 +82,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
 /* ==========================================================================
    16. CLÔTURE EXPRESS, MODE RAPIDE
    ========================================================================== */
-var prepMissing = [];
+var prepMissing = [], prepTodo = [];
 function applyFast() { $('prepare').classList.remove('fast'); }
 
 function passStatus(t, st) {

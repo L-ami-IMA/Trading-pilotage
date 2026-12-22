@@ -26,8 +26,8 @@ function renderFxUI(fx, gate) {
   if (!gate) { setHtml(b, ''); p.classList.remove('fx-exp'); setHtml($('fxNote'), ''); return; }
   p.classList.toggle('fx-exp', !fx.full);
   setHtml(b, fx.full
-    ? `<div class="fxb full"><b class="fxb-t">🧪 Confrontation complète exigée</b><div class="fxb-why">${fx.why.map(w => `<span>${esc(String(w).charAt(0).toUpperCase() + String(w).slice(1))}</span>`).join('')}</div><small>Dans ces moments-là, le cerveau se raconte une histoire : les 7 questions sont là pour ça.${fxForce ? ' <button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</small></div>`
-    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme, 60 secondes</div>`);
+    ? `<div class="fxb full"><b>Confrontation complète</b><span>${esc(fx.why.map(w => String(w)).join(', ').replace(/^./, c => c.toUpperCase()))} : dans ces moments-là, le cerveau se raconte une histoire.</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</div>`
+    : '<div class="fxb exp"><b>Fiche express</b><span>Contexte calme : 60 secondes suffisent.</span></div>');
   setHtml($('fxNote'), fx.full ? '' : '<button type="button" class="ghost small-btn" data-fxforce style="margin:10px 0 0">🧪 Faire la confrontation complète</button>');
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });

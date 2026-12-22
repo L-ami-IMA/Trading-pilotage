@@ -151,7 +151,7 @@ function updatePrepareStatus() {
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;
-    if (!md) lines.push(['warn', 'Choisis Scalping, Day ou Swing : c’est le mode qui fixe la durée et le R du trade, et qui t’alertera s’il dérive.']);
+    if (!md) { /* demandé à l'étape Marché (ppSync) */ }
     else if (c) {
       const rp = [e, st, t].every(Number.isFinite) && e !== st ? Math.abs(t - e) / Math.abs(e - st) : NaN;
       const out = Number.isFinite(rp) && ((Number.isFinite(c.rmax) && rp > c.rmax + 1e-9) || (Number.isFinite(c.rmin) && rp < c.rmin - 1e-9));
@@ -176,12 +176,14 @@ function updatePrepareStatus() {
   lines.unshift(...rk.lines);
   const OA = typeof ordAvail === 'function' && ordAvail(); /* ordre envoyé d'ici : la fiche s'enregistre et se fige toute seule */
   if (!missing.length && isNew && !OA) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
-  $('tCheck').innerHTML = mets.map(([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
+  $('tCheck').innerHTML = mets.filter(m => m[0] === 'bad').map( /* le reste se lit déjà en haut de la fiche (ppSum) et à l'étape Trade */
+    ([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
   const rankL = { bad: 0, warn: 1, ok: 2, hint: 3 };
   lines.sort((x, y) => (rankL[x[0]] ?? 3) - (rankL[y[0]] ?? 3));
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i][0] === 'hint') lines.splice(i, 1); /* une info sans action n'a pas sa place dans la barre du pouce */
   const nb = $('tCheckNotes');
   nb.classList.toggle('hide', !lines.length);
-  if (lines.length < 2) nb.classList.remove('open');
+  if (!lines.length) nb.classList.remove('open');
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
   prepMissing = missing; prepViol = viol;
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
@@ -189,9 +191,9 @@ function updatePrepareStatus() {
   gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
   gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
   /* les violations restent toutes visibles ; pour le reste, une seule chose : la prochaine à faire */
-  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-gotol="${esc(m)}">⛔ ${esc(m)}</button>`).join('') + (todo.length ? `<button type="button" class="mchip m-todo m-next" data-gotol="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : '') : `<span class="okline" style="margin:0">${OA && gate ? 'Fiche prête.' : `${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.`}</span>`;
+  prepTodo = todo; /* ce qui manque à l'étape affichée : ppSync */
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
-    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : OA ? '💾 Garder pour plus tard' : '💾 Enregistrer la fiche ✓';
+    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? 'Compléter' : OA ? 'Garder' : 'Enregistrer la fiche';
     sb.classList.toggle('btn-orange', isNew && viol.length > 0);
   });
   renderFxUI(fx, gate);
@@ -211,6 +213,7 @@ function updatePrepareStatus() {
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
+  if (typeof ppSync === 'function') ppSync();
 }
 
 ['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tConv', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual', 'tPremortem', 'tAnticip'].forEach(id => {
@@ -247,16 +250,17 @@ function clearT() {
   [...$('tLinks').options].forEach(o => o.selected = false);
   newT = [];
   renderUploadPreview('tPreview', newT);
-  $('tHeading').textContent = 'Préparer une position';
+  $('tHeading').textContent = 'Nouvelle position';
   updatePrepareStatus();
 }
 
 function newTrade() {
   window.__prepOpenedAt = Date.now();
-  clearT();
+  const cur = !$('tId').value && ppDirty(); /* une fiche commencée n'est jamais effacée par « Préparer » : on la reprend (« Vider » est à côté du titre) */
+  if (cur) toast('Ta fiche en cours est reprise.'); else clearT();
   go('prepare');
   setPrepTab('pos');
-  setPTab('state');
+  if (!cur) setPTab('state');
 }
 
 $('tFiles').onchange = async e => {

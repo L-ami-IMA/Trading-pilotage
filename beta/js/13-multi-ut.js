@@ -176,7 +176,7 @@ function renderWork() {
   ];
   const can = gates.every(g => g[1]), GI = ['📋', '✍️', '🎯', '📈', '🪞', '⏱'];
   /* seulement ce qui bloque encore : la confrontation dit déjà son verdict juste au-dessus, et les points manquants ne sont pas comptés deux fois */
-  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 4 && i !== 6 && !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
+  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 0 && i !== 4 && i !== 6 && /* 0 : ce qui manque à la fiche est déjà dans la barre du bas */ !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
   const sigTxt = v('tConfirm').slice(0, 90);
   const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ Il est là, maintenant</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
   setHtml($('gates'), sigBox + (left.length ? `<div class="gates">${left.map(([[l, , why], i]) => `<div class="gate ko tap" data-gate="${i}"><span class="g-ic">${GI[i]}</span><div><b>${esc(l)}</b>${why ? `<small>${esc(why)}</small>` : ''}</div><span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span></div>`).join('')}</div>` : ''));
@@ -311,7 +311,7 @@ document.addEventListener('click', e => {
 function utBlk(sc, k) { return document.querySelector(sc === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`); }
 function utAlignHtml(src, dir) {
   const set = UTS.filter(([k]) => src[k] && src[k].trend).map(([k]) => [k, src[k].trend]);
-  if (!set.length) return '<div class="ut-align">Donne une tendance à chaque UT (▲ ▼ ↔ ?) : l’alignement apparaît ici.</div>';
+  if (!set.length) return '<div class="ut-align none">Touche une tendance : la structure se dessine.</div>';
   const ups = set.filter(x => x[1] === 'up'), downs = set.filter(x => x[1] === 'down'), dirN = ups.length + downs.length;
   const lst = a => a.map(x => x[0]).join(', ');
   const d = dir === 'Achat' ? 'up' : dir === 'Vente' ? 'down' : '';
@@ -340,7 +340,7 @@ function renderUtStrip(sc) {
   }).join('');
   const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
-  const seg = `<div class="ut-seg">${vis.map(([k]) => { const t = (src[k] || {}).trend || ''; return `<span class="t-${t || 'none'}"><i></i><small>${k}</small></span>`; }).join('')}</div>`;
+  const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */
   if (al) al.innerHTML = seg + utAlignHtml(src, sc === 'p' ? $('tDirection').value : $('aOppDir')?.value || '');
 }
 document.addEventListener('click', e => {
@@ -414,7 +414,7 @@ syncTrends('a');
 syncTrends('p');
 
 function secOf(m) {
-  return /réponse|raison écrite|honnêteté|justification|contradiction|avantage/.test(m) ? 'test' : /relevé|pause|max positions|série|journée terminée/.test(m) ? 'state' : 'levels';
+  return /réponse|raison écrite|honnêteté|justification|contradiction|avantage|faits du graphique/.test(m) ? 'test' : /relevé|pause|max positions|série|journée|ligne d’arrêt du jour atteinte/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
   const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock'), $('execDock')].find(x => !x.classList.contains('hide'));

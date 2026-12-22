@@ -35,7 +35,7 @@ function stateCardHtml(kind) {
 }
 var stateCardExpanded = false;
 function renderStateCards() {
-  [['pStateCard', 'p'], ['aStateCard', 'a']].forEach(([id, k]) => { const el = $(id); if (!el) return; const h = (k === 'p' ? gageBannerHtml() + (dayPlan() ? '' : `<div data-dplan>${dayPlanHtml()}</div>`) + sitPanelHtml(sitsNow({ id: $('tId').value, created: trades.find(x => x.id === $('tId').value)?.created, tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value })) + gainsBannerHtml() : '') + (stateCardExpanded || pauseLeft() > 0 ? stateCardHtml(k) : `<button type="button" class="hq-link" data-scexp>🌡️ Noter mon état <b>· facultatif ›</b></button>`); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } });
+  [['pStateCard', 'p'], ['aStateCard', 'a']].forEach(([id, k]) => { const el = $(id); if (!el) return; const h = k === 'p' ? ppSitHtml() : stateCardExpanded || pauseLeft() > 0 ? stateCardHtml(k) : ''; if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; if (k === 'p') renderDayPlan(); } });
   try { pSitSync(); } catch {}
   const fz = $('pFrozen');
   if (fz) { const l = $('tActivation').value, u = $('tUrge').value; fz.innerHTML = l !== '' ? `📸 Figé dans ta fiche à l’enregistrement : activation <b>${esc(l)}/10</b> · envie <b>${esc(u || '—')}/10</b>` : '📸 Ton état sera figé dans la fiche à l’enregistrement.'; }

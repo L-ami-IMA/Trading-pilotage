@@ -26,7 +26,7 @@ function clearA() {
   syncSeg();
   newA = [];
   renderUploadPreview('aPreview', newA);
-  $('aHeading').textContent = 'Nouvelle analyse de marché';
+  $('aHeading').textContent = 'Nouvelle analyse';
 }
 
 function newAnalysis() {

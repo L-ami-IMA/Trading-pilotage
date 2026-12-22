@@ -375,37 +375,31 @@ function bindDetailSegs(root) {
 var pTab = 'uts', aTab = 'uts';
 /* Préparer = un parcours en étapes : une seule étape à l'écran, « Suivant » pour avancer. La situation reste au-dessus, repliable. */
 function setPTab(tab, scroll) {
-  const box = $('pSitBox');
   if (tab === 'go') { setPTab('test'); if (scroll) setTimeout(() => { const z = $('goZone'); if (z) z.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; }
-  if (tab === 'state') {
-    const urgent = (typeof pauseLeft === 'function' && pauseLeft() > 0) || (typeof lossPauseLeft === 'function' && lossPauseLeft() > 0);
-    if (box && (scroll || urgent)) { box.open = true; setTimeout(() => box.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
-    tab = scroll ? (pTab && pTab !== 'state' ? pTab : 'uts') : 'uts'; scroll = false;
-  }
+  const sit = tab === 'state', from = pTab; if (sit) tab = 'uts'; /* ta situation est en tête de l'étape Marché */
   pTab = tab; document.body.dataset.pt = tab;
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
   $('prepPos').querySelectorAll('.ppanel[data-pp]').forEach(p => p.classList.toggle('cur', p.dataset.pp === tab));
-  { const b = $('pTabs').querySelector(`[data-ptab="${tab}"]`); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
-  if (scroll) scrollToPanel($('prepPos').querySelector(`[data-pp="${tab}"]`), $('pTabs'));
+  if (typeof ppStepShown === 'function') ppStepShown('p', from, tab, scroll, sit);
 }
 function setATab(tab, scroll) {
-  aTab = tab;
+  const from = aTab; aTab = tab;
   $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
   $('prepAna').querySelectorAll('.apanel[data-pa]').forEach(p => p.classList.toggle('cur', p.dataset.pa === tab));
-  { const b = $('aFormTabs').querySelector(`[data-atab="${tab}"]`); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
-  if (scroll) scrollToPanel($('prepAna').querySelector(`[data-pa="${tab}"]`), $('aFormTabs'));
+  if (typeof ppStepShown === 'function') ppStepShown('a', from, tab, scroll);
 }
 function markPTabs() {
   const v = k => $(k).value.trim();
   const ok = {
     state: actAge() <= cfgN('fresh') && pauseLeft() <= 0,
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
-    uts: UTS.some(([k]) => utHas(newPUT[k])),
+    uts: !!v('tInstrument') && !!v('tMode') && UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
     test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
+  if (typeof ppSoon === 'function') ppSoon();
 }
 function markATabs() {
   const v = k => $(k).value.trim();
@@ -436,10 +430,9 @@ function anaStatus() {
   const g = $('aGuard');
   g.innerHTML = ringSvg(tot - todo.length, tot, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${tot - todo.length}/${tot}` : '✓'}</b>`;
   g.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
-  $('aMissing').innerHTML = viol.map(m => `<button type="button" class="mchip m-miss" data-agoto="${esc(m)}">⛔ ${esc(m)}</button>`).join('') +
-    (todo.length ? `<button type="button" class="mchip m-todo m-next" data-agoto="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : viol.length ? '' : '<span class="okline" style="margin:0">Analyse complète : tu peux enregistrer.</span>');
+  if (typeof ppSyncA === 'function') ppSyncA();
 }
-var AGOTO = { 'instrument': ['', 'aInstChips'], 'tendance des UT': ['uts', ''], 'scénario': ['scen', ''], 'suite : opportunité ou attente': ['next', ''], 'direction': ['next', 'aOppDir'], 'entrée': ['next', 'aOppEntry'], 'stop': ['next', 'aOppStop'], 'objectif': ['next', 'aOppTarget'], 'risque max': ['next', 'aOppRisk'], 'lot': ['next', 'aOppLot'], 'ce que j’attends': ['next', 'aWaitWhat'], 'stop du mauvais côté': ['next', 'aOppStop'], 'objectif du mauvais côté': ['next', 'aOppTarget'] };
+var AGOTO = { 'instrument': ['uts', 'aInstChips'], 'tendance des UT': ['uts', ''], 'scénario': ['scen', ''], 'suite : opportunité ou attente': ['next', ''], 'direction': ['next', 'aOppDir'], 'entrée': ['next', 'aOppEntry'], 'stop': ['next', 'aOppStop'], 'objectif': ['next', 'aOppTarget'], 'risque max': ['next', 'aOppRisk'], 'lot': ['next', 'aOppLot'], 'ce que j’attends': ['next', 'aWaitWhat'], 'stop du mauvais côté': ['next', 'aOppStop'], 'objectif du mauvais côté': ['next', 'aOppTarget'] };
 function anaGoto(l) {
   const [tab, id] = AGOTO[l] || ['', ''];
   if (tab === 'scen') { setATab('scen', true); toggleFold('aScenario', true); return; }
@@ -668,14 +661,10 @@ function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   stepperInit($('prepAna'), 'pa', 'aFormTabs', 'atab', A_STEPS, setATab);
   setATab(typeof aTab !== 'undefined' && aTab ? aTab : 'uts');
 })();
-function pSitSync() {
-  const sm = $('pSitSum'), box = $('pSitBox'); if (!sm || !box) return;
-  const ks = sitsNow({ id: $('tId').value, tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value }), left = pauseLeft();
-  sm.innerHTML = left > 0 ? `<b class="tc-bad">⏸ Pause : encore ${left} min</b>` : ks.length ? `<b class="tc-warn">⚠️ Prudence</b> · ${ks.length > 1 ? ks.length + ' situations à risque' : esc(SIT_DEF[ks[0]][1].toLowerCase())}` : '<b class="tc-ok">✅ Feu vert</b> · aucune situation à risque';
-  box.classList.toggle('warn', !!ks.length || left > 0);
-  const plan = !!box.querySelector('.dplan'), key = $('tId').value + '|' + (ks.length ? 1 : 0) + (plan ? 'p' : '');
-  if (plan && !ks.length && left <= 0) sm.innerHTML = '<b class="tc-info">🗓 D’abord : ton plan du jour</b> · 20 s';
-  if (box.dataset.auto !== key) { box.dataset.auto = key; box.open = ks.length > 0 || left > 0 || plan; }
+function pSitSync() { /* la situation n'occupe de place que si elle a quelque chose à dire */
+  const box = $('pSitBox'); if (!box) return; box.open = true;
+  const say = ['pStateCard', 'pauseSas', 'relDetailP'].some(id => $(id) && $(id).innerHTML.trim());
+  box.closest('.psit-wrap')?.classList.toggle('hide', !say);
 }
 brMount('tAnticip', ['main', 'alt', 'inv'], { main: 'Ex. Rebond sur 43 700 puis retour vers 44 000.', alt: 'Ex. Cassure de 43 700 : retour vers 43 400.', inv: 'Ex. Clôture H1 sous 43 650.' });
 brMount('aScenario', ['main', 'alt', 'inv', 'cond'], { main: 'Ex. Rejet du 2 640 puis extension vers 2 668.', alt: 'Ex. Cassure du 2 640 : retour vers 2 615.', inv: 'Ex. Clôture H3 sous 2 626.', cond: 'Ex. Mèche de rejet en H1.' });
