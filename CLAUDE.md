@@ -4,6 +4,27 @@ Journal de trading personnel (Préparer / Exécutée / Accueil / Journal / Évol
 depuis GitHub Pages. Tout est en français. Les données (fiches, analyses, captures, clés cTrader) restent
 sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
+## Pour reprendre (à lire d'abord)
+
+- **État au 22/12/2026, 21 h** : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
+  graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
+- **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
+- **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
+  ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
+- **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → tester au doigt simulé → captures → `beta/` → mettre ce fichier à jour.
+- Écran qui envoie de vrais ordres : ne jamais toucher aux sécurités (stop obligatoire, appui maintenu 0,8 s / 2 s, `ordTapGuard`,
+  bouton jamais redessiné sous le doigt, compte réel refusé sauf case cochée) sans son accord.
+
+## Esprit visuel commun (à garder pour tout nouvel écran)
+
+- Un dessin par écran, qui dit l'essentiel : anneau qui s'use (Accueil), piste qui se remplit (Préparer), frise et tracé (Journal),
+  pente (Évolution), rail objectif / entrée / stop (ordres). Rien ne récompense le nombre de trades.
+- Une couleur = un sens : vert = règle tenue ou objectif, rouge = écart ou stop, bleu = entrée, à faire ou en cours, orange = en attente ou attention,
+  cyan ▲ achat / violet ▼ vente. Un résultat s'écrit en blanc, jamais en vert ou rouge.
+- Surfaces sombres sans cadres imbriqués, coins 13 à 22 px, icônes au trait (`cvIc`, `hmIc`, `ppIc`, `ieIc`), très peu d'emojis, phrases courtes sans chaînes de « · ».
+- Tout sous le pouce, UN gros bouton par écran, touches ≥ 40 px, une info à un seul endroit, un retour (visuel + vibration) à chaque toucher.
+- Rien ne se perd sans le demander (brouillons, dessins, « Remettre » après un effacement).
+
 ## Structure
 
 - Racine (`index.html`, `css/`, `js/`, `sw.js`) : **version en service**, GÉNÉRÉE depuis la bêta par
@@ -34,9 +55,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
     en entier (poignée ✥ au centre, cachée pendant le glissement ; pas de loupe quand on la glisse en entier, à sa demande) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
   - `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique, pilote ou position ouverte).
-    Ticket en feuille du bas (bouton « ⚡ Ordre » du graphique, ou « ⚡ Passer l'ordre » de l'onglet Déclenchement d'une fiche,
+    Ticket en feuille du bas (bouton « Ordre » du graphique, ou « Passer l'ordre » d'une fiche,
     pré-rempli, écarts à la fiche signalés) : ▲/▼, au marché ou à un prix (limite/stop déduit du prix), lot (−/+ au pas cTrader,
-    « lot au risque max » = `riskCap()`), SL obligatoire, TP, sortie TP / suiveur / BE ➜ suiveur, 📍 = placer au doigt sur le
+    « max » = lot au risque max, `riskCap()`), SL obligatoire, TP, sortie objectif fixe / suiveur / BE puis suiveur, bouton viseur = placer au doigt sur le
     graphique (aimant : lignes horizontales puis bougies). Envoi par APPUI MAINTENU (0,8 s ; 2 s si hors règles : risque > max,
     sans fiche, stop plus large que la fiche). Le bouton n'est jamais redessiné sous le doigt (`OR.hold`), sinon un appui court part.
     Au marché : SL/TP relatifs avec l'ordre puis recalés au prix exact. Commentaire `TP-app <cid>` + `CT.orSent` écrit AVANT l'envoi.
@@ -55,12 +76,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
     Brouillon (`CT.orDraft.free` / `.prep`, 24 h) : ✕ ne perd rien, repris à la réouverture (bandeau « Brouillon repris » :
     Effacer, ou Revenir à la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
-    Console (refonte 20/12) : une info à un seul endroit. Ordre : en-tête (onglets, DÉMO, ●, ✕) · bulles de contexte (fiche,
-    brouillon, 📍) · instruments (seulement sans fiche et hors graphique : sur le graphique le ticket suit l'instrument, `ordOnChartInst`)
-    · ▼/▲ avec prix · Marché | À un prix (« · limite/stop » dans le bouton) · lignes TP/E/SL (pas de ligne TP en sortie suiveur ;
-    entrée au marché = ligne fine) · Lot avec bouton MAX (risque max) et pastille « fiche » · sortie + réglages sur une ligne · règle
-    · pied collant = bulles d'avertissement (`warn` = { t, heavy, act }) + bouton à maintenir qui RÉSUME l'ordre (plus de « Tu vas… »).
-    Annonces = petites bulles `.or-bub`, jamais de gros bandeaux. Ticket entier ≈ 620 px (sans défilement sur son Pixel).
+    Présentation : voir « GRAPHIQUE ET ORDRES » plus bas. Avertissements calculés dans `ordState` (`warn` = { t, heavy, info, act }) ; `heavy` = appui de 2 s.
+    Instruments proposés seulement sans fiche et hors graphique (sur le graphique le ticket suit l'instrument, `ordOnChartInst`).
+    Ticket entier sans défilement sur son Pixel (412 × 915) avec une alerte ; en mode ligne il est au plus juste.
     Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
     lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
   - `beta/js/25-lignes.js` : passages numérotés et ENTRÉE SUR LIGNE (horizontale ou oblique). Prix d'une ligne à l'instant t =
@@ -68,10 +86,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     sans horaires : fermé ven 21:00 → dim 22:00 UTC, crypto 24/7) → même prix sur toutes les UT (et plus tard pour le robot).
     Passage (`lnEvents`) : bougie à ± tolérance de la ligne (mèche comprise), le suivant après éloignement ≥ 3 × tolérance ;
     cassure = clôture de l'autre côté au-delà de la tolérance (la bougie qui traverse n'est pas un passage) ; retours numérotés à part
-    (orange). Tolérance par ligne (`d.tol`, sinon selon l'UT de tracé, ex. DAX H1 ≈ 5 pts). Barre « trading » au-dessus de la barre du
-    trait : ①②③ Passages (`d.pass`), ± tolérance, 🎯 Entrée sur ligne. Ticket : 3ᵉ choix « 📏 Ligne » (ou 📍 sur une ligne) →
-    👆 Contact (dès le prochain / 2ᵉ / 3ᵉ / 4ᵉ passage) · 💥 Cassure (clôture M5/M15/H1/H3) · ↩ Retour (cassure clôturée puis
-    limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop ET TP en POINTS, indépendants (`slD`, `tpD`, R affiché ;
+    (orange). Tolérance par ligne (`d.tol`, sinon selon l'UT de tracé, ex. DAX H1 ≈ 5 pts). Trait touché : « 1 2 3 Passages » (`d.pass`), ± tolérance, « Entrer sur cette ligne ».
+    Ticket, 3ᵉ choix « Sur une ligne » (ou viseur puis une ligne) : Contact (dès le prochain / 2ᵉ / 3ᵉ / 4ᵉ passage), Cassure (clôture M5/M15/H1/H3),
+    Retour (cassure clôturée puis limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop ET TP en POINTS, indépendants (`slD`, `tpD`, R affiché ;
     anciens `tpR` convertis par `lnTpD`) : ils suivent la ligne, dessinés en parallèle. Échelle du graphique avec ticket : calée UNE fois
     (`OR.fit`, remis à zéro par `ordRenderNew`), pas à chaque −/+, sinon la ligne réglée reste collée au bord et les autres bougent. Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
     limite recalée quand la ligne bouge (2109) ; sur OBLIQUE l'ordre expire de lui-même 15 min après son dernier recalage (appli
@@ -106,7 +123,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Stop de départ : `stop0(t)` / `tp0Of(t)` (`12-calculs-etat.js`), à utiliser partout au lieu de `snapshot.fields.tStop` : sur ligne le stop
     suit la ligne (`t.stopLn`, `opLineStop`), son prix diffère de la fiche sans être une violation. Vu trop tard (stop déjà à BE) = inconnu.
     Ticket : `opWarn` (positions ouvertes, en attente, max du jour, pire cas) → appui 2 s, jamais de blocage.
-    Entrée armée sans fiche : « 📋 Préparer avant le déclenchement » (`opPrepStart`, `CT.prepLn`, bandeau `#lnPrepBan`) ; enregistrée avant =
+    Entrée armée sans fiche : « Préparer avant le déclenchement » (`opPrepStart`, `CT.prepLn`, bandeau `#lnPrepBan`) ; enregistrée avant =
     préparée et reliée ; déclenchée avant l'enregistrement = contexte fondu dans la fiche automatique, reste non préparée.
     Carte « En cours » (accord du 21/12) : si `opLinked(t)` (ouverte chez cTrader, ordres permis), TOUS les gestes agissent chez cTrader, sur la carte
     comme dans la fiche : ½ / tout (appui maintenu, `.op-close`, `ordClosePos`), BE, stop en gain, « ↕ Stop / TP » (`opEditStop` → console).
@@ -128,7 +145,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
       d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer / Exécutée.
     · Voie « Préparées » : ⚡ Passer l'ordre (`data-ord-go`, direct au ticket si tout est vert) ; ordre en attente (`ordPendOf`) → Graph / Gérer l'ordre,
       jamais « pas prise » tant que l'ordre vit. Ordre annulé appli fermée → `status: 'gone'` (`ordReconcile`).
-    · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « 📋 Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
+    · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
     · Fiche d'une position cTrader : entrée, lot, heures, sortie, résultat, BE / partiel / suiveur en lignes de faits (`.ct-facts`, « corriger » pour ouvrir, `emFacts`) ;
       « en profit ? pic ? » rempli par les bougies M1 (`ctPeakScan`, 0,1 à 0,5 R = la question reste).
     · SÉCURITÉ : après un toucher sur le graphique, le ticket ignore 450 ms de clics (`ordTapGuard`) : il change de taille sous le doigt, le même toucher tombait sur « Vendre ».
@@ -140,7 +157,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
       (`cvDrZones`, `d.fill === false` = vide). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
       veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
     · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
-    · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : 📍 puis toucher une ligne OU un prix
+    · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : viseur puis toucher une ligne OU un prix
       (les lignes utilisables s'éclairent, `ordPicking` ; tracer une ligne pendant l'attente la choisit) ; glisser l'étiquette sur une ligne l'accroche, ailleurs la détache ;
       ✕ détache. `lkSync` (dans `ordState`) recalcule le prix ; ligne trop courte prolongée seule (`lnReach`). Dans la fiche : champs cachés tLnE/tLnS/tLnT (aLn… analyse),
       JSON { did, geo, inst, v } valable seulement si le prix écrit = `v` (`lkForm`). Entrée de fiche sur ligne → ticket ouvert en mode ligne (`autoK` : contact ou cassure).
@@ -174,7 +191,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Situation (`ppSitHtml` dans `#pStateCard`) : UNE fois, en tête de Marché, avec « Ton état ? » quand il est exigé (avant : affiché « facultatif » alors qu'il bloquait). `setPTab('state')` = étape Marché, en haut.
     · Barre du pouce (`ppSync`, `ppSyncA`) : « Reste ici » = ce qui manque à l'étape affichée (`prepTodo` + mode, type d'entrée, scénario, demandés mais non bloquants) ; UN gros bouton : « Suivant », puis « Passer l'ordre »
       à la dernière étape ou quand tout est vert. « Garder » seulement si la fiche est complète. Remarques (`#tCheckNotes`) seulement aux étapes Trade et Confrontation.
-    · `newTrade()` reprend une fiche commencée au lieu de l'effacer (`ppDirty`) ; « Vider » = deux touches. Bandeau `#sessionBar` masqué sur Préparer.
+    · `newTrade()` reprend une fiche commencée au lieu de l'effacer (`ppDirty`) ; « Vider » = deux touches. Bandeau `#sessionBar` masqué sur Préparer. Première capture d'une analyse : l'éditeur de captures s'ouvre seul.
   - JOURNAL (`beta/js/30-journal.js`, refonte du 22/12, à sa demande : même esprit). `renderTrades`, `renderSkipped`, `renderAnalyses` sont là ; tout en `j*` / `a*`, style « JOURNAL » en fin d'`app.css`.
     · UNE COULEUR = UN SENS : vert = règles tenues, rouge = écart, bleu = bilan à faire (`jTone`, tiré de `hmTone`). Gain ou perte = hauteur (au-dessus / au-dessous de zéro), jamais la couleur ; le R est écrit en blanc.
     · LA FRISE (`jFrise`, 26 dernières clôturées, au doigt) ; sa légende (tenues / écarts / bilans) EST le filtre (`jStatus` = ok / ko / bil). Autres filtres dans le tiroir (`jFiltHtml`), seulement ceux qui ont des positions.
@@ -226,29 +243,53 @@ Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotag
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
 Avant une publication : simuler la mise à jour sur place (ancienne version servie, données écrites par elle, fichiers remplacés
 au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
-ouverture hors ligne, aucune erreur.
+ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
 
-## Où on en est (22/12/2026)
+Outils de test (HORS dépôt, perdus d'une conversation à l'autre : à recréer) :
+- Playwright + `/usr/bin/google-chrome`, 412 × 915, tactile, `service_workers='block'`, français, Europe/Paris. Essayer aussi 360, 320, 768 et le paysage.
+- Faux cTrader : une classe `WebSocket` injectée AVANT le chargement (`add_init_script`), qui répond en `payloadType + 1` avec le même `clientMsgId`.
+  Messages utiles : 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions, 2137 bougies, 2127 → 2131 prix, 2106 ordre
+  (2126 « accepté » puis « rempli »), 2108 annuler, 2109 modifier un ordre, 2110 modifier stop / objectif, 2111 clôturer, 2132 refus.
+  Bougies : marche aléatoire reproductible qui finit au prix actuel (une par symbole), sinon les écrans sont illisibles.
+- Données de départ écrites avec `dbPut` (`trades`, `analyses`, `meta` : `settings`, `ctrader`), puis rechargement. Cas à couvrir : matin vide, journée pleine,
+  journée en Stop, après une perte, position ouverte, sans cTrader, première utilisation.
+- Pièges : l'Accueil garde ses propres boutons de clôture dans la page (viser `#orSheet …`), et `[data-save]` existe à plusieurs endroits (viser `.ie …`).
+- À vérifier à chaque fois sur les ordres : appui trop court et simple clic = rien ne part ; 0,01 et 0,02 lot ; refus de cTrader affiché.
+- `robot/miroir-test.js` rejoue le robot sur le faux serveur (`__RB.start()`, `__RB.tick()`).
+- L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-- Version en service = bêta du 20/12 (graphique, traits, ordres, pilote, console refondue). Depuis, SEULEMENT dans `beta/` +
-  `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
-  graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
-  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12,
-  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12), nouvel Accueil, nouveau Préparer, nouveau Journal, « J'arrête pour aujourd'hui », nouvelle Évolution, nouveaux graphique / ordres et nouvel éditeur de captures (22/12).
-- Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
-  Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
-- Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). v3 écrite le 22/12, À INSTALLER sur son PC (accès temporaire) : compilation à confirmer. Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
-  À faire : essai B = petit ordre au marché sortie « BE ➜ suiveur », appli FERMÉE, vérifier BE à +1 R puis suiveur à +2 R
-  dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
-  robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
-- À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
-- Refonte graphique + ordres (22/12) : écrans montrés et appréciés, en bêta. À essayer avec un petit ordre en démo.
-- Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
-  traits (S/R proches, 3ᵉ passage, cassure-retest).
-- En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
-- Piège vu le 21/12 (vraies données) : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1). `ctPositions` avec une tolérance de 1
-  croyait une position de 0,01 lot déjà clôturée → plantage de la synchro. Corrigé en bêta, PAS dans la version en service
-  (`js/21-ctrader.js`) tant que la bêta n'est pas publiée. Toujours tester aussi avec 0,01 et 0,02 lot.
-- Prochain point possible : entrées fractionnées envoyées par l'appli et rattachées à la même fiche (à décider avec lui).
-- Tests : faux serveur cTrader injecté avant chargement (`fakect.js`, hors dépôt : à recréer si besoin) + Playwright/Chrome
-  (`/usr/bin/google-chrome`, 412×915) ; `robot/miroir-test.js` rejoue le robot sur ce faux serveur.
+## Où on en est (22/12/2026, soir)
+
+**En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
+
+**Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
+robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », et tous les nouveaux écrans du 22/12.
+
+**À essayer par lui, dans la bêta**
+1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
+2. L'éditeur de captures au doigt : loupe, mots tout prêts, geste « retour ».
+3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
+4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
+5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
+
+**À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
+l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 installée, instance cloud AUDCAD h1. Essai A (horizontale) réussi.
+
+**Avant de publier la bêta (seulement avec son accord)**
+- Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.
+- Les fiches de la bêta et celles de la vraie appli sont dans deux bases séparées : publier ne transporte PAS les fiches faites dans la bêta,
+  et restaurer une sauvegarde JSON REMPLACE tout (jamais celle de la bêta dans la vraie appli : elle effacerait ses vraies fiches). Lui en parler avant.
+- La publication corrige un vrai défaut de la version en service : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1),
+  `ctPositions` avec une tolérance de 1 croyait une position de 0,01 lot clôturée → plantage de la synchro (`js/21-ctrader.js`).
+
+**Décisions qui lui appartiennent (ne rien changer sans lui)**
+- Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
+- Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
+- Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
+
+**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; grille « Ce que montre le graphique » vérifiée par les traits
+(S/R proches, 3ᵉ passage, cassure-retest) ; écrans pas encore refaits dans le nouvel esprit : Exécutée, Réglages, menu du bas et en-tête (encore en emojis).
+
+**Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
+Il va aussi connecter son PC (navigateur, bêta) avec un 2ᵉ jeton ; les données ne sont pas partagées entre appareils.
