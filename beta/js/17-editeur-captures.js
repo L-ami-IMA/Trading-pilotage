@@ -1,8 +1,21 @@
 /* ==========================================================================
-   37. ÉDITEUR DE CAPTURES : flèches, droites, niveaux, points, zones, texte
+   37. ÉDITEUR DE CAPTURES : flèche, niveau, droite, zone, texte, crayon, point
+   Même main que le graphique : l'image prend toute la place, tout se règle sous le pouce.
+   · Dessiner : l'outil reste actif, on enchaîne. Toucher une annotation = la choisir (poignées), on la glisse, on la recolore, on l'efface.
+   · Outil éteint (le retoucher) = le doigt déplace l'image. Deux doigts = zoom, toujours. Deux tapes = zoom / vue entière.
+   · Rien ne se perd : ✕ ou « retour » du téléphone demandent avant d'abandonner un dessin.
    ========================================================================== */
 const IE_COLORS = ['#3bc78b', '#e6535b', '#4b9af5', '#f0a13b', '#ffffff', '#c084fc'];
-const IE_TOOLS = [['sel', '✋', 'Sélectionner / déplacer'], ['arrow', '➜', 'Flèche'], ['line', '╱', 'Droite'], ['ray', '⟋→', 'Demi-droite (prolongée)'], ['hline', '━', 'Niveau horizontal'], ['dot', '●', 'Point'], ['rect', '▭', 'Zone'], ['pen', '✎', 'Crayon'], ['text', 'T', 'Texte']];
+const IE_NAMES = ['Vert', 'Rouge', 'Bleu', 'Orange', 'Blanc', 'Violet'];
+const IE_I = {
+  arrow: '<path d="M5 19 18.500 5.500"/><path d="M10 5.500h8.500V14"/>', hline: '<path d="M2.500 12h19"/><circle cx="12" cy="12" r="2.600" fill="currentColor"/>', line: '<path d="M4.500 19.500l15-15"/><circle cx="4.500" cy="19.500" r="1.600" fill="currentColor"/><circle cx="19.500" cy="4.500" r="1.600" fill="currentColor"/>',
+  rect: '<rect x="3.500" y="6" width="17" height="12" rx="1.500" fill="currentColor" fill-opacity=".25"/>', text: '<path d="M5 7V5h14v2M12 5v14.500M9 19.500h6"/>', pen: '<path d="M3 17c3-9 6-9 6-4s3 5 5 0 4-5 7-3"/>', dot: '<circle cx="12" cy="12" r="5.500" fill="currentColor"/>',
+  undo: '<path d="M8 4.500 3.500 9 8 13.500"/><path d="M4 9h10a5.500 5.500 0 0 1 0 11H8"/>', redo: '<path d="M16 4.500 20.500 9 16 13.500"/><path d="M20 9H10a5.500 5.500 0 0 0 0 11h6"/>'
+};
+const ieIc = k => `<svg class="ci" viewBox="0 0 24 24" aria-hidden="true">${IE_I[k] || CV_I[k] || ''}</svg>`;
+const IE_TOOLS = [['arrow', 'Flèche', 'Glisse du départ vers la pointe'], ['hline', 'Niveau', 'Touche le prix : la ligne traverse l’image'], ['line', 'Droite', 'Glisse d’un point à l’autre'], ['rect', 'Zone', 'Glisse en diagonale'], ['text', 'Texte', 'Touche l’endroit où écrire'], ['pen', 'Crayon', 'Dessine librement'], ['dot', 'Point', 'Touche pour poser un point']];
+/* mots tout prêts : un toucher au lieu du clavier ; entrée, stop et objectif gardent leurs couleurs de partout */
+const IE_WORDS = [['Entrée', '#4b9af5'], ['Stop', '#e6535b'], ['Objectif', '#3bc78b'], ['Cassure'], ['Retest'], ['Rejet'], ['Support'], ['Résistance']];
 function openImageEditor(im) {
   return new Promise(resolve => {
     const base = new Image();
@@ -12,55 +25,54 @@ function openImageEditor(im) {
     function run() {
       const W = base.naturalWidth, H = base.naturalHeight, u = Math.max(W, H) / 900;
       let shapes = JSON.parse(JSON.stringify(im.marks || [])), hist = [JSON.stringify(shapes)], hi = 0;
-      let tool = 'arrow', color = IE_COLORS[0], lw = 2, dash = false, sel = -1, zoom = 1, fit = 1;
-      let drag = null, temp = null, pendingText = null, armed = false;
-      const ptrs = new Map();
+      let st = {}; try { st = JSON.parse(localStorage.getItem('ieSty') || '{}') || {}; } catch { }
+      let tool = IE_TOOLS.some(t => t[0] === st.tool) ? st.tool : 'arrow', color = IE_COLORS.includes(st.color) ? st.color : IE_COLORS[0], lw = [1, 2, 3].includes(st.lw) ? st.lw : 2, dash = !!st.dash;
+      let sel = -1, zoom = 1, fit = 1, drag = null, temp = null, pinch = null, pan = false, ask = false, tapAt = 0, raf = 0, finger = null;
+      const ptrs = new Map(), TAP = ['hline', 'dot', 'text'];
       const ov = document.createElement('div');
-      ov.className = 'ie';
-      ov.innerHTML = `<div class="ie-top">
-          <div class="ie-tools">${IE_TOOLS.map(([k, ic, l]) => `<button type="button" data-tool="${k}" title="${l}" aria-label="${l}">${ic}</button>`).join('')}</div>
-        </div>
-        <div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div>
+      ov.className = 'ie'; ov.setAttribute('data-noswipe', '');
+      ov.innerHTML = `<div class="ie-top"><button type="button" class="ie-rd" data-x aria-label="Fermer sans garder">${ieIc('x')}</button><span class="ie-sp"></span><button type="button" class="ie-all hide" data-clear>Tout effacer</button><button type="button" class="ie-rd" data-undo aria-label="Annuler le dernier geste">${ieIc('undo')}</button><button type="button" class="ie-rd" data-redo aria-label="Rétablir">${ieIc('redo')}</button></div>
+        <div class="ie-mid"><div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div><div class="ie-hint"></div><button type="button" class="ie-fit hide" data-fit>${ieIc('fit')}Voir tout</button><canvas class="ie-loupe hide" width="224" height="224"></canvas></div>
         <div class="ie-bot">
-          <div class="ie-txt hide"><input type="text" placeholder="Texte puis touche l’image pour le placer" maxlength="80"><button type="button" data-txtok>OK</button></div>
-          ${IE_COLORS.map(c => `<button type="button" class="ie-sw" data-col="${c}" style="background:${c}" aria-label="Couleur"></button>`).join('')}
-          <span class="ie-sep"></span>
-          <button type="button" data-lw="1" title="Fin">─</button><button type="button" data-lw="2" title="Moyen" style="font-weight:700">━</button><button type="button" data-lw="3" title="Épais" style="font-size:19px;font-weight:900">━</button>
-          <button type="button" data-dash title="Pointillés">┄</button>
-          <span class="ie-sep"></span>
-          <button type="button" data-undo title="Annuler">↶</button><button type="button" data-redo title="Rétablir">↷</button><button type="button" data-del title="Supprimer la forme sélectionnée">🗑</button><button type="button" data-clear title="Tout effacer">🧹</button>
-          <span class="ie-sep"></span>
-          <button type="button" data-zoom="-1" title="Dézoomer">−</button><button type="button" data-zoom="1" title="Zoomer">＋</button>
-          <span style="flex:1"></span>
-          <button type="button" class="ie-x" data-x>✕</button><button type="button" class="ie-save" data-save>✓ Enregistrer</button>
-          <p class="ie-hint"></p>
+          <div class="ie-txt hide"><div class="ie-words">${IE_WORDS.map(([w, c]) => `<button type="button" data-word="${w}"${c ? ` data-wc="${c}"` : ''}>${w}</button>`).join('')}</div><div class="ie-in"><input type="text" placeholder="Ou écris ici" maxlength="80" enterkeyhint="done" autocomplete="off"><button type="button" data-txtok>OK</button></div></div>
+          <div class="ie-pan hide"><div class="ie-seg">${[1, 2, 3].map(n => `<button type="button" data-lw="${n}"></button>`).join('')}</div><div class="ie-seg" id="ieDash"><button type="button" data-dash="0" aria-label="Trait plein"><i></i></button><button type="button" data-dash="1" aria-label="Pointillés"><i class="dash"></i></button></div><button type="button" class="ie-ray" data-ray>Prolonger jusqu’au bord</button></div>
+          <div class="ie-sty"><div class="ie-cols">${IE_COLORS.map((c, n) => `<button type="button" data-col="${c}" style="--c:${c}" aria-label="${IE_NAMES[n]}"></button>`).join('')}</div><button type="button" class="ie-st" data-pan aria-label="Épaisseur et style"></button><span class="ie-act"><button type="button" data-dup aria-label="Copier">${ieIc('dup')}</button><button type="button" data-del class="del" aria-label="Effacer">${ieIc('del')}</button></span></div>
+          <div class="ie-dock"><div class="ie-tools">${IE_TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}" aria-label="${l}" title="${l}">${ieIc(k)}</button>`).join('')}</div><button type="button" class="ie-save" data-save>Terminé</button></div>
+          <div class="ie-ask hide"><b>Abandonner ton dessin ?</b><div><button type="button" data-keep>Continuer</button><button type="button" class="del" data-drop>Abandonner</button></div></div>
         </div>`;
       document.body.appendChild(ov);
-      const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d'), stage = ov.querySelector('.ie-stage'), hintEl = ov.querySelector('.ie-hint');
-      const txtBar = ov.querySelector('.ie-txt'), txtIn = txtBar.querySelector('input');
-      const HINT = { sel: 'Touche une forme pour la sélectionner, glisse pour la déplacer ou tirer ses extrémités. Zoomé : glisse dans le vide pour te déplacer.', arrow: 'Glisse du départ vers la pointe.', line: 'Glisse d’un point à l’autre.', ray: 'Glisse sur deux points : la droite est prolongée jusqu’au bord.', hline: 'Touche le prix : la ligne traverse toute l’image.', dot: 'Touche pour poser un point.', rect: 'Glisse en diagonale pour tracer la zone.', pen: 'Dessine librement.', text: 'Écris le texte en bas, puis touche l’image pour le placer.' };
+      const q = x => ov.querySelector(x), cv = q('.ie-stage canvas'), ctx = cv.getContext('2d'), stage = q('.ie-stage'), hintEl = q('.ie-hint'), lp = q('.ie-loupe'), lx = lp.getContext('2d'), txtBar = q('.ie-txt'), txtIn = q('.ie-in input');
       const W_PX = l => [0, 2, 4, 7][l] * u;
-      const layout = () => {
-        fit = Math.min((stage.clientWidth - 8) / W, (stage.clientHeight - 8) / H);
-        cv.style.width = (W * fit * zoom) + 'px';
-      };
+      const layout = () => { fit = Math.min((stage.clientWidth - 8) / W, (stage.clientHeight - 8) / H); cv.style.width = Math.max(1, W * fit * zoom) + 'px'; };
       const toImg = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
       const scrPx = () => W / cv.getBoundingClientRect().width; /* px image par px écran */
-      const commit = () => { hist = hist.slice(0, hi + 1); hist.push(JSON.stringify(shapes)); hi = hist.length - 1; syncUI(); };
+      const same = () => JSON.stringify(shapes) === hist[hi];
+      const commit = () => { if (!same()) { hist = hist.slice(0, hi + 1); hist.push(JSON.stringify(shapes)); hi = hist.length - 1; } syncUI(); };
+      const remember = () => { try { localStorage.setItem('ieSty', JSON.stringify({ tool: tool || 'arrow', color, lw, dash })); } catch { } };
+      const cur = () => sel >= 0 ? shapes[sel] : null;
+      /* lâcher la sélection : un texte resté vide disparaît, un texte écrit est gardé */
+      const drop = () => { if (sel < 0) return; const s = cur(); if (s.t === 'text' && !s.s.trim()) shapes.splice(sel, 1); sel = -1; txtIn.blur(); commit(); };
+      const pick = n => { if (n === sel) return; drop(); sel = n; const s = cur(); if (s) { color = s.c; lw = s.w; if (s.dash !== undefined) dash = !!s.dash; if (s.t === 'text') txtIn.value = s.s; } syncUI(); };
       const syncUI = () => {
-        ov.querySelectorAll('[data-tool]').forEach(b => b.classList.toggle('on', b.dataset.tool === tool));
+        const s = cur(), t = s ? s.t : tool, isT = t === 'text', isL = t === 'line' || t === 'ray';
+        ov.querySelectorAll('[data-tool]').forEach(b => { b.classList.toggle('on', b.dataset.tool === tool); b.setAttribute('aria-pressed', b.dataset.tool === tool); });
         ov.querySelectorAll('[data-col]').forEach(b => b.classList.toggle('on', b.dataset.col === color));
-        ov.querySelectorAll('[data-lw]').forEach(b => b.classList.toggle('on', Number(b.dataset.lw) === lw));
-        ov.querySelector('[data-dash]').classList.toggle('on', dash);
-        ov.querySelector('[data-undo]').disabled = hi <= 0;
-        ov.querySelector('[data-redo]').disabled = hi >= hist.length - 1;
-        ov.querySelector('[data-del]').disabled = sel < 0;
-        ov.querySelector('[data-clear]').disabled = !shapes.length;
-        txtBar.classList.toggle('hide', tool !== 'text');
-        cv.classList.toggle('sel', tool === 'sel');
-        hintEl.textContent = HINT[tool] || '';
-        draw();
+        q('.ie-st').innerHTML = isT ? `<b style="color:${color};font-size:${[0, 15, 20, 26][lw]}px">A</b>` : `<i style="height:${[0, 2, 4, 7][lw]}px;background:${dash && t !== 'dot' ? `repeating-linear-gradient(90deg,${color} 0 7px,transparent 7px 12px)` : color}"></i>`;
+        q('.ie-st').classList.toggle('on', pan); q('.ie-pan').classList.toggle('hide', !pan);
+        ov.querySelectorAll('[data-lw]').forEach(b => { const n = Number(b.dataset.lw); b.classList.toggle('on', n === lw); b.setAttribute('aria-label', isT ? ['', 'Petit', 'Moyen', 'Grand'][n] : ['', 'Fin', 'Moyen', 'Épais'][n]); b.innerHTML = isT ? `<b style="font-size:${[0, 14, 19, 25][n]}px">A</b>` : `<i style="height:${[0, 2, 4, 7][n]}px"></i>`; });
+        ov.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', (b.dataset.dash === '1') === dash));
+        q('#ieDash').classList.toggle('hide', isT || t === 'dot');
+        q('.ie-ray').classList.toggle('hide', !isL); q('.ie-ray').classList.toggle('on', s ? s.t === 'ray' : !!st.ray);
+        q('.ie-act').classList.toggle('off', !s);
+        ov.querySelectorAll('[data-dup],[data-del]').forEach(b => { b.disabled = !s; });
+        q('[data-undo]').disabled = hi <= 0 && same(); q('[data-redo]').disabled = hi >= hist.length - 1 || !same();
+        q('[data-clear]').classList.toggle('hide', shapes.length < 2);
+        txtBar.classList.toggle('hide', !(s && isT)); q('.ie-ask').classList.toggle('hide', !ask); q('.ie-bot').classList.toggle('asking', ask);
+        hint(); layoutSoon(); draw();
       };
+      let shown = ''; const done = new Set(); /* la consigne d'un outil disparaît dès qu'il a servi : l'image reste dégagée */
+      const hint = () => { const s = cur(), t = drag || temp || pinch || ask ? '' : s ? (s.t === 'text' ? '' : handles(s).length ? 'Glisse-la, ou tire un rond' : 'Glisse pour déplacer') : tool ? (done.has(tool) ? '' : (IE_TOOLS.find(x => x[0] === tool) || [])[2]) : shapes.length ? 'Touche une annotation pour la modifier' : 'Choisis un outil en bas'; if (t === shown) return; shown = t; hintEl.textContent = t; hintEl.classList.toggle('off', !t); };
+      let lh = 0; const layoutSoon = () => { if (stage.clientHeight !== lh) { lh = stage.clientHeight; layout(); } };
       const rayEnd = (a, b) => {
         const dx = b[0] - a[0], dy = b[1] - a[1];
         if (!dx && !dy) return b;
@@ -69,7 +81,7 @@ function openImageEditor(im) {
         return [a[0] + dx * k, a[1] + dy * k];
       };
       const fontPx = s => [0, 20, 28, 40][s.w] * u;
-      const paint = (g, s, hl) => {
+      const paint = (g, s) => {
         g.save();
         const w = W_PX(s.w);
         g.strokeStyle = g.fillStyle = s.c;
@@ -99,94 +111,101 @@ function openImageEditor(im) {
           g.globalAlpha = 0.16; g.fillRect(x, y, rw, rh); g.globalAlpha = 1; g.strokeRect(x, y, rw, rh);
         } else if (s.t === 'pen') {
           g.beginPath(); s.pts.forEach((p, i) => i ? g.lineTo(p[0], p[1]) : g.moveTo(p[0], p[1])); g.stroke();
-        } else if (s.t === 'text') {
+        } else if (s.t === 'text' && s.s) {
           const fp = fontPx(s);
           g.font = `700 ${fp}px system-ui,-apple-system,sans-serif`; g.textBaseline = 'top';
           const tw = g.measureText(s.s).width, pad = fp * 0.28;
           g.shadowBlur = 0; g.fillStyle = 'rgba(5,10,18,.72)';
-          g.fillRect(s.a[0] - pad, s.a[1] - pad, tw + pad * 2, fp * 1.15 + pad * 2);
+          g.beginPath(); if (g.roundRect) g.roundRect(s.a[0] - pad, s.a[1] - pad, tw + pad * 2, fp * 1.15 + pad * 2, pad); else g.rect(s.a[0] - pad, s.a[1] - pad, tw + pad * 2, fp * 1.15 + pad * 2); g.fill();
           g.fillStyle = s.c; g.fillText(s.s, s.a[0], s.a[1]);
         }
         g.restore();
-        if (hl) {
-          const bb = bbox(s), m = 6 * u;
-          g.save(); g.strokeStyle = '#fff'; g.lineWidth = 1.5 * u; g.setLineDash([5 * u, 4 * u]);
-          g.strokeRect(bb[0] - m, bb[1] - m, bb[2] - bb[0] + 2 * m, bb[3] - bb[1] + 2 * m);
-          g.setLineDash([]); g.fillStyle = '#fff';
-          handles(s).forEach(p => { g.beginPath(); g.arc(p[0], p[1], 7 * u, 0, Math.PI * 2); g.fill(); });
-          g.restore();
-        }
       };
-      const handles = s => ['line', 'arrow', 'ray', 'rect'].includes(s.t) ? [s.a, s.b] : [];
+      /* poignées : même dessin que sur le graphique, taille constante à l'écran quel que soit le zoom */
+      const marks = (g, s) => {
+        const k = scrPx(), hs = handles(s); g.save();
+        if (!hs.length) { const b = bbox(s), m = 6 * k; g.strokeStyle = '#fff'; g.lineWidth = 1.5 * k; g.setLineDash([5 * k, 4 * k]); g.strokeRect(b[0] - m, b[1] - m, b[2] - b[0] + 2 * m, b[3] - b[1] + 2 * m); }
+        g.setLineDash([]); hs.forEach(h => { g.beginPath(); g.arc(h.p[0], h.p[1], 8 * k, 0, Math.PI * 2); g.fillStyle = s.c; g.fill(); g.lineWidth = 2.5 * k; g.strokeStyle = s.c === '#ffffff' ? '#0c1522' : '#fff'; g.stroke(); });
+        g.restore();
+      };
+      const handles = s => ['line', 'arrow', 'ray'].includes(s.t) ? [{ x: 'a', y: 'a', p: s.a }, { x: 'b', y: 'b', p: s.b }]
+        : s.t === 'rect' ? ['aa', 'ba', 'bb', 'ab'].map(k => ({ x: k[0], y: k[1], p: [s[k[0]][0], s[k[1]][1]] })) : [];
       const bbox = s => {
         if (s.t === 'hline') return [0, s.y - 4 * u, W, s.y + 4 * u];
         if (s.t === 'dot') { const r = Math.max(7 * u, W_PX(s.w) * 2.2); return [s.a[0] - r, s.a[1] - r, s.a[0] + r, s.a[1] + r]; }
-        if (s.t === 'text') { ctx.font = `700 ${fontPx(s)}px system-ui,-apple-system,sans-serif`; return [s.a[0], s.a[1], s.a[0] + ctx.measureText(s.s).width, s.a[1] + fontPx(s) * 1.15]; }
+        if (s.t === 'text') { ctx.font = `700 ${fontPx(s)}px system-ui,-apple-system,sans-serif`; return [s.a[0], s.a[1], s.a[0] + Math.max(fontPx(s) * 0.6, ctx.measureText(s.s).width), s.a[1] + fontPx(s) * 1.15]; }
         const pts = s.t === 'pen' ? s.pts : [s.a, s.t === 'ray' ? rayEnd(s.a, s.b) : s.b];
         return [Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))];
       };
       const dSeg = (p, a, b) => { const dx = b[0] - a[0], dy = b[1] - a[1], L = dx * dx + dy * dy; const k = L ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / L)) : 0; return Math.hypot(p[0] - a[0] - k * dx, p[1] - a[1] - k * dy); };
-      const hit = p => {
-        const tol = Math.max(14 * scrPx(), 8 * u);
-        for (let i = shapes.length - 1; i >= 0; i--) {
-          const s = shapes[i];
-          if (['line', 'arrow'].includes(s.t) && dSeg(p, s.a, s.b) < tol) return i;
-          if (s.t === 'ray' && dSeg(p, s.a, rayEnd(s.a, s.b)) < tol) return i;
-          if (s.t === 'hline' && Math.abs(p[1] - s.y) < tol) return i;
-          if (s.t === 'pen' && s.pts.some((q, j) => j && dSeg(p, s.pts[j - 1], q) < tol)) return i;
-          if (['dot', 'text', 'rect'].includes(s.t)) { const b = bbox(s); if (p[0] > b[0] - tol && p[0] < b[2] + tol && p[1] > b[1] - tol && p[1] < b[3] + tol) return i; }
-        }
-        return -1;
+      /* distance du doigt au trait (une zone s'attrape par son bord : on peut dessiner dedans) */
+      const dist = (p, s) => {
+        if (s.t === 'line' || s.t === 'arrow') return dSeg(p, s.a, s.b);
+        if (s.t === 'ray') return dSeg(p, s.a, rayEnd(s.a, s.b));
+        if (s.t === 'hline') return Math.abs(p[1] - s.y);
+        if (s.t === 'pen') { let d = Infinity; for (let j = 1; j < s.pts.length; j++) d = Math.min(d, dSeg(p, s.pts[j - 1], s.pts[j])); return d; }
+        const b = bbox(s); if (s.t === 'rect') { const c = [[b[0], b[1]], [b[2], b[1]], [b[2], b[3]], [b[0], b[3]]]; return Math.min(...c.map((a, n) => dSeg(p, a, c[(n + 1) % 4]))); }
+        return Math.hypot(Math.max(b[0] - p[0], 0, p[0] - b[2]), Math.max(b[1] - p[1], 0, p[1] - b[3]));
       };
-      const draw = () => {
-        ctx.clearRect(0, 0, W, H);
-        ctx.drawImage(base, 0, 0, W, H);
-        shapes.forEach((s, i) => paint(ctx, s, i === sel && tool === 'sel'));
-        if (temp) paint(ctx, temp, false);
+      const tolPx = () => Math.max(16 * scrPx(), 6 * u);
+      /* l'annotation la plus proche du doigt ; à défaut, la zone dans laquelle on touche */
+      const hit = (p, type) => {
+        let best = -1, bd = tolPx();
+        shapes.forEach((s, i) => { if (type && s.t !== type) return; const d = dist(p, s); if (d <= bd) { bd = d; best = i; } });
+        if (best < 0 && !type) for (let i = shapes.length - 1; i >= 0; i--) if (shapes[i].t === 'rect') { const b = bbox(shapes[i]); if (p[0] > b[0] && p[0] < b[2] && p[1] > b[1] && p[1] < b[3]) return i; }
+        return best;
       };
-      const mk = (t, p) => ({ t, c: color, w: lw, dash, a: p.slice(), b: p.slice() });
+      const render = () => { raf = 0; ctx.clearRect(0, 0, W, H); ctx.drawImage(base, 0, 0, W, H); shapes.forEach(s => paint(ctx, s)); if (temp && !temp.wait) paint(ctx, temp); if (sel >= 0 && shapes[sel]) marks(ctx, shapes[sel]); loupe(); };
+      const draw = () => { if (!raf) raf = requestAnimationFrame(render); };
+      /* loupe : le détail sous le doigt quand on pose ou qu'on règle un point (pas quand on déplace en entier) */
+      const loupe = () => {
+        const on = !!finger && !!((temp && !temp.wait && temp.t !== 'pen') || (drag && drag.k === 'h')); lp.classList.toggle('hide', !on); if (!on) return;
+        const r = q('.ie-mid').getBoundingClientRect(), D = 112, x = finger[0] - r.left, y = finger[1] - r.top, p = toImg({ clientX: finger[0], clientY: finger[1] }), h = 28 * scrPx();
+        lp.style.left = Math.max(4, Math.min(r.width - D - 4, x - D / 2)) + 'px'; lp.style.top = (y - D - 46 < 4 ? y + 46 : y - D - 46) + 'px';
+        lx.fillStyle = '#050a12'; lx.fillRect(0, 0, 224, 224); lx.drawImage(cv, p[0] - h, p[1] - h, 2 * h, 2 * h, 0, 0, 224, 224);
+        lx.strokeStyle = '#ffffffb0'; lx.lineWidth = 2; lx.beginPath(); lx.moveTo(94, 112); lx.lineTo(130, 112); lx.moveTo(112, 94); lx.lineTo(112, 130); lx.stroke();
+      };
       const setZoom = (z, cx, cy) => {
         const r0 = cv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
         cx = cx ?? sr.left + sr.width / 2; cy = cy ?? sr.top + sr.height / 2;
         const fx = (cx - r0.left) / r0.width, fy = (cy - r0.top) / r0.height;
-        zoom = Math.max(1, Math.min(5, z));
+        zoom = Math.max(1, Math.min(6, z)); if (zoom < 1.04) zoom = 1;
         layout();
         const r1 = cv.getBoundingClientRect();
         stage.scrollLeft += (r1.left + fx * r1.width) - cx;
         stage.scrollTop += (r1.top + fy * r1.height) - cy;
+        q('[data-fit]').classList.toggle('hide', zoom === 1); draw();
       };
-      let pinch = null;
+      const styled = t => ({ t, c: color, w: lw, dash });
       cv.addEventListener('pointerdown', e => {
-        e.preventDefault();
+        e.preventDefault(); if (ask) return;
         cv.setPointerCapture?.(e.pointerId);
         ptrs.set(e.pointerId, [e.clientX, e.clientY]);
-        if (ptrs.size === 2) {
-          temp = null; drag = null;
+        if (ptrs.size === 2) { /* deux doigts : zoom ; le geste commencé avec le premier est annulé */
+          if (drag && drag.s0) shapes[sel] = JSON.parse(drag.s0);
+          temp = null; drag = null; finger = null;
           const [p1, p2] = [...ptrs.values()];
-          pinch = { d: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]), z: zoom, m: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] };
-          draw(); return;
+          pinch = { d: Math.hypot(p1[0] - p2[0], p1[1] - p2[1]) || 1, z: zoom, m: [(p1[0] + p2[0]) / 2, (p1[1] + p2[1]) / 2] };
+          hint(); draw(); return;
         }
         if (ptrs.size > 2) return;
-        const p = toImg(e);
-        if (tool === 'sel') {
-          if (sel >= 0) {
-            const tol = Math.max(16 * scrPx(), 9 * u), hs = handles(shapes[sel]);
-            const hk = hs.findIndex(h => Math.hypot(p[0] - h[0], p[1] - h[1]) < tol);
-            if (hk >= 0) { drag = { k: 'h', h: hk ? 'b' : 'a', p0: p, s0: JSON.stringify(shapes[sel]) }; return; }
-          }
-          sel = hit(p);
-          drag = sel >= 0 ? { k: 'm', p0: p, s0: JSON.stringify(shapes[sel]) } : { k: 'pan', c0: [e.clientX, e.clientY], sc: [stage.scrollLeft, stage.scrollTop] };
-          syncUI(); return;
+        if (pan) { pan = false; syncUI(); }
+        const p = toImg(e); finger = [e.clientX, e.clientY];
+        const s = cur();
+        if (s) { /* seule l'annotation choisie s'attrape : ailleurs, on dessine librement */
+          const h = handles(s).map(h => ({ ...h, d: Math.hypot(p[0] - h.p[0], p[1] - h.p[1]) })).sort((a, b) => a.d - b.d)[0];
+          if (h && h.d < Math.max(22 * scrPx(), 8 * u)) { drag = { k: 'h', h, p0: p, s0: JSON.stringify(s) }; hint(); draw(); return; }
+          if (dist(p, s) <= tolPx()) { drag = { k: 'm', p0: p, s0: JSON.stringify(s) }; hint(); return; }
         }
-        if (tool === 'text') {
-          const s0 = txtIn.value.trim();
-          if (!s0) { txtIn.focus(); toast('Écris d’abord le texte en bas.'); return; }
-          shapes.push({ t: 'text', c: color, w: lw, a: p, s: s0 }); txtIn.value = ''; commit(); return;
+        if (!tool || TAP.includes(tool)) {
+          const n = hit(p, tool || '');
+          if (n >= 0) { pick(n); drag = { k: 'm', p0: p, s0: JSON.stringify(shapes[n]) }; navigator.vibrate?.(6); return; }
+          if (s) { drag = { k: 'pan', c0: finger, sc: [stage.scrollLeft, stage.scrollTop], off: true }; return; } /* toucher à côté : on lâche seulement */
         }
-        if (tool === 'dot') { shapes.push({ t: 'dot', c: color, w: lw, a: p }); commit(); return; }
-        if (tool === 'hline') { temp = { t: 'hline', c: color, w: lw, dash, y: p[1] }; draw(); return; }
-        if (tool === 'pen') { temp = { t: 'pen', c: color, w: lw, dash, pts: [p] }; draw(); return; }
-        temp = mk(tool, p); draw();
+        if (!tool) { drag = { k: 'pan', c0: finger, sc: [stage.scrollLeft, stage.scrollTop] }; return; }
+        if (tool === 'text') { drag = { k: 'txt', p, c0: finger }; return; }
+        temp = tool === 'hline' ? { ...styled('hline'), y: p[1] } : tool === 'pen' ? { ...styled('pen'), pts: [p] } : tool === 'dot' ? { t: 'dot', c: color, w: lw, a: p } : { ...styled(tool === 'line' && st.ray ? 'ray' : tool), a: p.slice(), b: p.slice() };
+        hint(); if (TAP.includes(tool)) draw(); else temp.wait = true;
       });
       cv.addEventListener('pointermove', e => {
         if (!ptrs.has(e.pointerId)) return;
@@ -197,86 +216,104 @@ function openImageEditor(im) {
           stage.scrollLeft -= m[0] - pinch.m[0]; stage.scrollTop -= m[1] - pinch.m[1]; pinch.m = m;
           return;
         }
-        const p = toImg(e);
+        if (!drag && !temp) return;
+        const p = toImg(e); finger = [e.clientX, e.clientY];
         if (drag) {
-          if (drag.k === 'pan') { stage.scrollLeft = drag.sc[0] - (e.clientX - drag.c0[0]); stage.scrollTop = drag.sc[1] - (e.clientY - drag.c0[1]); return; }
+          if (drag.k === 'pan' || drag.k === 'txt') { if (Math.hypot(finger[0] - drag.c0[0], finger[1] - drag.c0[1]) > 7) drag.moved = true; if (drag.k === 'pan') { stage.scrollLeft = drag.sc[0] - (finger[0] - drag.c0[0]); stage.scrollTop = drag.sc[1] - (finger[1] - drag.c0[1]); } else drag.p = p; return; }
           const s0 = JSON.parse(drag.s0), dx = p[0] - drag.p0[0], dy = p[1] - drag.p0[1], s = shapes[sel];
-          if (drag.k === 'h') s[drag.h] = [s0[drag.h][0] + dx, s0[drag.h][1] + dy];
+          if (!drag.moved && Math.hypot(dx, dy) < 4 * scrPx()) return;
+          if (drag.k === 'h') { s[drag.h.x][0] = s0[drag.h.x][0] + dx; s[drag.h.y][1] = s0[drag.h.y][1] + dy; }
           else {
-            const mv = q => [q[0] + dx, q[1] + dy];
+            const mv = v => [v[0] + dx, v[1] + dy];
             if (s0.a) s.a = mv(s0.a);
             if (s0.b) s.b = mv(s0.b);
             if (s0.pts) s.pts = s0.pts.map(mv);
-            if (s.t === 'hline') s.y = s0.y + dy;
+            if (s.t === 'hline') s.y = Math.max(0, Math.min(H, s0.y + dy));
           }
           drag.moved = true; draw(); return;
         }
-        if (!temp) return;
-        if (temp.t === 'hline') temp.y = p[1];
+        if (temp.t === 'hline') temp.y = Math.max(0, Math.min(H, p[1]));
+        else if (temp.t === 'dot') temp.a = p;
         else if (temp.t === 'pen') { const l = temp.pts[temp.pts.length - 1]; if (Math.hypot(p[0] - l[0], p[1] - l[1]) > 1.5 * u) temp.pts.push(p); }
         else temp.b = p;
-        draw();
+        delete temp.wait; draw();
       });
       const up = e => {
-        ptrs.delete(e.pointerId);
-        if (pinch) { if (ptrs.size < 2) pinch = null; return; }
-        if (drag) { if (drag.moved) commit(); drag = null; return; }
+        if (!ptrs.has(e.pointerId)) return;
+        const f = ptrs.get(e.pointerId); ptrs.delete(e.pointerId); finger = null;
+        if (pinch) { if (!ptrs.size) { pinch = null; hint(); } return; } /* un doigt encore posé après le zoom ne dessine pas */
+        const dbl = () => { const n = Date.now(), d = n - tapAt < 320; tapAt = d ? 0 : n; if (d) setZoom(zoom > 1 ? 1 : 2.5, f[0], f[1]); return d; };
+        if (e.type === 'pointercancel') { if (drag && drag.s0) shapes[sel] = JSON.parse(drag.s0); drag = null; temp = null; hint(); draw(); return; }
+        if (drag) {
+          const d = drag; drag = null;
+          if (d.k === 'txt') { done.add('text'); shapes.push({ t: 'text', c: color, w: lw, a: d.p, s: '' }); sel = shapes.length - 1; txtIn.value = ''; navigator.vibrate?.(8); syncUI(); return; }
+          if (d.k === 'pan') { if (!d.moved) { if (sel >= 0) drop(); else dbl(); } hint(); return; }
+          if (d.moved) { navigator.vibrate?.(8); commit(); } else { hint(); draw(); }
+          return;
+        }
         if (!temp) return;
-        const t0 = temp; temp = null;
-        const big = t0.t === 'hline' || (t0.t === 'pen' ? t0.pts.length > 2 : Math.hypot(t0.b[0] - t0.a[0], t0.b[1] - t0.a[1]) > 6 * u);
-        if (big) { shapes.push(t0); commit(); } else draw();
+        const t = temp; temp = null; delete t.wait;
+        const px = scrPx(), big = TAP.includes(t.t) || (t.t === 'pen' ? t.pts.length > 2 : Math.hypot(t.b[0] - t.a[0], t.b[1] - t.a[1]) > 9 * px);
+        if (big) { sel >= 0 && drop(); done.add(tool); shapes.push(t); navigator.vibrate?.(10); commit(); return; }
+        const n = hit(toImg({ clientX: f[0], clientY: f[1] })); /* un simple toucher : choisir ce qui est dessous, sinon lâcher */
+        if (n >= 0) { navigator.vibrate?.(6); pick(n); } else if (sel >= 0) drop(); else dbl();
+        hint(); draw();
       };
       cv.addEventListener('pointerup', up);
       cv.addEventListener('pointercancel', up);
-      cv.addEventListener('wheel', e => { if (!e.ctrlKey && !e.metaKey) return; e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
-      const restyleSel = patch => { if (tool === 'sel' && sel >= 0) { Object.assign(shapes[sel], patch); commit(); } };
+      cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
+      const restyle = patch => { const s = cur(); if (s) { Object.assign(s, patch); if (s.t !== 'text' || s.s) commit(); } remember(); syncUI(); };
+      const undo = d => { if (d < 0 && !same()) { shapes = JSON.parse(hist[hi]); } else if (hist[hi + d] !== undefined) { hi += d; shapes = JSON.parse(hist[hi]); } sel = -1; txtIn.blur(); syncUI(); };
+      const quit = () => { drop(); if (hi > 0) { ask = true; pan = false; syncUI(); } else close(null); };
+      const setText = v => { const s = cur(); if (s && s.t === 'text') { s.s = v; draw(); } };
+      txtIn.addEventListener('input', () => setText(txtIn.value));
       ov.addEventListener('click', e => {
-        const b = e.target.closest('button');
-        if (!b) return;
-        if (!b.hasAttribute('data-x')) { armed = false; ov.querySelector('[data-x]').classList.remove('arm'); ov.querySelector('[data-x]').textContent = '✕'; }
-        if (b.dataset.tool) { tool = b.dataset.tool; if (tool !== 'sel') sel = -1; syncUI(); if (tool === 'text') txtIn.focus(); return; }
-        if (b.dataset.col) { color = b.dataset.col; restyleSel({ c: color }); syncUI(); return; }
-        if (b.dataset.lw) { lw = Number(b.dataset.lw); restyleSel({ w: lw }); syncUI(); return; }
-        if (b.hasAttribute('data-dash')) { dash = !dash; restyleSel({ dash }); syncUI(); return; }
-        if (b.hasAttribute('data-undo') && hi > 0) { hi--; shapes = JSON.parse(hist[hi]); sel = -1; syncUI(); return; }
-        if (b.hasAttribute('data-redo') && hi < hist.length - 1) { hi++; shapes = JSON.parse(hist[hi]); sel = -1; syncUI(); return; }
-        if (b.hasAttribute('data-del') && sel >= 0) { shapes.splice(sel, 1); sel = -1; commit(); return; }
-        if (b.hasAttribute('data-clear') && shapes.length) { shapes = []; sel = -1; commit(); toast('Tout effacé. ↶ pour revenir.'); return; }
-        if (b.dataset.zoom) { setZoom(zoom * (b.dataset.zoom === '1' ? 1.5 : 1 / 1.5)); return; }
-        if (b.hasAttribute('data-txtok')) { txtIn.blur(); return; }
-        if (b.hasAttribute('data-x')) {
-          if (hi > 0 && !armed) { armed = true; b.classList.add('arm'); b.textContent = 'Abandonner ?'; return; }
-          close(null); return;
-        }
-        if (b.hasAttribute('data-save')) {
-          sel = -1;
+        const b = e.target.closest('button'), D = b && b.dataset; if (!b || b.disabled) return;
+        if (D.tool) { drop(); tool = tool === D.tool ? null : D.tool; navigator.vibrate?.(6); if (tool) remember(); syncUI(); return; }
+        if (D.col) { color = D.col; navigator.vibrate?.(6); restyle({ c: color }); return; }
+        if (D.lw) { lw = Number(D.lw); restyle({ w: lw }); return; }
+        if (D.dash) { dash = D.dash === '1'; const s = cur(); restyle(s && (s.t === 'text' || s.t === 'dot') ? {} : { dash }); return; }
+        if ('ray' in D) { const s = cur(); if (s) restyle({ t: s.t === 'ray' ? 'line' : 'ray' }); else { st.ray = !st.ray; syncUI(); } return; }
+        if ('pan' in D) { pan = !pan; syncUI(); return; }
+        if (D.word) { const s = cur(); if (!s) return; txtIn.value = D.word; s.s = D.word; if (D.wc) s.c = D.wc; navigator.vibrate?.(8); drop(); return; }
+        if ('txtok' in D) { drop(); return; }
+        if ('undo' in D) { undo(-1); return; }
+        if ('redo' in D) { undo(1); return; }
+        if ('del' in D) { shapes.splice(sel, 1); sel = -1; txtIn.blur(); navigator.vibrate?.(12); commit(); return; }
+        if ('dup' in D) { const c = JSON.parse(JSON.stringify(cur())), o = 24 * scrPx(), mv = v => [v[0] + o, v[1] + o]; if (c.t === 'text' && !c.s) return; ['a', 'b'].forEach(k => { if (c[k]) c[k] = mv(c[k]); }); if (c.pts) c.pts = c.pts.map(mv); if (c.t === 'hline') c.y = c.y + o < H ? c.y + o : c.y - o; drop(); shapes.push(c); commit(); pick(shapes.length - 1); return; }
+        if ('clear' in D) { drop(); shapes = []; commit(); toast('Tout est effacé. La flèche ↶ le ramène.'); return; }
+        if ('fit' in D) { setZoom(1); return; }
+        if ('keep' in D) { ask = false; syncUI(); return; }
+        if ('drop' in D) { close(null); return; }
+        if ('x' in D) { quit(); return; }
+        if ('save' in D) {
+          drop(); if (same() && hi === 0 || JSON.stringify(shapes) === hist[0]) { close(null); return; } /* rien n'a changé */
           if (!shapes.length) { close(im.orig ? { data: im.orig, orig: null, marks: null } : null); return; }
           const out = document.createElement('canvas'); out.width = W; out.height = H;
-          const g = out.getContext('2d'); g.drawImage(base, 0, 0, W, H); shapes.forEach(s => paint(g, s, false));
+          const g = out.getContext('2d'); g.drawImage(base, 0, 0, W, H); shapes.forEach(s => paint(g, s));
           close({ data: out.toDataURL('image/jpeg', 0.85), orig: im.orig || im.data, marks: shapes });
         }
       });
       const onKey = e => {
-        if (e.target === txtIn) { if (e.key === 'Enter') txtIn.blur(); return; }
-        if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) { shapes.splice(sel, 1); sel = -1; commit(); }
-        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); ov.querySelector(e.shiftKey ? '[data-redo]' : '[data-undo]').click(); }
-        else if (e.key === 'Escape') ov.querySelector('[data-x]').click();
+        if (e.target === txtIn) { if (e.key === 'Enter' || e.key === 'Escape') { e.preventDefault(); drop(); } e.stopPropagation(); return; }
+        if ((e.key === 'Delete' || e.key === 'Backspace') && sel >= 0) q('[data-del]').click();
+        else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { e.preventDefault(); undo(e.shiftKey ? 1 : -1); }
+        else if (e.key === 'Escape') { if (ask) q('[data-keep]').click(); else if (sel >= 0) drop(); else quit(); }
         e.stopPropagation();
       };
       document.addEventListener('keydown', onKey, true);
-      const onResize = () => layout();
-      addEventListener('resize', onResize);
+      const ro = new ResizeObserver(() => { layout(); draw(); }); ro.observe(stage);
       function close(result, fromPop) {
-        document.removeEventListener('keydown', onKey, true);
-        removeEventListener('resize', onResize);
+        document.removeEventListener('keydown', onKey, true); ro.disconnect(); cancelAnimationFrame(raf);
         ov.remove();
         if (fromPop !== true && history.state?.ie) { ignorePop++; history.back(); }
         resolve(result);
       }
+      const push = () => navPush({ ...(history.state || { page: curPage }), ie: 1 });
+      /* « retour » du téléphone (facile à déclencher en dessinant près du bord) : jamais de dessin perdu sans l'avoir demandé */
+      ov._back = () => { drop(); if (hi > 0 && JSON.stringify(shapes) !== hist[0]) { push(); ask = !ask; pan = false; syncUI(); } else close(null, true); };
       ov._close = close;
-      navPush({ ...(history.state || { page: curPage }), ie: 1 });
-      layout(); syncUI();
-      if (!shapes.length) toast('Choisis un outil en haut, puis dessine sur la capture.');
+      push(); layout(); syncUI();
     }
   });
 }

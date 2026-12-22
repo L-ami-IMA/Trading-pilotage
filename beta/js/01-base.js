@@ -248,7 +248,7 @@ function openLightbox(arg, start = 0) {
   lb.className = 'lb';
   const draw = () => {
     const it = items[i];
-    lb.innerHTML = `<button type="button" class="small-btn lb-edit" data-lbedit>✏️ Annoter</button>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="secondary small-btn lb-close">Fermer</button>`;
+    lb.innerHTML = `<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}Annoter</button>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="lb-close">Fermer</button>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -279,7 +279,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   }
   const shot = (im, i) => `
     <div class="shot">
-      <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">✏️ Annoter</button></span>
+      <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">${cvIc('pen')}Annoter</button></span>
       <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
       ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>

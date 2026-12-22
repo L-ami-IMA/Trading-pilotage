@@ -92,7 +92,7 @@ addEventListener('popstate', e => {
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
   if (document.querySelector('.cv.on')) { chartClose(true); return; }
   const ie = document.querySelector('.ie');
-  if (ie) { ie._close(null, true); return; }
+  if (ie) { ie._back(); return; }
   const lb = document.querySelector('.lb');
   if (lb) { lb._close(true); return; }
   const st = e.state || { page: 'home' };
