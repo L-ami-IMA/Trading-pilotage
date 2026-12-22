@@ -238,7 +238,7 @@ ouverture hors ligne, aucune erreur.
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
 - À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
-- Refonte graphique + ordres : écrans montrés le 22/12, en bêta seulement après son accord.
+- Refonte graphique + ordres (22/12) : écrans montrés et appréciés, en bêta. À essayer avec un petit ordre en démo.
 - Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).
