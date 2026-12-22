@@ -156,6 +156,7 @@ document.addEventListener('click', e => { if (e.target.closest('[data-go-ct]')) 
 
 /* ---------- interface : carte Réglages ---------- */
 function ctRender() {
+  if (typeof hmSyncDraw === 'function') hmSyncDraw(); /* pastille cTrader de l'Accueil */
   const box = $('ctBox'); if (!box) return;
   const ok = ctReady(), edit = !ok || box.dataset.edit === '1';
   const age = CT && CT.tokAt ? Date.now() - toTs(CT.tokAt) : null, left = age !== null ? Math.floor((CT_TOK_LIFE - age) / 864e5) : null;
@@ -282,7 +283,7 @@ var ctCutDraft = '';
 document.addEventListener('input', e => { const i = e.target.closest?.('[data-ct-cutdate]'); if (!i) return; ctCutDraft = i.value; const box = i.closest('.ctcut'); const nb = document.createElement('div'); nb.innerHTML = ctCutHtml(); box.querySelector('.actions').replaceWith(nb.querySelector('.actions')); });
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-ct-cutopen]')) { ctCutOpen = true; ctCutDraft = ''; renderHome(); return; }
-  if (e.target.closest('[data-ct-cutopen2]')) { ctCutOpen = true; ctCutDraft = CT && CT.matchFrom ? new Date(CT.matchFrom).toLocaleDateString('sv') : ''; go('home'); renderHome(); setTimeout(() => { const l = $('lane-ct'); if (l) l.scrollIntoView({ behavior: 'smooth', block: 'start' }); else toast('Aucune position à rapprocher en ce moment : rien à modifier.'); }, 120); return; }
+  if (e.target.closest('[data-ct-cutopen2]')) { ctCutOpen = true; ctCutDraft = CT && CT.matchFrom ? new Date(CT.matchFrom).toLocaleDateString('sv') : ''; if (!hmGo('ct')) toast('Aucune position à rapprocher en ce moment : rien à modifier.'); return; }
   if (e.target.closest('[data-ct-cutx]')) { ctCutOpen = false; renderHome(); return; }
   if (e.target.closest('[data-ct-cutgo]')) {
     const k = ctCutDraft || ctCutDefault(), before = ctPending().length;
@@ -298,9 +299,6 @@ function ctLaneHtml() {
     + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
-/* « Clore ma séance » : la séance n'est pas complète tant qu'une position cTrader du jour n'est pas rapprochée */
-function ctTodayPending() { const k = todayKey(); return ctPending().filter(p => p.closed).filter(p => new Date(p.openTs).toLocaleDateString('sv') === k || (p.closeTs && new Date(p.closeTs).toLocaleDateString('sv') === k)); }
-
 async function ctInit() {
   await ctLoad(); ctRender(); if (typeof opPeek === 'function') opPeek();
   /* la connexion cTrader se charge en parallèle du premier affichage : on redessine TOUT une fois qu'elle est là (sinon un écran peut te croire déconnecté) */

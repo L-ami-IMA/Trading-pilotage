@@ -32,32 +32,19 @@
 <main>
   <!-- ACCUEIL -->
   <section id="home" class="page active">
-    <div class="tabbar" id="hTabs">
-      <button type="button" data-htab="now">🧭 Maintenant</button>
-      <button type="button" data-htab="todo" id="hTodoTab">📋 À traiter</button>
-      <button type="button" data-htab="cap">🎯 Ton cap</button>
-    </div>
-
-    <div class="hpanel" data-ph="now"><h3 class="sec-title">🧭 Maintenant</h3>
-      <div id="hProto"></div>
-      <div id="hState"></div>
-      <div id="hDay"></div>
-      <div id="hTilesBox"><div class="esub">➕ Nouvelle saisie</div>
-      <div class="tiles two" style="margin-top:6px">
-        <button type="button" class="tile t-pos" id="hTilePos"><b>🎯 Position</b><small>Préparer avant d’entrer</small></button>
-        <button type="button" class="tile t-ana" id="hTileAna"><b>🔎 Analyse</b><small>Lire le marché</small></button>
-      </div>
-      <div style="text-align:center;margin-top:8px"><button type="button" class="linkbtn" id="hTileExe" style="margin:0;background:transparent;border-color:var(--line);color:var(--muted)">⏱ Déjà entré ? Saisir après coup</button></div></div>
-    </div>
-
-    <div class="hpanel" data-ph="todo"><h3 class="sec-title" id="hTodoTitle">📋 À traiter</h3><div id="hTodo"></div></div>
-
-    <div class="hpanel" data-ph="cap"><h3 class="sec-title">🎯 Ton cap</h3>
-      <div id="hAlert"></div><div id="hRemind"></div>
-      <div id="recent" class="hide"></div>
-    </div>
-
-
+    <div class="hm-day"><b id="hDate"></b><span id="hSync"></span></div>
+    <div id="hProto"></div>
+    <div id="hDial"></div>
+    <div id="hLive"></div>
+    <div id="hWatch"></div>
+    <div id="pauseSasH"></div>
+    <div id="hPlan" data-dplan="home"></div>
+    <div id="hAct"></div>
+    <div id="hState"></div>
+    <div id="relDetailH"></div>
+    <div id="hTodo"></div>
+    <section class="hm-sec" id="hProgSec"><h2>Ta progression</h2><div id="hProg"></div><div id="hWeek"></div></section>
+    <section class="hm-sec"><h2>Ton cap</h2><div id="hAlert"></div><div id="hRemind"></div></section>
   </section>
 
   <!-- ACTIVATION -->
@@ -783,6 +770,7 @@
 <script src="js/25-lignes.js"></script>
 <script src="js/26-positions.js"></script>
 <script src="js/27-suivi-lignes.js"></script>
+<script src="js/28-accueil.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

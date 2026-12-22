@@ -174,16 +174,6 @@ $('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('
 
 var PRIDE = [['entry', 'prise de position'], ['flow', 'déroulé de la position'], ['secure', 'sécurisation du capital'], ['exit', 'sortie'], ['risk', 'respect du risque (lot et stop)']];
 
-$('hTabs').onclick = e => {
-  const b = e.target.closest('[data-htab]');
-  if (!b) return;
-  $('hTabs').querySelectorAll('[data-htab]').forEach(x => x.classList.toggle('on', x === b));
-  scrollToPanel($('home').querySelector(`[data-ph="${b.dataset.htab}"]`), $('hTabs'));
-};
-$('hTabs').firstElementChild.classList.add('on');
-$('hTilePos').onclick = newTrade;
-$('hTileAna').onclick = newAnalysis;
-$('hTileExe').onclick = newExecuted;
 
 /* ==========================================================================
    27. RELEVÉ EN DEUX TEMPS : état en un geste, puis détail facultatif (surtout pendant la pause)

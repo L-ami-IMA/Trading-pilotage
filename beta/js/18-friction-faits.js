@@ -178,7 +178,7 @@ async function patchSettings(patch) {
    Règle unique : une NOUVELLE saisie terminée te ramène à l'Accueil, sur l'élément que tu viens de créer
    (mis en évidence), là où « À traiter » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
 function goHomeTo(id) {
-  go('home');
+  go('home'); hmOpenFor(id);
   setTimeout(() => {
     const el = id && $('home').querySelector(`[data-open-t="${id}"],[data-open-a="${id}"],[data-lv="${id}"],[data-id="${id}"],[data-cold="${id}"]`);
     if (!el || !el.offsetParent) return;
@@ -231,7 +231,7 @@ function revealNextQ(btn) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#hTabs,#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
+  if (b.closest('#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
@@ -467,16 +467,6 @@ document.addEventListener('click', e => {
   sitDetK = sitDetK === c.dataset.sitd ? null : c.dataset.sitd;
   const box = c.closest('[data-sitcards]'); if (box) box.innerHTML = sitCardsHtml(box.dataset.sitkeys ? box.dataset.sitkeys.split(',') : sitsNow({}));
 });
-/* le verdict, une seule couleur, tout en haut */
-function homeVerdictHtml(n, skH, left) {
-  const G = gageActive(), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst);
-  const vt = left > 0 || G || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
-  const T = { ok: ['✅', 'Feu vert'], warn: ['⚠️', 'Prudence'], bad: ['⛔', 'Stop'] }[vt];
-  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
-  const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
-  return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
-}
-
 /* ---------- Chiffres : ton résultat en un coup d'œil (courbe en R, creux, gain moyen contre perte moyenne) ---------- */
 function statsHeroHtml(done, M) {
   const L = done.filter(t => Number.isFinite(rReal(t))).sort((a, b) => closedTs(a) - closedTs(b));

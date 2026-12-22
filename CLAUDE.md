@@ -157,6 +157,17 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Entrée sur ligne : le robot calcule lui-même les distances (plan = maximum accepté `slD0`), plus de `lnReplan` pour ça (`folReady`).
     Horaires non uniformes : groupes « début.durée.jours » joints par + (v3 seulement). Horaires testés : fuseau Athènes, vendredi écourté, pause de midi (écart appli / robot < 0,001 pt).
     Le C# n'est PAS compilé ici (pas de compilateur) : seul le miroir JS est testé.
+  - ACCUEIL (`beta/js/28-accueil.js`, refonte du 22/12, à sa demande : visuel, pratique, envie de venir). `renderHome` est là, tout en `hm*`, style en fin d'`app.css`.
+    · Ordre de l'écran : date + pastille cTrader · protocole · ANNEAU · positions ouvertes (`#hLive`, `#lane-live`) · une carte d'attention (`#hWatch`) · pause · plan du jour (une ligne,
+      `hmPlanRow`) · « Préparer une position » + 3 tuiles · À faire (`#hTodo`, une ligne dépliable par tâche, `#lane-<clé>`, la première ouverte) · Ta progression (20 cases, 7 jours) · Ton cap.
+    · L'anneau (`hmRing`) = un segment par position permise (`dayMaxPos`). Il est ENTIER le matin et s'use : plein = disponible, fin = utilisé (✓ / ✕ / horloge = bilan à faire), bleu = en cours.
+      Règle de fond : rien ne récompense le nombre de trades (étude OSC : des points pour trader → 39 % de trades en plus) ; un jour sans position est un jour tenu. Pas de prix qui défilent ni de gain en €.
+      Position ouverte = anneau réduit (`.mini`). Toucher l'anneau = d'où viennent les chiffres (`hmInfoHtml`).
+    · « Clore ma séance » SUPPRIMÉ (plus de `syncLog` lu ; données anciennes gardées) : cTrader sait seul ce qui est ouvert, clôturé ou à relier → pastille `hmSync` (à jour / n à relier / injoignable), toucher = synchro.
+    · Verdict : `hmVerdict` (ok / warn / bad). En Stop : ni « Préparer » ni « Graphique » proposés, « Relire mes positions du jour » si le jour a des positions.
+    · Parade du plan affichée une seule fois : dans la carte d'attention si l'obstacle arrive (`hmRuleNow`), sinon dans la ligne du plan. Bilans attendus sous 48 h = 1ʳᵉ ligne d'À faire (`bil`).
+    · `hmSet(id, html)` n'écrit que si ça change (panneau ouvert et animations gardés) ; jamais de redessin pendant une saisie (`hmTyping`) ni un appui maintenu. L'ouverture des lignes est posée APRÈS le rendu (`hmLaneShow`).
+      Aller à une ligne depuis ailleurs : `hmGo('live' | 'ct' | …)` ; `goHomeTo(id)` ouvre la ligne qui contient la fiche.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -190,7 +201,7 @@ ouverture hors ligne, aucune erreur.
   `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
   graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
   doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12,
-  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12).
+  canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12), nouvel Accueil (22/12).
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
 - Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). v3 écrite le 22/12, À INSTALLER sur son PC (accès temporaire) : compilation à confirmer. Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
@@ -198,6 +209,7 @@ ouverture hors ligne, aucune erreur.
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
 - À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
+- Proposé, en attente de sa réponse : « J'arrête pour aujourd'hui » (arrêt volontaire : anneau en Stop, toute entrée ensuite = écart).
 - Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).

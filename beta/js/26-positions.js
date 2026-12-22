@@ -237,7 +237,7 @@ const opAskHtml = () => opAsk().map(ctCardHtml).join('');
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-op-t]'), a = e.target.closest('[data-op-ask]'), n = e.target.closest('[data-op-none]'), p = e.target.closest('[data-ln-prep]');
   if (r) { showT(r.dataset.opT); return; }
-  if (a) { go('home'); document.querySelector('[data-htab=todo]')?.click(); setTimeout(() => { const el = $('lane-live'); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 8, behavior: 'smooth' }); }, 140); return; }
+  if (a) { hmGo('live'); return; }
   if (n) { const c = n.closest('[data-ctpos]'); n.disabled = true; n.textContent = '⏳ Création…'; OP.no[c.dataset.ctpos] = 1; await opRun(); const t = trades.find(x => x.ct && String(x.ct.posId) === c.dataset.ctpos); if (t) goHomeTo(t.id); else renderAll(); return; }
   if (p) { e.preventDefault(); e.stopPropagation(); opPrepStart(p.dataset.lnPrep, p); }
 });

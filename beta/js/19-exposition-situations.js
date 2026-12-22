@@ -86,102 +86,10 @@ function expoEvoHtml() {
     ${H.length ? `<div class="xs-prs" style="margin-top:6px">${H.map(h => `<div class="exh ${h.to > h.from ? 'ok' : 'bad'}"><span>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</span><b>${h.to > h.from ? '⬆️ ' + fpct(EXPO_T[h.to]) : h.to < h.from ? '⬇️ ' + fpct(EXPO_T[h.to]) : '↺ compteur à zéro'}</b><small>${esc(h.why)}</small></div>`).join('')}</div>` : ''}`;
 }
 
-/* ---------- Accueil : la carte « Ta séance » ---------- */
-function seanceHtml() {
-  const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), used = dayLoss(d), real = Math.max(0, -d.pnl), X = expoLadder();
-  const k = todayKey(), synced = !!(settings.syncLog || {})[k];
-  const dateL = new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
-  const dots = mp ? `<span class="sx-dots">${Array.from({ length: Math.max(mp, d.n) }, (_, i) => `<i class="${i < d.n ? (i >= mp ? 'over' : 'on') : ''}"></i>`).join('')}</span>` : '';
-  const pct = stop ? Math.min(100, Math.round(100 * used / stop)) : 0, reached = stop && used >= stop - 0.5;
-  const todayCl = trades.filter(t => isClosed(t) && dayOf(closedTs(t)) === dayOf(Date.now())), sc = todayCl.filter(t => !processScore(t).pending), ok = sc.filter(t => processScore(t).n === 5).length;
-  const disc = [sc.length ? `<span class="sx-c ${ok === sc.length ? 'ok' : 'bad'}">${ok === sc.length ? '✓' : '✗'} ${ok} sur ${sc.length} dans les règles</span>` : todayCl.length && !(X && X.pend.length) ? `<span class="sx-c">⏳ ${todayCl.length} bilan${todayCl.length > 1 ? 's' : ''} à faire</span>` : '',
-    d.moved ? `<span class="sx-c bad">🛑 ${d.moved} stop${d.moved > 1 ? 's' : ''} éloigné${d.moved > 1 ? 's' : ''}</span>` : '', d.over ? `<span class="sx-c bad">⚖️ ${d.over} lot${d.over > 1 ? 's' : ''} > plan</span>` : ''].filter(Boolean);
-  const days = [...new Set(trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).map(t => dayOf(execTsOf(t))))], conf = days.filter(x => (settings.syncLog || {})[x]).length;
-  return `<div class="sx">
-    <div class="sx-h"><b>📅 Ta séance</b><span>${esc(dateL)}</span></div>
-    <div data-dplan>${dayPlanHtml()}</div>
-    ${(() => { /* TON CADRE DU JOUR : risque par trade → ligne d'arrêt, exprimée en stops pleins. Un seul raisonnement à lire. */
-      const L0 = cfg0('loss'), R0 = cfg0('riskDef'), cut = dayLossCut(), byPos = stop && mp > 0 && per > 0 && mp * per <= dayLossLim() + 0.5;
-      const nStops = stop && per > 0 ? Math.floor((stop + 0.5) / per) : 0, lost = per > 0 ? Math.min(nStops, Math.floor((real + 0.5) / per)) : 0, inPlay = per > 0 ? Math.max(0, Math.min(nStops, Math.ceil((used - 0.5) / per)) - lost) : 0; /* rouge = perdu, orange = encore en jeu */
-      const left = Math.max(0, stop - used), leftStops = per > 0 ? Math.floor((left + 0.5) / per) : 0;
-      const tileR = `<div class="sx-t"><small>Par trade</small><b>${per ? Math.round(per) + ' €' : '—'}</b>${X ? `<button type="button" class="sx-n linkbtn" data-exi style="margin:0;padding:0;min-height:0">🎚 ton droit ${fpct(X.pct)} ⓘ</button>` : per ? '<span class="sx-n">ton risque max</span>' : '<span class="sx-n">fixe-le dans Réglages</span>'}</div>`;
-      const tileS = stop ? `<div class="sx-t sx-t-stop ${reached ? 'bad' : pct >= 70 ? 'warn' : ''}"><small>Ligne d’arrêt</small><b>−${Math.round(stop)} €</b>${nStops >= 1 && nStops <= 10 ? `<span class="sx-dots sx-sdots" title="stops pleins">${Array.from({ length: nStops }, (_, i) => `<i class="${i < lost ? 'over' : i < lost + inPlay ? 'play' : ''}"></i>`).join('')}</span><span class="sx-n sx-n2">${byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : `= ${nStops} stop${nStops > 1 ? 's' : ''} plein${nStops > 1 ? 's' : ''}`}</span>` : `<span class="sx-n sx-n2">${esc(dayStopSrc())}</span>`}</div>` : `<div class="sx-t"><small>Ligne d’arrêt</small><b>—</b><span class="sx-n">fixe ta perte max dans Réglages</span></div>`;
-      const why = stop && !byPos && cut < 1 && L0 > 0 && R0 > 0 ? `<p class="sx-why">Ta règle : <b>${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour</b> (${Math.round(L0)} € ÷ ${Math.round(R0)} €). Aujourd’hui ton risque est à ${Math.round(per)} €, donc ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} × ${Math.round(per)} € = <b>${Math.round(dayLossLim())} €</b>.</p>` : '';
-      const status = reached ? '<b class="tc-bad">Atteinte : la séance s’arrête ici.</b>'
-        : used > 0 ? `${real > 0.5 ? `Perdu <b class="tc-bad">−${Math.round(real)} €</b>` : 'Aucune perte'}${d.exposed > 0 ? ` · <b class="tc-warn">${d.expEst ? '≈' : ''}${Math.round(d.exposed)} €</b> en jeu` : ''} · reste <b>${Math.round(left)} €</b>${per > 0 ? (leftStops ? ` = ${leftStops} stop${leftStops > 1 ? 's' : ''}` : ' : moins d’un stop plein') : ''}`
-        : 'Rien d’engagé aujourd’hui.';
-      const posL = mp ? `<span class="sx-pos">Positions <b class="${d.n >= mp ? 'tc-warn' : ''}">${d.n} sur ${mp}</b> ${dots}</span>` : `<span class="sx-pos">${plur(d.n, 'position')} aujourd’hui</span>`;
-      return `<div class="sx-cad">
-      <div class="sx-g">${tileR}${tileS}</div>
-      ${why}
-      ${stop ? `<div class="sx-bar"><i style="width:${pct}%"></i></div>` : ''}
-      <div class="sx-st"><span>${status}</span>${posL}</div>
-      ${stop ? '<small class="sx-foot">La ligne d’arrêt est ton pire cas, pas un budget à dépenser.</small>' : ''}
-    </div>`; })()}
-    ${X && X.next ? `<div class="sx-xp"><span>🎚 ${X.streak}/${EXPO_N} trades propres vers ${fpct(X.next)}</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * X.streak / EXPO_N)}%"></i></div>${X.pend.length ? `<small class="tc-warn">⏳ ${X.pend.length} bilan${X.pend.length > 1 ? 's' : ''} à faire sous ${Math.min(...X.pend.map(p2 => p2.left))} h, sinon le compteur repart à zéro.</small>` : ''}</div>` : ''}
-    <div class="sx-d">${disc.length ? disc.join('') : '<span class="sx-c ok">✓ Aucun écart aujourd’hui</span>'}</div>
-    <details class="sx-tl"><summary id="hDayTlSum">🕘 Ma journée</summary><div id="hDayTl"></div></details>
-    ${synced ? `<div class="sx-end ok"><span>🌙 <b>Séance close</b> · journal complet</span><button type="button" class="linkbtn" data-sync-undo style="margin:0">annuler</button></div>`
-      : sxCheck ? sxCheckHtml() : `<button type="button" class="sx-end-b" data-sync-go>🌙 Clore ma séance<small>${typeof ctReady === 'function' && ctReady() ? 'Je vérifie cTrader : positions non saisies et positions ouvertes' : 'Toutes mes positions d’aujourd’hui sont saisies ici'}${d.n ? '' : ' (ou je n’ai pas tradé)'}</small></button>`}
-    ${days.length ? `<p class="sx-cf">Journal confirmé complet ${conf} jour${conf > 1 ? 's' : ''} sur ${days.length} de trading (30 j) : c’est ce qui rend tes statistiques vraies.</p>` : ''}
-  </div>`;
-}
-/* ---------- Clore ma séance : vérification cTrader EN DIRECT avant de clore ----------
-   1. synchro immédiate avec cTrader (pas les données d'il y a 5 min)  2. deux contrôles visibles : positions du jour non saisies, positions encore ouvertes
-   3. tout vert → séance close ; sinon la liste dit quoi faire, « clore quand même » reste possible mais signalé. */
-var sxCheck = null; /* null | { busy } | { ct, ok, at, pend, open, err } */
-function sxOpenList() {
-  const app = trades.filter(t => isExec(t) && !isClosed(t)), ids = new Set(app.map(t => t.ct && t.ct.posId).filter(Boolean));
-  const ctOpen = typeof ctReady === 'function' && ctReady() ? ctPositions().filter(p => !p.closed && !ids.has(p.id) && trades.some(t => t.ct && t.ct.posId === p.id)) : [];
-  return { app, ctOpen, n: app.length + ctOpen.length + (typeof opAsk === 'function' ? opAsk().length : 0) }; /* ctOpen : ouverte chez cTrader alors que ta fiche la dit clôturée */
-}
 async function ctSyncNow(manual) {
   for (let i = 0; i < 60 && ctBusy; i++) await new Promise(r => setTimeout(r, 500)); /* une synchro tourne déjà (ouverture de l'app) : on attend qu'elle finisse */
   return ctSync(manual);
 }
-async function sxRunCheck() {
-  const ct = typeof ctReady === 'function' && ctReady();
-  sxCheck = { busy: true, ct }; renderHome();
-  let ok = false;
-  if (ct) { ok = await ctSyncNow(false); }
-  const pend = ct ? ctTodayPending() : [], O = sxOpenList();
-  sxCheck = { ct, ok, at: ct ? (ok ? new Date().toISOString() : CT.lastSync || '') : '', pend: pend.length, open: O.n, err: ct && !ok ? (!navigator.onLine ? 'pas de réseau' : CT.lastErr || 'pas de réponse') : '' };
-  if (!sxCheck.pend && !sxCheck.open && (!ct || ok)) { sxCheck = null; await sxCloseNow(); return; }
-  try { navigator.vibrate?.(sxCheck.pend || sxCheck.open ? [60, 40, 60] : 15); } catch (er) { }
-  renderHome();
-}
-async function sxCloseNow(forced) {
-  const L = { ...(settings.syncLog || {}) }; L[todayKey()] = new Date().toISOString();
-  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-  sxCheck = null;
-  toast(forced ? '🌙 Séance close, avec des points ouverts : tu les retrouves dans À traiter.' : '🌙 Séance close : journal complet, aucune position ouverte.', !!forced);
-  renderHome();
-}
-function sxCheckHtml() {
-  const c = sxCheck;
-  if (c.busy) return `<div class="sx-chk"><div class="sx-chk-h">🌙 Avant de clore</div><div class="sx-row busy"><span class="sx-spin"></span><span>${c.ct ? 'Vérification avec cTrader…' : 'Vérification de tes fiches…'}</span></div></div>`;
-  const tm = c.at ? new Date(c.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
-  const row = (good, okT, badT, btn, act) => `<div class="sx-row ${good ? 'ok' : 'bad'}"><b>${good ? '✓' : '✗'}</b><span>${good ? okT : badT}</span>${good ? '' : `<button type="button" class="small-btn" data-sx-go="${act}">${btn} ›</button>`}</div>`;
-  return `<div class="sx-chk">
-    <div class="sx-chk-h">🌙 Avant de clore</div>
-    ${c.ct ? row(!c.pend, 'Toutes tes positions cTrader du jour sont saisies', `${plur(c.pend, 'position cTrader')} du jour pas encore ${c.pend > 1 ? 'enregistrées' : 'enregistrée'}`, 'Rapprocher', 'ct') : ''}
-    ${row(!c.open, 'Aucune position ouverte', `${plur(c.open, 'position')} encore ${c.open > 1 ? 'ouvertes' : 'ouverte'}`, 'Gérer', 'live')}
-    <p class="sx-chk-s ${c.err ? 'tc-warn' : ''}">${!c.ct ? 'cTrader non connecté : seules tes fiches sont vérifiées.' : c.err ? `⚠️ cTrader n’a pas répondu : ${esc(String(c.err).replace(/\.$/, ''))}. Vérifié sur les données de ${tm || '—'}.` : `Vérifié en direct avec cTrader à ${tm}.`}</p>
-    <div class="sx-chk-b"><button type="button" class="ghost small-btn" data-sx-retry>🔄 Revérifier</button><button type="button" class="ghost small-btn tc-warn" data-sx-force>Clore quand même</button></div>
-  </div>`;
-}
-document.addEventListener('click', async e => {
-  const go2 = e.target.closest('[data-sx-go]');
-  if (go2) { const k = go2.dataset.sxGo; go('home'); document.querySelector('[data-htab=todo]')?.click(); setTimeout(() => { const el = $('lane-' + k); if (el) window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 8, behavior: 'smooth' }); }, 120); return; }
-  if (e.target.closest('[data-sx-retry]')) { sxRunCheck(); return; }
-  const f = e.target.closest('[data-sx-force]');
-  if (f) { if (!armOnce(f)) { f.textContent = 'Touche encore pour clore'; return; } sxCloseNow(true); return; }
-  const g = e.target.closest('[data-sync-go]'), u = e.target.closest('[data-sync-undo]'); if (!g && !u) return;
-  if (g) { try { navigator.vibrate?.(10); } catch (er) { } sxRunCheck(); return; }
-  const L = { ...(settings.syncLog || {}) }; delete L[todayKey()];
-  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-  renderHome();
-});
 /* ---------- Gage fixé à froid : une règle cassée = cTrader bloqué 24 h dans Stay Focused (mode strict) ---------- */
 var GAGE_T = { stop: 'Stop éloigné', adds: 'Renfort hors règle', loss: 'Limite de perte du jour dépassée' };
 const gageCfg = () => settings.gage || {};
@@ -207,8 +115,9 @@ var OBST = [['revenge', '📉 Vouloir me refaire après une perte', 'Si je perds
 const dayPlan = (k = todayKey()) => (settings.dayPlans || {})[k] || null;
 function knownInstr() { return [...new Set([...Object.keys(pvMap() || {}), ...trades.map(t => String(t.tInstrument || '').trim().toUpperCase()).filter(Boolean)])].slice(0, 8); }
 var planEdit = false, planDraft = null, planOpen = false;
-function dayPlanHtml() {
+function dayPlanHtml(home) {
   const P = dayPlan();
+  if (home && !planEdit && !planOpen) return hmPlanRow(P); /* Accueil : une ligne, dépliée au toucher */
   if (P && !planEdit && !planOpen) {
     const nT = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === todayKey()).length, full = nT >= P.maxPos;
     const O = OBST.find(o => o[0] === P.obst);
@@ -222,7 +131,7 @@ function dayPlanHtml() {
   }
   const d = planDraft || (planDraft = { instr: P ? [...P.instr] : [], maxPos: P ? P.maxPos : (cfg0('maxPos') || 2), obst: P ? P.obst : '', parade: P ? P.parade : '' });
   const ins = knownInstr(), mx = cfg0('maxPos') || 5;
-  return `<div class="dplan"><div class="dplan-h"><b>🗓 Plan du jour · 20 s</b><small class="hint">avant ta première fiche</small></div>
+  return `<div class="dplan"><div class="dplan-h"><b>🗓 Plan du jour · 20 s</b>${planOpen || planEdit ? '<button type="button" class="linkbtn" data-plan-close style="margin:0" aria-label="Replier">⌃</button>' : '<small class="hint">avant ta première fiche</small>'}</div>
     <small class="dplan-s">Ce que je trade aujourd’hui</small><div class="chips">${ins.map(i => `<button type="button" class="chip${d.instr.includes(i) ? ' on' : ''}" data-pl-i="${esc(i)}">${esc(i)}</button>`).join('') || '<span class="hint">Renseigne tes instruments dans Réglages.</span>'}</div>
     <small class="dplan-s">Positions maximum aujourd’hui</small><div class="seg dplan-n">${[1, 2, 3].map(n => `<button type="button" class="${d.maxPos === n ? 'on' : ''}" data-pl-n="${n}">${n}</button>`).join('')}<input type="number" inputmode="numeric" min="1" max="50" data-pl-nx class="${d.maxPos > 3 ? 'on' : ''}" value="${d.maxPos > 3 ? d.maxPos : ''}" placeholder="Autre" aria-label="Autre nombre de positions"></div>
     <small class="dplan-s">Mon obstacle le plus probable aujourd’hui</small><div class="chips">${OBST.map(o => `<button type="button" class="chip${d.obst === o[0] ? ' on' : ''}" data-pl-o="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
@@ -235,12 +144,12 @@ document.addEventListener('input', e => {
   if (Number.isFinite(v) && v >= 1) { d.maxPos = v; x.classList.add('on'); x.closest('.dplan-n').querySelectorAll('[data-pl-n]').forEach(b => b.classList.toggle('on', +b.dataset.plN === v)); }
   else { x.classList.remove('on'); }
 });
-function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el => { if (el.contains(document.activeElement) && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) return; el.innerHTML = dayPlanHtml(); }); }
+function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el => { if (el.contains(document.activeElement) && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) return; el.innerHTML = dayPlanHtml(el.dataset.dplan === 'home'); }); }
 document.addEventListener('click', async e => {
   const host = e.target.closest('[data-dplan]'); if (!host) return;
   if (e.target.closest('[data-plan-edit]')) { planEdit = true; planDraft = null; renderDayPlan(); return; }
   if (e.target.closest('[data-plan-open]')) { planOpen = true; renderDayPlan(); return; }
-  if (e.target.closest('[data-plan-close]')) { planOpen = false; renderDayPlan(); return; }
+  if (e.target.closest('[data-plan-close]')) { planOpen = planEdit = false; renderDayPlan(); return; }
   const d = planDraft || (planDraft = { instr: [], maxPos: cfg0('maxPos') || 2, obst: '', parade: '' });
   const pi = e.target.closest('[data-pl-i]'), pn = e.target.closest('[data-pl-n]'), po = e.target.closest('[data-pl-o]');
   const ta = host.querySelector('[data-pl-p]'); if (ta) d.parade = ta.value;
@@ -259,7 +168,7 @@ document.addEventListener('click', async e => {
     if (!(d.maxPos >= 1)) { toast('Choisis ton nombre de positions maximum.', true); return; }
     const plan = { instr: d.instr, maxPos: d.maxPos, obst: d.obst, parade: (d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '').trim(), at: new Date().toISOString() };
     try { await patchSettings({ dayPlans: { ...(settings.dayPlans || {}), [todayKey()]: plan } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    planEdit = false; planDraft = null; planOpen = false; renderDayPlan(); renderStateCards?.(); updateHeaderBadge();
+    planEdit = false; planDraft = null; planOpen = false; renderDayPlan(); renderStateCards?.(); updateHeaderBadge(); renderHome();
     toast('🗓 Plan du jour posé. Un trade en dehors passera par le sas.');
   }
 });
@@ -729,15 +638,6 @@ $('hProto').addEventListener('click', async e => {
     renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }
-});
-
-$('hDay').addEventListener('change', async e => {
-  const c = e.target.closest('[data-sync]'); if (!c) return;
-  const L = { ...(settings.syncLog || {}) };
-  if (c.checked) L[todayKey()] = new Date().toISOString(); else delete L[todayKey()];
-  try { await patchSettings({ syncLog: L }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-  if (c.checked) toast('Journal confirmé complet pour aujourd’hui. C’est ce qui rend toutes tes statistiques vraies.');
-  renderHome();
 });
 
 /* ---------- saisie : fenêtre intégrée à la place de prompt(), clavier sans dock ---------- */

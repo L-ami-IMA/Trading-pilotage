@@ -267,7 +267,7 @@ function nextAction() {
   const llp = lossPauseLeft();
   if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
-  if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: toClose.length > 1 ? 'Gérer mes positions en cours' : 'Gérer ma position en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
+  if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: 'Gérer', run: () => hmGo('live') };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
@@ -326,12 +326,6 @@ $('hTodo').addEventListener('click', e => {
   if (ia) { go('analyses'); showA(ia.dataset.openA); }
 });
 $('hTodo').addEventListener('click', e => { if (e.target.closest('[data-rvextra]')) { rvExtra = true; rvOpen = true; renderHome(); return; } if (e.target.closest('[data-rvopen]')) { rvOpen = true; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
-$('hState').addEventListener('click', e => { if (e.target.closest('[data-hqopen]')) { hqOpen = true; renderHome(); } });
-$('recent').onclick = e => {
-  const it = e.target.closest('[data-rk]');
-  if (!it) return;
-  if (it.dataset.rk === 'act') go('activation'); else if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
-};
 
 /* ==========================================================================
    17. BILAN DES 7 DERNIERS JOURS

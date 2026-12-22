@@ -710,7 +710,7 @@ addEventListener('scroll', () => {
   spyBusy = true;
   requestAnimationFrame(() => {
     spyBusy = false;
-    if ($('home').classList.contains('active')) { spyPanels('#home .hpanel', 'ph', $('hTabs'), 'htab'); return; }
+    if ($('home').classList.contains('active')) return;
     if ($('evolution').classList.contains('active')) return; /* onglets réels : pas de suivi au défilement */
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
