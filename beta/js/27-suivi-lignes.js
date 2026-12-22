@@ -157,9 +157,9 @@ function folHtml(x, posId) {
   const F = folOf(x); if (!F || (!posId && F.s.ln)) return '';
   const led = (!F.f.sl || !x.stopLoss || folLed(F.cid, 'S')) && (!F.f.tp || !(Number(x.takeProfit) > 0) || folLed(F.cid, 'T'));
   const st = posId ? folSt(posId) : {}, note = FO.note[posId || 'o' + x.orderId] || '', p = [];
-  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g) p.push(`⛔ <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
-  if (F.f.tp && !st.tpOff && Number(x.takeProfit) > 0) { const g = folLine(F.f.tp, F.s.inst); if (g) p.push(`🎯 <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
+  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g) p.push(`stop <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
+  if (F.f.tp && !st.tpOff && Number(x.takeProfit) > 0) { const g = folLine(F.f.tp, F.s.inst); if (g) p.push(`TP <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
   if (!p.length && !note) return '';
-  return `<div class="or-fol">${p.length ? `📏 ${p.join(' ')} <small class="hint">suit ${p.length > 1 ? 'ses lignes' : 'sa ligne'} · ${led ? '☁️ même appli fermée' : 'appli ouverte'}</small>${posId ? `<button type="button" class="linkbtn" data-p-act="unfol" data-pos="${posId}">arrêter</button>` : ''}` : ''}${note ? `<span class="or-bub warn">⚠️ ${esc(note)}</span>` : ''}</div>`;
+  return `<div class="or-fol">${p.length ? `<span>Suit ${p.length > 1 ? 'leurs lignes' : 'sa ligne'} : ${p.join(', ')}<small>${led ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span>${posId ? `<button type="button" class="linkbtn" data-p-act="unfol" data-pos="${posId}">arrêter</button>` : ''}` : ''}${note ? `<span class="or-bub warn">${esc(note)}</span>` : ''}</div>`;
 }
 setInterval(() => { folTick().catch(() => { }); }, 15000);

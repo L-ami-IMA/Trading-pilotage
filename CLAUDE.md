@@ -22,8 +22,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Les ordres passent par `24-ordres.js` (lignes E/SL/TP dessinées par `ordChartDraw`).
     Bougie en cours : l'historique ne la donne pas ; abonnement « bougie en direct » (2135/2136, période de l'UT, H1 pour H3)
     → chaque événement 2131 porte `trendbar` avec ses vrais O/H/B/C (`cvLiveBar`). Repli : construction tick par tick (`tk`).
-    En-tête sur UNE ligne (20/12, à sa demande) : ✕ · instrument repliable (« DAX ＋ » ouvre la liste par-dessus le graphique, « − » /
-    choix / toucher le graphique la referme) · bande des UT défilable au doigt (active recentrée, bords estompés) · ● état · ⚡ Ordre.
+    En-tête sur UNE ligne (20/12, à sa demande) : ✕ · instrument repliable (choix ou toucher le graphique referme la liste) · les six UT.
     Glissé vertical dès l'ouverture : un geste nettement vertical (> 12 px) fige l'échelle auto (`CV.ym`) puis la déplace ; « Auto » / double toucher = retour auto.
     Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
     Le futur ne compte que les heures cotées (`cvFut`/`cvOpen`) : horaires cTrader du symbole (`schedule`, `scheduleTimeZone`, gardés dans
@@ -191,6 +190,13 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Mêmes couleurs et mêmes comptes que le Journal (`evCnt` → `jTone`) ; un résultat s'écrit en blanc. Violet = lecture du marché (à ne pas confondre avec la discipline).
     · Résultats : deux lignes (règles tenues / écarts), au doigt ; face à face seulement avec `CMP_MIN` positions de chaque côté, les autres nommés en une phrase. Détail rare replié (`evLane`, conclusion sur la ligne).
     · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).
+  - GRAPHIQUE ET ORDRES (refonte du 22/12, à sa demande : même esprit ; ordres et sécurités INCHANGÉS, seul l'affichage change). Style « GRAPHIQUE » et « ORDRES » d'`app.css`, icônes au trait `CV_I` / `cvIc(k)`.
+    · Rien ne couvre les bougies : outils de tracé, « en cours » (`#cvPos`, R en direct) et « Ordre » dans la barre du pouce `#cvDock` ; un trait touché la remplace par ses réglages (`#cvSelZ`). Ticket ouvert : les outils se replient en un crayon.
+    · En-tête : six UT toutes visibles (plus de bande à défiler). Consigne = une phrase sur le graphique (`cvHintTxt`), à la couleur du niveau attendu ; le ticket ne change pas de taille quand on vise.
+    · Étiquettes de l'échelle rassemblées (`cvTag`) puis rangées dans l'ordre des prix (`cvTagsFlush`) ; compte à rebours de clôture sous le dernier prix (`cvLeft`). O H B C seulement au réticule. Trait effacé → « Remettre ».
+    · LE RAIL (`#orTrade`) : objectif, entrée, stop reliés, dans l'ordre du graphique, point blanc = prix actuel (`ordNowDot`). Remplace la règle horizontale. Avertissements en lignes, les plus graves d'abord, aucun caché.
+    · Sens = cyan ▲ / violet ▼ partout (comme les fiches) : le vert et le rouge restent à l'objectif et au stop. R en blanc, gain ou perte dit par la barre. Clôturer = bouton neutre.
+    · Mode ligne : Contact / Cassure / Retour remplace « Au marché / À un prix » (‹ pour revenir). `data-*` et id du ticket inchangés.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -232,7 +238,7 @@ ouverture hors ligne, aucune erreur.
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.
 - À vérifier avec lui : stop / TP sur oblique avec un petit ordre réel en démo (suivi appli ouverte) ; alignement H3 vs cTrader ; aimant au doigt ; oblique en vrai avec le robot (horaires DAX FTMO).
-- PROCHAIN CHANTIER (sa demande du 22/12) : le graphique et la prise d'ordres, dans le même esprit que les autres écrans.
+- Refonte graphique + ordres : écrans montrés le 22/12, en bêta seulement après son accord.
 - Prochaines étapes proposées : zone (rectangle) ; grille « Ce que montre le graphique » vérifiée par les
   traits (S/R proches, 3ᵉ passage, cassure-retest).
 - En attente de sa décision : règles de blocage (contre-tendance, seuil Faible/Moyenne/Forte, heure inhabituelle).

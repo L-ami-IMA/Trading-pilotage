@@ -202,7 +202,7 @@ const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* peti
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `📡 ${B.n} ouverte${B.n > 1 ? 's' : ''} · ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `📌 ${B.wait} en attente · ${eur(B.waitEur)}` : ''].filter(Boolean).join(' · ') });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
@@ -263,7 +263,7 @@ function opCloseIn(t) {
   if (b) return `<div class="or-sending">⏳ ${b === 'half' || b === 'close' ? 'Clôture' : 'Envoi'} chez cTrader…</div>`;
   if (OR.c && OR.rec === OR.gen && !po) return '<div class="or-sending">✅ Fermée chez cTrader · ta fiche se complète…</div>';
   const vol = po ? Number(po.tradeData.volume) : S && S.lotSize ? Math.round((num(t.tLotActual) - (Number(t.ct.closedLots) || 0)) * S.lotSize) : 0, half = ordHalfVol(vol, S);
-  return `${half ? `<button type="button" class="or-hold sm sell" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✂️ Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>✂️ ½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm sell" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>✕ Clôturer tout</b><small>maintiens</small></button>`;
+  return `${half ? `<button type="button" class="or-hold sm out" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm out" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer tout</b><small>maintiens</small></button>`;
 }
 const opCloseHtml = t => `<div class="or-closes op-close" data-opc="${t.ct.posId}">${opCloseIn(t)}</div>`;
 function opCloseDraw(posId) { const t = ordFicheOf(posId); if (t) document.querySelectorAll(`[data-opc="${posId}"]`).forEach(el => { el.innerHTML = opCloseIn(t); }); }
@@ -303,7 +303,7 @@ document.addEventListener('click', e => {
 
 /* ---------- préparer AVANT le déclenchement d'une entrée armée ---------- */
 const opLn = sid => ((CT && CT.orLines) || {})[sid];
-const opPrepBtn = s => s.fid ? '' : `<button type="button" class="op-prep" data-ln-prep="${s.sid}">📋 ${CT.prepLn && CT.prepLn.sid === s.sid ? 'Reprendre ma fiche' : 'Préparer avant le déclenchement'}</button>`;
+const opPrepBtn = s => s.fid ? '' : `<button type="button" class="op-prep" data-ln-prep="${s.sid}">${CT.prepLn && CT.prepLn.sid === s.sid ? 'Reprendre ma fiche' : 'Préparer avant le déclenchement'}</button>`;
 function opPrepCur() { /* entrée armée pour laquelle la fiche affichée est en cours d'écriture */
   const P = CT && CT.prepLn; if (!P || $('tId').value) return null; const s = opLn(P.sid); if (!s || s.fid) return null;
   return String($('tInstrument').value).trim().toUpperCase() === String(s.inst).toUpperCase() && sgn($('tDirection').value) === s.side ? s : null;

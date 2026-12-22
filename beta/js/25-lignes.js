@@ -132,9 +132,9 @@ function lnChartDraw(x, PW, PH) {
   x.textAlign = 'left'; x.font = 'bold 11px system-ui,sans-serif';
   for (const s of armed) {
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
-    const yy = cvYp(L), lab = `🎯 ${LN_KIND[s.kind].split(' ')[1]} ${s.side > 0 ? '▲' : '▼'} · ${lnStateTxt(s, true)}`, tw = x.measureText(lab).width + 12;
-    const x0 = 58; /* à droite des boutons d'outils (ne passe plus dessous) */
-    x.fillStyle = '#10233bee'; x.fillRect(x0, yy - 22, tw, 18); x.strokeStyle = ORC.e; x.lineWidth = 1; x.strokeRect(x0 + 0.5, yy - 21.5, tw - 1, 17);
+    const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Armé : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
+    const x0 = 8;
+    x.fillStyle = '#111c2df2'; cvRR(x, x0, yy - 23, tw, 19, 6); x.fill();
     x.fillStyle = '#cfe4ff'; x.fillText(lab, x0 + 6, yy - 13);
   }
   x.restore();
@@ -269,6 +269,9 @@ function lnTicket(T) {
     if (T.ln.kind === 'touch' && beyond < -tol) warn.push({ t: s > 0 ? 'Prix déjà sous la ligne : support cassé ?' : 'Prix déjà au-dessus : résistance cassée ?', heavy: 1 });
     if (T.ln.kind !== 'touch' && -beyond < -tol) warn.push({ t: 'Prix déjà de l’autre côté : la cassure attendue est passée ?', heavy: 1 });
   }
+  /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
+  if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
+  if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
 }
 /* objectif en points (anciens réglages en R convertis) */
@@ -277,11 +280,11 @@ const lnMinTxt = n => n > 0 ? `dès le ${n === 1 ? '1ᵉʳ' : n + 'ᵉ'} passage
 function lnTicketHtml(T) {
   if (T.ln.tpD == null && T.ln.tpR) T.ln.tpD = String(lnTpD(T.ln)); /* brouillon d'avant : objectif en R converti en points */
   const l = T.ln, k = l.kind, b = (key, v, lab) => `<button type="button" data-ln="${key}" data-v="${v}" class="${String(l[key]) === String(v) ? 'on' : ''}">${lab}</button>`;
-  const opt = k === 'touch' ? `<span>${b('minN', 0, 'Prochain')}${[2, 3, 4].map(n => b('minN', n, n + 'ᵉ')).join('')}</span><small>passage</small>`
-    : `<span>${LN_UTS.map(u => b('ut', u, u)).join('')}</span><small>clôture</small>`;
-  return `<div class="or-seg">${Object.entries(LN_KIND).map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${lab}</button>`).join('')}</div>
-    <div class="ln-opts"><div class="ln-chips">${opt}</div><div class="ln-chips">${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}<small>valable</small></div></div>
-    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}${T.lk && (T.lk.sl || (T.lk.tp && T.exit.m === 'tp')) && ordRobotAlive() && !ordRobotFol() ? '<span class="or-bub info">Appli fermée : stop et objectif gardent leur dernière distance</span>' : ''}</div>`;
+  const opt = k === 'touch' ? ['Passage', `${b('minN', 0, 'Prochain')}${[2, 3, 4].map(n => b('minN', n, n + 'ᵉ')).join('')}`] : ['Clôture', LN_UTS.map(u => b('ut', u, u)).join('')];
+  const way = ordRobotAlive() ? ['cloud', 'par le robot'] : ['phone', 'appli ouverte'];
+  /* trois façons d'entrer, dessinées (‹ = revenir à « au marché / à un prix ») ; puis quand, et jusqu'à quand */
+  return `<div class="ln-kind"><button type="button" class="bk" data-or="lnoff" aria-label="Ne plus entrer sur une ligne">${cvIc('chev')}</button>${[['touch', 'Contact'], ['break', 'Cassure'], ['retest', 'Retour']].map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${cvIc(({ touch: 'touch', break: 'brk', retest: 'back' })[v])}${lab}</button>`).join('')}</div>
+    <div class="ln-opts"><div><small>${opt[0]}</small><span>${opt[1]}</span></div><div><small>Valable ${cvIc(way[0])}${way[1]}</small><span>${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}</span></div></div>`;
 }
 /* clics du mode ligne (renvoie vrai si traité) */
 function lnClick(b) {
@@ -299,7 +302,7 @@ function lnPassTxt(T) {
   if (!T.ln || typeof CV === 'undefined' || !CV.on || String(CV.inst).toUpperCase() !== String(T.inst).toUpperCase()) return '';
   const d = lnGeo(T.ln); if (!d) return '';
   const r = lnEvents(d, CV.bars, cvPer(CV.ut), T.inst);
-  return r.brk ? ` · ✕ cassée${r.nR ? ` · ${r.nR} retour${r.nR > 1 ? 's' : ''}` : ''}` : ` · ${r.n} passage${r.n > 1 ? 's' : ''} (${CV.ut})`;
+  return r.brk ? `, cassée${r.nR ? `, ${r.nR} retour${r.nR > 1 ? 's' : ''}` : ''}` : `, ${r.n} passage${r.n > 1 ? 's' : ''} en ${CV.ut}`;
 }
 
 /* ---------- armement ---------- */
@@ -616,12 +619,14 @@ function lnCardsHtml() {
   const A = Object.values((CT && CT.orLines) || {}).sort((a, b) => toTs(b.at) - toTs(a.at)); if (!A.length) return '';
   const act = A.filter(lnActive), done = A.filter(s => !lnActive(s)).slice(0, 3);
   /* terminées : une ligne chacune (les 3 dernières), pour savoir ce qui s'est passé sans encombrer */
-  const doneHtml = done.length ? `<div class="ln-done">${done.map(s => `<div>${s.state === 'filled' ? '✅' : s.state === 'invalid' ? '✕' : '⌛'} ${esc(s.inst)} ${s.side > 0 ? '▲' : '▼'} ${LN_KIND[s.kind].split(' ')[1]} · <span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
+  const doneHtml = done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
+  const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
   return act.map(s => {
-    const act = lnActive(s), left = s.exp - Date.now(), h = Math.max(0, Math.round(left / 36e5));
-    return `<div class="or-pos ln${act ? '' : ' done'}"><div class="or-pos-h"><b>🎯 ${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'} ${ordLotTxt(s.lot)}</b><small>${LN_KIND[s.kind]}${s.kind !== 'touch' ? ' · ' + s.ut : ''}</small></div>
-      <div class="or-pil">${esc(lnName(s.geo))} ${esc(s.geo && s.geo.ut || '')} · stop ${s.lk && s.lk.sl ? lnIc(s.lk.sl.geo) + ' ' : ''}${ordFmt(s.slD, s.slD < 10 ? 1 : 0)} pts${lnTpD(s) > 0 ? ` · TP ${s.lk && s.lk.tp ? lnIc(s.lk.tp.geo) + ' ' : ''}${ordFmt(lnTpD(s), lnTpD(s) < 10 ? 1 : 0)} pts (${frN(lnTpD(s) / s.slD, 1).replace(',0', '')} R)` : ''}<br><b>${esc(lnStateTxt(s))}</b>${act ? ` · ${h >= 1 ? `encore ${h} h` : 'expire bientôt'}` : ''}${s.fid ? ' · 📋 fiche' : ''}${act ? `<br><small>${s.robot ? '☁️ robot cloud : même appli fermée' : '📱 surveillée tant que l’appli est ouverte'}</small>` : ''}</div>
-      ${act ? `<div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>✕ Désarmer</b></button></div>` : ''}</div>`;
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = l => l ? `<small>${lnIc(l.geo)} suit sa ligne</small>` : '';
+    return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
+      <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
+      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>
+      <div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
   }).join('') + doneHtml;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
