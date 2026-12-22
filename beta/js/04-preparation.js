@@ -273,12 +273,12 @@ async function saveTrade(opts = {}) {
   updatePrepareStatus();
   { const m = $('tExitMode').value; if (m === 'trail' || m === 'betrail') { const D = { ...(settings.exitDef || {}) }; if (m === 'trail') D.d = Number($('tTrailD').value) || 1; else { D.be = Number($('tBeR').value) || 1; D.at = Number($('tTrailAt').value) || 2; } patchSettings({ exitDef: D }).catch(() => { }); } }
   /* Pas de forçage : une fiche non conforme ne devient jamais une « position préparée ».
-     Déjà entré sans cadre ? → onglet ⏱ Exécutée (classée hors app / impulsive). Le brouillon reste sauvegardé. */
+     Déjà entré sans cadre ? cTrader la fait apparaître seule sur l'Accueil ; prise ailleurs : bas du Journal (32-position-ailleurs.js). Le brouillon reste sauvegardé. */
   const old0 = trades.find(t => t.id === $('tId').value);
   /* un ordre déjà parti chez cTrader est un fait : la fiche l'enregistre toujours (les feux étaient verts à l'ouverture du ticket) */
   if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered) {
     const hard = prepViol.length > 0;
-    toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, hard);
+    toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} ${typeof ordAvail === 'function' && ordAvail() ? '' : 'Déjà entré ? Note-la en bas du Journal.'}`, hard);
     setPTab(secOf(prepMissing[0]), true);
     return;
   }

@@ -222,7 +222,7 @@ function opFreshHtml() {
 }
 const opPx = v => { const n = num(v); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { maximumFractionDigits: 5 }) : ''; };
 function opRow(o) {
-  return `<button type="button" class="ln-home op-row ${o.cls}" ${o.attr}><span class="lh-ic">${o.d > 0 ? '<span class="tc-ok">▲</span>' : '<span class="tc-bad">▼</span>'}</span>
+  return `<button type="button" class="ln-home op-row ${o.cls}" ${o.attr}><span class="lh-ic">${o.d > 0 ? '<span class="dir-buy">▲</span>' : '<span class="dir-sell">▼</span>'}</span>
     <span class="lh-t"><b>${esc(o.inst)} ${o.d > 0 ? 'achat' : 'vente'} · ${esc(String(o.lot).replace('.', ','))} lot${num(o.lot) >= 2 ? 's' : ''}</b><span class="op-px">➜ ${esc(o.e)} <i>⛔ ${esc(o.s || 'aucun stop vu')}</i> ${o.badge}</span><small>depuis ${esc(fmtDur((Date.now() - o.ts) / 6e4))} · ${o.sub}</small></span><span class="lh-go">›</span></button>`;
 }
 function opRiskBadge(v, st) { return st && (st.k === 'be' || st.k === 'lock') ? `<b class="tc-ok">${st.label}</b>` : Number.isFinite(v) && v > 0 ? `<b class="tc-bad">risque ${opEur(v)}</b>` : '<b class="tc-warn">risque inconnu</b>'; }

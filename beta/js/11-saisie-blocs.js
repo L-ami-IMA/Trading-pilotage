@@ -1,7 +1,7 @@
 /* ==========================================================================
    18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
-const SCREENS = [ /* Exécutée hors du balayage : on n'y arrive pas par un glissé accidentel */
+const SCREENS = [
   { page: 'prepare', tab: 'ana' },
   { page: 'prepare', tab: 'pos' },
   { page: 'home' },
@@ -180,131 +180,13 @@ function positionFromAnalysis(id, merge) {
 }
 
 /* ==========================================================================
-   20. POSITION DÉJÀ EXÉCUTÉE (saisie rapide, non préparée)
-   ========================================================================== */
-var newX = [];
-function clearExec() {
-  ['xInstrument', 'xLot', 'xEntry', 'xStop', 'xTarget', 'xExit', 'xPnl', 'xNote', 'xDir', 'xMode', 'xState', 'xLoss', 'xGain', 'xLatent', 'xPeak', 'xSecure', 'xHonest', 'xEmo', 'xAdds', 'xPrep', 'xProba', 'xFx', 'xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk', 'xAddType', 'xEntryFirst'].forEach(k => $(k).value = '');
-  $('xDate').value = now();
-  if ($('xAddBox')) $('xAddBox').classList.add('hide');
-  newX.length = 0;
-  $('xPreview').innerHTML = '';
-  document.querySelectorAll('#xSelf .on, #xSelfG .on').forEach(b => b.classList.remove('on'));
-  $('xLatentBox').classList.add('hide');
-  $('xLatentMsg').innerHTML = '';
-  $('xPreviewCount').textContent = '';
-  resetPairs('exec');
-  fxSync('x');
-  if (window.__emReady) emMount('x', {}, emCtxX);
-  xHints();
-  $('xStatus').value = 'open'; $('xRedo').value = ''; /* le cas le plus fréquent : je viens d'entrer, la position vit */
-  $('xNowState').value = ''; $('xStopNow').value = ''; $('xUrgeMsg').innerHTML = ''; $('xUrge').querySelectorAll('.on').forEach(b => b.classList.remove('on'));
-  if (typeof xTense === 'function') xTense();
-  $('xExitAt').value = ''; xLinks = []; xAnaPick = false; ctXPos = null;
-  setXTab('s1');
-  markXTabs();
-  syncSeg();
-  renderXAna();
-}
-function newExecuted() {
-  setTimeout(() => pgridSync($('prepExec') || document), 50);
-  clearExec();
-  go('exec');
-}
-$('xInstChips').onclick = e => {
-  const b = e.target.closest('[data-v]');
-  if (b) { $('xInstrument').value = b.dataset.v; $('xInstrument').dispatchEvent(new Event('input', { bubbles: true })); }
-};
-async function saveExecuted() {
-  const v = id => xOpen() && ['xPnl', 'xExit', 'xEmo', 'xRedo'].includes(id) ? '' : $(id).value.trim();
-  if (!v('xInstrument') || !v('xDir') || !v('xEntry') || !v('xLot')) { toast('Instrument, direction, entrée et lot sont requis.', true); return; }
-  /* la saisie hors app ne doit pas devenir la sortie sans friction */
-  if (!v('xPrep')) { toast('Dis honnêtement comment tu es entré : c’est le prix d’une entrée hors app.', true); setXTab('ctx', true); return; }
-  if (Number(v('xAdds')) > 0 && !v('xAddType')) { toast('Indique le type de renfort : c’est ce qui décide s’il était dans les règles.', true); return; }
-  if (v('xPnl') === '' && !v('xLoss') && !v('xStop')) { toast('Position ouverte sans stop ni perte au stop : ton exposition est inconnue. Renseigne au moins l’un des deux.', true); setXTab('pos', true); return; }
-  const nowIso = new Date().toISOString();
-  const execAt = v('xDate') ? new Date(v('xDate')).toISOString() : nowIso;
-  /* dates cohérentes : jamais d'heure de sortie inventée (une sortie = entrée fausserait durée, style et jour du résultat) */
-  { const eTs = toTs(execAt), xTs = v('xExitAt') ? new Date(v('xExitAt')).getTime() : NaN, soon = Date.now() + 5 * 6e4, closedX = v('xPnl') !== '';
-    if (eTs > soon) { toast('Heure d’entrée dans le futur : vérifie la date.', true); setXTab('pos', true); $('xDate').focus(); return; }
-    if (closedX && Number.isFinite(xTs) && xTs < eTs) { toast('Heure de sortie avant l’heure d’entrée : vérifie les deux.', true); setXTab('res', true); $('xExitAt').focus(); return; }
-    if (closedX && Number.isFinite(xTs) && xTs > soon) { toast('Heure de sortie dans le futur : vérifie la date.', true); setXTab('res', true); $('xExitAt').focus(); return; }
-    if (closedX && !Number.isFinite(xTs) && Date.now() - eTs > 36e5) { toast('Position clôturée, entrée il y a plus d’une heure : indique l’heure de sortie, même approximative. Sans elle, durée, style et jour du résultat seraient faux.', true); setXTab('res', true); $('xExitAt').focus(); return; } }
-  const e = num(v('xEntry')), st = num(v('xStop')), lot = num(v('xLot')), pv = pvMap()[v('xInstrument').toUpperCase()];
-  const rec = {};
-  TF.forEach(k => rec[k] = '');
-  Object.assign(rec, {
-    id: crypto.randomUUID(), source: 'retro',
-    tDate: v('xDate') || now(), tInstrument: v('xInstrument'), tDirection: v('xDir'), tMode: v('xMode'),
-    tEntryActual: v('xEntry'), tLotActual: v('xLot'), tStop: v('xStop'), tTarget: v('xTarget'), tExitActual: v('xExit'),
-    tReason: v('xNote'), tExecAt: execAt,
-    tLoss: v('xLoss'), tGain: v('xGain'), tLatent: v('xLatent'), tPeak: v('xPeak'), tSecure: v('xSecure'), tHonest: v('xHonest'),
-    tSelf: [...$('xSelf').querySelectorAll('.on')].map(b => b.dataset.self),
-    tSelfG: [...$('xSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
-    tPrep: v('xPrep'),
-    tProba: v('xProba'), tFx: v('xFx'),
-    tAdds: v('xAdds'),
-    tAddType: Number(v('xAdds')) > 0 ? v('xAddType') : '',
-    tEntryFirst: Number(v('xAdds')) > 0 ? v('xEntryFirst') : '',
-    tRisk: v('xLoss') || (pv && Number.isFinite(e) && Number.isFinite(st) ? (Math.abs(e - st) * lot * pv).toFixed(2) : '')
-  });
-  const sm = STATE_LU()[v('xState')];
-  if (sm) { rec.tActivation = String(sm[0]); rec.tUrge = String(sm[1]); rec.tState = v('xState'); }
-  rec.hot = hotSnap(rec);
-  rec.sits = sitsAt(toTs(rec.tExecAt) || Date.now(), { retro: true, risk: riskAtEntry(rec), excludeId: rec.id, instr: rec.tInstrument || '', pol: fxPolN(rec.tFx) > 0, now: true });
-  Object.assign(rec, {
-    noMiss: false, quality: false, plan: false, images: newX.slice(), links: xLinks.slice(),
-    events: [{ date: nowIso, label: 'Saisie après exécution (hors app)' }],
-    close: v('xPnl') !== '' ? { pnl: v('xPnl'), plan: '', redo: v('xRedo'), emo: v('xEmo'), pride: { entry: v('xPrEntry'), flow: v('xPrFlow'), secure: v('xPrSecure'), exit: v('xPrExit'), risk: v('xPrRisk') } } : {},
-    exitm: emStamp({ ...((EMS.x && EMS.x.st) || {}) }),
-    tExitAt: v('xPnl') !== '' && v('xExitAt') ? new Date(v('xExitAt')).toISOString() : '',
-    created: nowIso, updated: nowIso, closedAt: v('xPnl') !== '' ? (v('xExitAt') ? new Date(v('xExitAt')).toISOString() : nowIso) : '', closedApprox: v('xPnl') !== '' && !v('xExitAt'), stopInit: v('xStop')
-  });
-  if (ctXPos) {
-    const p = ctPositions().find(x => x.id === ctXPos);
-    if (p) { rec.ct = ctSummary(p); rec.events.push({ date: nowIso, label: `🔗 Créée depuis cTrader (position ${p.id}) · trade non préparé` }); if (p.closed) ctHowApply(rec, p); }
-  }
-  rec.snapshot = await makeSnapshot(rec, false);
-  const xBr = execBreaches(rec, toTs(rec.tExecAt) || Date.now(), false), xBp = breachPatch(xBr, nowIso);
-  if (xBp.execBreach) rec.execBreach = xBp.execBreach;
-  rec.events.push(...(xBp.events || []));
-  const isOpen = v('xPnl') === '';
-  const nowS = isOpen ? LV_STATES.find(x => x[0] === $('xNowState').value) : null, urges = isOpen ? [...$('xUrge').querySelectorAll('.on')].map(b => URGES.find(u => u[0] === b.dataset.urge)).filter(Boolean) : [];
-  if (isOpen && ['be', 'lock'].includes(rec.tSecure)) {
-    const r = secureStopPatch(rec, rec.tSecure, rec.tSecure === 'lock' ? $('xStopNow').value : null);
-    if (r.err) { toast(r.err, true); setXTab('mgmt', true); return; }
-    Object.assign(rec, r.patch); rec.events.push({ date: nowIso, label: r.label });
-  } else if (isOpen && rec.tSecure === 'lock') { toast('Indique le prix de ton stop en gain.', true); setXTab('mgmt', true); return; }
-  if (nowS) rec.events.push({ date: nowIso, label: `État pendant la position : ${nowS[1]}` });
-  if (urges.length) { rec.tUrges = urges.map(u => ({ at: nowIso, k: u[0] })); urges.forEach(u => rec.events.push({ date: nowIso, label: `Envie : ${u[1]}` })); }
-  try {
-    await dbPut('trades', rec);
-    upsert(trades, rec);
-    if (nowS) await quickAct(nowS[2], nowS[3]);
-    clearExec();
-    renderAll();
-    const wk = trades.filter(t => t.source === 'retro' && toTs(t.tExecAt || t.tDate) >= Date.now() - 7 * 864e5), wkD = wk.filter(isClosed);
-    const avg = wkD.length ? wkD.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0) / wkD.length : NaN;
-    { const r = prepRate(); toast(`Écart enregistré honnêtement : ton journal reste vrai. ${wk.length === 1 ? '1ʳᵉ' : wk.length + 'ᵉ'} position hors app sur 7 jours${Number.isFinite(avg) ? ` · résultat moyen ${sg(avg)}` : ''} · préparées : ${r.prep}/${r.n}.${isOpen ? ' Elle est ici, à suivre en direct.' : ''}`, wk.length >= 3); }
-    goHomeTo(rec.id);
-  } catch (err) { toast('Erreur sauvegarde position : ' + err.message, true); }
-}
-$('xSave').onclick = saveExecuted;
-$('xAdds').addEventListener('input', () => $('xAddBox').classList.toggle('hide', !(Number($('xAdds').value) > 0)));
-document.querySelectorAll('[data-xsave]').forEach(b => { b.onclick = saveExecuted; });
-$('xClear').onclick = clearExec;
-/* « clearExec(); » : appel de démarrage, déplacé dans 99-demarrage.js */
-
-/* ==========================================================================
    21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
    ========================================================================== */
 $('aInstChips').onclick = e => {
   const b = e.target.closest('[data-v]');
   if (b) { $('aInstrument').value = b.dataset.v; $('aInstrument').dispatchEvent(new Event('input', { bubbles: true })); syncSeg(); }
 };
-$('xInstChips').addEventListener('click', syncSeg);
 $('aInstrument').addEventListener('input', syncSeg);
-$('xInstrument').addEventListener('input', syncSeg);
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-fill-to]');
   if (f) {
@@ -704,7 +586,6 @@ addEventListener('scroll', () => {
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
     if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
     if ($('journal').classList.contains('active')) return;
-    if ($('exec').classList.contains('active')) return; /* étapes affichées une à une : pas de suivi au défilement */
     if (!$('prepare').classList.contains('active')) return; /* Préparer : étapes une à une, pas de suivi au défilement */
   });
 }, { passive: true });
@@ -719,131 +600,6 @@ const toggleFilter = (inputId, chipVal, render) => {
   syncSeg();
 };
 $('aListInstChips').onclick = e => { const b = e.target.closest('[data-v]'); if (b) toggleFilter('aSearch', b.dataset.v, renderAnalyses); };
-
-/* ==========================================================================
-   24. POSITION DÉJÀ EXÉCUTÉE : même logique de bulles
-   ========================================================================== */
-/* Exécutée en 3 étapes, une seule affichée à la fois : Entrée · Gestion · Clôture */
-var XSTEP = { ana: 's1', pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', exitm: 's3', bil: 's4', s1: 's1', s2: 's2', s3: 's3', s4: 's4' };
-var xStep = 's1';
-function xOpen() { return $('xStatus').value === 'open'; }
-function setXTab(tab, scroll) {
-  const MAP = XSTEP || { pos: 's1', ctx: 's1', shots: 's1', mgmt: 's2', res: 's3', s1: 's1', s2: 's2', s3: 's3' };
-  let st = MAP[tab] || 's1';
-  if ((st === 's3' || st === 's4') && xOpen()) st = 's2';
-  xStep = st;
-  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => { b.classList.toggle('on', b.dataset.xtab === st); b.classList.toggle('hide', (b.dataset.xtab === 's3' || b.dataset.xtab === 's4') && xOpen()); });
-  $('prepExec').querySelectorAll('[data-xs]').forEach(el => el.classList.toggle('xs-on', el.dataset.xs === st));
-  $('xNext2').classList.toggle('hide', xOpen());
-  $('prepExec').querySelectorAll('.xopen-note').forEach(el => el.classList.toggle('hide', !xOpen()));
-  renderLadderExec();
-  if (scroll) {
-    const el = $('prepExec').querySelector(`[data-px="${tab}"]`) || $('xTabs');
-    scrollToPanel(el === $('xTabs') ? $('prepExec').querySelector(`.xpanel[data-xs="${st}"]`) : el, $('xTabs'));
-  }
-}
-$('prepExec').addEventListener('click', e => {
-  const g = e.target.closest('[data-xgo]'); if (g) { setXTab(g.dataset.xgo, true); return; }
-  const q = e.target.closest('[data-xexit]');
-  if (q) {
-    const src = { tp: 'xTarget', be: 'xEntry', sl: 'xStop' }[q.dataset.xexit], val = $(src).value.trim();
-    if (!val) { toast(q.dataset.xexit === 'tp' ? 'Pas de TP saisi à l’étape Entrée.' : q.dataset.xexit === 'sl' ? 'Pas de stop saisi à l’étape Entrée.' : 'Pas d’entrée saisie.', true); return; }
-    $('xExit').value = val;
-    const pr = PAIRS.find(x => x.c === 'exec' && x.k === 'exit'); if (pr) pr.last = 'p';
-    refreshPairs('exec', true); markXTabs(); renderLadderExec();
-  }
-});
-/* position encore ouverte : l'étape ② parle au présent, propose les gestes de gestion réels et le volet comportement */
-function xTense() {
-  const o = xOpen();
-  $('xMgmtT').textContent = o ? '📡 Où en est la position, maintenant' : '🧭 Gestion pendant la position';
-  $('xMgmtH').textContent = o ? 'La position vit : note où en est ton stop et ce qui se passe en toi. Ensuite, tu la suis en haut de cette page.' : 'Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.';
-  $('xSelfGL').textContent = o ? 'Qu’est-ce qui me pilote en ce moment ?' : 'Qu’est-ce qui a dirigé mes décisions pendant la position ?';
-  $('xLatentL').textContent = o ? 'Est-elle en profit, ou l’a-t-elle été ?' : 'A-t-elle été en profit à un moment ?';
-  $('xNeverB').textContent = o ? '⏳ Pas encore' : '🚫 Jamais en profit';
-  $('xPeakL').textContent = o ? 'Profit latent max jusqu’ici ($)' : 'Profit latent maximum ($)';
-  $('xSecureL').textContent = o ? 'Où est mon stop maintenant ?' : 'Qu’ai-je fait de ce profit ?';
-  document.querySelectorAll('#prepExec .xnow').forEach(el => el.classList.toggle('hide', !o));
-  document.querySelectorAll('[data-for="xSecure"] .xpast').forEach(el => el.classList.toggle('hide', o));
-  if (o && ['gain', 'gave', 'lost'].includes($('xSecure').value)) { $('xSecure').value = ''; syncSeg(); }
-  $('xLockBox').classList.toggle('hide', $('xSecure').value !== 'lock');
-  if (!$('xUrge').children.length && URGES) $('xUrge').innerHTML = URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}" data-urge="${k}">${l}</button>`).join('');
-}
-$('xUrge').addEventListener('click', e => {
-  const b = e.target.closest('[data-urge]'); if (!b) return;
-  b.classList.toggle('on');
-  const last = [...$('xUrge').querySelectorAll('.on')].pop();
-  const [tone, txt] = last ? urgeReply(last.dataset.urge, null) : ['', ''];
-  $('xUrgeMsg').innerHTML = txt ? `<div class="cf-ch ${tone}">${esc(txt)}</div>` : '';
-});
-document.querySelector('[data-for="xSecure"]').addEventListener('click', () => setTimeout(() => $('xLockBox').classList.toggle('hide', $('xSecure').value !== 'lock'), 0));
-$('xStatus').addEventListener('change', xTense);
-$('xStatus').addEventListener('change', () => { setXTab((xStep === 's3' || xStep === 's4') && xOpen() ? 's2' : xStep); markXTabs(); });
-function markXTabs() {
-  const v = k => $(k).value.trim();
-  const ok = {
-    s1: ['xInstrument', 'xDir', 'xEntry', 'xLot', 'xPrep', 'xState'].every(v),
-    s2: !!v('xLatent') || !!$('xSelfG').querySelector('.on') || Number(v('xAdds')) > 0,
-    s3: v('xPnl') !== '' && !!((EMS || {}).x && EMS.x.st.how),
-    s4: ['xPrEntry', 'xPrFlow', 'xPrSecure', 'xPrExit', 'xPrRisk'].every(v)
-  };
-  $('xTabs').querySelectorAll('[data-xtab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.xtab]));
-  renderXDock();
-  renderXStyle();
-}
-$('xTabs').onclick = e => { const b = e.target.closest('[data-xtab]'); if (b) setXTab(b.dataset.xtab, true); };
-function xLiveTrade() {
-  const v = k => $(k).value.trim(), iso = k => v(k) ? new Date(v(k)).toISOString() : '';
-  return { tMode: v('xMode'), tDirection: v('xDir'), tEntryActual: v('xEntry'), tEntryPlan: v('xEntry'), tStop: v('xStop'), tTarget: v('xTarget'), tExitActual: v('xExit'), tExecAt: iso('xDate'), tExitAt: iso('xExitAt'), close: { pnl: xOpen() ? '' : v('xPnl') }, exitm: ((EMS || {}).x && EMS.x.st) || {} };
-}
-function renderXStyle() {
-  if (!$('xStyle')) return;
-  const t = xLiveTrade();
-  $('xStyle').innerHTML = t.close.pnl !== '' && t.tMode ? styleBoxHtml(t, { closedAt: t.tExitAt || new Date().toISOString() }) : '';
-}
-$('xExitNow').onclick = () => { $('xExitAt').value = toLocalInput(new Date().toISOString()); markXTabs(); };
-/* analyse liée à une position saisie après coup */
-var xLinks = [], xAnaPick = false;
-function renderXAna() {
-  const box = $('xAnaBox'); if (!box) return;
-  const inst = $('xInstrument').value.trim(), used = new Set([...trades, ...skipped].flatMap(t => t.links || []));
-  const linked = xLinks.map(id => analyses.find(a => a.id === id)).filter(Boolean);
-  let html = linked.map(a => `<div class="alinked"><div class="alinked-h"><span>🔗</span><div style="flex:1;min-width:0"><b>${esc(anaTitle(a))}</b> ${a.aOppDir ? dirPill(a.aOppDir) : ''}<small class="hint" style="display:block">${esc(ago(a.updated || a.created))}${KIND_L[a.aNextKind] ? ' · ' + KIND_L[a.aNextKind][1] : ''}</small></div><button type="button" class="ghost small-btn" data-xaun="${a.id}" aria-label="Délier">✕</button></div>${miniUt(a.uts)}${a.aOppDir && $('xDir').value && a.aOppDir !== $('xDir').value ? `<div class="cf-ch bad" style="margin-top:6px">Ton analyse prévoyait ${a.aOppDir === 'Achat' ? 'un achat' : 'une vente'}, ta position est ${$('xDir').value === 'Achat' ? 'un achat' : 'une vente'}.</div>` : ''}</div>`).join('');
-  if (!analyses.length) html += '<p class="hint" style="margin:0">Aucune analyse enregistrée pour l’instant.</p>';
-  else if (xAnaPick || !linked.length) {
-    const list = analyses.filter(a => !xLinks.includes(a.id)).map(a => ({ a, sc: (inst && a.aInstrument === inst ? 1e13 : 0) - (used.has(a.id) ? 8e12 : 0) + toTs(a.updated || a.created) })).sort((x, y) => y.sc - x.sc).slice(0, 10).map(x => x.a);
-    html += !linked.length && !xAnaPick ? `<button type="button" class="linkbtn" data-xapick style="margin:0">🔗 Lier l’analyse qui a motivé cette position</button>`
-      : `<div class="acarousel">${list.map(a => `<div class="acard${inst && a.aInstrument === inst ? ' same' : ''}"><div class="acard-h"><b>${esc(a.aInstrument || '—')}</b>${a.aOppDir ? dirPill(a.aOppDir) : ''}<span class="hint">${esc(ago(a.updated || a.created))}</span></div><small class="acard-t">${esc(a.aName || (a.aReading || a.aScenario || '').slice(0, 60) || 'Analyse')}</small>${miniUt(a.uts)}<div class="acard-m">${KIND_L[a.aNextKind] ? `<span class="badge ${KIND_L[a.aNextKind][0]}">${KIND_L[a.aNextKind][1]}</span>` : ''}${used.has(a.id) ? '<span class="badge">déjà utilisée</span>' : ''}</div><div class="acard-b"><button type="button" class="small-btn" data-xalink="${a.id}">🔗 Lier</button></div></div>`).join('')}</div><button type="button" class="linkbtn" data-xapick style="margin:6px 0 0">− Fermer la liste</button>`;
-  } else html += `<button type="button" class="linkbtn" data-xapick style="margin:2px 0 0">＋ Lier une autre analyse</button>`;
-  box.innerHTML = html;
-  box.closest('.xpanel')?.classList.toggle('xp-empty', !analyses.length); /* rien à lier : le bloc s'efface */
-}
-$('xAnaBox').addEventListener('click', e => {
-  const l = e.target.closest('[data-xalink]'), u = e.target.closest('[data-xaun]'), p = e.target.closest('[data-xapick]');
-  if (l) {
-    xLinks.push(l.dataset.xalink); xAnaPick = false;
-    const a = analyses.find(x => x.id === l.dataset.xalink);
-    if (a && !$('xInstrument').value.trim() && a.aInstrument) { $('xInstrument').value = a.aInstrument; $('xInstrument').dispatchEvent(new Event('input', { bubbles: true })); }
-    if (a && !$('xDir').value && a.aOppDir) { $('xDir').value = a.aOppDir; syncSeg(); }
-    toast('Analyse liée.');
-  }
-  if (u) xLinks = xLinks.filter(id => id !== u.dataset.xaun);
-  if (p) xAnaPick = !xAnaPick;
-  if (l || u || p) renderXAna();
-});
-['xInstrument', 'xDir'].forEach(i => { $(i).addEventListener('change', renderXAna); $(i).addEventListener('input', renderXAna); });
-$('xDir').closest('.grid').addEventListener('click', () => setTimeout(renderXAna, 0));
-['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(markXTabs, 0)));
-$('xFiles').onchange = async () => {
-  const files = [...$('xFiles').files];
-  if (!files.length) return;
-  newX.push(...await processImages(files, 'during'));
-  $('xFiles').value = '';
-  renderUploadPreview('xPreview', newX, ['before', 'during', 'after']);
-  markXTabs();
-};
-/* « setXTab('pos'); » : appel de démarrage, déplacé dans 99-demarrage.js */
-/* « markXTabs(); » : appel de démarrage, déplacé dans 99-demarrage.js */
 
 /* ==========================================================================
    25. ÉVOLUTION ET JOURNAL : bulles de saut

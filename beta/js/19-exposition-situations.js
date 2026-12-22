@@ -49,7 +49,7 @@ function expoRulesHtml() {
     <div class="exi-h"><b>🎚 Ton droit d’exposition · les règles</b><button type="button" class="ghost small-btn" data-exi-close aria-label="Fermer">✕</button></div>
     ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} € par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}` : ''}
     <h4>✅ Un trade « propre » respecte ces 5 règles</h4>
-    <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade saisi après coup dans Exécutée ne compte jamais.</li>
+    <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade pris sans fiche ne compte jamais.</li>
       <li><b>Stop jamais éloigné.</b> Le rapprocher est permis. L’éloigner une seule fois casse la règle, même si tu le remets ensuite.</li>
       <li><b>Lot ≤ lot prévu</b> à la première entrée.</li>
       <li><b>Renforts conformes</b> : pas de moyenne à la baisse, pas de surexposition.</li>
@@ -274,11 +274,6 @@ function sitBlockHtml(keys, opts = {}) {
 }
 /* phase de gains : ton schéma à toi */
 function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
-function gainsBannerHtml() {
-  if (!gainsPhase()) return '';
-  const mp = dayMaxPos();
-  return `<div class="sit-gains">🚀 <b>Phase de gains : c’est là que tu dérapes d’habitude.</b><span>Lot du plan, pas plus${mp ? ` · ${mp} position${mp > 1 ? 's' : ''} max aujourd’hui` : ''} · stops qui ne s’éloignent jamais.</span></div>`;
-}
 /* une position classée « pas prise » pour cause de situation à risque (compte comme patience) */
 async function skipTrade(t0, reason, note = '') {
   const nowIso = new Date().toISOString();
@@ -346,8 +341,6 @@ document.addEventListener('click', async e => {
   if (e.target.closest('[data-later-open]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); if (t) editT(t); else { go('prepare'); setPrepTab('pos'); } return; }
   if (e.target.closest('[data-later-drop]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); try { if (t && !isExec(t)) await skipTrade(t, 'risk'); await patchSettings({ laterT: null }); } catch (err) { toast('Erreur : ' + err.message, true); return; } toast('🧘 Laissée de côté : ça compte comme une bonne décision.'); renderHome(); }
 });
-/* Exécutée : le sas « es-tu déjà dans le marché ? » montre ton passé quand la situation est à risque */
-function sitSasHtml() { const k = sitsAt(Date.now(), { retro: true }).filter(x => x !== 'noprep'); return sitPanelHtml(k.length ? ['noprep', ...k] : []); }
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
    Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
    12 h plus tard au moins, tu les confirmes ou tu les corriges (t.cold). Corriger n'abaisse aucun score : c'est de la lucidité.
@@ -401,12 +394,12 @@ document.addEventListener('click', async e => {
   catch (err) { toast('Erreur : ' + err.message, true); }
 });
 /* au moment de déclarer : ton propre historique à froid, s'il te contredit */
-var CLAIM_SRC = [['xPrep', 'thought', 'prep'], ['xState', 'calm', 'calm'], ['xProba', 'high', 'proba'], ['tProba', 'high', 'proba'], ['xHonest', 'yes', 'honest'], ['tHonest', 'yes', 'honest']];
+var CLAIM_SRC = [['nxPrep', 'thought', 'prep'], ['cPrep', 'thought', 'prep'], ['cState', 'calm', 'calm'], ['cHonest', 'yes', 'honest'], ['tProba', 'high', 'proba'], ['tHonest', 'yes', 'honest']];
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-v],[data-self]'); if (!b) return;
   const grp = b.closest('.seg,.chips'); if (!grp) return;
   let k = '';
-  if (b.dataset.self && ['patient', 'control', 'plan'].includes(b.dataset.self) && grp.closest('#xSelf,#tSelfP')) k = b.dataset.self;
+  if (b.dataset.self && ['patient', 'control', 'plan'].includes(b.dataset.self) && grp.closest('#cSelf,#tSelfP')) k = b.dataset.self;
   else { const f = grp.dataset.for, m = CLAIM_SRC.find(x => x[0] === f && x[1] === b.dataset.v); if (m) k = m[2]; }
   if (!k) return;
   setTimeout(() => {
@@ -420,14 +413,14 @@ document.addEventListener('click', e => {
 function coldMindHtml() {
   const R0 = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).length);
   const q = coldQueue().length;
-  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${plur(R0.length, 'relecture')} à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil › À traiter).'}</div></div>`;
+  if (R0.length < 3) return `<div class="ev-ans"><small>🪞 Lucidité à chaud</small><div>${R0.length ? `${plur(R0.length, 'relecture')} à froid : il en faut 3 pour un premier constat.` : 'Se construit avec les relectures à froid, le lendemain de chaque position (Accueil, « À faire »).'}</div></div>`;
   const tot = R0.reduce((a, t) => a + t.cold.claims.length, 0), bad = R0.reduce((a, t) => a + (t.cold.wrong || []).length, 0), okP = Math.round(100 * (tot - bad) / tot);
   const rows = CLAIMS.map(([k]) => ({ k, ...coldStat(k) })).filter(x => x.n >= 2).sort((a, b) => b.wrong / b.n - a.wrong / a.n);
   const worst = rows.find(x => x.wrong);
   return `<div class="ev-ans cold-s ${okP >= 80 ? 'ok' : okP >= 60 ? 'warn' : 'bad'}"><small>🪞 Lucidité à chaud · ${R0.length} position${R0.length > 1 ? 's' : ''} relue${R0.length > 1 ? 's' : ''} à froid</small>
     <div class="cold-l"><b class="cold-n">${okP} %</b> de tes déclarations d’entrée tiennent le lendemain.${worst ? `<br>Tu te trompes le plus sur <b>${esc(claimL(worst.k).replace(/^\S+\s/, '').toLowerCase())}</b> : corrigé ${worst.wrong} fois sur ${worst.n}.` : ''}</div>
     ${rows.length ? `<div style="margin-top:8px">${rows.map(x => { const p = Math.round(100 * (x.n - x.wrong) / x.n); return `<div class="brow"><div>${esc(claimL(x.k))}</div><div class="bt"><i class="b-${p >= 80 ? 'ok' : p >= 60 ? 'warn' : 'bad'}" style="width:${p}%"></i></div><div class="bv">${x.n - x.wrong}/${x.n}</div></div>`; }).join('')}</div>` : ''}
-    ${q ? `<p class="hint" style="margin:6px 0 0">${q} relecture${q > 1 ? 's' : ''} à froid en attente dans Accueil › À traiter.</p>` : ''}</div>`;
+    ${q ? `<p class="hint" style="margin:6px 0 0">${q} relecture${q > 1 ? 's' : ''} à froid en attente dans Accueil, « À faire ».</p>` : ''}</div>`;
 }
 /* ---------- après une violation : protocole de fin de journée, puis reprise le lendemain ---------- */
 var IFTHEN = {

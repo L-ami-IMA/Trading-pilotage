@@ -20,6 +20,6 @@ window.mkSeed=(sc)=>{const D=864e5,H=36e5,n=Date.now(),iso=t=>new Date(t).toISOS
  if(sc==='stop'){tr(today,{r:-1,dur:5e5});tr(today+15*6e4,{r:-1,dur:5e5,wide:true});}
  if(sc==='perte'){tr(n-40*6e4,{r:-1,dur:6e5,lesson:'Après une perte je cherche à me refaire : fermer l’appli 30 min.'});}
  const today0=new Date().toLocaleDateString('sv');
- const set={id:'settings',loss:'750',riskDef:'250',maxPos:'3',acctBase:'100000',acctType:'2step',favs:'BTC, DJ, DAX',pv:'DAX=1, DJ=1, BTC=1',pvOk:true,expoStart:iso(n-20*D),lastExport:iso(n-D),firstName:'',commit:sc==='vide'?null:{rule:'stop',since:iso(n-3*D),until:iso(n+4*D)},dayPlans:sc==='vide'||sc==='matin'?{}:{[today0]:{instr:['DAX','DJ'],maxPos:3,obst:'revenge',parade:'',at:iso(n-4*H)}}};
+ const set={id:'settings',loss:'750',riskDef:'250',maxPos:'3',acctBase:'100000',acctType:'2step',favs:'BTC, DJ, DAX',pv:'DAX=1\nDJ=1\nBTC=1',pvOk:true,expoStart:iso(n-20*D),lastExport:iso(n-D),firstName:'',commit:sc==='vide'?null:{rule:'stop',since:iso(n-3*D),until:iso(n+4*D)},dayPlans:sc==='vide'||sc==='matin'?{}:{[today0]:{instr:['DAX','DJ'],maxPos:3,obst:'revenge',parade:'',at:iso(n-4*H)}}};
  const ct={id:'ctrader',cid:'x',csec:'y',tok:'z',acc:'7634451',live:false,ordOn:true,ordPerm:'ok',syms:{101:{name:'GER40.cash',lotSize:100,digits:2}},deals:{},matchFrom:iso(n-3*H),lastSync:iso(n-6e5),map:{}};
  return {T,A,set,ct:sc==='sansct'||sc==='vide'?null:ct,fk};};

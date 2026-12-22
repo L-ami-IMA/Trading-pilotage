@@ -6,7 +6,7 @@
    Les clés restent dans ce téléphone (IndexedDB, store meta, id « ctrader »), jamais dans la sauvegarde.
    ========================================================================== */
 var CT = null;                 /* état chargé depuis IndexedDB */
-var ctBusy = false, ctMsg = '', ctXPos = null, ctOpenCard = {};
+var ctBusy = false, ctMsg = '', ctOpenCard = {};
 const CT_HOST = 'wss://demo.ctraderapi.com:5036', CT_HOST_LIVE = 'wss://live.ctraderapi.com:5036';
 const CT_PT = { APP_AUTH: 2100, ACC_AUTH: 2102, SYMBOLS: 2114, SYMBOL_BY_ID: 2116, DEALS: 2133, BARS: 2137, ERROR: 2142, REFRESH: 2173, HEARTBEAT: 51 };
 const CT_TOK_LIFE = 2628000e3; /* 30 jours */
@@ -16,6 +16,8 @@ async function ctLoad() { try { CT = (await dbGet('meta', 'ctrader')) || null; }
 async function ctSave(patch) { CT = { ...(CT || { id: 'ctrader' }), ...patch, id: 'ctrader' }; await dbPut('meta', CT); return CT; }
 const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
 
+/* réponse perdue : la demande est peut-être passée quand même (jamais « réessaie » sans avoir relu cTrader) */
+const ctLost = m => { const e = new Error(m); e.lost = true; return e; };
 /* ---------- client WebSocket JSON ---------- */
 function ctClient(live) {
   let ws, hb, seq = 0;
@@ -23,10 +25,10 @@ function ctClient(live) {
   const api = {
     open: () => new Promise((res, rej) => {
       ws = new WebSocket(live ? CT_HOST_LIVE : CT_HOST);
-      const to = setTimeout(() => rej(new Error('Serveur cTrader injoignable (réseau ?).')), 15000);
+      const to = setTimeout(() => { rej(new Error('Serveur cTrader injoignable (réseau ?).')); api.close(); }, 15000);
       ws.onopen = () => { clearTimeout(to); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
       ws.onerror = () => { clearTimeout(to); rej(new Error('Connexion au serveur cTrader impossible.')); };
-      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(new Error('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
+      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(ctLost('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
       ws.onmessage = ev => {
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         const w = m.clientMsgId && wait.get(m.clientMsgId);
@@ -39,7 +41,7 @@ function ctClient(live) {
     send: (pt, payload, ms = 25000) => new Promise((res, rej) => {
       const id = 'c' + (++seq); wait.set(id, { res, rej });
       try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
-      setTimeout(() => { if (wait.has(id)) { wait.delete(id); rej(new Error('Le serveur cTrader ne répond pas.')); } }, ms);
+      setTimeout(() => { if (wait.has(id)) { wait.delete(id); rej(ctLost('Le serveur cTrader ne répond pas.')); } }, ms);
     }),
     close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
   };
@@ -48,7 +50,8 @@ function ctClient(live) {
 async function ctSession() {
   const c = ctClient(!!CT.live);
   await c.open();
-  await c.send(CT_PT.APP_AUTH, { clientId: CT.cid, clientSecret: CT.csec });
+  try { await c.send(CT_PT.APP_AUTH, { clientId: CT.cid, clientSecret: CT.csec }); }
+  catch (e) { c.close(); throw e; } /* sinon chaque nouvel essai laisserait une connexion ouverte */
   /* jeton renouvelé seul après 20 jours, par le serveur cTrader lui-même */
   /* en bêta, jamais de renouvellement du jeton : il invaliderait celui de la vraie appli */
   if (!IS_BETA && CT.rtok && Date.now() - toTs(CT.tokAt || 0) > 20 * 864e5) {

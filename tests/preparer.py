@@ -82,6 +82,6 @@ with sync_playwright() as pw:
         ok=True
         for t in ('uts','read','levels','test'): p.evaluate('t=>setPTab(t)',t); p.wait_for_timeout(120); ok&=p.evaluate('document.documentElement.scrollWidth')<=w; 
         T(f'{w}px sans débordement',ok or print(p.evaluate('[document.documentElement.scrollWidth,...[...document.querySelectorAll("#prepare *,.pp-dock *,#hdr *")].filter(x=>x.getBoundingClientRect().right>innerWidth+1&&x.offsetParent).slice(0,4).map(x=>x.id+x.className)]'))); p.evaluate("setPTab('uts')"); snap(p,f'w{w}'); 
-        if w==360: p.evaluate("go('exec')"); p.wait_for_timeout(300); snap(p,'exec')
+        if w==360: p.evaluate("nxOpen()"); p.wait_for_timeout(300); snap(p,'ailleurs'); p.evaluate("nxClose()"); p.wait_for_timeout(200)
         ctx.close()
     b.close(); print(sum(R),'/',len(R))

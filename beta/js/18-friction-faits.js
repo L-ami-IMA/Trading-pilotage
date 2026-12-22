@@ -176,7 +176,7 @@ async function patchSettings(patch) {
 
 /* ---------- Après un enregistrement : où tu atterris ----------
    Règle unique : une NOUVELLE saisie terminée te ramène à l'Accueil, sur l'élément que tu viens de créer
-   (mis en évidence), là où « À traiter » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
+   (mis en évidence), là où « À faire » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
 function goHomeTo(id) {
   go('home'); hmOpenFor(id);
   setTimeout(() => {
@@ -231,7 +231,7 @@ function revealNextQ(btn) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
+  if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
@@ -346,7 +346,7 @@ function fxSrRow(F) {
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
 }
 function fxHtml(p) {
-  const F = fxGet(p), exec = p === 'x', c = fxCalc(F, exec), none = (F.el || []).includes('none'), pn = fxPolN(F);
+  const F = fxGet(p), exec = p !== 't', c = fxCalc(F, exec), none = (F.el || []).includes('none'), pn = fxPolN(F);
   const tile = (k, v, ic, w, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="fxt${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><span>${ic}</span><small>${w}</small></button>`;
   const row = (lab, body, cls = '') => `<div class="fxrow ${cls}"><div class="fxl">${lab}</div><div class="fxq">${body}</div></div>`;
   /* questions dans l'ordre ; on n'affiche que jusqu'à la première sans réponse */
@@ -381,11 +381,11 @@ function fxHtml(p) {
 }
 function fxWrite(p, F) {
   $(p + 'Fx').value = JSON.stringify(F);
-  const c = fxCalc(F, p === 'x'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
+  const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
 function fxRender(p) { const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; h.innerHTML = fxHtml(p); h.dataset.sig = $(p + 'Fx').value; }
 function fxSync(p) { if (typeof FX_EL === 'undefined' || !FX_EL) return; const h = document.querySelector(`[data-fxh="${p}"]`); if (h && (h.dataset.sig === undefined || h.dataset.sig !== $(p + 'Fx').value)) fxRender(p); }
-function fxAfter(p, h) { if (p === 't') updatePrepareStatus(); else { try { xHints(); } catch {} } h.dispatchEvent(new Event('input', { bubbles: true })); }
+function fxAfter(p, h) { if (p === 't') updatePrepareStatus(); h.dispatchEvent(new Event('input', { bubbles: true })); }
 document.addEventListener('click', async e => {
   const h = e.target.closest('[data-fxh]'); if (!h) return;
   const p = h.dataset.fxh, F = fxGet(p);
@@ -412,11 +412,11 @@ document.addEventListener('input', e => {
   else return;
   fxWrite(p, F); h.dataset.sig = $(p + 'Fx').value;
   const n = h.querySelector('[data-fxrsn]'); if (n) { const k = fxRsN(F); n.textContent = k; n.className = 'fxrs-n ' + (k >= 2 ? 'ok' : 'bad'); }
-  const o = h.querySelector('[data-fxout]'); if (o) o.innerHTML = fxGauge(fxCalc(F, p === 'x'), p === 'x');
+  const o = h.querySelector('[data-fxout]'); if (o) o.innerHTML = fxGauge(fxCalc(F, p !== 't'), p !== 't');
   if (rt) { const nx = h.querySelector(`[data-fxrow="${+rt.dataset.fxrt + 1}"]`); if (nx && rt.value.trim().length >= 3) nx.classList.remove('hide'); }
   if (p === 't') updatePrepareStatus();
 });
-/* « fxSync('t'); fxSync('x'); » : appel de démarrage, déplacé dans 99-demarrage.js */
+/* « fxSync('t'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 /* Évolution : ce que tes faits et ton temps de vie t'apprennent */
 function fxStatsHtml() {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[1] && x[1].done);
@@ -435,14 +435,6 @@ var sitDetK = null;
 function sitCostVal(k) {
   const since = Date.now() - 30 * 864e5, L = trades.filter(t => isClosed(t) && closedTs(t) >= since && sitsOfTrade(t).includes(k)).map(rReal).filter(Number.isFinite);
   return { n: L.length, sum: L.reduce((a, b) => a + b, 0) };
-}
-/* Préparer : même lecture que l'accueil (prudence, ta règle, ta leçon, les cartes) */
-function sitPanelHtml(keys) {
-  if (!keys.length) return '';
-  const P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), rule = P ? (P.parade || (O && O[2]) || '') : '', les = sitLesson(keys);
-  return `<div class="hv hv-warn"><div class="hv-top"><span class="hv-i">⚠️</span><div><b>Prudence</b><small>${keys.length > 1 ? keys.length + ' situations à risque' : '1 situation à risque'} en ce moment</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>
-    ${les ? `<div class="hv-les">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></div>` : ''}
-    <div data-sitcards data-sitkeys="${keys.join(',')}">${sitCardsHtml(keys)}</div>`;
 }
 function sitCardsHtml(keys) {
   const cards = keys.map(k => {

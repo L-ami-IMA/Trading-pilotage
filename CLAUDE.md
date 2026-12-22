@@ -1,12 +1,12 @@
 # Trading-pilotage — notes de développement
 
-Journal de trading personnel (Préparer / Exécutée / Accueil / Journal / Évolution), installé comme appli web
+Journal de trading personnel (Préparer / Graphique / Accueil / Journal / Évolution), installé comme appli web
 depuis GitHub Pages. Tout est en français. Les données (fiches, analyses, captures, clés cTrader) restent
 sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 22/12/2026, 21 h** : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
+- **État au 22/12/2026, 23 h 45** : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
 - **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
@@ -142,7 +142,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
       entrée → stop → objectif, sens déduit du stop, écrit dans les champs à la fermeture (`ordPlanWrite`). Montants $ des lignes de prix masqués.
     · Lot automatique depuis stop + risque (`lotFill`) jusqu'à ce qu'il écrive un autre lot ; vider le champ = automatique.
     · Carte « En cours » (ouverte chez cTrader) : 📈 Graph (`opGraph` : instrument, UT où l'entrée est visible, niveaux dans l'échelle `OR.posFit`, flèche
-      d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer / Exécutée.
+      d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer.
     · Voie « Préparées » : ⚡ Passer l'ordre (`data-ord-go`, direct au ticket si tout est vert) ; ordre en attente (`ordPendOf`) → Graph / Gérer l'ordre,
       jamais « pas prise » tant que l'ordre vit. Ordre annulé appli fermée → `status: 'gone'` (`ordReconcile`).
     · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
@@ -218,6 +218,18 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Outils + « Terminé » sous le pouce ; couleurs, trait, copier, effacer au-dessus. L'outil reste actif (on enchaîne) ; un simple toucher choisit une annotation (`pick`), seule la choisie s'attrape ; outil éteint = le doigt déplace l'image.
     · « Demi-droite » = droite + « Prolonger jusqu'au bord ». Texte : toucher l'endroit, puis un mot tout prêt (`IE_WORDS`) ou le clavier. Loupe en posant un point. Dernier outil / couleur / trait repris (`localStorage.ieSty`).
     · Rien ne se perd : ✕ ET « retour » du téléphone (`ov._back`) demandent avant d'abandonner (avant : un retour effaçait tout) ; messages au-dessus de l'éditeur (avant : cachés derrière). « Terminé » sans changement ne réécrit rien.
+  - ONGLETS (22/12 au soir, à sa demande) : Préparer · Graphique · Accueil · Journal · Évolution, icônes au trait dans `index.html` ; Réglages = bouton de l'en-tête (`go('backup')`, onglet sur écran large).
+    « Graphique » (`data-page="chart"`) n'est pas une page : il ouvre `chartOpen()` par-dessus l'écran en cours, « retour » y ramène. Point bleu = position en cours, Préparer et Graphique
+    pâlis en Stop sans position ouverte (`navSync`, jamais bloqués). Plus de bouton Graphique dans l'en-tête ni sur l'Accueil (doublons).
+    · L'écran « Exécutée » N'EXISTE PLUS (ni `#exec`, ni les champs `x…`, ni le sas « Es-tu déjà dans le marché ? » ; `settings.sasLog` gardé). Ce qui le remplace, `beta/js/32-position-ailleurs.js` :
+      position cTrader ouverte = fiche créée seule (26) ; déjà clôturée = une touche, « Créer sa fiche » (`nxFromCt` → `opAdopt` + `ctApplyPatch`) ; prise ailleurs ou sans cTrader = feuille `.nxs`
+      (bas du Journal, et Accueil si cTrader n'est pas branché) : le strict nécessaire, le reste se remplit dans la fiche.
+    · Fiche prise sans préparation : « Ce que montre le graphique » (faits, raisons, temps de vie ; `cFx`, préfixe `c`) au lieu de « Ai-je un vrai avantage ? », et plus de comparaison à un plan qui n'existe pas (`renderSnap`).
+  - FIABILITÉ DES ORDRES (22/12 au soir, essais dans `tests/fiabilite.py`). Règles à ne jamais casser : JAMAIS deux ordres pour une entrée, JAMAIS « fait » sans l'avoir vu chez cTrader.
+    · `e.lost` (`ctLost`) = réponse perdue : la demande est peut-être passée. `ordSend` relit alors cTrader (`ordRecover`, par commentaire) avant de parler ; `ordClosePos` ne dit « clôturée » que confirmée ou relue.
+    · Entrée sur ligne : l'envoi est noté avant de partir (`lnSend` : cid, `sendAt`, `sendK`). Ordre absent ou sans réponse → `lnResolve` (position, ordre, puis transactions `lnDealOf`) AVANT de reposer.
+      Avant : ligne remplie appli fermée, sans robot = un 2ᵉ ordre partait à la réouverture. Annulation refusée → l'entrée reste affichée armée (`lnCancelOrder` remonte l'erreur). Pas de prix = pas d'ordre.
+    · Relecture ratée à la connexion → on referme et on réessaie (avant : « connecté » sans connaître les positions). Connexion refusée → la prise est fermée (`ctSession`).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -243,15 +255,16 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
 Avant une publication : simuler la mise à jour sur place (ancienne version servie, données écrites par elle, fichiers remplacés
-au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
+au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Préparer/Journal/Évolution,
 ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
-- `python3 tests/tout.py` = tout (environ 7 min, à lancer en deux fois si la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 22/12 au soir, tout passe : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, robot, publication.
+- `python3 tests/tout.py` = tout (environ 11 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
+  Le 22/12 au soir, tout passe : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, robot, publication.
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
+- Pannes voulues du faux serveur : `__FK.lose` (ordre passé, réponse perdue), `noClose`, `noCancel`, `reject`, `badAuth`, `badRec`.
 - Pour étendre le faux serveur : il répond en `payloadType + 1` avec le même `clientMsgId` ; 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions,
   2137 bougies, 2127 → 2131 prix, 2106 ordre (2126 « accepté » puis « rempli »), 2108 annuler, 2109 / 2110 modifier, 2111 clôturer, 2132 refus.
 - Pièges : l'Accueil garde ses propres boutons de clôture dans la page (viser `#orSheet …`), et `[data-save]` existe à plusieurs endroits (viser `.ie …`).
@@ -265,7 +278,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », et tous les nouveaux écrans du 22/12.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets et la fiabilité des ordres.
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -281,6 +294,7 @@ l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 i
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.
 - Les fiches de la bêta et celles de la vraie appli sont dans deux bases séparées : publier ne transporte PAS les fiches faites dans la bêta,
   et restaurer une sauvegarde JSON REMPLACE tout (jamais celle de la bêta dans la vraie appli : elle effacerait ses vraies fiches). Lui en parler avant.
+- Autre défaut de la version en service, corrigé dans la bêta : réseau coupé pendant l'envoi = « Réessaie » alors que l'ordre est peut-être passé (risque de doublon).
 - La publication corrige un vrai défaut de la version en service : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1),
   `ctPositions` avec une tolérance de 1 croyait une position de 0,01 lot clôturée → plantage de la synchro (`js/21-ctrader.js`).
 
@@ -290,7 +304,8 @@ l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 i
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; grille « Ce que montre le graphique » vérifiée par les traits
-(S/R proches, 3ᵉ passage, cassure-retest) ; écrans pas encore refaits dans le nouvel esprit : Exécutée, Réglages, menu du bas et en-tête (encore en emojis).
+(S/R proches, 3ᵉ passage, cassure-retest) ; écran pas encore refait dans le nouvel esprit : Réglages ;
+pause de 60 s (l'ancien sas) avant un ordre sans fiche : question posée le 22/12, à lui de décider ; carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
 Il va aussi connecter son PC (navigateur, bêta) avec un 2ᵉ jeton ; les données ne sont pas partagées entre appareils.

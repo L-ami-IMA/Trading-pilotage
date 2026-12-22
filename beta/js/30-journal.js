@@ -164,6 +164,7 @@ function renderTrades() {
   const h = (P.length ? jSec(P.length > 1 ? 'Préparées' : 'Préparée', '', P.map(jPrepRow).join('')) : '')
     + D.map(d => jSec(esc(d.l), dayR(d.T), d.T.map(t => jRow(t, rv)).join(''))).join('')
     + (more > 0 ? `<button type="button" class="jmore2" data-jmore>${more > 1 ? `Voir les ${more} plus anciennes` : 'Voir la plus ancienne'}</button>` : '');
+  $('jListCard').querySelector('.jext').textContent = typeof ordAvail === 'function' && ordAvail() ? 'Prise ailleurs que dans cTrader ? La noter' : 'Déjà en position ? La noter';
   const top = $('jOpen').innerHTML || $('jArmed').innerHTML;
   $('tList').innerHTML = h || (top ? '' : trades.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-jclr="all">Tout afficher</button></div>`
     : `<div class="je big">${jEmptyArt()}<b>Ton journal commence ici</b><span>Chaque position y laissera son tracé. Tout part d’une fiche préparée avant l’entrée.</span><button type="button" class="ha-go" data-jnew>${hmIc('target')}Préparer une position</button></div>`);

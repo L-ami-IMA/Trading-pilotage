@@ -5,23 +5,6 @@
 
 var ePer = 30; /* 30 j par défaut : assez de positions pour juger, assez récent pour agir */
 /* ---------- Préparer plutôt qu'improviser : série, miroir chiffré, sas ---------- */
-/* série en cours : positions exécutées d'affilée qui avaient été préparées dans l'app (une saisie hors app la remet à zéro) */
-function prepStreak() {
-  const ex = trades.filter(isExec).sort((a, b) => execTsOf(b) - execTsOf(a));
-  let cur = 0; for (const t of ex) { if (t.source === 'retro') break; cur++; }
-  let best = 0, run = 0; [...ex].reverse().forEach(t => { run = t.source === 'retro' ? 0 : run + 1; best = Math.max(best, run); });
-  return { cur, best, n: ex.length, lastRetro: ex.find(t => t.source === 'retro') };
-}
-/* ce que te rapporte chaque façon d'entrer, sur tes propres chiffres (90 jours) */
-function prepMirror() {
-  const cl = trades.filter(t => isClosed(t) && closeTsOf(t) >= Date.now() - 90 * 864e5);
-  const side = L => {
-    const pn = L.map(t => Number(t.close.pnl) || 0), rr = L.map(rReal).filter(v => v !== null), ps = L.map(processScore).filter(x => !x.pending).map(x => x.n), pl = L.filter(t => t.close.plan);
-    return { n: L.length, avg: pn.length ? pn.reduce((a, b) => a + b, 0) / pn.length : NaN, r: rr.length ? rr.reduce((a, b) => a + b, 0) / rr.length : NaN, sum: pn.reduce((a, b) => a + b, 0),
-      disc: ps.length ? ps.reduce((a, b) => a + b, 0) / ps.length : NaN, plan: pl.length ? Math.round(100 * pl.filter(t => t.close.plan === 'yes').length / pl.length) : null };
-  };
-  return { prep: side(cl.filter(t => t.source !== 'retro')), imp: side(cl.filter(t => t.source === 'retro')) };
-}
 /* Un taux glissant plutôt qu'une série qui repart à zéro : un écart ne « casse » pas tout (pas d'effet « foutu pour foutu »),
    et il n'y a aucun intérêt à cacher une entrée hors app. */
 function prepRate(n = 20) {
@@ -30,65 +13,6 @@ function prepRate(n = 20) {
 }
 var DISC_SKIP = ['risk', 'signal', 'state', 'limit', 'invalid'];
 function patienceCount(days = 30) { return skipped.filter(t => DISC_SKIP.includes(t.skip?.reason) && toTs(t.skip.at) >= Date.now() - days * 864e5).length; }
-function streakHtml(big) {
-  const st = prepStreak(), r = prepRate(), pat = patienceCount();
-  if (!r.n && !pat) return '';
-  const pct = r.n ? r.prep / r.n : 0;
-  const sub = ['', pat ? `🧘 ${pat} fiche${pat > 1 ? 's' : ''} non prise${pat > 1 ? 's' : ''} par discipline (30 j)` : ''].filter(Boolean).join(' · ');
-  return `<div class="pstreak ${pct >= 0.8 || (!r.n && pat) ? 'on' : ''}${big ? ' big' : ''}"><span>🔗</span><div>${r.n ? `<b>${r.prep}/${r.n}</b> dernières positions préparées` : '<b>Patience</b>'}<small>${sub}</small></div></div>`;
-}
-function mirrorHtml() {
-  const m = prepMirror(); if (!m.prep.n && !m.imp.n) return '';
-  /* d'abord le respect du cadre et la qualité d'exécution, ensuite le R, l'argent en dernier : on prépare parce que c'est le métier, pas parce que ça rapporte */
-  const tone = x => !Number.isFinite(x.disc) ? '' : x.disc >= 4.5 ? 'ok' : x.disc >= 3 ? 'warn' : 'bad';
-  const tile = (l, x) => `<div class="duel-t ${x.n ? tone(x) : ''}"><small>${l}</small><b>${x.n && Number.isFinite(x.disc) ? x.disc.toFixed(1).replace('.', ',') + '/5' : '—'}</b><span>${x.n ? `discipline · plan respecté ${x.plan === null ? '—' : x.plan + ' %'}<br>${Number.isFinite(x.r) ? `${x.r > 0 ? '+' : ''}${frN(x.r, 2)} R / pos. · ` : ''}n = ${x.n}` : 'aucune'}</span></div>`;
-  return `<div class="duel-cap">Tes chiffres, 90 jours · discipline d’abord</div><div class="duel">${tile('🎯 Préparées', m.prep)}<span class="duel-vs">vs</span>${tile('⚡ Hors app', m.imp)}</div>`;
-}
-function xDirty() { return ['xInstrument', 'xEntry', 'xStop', 'xLot'].some(k => $(k).value.trim()); }
-function showXSas() {
-  if (xDirty()) { $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); return; }
-  const st = prepStreak(), log = settings.sasLog || [], back = log.filter(x => x.c === 'prep').length;
-  $('xSas').innerHTML = `<div class="xsas">
-    <div class="xsas-q"><div class="xsas-ic">⏱</div><h2>Es-tu déjà<br>dans le marché&nbsp;?</h2><p>${typeof ordAvail === 'function' && ordAvail() ? '🔗 Une position prise dans cTrader arrive <b>toute seule</b> sur l’Accueil. Cette page ne sert que pour un trade pris ailleurs.' : 'L’ordre est-il déjà passé chez ton broker&nbsp;?'}</p></div>
-    <div class="xsas-proof">
-      ${sitSasHtml()}
-      ${streakHtml(true)}
-      ${mirrorHtml()}
-      ${back ? `<p class="xsas-back">🛑 Ce sas t’a déjà ramené <b>${back}</b> fois vers une préparation.</p>` : ''}
-    </div>
-    <div class="xsas-wait hide" id="xSasWait"><div class="xsas-ring"><svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="52" class="rbg"/><circle cx="60" cy="60" r="52" class="rfg" id="xSasArc" transform="rotate(-90 60 60)"/></svg><b id="xSasSec">60</b></div><p>Respire. Regarde ton graphique sans rien toucher.<br>Si l’opportunité est réelle, elle supportera une fiche.</p></div>
-    <div class="xsas-choices" id="xSasChoices">
-      <button type="button" class="xsas-c prep" data-sas="prep"><span>🎯</span><div><b>Non, pas encore</b><small>Je prépare ma fiche · 60 s si le contexte est calme</small></div></button>
-      <button type="button" class="xsas-c wait" data-sas="wait"><span>⏳</span><div><b>J’hésite</b><small>60 secondes pour laisser passer l’envie</small></div></button>
-      <button type="button" class="xsas-c in" data-sas="in"><span>✅</span><div><b>Oui, j’y suis déjà</b><small>Je note la réalité : un écart enregistré vaut mieux qu’un écart caché</small></div></button>
-    </div>
-  </div>`;
-  $('xSas').classList.remove('hide'); $('prepExec').classList.add('hide'); syncDock(); window.scrollTo(0, 0);
-}
-async function logSas(c) {
-  try { await patchSettings(b => ({ sasLog: [...(b.sasLog || []), { at: new Date().toISOString(), c }].slice(-200) })); } catch (e) { /* journal du sas : sans importance si l'écriture échoue */ }
-}
-let sasTimer = null;
-$('xSas').addEventListener('click', e => {
-  const b = e.target.closest('[data-sas]'); if (!b) return;
-  const k = b.dataset.sas;
-  if (k === 'prep') { logSas('prep'); try { navigator.vibrate?.(15); } catch (er) { } go('prepare'); setPrepTab('pos'); toast('Bon choix. Commence par ton état, puis la lecture.'); return; }
-  if (k === 'wait') {
-    logSas('wait');
-    $('xSasChoices').classList.add('hide'); $('xSasWait').classList.remove('hide');
-    const C = 2 * Math.PI * 52, arc = $('xSasArc'), t0 = Date.now(); arc.style.strokeDasharray = `${C} ${C}`;
-    clearInterval(sasTimer);
-    sasTimer = setInterval(() => {
-      const left = Math.max(0, 60 - (Date.now() - t0) / 1000);
-      if (!$('xSasSec')) { clearInterval(sasTimer); return; }
-      $('xSasSec').textContent = Math.ceil(left); arc.style.strokeDashoffset = String(C * (1 - left / 60));
-      if (left <= 0) { clearInterval(sasTimer); $('xSasWait').classList.add('hide'); $('xSasChoices').classList.remove('hide'); $('xSasChoices').querySelector('[data-sas="wait"]').classList.add('hide'); try { navigator.vibrate?.([20, 60, 20]); } catch (er) { } toast('60 secondes passées. Alors : tu prépares, ou tu es déjà dedans ?'); }
-    }, 250);
-    return;
-  }
-  logSas('in'); clearInterval(sasTimer);
-  $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); window.scrollTo(0, 0);
-});
 var evKey = '';
 const evKeyNow = () => `${dataRev}|${trades.length}|${acts.length}|${todayKey()}|${ePer}`;
 var CMP_MIN = 5; /* en dessous, une comparaison ne prouve rien (et peut faire croire que casser une règle paie) */
@@ -253,7 +177,6 @@ function syncLinks() {
   const keep = new Set([...$('tLinks').selectedOptions].map(o => o.value));
   $('tLinks').innerHTML = analyses.map(a => `<option value="${a.id}"${keep.has(a.id) ? ' selected' : ''}>${esc(anaTitle(a))}</option>`).join('');
   /* la liste brute reste cachée : le lien se fait par les cartes « Partir d’une analyse » (doublon visuel supprimé) */
-  renderXAna();
 }
 
 function renderAll() {
@@ -266,5 +189,4 @@ function renderAll() {
   syncLinks();
   renderHome();
   renderEvolution();
-  renderLive();
 }

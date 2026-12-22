@@ -1,9 +1,8 @@
 /* ==========================================================================
    SUIVI EN DIRECT DES POSITIONS OUVERTES
-   Même cœur partout (Préparer, Exécutée, fiche) : où est mon stop, ce que je viens de faire.
+   Même cœur partout (Accueil, fiche) : où est mon stop, ce que je viens de faire.
    Les positions hors app ajoutent le volet comportement : c'est là que l'impulsion a le plus de chances d'être aux commandes.
    ========================================================================== */
-function openPositions(retro) { return trades.filter(t => isExec(t) && !isClosed(t) && (t.source === 'retro') === retro).sort((a, b) => execTsOf(b) - execTsOf(a)); }
 /* état du stop : risque ouvert, break even, ou profit verrouillé (en R du risque initial) */
 function stopState(t) {
   const d = sgn(t.tDirection), e = num(t.tEntryActual), s = num(t.tStop), s0 = num(stop0(t));
@@ -38,7 +37,7 @@ function urgeReply(k, t) {
     tp: ['warn', 'Rapprocher ton TP par peur, ou l’éloigner par cupidité ? Ton objectif a été fixé à froid : il reste ta référence.']
   }[k] || ['', ''];
 }
-function selfgList() { return [...document.querySelectorAll('#xSelfG [data-selfg]')].map(b => [b.dataset.selfg, b.textContent.trim(), b.classList.contains('pos') ? 'pos' : 'neg']); }
+const selfgList = () => SELFG;
 function lastEvt(t) { const e = (t.events || []).filter(x => !/^Saisie|^Fiche|^Préparation/.test(x.label)).slice(-1)[0]; return e ? `${esc(e.label.length > 70 ? e.label.slice(0, 68) + '…' : e.label)} · ${esc(ago(e.date))}` : ''; }
 /* « Comportement maintenant » = des relevés datés (t.tMoments).
    Chaque toucher s'ajoute au MOMENT PRÉSENT, enregistré tout de suite ; retoucher une bulle allumée l'annule.
@@ -154,21 +153,6 @@ function liveCardHtml(t, psy, compact, psyOpen) {
     ${xcHtml(t)}
   </div>`;
 }
-function renderLive() {
-  const box = (id, retro, title, hint) => {
-    const el = $(id); if (!el) return;
-    if (OR.hold && el.contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt */
-    if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
-    if (el.querySelector('.xc-panel:not(.hide)')) return; /* clôture express en cours de saisie : on ne l'efface pas */
-    const L = openPositions(retro).filter(t => !(typeof opLinked === 'function' && opLinked(t))); /* ouverte chez cTrader : elle se gère sur l'Accueil, à un seul endroit */
-    /* replié par défaut : le formulaire reste en haut de page ; un toucher ouvre la gestion */
-    const wasOpen = !!el.querySelector('details.lv-wrap[open]'), psyOpen = new Set([...el.querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
-    el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, true, true, psyOpen.has(t.id))).join('')}</details>` : '';
-  };
-  box('xLive', true, 'Positions sans préparation en cours', 'Note ce que tu fais et ce que tu ressens, au moment où ça arrive.');
-  box('pLive', false, 'Positions préparées en cours', 'Ton plan est figé : note juste ta gestion.');
-  if ($('pStreak')) $('pStreak').innerHTML = streakHtml(false);
-}
 async function liveSave(t0, patch, label, more = []) {
   const nowIso = new Date().toISOString();
   const updated = { ...t0, ...patch, events: [...(t0.events || []), { date: nowIso, label }, ...more], updated: nowIso };
@@ -220,62 +204,6 @@ document.addEventListener('click', async e => {
   }
 });
 
-if (typeof xTense === 'function') xTense();
-/* ---------- Exécutée : barre du bas, incohérences en direct ---------- */
-var xPrevIss;
-function renderXDock() {
-  if (!$('xIssues')) return;
-  xPrevIss = xPrevIss || new Set();
-  const v = id => $(id).value.trim();
-  const e = num(v('xEntry')), st = num(v('xStop')), tp = num(v('xTarget')), x = num(v('xExit')), pnl = num(v('xPnl')), peak = num(v('xPeak'));
-  const rr = rrCalc({ dir: v('xDir'), entry: v('xEntry'), stop: v('xStop'), target: v('xTarget'), exit: v('xExit') }), d = rr.d;
-  const iss = [];
-  const add = (lvl, key, txt, tab) => iss.push([lvl, key, txt, tab]);
-  if (!v('xInstrument')) add('miss', 'inst', 'instrument', 'pos');
-  if (!d) add('miss', 'dir', 'direction', 'pos');
-  if (!v('xEntry')) add('miss', 'entry', 'entrée', 'pos');
-  if (!v('xLot')) add('miss', 'lot', 'lot', 'pos');
-  if (v('xDate') && toTs(v('xDate')) > Date.now() + 60000) add('bad', 'fut', 'date dans le futur', 'pos');
-  if (d && Number.isFinite(e)) {
-    if (Number.isFinite(st) && d * (st - e) >= 0) add('bad', 'stopside', 'stop du mauvais côté de l’entrée', 'pos');
-    if (Number.isFinite(tp) && d * (tp - e) <= 0) add('bad', 'tpside', 'objectif du mauvais côté de l’entrée', 'pos');
-    if (Number.isFinite(x) && Number.isFinite(pnl) && pnl !== 0 && x !== e && Math.sign(d * (x - e)) !== Math.sign(pnl)) add('bad', 'pnlsign', pnl > 0 ? 'résultat positif mais sortie en perte' : 'résultat négatif mais sortie en gain', 'res');
-  }
-  if (v('xEntry') && !v('xStop')) add('warn', 'nostop', 'aucun stop renseigné', 'pos');
-  if (v('xPnl') && !v('xExit')) add('info', 'noexit', 'prix de sortie manquant : R réalisé incalculable', 'res');
-  if (v('xLatent') === 'never' && pnl > 0) add('bad', 'never', '« jamais en profit » mais résultat positif', 'mgmt');
-  if (v('xLatent') === 'profit' && Number.isFinite(peak) && Number.isFinite(pnl) && pnl > peak) add('warn', 'peak', 'résultat au-dessus du profit latent max', 'mgmt');
-  if (v('xSecure') === 'gain' && pnl < 0) add('bad', 'sgain', '« sorti en gain » mais résultat négatif', 'mgmt');
-  if (v('xSecure') === 'lost' && pnl > 0) add('bad', 'slost', '« retourné en perte » mais résultat positif', 'mgmt');
-  const negOn = !!$('xSelf').querySelector('.chip.neg.on'), posOn = !!$('xSelf').querySelector('.chip.pos.on');
-  if (negOn && posOn) add('warn', 'mixself', 'émotion et maîtrise cochées ensemble', 'ctx');
-  if (v('xPrep') === 'thought' && negOn) add('warn', 'prepneg', '« préparé » mais entrée dictée par l’émotion', 'ctx');
-  if (v('xState') === 'hot' && $('xSelf').querySelector('[data-self=control].on')) add('warn', 'hotctrl', 'état chaud mais « maîtrise »', 'ctx');
-  if (v('xPrep') === 'impulse' && v('xProba') === 'high') add('warn', 'imphigh', 'impulsif mais « forte proba » : vraiment ?', 'ctx');
-  if (v('xHonest') === 'no') add('warn', 'liar', 'tu admets ne pas être honnête : écris ce que tu ne voulais pas voir', 'ctx');
-  if (v('xPrRisk') === 'good' && v('xEntry') && !v('xStop')) add('bad', 'riskgood', 'fier du risque sans stop posé', 'res');
-  if (/manuel avant le TP/.test(rr.note)) add('info', 'early', `coupée avant le TP : ${sg(rr.real)} R au lieu de ${frN(rr.planned, 2)} R prévus`, 'res');
-  const rank = { miss: 0, bad: 1, warn: 2, info: 3 };
-  iss.sort((a, b) => rank[a[0]] - rank[b[0]]);
-  const block = iss.filter(i => i[0] === 'miss' || i[0] === 'bad').length, warns = iss.filter(i => i[0] === 'warn').length;
-  const cls = { miss: 'm-miss', bad: 'm-bad', warn: 'm-warn', info: '' };
-  const prev = xPrevIss;
-  xPrevIss = new Set(iss.map(i => i[1]));
-  $('xIssues').innerHTML = iss.length ? iss.map(([l, k, txt, tab]) => `<button type="button" class="mchip ${cls[l]}${prev.has(k) ? '' : ' pop'}" data-xgo="${tab}">${l === 'info' ? 'ℹ️ ' : ''}${esc(txt)}</button>`).join('') : '<span class="okline" style="margin:0">Cohérent : rien à signaler.</span>';
-  const g = $('xGuard');
-  g.innerHTML = block ? `⛔ <b>${block}</b>` : warns ? `⚠ <b>${warns}</b>` : '✅';
-  g.className = 'pd-stop ' + (block ? 'bad' : warns ? 'warn' : 'ok');
-  const pnlChip = Number.isFinite(pnl) ? `<span class="mchip">Résultat <b>${sg(pnl)}</b></span>` : '';
-  const lossChip = v('xLoss') ? `<span class="mchip">🛑 Perte au stop <b>${esc(v('xLoss'))}</b></span>` : '';
-  $('xMetrics').innerHTML = rrChips(rr) + lossChip + pnlChip;
-  const req = iss.some(i => i[0] === 'miss');
-  $('xSave').textContent = req ? 'Enregistrer ⚠' : 'Enregistrer ✓';
-  $('xSave').classList.toggle('btn-orange', req);
-  $('xSave').classList.toggle('btn-green', !req && !block);
-}
-$('xIssues').onclick = e => { const b = e.target.closest('[data-xgo]'); if (b) setXTab(b.dataset.xgo, true); };
-$('xGuard').onclick = () => { const b = $('xIssues').querySelector('[data-xgo]'); if (b) b.click(); };
-renderXDock();
 /* ---------- Bulles d'instrument ---------- */
 /* tes favoris d'abord, puis les instruments que tu trades vraiment (les plus récents) : la bulle utile est toujours sous le pouce */
 function favList() {
@@ -433,7 +361,7 @@ $('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol :
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 
-['x', 't', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
+['t', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
 
 /* ==========================================================================
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)

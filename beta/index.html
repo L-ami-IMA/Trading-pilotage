@@ -14,18 +14,18 @@
 
 <header id="hdr">
   <div>
-    <h1>📈 Trading</h1>
+    <h1>Trading</h1>
   </div>
-  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="chartBtn" type="button" class="ghost small-btn" aria-label="Graphique en direct" onclick="chartOpen()"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M6 3v4M6 15v6M12 2v3M12 13v5M18 6v3M18 17v4" stroke="#9dafc5" stroke-width="1.8" stroke-linecap="round"/><rect x="4" y="7" width="4" height="8" rx="1" fill="#3bc78b"/><rect x="10" y="5" width="4" height="8" rx="1" fill="#e6535b"/><rect x="16" y="9" width="4" height="8" rx="1" fill="#3bc78b"/></svg></button><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Sauvegarde et restauration" onclick="go('backup')">⚙️</button></div>
+  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Réglages" onclick="go('backup')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
 </header>
 
-<nav id="nav">
-  <button data-page="exec" data-i="⏱" class="nav-exec">Exécutée</button>
-  <button data-page="prepare" data-i="🎯" class="nav-prep">Préparer</button>
-  <button class="active" data-page="home" data-i="🏠">Accueil</button>
-  <button data-page="journal" data-i="📒">Journal</button>
-  <button data-page="evolution" data-i="📈">Évolution</button>
-  <button data-page="backup">Sauvegarde</button>
+<nav id="nav" aria-label="Écrans">
+  <button data-page="prepare" class="nav-prep"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>Préparer</button>
+  <button data-page="chart" id="navChart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3v4M6 15v6M12 2v3M12 13v5M18 6v3M18 17v4"/><rect x="4" y="7" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="8" rx="1"/><rect x="16" y="9" width="4" height="8" rx="1"/></svg>Graphique<i class="nav-live" hidden></i></button>
+  <button class="active" data-page="home"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 11 12 3.5 20.5 11M6 9.500V20h12V9.500M10 20v-5.500h4V20"/></svg>Accueil</button>
+  <button data-page="journal"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3.500h11.500a2.500 2.500 0 0 1 2.500 2.500v14.500H7.500A2.500 2.500 0 0 1 5 18ZM5 18a2.500 2.500 0 0 1 2.500-2.500H19M9 8h6"/></svg>Journal</button>
+  <button data-page="evolution"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 20.500h17M4.500 15.500l5-5 3.500 3.500 6.500-7.500M15 6.500h4.500V11"/></svg>Évolution</button>
+  <button data-page="backup">Réglages</button>
 </nav>
 <div id="sessionBar" class="sess" aria-live="polite"></div>
 
@@ -127,7 +127,6 @@
   <section id="prepare" class="page">
     <div class="xseg" id="prepTabs"><button type="button" data-pt="ana">Analyse</button><button type="button" class="on" data-pt="pos">Position</button></div>
     <div id="prepPos">
-    <div id="pLive"></div>
     <div class="card">
       <div class="pp-h"><div><h2 id="tHeading">Nouvelle position</h2><div id="ppTitle" class="pp-t hide"></div><div id="ppSum" class="pp-s"></div></div>
         <button type="button" class="pp-x" id="dupLast" title="Reprendre instrument, direction, mode et lot de la dernière fiche">Reprendre la dernière</button>
@@ -427,109 +426,6 @@
   </section>
 
   <!-- POSITION DÉJÀ EXÉCUTÉE -->
-  <section id="exec" class="page">
-    <div id="xSas" class="hide"></div>
-    <div id="xLive"></div>
-    <div id="prepExec">
-      <div class="card">
-        <h2 style="margin-top:0">Position déjà exécutée</h2>
-        <p class="hint" style="margin:4px 0 10px">Pour enregistrer vite une position prise sans préparation. Elle sera classée « Saisie après coup » : dis-nous si elle était réfléchie ou impulsive, ton journal reste honnête.</p>
-
-        <div class="xstatus"><span>Cette position est…</span><input type="hidden" id="xStatus" value="closed"><div class="seg" data-for="xStatus"><button type="button" data-v="open">⏱ Encore ouverte</button><button type="button" data-v="closed">✅ Clôturée</button></div></div>
-        <div class="tabbar xsteps" id="xTabs">
-          <button type="button" data-xtab="s1"><i>1</i>Entrée</button>
-          <button type="button" data-xtab="s2"><i>2</i>Gestion</button>
-          <button type="button" data-xtab="s3"><i>3</i>Clôture &amp; sortie</button>
-          <button type="button" data-xtab="s4"><i>4</i>Bilan</button>
-        </div>
-
-        <div class="xpanel" data-px="ana" data-xs="s1"><h3 class="sec-title">🔗 Analyse liée</h3>
-          <div id="xAnaBox"></div>
-        </div>
-
-        <div class="xpanel" data-px="pos" data-xs="s1"><h3 class="sec-title">🎯 Prise de position</h3>
-          <div class="grid">
-            <div class="full instrow"><div class="instcol"><label>Instrument</label><input id="xInstrument" class="hide" autocomplete="off"><div id="xInstChips" class="chips"></div></div><div class="fld lotfld"><label>Lot</label><input id="xLot" type="number" step="0.01" inputmode="decimal"></div></div>
-            <div class="full"><label>Direction</label><input type="hidden" id="xDir"><div class="seg " data-for="xDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div></div>
-            <div class="full"><label>Mode (facultatif)</label><input type="hidden" id="xMode"><div class="seg " data-for="xMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day</button><button type="button" data-v="Swing">Swing</button></div></div>
-            <div class="full" id="xLadder"></div>
-            <div class="full pxgrid" id="xPxGrid">
-              <div class="pxrow pr-tp"><span class="pxlab">🎯 TP</span><input id="xTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
-              <div class="pxrow pr-e"><span class="pxlab">➜ Entrée</span><input id="xEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="xEntryNote"></div></div>
-              <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop</span><input id="xStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
-            </div>
-            <div class="full"><div class="rrq" data-rrctx="exec"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
-            <div class="full" id="xCalcHint"></div>
-            <div class="full"><label>🕒 Date et heure de l’entrée</label><input id="xDate" type="datetime-local"></div>
-          </div>
-        </div>
-
-        <div class="xpanel" data-px="ctx" data-xs="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
-          <div class="grid">
-            <div class="full"><label>Comment suis-je entré ?</label><input type="hidden" id="xPrep"><div class="seg bub" data-for="xPrep"><button type="button" data-v="thought" data-tone="ok">🧠 Préparé</button><button type="button" data-v="mixed" data-tone="warn">🫀 Feeling</button><button type="button" data-v="impulse" data-tone="bad">⚡ Impulsif</button></div></div>
-            <input type="hidden" id="xProba"><input type="hidden" id="xFx"><div class="full" data-fxh="x"></div>
-            <div class="full"><label>Mon état à l’entrée</label><input type="hidden" id="xState"><div class="seg " data-for="xState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-            <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="xSelf"><button type="button" class="chip neg" data-self="revenge">🔁 Revanche</button><button type="button" class="chip neg" data-self="fomo">😨 Peur de rater</button><button type="button" class="chip neg" data-self="dominated">😤 Dominé par l’émotion</button><button type="button" class="chip neg" data-self="impatience">🕐 Impatience</button><button type="button" class="chip neg" data-self="bored">😴 Ennui</button><button type="button" class="chip neg" data-self="quickgain">🤑 Envie de gagner vite</button><button type="button" class="chip neu" data-self="anticipation">🔮 J’ai anticipé, sans confirmation</button><button type="button" class="chip pos" data-self="control">🎯 Maîtrise</button><button type="button" class="chip pos" data-self="patient">🧘 Patient</button><button type="button" class="chip pos" data-self="plan">📋 Je suivais mon plan</button></div></div>
-            <div class="full"><label>Suis-je honnête avec moi-même ?</label><input type="hidden" id="xHonest"><div class="seg " data-for="xHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
-            <div class="full"><label>Autre chose à noter <span class="hint">(facultatif)</span></label><textarea id="xNote"></textarea></div>
-          </div>
-        </div>
-
-        <div class="xpanel" data-px="shots" data-xs="s1">
-          <div class="capline" style="margin-top:0"><b>🖼 Mes captures</b><button type="button" class="cap-pill" id="xAddBtn">📎 Capture<span id="xPreviewCount"></span></button></div>
-          <input id="xFiles" type="file" accept="image/*" multiple hidden>
-          <div id="xPreview" class="srows"></div>
-        </div>
-
-        <div class="xnav" data-xs="s1"><button type="button" data-xgo="s2" class="xnext">Suivant : ② Gestion ›</button></div>
-
-        <div class="xpanel" data-px="mgmt" data-xs="s2"><h3 class="sec-title" id="xMgmtT">🧭 Gestion pendant la position</h3>
-          <p class="hint" style="margin:-4px 0 8px" id="xMgmtH">Ce qui s’est passé pendant que la position vivait. La sortie se traite à l’étape ③.</p>
-          <div class="grid">
-            <div class="full xnow hide"><label>Mon état en ce moment</label><input type="hidden" id="xNowState"><div class="seg " data-for="xNowState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-            <div class="full"><label id="xSelfGL">Qu’est-ce qui a dirigé mes décisions pendant la position ?</label><div class="chips" id="xSelfG"><button type="button" class="chip neg" data-selfg="greed">🤑 Cupidité</button><button type="button" class="chip neg" data-selfg="ego">🦚 Ego</button><button type="button" class="chip neg" data-selfg="fear">😰 Peur de perdre</button><button type="button" class="chip neg" data-selfg="hope">🙏 Espoir</button><button type="button" class="chip neg" data-selfg="stubborn">🧱 Entêtement</button><button type="button" class="chip neg" data-selfg="panic">😱 Panique</button><button type="button" class="chip neg" data-selfg="impatience">🕐 Impatience</button><button type="button" class="chip pos" data-selfg="discipline">🔒 Discipline</button><button type="button" class="chip pos" data-selfg="cool">🧊 Sang-froid</button><button type="button" class="chip pos" data-selfg="patience">⏳ Patience</button></div></div>
-            <div class="full xnow hide"><label>J’ai envie de… <span class="hint">(sois franc, rien n’est exécuté)</span></label><div class="chips" id="xUrge"></div><div id="xUrgeMsg"></div></div>
-            <div class="full"><label id="xLatentL">A-t-elle été en profit à un moment ?</label><input type="hidden" id="xLatent"><div class="seg " data-for="xLatent"><button type="button" data-v="profit">💰 Oui, en profit</button><button type="button" data-v="never" id="xNeverB">🚫 Jamais en profit</button></div></div>
-            <div class="full hide" id="xLatentBox"><label id="xPeakL">Profit latent maximum ($)</label><input id="xPeak" type="number" step="0.01" inputmode="decimal"><label style="margin-top:8px" id="xSecureL">Qu’ai-je fait de ce profit ?</label><input type="hidden" id="xSecure"><div class="seg wide" data-for="xSecure"><button type="button" data-v="be">🔒 Stop à break even</button><button type="button" data-v="lock">🛡 Stop en gain</button><button type="button" data-v="part">✂️ Sécurisé en partie</button><button type="button" data-v="gain" class="xpast">🏁 Sorti en gain</button><button type="button" data-v="gave" class="xpast">😬 Rendu au marché</button><button type="button" class="xpast" data-v="lost">💔 Retourné en perte</button></div><div class="hide" id="xLockBox" style="margin-top:8px"><label>Stop actuel, en gain (prix)</label><input id="xStopNow" inputmode="decimal" autocomplete="off" placeholder="au-delà de ton entrée"></div><div id="xLatentMsg"></div></div>
-            <div class="full"><label>Renforcements (nombre)</label><input id="xAdds" type="number" min="0" inputmode="numeric"></div>
-            <div class="full hide" id="xAddBox"><label>Type de renfort <span class="hint">(le pire s’il y en a eu plusieurs)</span></label><select id="xAddType" class="hide"><option value="">-</option><option value="plan">plan</option><option value="up">up</option><option value="avg">avg</option><option value="over">over</option></select><div class="seg wide" data-for="xAddType"><button type="button" data-v="plan">✅ Prévu dans ma préparation</button><button type="button" data-v="up">🟡 Non prévu, au PRU ou au-dessus</button><button type="button" data-v="avg">🔴 Moyenne non prévue (sous le PRU)</button><button type="button" data-v="over">🔴 Risque total au-delà de mon max</button></div>
-              <p class="hint" style="margin:6px 0 0">Mêmes conséquences qu’en direct : une moyenne non prévue ou un risque dépassé = violation, journée terminée. L’entrée réelle saisie est ton PRU.</p>
-              <div style="margin-top:8px"><label>Première entrée (avant renfort, facultatif)</label><input id="xEntryFirst" inputmode="decimal" autocomplete="off"></div></div>
-          </div>
-        </div>
-
-        <div class="xnav" data-xs="s2"><button type="button" class="ghost" data-xgo="s1">‹ Entrée</button><button type="button" data-xgo="s3" class="xnext" id="xNext2">Suivant : ③ Clôture ›</button></div>
-        <p class="hint xopen-note" data-xs="s2">⏱ Position encore ouverte : tu la clôtureras plus tard depuis sa fiche dans le Journal.</p>
-
-        <div class="xpanel" data-px="res" data-xs="s3"><h3 class="sec-title">📊 Clôture</h3>
-          <div class="grid">
-            <div class="full" id="xLadder2"></div>
-            <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="xExit" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="xPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat"></div></div></div>
-            <div class="full rrq" id="xExitQuick"><small>Sortie</small><button type="button" data-xexit="tp">🎯 au TP</button><button type="button" data-xexit="be">⚖️ break even</button><button type="button" data-xexit="sl">⛔ au stop</button></div>
-            <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="xExitAt" type="datetime-local"><button type="button" class="secondary small-btn" id="xExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">Avec l’heure d’entrée (étape ①), elle mesure la durée et contrôle ton style.</small></div>
-            <div class="full" id="xStyle"></div>
-          </div>
-        </div>
-        <div class="xpanel" data-px="exitm" data-xs="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
-          <p class="hint" style="margin:-4px 0 6px">Break even, sécurisation, stop suiveur, type de clôture, puis ce qu’a fait le marché après coup.</p>
-          <div id="xEm"></div>
-          <div class="grid" style="margin-top:6px">
-            <div class="full"><label>Mon état à la clôture</label><input type="hidden" id="xEmo"><div class="seg " data-for="xEmo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
-          </div>
-        </div>
-        <div class="xnav" data-xs="s3"><button type="button" class="ghost" data-xgo="s2">‹ Gestion</button><button type="button" data-xgo="s4" class="xnext">Suivant : ④ Bilan ›</button></div>
-
-        <div class="xpanel" data-px="bil" data-xs="s4"><h3 class="sec-title">🪞 Bilan</h3>
-          <div class="grid">
-            <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><input type="hidden" id="xPrEntry"><div class="seg" data-for="xPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><input type="hidden" id="xPrFlow"><div class="seg" data-for="xPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="xPrSecureHint"></small></div><input type="hidden" id="xPrSecure"><div class="seg" data-for="xPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><input type="hidden" id="xPrExit"><div class="seg" data-for="xPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="xPrRiskHint"></small></div><input type="hidden" id="xPrRisk"><div class="seg" data-for="xPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
-        <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="xRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="xRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">◐ Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="xRedoHint" style="margin-top:6px"></div></div>
-          </div>
-        </div>
-        <div class="xnav" data-xs="s4"><button type="button" class="ghost" data-xgo="s3">‹ Clôture</button></div>
-      </div>
-    </div>
-  </section>
-
   <!-- JOURNAL -->
   <section id="journal" class="page">
     <div class="jsw"><button type="button" class="on" onclick="go('journal')">Positions</button><button type="button" class="" onclick="go('analyses')">Analyses</button></div>
@@ -548,6 +444,7 @@
       <div id="jAct"></div>
       <div id="jArmed"></div>
       <div id="tList"></div>
+      <button type="button" class="linkbtn jext" data-nx-open></button>
     </div>
     <div id="tDetail" class="card hide"></div>
   </section>
@@ -684,17 +581,6 @@
   </div>
 </div>
 
-<div id="execDock" class="pdock hide" data-noswipe>
-  <div class="pd-in">
-    <div id="xMetrics" class="pd-metrics"></div>
-    <div class="pd-guard"><button type="button" id="xGuard" class="pd-stop ok">✅</button><div id="xIssues" class="pd-miss"></div></div>
-    <div class="pd-btns two">
-      <button type="button" class="ghost" id="xClear">Vider</button>
-      <button type="button" id="xSave">Enregistrer</button>
-    </div>
-  </div>
-</div>
-
 <div id="bilanStickyBar" class="sticky-bar hide">
   <button type="button" id="bilanStickySave">Enregistrer le bilan</button>
   <button type="button" id="bilanStickyClose" class="hide">🏁 Clôturer</button>
@@ -750,6 +636,7 @@
 <script src="js/29-preparer.js"></script>
 <script src="js/30-journal.js"></script>
 <script src="js/31-evolution.js"></script>
+<script src="js/32-position-ailleurs.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

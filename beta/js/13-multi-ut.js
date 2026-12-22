@@ -74,7 +74,6 @@ function addImagesToRows(rows, imgs) {
   imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
 }
 function galleryItems(kind) {
-  if (kind === 'x') return newX.filter(r => r.data).map(r => ({ data: r.data, name: r.name, note: r.note, label: PH[r.phase] || 'Capture', ref: r }));
   const uts = kind === 'a' ? newUT : newPUT, extra = kind === 'a' ? newA : newT;
   const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
   return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
@@ -417,23 +416,21 @@ function secOf(m) {
   return /réponse|raison écrite|honnêteté|justification|contradiction|avantage|faits du graphique/.test(m) ? 'test' : /relevé|pause|max positions|série|journée|ligne d’arrêt du jour atteinte/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
-  const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock'), $('execDock')].find(x => !x.classList.contains('hide'));
+  const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock')].find(x => !x.classList.contains('hide'));
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
-  const pos = curPage === 'prepare' && prepTab === 'pos', ex = curPage === 'exec' && !(typeof $ === 'function' && $('xSas') && !$('xSas').classList.contains('hide'));
+  const pos = curPage === 'prepare' && prepTab === 'pos';
   const ana = curPage === 'prepare' && prepTab === 'ana', act = curPage === 'activation';
   $('prepareStickyBar').classList.toggle('hide', !pos);
   $('anaDock').classList.toggle('hide', !ana);
   $('actDock').classList.toggle('hide', !act);
-  $('execDock').classList.toggle('hide', !ex);
-  document.body.classList.toggle('dock-on', pos || ana || act || ex);
+  document.body.classList.toggle('dock-on', pos || ana || act);
   fitDock();
 }
 new ResizeObserver(fitDock).observe($('prepareStickyBar'));
 /* le bandeau UT colle juste sous la barre d’onglets, quelle que soit sa hauteur */
 ['pTabs', 'aFormTabs'].forEach(id => { const el = $(id); if (el) new ResizeObserver(() => { const h = el.offsetHeight; if (h) document.documentElement.style.setProperty('--tabh', h + 'px'); }).observe(el); });
-new ResizeObserver(fitDock).observe($('execDock'));
 new ResizeObserver(fitDock).observe($('anaDock'));
 new ResizeObserver(fitDock).observe($('actDock'));
 

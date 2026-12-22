@@ -216,10 +216,10 @@ async function processImages(files, phase = '') {
 
 function renderUploadPreview(containerId, arr, phases) {
   const el = $(containerId);
-  if (containerId === 'aPreview' || containerId === 'tPreview' || containerId === 'xPreview') {
+  if (containerId === 'aPreview' || containerId === 'tPreview') {
     const cn0 = $(containerId + 'Count');
     if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
-    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : containerId === 'xPreview' ? 'x' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else if (containerId === 'xPreview') markXTabs(); else markPTabs(); } });
+    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else markPTabs(); } });
     return;
   }
   const cn = $(containerId + 'Count');
@@ -345,10 +345,9 @@ function go(pageId, fromPop) {
   if (pageId === 'journal' && typeof jArmedRender === 'function') try { jArmedRender(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'prepare') onEnterPrepare();
-  if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();
-  $('sessionBar').classList.toggle('hide', ['home', 'prepare', 'journal', 'analyses', 'evolution'].includes(pageId)); /* ces écrans disent déjà ta situation, ou n'en ont pas besoin (relire) */
+  $('sessionBar').classList.toggle('hide', ['home', 'prepare', 'journal', 'analyses', 'evolution', 'backup'].includes(pageId)); /* ces écrans disent déjà ta situation, ou n'en ont pas besoin (relire) */
   setStack();
   requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
@@ -359,6 +358,7 @@ function go(pageId, fromPop) {
 document.querySelectorAll('nav button').forEach(b => {
   b.onclick = () => {
     const pg = b.dataset.page, was = curPage;
+    if (pg === 'chart') { ordVib(8); chartOpen(); return; } /* plein écran par-dessus l'écran en cours : ✕ ou « retour » y ramène */
     go(pg);
     if (pg === 'prepare' && was !== 'prepare') setPrepTab('ana');
   };

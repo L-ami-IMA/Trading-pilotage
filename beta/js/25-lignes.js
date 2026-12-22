@@ -371,6 +371,8 @@ async function lnStep(s) {
   if (s.robot) return lnRobotObserve(s);
   const now = Date.now();
   if (s.rcid && lnPosOf(s.rcid)) return lnRobotFilled(s, lnPosOf(s.rcid)); /* entrée faite par le robot juste avant son arrêt */
+  /* ordre qui n'attend plus (rempli ou expiré appli fermée), ou envoi resté sans réponse : on demande à cTrader AVANT de reposer quoi que ce soit */
+  if (s.orderId ? !OR.ord[s.orderId] : s.cid && s.sendAt) { s = await lnResolve(s); if (!s) return; }
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
   if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: lnCopy(d) }); /* ligne déplacée : l'entrée suit */
@@ -385,7 +387,8 @@ async function lnStep(s) {
   /* bougies closes depuis l'armement */
   const closed = B.filter(b => b.t + P <= now && b.t + P > s.armT);
   const clo = b => { const Lc = lnAt(d, b.t + P, s.inst); return Number.isFinite(Lc) ? sd * (b.c - Lc) : NaN; }; /* > 0 : clôture du côté du sens (au-dessus pour un achat) */
-  const q = ordQuote(s.symId), px = sd > 0 ? q.ask : q.bid;
+  for (let i = 0; i < 12 && !(ordQuote(s.symId).ask > 0); i++) await new Promise(r => setTimeout(r, 250)); /* jamais d'ordre sans connaître le prix */
+  const q = ordQuote(s.symId), px = sd > 0 ? q.ask : q.bid; if (!(px > 0)) return lnSave(s, { msg: 'Prix en direct en attente' });
   if (s.kind === 'break' || (s.kind === 'retest' && s.phase === 'break')) {
     const hit = closed.find(b => clo(b) > tol);
     if (!hit) return lnSave(s, { msg: '' });
@@ -407,6 +410,32 @@ async function lnStep(s) {
     if (!r.armed) return lnSave(s, { msg: `${r.n}ᵉ passage en cours : j’attends que le prix s’éloigne de la ligne` });
   }
   return lnLimit(s, d, L, px, tol);
+}
+/* que s'est-il passé pendant l'absence ? Jamais deux ordres pour une même entrée.
+   position à notre nom → déclenchée ; ordre retrouvé → repris ; transaction → déclenchée puis déjà fermée ; rien → l'ordre a expiré, on peut le reposer.
+   Une erreur (réseau) remonte : on ne repose rien tant qu'on ne sait pas. */
+async function lnResolve(s) {
+  await ordReconcile();
+  const po = lnPosOf(s.cid) || lnPosOf(s.rcid); if (po) { await lnFilled(s, String(po.positionId)); return null; }
+  if (s.orderId && OR.ord[s.orderId]) return s;
+  const o = s.cid && Object.values(OR.ord).find(x => x.clientOrderId === s.cid || ordCmt(x).startsWith('TP-app ' + s.cid));
+  if (o) return lnSave(s, { state: 'placed', orderId: String(o.orderId), ordPx: Number(o.limitPrice || o.stopPrice), gtd: Number(o.expirationTimestamp) || s.exp, sendAt: 0 });
+  const d = await lnDealOf(s, s.sendAt || 0); if (d) { await lnFilled(s, String(d.positionId)); return null; }
+  if (s.sendK === 'mkt') { await lnStop(s, 'expired', 'Envoi au marché pas confirmé par cTrader : rien n’est ouvert, pas de 2ᵉ essai'); return null; }
+  return lnSave(s, { orderId: '', cid: '', sendAt: 0, state: s.kind === 'retest' ? 'broken' : 'wait' });
+}
+/* transaction d'ouverture de cette entrée : par n° d'ordre, sinon (réponse perdue, robot) même instrument, sens et volume depuis l'envoi, non reliée ailleurs */
+async function lnDealOf(s, since) {
+  const S = await ordSpecById(s.symId), c = await ordC(), from = Math.floor(Math.max(s.armT, since || 0) - 6e4), vol = ordVol(s.lot, S), known = ctLinkedIds();
+  const r = await c.send(CT_PT.DEALS, { ctidTraderAccountId: Number(CT.acc), fromTimestamp: from, toTimestamp: Date.now() + 6e4, maxRows: 500 }, 15000);
+  const L = (r.deal || []).filter(d => ctOk(d) && !d.closePositionDetail);
+  return (s.orderId && L.find(d => String(d.orderId) === s.orderId)) || (since || !s.orderId ? L.find(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && Math.abs(Number(d.filledVolume ?? d.volume) - vol) < 0.5 && !known.has(String(d.positionId))) : null) || null;
+}
+async function lnFilled(s, posId) {
+  await lnSave(s, { state: 'filled', robot: false, sendAt: 0, msg: 'Entrée déclenchée pendant ton absence', end: new Date().toISOString() });
+  await lnFiche(s, '✅ Entrée sur ligne déclenchée', { status: 'filled', posId });
+  toast(`✅ ${s.inst} : ton entrée sur ligne s’est déclenchée.`); ordVib([30, 50, 30]);
+  if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500);
 }
 /* stop / objectif accrochés à leur propre ligne : leurs distances suivent, sans jamais dépasser le risque accepté à l'armement
    ni coller le stop à l'entrée (au plus près : ¼ de la distance de départ) */
@@ -436,7 +465,6 @@ async function lnLimit(s, d, L, px, tol) {
     catch (e) { if (!ordNothing(e)) throw e; }
     return;
   }
-  if (s.orderId && !OR.ord[s.orderId]) s = await lnSave(s, { orderId: '', cid: '' }); /* expiré (appli fermée) ou disparu : on repose */
   /* prix déjà sur la ligne (à la tolérance près) : on entre au marché, une limite serait refusée */
   if (Number.isFinite(px) && sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol) return lnMarket(s, d, null); return; }
   const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD);
@@ -444,9 +472,8 @@ async function lnLimit(s, d, L, px, tol) {
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 2, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), limitPrice: price, stopLoss: sl, timeInForce: 1, expirationTimestamp: exp, label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (tp) req.takeProfit = tp;
   if (s.exit && s.exit.m === 'trail' && s.exit.d === 1) req.trailingStopLoss = true;
-  const c = await ordC(), r = await c.send(OR_PT.NEW, req, 20000); ordExec(r);
-  const oid = String((r.order || {}).orderId || '');
-  await lnSave(s, { state: 'placed', orderId: oid, cid, ordPx: price, gtd: exp, msg: '' });
+  const r = await lnSend(s, cid, 'limit', req), oid = String((r.order || {}).orderId || '');
+  await lnSave(s, { state: 'placed', orderId: oid, cid, ordPx: price, gtd: exp, sendAt: 0, msg: '' });
   await lnFiche(s, `🎯 Ordre limite posé sur la ligne à ${ordRaw(price, dg)}${obl ? ' (il suit la ligne)' : ''}`, { orderId: oid, status: 'pending', cid });
   toast(`🎯 ${s.inst} : ordre posé sur la ligne à ${ordFmt(price, dg)}.`);
 }
@@ -461,16 +488,24 @@ async function lnMarket(s, d, bar) {
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 1, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), relativeStopLoss: rel(s.slD), label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (tpD > 0) req.relativeTakeProfit = rel(tpD);
   if (s.exit && s.exit.m === 'trail' && s.exit.d === 1) req.trailingStopLoss = true;
-  s = await lnSave(s, { state: 'placed', cid, msg: 'Envoi au marché…' });
-  const c = await ordC(), r = await c.send(OR_PT.NEW, req, 20000); ordExec(r);
-  const oid = String((r.order || {}).orderId || '');
-  await lnSave(s, { orderId: oid });
+  const r = await lnSend(s, cid, 'mkt', req), oid = String((r.order || {}).orderId || '');
+  if (lnActive((CT.orLines || {})[s.sid])) await lnSave(s, { state: 'placed', orderId: oid, msg: '' });
   await lnFiche(s, bar ? `💥 Cassure clôturée en ${s.ut} : entrée au marché` : '👆 Contact : entrée au marché', { orderId: oid, status: 'pending', cid });
   toast(bar ? `💥 ${s.inst} : cassure clôturée en ${s.ut}, entrée au marché.` : `👆 ${s.inst} : contact, entrée au marché.`); ordVib([30, 50, 30]);
 }
+/* envoi noté AVANT de partir (n° à nous) : si la réponse se perd, lnResolve retrouve l'ordre au lieu d'en envoyer un 2ᵉ ; refus net = on efface la note */
+async function lnSend(s, cid, k, req) {
+  const c = await ordC(), was = { state: s.state, cid: s.cid || '' };
+  await lnSave(s, { cid, sendAt: Date.now(), sendK: k, orderId: '', ...(k === 'mkt' ? { state: 'placed', msg: 'Envoi au marché…' } : {}) });
+  try { const r = await c.send(OR_PT.NEW, req, 20000); ordExec(r); return r; }
+  catch (e) { if (e.lost) { if (OR.c === c) ordDisconnect(); setTimeout(() => lnTick().catch(() => { }), 2500); } else await lnSave(s, { ...was, sendAt: 0 }); throw e; }
+}
+/* annulation refusée ou sans réponse = l'ordre vit peut-être encore : l'erreur remonte, l'entrée reste affichée armée */
 async function lnCancelOrder(s) {
   if (!s.orderId || !OR.ord[s.orderId]) return;
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId) }, 15000); ordExec(r); } catch { }
+  const c = await ordC();
+  try { const r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader.'); }
+  catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } /* déjà parti : rempli ou expiré, la relecture le dira */
   delete OR.ord[s.orderId];
 }
 async function lnStop(s, state, why) {
@@ -497,6 +532,7 @@ function lnOrderGone(o) {
 }
 async function lnDisarm(sid) {
   const s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s)) return;
+  if (s.orderId || s.sendAt) { await ordC(); await ordReconcile(); if (lnPosOf(s.cid)) { await lnFilled(s, String(lnPosOf(s.cid).positionId)); throw new Error('elle vient de se déclencher.'); } } /* l'ordre est relu avant d'être annulé */
   await lnStop(s, 'expired', 'Entrée sur ligne désarmée par toi');
 }
 /* ---------- robot cloud : ordre garé porteur du plan, observation, reprise ---------- */
@@ -599,8 +635,10 @@ async function lnReplan(s, patch) {
   return lnRobotPlace(await lnSave(s, { ...patch, orderId: '', cid: '' }));
 }
 async function lnRobotTakeBack(s) {
-  await lnCancelOrder(s);
-  s = await lnSave(s, { robot: false, orderId: '', cid: '', msg: '' });
+  await lnCancelOrder(s); await ordReconcile();
+  { const po = lnPosOf(s.cid) || lnPosOf(s.rcid); if (po) return lnRobotFilled(s, po); }
+  { const d = await lnDealOf(s, s.armT); if (d) return lnFilled(s, String(d.positionId)); } /* le robot est entré, et c'est déjà refermé : pas de 2ᵉ entrée */
+  s = await lnSave(s, { robot: false, orderId: '', cid: '', sendAt: 0, msg: '' });
   await lnFiche(s, '☁️ Robot arrêté : l’appli reprend la surveillance de la ligne');
   toast(`☁️ ${s.inst} : robot arrêté, l’appli reprend ton entrée sur ligne tant qu’elle est ouverte.`, true);
   return lnStep(s);
@@ -637,7 +675,7 @@ function lnHomeHtml() {
     const L = (() => { try { const d = lnGeo(s); return d ? lnAt(d, Date.now(), s.inst) : NaN; } catch (e) { return NaN; } })();
     return `<div class="ln-wrap"><button type="button" class="ln-home ${s.state === 'placed' ? 'on' : ''}" data-ln-open="${s.sid}">
       <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
-      <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="tc-ok">▲ achat</span>' : '<span class="tc-bad">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
+      <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="dir-buy">▲ achat</span>' : '<span class="dir-sell">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
         <small>${esc(ob)}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
         <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small></span>
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;

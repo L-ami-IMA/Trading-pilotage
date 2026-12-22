@@ -6,6 +6,11 @@
   out(pt,p,id){this.onmessage&&this.onmessage({data:JSON.stringify({payloadType:pt,payload:p,clientMsgId:id})});}
   close(){this.readyState=3;S.socks=S.socks.filter(x=>x!==this);clearInterval(this.iv);this.onclose&&this.onclose({});}
   send(d){const m=JSON.parse(d),p=m.payload||{},r=x=>setTimeout(()=>this.out(m.payloadType+1,x||{},m.clientMsgId),S.delay);S.log.push([m.payloadType,p]);
+   /* pannes voulues : lose = l'ordre passe mais la réponse se perd (réseau coupé) ; noClose = clôture sans réponse ni effet ; badAuth / badRec = n refus avant que ça marche */
+   if(m.payloadType===2100&&S.badAuth>0){S.badAuth--;return setTimeout(()=>this.out(2142,{errorCode:'CH_SERVER_MAINTENANCE',description:'maintenance'},m.clientMsgId),S.delay);}
+   if(m.payloadType===2124&&S.badRec>0){S.badRec--;return setTimeout(()=>this.out(2142,{errorCode:'X',description:'timeout'},m.clientMsgId),S.delay);}
+   if(m.payloadType===2111&&S.noClose)return setTimeout(()=>this.out(2132,{errorCode:'MARKET_CLOSED',description:'Market closed',positionId:p.positionId}),S.delay);
+   if(m.payloadType===2106&&S.lose){S.lose=false;const o=this.out;this.out=()=>{};this.dead=true;setTimeout(()=>this.close(),S.delay*8);}
    switch(m.payloadType){case 51:return;case 2114:return r({symbol:Object.values(SYM).map(s=>({symbolId:s.symbolId,symbolName:s.symbolName,enabled:true}))});
     case 2116:return r({symbol:p.symbolId.map(i=>SYM[i])});
     case 2133:return r({deal:S.deals.filter(d=>d.executionTimestamp>=p.fromTimestamp&&d.executionTimestamp<=p.toTimestamp)});

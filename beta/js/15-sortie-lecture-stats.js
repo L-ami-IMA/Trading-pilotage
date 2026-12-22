@@ -38,10 +38,6 @@ function emCtxT(t) {
   const sf = t.snapshot?.fields || {};
   return { dir: t.tDirection, entry: num(t.tEntryActual || sf.tEntryPlan || t.tEntryPlan), stop: num(stop0(t) || t.tStop), tp: num(tp0Of(t)), exit: num(t.tExitActual), pnl: num(t.close?.pnl), lot: num(t.tLotActual || sf.tLotPlan || t.tLotPlan), inst: t.tInstrument, loss: num(sf.tLoss || t.tLoss), risk: num(sf.tRisk || t.tRisk) };
 }
-function emCtxX() {
-  const v = id => $(id).value.trim();
-  return { dir: v('xDir'), entry: num(v('xEntry')), stop: num(v('xStop')), tp: num(v('xTarget')), exit: num(v('xExit')), pnl: num(v('xPnl')), lot: num(v('xLot')), inst: v('xInstrument'), loss: num(v('xLoss')), risk: NaN };
-}
 function exitCalc(c, st) {
   st = st || {};
   const d = sgn(c.dir), e = c.entry, s0 = c.stop, tp = c.tp;
@@ -193,12 +189,6 @@ function emReadHtml(t) {
   return `<div class="vchips">${st.how ? `<span class="vchip strong">${emHowLabel(st.how)}</span>` : ''}${yn(st.be, '🔒 Break even posé', '🔓 Pas de break even')}${yn(st.part, '✂️ Gains sécurisés en partie', 'Pas de sécurisation partielle')}${yn(st.trail, st.trailHit === 'yes' ? '🪜 Stop suiveur déclenché' : '🪜 Stop suiveur posé', 'Pas de stop suiveur')}</div>` +
     [H.how, H.part, H.trail].filter(Boolean).join('') + (trailOf(t) ? '' : H.verdict || '');
 }
-window.__emReady = true;
-emMount('x', {}, emCtxX);
-$('prepExec').addEventListener('input', () => emUpdate('x'));
-$('prepExec').addEventListener('change', () => emUpdate('x'));
-$('xDir').addEventListener('change', () => emUpdate('x'));
-
 /* ==========================================================================
    34. FICHE POSITION EN MODE LECTURE
    ========================================================================== */

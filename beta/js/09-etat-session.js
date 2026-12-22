@@ -398,8 +398,8 @@ setInterval(() => { renderQA(); renderSession(); applyPending(); if (curPage ===
 
 /* --- saisie rapide --- */
 function syncSeg() {
-  fillInst('instChips', 'tInstrument'); fillInst('xInstChips', 'xInstrument'); fillInst('aInstChips', 'aInstrument');
-  [['#aInstChips', 'aInstrument'], ['#xInstChips', 'xInstrument'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
+  fillInst('instChips', 'tInstrument'); fillInst('aInstChips', 'aInstrument');
+  [['#aInstChips', 'aInstrument'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
   const et = $('tEntryType').value;
   document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
@@ -566,20 +566,10 @@ function renderLadderAna() {
 }
 ['input', 'change'].forEach(ev => $('aOpp').addEventListener(ev, () => setTimeout(renderLadderAna, 0)));
 $('aOpp').addEventListener('click', e => { if (e.target.closest('.seg [data-v]')) setTimeout(renderLadderAna, 0); });
-function renderLadderExec() {
-  const v = k => $(k).value.trim();
-  setHtml($('xLadder'), ladderHtml({ dir: v('xDir'), e: num(v('xEntry')), s: num(v('xStop')), t: num(v('xTarget')), lot: num(v('xLot')), pv: pvMap()[v('xInstrument').toUpperCase()], riskMax: NaN, exit: num(v('xExit')), raw: v('xEntry') }));
-  $('xPxGrid').classList.toggle('sell', v('xDir') === 'Vente');
-  if ($('xLadder2')) setHtml($('xLadder2'), $('xLadder').innerHTML);
-  const e = num(v('xEntry')), st = num(v('xStop'));
-  $('xEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
-}
-['input', 'change'].forEach(ev => $('prepExec').addEventListener(ev, () => setTimeout(renderLadderExec, 0)));
-$('prepExec').addEventListener('click', e => { if (e.target.closest('.seg [data-v],#xInstChips')) setTimeout(renderLadderExec, 0); });
 /* TP en un geste à 1 / 1,5 / 2 / 3 R depuis l’entrée et le stop */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rr]'); if (!b) return;
-  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : c === 'ana' ? ['aOppEntry', 'aOppStop', 'aOppTarget', 'aOppDir'] : ['xEntry', 'xStop', 'xTarget', 'xDir'];
+  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : ['aOppEntry', 'aOppStop', 'aOppTarget', 'aOppDir'];
   const en = num($(P[0]).value), st = num($(P[1]).value), d = $(P[3]).value === 'Achat' ? 1 : $(P[3]).value === 'Vente' ? -1 : 0;
   if (!d || !Number.isFinite(en) || !Number.isFinite(st) || en === st) { toast('Direction, entrée et stop d’abord.', true); return; }
   if (d * (en - st) <= 0) { toast('Ton stop est du mauvais côté de l’entrée.', true); return; }
@@ -587,7 +577,7 @@ document.addEventListener('click', e => {
   $(P[2]).value = +tp.toFixed(Math.min(Math.max(dec, 0), 6));
   const pr = PAIRS.find(x => x.c === c && x.k === 'target'); if (pr) pr.last = 'p';
   refreshPairs(c, true);
-  if (c === 'pos') updatePrepareStatus(); else if (c === 'ana') { renderLadderAna(); markATabs(); } else { markXTabs(); renderLadderExec(); }
+  if (c === 'pos') updatePrepareStatus(); else { renderLadderAna(); markATabs(); }
 });
 document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; const ana = b.dataset.lotctx === 'ana'; $(ana ? 'aOppLot' : 'tLotPlan').value = b.dataset.lotapply; refreshPairs(ana ? 'ana' : 'pos', true); if (ana) { renderLadderAna(); markATabs(); } else updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
 /* ==========================================================================

@@ -83,13 +83,6 @@ function prideSuggest(x) {
   }
   return out;
 }
-function xHints() {
-  const sug = prideSuggest({ hasPlan: false, stop: $('xStop').value.trim(), entered: !!$('xEntry').value.trim() && !!$('xLot').value.trim(), latent: $('xLatent').value, secure: $('xSecure').value });
-  showPrideHint('xPrRiskHint', sug.risk);
-  showPrideHint('xPrSecureHint', sug.secure);
-}
-['xStop', 'xEntry', 'xLot'].forEach(i => $(i).addEventListener('input', xHints));
-['xLatent', 'xSecure'].forEach(i => $(i).addEventListener('change', xHints));
 /* stop et objectif de départ : ceux de la fiche figée ; pour une entrée sur ligne (stop en points, qui suit la ligne), ceux de l'ordre réellement rempli */
 const stop0 = t => t.stopLn ? t.stopInit : (t.snapshot?.fields?.tStop || t.stopInit);
 const tp0Of = t => t.stopLn || t.tpLn ? t.tTarget : (t.snapshot?.fields?.tTarget || t.tTarget);
@@ -116,12 +109,10 @@ function syncPairGeneric(k, P, M, from, ctx, onlyEmpty, silent) {
   if (!silent && ctx.after) ctx.after();
 }
 var CTX = {
-  pos: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => updatePrepareStatus() },
-  exec: { entry: () => num($('xEntry').value), lot: () => num($('xLot').value), dir: () => $('xDir').value, inst: () => $('xInstrument').value.trim(), raw: () => $('xEntry').value, hintEl: () => $('xCalcHint'), after: () => markXTabs() }
+  pos: { entry: () => num($('tEntryPlan').value), lot: () => num($('tLotPlan').value), dir: () => $('tDirection').value, inst: () => $('tInstrument').value.trim(), raw: () => $('tEntryPlan').value, hintEl: () => $('tCalcHint'), after: () => updatePrepareStatus() }
 };
 var PAIRS = [
-  { c: 'pos', p: 'tStop', m: 'tLoss', k: 'stop', last: null }, { c: 'pos', p: 'tTarget', m: 'tGain', k: 'target', last: null },
-  { c: 'exec', p: 'xStop', m: 'xLoss', k: 'stop', last: null }, { c: 'exec', p: 'xTarget', m: 'xGain', k: 'target', last: null }, { c: 'exec', p: 'xExit', m: 'xPnl', k: 'exit', last: null }
+  { c: 'pos', p: 'tStop', m: 'tLoss', k: 'stop', last: null }, { c: 'pos', p: 'tTarget', m: 'tGain', k: 'target', last: null }
 ];
 function resetPairs(c) { (PAIRS || []).filter(p => p.c === c).forEach(p => { p.last = null; }); }
 function refreshPairs(c, silent) {
@@ -135,8 +126,6 @@ PAIRS.forEach(pr => {
   $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
   $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
 });
-['xEntry', 'xLot', 'xInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('exec')));
-$('xDir').addEventListener('change', () => refreshPairs('exec'));
 
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-setpv]');
@@ -148,7 +137,6 @@ document.addEventListener('click', async e => {
   $('sPv').value = settings.pv;
   renderPvTable();
   refreshPairs('pos');
-  refreshPairs('exec');
   refreshPairs('ana');
   updatePrepareStatus();
   toast(`Valeur du point enregistrée pour ${inst}.`);
@@ -158,7 +146,6 @@ document.addEventListener('click', e => {
   const c = e.target.closest('[data-self], [data-selfg]');
   if (!c) return;
   c.classList.toggle('on');
-  if (c.closest('#xSelf, #xSelfG')) markXTabs();
   if (c.closest('#tSelfP')) updatePrepareStatus();
 });
 function latentMsg(peakId, pnlId, msgId) {
@@ -169,9 +156,6 @@ function latentMsg(peakId, pnlId, msgId) {
     : pn < 0 ? `<div class="badline">Tu étais à +${fmM(pk)} et tu finis à ${fmM(pn)} : ${fmM(back)} rendus (${pct} % du pic).</div>`
     : `<div class="warnline">Tu as rendu ${fmM(back)} sur ${fmM(pk)} de profit latent (${pct} %).</div>`;
 }
-$('xLatent').addEventListener('change', () => $('xLatentBox').classList.toggle('hide', $('xLatent').value !== 'profit'));
-['xPeak', 'xPnl'].forEach(i => $(i).addEventListener('input', () => latentMsg('xPeak', 'xPnl', 'xLatentMsg')));
-
 var PRIDE = [['entry', 'prise de position'], ['flow', 'déroulé de la position'], ['secure', 'sécurisation du capital'], ['exit', 'sortie'], ['risk', 'respect du risque (lot et stop)']];
 
 

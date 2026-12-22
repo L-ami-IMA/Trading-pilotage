@@ -12,10 +12,14 @@ function downloadBlob(blob, filename) {
 $('export').onclick = () => {
   exportBackup();
 };
+/* tout ce qui se sauvegarde, traits du graphique compris (même contenu pour la copie de sécurité faite avant une restauration) */
+async function backupData() {
+  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
+  return { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
+}
 /* Sauvegarde en un geste : menu de partage du téléphone (Fichiers, Drive, mail…) si dispo, sinon téléchargement */
 async function exportBackup() {
-  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
-  const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
+  const payload = await backupData();
   const name = `trading-sauvegarde-${new Date().toLocaleDateString('sv')}.json`;
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
   const mark = () => { patchSettings({ lastExport: new Date().toISOString() }).catch(() => {}); setTimeout(renderHome, 0); };
@@ -34,7 +38,7 @@ async function exportBackup() {
 $('csv').onclick = () => {
   const csvCols = [
     ...TF.filter(k => !/^tLn[EST]$/.test(k)), /* lignes accrochées : dans la sauvegarde JSON, illisibles dans un tableur */
-    'noMiss', 'quality', 'plan',
+    'source', 'tExecAt', 'tExitAt', 'noMiss', 'quality', 'plan',
     'pnl', 'planRespected', 'proud', 'emo', 'anticipation', 'read', 'anticip', 'confirm', 'exec', 'snapAt', 'snapPreExec', 'compare', 'deviation', 'lesson', 'rMultiple',
     'exitHow', 'exitBE', 'exitPartial', 'exitPartialPct', 'exitPartialPrice', 'exitTrail', 'exitTrailHit', 'exitTrailPrice', 'exitTrailPctTP', 'exitPctTP', 'exitAfter', 'exitAfterPrice', 'exitVerdict', 'exitDiffR'
   ];
@@ -98,7 +102,7 @@ $('import').onchange = async e => {
     $('confirmImportBtn').onclick = async () => {
       let restLoose = 0;
       try {
-        downloadBlob(new Blob([JSON.stringify({ version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings })], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
+        downloadBlob(new Blob([JSON.stringify(await backupData())], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
         if (data.settings) {
           const ns = { ...data.settings }, sp = ulyssesSplit(settings, ns);
           ns.dayLog = { ...(ns.dayLog || {}), ...(settings.dayLog || {}) }; /* une journée close le reste */

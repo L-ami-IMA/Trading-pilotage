@@ -53,6 +53,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const box = $(boxId);
   if (!box) return;
   const sn = t.snapshot;
+  if (t.source === 'retro') { box.innerHTML = '<p class="hint" style="margin:0">Prise sans fiche : pas de préparation à comparer.</p>'; return; } /* rien n'avait été prévu : ni « conforme », ni « écart » */
   if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
   const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
@@ -187,7 +188,7 @@ const xcHandler = async e => {
     if (exitAtV && toTs(exitAt) < execTsOf(t0)) { toast('Heure de sortie avant l’entrée : vérifie-la.', true); return; }
     if (exitAtV && toTs(exitAt) > Date.now() + 5 * 6e4) { toast('Heure de sortie dans le futur : vérifie-la.', true); return; }
     updated = { ...t0, closedAt: exitAt, tExitAt: exitAt, /* clôture express : sortie = maintenant, sauf heure indiquée */ tExitActual: exitPx || t0.tExitActual || '', close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
-    msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend dans Accueil › À traiter (🔍).';
+    msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend sur l’Accueil, dans « À faire ».';
   }
   try {
     await dbPut('trades', updated);
@@ -198,7 +199,6 @@ const xcHandler = async e => {
 };
 $('tList').addEventListener('click', xcHandler);
 $('hTodo').addEventListener('click', xcHandler);
-['xLive', 'pLive'].forEach(id => $(id).addEventListener('click', xcHandler));
 
 /* --- accueil --- */
 function dirHtml(t) {
@@ -410,7 +410,6 @@ function renderRemind() {
 
 var prepTab = 'pos';
 function setPrepTab(tab) {
-  if (tab === 'exec') { go('exec'); return; }
   prepTab = tab;
   $('prepPos').classList.toggle('hide', tab !== 'pos');
   $('prepAna').classList.toggle('hide', tab !== 'ana');

@@ -40,9 +40,9 @@ function ordEnsure() {
 async function ordConnect() {
   if (OR.connecting || OR.c || !ordOn()) return;
   OR.connecting = true; OR.err = ''; ordRenderSoft();
-  const gen = ++OR.gen;
+  const gen = ++OR.gen; let c = null;
   try {
-    const c = await ctSession();
+    c = await ctSession();
     if (gen !== OR.gen) { c.close(); return; }
     OR.c = c; OR.retry = 0; OR.subs = new Set();
     c.onEvent = ordEvent;
@@ -54,6 +54,8 @@ async function ordConnect() {
     ordRender();
     ordPilotCatchUp().catch(() => { });
   } catch (e) {
+    if (gen !== OR.gen) return; /* une autre connexion a pris la suite */
+    if (c && OR.c === c) { OR.c = null; OR.subs = new Set(); c.close(); } /* ouverte mais positions illisibles : on repart de zéro, jamais « connecté » à l'aveugle */
     OR.connecting = false; OR.err = ctHuman(e); ordRenderSoft();
     if (ordNeed() && !e.tok) ordRetryLater();
   }
@@ -228,6 +230,8 @@ function ordExec(P) {
     if (ty === 'filled' && !o.closingOrder) { ordPendingFilled(o, po); if (typeof lnOnFill === 'function') lnOnFill(o).catch(() => { }); }
     if (ty === 'cancelled' || ty === 'expired') ordPendingGone(o, ty);
   }
+  if (ty === 'rejected') { const e = new Error(P.errorCode || 'Ordre refusé par cTrader.'); e.code = P.errorCode || ''; /* accepté puis refusé : on le dit tout de suite, sans attendre 20 s */
+    OR.waits.filter(w => (w.cid && o && o.clientOrderId === w.cid) || (w.posId && ((po && String(po.positionId) === String(w.posId)) || (o && String(o.positionId) === String(w.posId))))).forEach(w => { ordWaitEnd(w); w.rej(e); }); }
   OR.waits.slice().forEach(w => { if (w.test(ty, P)) { ordWaitEnd(w); w.res(P); } });
   ordSubNeeded().catch(() => { });
   if (po && typeof opSoon === 'function') opSoon(); /* position ouverte, fermée ou modifiée : Accueil, Journal et comptes suivent */
@@ -690,13 +694,12 @@ function ordHoldCancel(msg) {
 function ordAfterHold() { if (OR.homeDirty) { OR.homeDirty = false; renderAll(); } if (OR.posDirty) { OR.posDirty = false; ordRenderPos(); } }
 /* relâché n'importe où (même hors du bouton) : l'appui s'arrête là, rien ne part */
 ['pointerup', 'pointercancel'].forEach(t => document.addEventListener(t, () => { clearTimeout(ordRep); ordRep = null; if (OR.hold) ordHoldCancel('Maintiens jusqu’au bout du remplissage'); }, true));
-function ordHoldEnd() { }
 function ordHoldFire(h) {
   const a = h.dataset.hold;
   if (a === 'send') return ordSend();
   if (a === 'pclose' || a === 'phalf') return ordClosePos(h.dataset.pos, a === 'phalf');
   if (a === 'ocancel') return ordCancel(h.dataset.ord);
-  if (a === 'lnoff') return lnDisarm(h.dataset.sid).then(() => ordRenderPos());
+  if (a === 'lnoff') return lnDisarm(h.dataset.sid).catch(e => toast('Pas désarmée : ' + ordHuman(e), true)).then(() => ordRenderPos());
   if (a === 'edapply') return ordEditApply();
 }
 async function ordClick(e) {
@@ -761,9 +764,11 @@ async function ordSend() {
   await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, exit: T.exit, kind: X.kind, fol } } }).catch(() => { });
   try {
     const c = await ordC();
-    const fillW = X.mkt ? ordWait((ty, P) => (ty === 'filled' || ty === 'partial') && P.order && (P.order.clientOrderId === cid || P.position?.tradeData?.comment === comment), 20000) : null;
+    const fillW = X.mkt ? ordWait((ty, P) => (ty === 'filled' || ty === 'partial') && P.order && (P.order.clientOrderId === cid || P.position?.tradeData?.comment === comment), 20000, { cid }) : null;
     if (fillW) fillW.catch(() => { });
-    const r0 = await c.send(OR_PT.NEW, req, 20000);
+    let r0;
+    try { r0 = await c.send(OR_PT.NEW, req, 20000); }
+    catch (e) { if (!e.lost) throw e; r0 = await ordRecover(c, comment); if (!r0) { e.timeout = true; throw e; } } /* réseau coupé pendant l'envoi : on relit cTrader avant de dire quoi que ce soit */
     ordExec(r0); /* la 1re réponse (acceptée, parfois déjà remplie) passe par le même chemin que les événements */
     if (X.mkt) {
       let P = OR_EX[r0.executionType] === 'filled' ? r0 : null;
@@ -783,6 +788,17 @@ async function ordSend() {
     T.errMsg = e.timeout ? 'Pas de confirmation de cTrader. Regarde l’onglet « En cours » avant de renvoyer : l’ordre est peut-être passé.' : ordHuman(e);
     ordVib([60, 40, 60]); ordCalc(); toast(T.errMsg, true);
   }
+}
+/* envoi sans réponse : nouvelle connexion, puis on cherche la position ou l'ordre qui porte notre commentaire (3 essais) */
+async function ordRecover(c0, comment) {
+  if (OR.c === c0) ordDisconnect();
+  for (let i = 0; i < 3; i++) {
+    await new Promise(r => setTimeout(r, 1200));
+    try { await ordC(); await ordReconcile(); } catch { continue; }
+    const po = Object.values(OR.pos).find(x => ordCmt(x) === comment), o = Object.values(OR.ord).find(x => ordCmt(x) === comment);
+    if (po) return { executionType: 3, position: po }; if (o) return { executionType: 2, order: o };
+  }
+  return null;
 }
 /* réponse perdue : la position porte notre commentaire, on la retrouve */
 async function ordFindByComment(comment) {
@@ -904,9 +920,18 @@ async function ordClosePos(posId, half) {
     if (!v) { toast('Déjà au lot minimum : impossible d’en fermer la moitié.', true); return; }
     const c = await ordC(), w = ordWait((ty, P) => ty === 'filled' && P.position && String(P.position.positionId) === posId, 15000, { posId });
     w.catch(() => { });
-    const r = await c.send(OR_PT.CLOSE, { ctidTraderAccountId: Number(CT.acc), positionId: Number(posId), volume: v }, 15000);
-    ordExec(r);
-    if (OR_EX[r.executionType] !== 'filled') await w.catch(() => null);
+    let r = null, lost = false;
+    try { r = await Promise.race([c.send(OR_PT.CLOSE, { ctidTraderAccountId: Number(CT.acc), positionId: Number(posId), volume: v }, 15000), w.then(() => null, e => { if (e.timeout) return null; throw e; })]); }
+    catch (e) { if (!e.lost) throw e; lost = true; }
+    if (r) ordExec(r);
+    if (lost || !r || OR_EX[r.executionType] !== 'filled') { /* jamais « clôturée » sans l'avoir vu : confirmation, sinon on relit cTrader */
+      const P = lost ? null : await w.catch(e => { if (e.timeout) return null; throw e; });
+      if (!P) {
+        if (lost && OR.c === c) ordDisconnect();
+        await ordC(); await ordReconcile();
+        const q = OR.pos[posId]; if (q && Number(q.tradeData.volume) > vol - v + 0.5) throw new Error('Clôture pas confirmée : la position est toujours ouverte chez cTrader. Réessaie, ou ferme-la dans cTrader.');
+      }
+    }
     ordVib([30, 50, 30]); toast(half ? '✂️ Moitié clôturée chez cTrader.' : '✕ Position clôturée chez cTrader.');
     const t = ordFicheOf(posId); if (t && half) await liveSave(t, { tSecure: ['be', 'lock'].includes(t.tSecure) ? t.tSecure : 'part', tLatent: 'profit', tPart: (Number(t.tPart) || 0) + 1 }, '✂️ Moitié clôturée chez cTrader (depuis l’appli)');
     if (half && typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500); /* lot restant, résultat partiel */
@@ -915,7 +940,7 @@ async function ordClosePos(posId, half) {
 }
 async function ordCancel(orderId) {
   OR.busy['o' + orderId] = 1; ordRenderPos();
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); delete OR.ord[orderId]; toast('✕ Ordre en attente annulé.'); }
+  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; toast('✕ Ordre en attente annulé.'); }
   catch (e) { toast(ordHuman(e), true); }
   finally { delete OR.busy['o' + orderId]; ordRenderPos(); }
 }
@@ -928,6 +953,7 @@ function ordPosR(posId, po) {
 }
 async function ordPosAct(a, posId, b) {
   const po = OR.pos[posId];
+  if (!po && ['edit', 'chart', 'pilot'].includes(a)) { toast('Cette position n’est plus ouverte chez cTrader.'); ordRenderPos(); return; }
   if (a === 'edit') { { const dg0 = ordDg(OR.spec[Number(po.tradeData.symbolId)]); OR.edit = OR.edit && OR.edit.pos === posId ? null : { pos: posId, sl: ordInp(ordRaw(Number(po.stopLoss), dg0)), tp: Number(po.takeProfit) > 0 ? ordInp(ordRaw(Number(po.takeProfit), dg0)) : '' }; } ordRenderPos(); return; }
   if (a === 'edx') { OR.edit = null; ordRenderPos(); return; }
   if (a === 'edrm') { OR.edit.tp = ''; ordRenderPos(); return; }

@@ -158,9 +158,9 @@ function hmPlanRow(P) {
 function hmActHtml(V) {
   const bad = V.vt === 'bad', live = hmLiveN() > 0;
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
-  /* Stop ou pause : le graphique n'est plus proposé ici, la suite utile est de relire */
+  /* le graphique est dans la barre du bas ; Stop ou pause : la suite utile est de relire */
   return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
-    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${bad ? '' : tile('chart', 'chart', 'Graphique')}${tile('state', 'temp', 'Mon état', hqOpen)}</div>${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
+    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${tile('state', 'temp', 'Mon état', hqOpen)}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
 }
 
 /* ---------- « J'arrête pour aujourd'hui » : le choix d'arrêter, écrit d'avance ----------
@@ -325,11 +325,16 @@ function hmCapHtml() {
   return `<div class="hc-g">${out.join('')}</div>`;
 }
 
+/* barre d'onglets : point bleu sur Graphique quand une position vit ; en Stop, Préparer et Graphique s'effacent (sans se bloquer) */
+function navSync(V) {
+  const n = hmLiveN(), i = $('navChart').querySelector('.nav-live'); i.hidden = !n; $('navChart').setAttribute('aria-label', n ? `Graphique, ${plur(n, 'position')} en cours` : 'Graphique');
+  $('nav').classList.toggle('rest', V.vt === 'bad' && !n);
+}
 /* ---------- assemblage ---------- */
 function hmHead() {
   const V = hmVerdict();
   hmSet('hDate', esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
-  hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
+  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
   return V;
 }
 function renderHome() {
@@ -363,7 +368,7 @@ $('home').addEventListener('click', async e => {
   if (q('#hActMore') || q('#hSpark')) { go('activation'); return; }
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
-    if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis(); else if (k === 'chart') chartOpen();
+    if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis();
     else if (k === 'review') { $('jStatus').value = 'today'; renderTrades(); go('journal'); }
     else { hqOpen = !hqOpen; hmSet('hState', hmStateHtml()); hmHead(); }
   }

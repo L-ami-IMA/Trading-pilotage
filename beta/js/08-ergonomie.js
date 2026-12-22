@@ -89,6 +89,7 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  if (document.querySelector('.nxs')) { nxClose(true); return; }
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
   if (document.querySelector('.cv.on')) { chartClose(true); return; }
   const ie = document.querySelector('.ie');
@@ -172,13 +173,12 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos', onX = $('exec').classList.contains('active');
-  if (!onA && !onT && !onX) return;
+  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos';
+  if (!onA && !onT) return;
   e.preventDefault();
-  const arr = onA ? newA : onX ? newX : newT;
-  arr.push(...await processImages(files, onX ? 'during' : onT ? 'before' : ''));
-  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr, onA ? null : ['before', 'during', 'after']);
-  if (onX) markXTabs();
+  const arr = onA ? newA : newT;
+  arr.push(...await processImages(files, onT ? 'before' : ''));
+  renderUploadPreview(onA ? 'aPreview' : 'tPreview', arr, onA ? null : ['before', 'during', 'after']);
   toast(files.length + ' capture(s) collée(s).');
 });
 
@@ -222,7 +222,7 @@ async function restoreDraft() {
   if (Array.isArray(d.imgsT)) { newT = d.imgsT; renderUploadPreview('tPreview', newT); }
   renderAllPUT();
   $('tSelfP').innerHTML = selfChips(d.selfP || []);
-  if (Array.isArray(d.links)) { [...$('tLinks').options].forEach(o => { o.selected = d.links.includes(o.value); }); try { renderXAna(); } catch {} }
+  if (Array.isArray(d.links)) { [...$('tLinks').options].forEach(o => { o.selected = d.links.includes(o.value); }); }
   $('tActivationRange').value = d.tActivation || 5;
   $('tUrgeRange').value = d.tUrge || 2;
   updatePrepareStatus();

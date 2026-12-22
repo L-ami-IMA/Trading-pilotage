@@ -162,14 +162,6 @@ function quadOf(t) {
   const k = P.n === 5 ? (D.n >= 4 ? 'both' : 'tech') : (D.n >= 4 ? 'behav' : 'none');
   return { k, q: QUAD[k], P, D };
 }
-function procBadge(t, big) {
-  if (!isClosed(t)) return '';
-  const p = processScore(t);
-  const rd = t.close?.redo, pnl = Number(t.close?.pnl);
-  const redoB = rd === 'yes' && pnl < 0 ? '<span class="badge ok">♻️ Je referais</span>' : rd === 'no' && pnl > 0 ? '<span class="badge warn">🚫 À ne pas refaire</span>' : '';
-  const dq = decisionScore(t);
-  return redoB + `<span class="badge proc ${p.tone}" title="Discipline · ${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Discipline ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${dq.pending ? (dq.done && isClosed(t) ? `<span class="badge proc" title="Le score de décision s’affiche quand les 5 verdicts sont renseignés">🧠 ${dq.done}/5 verdicts</span>` : '') : `<span class="badge proc ${dq.tone}" title="Décision · ${esc(dq.items.map(([l, v]) => l + ' ' + (v === 1 ? '✓' : v ? '◐' : '✗')).join(' · '))}">🧠 Décision ${fmt5(dq.n)}</span>`}${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
-}
 function planInvalidation(t) {
   const f = t.snapshot?.fields || t;
   const txt = ['tExecution', 'tManagement', 'tContext', 'tAnticip'].map(k => String(f[k] || '')).join('\n');
@@ -215,7 +207,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="entry" data-ts="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
         ${t.source === 'retro' ? `<div class="full"><label>Comment suis-je entré ?</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg bub" data-for="cPrep"><button type="button" data-v="thought">🧠 Préparé</button><button type="button" data-v="mixed">🫀 Feeling</button><button type="button" data-v="impulse">⚡ Impulsif</button></div></div>` : ''}
-        <div class="full"><label>Ai-je un vrai avantage ?</label><select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
+        <select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><input type="hidden" id="cFx" value="${esc(t.tFx || '')}">${t.source === 'retro' ? '<div class="full" data-fxh="c"></div>' : fxCalc(t.tFx, false)?.done ? '' : `<div class="full"><label>Ai-je un vrai avantage ?</label><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>`}
         <div class="full"><label>Mon état à l’entrée</label><select id="cState" class="hide"><option value="">-</option><option value="calm">calm</option><option value="tense">tense</option><option value="hot">hot</option></select><div class="seg " data-for="cState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
         <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
@@ -346,7 +338,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   $('cSecure').value = t.tSecure || '';
   $('cHonest').value = t.tHonest || '';
   $('cState').value = stateOf(t);
-  $('cProba').value = t.tProba || '';
+  $('cProba').value = t.tProba || ''; fxSync('c');
   if ($('cPrep')) $('cPrep').value = t.tPrep || '';
 
   tintSelects();
@@ -411,7 +403,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
       tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
       tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
-      tProba: $('cProba').value,
+      tProba: $('cProba').value, tFx: $('cFx').value,
       tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][0]) : t0.tActivation,
       tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][1]) : t0.tUrge,
       tState: $('cState').value || t0.tState || '',

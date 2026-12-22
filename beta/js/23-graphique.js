@@ -74,8 +74,8 @@ function cvMsg(html) { const m = $('cvMsg'); if (!m) return; m.innerHTML = html 
 
 function chartOpen() {
   cvBuild();
-  CV.on = true; CV.el.classList.add('on'); document.body.classList.add('cv-lock');
-  navPush({ ...(history.state || {}), chart: 1 });
+  const was = CV.on; CV.on = true; CV.el.classList.add('on'); document.body.classList.add('cv-lock');
+  if (!was) navPush({ ...(history.state || {}), chart: 1 }); /* déjà ouvert : un seul « retour » suffit */
   if (!CV.inst) CV.inst = (CT && CT.cvInst && cvInsts().includes(CT.cvInst)) ? CT.cvInst : (cvInsts()[0] || 'DAX');
   if (CT && CT.cvUt && CV_UT[CT.cvUt]) CV.ut = CT.cvUt;
   if (!CV.bars.length) CV.bw = cvBwFor(CV.ut);
@@ -214,7 +214,7 @@ async function cvMore() {
     const old = B.filter(b => b.t < CV.bars[0].t);
     if (!old.length) { CV.more = false; return; }
     CV.bars = Object.assign(old.concat(CV.bars), { inst, ut });
-  } catch { CV.more = false; } finally { CV.loading = false; cvDirty(); }
+  } catch (e) { if (!e.lost) CV.more = false; /* réseau coupé : on pourra redemander la suite */ } finally { CV.loading = false; cvDirty(); }
 }
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;

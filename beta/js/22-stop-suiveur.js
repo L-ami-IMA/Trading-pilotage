@@ -215,15 +215,15 @@ function ctCardHtml(p) {
   const diffs = sel ? ctDiffs(sel, p) : [];
   const tLabel = t => `${esc(t.tInstrument || '—')} ${t.tDirection === 'Achat' ? '▲' : t.tDirection === 'Vente' ? '▼' : ''} · ${isExec(t) ? 'exécutée ' + esc(fmtHM(execTsOf(t))) + ' à ' + esc(t.tEntryActual) : 'préparée ' + esc(fmtHM(toTs(t.created || t.tDate))) + (t.tEntryPlan ? ' · entrée prévue ' + esc(t.tEntryPlan) : '')}`;
   const others = trades.filter(t => !(t.ct && t.ct.posId) && t !== sel && Math.abs(toTs(t.tExecAt || t.created || t.tDate) - p.openTs) < 3 * 864e5).slice(0, 12);
-  return `<div class="ctc ${p.closed ? (p.net >= 0 ? 'win' : 'loss') : 'live'}" data-ctpos="${p.id}">
-    <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="tc-ok">▲ Achat</span>' : '<span class="tc-bad">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b class="${p.net >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(p.net)}</b>` : '<span class="badge warn">❓ quelle fiche ?</span>'}</span></div>
-    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots)} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span>${p.closed || !('stop' in p) ? `<small>${esc(p.symName)}</small>` : `<span>⛔ ${Number.isFinite(p.stop) ? ctPx(p.stop, p.digits) : 'aucun stop vu'}</span><span>${opRiskBadge(opRisk(p))}</span>`}</div>
+  return `<div class="ctc ${p.closed ? '' : 'live'}" data-ctpos="${p.id}">
+    <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="dir-buy">▲ Achat</span>' : '<span class="dir-sell">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b>${sg(p.net)}</b>` : '<span class="badge warn">❓ quelle fiche ?</span>'}</span></div>
+    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots).replace('.', ',')} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span>${p.closed || !('stop' in p) ? `<small>${esc(p.symName)}</small>` : `<span>⛔ ${Number.isFinite(p.stop) ? ctPx(p.stop, p.digits) : 'aucun stop vu'}</span><span>${opRiskBadge(opRisk(p))}</span>`}</div>
     ${sel ? `<div class="ctc-f"><small>C’est cette fiche ?</small><b>${tLabel(sel)}</b>
       ${diffs.length ? `<div class="ctc-d"><small>Ta fiche et cTrader diffèrent : coche ce que tu corriges avec cTrader</small>${diffs.map(x => `<label class="check"><input type="checkbox" data-ctfix="${x.k}" checked> ${esc(x.lab)} : <s>${esc(x.mine)}</s> → <b>${esc(x.show)}</b></label>`).join('')}</div>` : ''}</div>`
       : '<div class="ctc-f none"><small>Aucune fiche ne correspond</small><b>Tu as pris cette position sans fiche dans l’app.</b></div>'}
     <div class="ctc-a">
       ${sel ? `<button type="button" class="small-btn ctc-yes" data-ct-link="${sel.id}">✅ Oui, c’est ma fiche</button>` : ''}
-      ${p.closed ? `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>➕ Créer la fiche après coup</button>` : `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-op-none>⚡ Non, prise sans fiche</button>`}
+      ${p.closed ? `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>${sel ? '⚡ Non, prise sans fiche' : '⚡ Créer sa fiche'}</button>` : `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-op-none>⚡ Non, prise sans fiche</button>`}
       ${others.length || (sel && cands.length > 1) ? `<select data-ct-pick aria-label="Choisir une autre fiche"><option value="">Une autre fiche…</option>${[...new Set([...cands.filter(t => t !== sel), ...others])].map(t => `<option value="${t.id}">${tLabel(t).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>` : ''}
     </div>
     ${sel ? '' : '<p class="hint" style="margin:6px 0 0">Elle comptera comme un trade <b>non préparé</b> : c’est la réalité de ta journée.</p>'}
@@ -249,20 +249,8 @@ document.addEventListener('click', async e => {
     setTimeout(() => { renderAll(); if (CT) ctSync(false); }, 350);
     return;
   }
-  /* aucune fiche : la fiche « Exécutée » s'ouvre pré-remplie avec les faits ; à toi le contexte et l'honnêteté */
-  clearExec();
-  ctXPos = p.id;
-  const set = (id, v) => { if ($(id) && v !== undefined && v !== null) $(id).value = v; };
-  set('xInstrument', p.instr); set('xDir', p.dir); set('xEntry', ctRaw(p.entry, p.digits)); set('xLot', ctLots(p.lots)); set('xDate', toLocalInput(new Date(p.openTs).toISOString()));
-  if (p.adds > 0) { set('xAdds', String(p.adds)); set('xEntryFirst', ctRaw(p.entryFirst, p.digits)); if ($('xAddBox')) $('xAddBox').classList.remove('hide'); }
-  set('xStatus', p.closed ? 'closed' : 'open');
-  if (p.closed) { set('xExit', ctRaw(p.exit, p.digits)); set('xPnl', p.net.toFixed(2)); set('xExitAt', toLocalInput(new Date(p.closeTs).toISOString())); }
-  ['xInstrument', 'xEntry', 'xLot', 'xExit', 'xPnl'].forEach(i => $(i) && $(i).dispatchEvent(new Event('input', { bubbles: true })));
-  $('xStatus').dispatchEvent(new Event('change'));
-  syncSeg(); markXTabs(); renderXAna();
-  setTimeout(() => pgridSync($('prepExec') || document), 50);
-  go('exec'); setXTab('s1');
-  toast('📥 Faits importés de cTrader. Complète comment tu es entré : c’est le prix d’un trade non préparé.');
+  /* clôturée, sans fiche : la fiche se crée seule avec les faits, il ne te reste qu'à dire comment tu es entré */
+  r.disabled = true; r.textContent = 'Création…'; await nxFromCt(p);
 });
 /* début du suivi : les positions d'avant l'app ne se rapprochent pas (pas de contexte à inventer, stats de discipline intactes) */
 var ctCutOpen = false;

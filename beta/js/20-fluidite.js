@@ -4,7 +4,7 @@
    - toucher un champ : déplacement minimal, seulement si le clavier le cache
    - en écrivant : le bloc grandit vers le haut, son bas (curseur, boutons) reste au ras du clavier
    ========================================================================== */
-const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #xTabs, #eTabs, #tTabs, #aTabs, #rTabs, .ut-strip-wrap';
+const KB_STICKY = 'header, #sessionBar, #pTabs, #aFormTabs, #eTabs, #tTabs, #aTabs, #rTabs, .ut-strip-wrap';
 /* « question » = le bloc qui donne son sens au champ ; un groupe (les trois prix) reste immobile quand on passe d'un champ à l'autre */
 const KB_Q = ['.fold', '.cfq', '.pxgrid', '.rcard', '#scaleRows', '.utblock', '.chk-big', '.full', '.duo > div', '.grid > div'];
 const kbQ = el => { for (const s of KB_Q) { const c = el.closest(s); if (c) return c; } return el; };
@@ -89,7 +89,7 @@ document.addEventListener('input', e => {
   requestAnimationFrame(() => { if (document.activeElement !== el) return; kbEl = el; const m = kbMode; kbMode = 'min'; kbPlace(false); kbMode = m; });
 });
 /* champ suivant dans le même formulaire : visible, ou rangé dans une carte repliée (elle s'ouvre) */
-function kbScope(el) { for (const s of ['#tDetail', '#aDetail', '#prepPos', '#prepAna', '#prepExec', '.card', '.page']) { const c = el.closest(s); if (c) return c; } return document.body; }
+function kbScope(el) { for (const s of ['#tDetail', '#aDetail', '#prepPos', '#prepAna', '.card', '.page']) { const c = el.closest(s); if (c) return c; } return document.body; }
 function kbUsable(x) {
   if (!kbIsField(x) || x.disabled || x.readOnly || x.closest('.hide')) return false;
   if (x.offsetParent) return true;

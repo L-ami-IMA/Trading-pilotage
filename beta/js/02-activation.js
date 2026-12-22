@@ -205,7 +205,7 @@ function renderActInsight() {
   const top = Object.entries(cnt).sort((a, b) => b[1] - a[1]).slice(0, 3);
   const reds = wk.filter(isRed).length, checked = wk.filter(a => a.checked).length;
   $('actInsight').innerHTML = `${cl.length ? `<div class="act-stats">${Object.values(grp).map(card).join('')}</div>` : '<p class="hint" style="margin:0 0 4px">😌 😬 🔥 Pas encore de position clôturée avec un état noté à l’entrée.</p>'}
-    <p class="hint" style="margin:8px 0 0">Positions conformes selon ton état déclaré à l’entrée (${cl.length} position${cl.length > 1 ? 's' : ''} avec bilan). C’est ici que tu vois si un état tendu te fait casser tes règles. Le relevé étant facultatif, ces chiffres se remplissent plus lentement ; tes situations à risque (Évolution › Discipline) sont calculées sur toutes tes positions.</p>
+    <p class="hint" style="margin:8px 0 0">Positions conformes selon ton état déclaré à l’entrée (${cl.length} position${cl.length > 1 ? 's' : ''} avec bilan). C’est ici que tu vois si un état tendu te fait casser tes règles. Le relevé étant facultatif, ces chiffres se remplissent plus lentement ; tes situations à risque (Évolution › Règles) sont calculées sur toutes tes positions.</p>
     <div class="act-hday">7 derniers jours</div>
     <div class="act-wk"><span><b>${wk.length}</b> relevé${wk.length > 1 ? 's' : ''}</span><span class="${reds ? 'tc-bad' : ''}"><b>${reds}</b> en zone rouge</span>${checked ? `<span class="tc-ok"><b>${checked}</b> calme vérifié</span>` : ''}</div>
     ${top.length ? `<div class="act-tops">${top.map(([k, n]) => `<span class="ck-mini${TRIG_RISK.includes(k) ? ' risk' : ''}">${TRIG_EMO[k] || ''} ${esc((TAG_UI[k] || [, k])[1])} <b>${n}×</b></span>`).join('')}</div>` : ''}`;
@@ -235,22 +235,10 @@ function ago(iso) {
 function updateHeaderBadge() {
   const badge = $('headerActBadge');
   { const sk = sitsNow({}), pl = pauseLeft();
-    if (pl > 0) { badge.textContent = `⏸ ${pl} min`; badge.className = 'badge bad'; badge.title = 'Pause en cours'; }
-    else if (sk.length && curPage !== 'home') { badge.textContent = `⚠️ ${sk.length > 1 ? sk.length + ' situations' : SIT_DEF[sk[0]][1].replace(/ (du jour ou plus|au-dessus de ton habitude)$/, '')}`; badge.className = 'badge warn'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
-    else { badge.textContent = '🌡️'; badge.className = 'badge hb-quiet'; badge.title = 'Thermomètre (facultatif)'; }
-    if (curPage === 'prepare') updatePrepareStatus();
-    return; }
-  if (!acts.length) {
-    badge.textContent = '⚡ Relevé à faire';
-    badge.className = 'badge';
-  } else {
-    const last = acts[0], sk = stateKey(last.level, last.urge), fresh = cfgN('fresh'), age = actAge(), stale = age > fresh;
-    const p = stale ? 0 : Math.max(0, Math.min(1, 1 - age / fresh)), Rr = 8, C = 2 * Math.PI * Rr, em = pauseLeft() > 0 ? '⏸' : { hot: '🔥', tense: '😬', cold: '🧊', calm: '😌' }[sk] || '😌';
-    badge.innerHTML = `<svg class="hb-ring" viewBox="0 0 20 20" aria-hidden="true"><circle cx="10" cy="10" r="${Rr}" class="hb-bg"/><circle cx="10" cy="10" r="${Rr}" class="hb-fg" stroke-dasharray="${(C * p).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 10 10)"/></svg><span class="hb-em">${em}</span><b>${last.level}/10</b><small>${stale ? 'à refaire' : 'envie ' + last.urge}</small>`;
-    badge.title = `Activation ${last.level}/10 · envie ${last.urge}/10 · ${ago(last.date)}${stale ? ' · relevé périmé' : ''}`;
-    badge.className = 'badge hbadge ' + (stale ? 'warn stale' : sk === 'hot' ? 'bad' : sk === 'tense' ? 'warn' : 'ok');
-  }
-  if (curPage === 'prepare') updatePrepareStatus();
+    if (pl > 0) { badge.innerHTML = `${hmIc('wait')}Pause ${pl} min`; badge.className = 'badge bad'; badge.title = 'Pause en cours'; }
+    else if (sk.length && curPage !== 'home') { badge.innerHTML = `${hmIc('alert')}${sk.length > 1 ? sk.length + ' situations' : esc(SIT_DEF[sk[0]][1].replace(/ (du jour ou plus|au-dessus de ton habitude)$/, ''))}`; badge.className = 'badge warn'; badge.title = sk.map(k => SIT_DEF[k][1]).join(' · '); }
+    else { badge.innerHTML = hmIc('temp'); badge.className = 'badge hb-quiet'; badge.title = 'Thermomètre (facultatif)'; }
+    if (curPage === 'prepare') updatePrepareStatus(); }
 }
 
 function renderActs() {
