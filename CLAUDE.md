@@ -146,10 +146,17 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
       ✕ détache. `lkSync` (dans `ordState`) recalcule le prix ; ligne trop courte prolongée seule (`lnReach`). Dans la fiche : champs cachés tLnE/tLnS/tLnT (aLn… analyse),
       JSON { did, geo, inst, v } valable seulement si le prix écrit = `v` (`lkForm`). Entrée de fiche sur ligne → ticket ouvert en mode ligne (`autoK` : contact ou cassure).
       Entrée sur ligne + stop / TP sur leurs lignes : `s.lk`, `slD` / `tpD` recalculés (`lnLkDist`), jamais plus loin que `slD0` (risque accepté), ni sous ¼ de `slD0`.
-      Le robot ne connaît que des distances : l'appli ouverte lui renvoie un plan quand l'écart change (`lnReplan` : l'ancien ordre doit être retiré pour de vrai d'abord).
+      Robot v1/v2 : il ne connaît que des distances, l'appli ouverte lui renvoie un plan quand l'écart change (`lnReplan` : l'ancien ordre doit être retiré pour de vrai d'abord).
     · `beta/js/27-suivi-lignes.js` : après l'envoi (`orSent[cid].fol`), le stop suit sa ligne (jamais en arrière) et l'objectif aussi, appli ouverte, 1 envoi / 2 min max.
       Arrêt : niveau changé à la main, ligne supprimée, « arrêter » (`CT.orFol[posId].slOff / tpOff`). Fiche : `stopLn` / `tpLn` → `stop0` / `tp0Of` ne comptent pas ça comme un écart.
     · Pendant un glissé d'étiquette l'échelle est vraiment figée (`OR.drag.range` appliqué tel quel dans `cvDraw`). Messages non bloquants sur le graphique.
+  - ROBOT V3 (22/12) : fait aussi suivre leur ligne au stop et à l'objectif, appli fermée. Marque garée par niveau (`folMarks`, 27-suivi-lignes.js) :
+    `TP-suit <cid> <S|T><distance du stop à l'envoi>/<origine min b36>/<tol>/<ligne>/<horaires>` (même écriture de ligne que le plan : `lnGeoTok` / `Geo`).
+    Version lue dans le battement (`TP-robot coeur v3`, `ordRobotFol`) ; v1/v2 ou robot arrêté = l'appli suit elle-même, ouverte. Marque présente + v3 = `folLed` : l'appli regarde
+    seulement. Marque posée puis disparue = niveau repris à la main (`orFolM`) → ne suit plus. Remplacement : la nouvelle AVANT de retirer l'ancienne.
+    Entrée sur ligne : le robot calcule lui-même les distances (plan = maximum accepté `slD0`), plus de `lnReplan` pour ça (`folReady`).
+    Horaires non uniformes : groupes « début.durée.jours » joints par + (v3 seulement). Horaires testés : fuseau Athènes, vendredi écourté, pause de midi (écart appli / robot < 0,001 pt).
+    Le C# n'est PAS compilé ici (pas de compilateur) : seul le miroir JS est testé.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -186,7 +193,7 @@ ouverture hors ligne, aucune erreur.
   canaux / triangles / gris et entrée-stop-TP accrochés aux lignes (22/12).
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
-- Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
+- Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). v3 écrite le 22/12, À INSTALLER sur son PC (accès temporaire) : compilation à confirmer. Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
   À faire : essai B = petit ordre au marché sortie « BE ➜ suiveur », appli FERMÉE, vérifier BE à +1 R puis suiveur à +2 R
   dans cTrader. Puis publier la bêta (avec son accord, simulation de mise à jour d'abord). Toute nouvelle version du
   robot = il recopie le code sur PC (LISEZMOI « Mettre à jour le robot »), relance l'instance, refait l'export.

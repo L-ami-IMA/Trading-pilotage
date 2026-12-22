@@ -1,10 +1,13 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 1
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 3
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop,
 //       jamais de clôture d'office).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
-//    3. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    3. Stop et objectif posés sur une ligne (version 3) : ils suivent LEUR ligne, avant et après l'entrée. Le stop ne
+//       recule jamais ; l'objectif suit dans les deux sens. L'appli pose pour chacun un petit ordre garé « TP-suit … »
+//       qui décrit la ligne. Le retirer (ou changer le niveau à la main) = je ne le fais plus suivre.
+//    4. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  « Arrêter le pilote » dans l'appli pose un petit ordre garé « TP-stop <position> » : je laisse alors cette position.
@@ -23,12 +26,14 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "2";
+        const string Ver = "3";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v1";
+        const string HbComment = "TP-robot coeur v3"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
+        const string FolTag = "TP-suit ";
+        const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
         const long Minute = 60000L, Hour = 3600000L, Day = 86400000L, Week = 7 * 86400000L;
         const long Gtd = 15 * 60000L; // un ordre sur OBLIQUE expire seul 15 min après son dernier recalage
@@ -44,6 +49,10 @@ namespace cAlgo.Robots
         readonly HashSet<string> _subs = new HashSet<string>();
         readonly Dictionary<string, Bars> _bars = new Dictionary<string, Bars>();
         readonly Dictionary<string, string> _said = new Dictionary<string, string>();
+        readonly Dictionary<string, DateTime> _folNext = new Dictionary<string, DateTime>();
+        readonly Dictionary<int, DateTime> _orphan = new Dictionary<int, DateTime>();
+        readonly Dictionary<int, double> _lastSl = new Dictionary<int, double>();
+        readonly Dictionary<int, double> _lastTp = new Dictionary<int, double>();
 
         // ------------------------------------------------------------------ démarrage / arrêt / horloge
         protected override void OnStart()
@@ -66,6 +75,7 @@ namespace cAlgo.Robots
             if (_sec % 15 == 0)
             {
                 try { Lines(); } catch (Exception e) { Say("lines", "⚠️ Lignes : " + e.Message); }
+                try { Follow(); } catch (Exception e) { Say("fol", "⚠️ Suivi de ligne : " + e.Message); }
                 try { CleanStops(); } catch (Exception e) { Say("stops", "⚠️ Ménage : " + e.Message); }
             }
             if (Server.Time >= _hbNext) Heartbeat();
@@ -83,6 +93,8 @@ namespace cAlgo.Robots
             _hbNext = Server.Time.AddMinutes(HbEveryMin);
             var exp = Server.Time.AddMinutes(HbLifeMin);
             var mine = PendingOrders.Where(x => x.Label == HbLabel).ToList();
+            // battement d'une ancienne version : remplacé, son commentaire dirait à l'appli la mauvaise version
+            foreach (var old in mine.Where(x => x.Comment != HbComment).ToList()) { CancelPendingOrder(old); mine.Remove(old); }
             for (int i = 1; i < mine.Count; i++) CancelPendingOrder(mine[i]);
             if (mine.Count > 0)
             {
@@ -271,16 +283,17 @@ namespace cAlgo.Robots
 
         void Lines()
         {
+            var fols = Fols();
             foreach (var o in PendingOrders.ToList())
             {
                 if (o.Comment == null || !o.Comment.StartsWith(AppTag) || LineTok(o.Comment) == null) continue;
                 DateTime w;
                 if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
-                try { LineStep(o); } catch (Exception e) { Fail(o, e.Message); }
+                try { LineStep(o, fols); } catch (Exception e) { Fail(o, e.Message); }
             }
         }
 
-        void LineStep(PendingOrder o)
+        void LineStep(PendingOrder o, Dictionary<string, Fol> fols)
         {
             var L = ParseLine(o.Comment);
             if (L == null) { Say("p" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : plan illisible, je n'y touche pas"); return; }
@@ -298,6 +311,7 @@ namespace cAlgo.Robots
                 if (!parked) Park(o, L, s); // la ligne ne commence pas encore
                 return;
             }
+            Distances(L, fols, Cid(o.Comment), Ln, now, s.Digits); // stop / objectif sur leur propre ligne : leur écart maintenant
             long P = Per(L.Ut);
             var B = UtBars(o.SymbolName, L.Ut, L.ArmT, now);
             double tol = L.Tol;
@@ -352,13 +366,17 @@ namespace cAlgo.Robots
             {
                 double move = Math.Abs(price - o.TargetPrice);
                 long left = o.ExpirationTime.HasValue ? Ms(o.ExpirationTime.Value) - now : long.MaxValue;
-                if (move < Math.Max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; // pas de requête inutile (FTMO : 2 000 / jour)
+                double lim = Math.Max(tick, tol / 4) + move;
+                bool lv = (o.StopLoss.HasValue && Math.Abs(o.StopLoss.Value - sl) >= lim) || (tp.HasValue && o.TakeProfit.HasValue && Math.Abs(o.TakeProfit.Value - tp.Value) >= lim);
+                if (lv && !Due("o" + o.Id)) lv = false;
+                if (!lv && move < Math.Max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; // pas de requête inutile (FTMO : 2 000 / jour)
             }
             double vol = parked ? RealVol(L, s) : o.VolumeInUnits;
             var r = ModifyPendingOrder(o, price, sl, tp, ProtectionType.Absolute, Dt(exp), vol, L.Native);
             if (r.IsSuccessful)
             {
                 _ordFails.Remove(o.Id);
+                Later("o" + o.Id);
                 if (parked) Print("🎯 {0} #{1} : ordre posé sur la ligne à {2}{3}", o.SymbolName, o.Id, price.ToString(Inv), obl ? " (il suit la ligne)" : "");
             }
             else Fail(o, "pose sur la ligne refusée : " + r.Error);
@@ -524,7 +542,7 @@ namespace cAlgo.Robots
         //  TP-app <cid> L<t|b|r, MAJUSCULE = achat><N><UT : 5 f h 3>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<sortie>/<ligne>/<horaires>
         //  sortie : - | bBE,act,dist | tBE,act,dist   (R = stop)
         //  ligne  : h,<prix>,<minutes ancre→armement b36>  |  s,<prix à l'armement>,<pente/heure cotée>,<début b36>,<fin b36> (vide = prolongée)
-        //  horaires (oblique) : c 24/7 | d fermé ven 21 h → dim 22 h UTC | <début jour>.<durée>.<jours> b36 | <déb-fin>.<déb-fin>… b36 | -
+        //  horaires (oblique) : c 24/7 | d fermé ven 21 h → dim 22 h UTC | <début jour>.<durée>.<jours> b36 (plusieurs : joints par +) | <déb-fin>.<déb-fin>… b36 | -
         static string LineTok(string c)
         {
             foreach (var t in c.Split(' '))
@@ -575,7 +593,16 @@ namespace cAlgo.Robots
             if (L.ExitTxt != "-" && (L.ExitTxt.Length < 2 || (L.ExitTxt[0] != 'b' && L.ExitTxt[0] != 't'))) L.ExitTxt = "-";
             var ex = L.ExitTxt == "-" ? new string[0] : L.ExitTxt.Substring(1).Split(',');
             L.Native = L.ExitTxt[0] == 't' && ex.Length >= 3 && N(ex[2]) <= 1.0001;
-            var g = f[8].Split(',');
+            if (!Geo(L, f[8], f[9])) return null;
+            if ("tbr".IndexOf(L.Kind) < 0 || !(L.Ut == "M5" || L.Ut == "M15" || L.Ut == "H1" || L.Ut == "H3")) return null;
+            if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || double.IsNaN(L.Pa)) return null;
+            return L;
+        }
+
+        // ligne et horaires, relatifs à L.ArmT (même écriture pour une entrée sur ligne et pour une marque « TP-suit »)
+        bool Geo(Line L, string geo, string w)
+        {
+            var g = geo.Split(',');
             long v;
             if (g[0] == "h" && g.Length >= 3)
             {
@@ -587,10 +614,10 @@ namespace cAlgo.Robots
                 L.Seg = true; L.Pa = N(g[1]); L.Slope = N(g[2]);
                 L.Lo = B36(g[3], out v) ? v : double.NaN;
                 L.Hi = B36(g[4], out v) ? v : double.NaN;
-                if (double.IsNaN(L.Slope)) return null;
+                if (double.IsNaN(L.Slope)) return false;
             }
-            else return null;
-            L.W = f[9];
+            else return false;
+            L.W = w;
             if (L.W != "c" && L.W != "d" && L.W != "-" && L.W.Length > 0)
             {
                 var ws = new List<double>();
@@ -604,16 +631,211 @@ namespace cAlgo.Robots
                 }
                 else
                 {
-                    var u = L.W.Split('.'); long st, len, mask;
-                    if (u.Length == 3 && B36(u[0], out st) && B36(u[1], out len) && B36(u[2], out mask))
-                        for (int dd = 0; dd < 7; dd++)
-                            if (((mask >> dd) & 1) == 1) { ws.Add(dd * 1440 + st); ws.Add(dd * 1440 + st + len); }
+                    foreach (var grp in L.W.Split('+')) // plusieurs séances (vendredi écourté, pause…) : groupes joints par +
+                    {
+                        var u = grp.Split('.'); long st, len, mask;
+                        if (u.Length == 3 && B36(u[0], out st) && B36(u[1], out len) && B36(u[2], out mask))
+                            for (int dd = 0; dd < 7; dd++)
+                                if (((mask >> dd) & 1) == 1) { ws.Add(dd * 1440 + st); ws.Add(dd * 1440 + st + len); }
+                    }
                 }
                 L.Ws = ws.ToArray();
             }
-            if ("tbr".IndexOf(L.Kind) < 0 || !(L.Ut == "M5" || L.Ut == "M15" || L.Ut == "H1" || L.Ut == "H3")) return null;
-            if (!(L.SlD > 0) || !(L.Lot > 0) || !(L.Tol > 0) || double.IsNaN(L.Pa)) return null;
-            return L;
+            return true;
+        }
+
+        // ------------------------------------------------------------------ 3. stop et objectif qui suivent leur ligne
+        //  TP-suit <cid> <S|T><distance du stop à l'envoi>/<origine min b36>/<tol>/<ligne>/<horaires>
+        //  <cid> = celui de l'ordre et de la position (« TP-app <cid> … ») ; S = stop, T = objectif
+        class Fol { public Line L; public double D0; public PendingOrder O; }
+
+        Fol ParseFol(string c)
+        {
+            if (c == null || !c.StartsWith(FolTag)) return null;
+            var t = c.Split(' ');
+            if (t.Length < 3) return null;
+            var f = t[2].Split('/');
+            if (f.Length < 5 || f[0].Length < 1 || (f[0][0] != 'S' && f[0][0] != 'T')) return null;
+            long am;
+            if (!B36(f[1], out am)) return null;
+            var L = new Line();
+            L.ArmT = am * Minute;
+            L.Tol = N(f[2]);
+            if (!(L.Tol > 0) || !Geo(L, f[3], f[4]) || double.IsNaN(L.Pa)) return null;
+            return new Fol { L = L, D0 = N(f[0].Substring(1)) };
+        }
+
+        // marques en place, par « cid|S » et « cid|T » (la plus récente si l'appli vient d'en remplacer une)
+        Dictionary<string, Fol> Fols()
+        {
+            var h = new Dictionary<string, Fol>();
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(FolTag)) continue;
+                var f = ParseFol(o.Comment);
+                if (f == null) { Say("fp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : ligne à suivre illisible, je n'y touche pas"); continue; }
+                f.O = o;
+                string k = Cid(o.Comment) + "|" + o.Comment.Split(' ')[2].Substring(0, 1);
+                Fol old;
+                if (!h.TryGetValue(k, out old) || old.O.Id < o.Id) h[k] = f;
+            }
+            return h;
+        }
+
+        bool Due(string k) { DateTime w; return !_folNext.TryGetValue(k, out w) || Server.Time >= w; }
+        void Later(string k) { _folNext[k] = Server.Time.AddSeconds(FolGapSec); }
+
+        // distance du stop : jamais plus que celle acceptée à l'envoi (D0), jamais moins que le quart ; NaN = garder la dernière
+        static double StopDist(double raw, double d0, double tol)
+        {
+            double D = Math.Min(d0, raw);
+            return D >= Math.Max(tol, d0 / 4) ? D : double.NaN;
+        }
+
+        static double Pts(double v, int dg) { return Math.Round(v, v >= 10 ? Math.Min(1, dg) : dg); } // même arrondi que l'appli
+
+        // entrée sur ligne : stop et objectif mesurés depuis la ligne d'entrée, maintenant
+        void Distances(Line L, Dictionary<string, Fol> fols, string cid, double Ln, long now, int dg)
+        {
+            Fol f;
+            if (fols.TryGetValue(cid + "|S", out f))
+            {
+                double D = StopDist(L.Side * (Ln - LineAt(f.L, now)), L.SlD, L.Tol);
+                if (!double.IsNaN(D)) L.SlD = Pts(D, dg);
+            }
+            if (L.TpD > 0 && fols.TryGetValue(cid + "|T", out f))
+            {
+                double D = L.Side * (LineAt(f.L, now) - Ln);
+                if (D > L.Tol) L.TpD = Pts(D, dg);
+            }
+        }
+
+        void Follow()
+        {
+            var fols = Fols();
+            long now = Ms(Server.Time);
+            if (fols.Count > 0)
+            {
+                foreach (var p in Positions.ToList())
+                {
+                    if (!IsApp(p.Comment)) continue;
+                    try { FollowPos(p, fols, now); } catch (Exception e) { Say("fe" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : " + e.Message); }
+                }
+                foreach (var o in PendingOrders.ToList())
+                {
+                    if (!IsApp(o.Comment) || LineTok(o.Comment) != null) continue; // les entrées sur ligne ont leur propre pas (LineStep)
+                    try { FollowOrd(o, fols, now); } catch (Exception e) { Say("fo" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : " + e.Message); }
+                }
+            }
+            CleanFols();
+        }
+
+        void FollowPos(Position p, Dictionary<string, Fol> fols, long now)
+        {
+            Fol fs, ft;
+            string cid = Cid(p.Comment);
+            fols.TryGetValue(cid + "|S", out fs);
+            fols.TryGetValue(cid + "|T", out ft);
+            if (fs == null) _lastSl.Remove(p.Id);
+            if (ft == null) _lastTp.Remove(p.Id);
+            if (fs == null && ft == null) return;
+            if ((Server.Time - p.EntryTime).TotalSeconds < 20) return; // l'appli finit de poser le stop au prix exact
+            Subscribe(p.SymbolName);
+            var s = p.Symbol;
+            int d = p.TradeType == TradeType.Buy ? 1 : -1, dg = s.Digits;
+            double px = d > 0 ? s.Bid : s.Ask, tick = Math.Pow(10, -dg), last;
+            if (!(px > 0)) return;
+            double? sl = p.StopLoss, tp = p.TakeProfit;
+            // niveau changé à la main (stop éloigné, objectif déplacé ou retiré) : il est à toi, je retire la marque
+            if (fs != null && sl.HasValue)
+            {
+                if (_lastSl.TryGetValue(p.Id, out last) && d * (sl.Value - last) < -tick) { Drop(fs, p, "stop éloigné à la main"); fs = null; _lastSl.Remove(p.Id); }
+                else _lastSl[p.Id] = sl.Value;
+            }
+            if (ft != null)
+            {
+                if (!tp.HasValue || (_lastTp.TryGetValue(p.Id, out last) && Math.Abs(tp.Value - last) > tick)) { Drop(ft, p, "objectif changé à la main"); ft = null; _lastTp.Remove(p.Id); }
+                else _lastTp[p.Id] = tp.Value;
+            }
+            bool ch = false;
+            string why = "";
+            if (fs != null && !p.HasTrailingStop)
+            {
+                double w = Math.Round(LineAt(fs.L, now), dg);
+                if (!double.IsNaN(w) && (!sl.HasValue || d * (w - sl.Value) >= Math.Max(tick, fs.L.Tol / 4)))
+                {
+                    if (d * (px - w) > 0) { sl = w; ch = true; why += " · stop " + w.ToString(Inv); }
+                    else Say("fx" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : le prix a déjà traversé la ligne du stop. Je ne ferme rien : à toi de décider.");
+                }
+            }
+            if (ft != null)
+            {
+                double w = Math.Round(LineAt(ft.L, now), dg);
+                if (!double.IsNaN(w) && d * (w - p.EntryPrice) > 0 && Math.Abs(w - tp.Value) >= Math.Max(tick, ft.L.Tol / 4))
+                {
+                    if (d * (w - px) > 0) { tp = w; ch = true; why += " · objectif " + w.ToString(Inv); }
+                    else Say("fy" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : le prix a déjà atteint la ligne de l'objectif. Je ne ferme rien : à toi de décider.");
+                }
+            }
+            string key = "p" + p.Id;
+            if (!ch || !Due(key)) return;
+            Later(key);
+            var r = ModifyPosition(p, sl, tp, ProtectionType.Absolute, p.HasTrailingStop);
+            if (!r.IsSuccessful) { Say("fm" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : niveau non recalé (" + r.Error + "), je réessaie"); return; }
+            if (sl.HasValue && fs != null) _lastSl[p.Id] = sl.Value;
+            if (tp.HasValue && ft != null) _lastTp[p.Id] = tp.Value;
+            Print("📏 {0} #{1} suit sa ligne{2}", p.SymbolName, p.Id, why);
+        }
+
+        // ordre en attente « à un prix » : son stop et son objectif suivent leur ligne, sans dépasser le risque accepté
+        void FollowOrd(PendingOrder o, Dictionary<string, Fol> fols, long now)
+        {
+            Fol fs, ft;
+            string cid = Cid(o.Comment), key = "o" + o.Id;
+            fols.TryGetValue(cid + "|S", out fs);
+            fols.TryGetValue(cid + "|T", out ft);
+            if ((fs == null && ft == null) || !Due(key)) return;
+            int d = o.TradeType == TradeType.Buy ? 1 : -1, dg = o.Symbol.Digits;
+            double e = o.TargetPrice, tick = Math.Pow(10, -dg);
+            double? sl = o.StopLoss, tp = o.TakeProfit;
+            bool ch = false;
+            if (fs != null && sl.HasValue && fs.D0 > 0)
+            {
+                double D = StopDist(d * (e - LineAt(fs.L, now)), fs.D0, fs.L.Tol);
+                double w = Math.Round(e - d * D, dg);
+                if (!double.IsNaN(D) && Math.Abs(w - sl.Value) >= Math.Max(tick, fs.L.Tol / 4)) { sl = w; ch = true; }
+            }
+            if (ft != null && tp.HasValue)
+            {
+                double w = Math.Round(LineAt(ft.L, now), dg);
+                if (!double.IsNaN(w) && d * (w - e) > ft.L.Tol && Math.Abs(w - tp.Value) >= Math.Max(tick, ft.L.Tol / 4)) { tp = w; ch = true; }
+            }
+            if (!ch) return;
+            Later(key);
+            var r = ModifyPendingOrder(o, o.TargetPrice, sl, tp, ProtectionType.Absolute, o.ExpirationTime);
+            if (!r.IsSuccessful) Say("fn" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : niveaux non recalés (" + r.Error + ")");
+        }
+
+        void Drop(Fol f, Position p, string why)
+        {
+            CancelPendingOrder(f.O);
+            Print("✋ {0} #{1} : {2}, je ne le fais plus suivre la ligne", p.SymbolName, p.Id, why);
+        }
+
+        // ménage : une marque dont l'ordre et la position n'existent plus ne sert plus
+        void CleanFols()
+        {
+            var live = new HashSet<string>();
+            foreach (var p in Positions) if (IsApp(p.Comment)) live.Add(Cid(p.Comment));
+            foreach (var o in PendingOrders) if (IsApp(o.Comment)) live.Add(Cid(o.Comment));
+            foreach (var o in PendingOrders.ToList())
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(FolTag)) continue;
+                if (live.Contains(Cid(o.Comment))) { _orphan.Remove(o.Id); continue; }
+                DateTime t;
+                if (!_orphan.TryGetValue(o.Id, out t)) { _orphan[o.Id] = Server.Time; continue; }
+                if ((Server.Time - t).TotalSeconds >= OrphanSec) { CancelPendingOrder(o); _orphan.Remove(o.Id); }
+            }
         }
 
         // ------------------------------------------------------------------ outils

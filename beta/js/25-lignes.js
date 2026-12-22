@@ -281,7 +281,7 @@ function lnTicketHtml(T) {
     : `<span>${LN_UTS.map(u => b('ut', u, u)).join('')}</span><small>clôture</small>`;
   return `<div class="or-seg">${Object.entries(LN_KIND).map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${lab}</button>`).join('')}</div>
     <div class="ln-opts"><div class="ln-chips">${opt}</div><div class="ln-chips">${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}<small>valable</small></div></div>
-    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}${T.lk && (T.lk.sl || (T.lk.tp && T.exit.m === 'tp')) && ordRobotAlive() ? '<span class="or-bub info">Appli fermée : stop et objectif gardent leur dernière distance</span>' : ''}</div>`;
+    <div class="or-bubs c">${ordRobotAlive() ? '<span class="or-bub ok">☁️ Le robot surveillera, même appli fermée</span>' : CT.robotSeen ? '<span class="or-bub warn">☁️ Robot arrêté : surveillance seulement appli ouverte</span>' : '<span class="or-bub">📱 Surveillance tant que l’appli est ouverte</span>'}${T.lk && (T.lk.sl || (T.lk.tp && T.exit.m === 'tp')) && ordRobotAlive() && !ordRobotFol() ? '<span class="or-bub info">Appli fermée : stop et objectif gardent leur dernière distance</span>' : ''}</div>`;
 }
 /* clics du mode ligne (renvoie vrai si traité) */
 function lnClick(b) {
@@ -407,9 +407,9 @@ async function lnStep(s) {
 }
 /* stop / objectif accrochés à leur propre ligne : leurs distances suivent, sans jamais dépasser le risque accepté à l'armement
    ni coller le stop à l'entrée (au plus près : ¼ de la distance de départ) */
-function lnLkDist(s, L) {
+function lnLkDist(s, L, t) {
   const K = s.lk, S = OR.spec[s.symId], dg = S ? ordDg(S) : 2, p = {}; if (!K || !Number.isFinite(L)) return p;
-  const vs = K.sl ? lkAt(K.sl, s.inst) : NaN, vt = K.tp ? lkAt(K.tp, s.inst) : NaN, D0 = s.slD0 || s.slD;
+  const vs = K.sl ? lkAt(K.sl, s.inst, t) : NaN, vt = K.tp ? lkAt(K.tp, s.inst, t) : NaN, D0 = s.slD0 || s.slD;
   if (Number.isFinite(vs)) { const D = Math.min(D0, s.side * (L - vs)); if (D >= Math.max(lnTol(lnGeo(s)), D0 / 4)) p.slD = lkPts(D, dg); }
   if (Number.isFinite(vt)) { const D = s.side * (vt - L); if (D > lnTol(lnGeo(s))) p.tpD = lkPts(D, dg); }
   return p;
@@ -519,25 +519,34 @@ function lnWeekMin(tok) {
   const S0 = ((iv[0][0] % 1440) + 1440) % 1440, L0 = iv[0][1] - iv[0][0];
   let mask = 0, uni = iv.every(([a, b]) => ((a % 1440) + 1440) % 1440 === S0 && b - a === L0);
   if (uni) for (const [a] of iv) { const d = Math.floor(a / 1440) % 7; if (mask & (1 << d)) uni = false; mask |= 1 << d; }
+  if (!uni && ordRobotFol()) { /* robot v3 : séances différentes selon le jour (vendredi écourté, pause…) → groupes « début.durée.jours » joints par + */
+    const G = {}; for (const [a, b] of iv) { const m = ((a % 10080) + 10080) % 10080, k = `${(m % 1440).toString(36)}.${(b - a).toString(36)}`; G[k] = (G[k] || 0) | (1 << Math.floor(m / 1440)); }
+    return Object.entries(G).map(([k, m]) => `${k}.${m.toString(36)}`).join('+');
+  }
   return uni ? `${S0.toString(36)}.${L0.toString(36)}.${mask.toString(36)}` : iv.map(([a, b]) => `${a.toString(36)}-${b.toString(36)}`).join('.');
 }
 const lnExitTxt = ex => !ex || ex.m === 'tp' ? '-' : `${ex.m === 'betrail' ? 'b' : 't'}${+(ex.be || 1)},${+(ex.at || 2)},${+(ex.d || 1)}`;
 const LN_UTC = { M5: '5', M15: 'f', H1: 'h', H3: '3' };
-function lnPlanComment(s, cid, slopeDigits, l0Extra) {
-  const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6)), b = v => Math.round(v).toString(36);
-  const aM = Math.floor(s.armT / 6e4), aT = aM * 6e4, S0 = OR.spec[s.symId], dg = S0 ? ordDg(S0) : 2;
+/* une ligne écrite pour le robot, relative à l'instant aT : [ligne, horaires] */
+function lnGeoTok(d, inst, aT, dg, slopeDigits, l0Extra) {
+  const f = v => String(+(+v).toFixed(6)), b = v => Math.round(v).toString(36);
   let geo, w = '-';
   if (d.type === 'h') geo = `h,${f(d.a.p)},${b(Math.max(0, (aT - d.a.t) / 6e4))}`;
   else {
-    const ab = lnOpenMs(d.a.t, d.b.t, s.inst), qa = lnOpenMs(d.a.t, aT, s.inst); if (!ab) throw new Error('Ligne sans durée cotée');
+    const ab = lnOpenMs(d.a.t, d.b.t, inst), qa = lnOpenMs(d.a.t, aT, inst); if (!ab) throw new Error('Ligne sans durée cotée');
     const L0 = d.a.p + (d.b.p - d.a.p) * qa / ab, slope = (d.b.p - d.a.p) / ab * 36e5, e = cvExt(d);
     const ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, d.kb === undefined ? 1 : Number(d.kb) || 1);
     const lo = e >= 2 ? '' : b(Math.floor((ka * ab - qa) / 6e4)), hi = e >= 1 ? '' : b(Math.ceil((kb * ab - qa) / 6e4));
     geo = `s,${+L0.toFixed(dg + (l0Extra === undefined ? 2 : l0Extra))},${+slope.toPrecision(slopeDigits || 6)},${lo},${hi}`;
-    w = lnWeekMin(lnWeekTok(s.inst, Math.min(d.a.t, aT)));
+    w = lnWeekMin(lnWeekTok(inst, Math.min(d.a.t, aT)));
   }
+  return [geo, w];
+}
+function lnPlanComment(s, cid, slopeDigits, l0Extra) {
+  const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6)), aM = Math.floor(s.armT / 6e4), S0 = OR.spec[s.symId], dg = S0 ? ordDg(S0) : 2;
+  const [geo, w] = lnGeoTok(d, s.inst, aM * 6e4, dg, slopeDigits, l0Extra), slD = s.lk && s.lk.sl && folReady(s) ? s.slD0 || s.slD : s.slD; /* robot v3 : il recalcule la distance lui-même, le plan dit le maximum accepté */
   const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0];
-  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(s.slD)}/${f(lnTpD(s) || 0)}/${lnExitTxt(s.exit)}/${geo}/${w}`;
+  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}/${f(lnTpD(s) || 0)}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
 const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= 100) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
@@ -547,11 +556,13 @@ async function lnRobotPlace(s) {
   const r = await ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid });
   const oid = String((r.order || {}).orderId || '');
   await lnSave(s, { robot: true, orderId: oid, cid, rcid: cid, ordPx: NaN, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
+  folSoon(100);
   await lnFiche(s, '☁️ Confiée au robot cloud : il surveille la ligne, même appli fermée', { orderId: oid, cid, status: 'armed' });
 }
 const lnPosOf = cid => cid && Object.values(OR.pos).find(p => { const c = ordCmt(p); return c === 'TP-app ' + cid || c.startsWith('TP-app ' + cid + ' '); });
 async function lnRobotFilled(s, po) {
-  await lnSave(s, { state: 'filled', robot: false, msg: '☁️ Entrée déclenchée par le robot', end: new Date().toISOString() });
+  const at = Number(po.tradeData && po.tradeData.openTimestamp) || Date.now();
+  await lnSave(s, { ...lnLkDist(s, lnAt(lnGeo(s), at, s.inst), at), state: 'filled', robot: false, msg: '☁️ Entrée déclenchée par le robot', end: new Date().toISOString() });
   await lnFiche(s, '☁️ Entrée déclenchée par le robot', { status: 'filled', posId: String(po.positionId) });
   toast(`✅ ${s.inst} : entrée sur ligne déclenchée par le robot.`); ordVib([30, 50, 30]);
   if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500); /* la fiche se relie à sa position */
@@ -565,7 +576,8 @@ async function lnRobotObserve(s) {
     if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
       return lnReplan(s, { geo: lnCopy(d) });
     }
-    if (s.lk && now - (s.lkAt || 0) > 5 * 6e4) { /* stop / objectif sur une ligne non parallèle : nouveau plan quand l'écart a vraiment changé (5 min au moins entre deux) */
+    if (s.lk && folReady(s)) { const p = lnLkDist(s, lnAt(d, now, s.inst)), ch = {}; for (const k of ['slD', 'tpD']) if (p[k] !== undefined && Math.abs(p[k] - ordNum(s[k])) >= lnTol(d) / 4) ch[k] = p[k]; if (Object.keys(ch).length) s = await lnSave(s, ch); } /* le robot v3 suit les lignes du stop et de l'objectif : l'appli affiche seulement */
+    else if (s.lk && now - (s.lkAt || 0) > 5 * 6e4) { /* stop / objectif sur une ligne non parallèle : nouveau plan quand l'écart a vraiment changé (5 min au moins entre deux) */
       const p = lnLkDist(s, lnAt(d, now, s.inst)), far = k => p[k] !== undefined && Math.abs(p[k] - ordNum(s[k])) >= Math.max(lnTol(d), 0.05 * ordNum(s[k]));
       if (far('slD') || far('tpD')) return lnReplan(s, { ...p, lkAt: now });
     }

@@ -54,8 +54,12 @@ function opOrigin(p) {
   const Lc = / L[tbrTBR]\d+[5fh3]\/[^/]*\/[^/]*\/[^/]*\/[^/]*\/([\d.]+)\//.exec(p.cmt), d = sgn(p.dir);
   /* stop prévu à l'envoi : 1 R reste juste même si le robot a déjà remonté le stop appli fermée */
   let s0 = sent && Number.isFinite(Number(sent.sl)) && Number(sent.sl) > 0 ? Number(sent.sl) : NaN;
-  const R = ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
+  const lkD = ln && ln.lk && ln.lk.sl && ln.state !== 'filled' ? lnLkDist(ln, lnAt(lnGeo(ln), p.openTs, ln.inst), p.openTs).slD : 0; /* stop sur sa propre ligne : sa distance au moment de l'entrée */
+  const R = lkD > 0 ? lkD : ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
   if ((from === 'line' || !Number.isFinite(s0)) && R > 0) s0 = p.entry - d * R; /* sur ligne : la distance en points fait foi, le prix noté à l'envoi a pu être recalé avec la ligne */
+  if (from !== 'line' && sent && sent.fol && sent.fol.sl) { /* stop sur une ligne, ordre rempli appli fermée : le robot l'avait recalé, on relit sa ligne à l'heure de l'entrée */
+    const D0 = Number(sent.fol.D0) || Math.abs(p.entry - s0), D = Math.min(D0, d * (p.entry - lkAt(sent.fol.sl, sent.inst, p.openTs))); if (D >= D0 / 4) s0 = p.entry - d * D;
+  }
   const R0 = Math.abs(p.entry - s0);
   if (Number.isFinite(p.stop) && (!Number.isFinite(s0) || Math.abs(p.stop - s0) <= 0.05 * R0)) s0 = p.stop; /* même stop, à l'arrondi du remplissage près */
   if (Number.isFinite(s0) && d * (p.entry - s0) <= 0) s0 = NaN; /* vu trop tard, stop déjà au break even ou en gain : le risque de départ est inconnu, on ne l'invente pas */

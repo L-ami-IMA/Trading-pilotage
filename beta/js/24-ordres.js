@@ -111,13 +111,14 @@ const OR_HB_LIFE = 30 * 6e4;
 const ordCmt = o => String((o && o.tradeData && o.tradeData.comment) || '');
 const ordIsHb = o => /^TP-robot/.test(ordCmt(o));
 const ordIsStopMark = o => /^TP-stop /.test(ordCmt(o));
+const ordIsFolMark = o => /^TP-suit /.test(ordCmt(o)); /* ligne à suivre par un stop ou un objectif (27-suivi-lignes.js) */
 const ordIsCarrier = o => /^TP-app \S+ L[tbrTBR]\d/.test(ordCmt(o));
 function ordParked(o) {
   const q = ordQuote(o.tradeData && o.tradeData.symbolId), m = (q.bid + q.ask) / 2, p = Number(o.limitPrice || o.stopPrice);
   return Number.isFinite(m) && m > 0 ? Math.abs(p - m) > 0.2 * m : true;
 }
 /* ordres à montrer (sans la mécanique du robot : battement, ordres garés, marques) */
-const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !(ordIsCarrier(o) && ordParked(o)));
+const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !ordIsFolMark(o) && !(ordIsCarrier(o) && ordParked(o)));
 /* liste « En cours » : un ordre posé pour une entrée sur ligne est déjà sur sa carte (Désarmer) → pas de doublon */
 const ordListOrds = () => { const own = new Set((typeof lnList === 'function' ? lnList() : []).map(s => String(s.orderId || ''))); return ordVisOrds().filter(o => !own.has(String(o.orderId))); };
 function ordRobot() {
@@ -125,14 +126,15 @@ function ordRobot() {
   const now = Date.now(), hb = Object.values(OR.ord).find(o => ordIsHb(o) && !(Number(o.expirationTimestamp) > 0 && Number(o.expirationTimestamp) <= now));
   if (!hb) return null;
   const exp = Number(hb.expirationTimestamp);
-  return { at: exp > 0 ? Math.min(now, exp - OR_HB_LIFE) : now };
+  return { at: exp > 0 ? Math.min(now, exp - OR_HB_LIFE) : now, v: Number((/ v(\d+)/.exec(ordCmt(hb)) || [])[1]) || 1 };
 }
 const ordRobotAlive = () => !!ordRobot();
+const ordRobotFol = () => (ordRobot() || {}).v >= 3; /* robot v3 : fait aussi suivre leur ligne au stop et à l'objectif */
 function ordRobotNote() { if (ordRobotAlive() && Date.now() - toTs(CT.robotSeen || 0) > 36e5) ctSave({ robotSeen: new Date().toISOString() }).catch(() => { }); }
 /* bandeau d'état du robot (seulement s'il a déjà été vu une fois : pas de bruit avant son installation) */
 function ordRobotHtml() {
   const r = ordRobot();
-  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">☁️ <b>Robot en marche</b><small>vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'} · il surveille même appli fermée</small></div>`; }
+  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">☁️ <b>Robot en marche</b><small>vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'} · il surveille même appli fermée</small>${r.v < 3 ? '<small>🆕 Mise à jour à faire sur PC : il fera aussi suivre leur ligne au stop et au TP</small>' : ''}</div>`; }
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
   return `<div class="or-robot bad">☁️ <b>Robot arrêté</b><small>relance-le : cTrader → Algo → TradingPilotage → ▶ cloud. Sans lui, rien ne se passe appli fermée.</small></div>`;
 }
@@ -738,7 +740,7 @@ async function ordSend() {
   if (T.ln) { T.state = 'sending'; ordCalc(); try { await lnArm(T, X); } catch (e) { T.state = 'err'; T.errMsg = ordHuman(e); ordCalc(); toast(T.errMsg, true); } return; } /* sur ligne : on arme, l'ordre part quand la ligne le dit */
   T.state = 'sending'; T.errMsg = ''; ordCalc();
   const S = X.S, dg = X.dg, acc = Number(CT.acc), vol = ordVol(X.lot, S), d = X.d;
-  const cid = 'tp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(T.exit, Math.abs((X.mkt ? X.ref : X.price) - X.sl)); /* le robot lit le plan de sortie */
+  const fol = lkFol(T.lk, T.exit, X.dist), cid = fol ? 'q' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6) : 'tp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), /* court si une ligne est à suivre : sa marque pour le robot tient en 100 caractères */ comment = 'TP-app ' + cid + ordExitTok(T.exit, Math.abs((X.mkt ? X.ref : X.price) - X.sl)); /* le robot lit le plan de sortie */
   const trailOpen = T.exit.m === 'trail' && T.exit.d === 1; /* suiveur 1 R : natif cTrader dès l'entrée */
   const req = { ctidTraderAccountId: acc, symbolId: S.id, tradeSide: d > 0 ? 1 : 2, volume: vol, label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (X.mkt) {
@@ -755,7 +757,7 @@ async function ordSend() {
   if (trailOpen) req.trailingStopLoss = true;
   /* trace écrite AVANT l'envoi : si la réponse se perd, la prochaine synchro sait que cet ordre vient de toi */
   const keepS = Object.fromEntries(Object.entries(CT.orSent || {}).filter(([, v]) => Date.now() - toTs(v.at) < 30 * 864e5));
-  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, exit: T.exit, kind: X.kind, fol: lkFol(T.lk, T.exit, X.dist) } } }).catch(() => { });
+  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, exit: T.exit, kind: X.kind, fol } } }).catch(() => { });
   try {
     const c = await ordC();
     const fillW = X.mkt ? ordWait((ty, P) => (ty === 'filled' || ty === 'partial') && P.order && (P.order.clientOrderId === cid || P.position?.tradeData?.comment === comment), 20000) : null;
@@ -765,14 +767,14 @@ async function ordSend() {
     if (X.mkt) {
       let P = OR_EX[r0.executionType] === 'filled' ? r0 : null;
       if (!P) { try { P = await fillW; } catch (e) { if (!e.timeout) throw e; P = await ordFindByComment(comment); if (!P) throw e; } }
-      await ordAfterFill(T, X, P, cid);
+      await ordAfterFill(T, X, P, cid); folSoon();
     } else {
       const o = r0.order || {};
       T.res = { kind: X.kind, d, lot: X.lot, price: X.price, sl: X.sl, tp: T.exit.m === 'tp' ? X.tp : NaN, orderId: String(o.orderId || ''), fiche: false };
       if (T.from === 'prep' && T.fid) { await ordFichePending(T, X, o, cid); T.res.fiche = true; }
       else if (T.fid && T.fid !== '__new') await ordFichePatchPending(T.fid, X, o, cid);
       ordPilotPrepare(cid, T, X, null);
-      T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.');
+      T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon();
     }
     if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { });
   } catch (e) {
@@ -941,7 +943,7 @@ async function ordPosAct(a, posId, b) {
   if (a === 'repilot') { const m = ordStopMarkOf(posId); if (m) { try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(m.orderId) }, 15000); ordExec(r); toast('☁️ Le robot reprend ton plan de sortie.'); } catch (e) { toast(ordHuman(e), true); } } ordRenderPos(); return; }
   if (!po || OR.busy[posId]) return;
   const S = OR.spec[Number(po.tradeData.symbolId)] || {}, dg = ordDg(S), d = ordSide(po.tradeData.tradeSide), e = Number(po.price), q = ordQuote(S.id), px = d > 0 ? q.bid : q.ask;
-  if (a === 'unfol') { await folOff(posId); toast('Le stop et l’objectif restent où ils sont : ils ne suivent plus la ligne.'); ordRenderPos(); return; }
+  if (a === 'unfol') { await folOff(posId); folSoon(50); toast('Le stop et l’objectif restent où ils sont : ils ne suivent plus la ligne.'); ordRenderPos(); return; }
   if (a === 'be' || a === 'trail') {
     let sl = ordBE(e, d, dg), trail = !!po.trailingStopLoss, lab = '🔒 Break even posé chez cTrader';
     if (a === 'be' && Number.isFinite(px) && d * (px - e) <= 0) { toast('Le prix est sous ton entrée : un break even te sortirait tout de suite.', true); return; }
