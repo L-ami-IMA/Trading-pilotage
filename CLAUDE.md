@@ -11,7 +11,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
-- **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → tester au doigt simulé → captures → `beta/` → mettre ce fichier à jour.
+- **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
 - Écran qui envoie de vrais ordres : ne jamais toucher aux sécurités (stop obligatoire, appui maintenu 0,8 s / 2 s, `ordTapGuard`,
   bouton jamais redessiné sous le doigt, compte réel refusé sauf case cochée) sans son accord.
 
@@ -220,6 +220,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Rien ne se perd : ✕ ET « retour » du téléphone (`ov._back`) demandent avant d'abandonner (avant : un retour effaçait tout) ; messages au-dessus de l'éditeur (avant : cachés derrière). « Terminé » sans changement ne réécrit rien.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
+- `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
   son propre canal de réglages et ne renouvelle jamais le jeton cTrader.
 - `sw.js` (racine, généré) : ignore `/beta/` et ne supprime que ses propres caches (`trading-v*`).
@@ -245,17 +246,17 @@ Avant une publication : simuler la mise à jour sur place (ancienne version serv
 au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
 ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
 
-Outils de test (HORS dépôt, perdus d'une conversation à l'autre : à recréer) :
-- Playwright + `/usr/bin/google-chrome`, 412 × 915, tactile, `service_workers='block'`, français, Europe/Paris. Essayer aussi 360, 320, 768 et le paysage.
-- Faux cTrader : une classe `WebSocket` injectée AVANT le chargement (`add_init_script`), qui répond en `payloadType + 1` avec le même `clientMsgId`.
-  Messages utiles : 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions, 2137 bougies, 2127 → 2131 prix, 2106 ordre
-  (2126 « accepté » puis « rempli »), 2108 annuler, 2109 modifier un ordre, 2110 modifier stop / objectif, 2111 clôturer, 2132 refus.
-  Bougies : marche aléatoire reproductible qui finit au prix actuel (une par symbole), sinon les écrans sont illisibles.
-- Données de départ écrites avec `dbPut` (`trades`, `analyses`, `meta` : `settings`, `ctrader`), puis rechargement. Cas à couvrir : matin vide, journée pleine,
-  journée en Stop, après une perte, position ouverte, sans cTrader, première utilisation.
+**Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
+- `python3 tests/tout.py` = tout (environ 7 min, à lancer en deux fois si la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
+  Le 22/12 au soir, tout passe : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, robot, publication.
+- Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
+- Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
+- Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
+- Pour étendre le faux serveur : il répond en `payloadType + 1` avec le même `clientMsgId` ; 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions,
+  2137 bougies, 2127 → 2131 prix, 2106 ordre (2126 « accepté » puis « rempli »), 2108 annuler, 2109 / 2110 modifier, 2111 clôturer, 2132 refus.
 - Pièges : l'Accueil garde ses propres boutons de clôture dans la page (viser `#orSheet …`), et `[data-save]` existe à plusieurs endroits (viser `.ie …`).
 - À vérifier à chaque fois sur les ordres : appui trop court et simple clic = rien ne part ; 0,01 et 0,02 lot ; refus de cTrader affiché.
-- `robot/miroir-test.js` rejoue le robot sur le faux serveur (`__RB.start()`, `__RB.tick()`).
+- `robot/miroir-test.js` rejoue le robot sur le faux serveur (`__RB.start()`, `__RB.tick()`) ; `tests/robot.py` ne vérifie que l'entrée confiée au robot, à relire à l'œil.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
 ## Où on en est (22/12/2026, soir)

@@ -1,0 +1,25 @@
+"""Base commune des essais : sert le dépôt, ouvre la bêta dans un Chrome sans tête (tactile, 412 x 915) avec le faux cTrader et des données inventées.
+Les images produites vont dans SORTIE (/tmp/essais), jamais dans le dépôt."""
+import sys,json,os
+ICI=os.path.dirname(os.path.abspath(__file__)); DEPOT=os.path.dirname(ICI); SORTIE='/tmp/essais'
+os.makedirs(SORTIE,exist_ok=True); os.chdir(SORTIE)
+lire=lambda n:open(os.path.join(ICI,n),encoding='utf-8').read()
+from playwright.sync_api import sync_playwright
+import http.server,threading
+class Q(http.server.SimpleHTTPRequestHandler):
+    def __init__(s,*a,**k): super().__init__(*a,directory=DEPOT,**k)
+    def log_message(s,*a): pass
+srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Q); PORT=srv.server_port
+threading.Thread(target=srv.serve_forever,daemon=True).start()
+FK=lire('faux-ctrader.js'); SEED=lire('donnees.js')
+def opened(b,sc,w=412,h=915,extra='',root='beta/'):
+    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id='Europe/Paris',permissions=[])
+    p=ctx.new_page(); errs=[]
+    p.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); p.on('console',lambda m:errs.append(m.text) if m.type in('error',) else None)
+    url=f'http://127.0.0.1:{PORT}/{root}'
+    p.add_init_script("try{window.__SC=JSON.parse(sessionStorage.__sc||'{}')}catch(e){}\n"+FK+extra)
+    p.goto(url); p.wait_for_timeout(500)
+    p.evaluate(SEED)
+    p.evaluate("""async sc=>{const s=mkSeed(sc);sessionStorage.__sc=JSON.stringify({fk:s.fk});for(const t of s.T)await dbPut('trades',t);for(const a of s.A)await dbPut('analyses',a);await dbPut('meta',s.set);if(s.ct)await dbPut('meta',s.ct);}""",sc)
+    p.reload(); p.wait_for_timeout(1800)
+    return ctx,p,errs
