@@ -12,8 +12,24 @@ function pxAfterLabel(kind, dir, short) {
   return `${word} atteint ${after}${kind === 'T' ? '' : ' (facultatif)'}`;
 }
 function emHowLabel(k) { return (EM_HOW.find(h => h[0] === k) || [])[1] || ''; }
+/* ce que cTrader et le journal des stops savent déjà : break even posé, sortie partielle, suiveur. Rien d'inventé : inconnu = la question reste. */
+function emFacts(t) {
+  if (!t || !t.ct || !t.ct.posId || !isClosed(t)) return null;
+  const d = sgn(t.tDirection), e = num(t.tEntryActual), s0 = num(stop0(t)), R = Math.abs(e - s0), F = {}; if (!d || !Number.isFinite(e) || !(R > 0)) return null;
+  const S = [...(t.stopLog || []).map(x => num(x.to)), num(t.tStop)].filter(Number.isFinite), near = v => Math.abs(v - e) <= 0.05 * R;
+  F.be = S.some(near) || t.tSecure === 'be' ? 'yes' : S.some(v => d * (v - e) > 0) ? '' : 'no';
+  const ds = CT && CT.deals ? Object.values(CT.deals).filter(x => String(x.positionId) === String(t.ct.posId) && x.closePositionDetail && ctOk(x)).sort((a, b) => a.executionTimestamp - b.executionTimestamp) : [];
+  const vol = x => Number(x.filledVolume ?? x.volume) || 0, tot = ds.reduce((a, x) => a + vol(x), 0);
+  if (ds.length > 1 && tot > 0) { F.part = 'yes'; F.partPct = String(Math.round(100 * vol(ds[0]) / tot)); F.partPrice = String(+Number(ds[0].executionPrice).toFixed(5)); }
+  else F.part = t.ct.partial ? 'yes' : 'no';
+  const how = t.exitm && t.exitm.how;
+  F.trail = how === 'trail' ? 'yes' : !S.some(v => d * (v - s0) > 0.05 * R) ? 'no' : ''; if (how === 'trail') { F.trailHit = 'yes'; F.trailPrice = String(t.tExitActual || ''); }
+  Object.keys(F).forEach(k => { if (!F[k]) delete F[k]; });
+  return F;
+}
 function emDefaults(t) {
-  const em = { ...(t.exitm || {}) };
+  const em = { ...(t.exitm || {}) }, F = emFacts(t);
+  if (F) Object.keys(F).forEach(k => { if (em[k] === undefined || em[k] === '') em[k] = F[k]; });
   if (!em.be && t.tSecure === 'be') em.be = 'yes';
   if (!em.part && t.tSecure === 'part') em.part = 'yes';
   return em;
@@ -117,15 +133,16 @@ function emCalcHtml(c, st) {
 }
 function emSeg(k, opts, st) { return `<div class="eseg" data-emk="${k}">${opts.map(([v, l, tn]) => `<button type="button" data-v="${v}"${tn ? ` data-tone="${tn}"` : ''} class="${st[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 function emInp(k, label, st, ph = '') { return `<div class="fld"><label>${label}</label><input inputmode="decimal" autocomplete="off" data-emk="${k}" value="${esc(st[k] ?? '')}" placeholder="${esc(ph)}"></div>`; }
-function emHtml(st) {
-  const YN = [['yes', 'Oui', 'ok'], ['no', 'Non', '']];
-  return `
+function emHtml(st, F) {
+  const YN = [['yes', 'Oui', 'ok'], ['no', 'Non', '']], known = F && F.be && F.part && F.trail;
+  const say = known ? [st.be === 'yes' ? '🔒 break even posé' : 'pas de break even', st.part === 'yes' ? `✂️ ${st.partPct ? st.partPct + ' % sortis avant' : 'sortie partielle'}` : 'pas de partiel', st.trail === 'yes' ? '🪜 suiveur' : 'pas de suiveur'].join(' · ') : '';
+  return `${known ? `<details class="ct-facts"><summary>🤖 ${esc(say)}<span>corriger</span></summary>` : ''}
   <div class="emq"><div class="emq-q">🔒 J’ai sécurisé à <b>break even</b> ?</div>${emSeg('be', YN, st)}</div>
   <div class="emq"><div class="emq-q">✂️ J’ai sécurisé <b>une partie</b> de mes gains ?</div>${emSeg('part', YN, st)}
     <div class="emsub" data-show="part=yes"><div class="duo">${emInp('partPct', '% de la position fermée', st, '50')}${emInp('partPrice', 'Prix de la sortie partielle', st)}</div><div data-calc="part"></div></div></div>
   <div class="emq"><div class="emq-q">🪜 J’ai utilisé un <b>stop suiveur</b> ?</div>${emSeg('trail', YN, st)}
     <div class="emsub" data-show="trail=yes"><div class="emq-q">A-t-il été <b>déclenché</b> ?</div>${emSeg('trailHit', YN, st)}
-      <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>
+      <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>${known ? '</details>' : ''}
   <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', EM_HOW, st)}<div data-calc="how"></div>
     <div class="emsub em-aft" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
     <div class="emsub em-aft" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
@@ -135,12 +152,12 @@ function emHtml(st) {
   <div class="emq"><div class="emq-q">👀 Combien de fois l’as-tu <b>regardé</b> ?</div>${emSeg('looks', [['few', '0–2 fois', 'ok'], ['some', '3–10 fois', 'warn'], ['lots', '🔁 Sans arrêt', 'bad']], st)}</div>
   <div data-calc="verdict"></div>`;
 }
-function emMount(p, em, ctx) {
+function emMount(p, em, ctx, F) {
   const box = $(p + 'Em');
   if (!box) return;
   const st = { ...(em || {}) };
   EMS[p] = { st, ctx };
-  box.innerHTML = emHtml(st);
+  box.innerHTML = emHtml(st, F);
   const syncBtns = k => box.querySelectorAll(`.eseg[data-emk="${k}"] button`).forEach(x => x.classList.toggle('on', st[k] === x.dataset.v));
   box.onclick = e => {
     const s = e.target.closest('[data-emset]');

@@ -35,7 +35,8 @@ function applyExitMode() {
   if (m === 'trail') document.querySelector('[data-rp="tTrailD"]').innerHTML = rpickHtml('tTrailD', 1, $('tTrailD').value);
   if (m === 'betrail') { if (Number($('tBeR').value) > 5.5) $('tBeR').value = 5.5; document.querySelector('[data-rp="tBeR"]').innerHTML = rpickHtml('tBeR', 0.5, $('tBeR').value, 5.5); /* il faut toujours un « suiveur » au-dessus */ document.querySelector('[data-rp="tTrailAt"]').innerHTML = rpickHtml('tTrailAt', Number($('tBeR').value) + 0.5, $('tTrailAt').value); }
   const P = exitPlanOf({ tExitMode: m, tTrailD: $('tTrailD').value, tBeR: $('tBeR').value, tTrailAt: $('tTrailAt').value });
-  $('tTrailHint').innerHTML = m === 'trail' ? (P.dist === 1 ? '🪜 <b>Dans cTrader :</b> active le stop suiveur dès l’entrée (distance = ton stop). Puis ne touche plus à rien.' : `🪜 <b>Dans cTrader :</b> entre avec ton stop normal. À <b>+${frR(P.act)}</b>, active le suiveur : il part pile sur ton stop initial, à ${frR(P.dist)} du prix.`)
+  const OA = typeof ordAvail === 'function' && ordAvail(), who = OA ? (ordRobotAlive() ? 'le robot, même appli fermée' : 'l’appli, tant qu’elle est ouverte') : '';
+  $('tTrailHint').innerHTML = OA ? (m === 'trail' ? (P.dist === 1 ? '🪜 Le suiveur part <b>avec ton ordre</b>. Rien à faire ensuite.' : `🪜 À <b>+${frR(P.act)}</b>, le suiveur est activé par ${who}. Rien à faire dans cTrader.`) : m === 'betrail' ? `🔒 Break even à <b>+${frR(P.be)}</b>, puis 🪜 suiveur à <b>+${frR(P.act)}</b> : posés par ${who}. Rien à faire dans cTrader.` : '') : m === 'trail' ? (P.dist === 1 ? '🪜 <b>Dans cTrader :</b> active le stop suiveur dès l’entrée (distance = ton stop). Puis ne touche plus à rien.' : `🪜 <b>Dans cTrader :</b> entre avec ton stop normal. À <b>+${frR(P.act)}</b>, active le suiveur : il part pile sur ton stop initial, à ${frR(P.dist)} du prix.`)
     : m === 'betrail' ? `🔒 <b>Dans cTrader :</b> programme le break-even à <b>+${frR(P.be)}</b> dès l’entrée. À <b>+${frR(P.act)}</b>, active le suiveur : il part de ton break even, à ${frR(P.dist)} du prix.` : '';
   $('tPxGrid').classList.toggle('trail', tr); $('tTrailHint').classList.toggle('hide', !tr);
   document.querySelector('[data-rrctx="pos"]')?.closest('.full')?.classList.toggle('hide', tr);
@@ -73,6 +74,7 @@ function updatePrepareStatus() {
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
     if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
+  if (gate) lotFill('tLotPlan', v('tInstrument'), num(v('tEntryPlan')), num(v('tStop')), num(v('tRisk')));
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
   /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
@@ -172,7 +174,8 @@ function updatePrepareStatus() {
   { const xi = exposureInfo(num(v('tRisk')));
     if (gate && xi && xi.high) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
   lines.unshift(...rk.lines);
-  if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
+  const OA = typeof ordAvail === 'function' && ordAvail(); /* ordre envoyé d'ici : la fiche s'enregistre et se fige toute seule */
+  if (!missing.length && isNew && !OA) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
   $('tCheck').innerHTML = mets.map(([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
   const rankL = { bad: 0, warn: 1, ok: 2, hint: 3 };
   lines.sort((x, y) => (rankL[x[0]] ?? 3) - (rankL[y[0]] ?? 3));
@@ -186,9 +189,9 @@ function updatePrepareStatus() {
   gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
   gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
   /* les violations restent toutes visibles ; pour le reste, une seule chose : la prochaine à faire */
-  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-gotol="${esc(m)}">⛔ ${esc(m)}</button>`).join('') + (todo.length ? `<button type="button" class="mchip m-todo m-next" data-gotol="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : '') : `<span class="okline" style="margin:0">${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.</span>`;
+  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-gotol="${esc(m)}">⛔ ${esc(m)}</button>`).join('') + (todo.length ? `<button type="button" class="mchip m-todo m-next" data-gotol="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : '') : `<span class="okline" style="margin:0">${OA && gate ? 'Fiche prête.' : `${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.`}</span>`;
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
-    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : '💾 Enregistrer la fiche ✓';
+    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : OA ? '💾 Garder pour plus tard' : '💾 Enregistrer la fiche ✓';
     sb.classList.toggle('btn-orange', isNew && viol.length > 0);
   });
   renderFxUI(fx, gate);
@@ -202,7 +205,9 @@ function updatePrepareStatus() {
     el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
       : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${fmM(sc.total)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
   { const cap = riskCap(), rt = riskTodayVal();
-    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
+    /* plafond connu : il est déjà écrit à côté du risque (« ≤ … »), pas la peine de le redire */
+    $('riskFrame').classList.toggle('hide', cap > 0);
+    $('riskFrame').innerHTML = cap > 0 ? '' : `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
@@ -225,7 +230,7 @@ function clearT() {
   $('tSelfP').innerHTML = selfChips([]);
   newPUT = emptyUT();
   renderAllPUT();
-  $('tTiming').checked = false;
+  $('tTiming').checked = false; goWait = false; lotAuto.tLotPlan = NaN;
   $('tGoEntry').value = '';
   $('tGoLot').value = '';
   if (typeof opPrepClear === 'function') { opPrepClear(); const b = $('lnPrepBan'); if (b) b.innerHTML = ''; }
@@ -279,6 +284,7 @@ async function saveTrade(opts = {}) {
      (envies, état en direct, gestion de la sortie, gain latent, relecture à froid…) */
   const record = { ...(old || {}), id };
   TF.forEach(k => record[k] = $(k).value);
+  if (!(old && isExec(old)) && record.tEntryType === 'Anticipation' && !sigReal(record.tConfirm)) record.tConfirm = ''; /* sur un niveau : pas de signal à attendre */
   record.noMiss = $('tNoMiss').checked;
   record.quality = $('tQuality').checked;
   record.plan = $('tPlan').checked;

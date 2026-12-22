@@ -155,8 +155,9 @@ $('prepPos').addEventListener('click', e => {
 $('tSelfP').innerHTML = selfChips([]);
 $('tTiming').addEventListener('change', updatePrepareStatus);
 
+var goWait = false; /* « l'appli attend le signal pour moi » : entrée armée sur une ligne (cassure ou retour) */
 function renderWork() {
-  const v = k => $(k).value.trim();
+  const v = k => $(k).value.trim(), et = v('tEntryType'), OA = typeof ordAvail === 'function' && ordAvail(); /* ordres depuis l'appli */
   const pr = v('tProba'), isNew = notExecuted();
   const fresh = actAge() <= cfgN('fresh'), red = isRed(acts[0]);
   const low = ['low', 'casino'].includes(pr);
@@ -164,30 +165,27 @@ function renderWork() {
   const workOk = renderConfront();
   const full = !lastFx || lastFx.full, holes = ['tEntryPlan', 'tStop', 'tTarget', 'tLotPlan'].filter(k => !v(k) && !(k === 'tTarget' && isTrailPlan())).length; /* en suiveur, pas de TP : ce n'est pas un trou */
   const gates = [
-    ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing.length} point${prepMissing.length > 1 ? 's' : ''} : touche l’anneau en bas` : ''],
+    ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
     full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
     ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'coche les faits du graphique · étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
-    [$('tEntryType').value === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là', $('tTiming').checked, ''],
+    /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */
+    [et === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là : j’entre maintenant', $('tTiming').checked || (OA && (et === 'Anticipation' || (et === 'Confirmation' && goWait))), ''],
     ['Position pas déjà exécutée', !v('tEntryActual'), 'déjà exécutée']
   ];
-  const can = gates.every(g => g[1]);
-  const nOk = gates.filter(g => g[1]).length, GI = ['📋', '✍️', '🎯', '📈', '🪞', '⏱', '🔓'];
-  /* ce que tu t'apprêtes à faire, en une ligne : le dernier miroir avant l'ordre */
-  { const dir = v('tDirection'), lot = v('tLotPlan'), inst = v('tInstrument'), e = num(v('tEntryPlan')), st = num(v('tStop')), tp = num(v('tTarget')), pv = pvMap()[inst.toUpperCase()];
-    const risk = pv && Number(lot) > 0 && Number.isFinite(e) && Number.isFinite(st) ? Math.abs(e - st) * Number(lot) * pv : num(v('tRisk'));
-    const rr = Number.isFinite(e) && Number.isFinite(st) && Number.isFinite(tp) && e !== st ? Math.abs(tp - e) / Math.abs(e - st) : NaN;
-    const q = x => x ? `<b>${esc(String(x))}</b>` : '<b class="tc-bad">?</b>';
-    $('goMirror').innerHTML = `<div class="go-mir"><small>Tu t’apprêtes à</small><div>${dir === 'Achat' ? '<span class="dpill buy">▲ acheter</span>' : dir === 'Vente' ? '<span class="dpill sell">▼ vendre</span>' : q('')} ${q(lot)} lot${Number(lot) > 1 ? 's' : ''} de ${q(inst)}</div><div class="go-mir-n"><span>Risque ${q(Number.isFinite(risk) ? Math.round(risk) : '')}</span><span>${isTrailPlan() ? `Sortie <b>${esc(exitPlanOf({ tExitMode: v('tExitMode'), tTrailD: v('tTrailD'), tBeR: v('tBeR'), tTrailAt: v('tTrailAt') }).label)}</b>` : `Visée ${q(Number.isFinite(rr) ? frN(rr, 2) + ' R' : '')}`}</span><span>Stop ${q(v('tStop'))}</span></div><p>N’agis que si tout est réuni. Sinon, tu ne fais rien.</p></div>`; }
-  $('gates').innerHTML = `<div class="gprog"><div class="gbar">${gates.map(g => `<i class="${g[1] ? 'ok' : ''}"></i>`).join('')}</div><span><b>${nOk}/${gates.length}</b> feux verts</span></div><div class="gates">` + gates.map(([l, o, why], i) => `<div class="gate ${o ? 'ok' : 'ko'}${!o && i < 6 ? ' tap' : ''}" data-gate="${i}"><span class="g-ic">${o ? '✓' : GI[i] || '•'}</span><div><b>${esc(l)}</b>${!o && why ? `<small>${esc(why)}</small>` : ''}</div>${!o && i < 6 ? `<span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span>` : ''}</div>`).join('') + '</div>';
+  const can = gates.every(g => g[1]), GI = ['📋', '✍️', '🎯', '📈', '🪞', '⏱'];
+  /* seulement ce qui bloque encore : la confrontation dit déjà son verdict juste au-dessus, et les points manquants ne sont pas comptés deux fois */
+  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 4 && i !== 6 && !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
+  const sigTxt = v('tConfirm').slice(0, 90);
+  const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ Il est là, maintenant</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
+  setHtml($('gates'), sigBox + (left.length ? `<div class="gates">${left.map(([[l, , why], i]) => `<div class="gate ko tap" data-gate="${i}"><span class="g-ic">${GI[i]}</span><div><b>${esc(l)}</b>${why ? `<small>${esc(why)}</small>` : ''}</div><span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span></div>`).join('')}</div>` : ''));
+  document.querySelectorAll('#goZone .go-man').forEach(el => el.classList.toggle('hide', OA)); /* prix et lot réels : c'est le ticket, puis cTrader, qui les donnent */
   const bx = $('btnExecuted');
   bx.classList.toggle('off', !can);
   const gb = $('goBtn');
-  const OA = typeof ordAvail === 'function' && ordAvail(); /* ordres depuis l'appli : le bouton ouvre le ticket pré-rempli */
-  if (gb) { gb.classList.toggle('off', !can); gb.textContent = can ? (OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant') : `🔒 Pas encore · ${nOk}/${gates.length} feux verts`;
-    const gh = gb.nextElementSibling; if (gh && gh.classList.contains('hint')) gh.textContent = OA ? 'Le ticket s’ouvre pré-rempli avec ta fiche. Rien ne part sans ton appui maintenu ; la fiche passe en exécutée au remplissage.' : 'Passe l’ordre chez ton broker, puis touche le bouton : la fiche est figée à cet instant.'; }
-  if (bx.textContent !== (OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant')) bx.textContent = OA ? '⚡ Passer l’ordre' : '⚡ J’entre maintenant';
+  if (gb) { gb.classList.toggle('hide', OA); gb.classList.toggle('off', !can); gb.textContent = can ? '⚡ J’entre maintenant' : '🔒 Pas encore'; }
+  { const l = !OA ? '⚡ J’entre maintenant' : goWait && et === 'Confirmation' ? '📏 Attendre le signal' : '⚡ Passer l’ordre'; if (bx.textContent !== l) bx.textContent = l; }
   bx.dataset.why = gates.filter(g => !g[1]).map(g => g[0]).join(' · ');
   $('tGoEntry').placeholder = v('tEntryPlan') || 'Prix d’entrée';
   $('tGoLot').placeholder = v('tLotPlan') || 'Lot';
@@ -195,6 +193,8 @@ function renderWork() {
 $('goBtn').onclick = () => $('btnExecuted').click();
 /* chaque feu rouge mène à l'endroit qui le règle : pas de recherche */
 $('gates').addEventListener('click', e => {
+  const sg = e.target.closest('[data-gosig]');
+  if (sg) { const w = sg.dataset.gosig === 'wait', on = sg.classList.contains('on'); goWait = w && !on; $('tTiming').checked = !w && !on; ordVib(8); updatePrepareStatus(); return; }
   const g = e.target.closest('.gate.tap'); if (!g) return;
   const i = +g.dataset.gate, full = !lastFx || lastFx.full;
   if (i === 0) { prepGoto(prepMissing[0]); return; }
@@ -209,13 +209,13 @@ $('btnExecuted').onclick = async () => {
   const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
   { const g = k => String($(k)?.value ?? '').trim();
     const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });
-    if (pre.ack && !armOnce($('btnExecuted'))) { toast(`À vérifier : ${pre.notes.join(' ; ')}. Corrige si tu peux. Déjà entré ? Touche à nouveau pour enregistrer quand même.`, true); return; } }
+    if (pre.ack && !armOnce($('btnExecuted'))) { toast(`À vérifier : ${pre.notes.join(' ; ')}. Corrige si tu peux. ${typeof ordAvail === 'function' && ordAvail() ? 'Touche à nouveau pour ouvrir le ticket quand même.' : 'Déjà entré ? Touche à nouveau pour enregistrer quand même.'}`, true); return; } }
   { const old = trades.find(x => x.id === $('tId').value), g0 = k => String($(k)?.value ?? '').trim();
     const g = await sitGate({ id: $('tId').value || '__new', created: old?.created, tInstrument: g0('tInstrument'), tDirection: g0('tDirection'), tStop: g0('tStop'), tFx: g0('tFx'), tEntryActual: entry, tLotActual: lot, tLotPlan: g0('tLotPlan'), tRisk: g0('tRisk') });
     if (g.v === 'cancel') return;
     if (g.v === 'skip') { await saveTrade({ skip: 'risk', sit: g }); return; }
     window.__sitG = g; }
-  if (typeof ordAvail === 'function' && ordAvail()) { ordFromPrep({ entry, lot }); return; } /* l'ordre part du ticket ; la fiche passe en exécutée au remplissage */
+  if (typeof ordAvail === 'function' && ordAvail()) { ordFromPrep({ lot, wait: goWait && $('tEntryType').value === 'Confirmation' }); return; } /* l'ordre part du ticket ; la fiche passe en exécutée au remplissage */
   await saveTrade({ executed: { entry, lot } });
 };
 /* « renderAllPUT(); » : appel de démarrage, déplacé dans 99-demarrage.js */

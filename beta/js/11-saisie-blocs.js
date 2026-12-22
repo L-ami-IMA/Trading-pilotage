@@ -165,6 +165,7 @@ function positionFromAnalysis(id, merge) {
   newT = merge ? [...newT, ...(a.images || []).map(i => ({ ...i, phase: 'before' }))] : (a.images || []).map(i => ({ ...i, phase: 'before' }));
   renderUploadPreview('tPreview', newT);
   renderAllPUT();
+  if (!$('tEntryType').value && sigReal(a.aOppCond || brParse(a.aScenario, ['cond']).cond)) $('tEntryType').value = 'Confirmation'; /* l'analyse pose une condition : tu entres après un signal */
   /* le scénario de l'analyse arrive branche par branche ; « Je n’entre que si » devient le signal attendu */
   const scn = brParse(a.aScenario, ['main', 'alt', 'inv', 'cond']);
   set('tContext', a.aReading); set('tAnticip', brCompose(scn, ['main', 'alt', 'inv'], scn.extra)); set('tConfirm', a.aOppCond || scn.cond);
@@ -375,12 +376,13 @@ var pTab = 'uts', aTab = 'uts';
 /* Préparer = un parcours en étapes : une seule étape à l'écran, « Suivant » pour avancer. La situation reste au-dessus, repliable. */
 function setPTab(tab, scroll) {
   const box = $('pSitBox');
+  if (tab === 'go') { setPTab('test'); if (scroll) setTimeout(() => { const z = $('goZone'); if (z) z.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; }
   if (tab === 'state') {
     const urgent = (typeof pauseLeft === 'function' && pauseLeft() > 0) || (typeof lossPauseLeft === 'function' && lossPauseLeft() > 0);
     if (box && (scroll || urgent)) { box.open = true; setTimeout(() => box.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); }
     tab = scroll ? (pTab && pTab !== 'state' ? pTab : 'uts') : 'uts'; scroll = false;
   }
-  pTab = tab;
+  pTab = tab; document.body.dataset.pt = tab;
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
   $('prepPos').querySelectorAll('.ppanel[data-pp]').forEach(p => p.classList.toggle('cur', p.dataset.pp === tab));
   { const b = $('pTabs').querySelector(`[data-ptab="${tab}"]`); if (b) b.scrollIntoView({ inline: 'center', block: 'nearest' }); }
@@ -490,7 +492,7 @@ function brMount(id, kinds, ph = {}) {
     e.preventDefault();
     const ins = [...box.querySelectorAll('.br-in')], nx = ins[ins.indexOf(i) + 1];
     if (nx) { nx.focus({ preventScroll: true }); kbFocus(nx, 'kb'); }
-    else box.closest('.fold-b')?.querySelector('[data-foldnext],[data-foldclose]')?.click();
+    else box.closest('.fold-b')?.querySelector('[data-foldnext]')?.click();
   });
 }
 function brWrite(id) {
@@ -577,11 +579,16 @@ function foldify(ids, req, progId) {
     const body = document.createElement('div'); body.className = 'fold-b';
     [...wrap.childNodes].filter(n => n !== lab).forEach(n => body.appendChild(n));
     wrap.append(h, body);
-    const nx = ids[i + 1];
-    body.insertAdjacentHTML('beforeend', `<div class="fold-nav"><button type="button" class="ghost small-btn" data-foldclose="${id}">✓ Replier</button>${nx ? `<button type="button" class="small-btn" data-foldnext="${nx}">Suivant ›</button>` : ''}</div>`);
+    body.insertAdjacentHTML('beforeend', `<div class="fold-nav"><button type="button" class="small-btn" data-foldnext="${id}">✓ C’est noté</button></div>`);
     h.onclick = () => toggleFold(id);
     ta.addEventListener('input', () => refreshFold(wrap));
   });
+}
+/* « Suivant » n'ouvre que la prochaine question INDISPENSABLE encore vide. S'il n'y en a pas, le bouton ferme la carte et rien d'autre :
+   la suite (plus de détails, capture, étape suivante) est à toi de choisir. */
+function foldNextOf(w) {
+  const L = [...w.parentElement.querySelectorAll('.fold')], i = L.indexOf(w);
+  return L.slice(i + 1).find(x => x.dataset.req && !x.classList.contains('hide') && !x.closest('details:not([open])') && !$(x.dataset.fold).value.trim()) || null;
 }
 function toggleFold(id, force) {
   const w = document.querySelector(`[data-fold="${id}"]`); if (!w) return;
@@ -596,26 +603,35 @@ function refreshFold(w) {
   const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
   w.classList.toggle('filled', !!v);
   w.querySelector('.fold-st').textContent = v ? '✓' : w.dataset.req ? '!' : '+';
-  w.querySelector('.fold-p').textContent = open ? '' : v ? (v.length > 80 ? v.replace(/\s+/g, ' ').slice(0, 80) + '…' : v.replace(/\s+/g, ' ')) : (w.dataset.req ? 'à écrire · indispensable' : 'à écrire');
+  { const nb = w.querySelector('[data-foldnext]'), nt = open && foldNextOf(w) ? 'Suivant ›' : '✓ C’est noté'; if (nb && nb.textContent !== nt) nb.textContent = nt; }
+  w.querySelector('.fold-p').textContent = open ? '' : v ? (v.length > 80 ? v.replace(/\s+/g, ' ').slice(0, 80) + '…' : v.replace(/\s+/g, ' ')) : (w.dataset.req ? 'à écrire · indispensable' : 'facultatif');
   if (w.dataset.prog) {
-    const all = [...document.querySelectorAll(`.fold[data-prog="${w.dataset.prog}"]`)], n = all.filter(x => x.classList.contains('filled')).length, el = $(w.dataset.prog);
+    const all = [...document.querySelectorAll(`.fold[data-req][data-prog="${w.dataset.prog}"]`)].filter(x => !x.classList.contains('hide')), n = all.filter(x => x.classList.contains('filled')).length, el = $(w.dataset.prog);
     if (el) { el.textContent = `${n}/${all.length}`; el.className = 'fold-prog' + (n === all.length ? ' ok' : ''); }
   }
 }
-function refreshFolds() { document.querySelectorAll('.fold').forEach(refreshFold); }
+function refreshFolds() {
+  /* le signal ne se demande que si tu entres « après un signal » ; sur un niveau, il n'y en a pas */
+  const sw = $('tConfirm').closest('.fold'), cf = $('tEntryType').value === 'Confirmation';
+  if (sw) { if (cf) sw.dataset.req = '1'; else delete sw.dataset.req; sw.classList.toggle('hide', !cf && !sigReal($('tConfirm').value)); }
+  $('pMore')?.classList.toggle('hide', !$('tExecution').value.trim() && !$('tManagement').value.trim());
+  document.querySelectorAll('.fold').forEach(refreshFold); }
 function openFirstFold(panelSel) {
   const p = document.querySelector(panelSel); if (!p || p.querySelector('.fold.open')) return;
-  const f = [...p.querySelectorAll('.fold')].find(x => !x.classList.contains('filled'));
+  const f = [...p.querySelectorAll('.fold[data-req]')].find(x => !x.classList.contains('filled') && !x.classList.contains('hide'));
   if (f) toggleFold(f.dataset.fold, true);
 }
 document.addEventListener('click', e => {
-  const c = e.target.closest('[data-foldclose]'); if (c) { toggleFold(c.dataset.foldclose, false); return; }
-  const n = e.target.closest('[data-foldnext]'); if (n) toggleFold(n.dataset.foldnext, true);
+  const n = e.target.closest('[data-foldnext]'); if (!n) return;
+  const w = n.closest('.fold'), nx = foldNextOf(w);
+  if (nx) { toggleFold(nx.dataset.fold, true); return; }
+  if (document.activeElement && w.contains(document.activeElement)) document.activeElement.blur(); /* le clavier se range avec la carte */
+  toggleFold(w.dataset.fold, false); try { navigator.vibrate?.(8); } catch (er) { }
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
 foldify(['aReading', 'aScenario'], ['aScenario'], 'aFoldProg');
 /* ---------- le parcours en étapes ---------- */
-var P_STEPS = [['uts', '🔭', 'Marché'], ['read', '🧠', 'Scénario'], ['levels', '🎯', 'Trade'], ['test', '🪞', 'Confrontation'], ['go', '⚡', 'Go']];
+var P_STEPS = [['uts', '🔭', 'Marché'], ['read', '🧠', 'Scénario'], ['levels', '🎯', 'Trade'], ['test', '🪞', 'Confrontation']]; /* le déclenchement est à la fin de la confrontation : une seule étape pour décider */
 var A_STEPS = [['uts', '🔭', 'Lecture'], ['scen', '🧭', 'Scénario'], ['next', '➡️', 'Suite']];
 function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   root.classList.add('stepper');
@@ -641,9 +657,13 @@ function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   }
   const rf = $('riskFrame'), lv = root.querySelector('[data-pp="levels"] .grid'); if (rf && lv) { lv.prepend(rf); rf.style.marginTop = '0'; rf.classList.add('full'); }
   const rd = root.querySelector('[data-pp="read"] .grid'), more = document.createElement('details');
-  more.className = 'full pmore'; more.innerHTML = '<summary>➕ Plus de détails <span class="hint">(facultatif) · contexte des UT, moment d’entrée, gestion</span></summary>';
-  ['tContext', 'tExecution', 'tManagement'].forEach(id => { const w = $(id)?.closest('.fold'); if (w) more.appendChild(w); });
-  const capl = rd && rd.querySelector('.capline'); if (rd && capl) rd.insertBefore(more, capl);
+  /* « moment d'entrée » et « gestion » : le ticket (au marché, à un prix, sur ligne) et la sortie choisie le disent déjà. Ces deux champs ne s'affichent plus que s'ils contiennent un ancien texte. */
+  more.id = 'pMore'; more.className = 'full pmore hide'; more.innerHTML = '<summary>📄 Anciennes notes <span class="hint">· moment d’entrée, gestion</span></summary>';
+  ['tExecution', 'tManagement'].forEach(id => { const w = $(id)?.closest('.fold'); if (w) more.appendChild(w); });
+  const capl = rd && rd.querySelector('.capline'); if (rd && capl) { const cx = $('tContext')?.closest('.fold'); if (cx) rd.insertBefore(cx, capl); rd.insertBefore(more, capl); }
+  /* déclenchement : rangé à la fin de la confrontation */
+  const gp = root.querySelector('[data-pp="go"]'), tp = root.querySelector('[data-pp="test"]');
+  if (gp && tp) { const z = document.createElement('div'); z.id = 'goZone'; gp.querySelector('h3.sec-title')?.remove(); [...gp.childNodes].forEach(n => z.appendChild(n)); tp.appendChild(z); gp.remove(); }
   stepperInit(root, 'pp', 'pTabs', 'ptab', P_STEPS, setPTab);
   stepperInit($('prepAna'), 'pa', 'aFormTabs', 'atab', A_STEPS, setATab);
   setATab(typeof aTab !== 'undefined' && aTab ? aTab : 'uts');

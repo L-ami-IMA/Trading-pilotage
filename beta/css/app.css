@@ -1622,7 +1622,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ctcut input{margin-bottom:4px}
 
 /* bêta : bandeau visible pour ne jamais confondre avec la vraie appli */
-.beta-flag{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom) + 76px);transform:translateX(-50%);z-index:99999;background:#7c3aed;color:#fff;font:700 12px/1 system-ui,sans-serif;padding:6px 10px;border-radius:999px;box-shadow:0 2px 10px #0008;pointer-events:none;opacity:.92}
+.beta-flag{position:fixed;left:132px;top:calc(env(safe-area-inset-top) + 3px);transform:translateX(-50%);z-index:99999;background:#7c3aed;color:#fff;font:700 10px/1 system-ui,sans-serif;padding:3px 8px;border-radius:999px;box-shadow:0 2px 10px #0008;pointer-events:none;opacity:.92}
 
 /* ---------- graphique en direct ---------- */
 #chartBtn{display:inline-flex;align-items:center;justify-content:center;padding:6px 9px;min-width:40px;min-height:36px}
@@ -1901,3 +1901,34 @@ body.or-on .cv.on .cv-hint{display:none}
 .op-close{margin:12px 0 0;gap:8px}.op-close .or-hold{min-height:56px;touch-action:pan-y}.op-close .or-hold.sm b{font-size:15px}.op-close .or-sending{grid-column:1/-1}
 .op-wait{display:block;margin:2px 0 0}
 .op-man{margin:10px 0}.op-man>summary{cursor:pointer;padding:10px 0;color:var(--muted);font-size:13.5px}
+
+/* ---------- 22/12 : l'appli passe les ordres → une seule saisie, un seul endroit ---------- */
+:is(#tPxGrid,#aPxGrid) .pxusd{display:none}
+:is(#tPxGrid,#aPxGrid) .pxrow{grid-template-columns:78px 1fr}
+.place-btn{width:100%;display:flex;flex-direction:column;align-items:center;gap:2px;padding:13px;border-radius:14px;border:1.5px solid var(--blue);background:#122c4b;color:#dcebff;font-size:16px;font-weight:700}
+.place-btn small{font-size:12px;font-weight:500;color:#a9c4e6}
+.place-btn:active{transform:scale(.98)}
+body[data-pt=levels] #tCheck{display:none} /* étape Trade : ces chiffres sont déjà à l'écran */
+.fold-nav{justify-content:flex-end}
+.fold-nav button{min-width:132px;min-height:44px}
+.go-sig{border:1px solid var(--line);border-radius:14px;background:#0e1929;padding:12px;margin-bottom:8px;display:flex;flex-direction:column;gap:8px}
+.go-sig>b{font-size:14.5px;line-height:1.35}.go-sig>small{font-size:12.5px;color:var(--muted)}
+.go-sg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:8px}
+.go-sg button{min-height:52px;border-radius:12px;border:1px solid var(--line);background:#13233a;color:inherit;font-size:14px;font-weight:600;line-height:1.25;padding:6px}
+.go-sg button.on{border-color:var(--green);background:#14573a;color:#d7f7e6}
+.lv-acts .chip.graph,.chip[data-graph-t]{border-color:var(--blue);background:#122c4b;color:#dcebff;font-weight:600}
+.lv-card .lv-acts .chip{min-height:42px;padding:8px 12px}
+.lv-acts.lk{display:grid;grid-template-columns:1fr 1.25fr 1.1fr}.lv-acts.lk .chip{text-align:center;padding:8px 4px;white-space:nowrap}
+.ct-facts{border:1px solid var(--line);border-radius:12px;background:#0f1a2b;margin:0 0 10px;padding:0 12px}
+.ct-facts>summary{list-style:none;cursor:pointer;padding:12px 0;font-size:14.5px;line-height:1.4;display:block}
+.ct-facts>summary::-webkit-details-marker{display:none}
+.ct-facts>summary>span{float:right;margin-left:10px;font-size:12.5px;color:#8fc3ff}
+.ct-facts[open]{padding-bottom:12px}
+.mg-vals.lk{display:none} /* ouverte chez cTrader : stop, objectif et prix sont sur la règle, modifiables par « Stop / TP » */
+.or-plan-t{flex:1;font-size:15.5px}
+body.or-plan [data-cvord]{display:none}
+.or-planok{width:100%;min-height:54px;border-radius:14px;border:2px solid #33475f;background:#1a2a40;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}
+.or-planok b{font-size:15.5px}.or-planok small{font-size:12px;opacity:.9}
+.or-planok.ok{background:#1f8a5a;border-color:#3bc78b}.or-planok.bad{background:#4a1c24;border-color:var(--red)}
+.or-pickline{display:flex;flex-direction:column;gap:4px;padding:16px;margin:6px 0;border-radius:14px;border:1.5px dashed var(--blue);background:#0f2036;text-align:center}
+.or-pickline b{font-size:16px}.or-pickline small{font-size:13px;color:var(--muted)}

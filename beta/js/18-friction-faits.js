@@ -27,8 +27,8 @@ function renderFxUI(fx, gate) {
   p.classList.toggle('fx-exp', !fx.full);
   setHtml(b, fx.full
     ? `<div class="fxb full"><b class="fxb-t">🧪 Confrontation complète exigée</b><div class="fxb-why">${fx.why.map(w => `<span>${esc(String(w).charAt(0).toUpperCase() + String(w).slice(1))}</span>`).join('')}</div><small>Dans ces moments-là, le cerveau se raconte une histoire : les 7 questions sont là pour ça.${fxForce ? ' <button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</small></div>`
-    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme : ton état, tes niveaux, une phrase, ton avantage. 60 secondes.<small>Avantage pas « forte proba », état tendu, perte récente ou 2ᵉ position du jour : la confrontation complète revient d’elle-même.</small></div>`);
-  setHtml($('fxNote'), fx.full ? '' : `<div class="cf-ch ok" style="margin:10px 0">⚡ Mode express : réponds aux faits du graphique et écris pourquoi ce trade mérite ton capital (question 4). Le reste de l’interrogatoire est facultatif.<div style="margin-top:8px"><button type="button" class="ghost small-btn" data-fxforce>🧪 Faire quand même la confrontation complète</button></div></div>`);
+    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme, 60 secondes</div>`);
+  setHtml($('fxNote'), fx.full ? '' : '<button type="button" class="ghost small-btn" data-fxforce style="margin:10px 0 0">🧪 Faire la confrontation complète</button>');
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 

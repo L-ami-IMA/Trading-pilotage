@@ -43,8 +43,8 @@ function cvBuild() {
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
   el.addEventListener('click', e => {
-    if (e.target.closest('[data-cvx]')) { chartClose(); return; }
-    if (e.target.closest('[data-cvord]')) { if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
+    if (e.target.closest('[data-cvx]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) ordClose(); else chartClose(); return; }
+    if (e.target.closest('[data-cvord]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) return; if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
     const i = e.target.closest('[data-cvinst]'); if (i) { CV.instOpen = false; if (i.dataset.cvinst !== CV.inst) cvSet(i.dataset.cvinst, CV.ut); else cvChrome(); return; }
@@ -89,7 +89,7 @@ function chartOpen() {
 }
 function chartClose(fromPop) {
   if (!CV.on) return;
-  CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock');
+  CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -896,10 +896,10 @@ function cvDrInit() {
     own.delete(e.pointerId); e.stopImmediatePropagation();
     const ed = CV.ed; CV.ed = null; cvMagKey = '';
     if (ed && ed.mode === 'newA') {
-      if (ed.draft) { cvDrSet([...cvDrList(), ed.draft]); CV.sel = ed.draft.id; CV.tool = null; CV.endMode = false; navigator.vibrate?.(15); }
+      if (ed.draft) { cvDrSet([...cvDrList(), ed.draft]); CV.sel = ed.draft.id; CV.tool = null; CV.endMode = false; navigator.vibrate?.(15); if (typeof ordLineDrawn === 'function') ordLineDrawn(ed.draft); }
       else { CV.pendA = ed.a; }
     } else if (ed && ed.mode === 'new') {
-      cvDrSet([...cvDrList(), ed.draft]); CV.sel = ed.draft.id; CV.tool = null; CV.pendA = null; CV.endMode = false; navigator.vibrate?.(15);
+      cvDrSet([...cvDrList(), ed.draft]); CV.sel = ed.draft.id; CV.tool = null; CV.pendA = null; CV.endMode = false; navigator.vibrate?.(15); if (typeof ordLineDrawn === 'function') ordLineDrawn(ed.draft);
     } else if (ed && ed.mode === 'move') { cvDrSet(cvDrList()); }
     cvDrChrome(); cvDirty();
   };

@@ -165,7 +165,7 @@ function lnBind(T, d) {
   const q = T.spec ? ordQuote(T.spec.id) : {}, mid = (q.bid + q.ask) / 2, L = lnAt(d, Date.now(), T.inst);
   const prev = T.ln || {};
   /* stop et objectif en POINTS depuis la ligne, indépendants : régler l'un ne bouge jamais l'autre (le R s'affiche à côté) */
-  T.ln = { did: d.id, geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id }, kind: prev.kind || 'touch', ut: prev.ut || (LN_UTS.includes(CV.ut) ? CV.ut : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
+  T.ln = { did: d.id, geo: { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id }, kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(CV.ut) ? CV.ut : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
   if (!T.ln.slD) { /* par défaut : les distances de la fiche, sinon stop = 3 × la tolérance de contact et objectif = 2 × le stop */
     const pe = T.plan && ordNum(T.plan.entry), ps = T.plan && ordNum(T.plan.sl), pt = T.plan && ordNum(T.plan.tp);
     T.ln.slD = Number.isFinite(pe) && Number.isFinite(ps) ? String(Math.abs(pe - ps)) : String(3 * lnTol(d));

@@ -89,8 +89,8 @@ function renderTrades() {
   });
 }
 
-function editT(t) {
-  $('tId').value = t.id;
+function editT(t, tab) {
+  $('tId').value = t.id; goWait = false; lotAuto.tLotPlan = NaN; $('tTiming').checked = false; /* « le signal est là » se dit à chaque fois, jamais repris d'une autre fiche */
   TF.forEach(k => $(k).value = t[k] || '');
   $('tActivationRange').value = t.tActivation !== '' && t.tActivation !== undefined ? t.tActivation : 5;
   $('tUrgeRange').value = t.tUrge !== '' && t.tUrge !== undefined ? t.tUrge : 2;
@@ -108,7 +108,7 @@ function editT(t) {
   updatePrepareStatus();
   go('prepare');
   setPrepTab('pos');
-  setTimeout(() => setPTab('levels', true), 80);
+  setTimeout(() => setPTab(tab || 'levels', true), 80);
 }
 
 /* phrase d'invalidation écrite dans la photographie (sinon la gestion prévue) */
@@ -332,7 +332,7 @@ function showT(id, fromPop, mode, tab0) {
   const t = trades.find(x => x.id === id);
   if (!t) return;
   const d = $('tDetail'); d.dataset.tid = id;
-  const RV = posReadView(t);
+  const RV = posReadView(t), LK = opLinked(t), ctF = !!(t.ct && t.ct.posId && isExec(t)); /* cTrader donne déjà entrée, lot, heures, sortie, résultat : montrés comme des faits, corrigeables d'une touche */
   d.classList.remove('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
   $(d.id === 'aDetail' ? 'analyses' : 'journal').classList.add('detail-open');
@@ -360,9 +360,9 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="exec" data-ts="s1"><h3 class="sec-title">🎯 Prise de position</h3>
       <div class="grid">
         <div class="full" id="cMirror"></div>
-        <div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+        ${ctF ? `<details class="full ct-facts"><summary>🔗 <b>${esc(String(t.tEntryActual))}</b> · ${esc(String(t.tLotActual || '—').replace('.', ','))} lot · ${esc(fmtWhen(t.tExecAt))}<span>corriger</span></summary><div class="grid">` : ''}<div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
-        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>
+        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>${ctF ? '</div></details>' : ''}
         <div class="full" id="cmpLive"></div>
       </div>
     </div>
@@ -382,15 +382,15 @@ function showT(id, fromPop, mode, tab0) {
     <div class="xnav" data-ts="s1"><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s2" class="xnext">Suivant : ② Gestion en cours ›</button></div>
 
     <!-- ② GESTION EN COURS -->
-    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>` : ''}
+    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? (LK ? `<div class="mg-ruler" data-lvr="${t.id}">${opRuler(t)}</div>` : `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>`) : ''}
       ${isLiveT(t) ? '' : '<p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>'}
       <div id="cStyleM"></div>
 ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips">${cpChipsHtml(t)}</div><div id="cpBox"></div>
-      <div class="mg-vals"${opLinked(t) ? ` data-op-edit="${t.ct.posId}"` : ''}><label><small>Stop</small><input id="cStopF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
-      <div class="mg-lat"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
+      <div class="mg-vals${LK ? ' lk' : ''}"${opLinked(t) ? ` data-op-edit="${t.ct.posId}"` : ''}><label><small>Stop</small><input id="cStopF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
+      <div class="mg-lat${LK ? ' hide' : ''}"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
         <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
         <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
-      <small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>
+      ${LK ? '' : '<small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small>'}</div>
       <details class="mg-mo-d"${curMoment(t) ? ' open' : ''}><summary>🫀 Noter mon état maintenant <span class="hint">· facultatif</span> ${momentStrip(t)}</summary><div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
       ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
@@ -413,11 +413,12 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <!-- ③ CLÔTURE & SORTIE -->
     <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
       ${opLinked(t) ? `<div class="op-ban"><b>📡 Encore ouverte chez cTrader</b><span>Ferme-la ici : la sortie, l’heure et le résultat se remplissent seuls.</span>${opCloseHtml(t)}</div><details class="op-man"><summary>✍️ Saisir la sortie à la main (ne ferme rien chez cTrader)</summary>` : ''}
-      <div class="grid">
+      ${ctF && isClosed(t) ? `<details class="ct-facts"><summary>🏁 <b>${esc(String(t.tExitActual || '—'))}</b> · <b class="${Number(t.close.pnl) >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(Number(t.close.pnl) || 0)}</b> · ${esc(fmtWhen(t.tExitAt || t.closedAt))}<span>corriger</span></summary>` : ''}<div class="grid">
         <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="cExit" inputmode="decimal" autocomplete="off" placeholder="prix" value="${esc(t.tExitActual ?? '')}"><div class="fld-usd pxusd"><input id="cPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat" value="${esc(t.close?.pnl ?? '')}"></div></div></div>
         <div class="full rrq" id="cExitQuick"><small>Sortie</small><button type="button" data-cexit="tp">🎯 au TP</button><button type="button" data-cexit="be">⚖️ break even</button><button type="button" data-cexit="sl">⛔ au stop</button></div>
         <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">L’heure réelle, même si tu remplis le bilan plus tard : elle mesure la durée et contrôle ton style.</small></div>
         <div class="full" id="cCalcHint"></div>
+      ${ctF && isClosed(t) ? '</div></details><div class="grid">' : ''}
         <div class="full" id="cRR"></div>
         <div class="full" id="cStyle"></div>
       </div>${opLinked(t) ? '</details>' : ''}
@@ -492,7 +493,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   $('cPrRisk').value = pr.risk || '';
   $('cRead').value = t.close?.read || '';
   $('cAnticip').value = t.close?.anticip || '';
-  $('cConfirm').value = t.close?.confirm || '';
+  $('cConfirm').value = t.close?.confirm || ((t.snapshot?.fields || t).tEntryType === 'Anticipation' ? 'na' : ''); /* entrée sur un niveau : aucun signal à juger */
   $('cExec').value = t.close?.exec || '';
   $('cEmo').value = t.close?.emo || '';
   $('cLatent').value = t.tLatent || '';
@@ -690,7 +691,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const t0 = cur(), sf = t0.snapshot?.fields || {};
     return { dir: t0.tDirection, entry: num($('cEntry').value || sf.tEntryPlan || t0.tEntryPlan), stop: num(sf.tStop || t0.stopInit || $('cStopF').value), tp: num(sf.tTarget || $('cTargetF').value), exit: num($('cExit').value), pnl: num($('cPnl').value), lot: num($('cLot').value || sf.tLotPlan), inst: t0.tInstrument, loss: num(sf.tLoss || t0.tLoss), risk: num(sf.tRisk || t0.tRisk) };
   };
-  emMount('c', emDefaults(t), ctxC);
+  emMount('c', emDefaults(t), ctxC, emFacts(t));
   $('cEm')?.classList.toggle('em-trail', trailOf(t)); /* suiveur prévu : l'après coup se calcule avec cTrader, pas de question à la main */
   ['cExit', 'cPnl', 'cEntry', 'cLot', 'cStopF', 'cTargetF'].forEach(i => $(i).addEventListener('input', () => emUpdate('c')));
 

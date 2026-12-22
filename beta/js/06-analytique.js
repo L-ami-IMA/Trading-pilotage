@@ -91,7 +91,7 @@ function showXSas() {
   if (xDirty()) { $('xSas').classList.add('hide'); $('prepExec').classList.remove('hide'); syncDock(); return; }
   const st = prepStreak(), log = settings.sasLog || [], back = log.filter(x => x.c === 'prep').length;
   $('xSas').innerHTML = `<div class="xsas">
-    <div class="xsas-q"><div class="xsas-ic">⏱</div><h2>Es-tu déjà<br>dans le marché&nbsp;?</h2><p>L’ordre est-il déjà passé chez ton broker&nbsp;?</p></div>
+    <div class="xsas-q"><div class="xsas-ic">⏱</div><h2>Es-tu déjà<br>dans le marché&nbsp;?</h2><p>${typeof ordAvail === 'function' && ordAvail() ? '🔗 Une position prise dans cTrader arrive <b>toute seule</b> sur l’Accueil. Cette page ne sert que pour un trade pris ailleurs.' : 'L’ordre est-il déjà passé chez ton broker&nbsp;?'}</p></div>
     <div class="xsas-proof">
       ${sitSasHtml()}
       ${streakHtml(true)}
@@ -534,7 +534,9 @@ function renderHome() {
   /* 2. à traiter : regroupé par urgence */
   const byDate = (x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created);
   const live = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim()).sort(byDate);
-  const prepd = trades.filter(t => !isClosed(t) && !String(t.tEntryActual || '').trim()).sort(byDate);
+  const OA = typeof ordAvail === 'function' && ordAvail(), lnF = new Set(typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList().map(s => s.fid).filter(Boolean) : []); /* entrée armée : sa carte est dans « Entrées armées », pas une 2ᵉ fois ici */
+  const prepd = trades.filter(t => !isClosed(t) && !String(t.tEntryActual || '').trim() && !lnF.has(t.id)).sort(byDate);
+  $('hTileExe').parentElement.classList.toggle('hide', OA); /* une position prise dans cTrader arrive seule : rien à saisir */
   const opps = analyses.filter(x => x.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(x.id)));
   const waits = analyses.filter(x => x.aNextKind === 'wait');
   const tItem = t => `
@@ -574,7 +576,7 @@ function renderHome() {
     ['live', '📡', 'En cours', 'Gère ta position, ici, en direct', 'red', live.length + asks.length, () => (typeof opFreshHtml === 'function' ? opFreshHtml() : '') + (asks.length ? opAskHtml() : '') + body(live, t => liveCardHtml(t, true, false), 6)],
     ['ct', '🔗', 'À rapprocher', 'Clôturées chez cTrader : relie chacune à sa fiche', 'blue', ctP.length, () => ctLaneHtml()],
     ['armed', '📌', 'Entrées armées', 'Elles attendent le prix · touche pour gérer', 'amber', armed.length, () => lnHomeHtml()],
-    ['prep', '🎯', 'Préparées', 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
+    ['prep', '🎯', 'Préparées', OA ? 'Passe l’ordre, ou classe-la' : 'Exécutée ou pas prise : dis-le', 'blue', prepd.length, () => body(prepd, tItem, 3)],
     ['opp', '🟢', 'Opportunités', 'Une analyse t’attend : prépare la position', 'green', opps.length, () => body(opps, aItem, 3)],
     ['cold', '🪞', 'Relecture à froid', 'Ce que tu as déclaré en entrant, vu d’aujourd’hui · 10 s', 'violet', cq.length, () => coldHtml],
     ['rv', '🔍', 'À relire', rvq.length ? `Tes sorties du jour, deux touches chacune` : 'Ta dose du jour est faite', rvq.length ? 'amber' : 'grey', RV.q.length, () => rvHtml, rvq.length || '✓'],

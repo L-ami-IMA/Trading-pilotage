@@ -88,8 +88,18 @@ async function ordReconcile() {
   if (ch) await ctSave({ orPil: P });
   if (typeof opSeen === 'function') opSeen();
   OR.rec = OR.gen; /* OR.pos / OR.ord sont à jour pour cette connexion */
+  /* ordre annulé ou expiré pendant que l'appli était fermée : la fiche redevient libre (sinon elle resterait « ordre en attente » pour toujours).
+     Rempli = une position ou une transaction porte son n° : la synchro s'en charge. */
+  for (const t of trades.filter(x => ordPendOf(x) && x.ctOrd.kind !== 'line' && Date.now() - toTs(x.ctOrd.at) > 6e4)) {
+    const O = t.ctOrd, oid = String(O.orderId || ''); if (!oid || ord[oid] || Object.values(CT.deals || {}).some(x => String(x.orderId) === oid) || Object.values(pos).some(p => O.cid && ordCmt(p).startsWith('TP-app ' + O.cid))) continue;
+    const at = new Date().toISOString(), u = { ...t, ctOrd: { ...O, status: 'gone' }, events: [...(t.events || []), { date: at, label: '✕ L’ordre n’est plus en attente chez cTrader' }], updated: at };
+    await dbPut('trades', u); upsert(trades, u); renderHome();
+  }
   ordRobotNote();
 }
+/* fiche dont l'ordre attend chez cTrader */
+const ordPendOf = t => !!(t && t.ctOrd && ['pending', 'armed'].includes(t.ctOrd.status) && !isExec(t) && (t.ctOrd.kind !== 'line' || typeof lnList !== 'function' || lnList().some(s => s.fid === t.id)));
+const ordPlanOn = () => !!(OR.sheet && OT && OT.mode === 'plan');
 const ordIsPending = o => o && !o.closingOrder && [2, 3, 6, 'LIMIT', 'STOP', 'STOP_LIMIT'].includes(o.orderType) && [1, 'ORDER_STATUS_ACCEPTED', undefined].includes(o.orderStatus);
 
 /* ---------- robot cloud (cBot « TradingPilotage », dossier robot/ du dépôt) ----------
@@ -277,7 +287,7 @@ function ordState(T = OT) {
   const mkt = !LN && T.type === 'mkt', price = LN ? LN.L : ordNum(T.price), ask = q.ask, bid = q.bid;
   const ref = LN ? LN.L : mkt ? (d > 0 ? ask : d < 0 ? bid : NaN) : price;
   const sl = LN ? (d && Number.isFinite(LN.L) && LN.slD > 0 ? LN.L - d * LN.slD : NaN) : ordNum(T.sl);
-  const tp = T.exit.m !== 'tp' ? NaN : LN ? (d && Number.isFinite(LN.L) && LN.tpD > 0 ? LN.L + d * LN.tpD : NaN) : ordNum(T.tp), lot = ordNum(T.lot), pv = pvMap()[String(T.inst || '').toUpperCase()]; /* TP gardé de côté en sortie suiveur, repris en revenant à TP fixe */
+  const tp = T.exit.m !== 'tp' ? NaN : LN ? (d && Number.isFinite(LN.L) && LN.tpD > 0 ? LN.L + d * LN.tpD : NaN) : ordNum(T.tp), pv = pvMap()[String(T.inst || '').toUpperCase()], lot = T.mode === 'plan' && pv && Math.abs(ref - sl) > 0 && num($(ORD_PLF[T.sc].risk).value) > 0 ? lotFor(num($(ORD_PLF[T.sc].risk).value), ref, sl, pv) : ordNum(T.lot); /* fiche : le lot découle du risque */ /* TP gardé de côté en sortie suiveur, repris en revenant à TP fixe */
   const dist = Number.isFinite(ref) && Number.isFinite(sl) ? Math.abs(ref - sl) : NaN;
   const risk = pv && Number.isFinite(dist) && lot > 0 ? dist * lot * pv : NaN;
   const rr = Number.isFinite(tp) && dist > 0 ? d * (tp - ref) / dist : NaN;
@@ -309,9 +319,12 @@ function ordState(T = OT) {
   if (LN) LN.warn.forEach(w => warn.push(w));
   if (d && typeof opWarn === 'function') { try { warn.push(...opWarn(T, risk)); } catch (e) { } } /* l'ensemble : positions ouvertes, entrées en attente, limites du jour */
   if (!T.fid) warn.push({ t: 'Sans fiche : compté non préparé', heavy: 1, act: 'prep', al: '📋 Préparer' });
-  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ft && ft.ctOrd && ['pending', 'armed'].includes(ft.ctOrd.status)) warn.push({ t: 'Ordre déjà en attente pour cette fiche', heavy: 1 }); }
+  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ordPendOf(ft)) warn.push({ t: 'Ordre déjà en attente pour cette fiche', heavy: 1 }); }
   if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push({ t: 'Pas d’objectif' });
+  if (T.wait && !(LN && T.ln.kind !== 'touch')) warn.push({ t: 'Ton signal n’est pas encore là : cette entrée ne l’attend pas', heavy: 1 });
+  if (T.from === 'prep') { const n = parseScale($('tScale').value).length; if (n) warn.push({ info: 1, t: `➕ ${n} niveau${n > 1 ? 'x' : ''} fractionné${n > 1 ? 's' : ''} : pas envoyé${n > 1 ? 's' : ''} avec cet ordre` }); }
   if (T.fid && T.plan) {
+    if (d && sgn(T.plan.dir) && d !== sgn(T.plan.dir)) warn.push({ t: `Sens contraire à ta fiche (${T.plan.dir})`, heavy: 1 });
     const pl = ordNum(T.plan.lot); if (pl > 0 && lot > 0 && Math.abs(pl - lot) > 1e-9) warn.push({ t: `Lot ${ordLotTxt(lot)} ≠ fiche ${ordLotTxt(pl)}` });
     const ps = ordNum(T.plan.sl), pe = ordNum(T.plan.entry);
     if (LN && Number.isFinite(ps) && Number.isFinite(pe) && LN.slD > Math.abs(pe - ps) + 10 ** -dg / 2) warn.push({ t: `Stop plus large que la fiche (${ordFmt(Math.abs(pe - ps), dg > 1 ? 1 : dg)} pts)`, heavy: 1 });
@@ -328,17 +341,17 @@ function ordNewTicket(o = {}) {
   return {
     inst: o.inst || (typeof CV !== 'undefined' && CV.on && CV.inst) || (favList()[0] || 'DAX'), spec: null, side: o.side || 0, type: o.type || 'mkt', price: o.price || '',
     lot: o.lot || '', sl: o.sl || '', tp: o.tp || '', fid: o.fid || '', plan: o.plan || null, from: o.from === 'prep' ? 'prep' : 'free', /* graphique ou libre : même brouillon */
-    exit: o.exit || { m: 'tp', d: D.d || 1, be: D.be || 1, at: D.at || 2 }, ln: o.ln || null, pick: '', state: '', res: null, cid: '', compact: false
+    exit: o.exit || { m: 'tp', d: D.d || 1, be: D.be || 1, at: D.at || 2 }, ln: o.ln || null, mode: o.mode || '', wait: !!o.wait, pick: '', state: '', res: null, cid: '', compact: false
   };
 }
 /* brouillon : le ticket fermé avec ✕ se retrouve tel quel (même après redémarrage, 24 h) ; effacé à l'envoi ou par « Effacer » */
 const ORD_DRAFT_H = 24;
-const ordDraftKeyPrep = T => [T.fid || '__new', String(T.inst || '').toUpperCase(), T.plan && T.plan.dir || T.side].join('|');
+const ordDraftKeyPrep = T => [T.fid || '__new', String(T.inst || '').toUpperCase(), T.plan && T.plan.dir || T.side, ...(T.plan ? [T.plan.entry, T.plan.sl, T.plan.tp, T.plan.lot, T.plan.m] : [])].join('|'); /* fiche modifiée depuis = nouveaux niveaux, jamais l'ancien stop */
 function ordDraftOf(T) { return { inst: T.inst, side: T.side, type: T.type, price: T.price, lot: T.lot, sl: T.sl, tp: T.tp, exit: T.exit, ln: T.ln, fid: T.fid, from: T.from, plan: T.plan, key: T.from === 'prep' ? ordDraftKeyPrep(T) : '' }; }
 const ordDraftFresh = d => d && Date.now() - toTs(d.at) < ORD_DRAFT_H * 36e5;
 let ordDraftT = 0;
 function ordDraftTouch() { /* appelé à chaque calcul : n'écrit que si le contenu a changé (0,5 s après la dernière modification) */
-  const T = OT; if (!T || T.state === 'done' || T.state === 'sending' || (!T.side && !T.sl && !T.tp && !(T.type === 'px' && T.price))) return;
+  const T = OT; if (!T || T.mode === 'plan' || T.state === 'done' || T.state === 'sending' || (!T.side && !T.sl && !T.tp && !(T.type === 'px' && T.price))) return;
   const d = ordDraftOf(T), sig = JSON.stringify(d); if (sig === OR.draftSig) return;
   OR.draftSig = sig; clearTimeout(ordDraftT);
   ordDraftT = setTimeout(() => { const slot = T.from === 'prep' ? 'prep' : 'free'; ctSave({ orDraft: { ...(CT.orDraft || {}), [slot]: { ...d, at: new Date().toISOString() } } }).catch(() => { }); }, 500);
@@ -354,17 +367,55 @@ function ordOpen(o = {}) {
   if (OT.from === 'free' && typeof CV !== 'undefined' && CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); /* le graphique suit l'instrument du brouillon */
   OR.tab = o.tab || 'new'; OR.sheet = true;
   ordBuild();
-  $('orSheet').classList.add('on'); document.body.classList.add('or-on');
+  $('orSheet').classList.add('on'); document.body.classList.add('or-on'); document.body.classList.toggle('or-plan', ordPlanOn());
   navPush({ ...(history.state || {}), ord: 1 });
   ordRender(); ordEnsure(); ordLoadSpec();
 }
 function ordClose(fromPop) {
   if (!OR.sheet) return;
   if (OT && OT.state === 'sending') { toast('Envoi en cours : attends la réponse de cTrader.', true); if (fromPop) navPush({ ...(history.state || {}), ord: 1 }); return; }
+  const plan = ordPlanOn(), sc = plan && OT.sc; if (plan) ordPlanWrite();
   OR.sheet = false; OR.edit = null; if (OT) OT.pick = '';
   $('orSheet').classList.remove('on'); document.body.classList.remove('or-on'); document.body.style.setProperty('--or-h', '0px');
   if (!fromPop && history.state && history.state.ord) { ignorePop++; history.back(); }
+  if (plan) { OT = null; if (CV.on) chartClose(); setTimeout(() => sc === 'a' ? setATab('next', true) : setPTab('levels', true), 60); }
   ordEnsure(); ordChartDirty();
+}
+/* ---------- « 📈 Placer sur le graphique » (étape Trade) : entrée, stop, objectif posés au doigt, écrits dans la fiche ----------
+   Trois touches, dans l'ordre ; le sens se déduit du stop. Rien n'est envoyé : ce sont les mêmes champs que la fiche, une seule saisie. */
+const ORD_PLF = { t: { inst: 'tInstrument', dir: 'tDirection', price: 'tEntryPlan', sl: 'tStop', tp: 'tTarget', risk: 'tRisk', usd: ['tLoss', 'tGain'], pair: 'pos' }, a: { inst: 'aInstrument', dir: 'aOppDir', price: 'aOppEntry', sl: 'aOppStop', tp: 'aOppTarget', risk: 'aOppRisk', usd: ['aOppLoss', 'aOppGain'], pair: 'ana' } };
+function ordPlanOpen(sc) {
+  const F = ORD_PLF[sc], g = k => String($(k)?.value ?? '').trim(), inst = g(F.inst), dir = g(F.dir); if (!inst) { toast('Choisis d’abord ton instrument.', true); if (sc === 'a') anaGoto('instrument'); else prepGoto('instrument'); return; }
+  if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return; }
+  if (document.activeElement) document.activeElement.blur();
+  OT = ordNewTicket({ mode: 'plan', inst, side: dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0, type: 'px', price: ordInp(g(F.price)), sl: ordInp(g(F.sl)), tp: ordInp(g(F.tp)), lot: '', fid: '__new', exit: { m: sc === 'a' ? 'tp' : g('tExitMode') || 'tp', d: num(g('tTrailD')) || 1, be: num(g('tBeR')) || 1, at: num(g('tTrailAt')) || 2 } });
+  OT.sc = sc; OT.pick = ordPlanNext(OT);
+  chartOpen(); cvSet(inst, CV.ut); ordOpen({ fresh: false });
+}
+const ordPlanNext = T => ['price', 'sl', ...(T.exit.m === 'tp' ? ['tp'] : [])].find(k => !Number.isFinite(ordNum(T[k]))) || '';
+function ordPlanWrite() {
+  const T = OT, F = ORD_PLF[T.sc], dg = T.spec ? ordDg(T.spec) : 2, set = (k, v) => { if ($(k).value !== v) { $(k).value = v; return true; } return false; };
+  let ch = T.side ? set(F.dir, T.side > 0 ? 'Achat' : 'Vente') : false;
+  ['price', 'sl', ...(T.exit.m === 'tp' ? ['tp'] : [])].forEach(k => { const f = F[k]; const v = ordNum(T[k]); if (Number.isFinite(v)) ch = set(f, ordRaw(v, dg)) || ch; });
+  if (!ch) return;
+  F.usd.forEach(k => { $(k).value = ''; }); resetPairs(F.pair); /* recalculés depuis les prix */
+  $(F.dir).dispatchEvent(new Event('change', { bubbles: true })); syncSeg();
+  if (T.sc === 'a') { renderLadderAna(); refreshPairs('ana', true); markATabs(); saveDraftA(); } else { updatePrepareStatus(); saveDraftT(); }
+}
+/* ticket libre → fiche : ce que tu viens de placer n'est pas à retaper */
+function ordToPrep() {
+  const T = OT, X = ordState(T), g = k => String($(k)?.value ?? '').trim(), dg = X.dg, dir = X.d > 0 ? 'Achat' : X.d < 0 ? 'Vente' : '';
+  const other = !!g('tId') || (g('tInstrument') && g('tInstrument').toUpperCase() !== String(T.inst).toUpperCase()) || (dir && g('tDirection') && g('tDirection') !== dir);
+  if (other && ['tInstrument', 'tContext', 'tReason', 'tAnticip', 'tStop'].some(g) && !(OR.prepAsk && Date.now() - OR.prepAsk < 6000)) { OR.prepAsk = Date.now(); toast('Une autre fiche est en cours d’écriture. Touche encore « 📋 Préparer » pour la remplacer.', true); return; }
+  OR.prepAsk = 0; ordClose(); if (CV.on) chartClose();
+  if (other) clearT();
+  const set = (k, v) => { if (v) $(k).value = v; };
+  set('tInstrument', T.inst); set('tDirection', dir); if (dir) { set('tEntryPlan', ordRaw(X.ref, dg)); set('tStop', ordRaw(X.sl, dg)); set('tTarget', ordRaw(X.tp, dg)); }
+  if (X.S && X.lot > ordLotMin(X.S) + 1e-9) set('tLotPlan', ordRaw(X.lot, 3));
+  if (T.exit.m !== 'tp') { $('tExitMode').value = T.exit.m; if (T.exit.m === 'trail') $('tTrailD').value = String(T.exit.d); else { $('tBeR').value = String(T.exit.be); $('tTrailAt').value = String(T.exit.at); } }
+  ordDraftClear('free'); OT = null;
+  go('prepare'); setPrepTab('pos'); setPTab('uts'); updatePrepareStatus(); saveDraftT();
+  if (dir) toast('📋 Tes niveaux sont dans la fiche. Reste ta lecture et ta raison.');
 }
 async function ordLoadSpec() {
   if (!OT) return;
@@ -392,14 +443,18 @@ function ordFromPrep(ex) {
     plan: { lot: g('tLotPlan'), sl: g('tStop'), tp: g('tTarget'), entry: g('tEntryPlan'), m },
     exit: { m, d: num(g('tTrailD')) || 1, be: num(g('tBeR')) || 1, at: num(g('tTrailAt')) || 2 }
   });
-  OT.typeAuto = true; /* au marché si le prix est déjà à ton entrée, sinon un ordre à ton prix (décidé au 1er prix reçu) */
+  OT.wait = !!ex.wait; /* « après un signal », pas encore là : l'entrée doit attendre une cassure ou un retour */
+  OT.typeAuto = !OT.wait; /* au marché si le prix est déjà à ton entrée, sinon un ordre à ton prix (décidé au 1er prix reçu) */
   OT.plan.dir = dir;
   const d = (CT.orDraft || {}).prep;
   if (!ex.noDraft && ordDraftFresh(d) && d.key === ordDraftKeyPrep(OT)) { /* même fiche, ticket fermé avant l'envoi : tes réglages reviennent */
     ['side', 'type', 'price', 'lot', 'sl', 'tp', 'ln'].forEach(k => { OT[k] = d[k]; }); OT.exit = d.exit || OT.exit; OT.typeAuto = false; OT.restored = d.at;
   }
+  if (OT.wait && !OT.ln) { chartOpen(); cvSet(OT.inst, CV.ut); OT.pick = 'line'; }
   ordOpen({ fresh: false });
 }
+
+$('tPlace').onclick = () => ordPlanOpen('t'); $('aPlace').onclick = () => ordPlanOpen('a');
 
 /* ---------- écran ---------- */
 function ordBuild() {
@@ -430,7 +485,8 @@ function ordRender() {
   const acct = CT && CT.live ? '<span class="or-acct live">RÉEL</span>' : '<span class="or-acct">DÉMO</span>';
   const bubs = [CT && CT.ordPerm === 'ro' ? '<span class="or-bub bad">🔐 Jeton en lecture seule : régénère-le avec l’accès « Trading »</span>' : '',
     OR.err && !OR.c ? `<span class="or-bub warn">⚠️ ${esc(OR.err)}<button type="button" data-or="retry">Réessayer</button></span>` : ''].join('');
-  body.innerHTML = `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">⚡ Ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">📡 En cours</button></div>${acct}<span id="orConn" class="or-conn"></span><button type="button" class="or-x" data-or="close" aria-label="Fermer">✕</button></div>
+  body.innerHTML = ordPlanOn() ? `<div class="or-top"><b class="or-plan-t">🎯 ${esc(OT.inst)} · placer le trade</b><span id="orConn" class="or-conn"></span><button type="button" class="or-x" data-or="close" aria-label="Fermer">✕</button></div><div id="orMain"></div>`
+    : `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">⚡ Ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">📡 En cours</button></div>${acct}<span id="orConn" class="or-conn"></span><button type="button" class="or-x" data-or="close" aria-label="Fermer">✕</button></div>
     ${bubs ? `<div class="or-bubs">${bubs}</div>` : ''}<div id="orMain"></div>`;
   ordHeadSync();
   if (OR.tab === 'pos') ordRenderPos(); else ordRenderNew();
@@ -442,17 +498,20 @@ function ordRenderNew() {
   const T = OT, S = T.spec, onChart = typeof CV !== 'undefined' && CV.on;
   if (T.state === 'done' && T.res) { M.innerHTML = ordDoneHtml(T); return; }
   /* contexte en bulles : fiche, brouillon, placement au doigt */
-  const bub = [];
-  if (T.fid) bub.push(`<span class="or-bub fiche">📋 Fiche · ${esc(T.inst)}</span>`);
+  const bub = [], PL = T.mode === 'plan';
+  if (T.fid && !PL) bub.push(`<span class="or-bub fiche">📋 Fiche · ${esc(T.inst)}</span>`);
   if (T.restored) bub.push(`<span class="or-bub">📝 Brouillon ${esc(ordAgo(T.restored))}<button type="button" data-or="draftclear">${T.from === 'prep' ? '↺ Fiche' : '🗑 Effacer'}</button></span>`);
-  if (T.pick) bub.push(`<span class="or-bub pick">👆 Touche ${T.pick === 'line' ? 'une ligne tracée (horizontale ou oblique)' : 'le graphique : ' + ({ sl: 'stop', tp: 'objectif', price: 'entrée' })[T.pick]}<button type="button" data-or="unpick">Annuler</button></span>`);
+  if (T.pick) bub.push(`<span class="or-bub pick">👆 Touche ${T.pick === 'line' ? (T.wait ? 'la ligne à casser' : 'une ligne tracée (horizontale ou oblique)') : 'le graphique : ' + ({ sl: 'stop', tp: 'objectif', price: 'entrée' })[T.pick]}<button type="button" data-or="unpick">Annuler</button></span>`);
   if (T.ln) { const g = T.ln.geo || {}; bub.push(`<span class="or-bub fiche">📏 ${g.type === 'h' ? '― horizontale' : '╱ oblique'} ${esc(g.ut || '')}<span id="orLnPass">${typeof lnPassTxt === 'function' ? esc(lnPassTxt(T)) : ''}</span><button type="button" data-or="lnoff">✕</button></span>`); }
+  if (T.wait && !T.ln && T.pick === 'line') { /* l'appli attend le signal : d'abord la ligne, le reste s'affiche ensuite */
+    M.innerHTML = `<div class="or-bubs"><span class="or-bub fiche">📋 Fiche · ${esc(T.inst)}</span></div><div class="or-pickline"><b>👆 Touche la ligne que le prix doit casser</b><small>Pas encore tracée ? Trace-la avec les outils à gauche, puis touche-la.</small></div><div class="or-foot"><button type="button" class="linkbtn" data-or="unpick">Entrer sans ligne</button></div>`; return;
+  }
   /* instruments : seulement sans fiche et hors graphique (sur le graphique, le ticket suit l'instrument affiché) */
   let insts = [];
   if (!T.fid && !onChart) { try { insts = favList(); } catch { } insts = [...new Set([T.inst, ...insts].filter(Boolean))].slice(0, 6); }
   const instRow = insts.length > 1 ? `<div class="or-inst">${insts.map(x => `<button type="button" data-or-inst="${esc(x)}" class="${x === T.inst ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
   const sideBtn = (d, lab) => `<button type="button" class="or-side ${d > 0 ? 'buy' : 'sell'}${T.side === d ? ' on' : ''}" data-or-side="${d}"><small>${lab}</small><b id="orQ${d > 0 ? 'A' : 'B'}">—</b></button>`;
-  const steps = k => `<button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T[k]))}" placeholder="${k === 'sl' ? 'obligatoire' : k === 'tp' ? 'facultatif' : k === 'lot' ? 'lot' : 'prix'}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button>`;
+  const steps = k => `<button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T[k]))}" placeholder="${k === 'sl' ? 'obligatoire' : k === 'tp' && !PL ? 'facultatif' : k === 'lot' ? 'lot' : 'prix'}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button>`;
   const row = (k, ic, lab) => `<div class="or-row or-${k}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k}"></small></span><div class="or-in">${steps(k)}<button type="button" class="or-pin${T.pick === k ? ' on' : ''}" data-or-pick="${k}" aria-label="Placer sur le graphique">📍</button></div></div>`;
   /* lignes rangées comme sur le graphique : en achat TP en haut, SL en bas. Pas de ligne TP en sortie suiveur (le TP est gardé de côté). */
   const lnRow = (k, ic, lab, unit) => `<div class="or-row or-${k === 'lnSl' ? 'sl' : 'tp'}"><span class="or-lab">${ic} ${lab}<small class="or-sub" id="orSub_${k === 'lnSl' ? 'sl' : 'tp'}"></small></span><div class="or-in"><button type="button" class="or-stp" data-stp="${k}" data-dir="-1">−</button><input id="or_${k}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(T.ln[k === 'lnSl' ? 'slD' : 'tpD']))}" placeholder="${unit}"><button type="button" class="or-stp" data-stp="${k}" data-dir="1">+</button><span class="or-unit">${unit}</span></div></div>`;
@@ -467,6 +526,10 @@ function ordRenderNew() {
   const mini = (k, dir) => `<button type="button" class="or-mini" data-or-ex="${k}" data-dir="${dir}">${dir < 0 ? '−' : '+'}</button>`;
   const exParams = ex.m === 'trail' ? `<div class="or-exp"><span>🪜 à ${mini('d', -1)}<b>${frR(ex.d)}</b>${mini('d', 1)} du meilleur prix</span><small>${ex.d > 1 ? `s’active à +${frR(ex.d - 1)} · ` : ''}${ex.d === 1 ? 'suiveur cTrader dès l’entrée' : ordRobotAlive() ? '☁️ activé par le robot, même appli fermée' : '🤖 activé par l’appli ouverte'}</small></div>`
     : ex.m === 'betrail' ? `<div class="or-exp"><span>🔒 BE ${mini('be', -1)}<b>+${frR(ex.be)}</b>${mini('be', 1)}</span><span>🪜 ${mini('at', -1)}<b>+${frR(ex.at)}</b>${mini('at', 1)}</span><small>${ordRobotAlive() ? '☁️ posés par le robot, même appli fermée' : '🤖 posés par l’appli ouverte'}, puis suiveur chez cTrader</small></div>` : '';
+  if (PL) { /* fiche : les mêmes trois niveaux, rien d'autre. Le lot suit le risque, la sortie est déjà choisie. */
+    M.innerHTML = `${bub.length ? `<div class="or-bubs">${bub.join('')}</div>` : ''}<div class="or-ladder">${priceRows.join('')}</div><div class="or-bar" id="orBar"></div><div class="or-foot"><div id="orSendBox"></div></div>`;
+    ordCalc(); return;
+  }
   M.innerHTML = `${bub.length ? `<div class="or-bubs">${bub.join('')}</div>` : ''}${instRow}
     <div class="or-sides">${sideBtn(-1, '▼ Vendre')}<div class="or-spread" id="orSpread"></div>${sideBtn(1, '▲ Acheter')}</div>
     <div class="or-seg"><button type="button" data-or-type="mkt" class="${!T.ln && T.type === 'mkt' ? 'on' : ''}">Au marché</button><button type="button" data-or-type="px" class="${!T.ln && T.type === 'px' ? 'on' : ''}">À un prix<small id="orKind"></small></button><button type="button" data-or-type="ln" class="${T.ln ? 'on' : ''}">📏 Ligne</button></div>
@@ -476,7 +539,7 @@ function ordRenderNew() {
     <div class="or-exit"><div class="or-seg sm">${exBtn('tp', '🎯 TP')}${exBtn('trail', '🪜 Suiveur')}${exBtn('betrail', '🔒 BE ➜ 🪜')}</div>${exParams}</div>
     <div class="or-bar" id="orBar"></div>
     ${T.specErr && !S ? `<div class="or-bubs"><span class="or-bub bad">${esc(T.specErr)}</span></div>` : ''}
-    ${T.from === 'prep' ? '<button type="button" class="linkbtn or-manual" data-or="manual">Déjà passé dans cTrader ? Noter sans envoyer</button>' : ''}
+    ${T.from === 'prep' && (T.state === 'err' || (CT && CT.ordPerm === 'ro')) ? '<button type="button" class="linkbtn or-manual" data-or="manual">Déjà passé dans cTrader ? Noter sans envoyer</button>' : ''}
     <div class="or-foot"><div class="or-bubs" id="orWarn"></div><div id="orSendBox"></div></div>`;
   ordCalc();
 }
@@ -531,6 +594,8 @@ function ordSendBox(X) {
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 function ordHoldHtml(X) {
+  if (OT.mode === 'plan') { const bad = X.miss.find(m => /mauvais côté/.test(m)), ok = !bad && X.d && Number.isFinite(X.ref) && Number.isFinite(X.sl);
+    return `<button type="button" class="or-planok${bad ? ' bad' : ok ? ' ok' : ''}" data-or="close"><b>${bad ? esc(bad) : ok ? `✓ ${X.d > 0 ? '▲ Achat' : '▼ Vente'} : garder dans ma fiche` : 'Fermer'}</b>${ok ? `<small>${[`stop ${ordFmt(X.dist, X.dist >= 10 ? 0 : Math.min(X.dg, 1))} pts`, Number.isFinite(X.rr) && X.rr > 0 ? `vise ${frN(X.rr, 1).replace(',0', '')} R` : ''].filter(Boolean).join(' · ')}</small>` : ''}</button>`; }
   if (X.miss.length) return `<button type="button" class="or-hold off" disabled><b>${esc(X.miss[0])}</b></button>`;
   const heavy = X.warn.some(w => w.heavy); /* hors de tes règles ou de ta fiche : appui long */
   const L = OT.ln, ms = heavy ? 2000 : 800, lab = L ? `🎯 Armer · ${X.d > 0 ? '▲ Achat' : '▼ Vente'} ${ordLotTxt(X.lot)} ${OT.inst} ${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[L.kind]}` : `${X.d > 0 ? '▲ Acheter' : '▼ Vendre'} ${ordLotTxt(X.lot)} ${OT.inst} · ${X.kind === 'mkt' ? 'au marché' : `${ordKindShort(X.kind)} ${ordFmt(X.price, X.dg)}`}`;
@@ -556,12 +621,14 @@ function ordDoneHtml(T) {
 function ordInput(e) {
   const i = e.target; if (!OT) return;
   const k = (i.id || '').replace(/^or_/, '');
-  if (['price', 'sl', 'tp', 'lot'].includes(k)) { OT[k] = i.value; if (OT.state === 'err') OT.state = ''; ordCalc(); return; }
+  if (['price', 'sl', 'tp', 'lot'].includes(k)) { OT[k] = i.value; if (OT.state === 'err') OT.state = ''; ordPlanSide(); ordCalc(); return; }
   if ((k === 'lnSl' || k === 'lnTp') && OT.ln) { OT.ln[k === 'lnSl' ? 'slD' : 'tpD'] = i.value; ordCalc(); return; }
   if (i.dataset.orEd) { OR.edit[i.dataset.orEd] = i.value; ordEditCalc(); }
 }
 const ordInp = v => String(v ?? '').replace('.', ',');
-function ordSetField(k, v) { if (!OT) return; v = ordInp(v); OT[k] = v; const i = $('or_' + k); if (i) i.value = v; if (OT.state === 'err') OT.state = ''; ordCalc(); }
+function ordSetField(k, v) { if (!OT) return; v = ordInp(v); OT[k] = v; const i = $('or_' + k); if (i) i.value = v; if (OT.state === 'err') OT.state = ''; ordPlanSide(); ordCalc(); }
+/* fiche : le sens suit toujours le stop (sous l'entrée = achat, au-dessus = vente) */
+function ordPlanSide() { const T = OT; if (!T || T.mode !== 'plan') return; const e = ordNum(T.price), s = ordNum(T.sl); if (Number.isFinite(e) && Number.isFinite(s) && e !== s) T.side = s < e ? 1 : -1; }
 function ordStepField(k, dir) {
   const T = OT, S = T && T.spec; if (!S) return;
   const dg = ordDg(S), X = ordState(T);
@@ -611,7 +678,7 @@ function ordHoldFire(h) {
   if (a === 'edapply') return ordEditApply();
 }
 async function ordClick(e) {
-  const b = e.target.closest('button,[data-or]'); if (!b) return;
+  const b = e.target.closest('button,[data-or]'); if (!b || Date.now() - (OR.tapAt || 0) < 450) return;
   const T = OT;
   if (T && typeof lnClick === 'function' && lnClick(b)) return;
   if (b.dataset.orTab) { OR.tab = b.dataset.orTab; OR.edit = null; if (T && T.state === 'done' && OR.tab === 'new') OT = ordNewTicket({ inst: T.inst }); ordRender(); if (OR.tab === 'new' && OT && !OT.spec) ordLoadSpec(); return; }
@@ -625,7 +692,7 @@ async function ordClick(e) {
     ordChartDirty(); return;
   }
   if (a === 'unpick') { T.pick = ''; ordRender(); ordChartDirty(); return; }
-  if (a === 'prep') { const inst = T.inst; ordClose(); if (typeof chartClose === 'function' && CV.on) chartClose(); go('prepare'); setTimeout(() => { if ($('tInstrument') && !$('tInstrument').value) { $('tInstrument').value = inst; $('tInstrument').dispatchEvent(new Event('input', { bubbles: true })); } }, 60); return; }
+  if (a === 'prep') { ordToPrep(); return; }
   if (a === 'lotrisk') { const X = ordState(T); if (X.pv && X.cap > 0 && X.dist > 0) { const l = ordLotFor(X, X.cap); if (!(l >= ordLotMin(X.S))) { toast(`Même le lot minimum (${ordLotTxt(ordLotMin(X.S))}) dépasse ton risque max avec ce stop : rapproche le stop ou renonce.`, true); return; } ordSetField('lot', String(l)); ordVib(6); } return; }
   if (a === 'lotplan' && T.plan) { ordSetField('lot', String(ordNum(T.plan.lot))); return; }
   if (a === 'manual') { ordDraftClear('prep'); ordClose(); await saveTrade({ executed: { entry: ($('tGoEntry').value.trim() || $('tEntryPlan').value.trim()), lot: ($('tGoLot').value.trim() || $('tLotPlan').value.trim()) } }); return; }
@@ -1071,7 +1138,7 @@ function ordChartDirty() { if (typeof CV !== 'undefined' && CV.on && typeof cvDi
 const ordTicketOnChart = () => typeof CV !== 'undefined' && CV.on && OR.sheet && OR.tab === 'new' && OT && !['done', 'sending'].includes(OT.state) && String(OT.inst).toUpperCase() === String(CV.inst || '').toUpperCase();
 /* lignes du ticket qu'on peut attraper : entrée, stop, objectif (couleur propre à chacune) */
 function ordTicketLines() {
-  if (!ordTicketOnChart() || OT.ln) return []; /* sur ligne : dessin parallèle à la ligne (lnChartDraw), rien à attraper */
+  if (!ordTicketOnChart() || OT.ln || (OT.wait && OT.pick === 'line')) return []; /* sur ligne : dessin parallèle à la ligne (lnChartDraw), rien à attraper */
   const X = ordState(OT), L = [], R = X.d && Number.isFinite(X.dist) && X.dist > 0;
   if (Number.isFinite(X.ref)) L.push({ k: 'price', p: X.ref, col: ORC.e, lab: X.mkt ? 'Entrée · marché' : `Entrée ${X.kind === 'limit' ? 'limite' : X.kind === 'stop' ? 'stop' : ''}` });
   if (Number.isFinite(X.sl)) L.push({ k: 'sl', p: X.sl, col: ORC.sl, lab: `SL${R && Number.isFinite(X.risk) ? ' ' + ordMoney(-X.risk) : ''}` });
@@ -1083,7 +1150,7 @@ function ordTicketLines() {
    puis ne bouge plus pendant les réglages : la ligne réglée bouge, pas les autres (une ligne qui sort de l'écran = étiquette au bord) */
 function ordChartRange() {
   if (OR.drag) return OR.drag.range;
-  if (!ordTicketOnChart()) { OR.fit = null; return null; }
+  if (!ordTicketOnChart()) { OR.fit = null; return OR.posFit && OR.posFit.inst === String(CV.inst || '').toUpperCase() ? OR.posFit.v : null; } /* « Graph » d'une position : ses niveaux dans l'échelle */
   if (OR.fit && OR.fit.inst === OT.inst) return OR.fit.v;
   const X = ordState(OT), v = [X.ref, X.sl, X.tp].filter(Number.isFinite);
   if (!X.d || v.length < 2) return v.length ? v : null; /* pas encore complet : on recalera quand il le sera */
@@ -1097,6 +1164,8 @@ function ordChartDraw(x, y, PW, PH, dg) {
     const S = OR.spec[Number(po.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(po.tradeData.tradeSide), lots = Number(po.tradeData.volume) / S.lotSize;
     lines.push({ p: Number(po.price), col: ORC.e, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(lots)} en cours` });
+    { const ts = Number(po.tradeData.openTimestamp), ex = ts > 0 && CV.bars.length && ts >= CV.bars[0].t ? cvX(cvIdxT(ts)) : NaN, ey = y(Number(po.price)); /* moment de l'entrée : une flèche sur sa bougie */
+      if (ex > 6 && ex < PW - 6 && ey > 10 && ey < PH - 10) { x.save(); x.fillStyle = ORC.e; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 8, ey + d * 14); x.lineTo(ex + 8, ey + d * 14); x.closePath(); x.fill(); x.stroke(); x.restore(); } }
     if (Number(po.stopLoss) > 0) lines.push({ p: Number(po.stopLoss), col: ORC.sl, lab: po.trailingStopLoss ? 'SL 🪜' : 'SL' });
     if (Number(po.takeProfit) > 0) lines.push({ p: Number(po.takeProfit), col: ORC.tp, lab: 'TP' });
   });
@@ -1104,6 +1173,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
     const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(o.tradeData.tradeSide);
     lines.push({ p: Number(o.limitPrice || o.stopPrice), col: ORC.pend, lab: `⏳ ${d > 0 ? '▲' : '▼'} ${ordLotTxt(Number(o.tradeData.volume) / S.lotSize)}`, dash: true });
+    if (OR.posFit) { if (Number(o.stopLoss) > 0) lines.push({ p: Number(o.stopLoss), col: ORC.sl, lab: 'SL', dash: true, w: 1 }); if (Number(o.takeProfit) > 0) lines.push({ p: Number(o.takeProfit), col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } /* « Graph » d'un ordre en attente */
   });
   /* ticket : zones de risque (rouge) et d'objectif (vert), lignes épaisses avec poignée ⇕ */
   const TL = ordTicketLines();
@@ -1187,6 +1257,8 @@ function ordChartGestures(cv) {
   };
   cv.addEventListener('pointerup', up, { capture: true }); cv.addEventListener('pointercancel', up, { capture: true });
 }
+/* le ticket attendait une ligne et tu viens de la tracer : c'est elle, pas besoin de la retoucher */
+function ordLineDrawn(d) { if (OR.sheet && OT && OT.pick === 'line' && (d.type === 'h' || d.type === 'seg')) { ordTapGuard(); lnBind(OT, d); } }
 function ordPickStart(k) {
   if (!OT) return;
   if (OT.pick === k) { OT.pick = ''; ordRender(); return; }
@@ -1196,7 +1268,10 @@ function ordPickStart(k) {
   ordRender(); ordChartDirty();
 }
 /* un toucher sur le graphique en mode placement : tes lignes horizontales d'abord (aimant), puis les bougies */
+/* le ticket change de taille juste après un toucher sur le graphique : le « clic » de ce même toucher ne doit jamais tomber sur un bouton apparu sous le doigt (▼ Vendre…) */
+function ordTapGuard() { OR.tapAt = Date.now(); const p = $('orPanel'); if (!p) return; p.style.pointerEvents = 'none'; clearTimeout(OR.tapT); OR.tapT = setTimeout(() => { p.style.pointerEvents = ''; }, 450); }
 function ordChartTap(px, py) {
+  if (OR.sheet && OT && OT.pick) ordTapGuard();
   if (!OR.sheet || !OT || !OT.pick || !CV.yMap || px > cvPW()) return false;
   if (OT.pick === 'line') { const h = cvDrHit(px, py); if (h && (h.d.type === 'h' || h.d.type === 'seg')) { CV.sel = h.d.id; cvDrChrome(); lnBind(OT, h.d); } else toast('Touche une horizontale ou une oblique déjà tracée.'); return true; }
   const best = ordMagnet(px, py); if (!best) return false;
@@ -1204,6 +1279,9 @@ function ordChartTap(px, py) {
   OT.pick = '';
   if (k === 'price') { OT.type = 'px'; OT.typeAuto = false; }
   OT[k] = ordInp(ordRaw(best.p, dg)); OT.state = '';
+  if (OT.mode === 'plan') { /* le stop dit le sens ; puis le niveau suivant encore vide */
+    ordPlanSide(); OT.pick = ordPlanNext(OT); ordVib(12); ordRender(); return true;
+  }
   ordVib(12); ordRender();
   toast(`${({ sl: '⛔ Stop', tp: '🎯 Objectif', price: '➜ Entrée' })[k]} à ${ordFmt(best.p, dg)}${best.why ? ' · ' + best.why : ''} · glisse la ligne pour l’ajuster`);
   return true;

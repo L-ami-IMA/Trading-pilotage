@@ -114,6 +114,27 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     Jamais de bouton qui note une sortie sans la faire (Clôture express, Partiel masqués ; saisie à la main repliée et dite telle ; « Noter un
     renfort » = seule exception, nommée). ½ refusé au lot minimum (`ordHalfVol` : avant, « ½ » de 0,01 lot fermait tout).
     Barre : `posRuler(t, { live, now })`, prix en R rafraîchi 2×/s (`opLiveTick`), jamais de montant en €. Pas de redessin sous le doigt (`OR.homeDirty`).
+  - ALLÈGEMENT DU 22/12 (à sa demande : aucun doublon, aucune friction, puisque l'appli passe les ordres). Règle : chaque info se saisit UNE fois et
+    s'affiche à UN endroit ; ce que cTrader sait ne se demande plus.
+    · Préparer = 4 étapes (Marché, Scénario, Trade, Confrontation) ; l'ancienne étape Go est la zone `#goZone` à la fin de la confrontation
+      (`setPTab('go')` y mène) : elle ne montre que ce qui bloque encore (`renderWork`). Les RÈGLES de blocage n'ont pas changé, sauf le « timing » :
+      entrée sur niveau = automatique quand l'ordre part de l'appli (il attend le prix) ; après un signal = « Il est là » ou « 📏 L'appli l'attend »
+      (`goWait` → `ordFromPrep({ wait })` → ligne à casser, alerte lourde si l'entrée choisie n'attend pas le signal).
+    · Question « signal » seulement en Confirmation (`sigReal` : « Aucun », « Entrée sur niveau. »… ne sont pas des signaux ; avant, ça bloquait le feu vert).
+    · Cartes repliables : UN bouton. Il ouvre la prochaine question indispensable vide (« Suivant › »), sinon il ferme la carte et c'est tout (« ✓ C'est noté », `foldNextOf`).
+    · « 📈 Placer sur le graphique » (fiche et analyse) : `ordPlanOpen('t' | 'a')`, ticket en mode `plan` (jamais d'envoi, jamais de brouillon) : 3 touches
+      entrée → stop → objectif, sens déduit du stop, écrit dans les champs à la fermeture (`ordPlanWrite`). Montants $ des lignes de prix masqués.
+    · Lot automatique depuis stop + risque (`lotFill`) jusqu'à ce qu'il écrive un autre lot ; vider le champ = automatique.
+    · Carte « En cours » (ouverte chez cTrader) : 📈 Graph (`opGraph` : instrument, UT où l'entrée est visible, niveaux dans l'échelle `OR.posFit`, flèche
+      d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer / Exécutée.
+    · Voie « Préparées » : ⚡ Passer l'ordre (`data-ord-go`, direct au ticket si tout est vert) ; ordre en attente (`ordPendOf`) → Graph / Gérer l'ordre,
+      jamais « pas prise » tant que l'ordre vit. Ordre annulé appli fermée → `status: 'gone'` (`ordReconcile`).
+    · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « 📋 Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
+    · Fiche d'une position cTrader : entrée, lot, heures, sortie, résultat, BE / partiel / suiveur en lignes de faits (`.ct-facts`, « corriger » pour ouvrir, `emFacts`) ;
+      « en profit ? pic ? » rempli par les bougies M1 (`ctPeakScan`, 0,1 à 0,5 R = la question reste).
+    · SÉCURITÉ : après un toucher sur le graphique, le ticket ignore 450 ms de clics (`ordTapGuard`) : il change de taille sous le doigt, le même toucher tombait sur « Vendre ».
+      Sens contraire à la fiche = alerte lourde.
+    · Non géré : les niveaux d'« entrée fractionnée » ne partent pas avec l'ordre (dit dans le ticket) et une 2ᵉ position ouverte à part est comptée sans fiche.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
@@ -141,12 +162,12 @@ Avant une publication : simuler la mise à jour sur place (ancienne version serv
 au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Exécutée/Préparer/Journal/Évolution,
 ouverture hors ligne, aucune erreur.
 
-## Où on en est (21/12/2026)
+## Où on en est (22/12/2026)
 
 - Version en service = bêta du 20/12 (graphique, traits, ordres, pilote, console refondue). Depuis, SEULEMENT dans `beta/` +
   `robot/` (pas encore publié, attend son accord) : entrée sur ligne + passages, stop/TP en points indépendants, en-tête du
   graphique sur une ligne, robot cloud (plan compact ≤ 100 car.), entrées armées sur Accueil/Journal, ordre de ligne sans
-  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`).
+  doublon, cassure ancienne = pas d'entrée en retard, positions ouvertes sans fiche visibles et comptées (`26-positions.js`), allègement du 22/12.
 - Compte de test : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
   Il va connecter aussi son PC (navigateur, bêta) avec un 2ᵉ jeton ; données non partagées entre appareils (IndexedDB).
 - Robot v2 installé (instance cloud AUDCAD h1, export .algo fait). Essai A (entrée sur ligne horizontale, robot) RÉUSSI.
@@ -160,5 +181,6 @@ ouverture hors ligne, aucune erreur.
 - Piège vu le 21/12 (vraies données) : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1). `ctPositions` avec une tolérance de 1
   croyait une position de 0,01 lot déjà clôturée → plantage de la synchro. Corrigé en bêta, PAS dans la version en service
   (`js/21-ctrader.js`) tant que la bêta n'est pas publiée. Toujours tester aussi avec 0,01 et 0,02 lot.
+- Prochain point possible : entrées fractionnées envoyées par l'appli et rattachées à la même fiche (à décider avec lui).
 - Tests : faux serveur cTrader injecté avant chargement (`fakect.js`, hors dépôt : à recréer si besoin) + Playwright/Chrome
   (`/usr/bin/google-chrome`, 412×915) ; `robot/miroir-test.js` rejoue le robot sur ce faux serveur.

@@ -520,6 +520,7 @@ function ladderHtml(o) {
 function setHtml(el, h) { if (el && el.dataset.h !== h) { el.dataset.h = h; el.innerHTML = h; } }
 function renderLadderPos() {
   const v = k => $(k).value.trim(), inst = v('tInstrument').toUpperCase();
+  $('tPlaceBox').classList.toggle('hide', !(typeof ordOn === 'function' && ordOn()));
   setHtml($('tLadder'), ladderHtml({ dir: v('tDirection'), e: num(v('tEntryPlan')), s: num(v('tStop')), t: num(v('tTarget')), lot: num(v('tLotPlan')), pv: pvMap()[inst], riskMax: num(v('tRisk')), scale: parseScale(v('tScale')), raw: v('tEntryPlan') }));
   $('tPxGrid').classList.toggle('sell', v('tDirection') === 'Vente');
   const e = num(v('tEntryPlan')), st = num(v('tStop'));
@@ -528,20 +529,31 @@ function renderLadderPos() {
   setHtml($('pUtAlign2'), v('tDirection') ? utAlignHtml(newPUT, v('tDirection')) : '');
   $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
 }
+const lotFor = (rk, e, st, pv) => Math.floor(rk / (Math.abs(e - st) * pv) * 100 + 1e-9) / 100;
+/* le lot découle du stop et du risque : il se remplit et suit tout seul, jusqu'à ce que TU écrives un autre lot (vider le champ = automatique) */
+var lotAuto = {};
+function lotFill(lotId, inst, e, st, rk) {
+  const el = $(lotId), pv = pvMap()[String(inst || '').trim().toUpperCase()]; if (document.activeElement === el || !pv || !(rk > 0) || !Number.isFinite(e) || !Number.isFinite(st) || e === st) return;
+  const sug = lotFor(rk, e, st, pv), cur = num(el.value);
+  if (sug > 0 && (!el.value.trim() || cur === lotAuto[lotId] || cur === sug)) { if (cur !== sug) el.value = String(sug); lotAuto[lotId] = sug; }
+}
 /* lot qui respecte le risque max, calculé depuis le stop (même règle partout) */
 function lotSugHtml(inst, e, st, rk, lp, ctx) {
   const pv = pvMap()[String(inst || '').toUpperCase()];
   if (inst && !pv) return ''; /* déjà signalé juste dessous (valeur du point inconnue) : pas deux fois */
   if (pv && rk > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) {
-    const sug = Math.floor(rk / (Math.abs(e - st) * pv) * 100) / 100;
+    const sug = lotFor(rk, e, st, pv);
     return sug <= 0 ? `<div class="lotsug bad">🎚 Même 0,01 lot dépasse ${rk} avec ce stop : passe ton tour, ou un stop logique plus proche.</div>`
-      : `<div class="lotsug ${lp === sug ? 'ok' : ''}">🎚 Lot pour risquer ${rk} : <b>${sug}</b>${lp === sug ? ' ✓ appliqué' : `<button type="button" class="small-btn" data-lotapply="${sug}"${ctx ? ` data-lotctx="${ctx}"` : ''}>Appliquer</button>`}${settings.pvOk ? '' : ' <span class="hint">(valeur du point non vérifiée)</span>'}</div>`;
+      : lp === sug ? `<small class="hint" style="display:block;margin-top:6px">✓ Lot calculé depuis ton stop${settings.pvOk ? '' : ' (valeur du point non vérifiée)'}</small>`
+      : `<div class="lotsug">🎚 Lot pour risquer ${rk} : <b>${sug}</b>${`<button type="button" class="small-btn" data-lotapply="${sug}"${ctx ? ` data-lotctx="${ctx}"` : ''}>Appliquer</button>`}${settings.pvOk ? '' : ' <span class="hint">(valeur du point non vérifiée)</span>'}</div>`;
   }
   return rk > 0 ? '' : '<div class="lotsug">🎚 Fixe ton risque max : le lot se calcule tout seul depuis ton stop.</div>';
 }
 function renderLadderAna() {
   if (!$('aLadder')) return;
   const v = k => $(k).value.trim(), inst = v('aInstrument');
+  $('aPlaceBox').classList.toggle('hide', !(typeof ordOn === 'function' && ordOn()));
+  if (v('aNextKind') === 'opp') { if (!v('aOppRisk') && riskCap() > 0 && document.activeElement !== $('aOppRisk')) $('aOppRisk').value = riskCap(); lotFill('aOppLot', inst, num(v('aOppEntry')), num(v('aOppStop')), num(v('aOppRisk'))); }
   setHtml($('aLadder'), ladderHtml({ dir: v('aOppDir'), e: num(v('aOppEntry')), s: num(v('aOppStop')), t: num(v('aOppTarget')), lot: num(v('aOppLot')), pv: pvMap()[inst.toUpperCase()], riskMax: num(v('aOppRisk')), raw: v('aOppEntry') }));
   $('aPxGrid').classList.toggle('sell', v('aOppDir') === 'Vente');
   const e = num(v('aOppEntry')), st = num(v('aOppStop'));
@@ -662,8 +674,10 @@ function etStats(type) {
   const win = t => { const r = rReal(t); return Number.isFinite(r) ? r > 0.02 : Number(t.close.pnl) > 0; };
   return { n: ts.length, w: Math.round(100 * ts.filter(win).length / ts.length), r: rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : NaN, bad: ts.filter(resultMismatch).length };
 }
+/* un vrai signal est-il écrit ? « Aucun », « Entrée sur niveau. », « Au contact »… disent qu'il n'y en a pas */
+const sigReal = v => { const s = String(v || '').trim(); return !!s && !/^(aucune?|sans|pas de|rien|non|n\/?a|entr[ée]e? (directe|sur|au|à)|sur (le |mon )?niveau|au (contact|niveau|toucher))(?![a-zà-ÿ])/i.test(s); };
 function etIssue() {
-  const et = $('tEntryType').value, sig = $('tConfirm').value.trim(), noSig = !sig || /^aucun/i.test(sig);
+  const et = $('tEntryType').value, sig = $('tConfirm').value.trim(), noSig = !sigReal(sig);
   if (et === 'Confirmation' && noSig) return ['bad', 'Après un signal… lequel ? Écris le signal exact dans « Signal attendu » : sinon tu entreras sur une impression.', 'signal de confirmation non écrit'];
   if (et === 'Anticipation' && !noSig) return ['warn', 'Tu entres sur le niveau, ou tu attends le signal que tu as écrit ? Choisis : les deux à la fois, c’est entrer avant le signal en se racontant qu’on l’a eu.', 'anticipation ou confirmation : à trancher'];
   return null;
@@ -671,9 +685,8 @@ function etIssue() {
 function renderEtInfo() {
   const f = (lab, x) => x ? `${lab} <b>${x.w} %</b> gagnantes${Number.isFinite(x.r) ? `, <b>${x.r >= 0 ? '+' : ''}${frN(x.r, 2)} R</b> en moyenne` : ''} <span class="hint">(${x.n})</span>${x.bad ? ` <span class="tc-warn">· ${x.bad} résultat${x.bad > 1 ? 's' : ''} à vérifier</span>` : ''}` : `${lab} <span class="hint">pas encore d’historique</span>`;
   const a = etStats('Anticipation'), c = etStats('Confirmation'), iss = etIssue(), et = $('tEntryType').value;
-  const etH = `<div class="et-stats">${f('🎯 Sur le niveau :', a)}<br>${f('✅ Après un signal :', c)}</div>${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
+  const etH = `${a || c ? `<div class="et-stats">${[a ? f('🎯 Sur le niveau :', a) : '', c ? f('✅ Après un signal :', c) : ''].filter(Boolean).join('<br>')}</div>` : ''}${iss ? `<div class="cf-ch ${iss[0]}" style="margin-top:6px">${esc(iss[1])}</div>` : ''}`;
   if ($('etInfo')._h !== etH) { $('etInfo')._h = etH; $('etInfo').innerHTML = etH; } /* redessiné seulement s'il change */
-  $('tTimingTxt').textContent = et === 'Confirmation' ? `Mon signal est apparu, là, maintenant${$('tConfirm').value.trim() ? ` : « ${$('tConfirm').value.trim().slice(0, 70)} »` : ''}. Pas « il va apparaître ».` : et === 'Anticipation' ? 'Le prix est sur mon niveau, maintenant, et mon ordre est conforme au plan.' : 'Le timing est là : mon signal est apparu, maintenant.';
 }
 $('scnChips').onclick = e => {
   const b = e.target.closest('[data-sc]');

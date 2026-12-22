@@ -98,8 +98,10 @@ const isLiveT = t => !!String(t.tEntryActual || '').trim() && !isClosed(t);
 function cpChipsHtml(t) {
   const st = stopState(t), part = Number(t.tPart) > 0 || t.tSecure === 'part';
   const LK = typeof opLinked === 'function' && opLinked(t);
-  const c = (k, cls, on, l) => `<button type="button" class="chip ${cls}${on ? ' on' : ''}" data-cp="${k}">${l}${on ? ' ✓' : ''}</button>`;
-  return c('be', 'pos', st.k === 'be', '🔒 Break even') + c('lock', 'pos', st.k === 'lock', '🛡 Stop en gain') + (LK ? '' : c('part', 'pos', part, `✂️ Partiel${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}`)) + c('stop', '', false, LK ? '↕ Stop / TP' : '↕ Stop déplacé') + c('add', 'neg', false, LK ? '➕ Noter un renfort' : '➕ Renfort');
+  const c0 = (k, cls, on, l) => `<button type="button" class="chip ${cls}${on ? ' on' : ''}" data-cp="${k}">${l}${on ? ' ✓' : ''}</button>`;
+  const c = c0;
+  if (LK) return `<button type="button" class="chip" data-graph-t="${t.id}">📈 Graph</button>` + c('be', 'pos', st.k === 'be', '🔒 Break even') + c('stop', '', false, '↕ Stop / TP') + c('add', 'neg', false, '➕ Noter un renfort');
+  return c('be', 'pos', st.k === 'be', '🔒 Break even') + c('lock', 'pos', st.k === 'lock', '🛡 Stop en gain') + (c('part', 'pos', part, `✂️ Partiel${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}`)) + c('stop', '', false, '↕ Stop déplacé') + c('add', 'neg', false, '➕ Renfort');
 }
 const latFmt = (t, v) => { const n = Number(String(v).replace(',', '.')), rk = riskR1(t); return !Number.isFinite(n) ? String(v) : rk ? rR(n / rk) : (n > 0 ? '+' : '') + n; };
 function latHistHtml(t) {
@@ -133,14 +135,17 @@ function liveCardHtml(t, psy, compact, psyOpen) {
     ${posRuler(t) ? `<div class="lv-ruler" data-lvr="${t.id}">${typeof opRuler === 'function' ? opRuler(t) : posRuler(t)}</div>` : ''}
     <div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? `<span class="lv-px ok"><b>${esc(exitPlanOf(t).label)}</b></span>` : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${LK && Number(t.ct.closedLots) > 0 ? `${ctLots(num(t.tLotActual) - t.ct.closedLots).replace('.', ',')} sur ` : ''}${esc(String(t.tLotActual).replace('.', ','))}</b></span>` : ''}</div>
     ${trailOf(t) && t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId] ? `<div class="lv-trail">🤖 ${esc(exitPlanOf(t).label)} : l’appli pose le break even et active le suiveur pour toi tant qu’elle est ouverte. Ne coupe pas à la main.</div>` : ''}
-    ${trailOf(t) && !(t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId]) ? (() => { const P = exitPlanOf(t); return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
-    <div class="lv-acts">
+    ${trailOf(t) && !(t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId]) ? (() => { const P = exitPlanOf(t); if (LK && (OR.pos[String(t.ct.posId)] || {}).trailingStopLoss) return '<div class="lv-trail">🪜 Suiveur actif chez cTrader. Laisse-le faire, ne coupe pas à la main.</div>'; if (LK) return `<div class="lv-trail">${esc(P.label)} : personne ne l’applique pour l’instant. <button type="button" class="small-btn" data-lv-act="pilot">🤖 Appliquer mon plan</button></div>`; return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
+    <div class="lv-acts${LK ? ' lk' : ''}">${LK
+      ? `<button type="button" class="chip graph" data-graph-t="${t.id}">📈 Graph</button>
+      <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
+      <button type="button" class="chip" data-lv-act="stop">↕ Stop / TP</button>`
+      : `${typeof ctReady === 'function' && ctReady() ? `<button type="button" class="chip graph" data-graph-t="${t.id}">📈 Graph</button>` : ''}
       <button type="button" class="chip pos${st.k === 'be' ? ' on' : ''}" data-lv-act="be">🔒 Break even${st.k === 'be' ? ' ✓' : ''}</button>
       <button type="button" class="chip pos${st.k === 'lock' ? ' on' : ''}" data-lv-act="lock">🛡 Stop en gain${st.k === 'lock' ? ' ✓' : ''}</button>
-      ${LK ? '' : `<button type="button" class="chip pos${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' ✓' : ''}${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}</button>`}
-      <button type="button" class="chip" data-lv-act="stop">${LK ? '↕ Stop / TP' : '↕ Stop'}</button>
-      <button type="button" class="chip neg" data-lv-act="add">${LK ? '➕ Noter un renfort' : '➕ Renfort'}</button>
-      ${t.ct && t.ct.posId && typeof ordAvail === 'function' && ordAvail() ? '<button type="button" class="chip" data-lv-act="ord">📡 Gérer chez cTrader</button>' : ''}
+      <button type="button" class="chip pos${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' on' : ''}" data-lv-act="part">✂️ Partiel${Number(t.tPart) > 0 || t.tSecure === 'part' ? ' ✓' : ''}${Number(t.tPart) > 1 ? ' ×' + t.tPart : ''}</button>
+      <button type="button" class="chip" data-lv-act="stop">↕ Stop</button>
+      <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>`}
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
     ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${plur((t.tMoments || []).length, 'relevé')}</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
@@ -155,7 +160,7 @@ function renderLive() {
     if (OR.hold && el.contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt */
     if (el.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
     if (el.querySelector('.xc-panel:not(.hide)')) return; /* clôture express en cours de saisie : on ne l'efface pas */
-    const L = openPositions(retro);
+    const L = openPositions(retro).filter(t => !(typeof opLinked === 'function' && opLinked(t))); /* ouverte chez cTrader : elle se gère sur l'Accueil, à un seul endroit */
     /* replié par défaut : le formulaire reste en haut de page ; un toucher ouvre la gestion */
     const wasOpen = !!el.querySelector('details.lv-wrap[open]'), psyOpen = new Set([...el.querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
     el.innerHTML = L.length ? `<details class="lv-wrap"${wasOpen ? ' open' : ''}><summary class="lv-title"><b>📡 ${title} · ${L.length}</b><span class="lv-sum">${L.map(t => { const st = stopState(t); return `<span class="badge ${st.tone}">${esc(t.tInstrument || '—')} ${t.tDirection === 'Vente' ? '▼' : '▲'} · ${st.label}</span>`; }).join('')}</span><small class="hint">${hint}</small></summary>${L.map(t => liveCardHtml(t, true, true, psyOpen.has(t.id))).join('')}</details>` : '';
@@ -182,7 +187,7 @@ document.addEventListener('click', async e => {
   const card = b.closest('[data-lv]'), t0 = card && trades.find(x => x.id === card.dataset.lv); if (!t0) return;
   const a = b.dataset.lvAct, lockBox = card.querySelector('.lv-lock');
   if (a === 'open') return openLiveIn(t0.id, 's2');
-  if (a === 'ord') { ordOpen({ tab: 'pos', fresh: false }); return; }
+  if (a === 'pilot') { try { await ordC(); if (!OR.pos[t0.ct.posId]) await ordReconcile(); await ordPosAct('pilot', String(t0.ct.posId)); renderAll(); } catch (er) { toast(ordHuman(er), true); } return; }
   if (a === 'close') return openLiveIn(t0.id, 's3');
   if (a === 'stop' && opLinked(t0)) { opEditStop(t0.ct.posId); return; }
   if (a === 'stop' || a === 'add') return openLiveIn(t0.id, 's2', a);
@@ -338,8 +343,8 @@ function renderConfront() {
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')];
   const negOn = selfOn.filter(b => b.classList.contains('neg'));
   const stTxt = !a ? '' : (red ? '🔥 chaud' : stTense(a) ? '😬 tendu' : '😌 calme') + ' · ' + ago(a.date);
-  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${plur(q(v('tLotPlan')), 'lot')} de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? loss + ' $' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
-  $('cfStats').innerHTML = cfStats();
+  $('cfMirror').innerHTML = `Tu t’apprêtes à ${q(dirW)} ${plur(q(v('tLotPlan')), 'lot')} de ${q(v('tInstrument'))}${v('tEntryType') ? `, en <b>${esc(v('tEntryType').toLowerCase())}</b>` : ''}, en risquant ${q(loss ? fmM(num(loss)) + ' €' : '')} pour viser ${q(rr)}.<br>Avantage : ${q(pr ? (PROBA[pr] || [])[1] : '')} · État : ${q(stTxt)}.${why ? `<br><span class="tc-bad">⚠ Juste après : ${esc(why)}.</span>` : ''}${selfOn.length ? `<br>Moteur : <b>${esc(selfOn.map(b => b.textContent).join(', '))}</b>.` : ''}`;
+  { const h = cfStats(); $('cfStats').innerHTML = h; const none = !h.includes('cf-stat'); $('cfStats').classList.toggle('hide', none); $('cfStatsH').classList.toggle('hide', none); }
 
   const rd = [], or = [], full = !lastFx || lastFx.full;
   { const iss = etIssue(); if (iss) or.push(iss[2]); }
@@ -417,7 +422,7 @@ function renderConfront() {
     const other = or.filter(x => !isQ(x));
     $('workTest').innerHTML = `<div class="cf-prog"><div class="cfp-dots">${answered.map((x, i) => `<i class="${x ? 'ok' : i === firstOpen ? 'cur' : ''}">${i + 1}</i>`).join('')}</div><span><b>${nAns}/${answered.length}</b> réponses · le verdict tombe à la fin</span>${other.length ? `<div class="cfp-other">${other.map(x => `<div class="warnline">✗ ${esc(x)}</div>`).join('')}</div>` : ''}</div>`;
   } else
-  $('workTest').innerHTML = `<div class="cf-verdict v-${tone}"><div class="cf-vic">${tone === 'green' ? '✓' : tone === 'red' ? '✕' : '!'}</div><div class="cf-vt">${title.replace(/^\S+\s/, '')}</div>${tone === 'green' ? '<div class="okline">Tu peux attendre ton signal, sans le forcer.</div>' : list.map(x => `<div class="${tone === 'red' ? 'badline' : 'warnline'}">✗ ${esc(x)}</div>`).join('')}</div>`;
+  $('workTest').innerHTML = `<div class="cf-verdict v-${tone}"><div class="cf-vic">${tone === 'green' ? '✓' : tone === 'red' ? '✕' : '!'}</div><div class="cf-vt">${title.replace(/^\S+\s/, '')}</div>${tone === 'green' ? `<div class="okline">${v('tEntryType') === 'Anticipation' && typeof ordAvail === 'function' && ordAvail() ? 'Passe l’ordre : il attendra ton prix à ta place.' : 'Tu peux attendre ton signal, sans le forcer.'}</div>` : list.map(x => `<div class="${tone === 'red' ? 'badline' : 'warnline'}">✗ ${esc(x)}</div>`).join('')}</div>`;
   return tone === 'green';
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-pgo]'); if (b) { if (b.dataset.pgo === 'reason') prepGoto('raison écrite'); else setPTab(b.dataset.pgo, true); } });

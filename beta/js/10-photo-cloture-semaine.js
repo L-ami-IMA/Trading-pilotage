@@ -120,22 +120,24 @@ $('tList').addEventListener('click', async e => {
   try { await dbPut('trades', rec); skipped = skipped.filter(x => x.id !== t.id); upsert(trades, rec); renderAll(); toast('Position remise dans les préparées.'); } catch (err) { toast('Erreur : ' + err.message, true); }
 });
 function xcHtml(t, compact) {
-  const noExec = !String(t.tEntryActual || '').trim(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
+  const noExec = !String(t.tEntryActual || '').trim(), OA = typeof ordAvail === 'function' && ordAvail(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
+  /* ordre déjà chez cTrader : ni « exécuté » (il le dira), ni « pas prise » (l'ordre partirait quand même) → on gère l'ordre d'abord */
+  if (noExec && OA && ordPendOf(t)) return `<div class="xc row" style="margin-top:8px"><span class="badge warn">⏳ Ordre en attente${t.ctOrd.price ? ' à ' + esc(t.ctOrd.price) : ''}</span><button type="button" class="ghost small-btn" data-graph-t="${t.id}">📈 Graph</button><button type="button" class="small-btn" data-ord-manage>Gérer l’ordre</button></div>`;
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
+    ${noExec && OA ? `<button type="button" class="small-btn btn-green" data-ord-go="${t.id}">⚡ Passer l’ordre</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
       <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
       <input data-f="note" placeholder="Précision (facultatif)" autocomplete="off">
       <button type="button" class="small-btn" data-xc-ok="sk" style="margin-top:8px">Enregistrer</button>
     </div>` : ''}
-    <div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
+    ${noExec && OA ? '' : `<div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
       <div class="grid">
         <div><label>Entrée réelle</label><input inputmode="decimal" autocomplete="off" data-f="entry" value="${esc(t.tEntryPlan || '')}"></div>
         <div><label>Lot réel</label><input type="number" step="0.01" inputmode="decimal" data-f="lot" value="${esc(t.tLotPlan || '')}"></div>
       </div>
       <button type="button" class="small-btn" data-xc-ok="ex" style="margin-top:8px">Enregistrer l’exécution</button>
-    </div>
+    </div>`}
     <div class="xc-panel hide" data-panel="cl" data-id="${t.id}">
       <div class="grid"><div><label>Prix de sortie</label><input inputmode="decimal" autocomplete="off" data-f="exit"></div><div><label>Résultat (€ / $)</label><input type="number" step="0.01" inputmode="decimal" data-f="pnl"></div></div>
       <label style="margin-top:8px">🕒 Heure de sortie</label>

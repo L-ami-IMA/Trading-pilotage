@@ -332,8 +332,26 @@ async function ctTrailCmpScan(c) {
   }
   return n;
 }
+/* « A-t-elle été en profit ? Jusqu'où ? » : les bougies M1 entre l'entrée et la sortie répondent (minutes complètes seulement).
+   Entre 0,1 et 0,5 R : trop peu pour trancher, la question te reste. */
+async function ctPeakScan(c) {
+  const now = Date.now(), todo = trades.filter(t => t.ct && t.ct.posId && isClosed(t) && (!t.tLatent || (t.tLatent === 'profit' && !String(t.tPeak || '').trim())) && !t.latAuto && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5).slice(0, 8);
+  for (const t of todo) {
+    const d = sgn(t.tDirection), e = num(t.tEntryActual), R = Math.abs(e - num(stop0(t))), a = Number(t.ct.openTs), b = Number(t.ct.closeTs) || toTs(t.tExitAt || t.closedAt); if (!d || !(R > 0) || !(b > a)) continue;
+    let best = d * (num(t.tExitActual) - e);
+    for (let f = Math.ceil(a / 6e4) * 6e4; f < b; f += 24 * 36e5) {
+      const br = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: ctSymOf(t), period: 1, fromTimestamp: f, toTimestamp: Math.floor(Math.min(b, f + 24 * 36e5)) });
+      (br.trendbar || []).forEach(x => { const ts = x.utcTimestampInMinutes * 6e4, lo = Number(x.low) / 1e5, hi = lo + Number(x.deltaHigh || 0) / 1e5; if (ts >= f && ts + 6e4 <= b) best = Math.max(best, d > 0 ? hi - e : e - lo); });
+      await new Promise(r => setTimeout(r, 150));
+    }
+    const r = best / R, pv = pvMap()[String(t.tInstrument || '').toUpperCase()], m = pv ? best * num(t.tLotActual) * pv : NaN, lat = r >= 0.5 ? 'profit' : r <= 0.1 ? 'never' : '', cur0 = trades.find(x => x.id === t.id) || t;
+    const u = { ...cur0, latAuto: { at: new Date().toISOString(), r: +r.toFixed(2) }, ...(lat && !cur0.tLatent ? { tLatent: lat } : {}), ...((lat === 'profit' || cur0.tLatent === 'profit') && m > 0 && !String(cur0.tPeak || '').trim() ? { tPeak: String(+m.toFixed(2)) } : {}), events: [...(cur0.events || []), { date: new Date().toISOString(), label: `🤖 Meilleur moment pendant la position : ${r >= 0 ? '+' : ''}${frN(r, 1)} R (bougies cTrader)` }] };
+    await dbPut('trades', u); upsert(trades, u);
+  }
+}
 async function ctAfterScan(c) {
   try { await ctAutoHowScan(c); } catch { }
+  try { await ctPeakScan(c); } catch { }
   try { await ctTrailCmpScan(c); } catch { }
   const now = Date.now(), todo = trades.filter(t => {
     if (trailOf(t)) return false; /* les trades en suiveur ont leur propre comparaison */

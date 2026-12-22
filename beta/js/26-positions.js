@@ -274,6 +274,28 @@ async function opEditStop(posId) {
 }
 document.addEventListener('click', e => { const x = e.target.closest && e.target.closest('[data-op-edit]'); if (x && e.target.closest('#cStopF,#cTargetF')) opEditStop(x.dataset.opEdit); });
 
+/* ---------- « 📈 Graph » : le graphique ouvert sur CETTE position ---------- */
+/* instrument de la position, entrée / stop / objectif dans l'échelle, et une UT où la bougie d'entrée est à l'écran */
+function opGraph(t) {
+  if (!t) return;
+  const inst = String(t.tInstrument || '').trim(); if (!inst) { toast('Instrument manquant dans la fiche.', true); return; }
+  if (OR.sheet) ordClose();
+  const po = t.ct && OR.pos[String(t.ct.posId)], pend = !isExec(t) && t.ctOrd, V = (po ? [po.price, po.stopLoss, po.takeProfit] : [pend ? t.ctOrd.price : t.tEntryActual || t.tEntryPlan, t.tStop, t.tTarget]).map(ordNum).filter(v => v > 0);
+  OR.posFit = { inst: inst.toUpperCase(), v: V };
+  chartOpen();
+  const age = isExec(t) ? Date.now() - execTsOf(t) : 0, L = CV_UTS.slice().reverse(); /* M5 → W1 */
+  let i = Math.max(0, L.indexOf(CV.ut));
+  while (i < L.length - 1 && age / cvPer(L[i]) > (innerWidth - CV_AX) / cvBwFor(L[i]) * 0.8) i++;
+  cvSet(inst, L[i]); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; cvDrChrome(); cvDirty();
+}
+document.addEventListener('click', e => {
+  const g = e.target.closest('[data-graph-t]'), o = e.target.closest('[data-ord-manage]'), p = e.target.closest('[data-ord-go]');
+  if (g) { e.stopPropagation(); ordVib(8); opGraph(trades.find(t => t.id === g.dataset.graphT)); return; }
+  if (o) { ordOpen({ tab: 'pos', fresh: false }); return; }
+  /* fiche prête : directement le ticket si tout est encore vert, sinon l'endroit qui bloque */
+  if (p) { const t = trades.find(x => x.id === p.dataset.ordGo); if (!t) return; ordVib(8); editT(t, 'go'); setTimeout(() => { if (!$('btnExecuted').classList.contains('off')) $('btnExecuted').click(); }, 140); }
+});
+
 /* ---------- préparer AVANT le déclenchement d'une entrée armée ---------- */
 const opLn = sid => ((CT && CT.orLines) || {})[sid];
 const opPrepBtn = s => s.fid ? '' : `<button type="button" class="op-prep" data-ln-prep="${s.sid}">📋 ${CT.prepLn && CT.prepLn.sid === s.sid ? 'Reprendre ma fiche' : 'Préparer avant le déclenchement'}</button>`;
