@@ -185,6 +185,7 @@ function updatePrepareStatus() {
   nb.classList.toggle('hide', !lines.length);
   if (!lines.length) nb.classList.remove('open');
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
+  prepLines = lines.slice();
   prepMissing = missing; prepViol = viol;
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
   gs.innerHTML = ringSvg(reqT - todo.length, reqT, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${reqT - todo.length}/${reqT}` : '✓'}</b>`;
@@ -225,12 +226,12 @@ function updatePrepareStatus() {
 function clearT() {
   delete $('tTarget').dataset.keep;
   setPTab('state');
-  bridgeQ = ''; bridgePick = false; bridgeOpen = {}; bridgeKey = '';
+  bridgeQ = ''; bridgeAll = false; bridgeOpen = {}; bridgeKey = ''; cfReset();
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   cfSeed = Math.floor(Math.random() * 1e6);
   utShowAll = false;
   resetPairs('pos');
-  $('tSelfP').innerHTML = selfChips([]);
+  $('tSelfP').innerHTML = selfChips([], true);
   newPUT = emptyUT();
   renderAllPUT();
   $('tTiming').checked = false; goWait = false; lotAuto.tLotPlan = NaN;
@@ -276,7 +277,7 @@ async function saveTrade(opts = {}) {
      Déjà entré sans cadre ? cTrader la fait apparaître seule sur l'Accueil ; prise ailleurs : bas du Journal (32-position-ailleurs.js). Le brouillon reste sauvegardé. */
   const old0 = trades.find(t => t.id === $('tId').value);
   /* un ordre déjà parti chez cTrader est un fait : la fiche l'enregistre toujours (les feux étaient verts à l'ouverture du ticket) */
-  if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered) {
+  if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered && !opts.skip) { /* « je ne la prends pas » passe toujours, même fiche à moitié remplie */
     const hard = prepViol.length > 0;
     toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} ${typeof ordAvail === 'function' && ordAvail() ? '' : 'Déjà entré ? Note-la en bas du Journal.'}`, hard);
     setPTab(secOf(prepMissing[0]), true);

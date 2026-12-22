@@ -6,7 +6,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 22/12/2026, 23 h 45** : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
+- **État au 23/12/2026, 1 h 30** : « Partir d'une analyse » et la Confrontation refaites (voir ces deux sections) ; il ne veut PAS de pause de 60 s, l'impulsion sera repensée plus tard avec lui.
+  La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
 - **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
@@ -188,6 +189,17 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     `updatePrepareStatus` / `renderWork` / `renderConfront`. Tout en `pp*` (position) et `ap*` (analyse), style `#prepare …` en fin d'`app.css`, sans cadres imbriqués.
     · LA PISTE (`#pTabs`, `#aFormTabs`, classe `.pt`, `ppTrack`) : un segment par étape, qui se REMPLIT (`ppRatios`, `apRatios`) ; l'anneau de l'Accueil s'use, la piste se remplit : on récompense la préparation, jamais le trade.
     · Le titre = le trade en cours (`ppHead` : instrument, sens, mode, UT dans le sens, ratio, risque). LA STRUCTURE = les tendances dessinées de W1 à M5, grands mouvements puis petits (`ppUtPath`, dans `#pUtAlign` / `#aUtAlign`).
+    · PARTIR D'UNE ANALYSE (`beta/js/34-partir-analyse.js`, 23/12, à sa demande) : plus de choix « Importer / Lier ». Fiche vide = une porte d'entrée (3 analyses vivantes, dessinées, une carte = une touche),
+      puis « ou sans analyse ». `paState` dit ce que le prix a fait depuis (`rdSince` : distance, entrée touchée, stop touché = morte, objectif atteint = partie sans toi). Analyse reprise → étape Marché, UNE question :
+      « Toujours vraie ? » (attente : « C'est arrivé ? »). Réponse : champ `tAnaOk` = `<id>|ok|chg|no|<date>`. Aucun blocage ajouté ; une analyse « j'attends » ne bloque plus le feu vert une fois répondu « c'est arrivé »
+      (avant, il fallait la délier). Fiche commencée sans analyse : une seule proposition, même instrument, encore vivante.
+    · CE QUE L'APPLI VOIT (`beta/js/33-lecture-graphique.js`) : `rdRead` (traits à moins de 3 tolérances ou ¼ du stop de l'entrée, passages et cassures par `lnEvents`), `rdTrend` (plus grande UT utile au mode), `rdChart`
+      (petit graphique : bougies grises, lignes proches en jaune, trois prix en couleur ; le toucher ouvre le vrai). Lecture seule, connexion à part si besoin (`rdConn`). Elle ne propose que ce qu'il a TRACÉ, ne coche jamais seule.
+    · CONFRONTATION (`beta/js/35-confrontation.js`, 23/12, à sa demande) : cartes, une ouverte à la fois : Le graphique → Ton temps de vie (facultatif) → Ta tête → Si ça tourne mal → Le miroir → verdict.
+      « Qu'est-ce qui est présent ? » = OÙ tu es (S/R, niveau, canal, triangle, prix rond, autre) puis ce que le prix FAIT (3ᵉ passage, cassure), le poids, le courant ; pré-lu sur le graphique (« C'est bien ça » / « Corriger »).
+      Coché mais pas tracé = dit, jamais bloqué. La tendance vient de l'étape Marché (`F.trA`), la contradiction est dite. Refus = verdict tout de suite, plus de questions inutiles, « Je ne la prends pas » (marche aussi fiche incomplète).
+      `cfTrack` : réponse passée de non à oui après un refus → `tFx.chg`, redite dans le miroir. `tFx.seen` = éléments vus par l'appli. Règles INCHANGÉES : `renderConfront` (rd = refus, or = incomplet), `fxCalc` (points).
+      Chiffres (`cfStats`) : en R, au moins 3 trades, les pires d'abord, 3 lignes au plus. « Suivant » dans la carte quand le clavier est ouvert. `fxHtml('c')` = mêmes tuiles pour la fiche du Journal.
     · Situation (`ppSitHtml` dans `#pStateCard`) : UNE fois, en tête de Marché, avec « Ton état ? » quand il est exigé (avant : affiché « facultatif » alors qu'il bloquait). `setPTab('state')` = étape Marché, en haut.
     · Barre du pouce (`ppSync`, `ppSyncA`) : « Reste ici » = ce qui manque à l'étape affichée (`prepTodo` + mode, type d'entrée, scénario, demandés mais non bloquants) ; UN gros bouton : « Suivant », puis « Passer l'ordre »
       à la dernière étape ou quand tout est vert. « Garder » seulement si la fiche est complète. Remarques (`#tCheckNotes`) seulement aux étapes Trade et Confrontation.
@@ -260,7 +272,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (environ 11 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 22/12 au soir, tout passe : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, robot, publication.
+  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
@@ -278,7 +290,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets et la fiabilité des ordres.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation.
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -301,11 +313,11 @@ l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 i
 **Décisions qui lui appartiennent (ne rien changer sans lui)**
 - Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
+- Comptage des éléments : une même ligne peut compter deux fois (niveau + cassure, S/R + 3ᵉ passage) dans l'avantage. Question posée le 23/12.
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
 
-**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; grille « Ce que montre le graphique » vérifiée par les traits
-(S/R proches, 3ᵉ passage, cassure-retest) ; écran pas encore refait dans le nouvel esprit : Réglages ;
-pause de 60 s (l'ancien sas) avant un ordre sans fiche : question posée le 22/12, à lui de décider ; carte « En cours » et fiche encore en emojis.
+**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
+contrer l'impulsion au moment de l'ordre sans fiche (il a refusé la pause de 60 s le 23/12, à réfléchir avec lui) ; carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
 Il va aussi connecter son PC (navigateur, bêta) avec un 2ᵉ jeton ; les données ne sont pas partagées entre appareils.

@@ -173,10 +173,8 @@ function positionFromAnalysis(id, merge) {
   saveDraftT();
   go('prepare');
   setPrepTab('pos');
-  /* l’état passe avant le graphique : sans relevé frais, on commence par 🫀 État */
-  setTimeout(() => setPTab(actAge() > cfgN('fresh') && sitsNow({}).length ? 'state' : 'levels', true), 80);
+  setTimeout(() => setPTab('state', true), 80); /* étape Marché, en haut : ta situation, puis « toujours vraie ? » */
   updatePrepareStatus();
-  toast(`Analyse importée : ${anaTitle(a)}. Vérifie qu’elle est toujours vraie, puis complète.`);
 }
 
 /* ==========================================================================
@@ -439,6 +437,7 @@ function prepGoto(label) {
   if (label === 'raison écrite') { setPTab('read', true); toggleFold('tReason', true); return; }
   const sec = label === 'instrument' ? 'uts' : secOf(label);
   setPTab(sec, true);
+  if (sec === 'test') { cfGo(cfCardOf(label)); return; }
   const id = GOTO_FIELD[label], el = id && $(id);
   if (el) setTimeout(() => { const tgt = el.classList.contains('hide') ? (el.parentNode.querySelector('.seg') || el.parentNode) : el; tgt.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (tgt.tagName === 'INPUT') tgt.focus({ preventScroll: true }); }, 350);
 }

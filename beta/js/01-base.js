@@ -37,7 +37,7 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget','tExitMode','tTrailD','tBeR','tTrailAt',
   'tContext','tSetup','tExecution','tFractal',
-  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale','tLnE','tLnS','tLnT'
+  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale','tLnE','tLnS','tLnT','tAnaOk'
 ];
 
 const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppLoss','aOppGain','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario','aLnE','aLnS','aLnT'];

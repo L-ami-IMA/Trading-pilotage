@@ -28,19 +28,15 @@ with sync_playwright() as pw:
     p.locator('.seg[data-for=tDirection] [data-v=Achat]').tap(); p.fill('#tEntryPlan','24280'); p.fill('#tStop','24250'); p.fill('#tRisk','80'); p.keyboard.press('Tab'); p.wait_for_timeout(200)
     T('lot automatique',p.locator('#tLotPlan').input_value() not in ('','0')); p.locator('[data-rrctx=pos] [data-rr="2"]').tap(); p.wait_for_timeout(300)
     T('résumé : ratio',' R' in p.locator('#ppSum').inner_text()); T('étape 3 pleine',p.locator('[data-ptab=levels].full').count()==1); p.evaluate('scrollTo(0,0)'); snap(p,'c3',True)
-    p.tap('#ppNext'); p.wait_for_timeout(400); T('étape 4 : passer l’ordre à la place de Suivant',vis(p,'#btnExecuted') and not vis(p,'#ppNext')); T('fiche express',vis(p,'.fxb.exp') or print(p.locator('#fxBanner').inner_text())); snap(p,'c4',True)
+    p.tap('#ppNext'); p.wait_for_timeout(400); T('étape 4 : « Suivant » tant que la confrontation n’est pas finie',vis(p,'#ppNext') and not vis(p,'#btnExecuted')); T('fiche express',vis(p,'.fxb.exp') or print(p.locator('#fxBanner').inner_text())); snap(p,'c4',True)
     # faits du graphique -> forte
     for s in ('sr','hz','p3'): 
         l=p.locator(f'#prepPos [data-fxel={s}]'); 
         if l.count(): l.first.tap()
     p.wait_for_timeout(200)
-    for _ in range(8):
-        rows=p.evaluate("""()=>{const o=[];const g={};document.querySelectorAll('#prepPos [data-fxh] [data-fxk]').forEach(b=>{(g[b.dataset.fxk]=g[b.dataset.fxk]||[]).push(b.dataset.fxv+(b.classList.contains('on')?'*':''))});return g}""")
-        todo=[(k,v) for k,v in rows.items() if not any(x.endswith('*') for x in v)]
-        if not todo: break
-        for k,v in todo:
-            want={'w':'dec','tr':'with','ut':'D1'}.get(k,v[0]); want=want if want in v else v[0]
-            p.locator(f'#prepPos [data-fxk="{k}"][data-fxv="{want}"]').first.tap(); p.wait_for_timeout(60)
+    for k,v in (('ut','D1'),('w','dec'),('tr','with'),('q','good'),('t','calm'),('s','ok'),('r','frust')):
+        l=p.locator(f'#prepPos .cq.open [data-fxk="{k}"][data-fxv="{v}"]:not(.on)')
+        if l.count(): l.first.tap(); p.wait_for_timeout(300)
     print('   faits',p.locator('#tFx').input_value()[:160],'->',p.locator('#tProba').input_value(),'| reste',p.evaluate('prepMissing'))
     ctx.storage_state(); p.evaluate("scrollTo(0,0)"); snap(p,'c4b',True)
     if p.evaluate('prepMissing.length')==0:
@@ -60,8 +56,8 @@ with sync_playwright() as pw:
     p.tap('[data-pp-sit]'); p.wait_for_timeout(150); T('détail de la situation',vis(p,'#pStateCard .sc-grid')); p.tap('[data-pp-sit]')
     p.tap('.hw-q .ok'); p.wait_for_timeout(700); T('état noté',vis(p,'.hw-s.done')); T('« ton état » ne manque plus',not p.evaluate("prepMissing.some(x=>/relevé/.test(x))")); p.evaluate('scrollTo(0,0)'); snap(p,'r2',True)
     p.tap('[data-ptab=read]'); p.wait_for_timeout(300); T('situation absente des autres étapes',not vis(p,'.psit-wrap'))
-    p.tap('[data-ptab=test]'); p.wait_for_timeout(300); T('confrontation complète annoncée',vis(p,'.fxb.full')); T('Passer l’ordre bloqué',p.locator('#btnExecuted.off').count()==1); p.tap('#btnExecuted'); p.wait_for_timeout(200); T('dit ce qui manque',p.locator('.toast.err').count()>=1); clean(p)
-    p.locator('#pdMissing [data-gotol="faits du graphique"]').tap(); p.wait_for_timeout(500); T('« faits du graphique » mène à la confrontation',p.evaluate('pTab')=='test')
+    p.tap('[data-ptab=test]'); p.wait_for_timeout(300); T('confrontation complète annoncée',vis(p,'.fxb.full')); T('Passer l’ordre bloqué',p.locator('#btnExecuted.off').count()==1); p.evaluate("$('btnExecuted').click()"); p.wait_for_timeout(200); T('dit ce qui manque',p.locator('.toast.err').count()>=1); clean(p)
+    p.evaluate("setPTab('uts');prepGoto('faits du graphique')"); p.wait_for_timeout(500); T('« faits du graphique » mène à la confrontation',p.evaluate('pTab')=='test' and p.evaluate('CF.open')=='fx')
     snap(p,'r4'); print(' erreurs',e); R.append(not e); ctx.close()
     # ---- chaud : pause
     ctx,p,e=opened(b,'matin'); p.tap('[data-hm-act=prep]'); p.wait_for_timeout(300); p.tap('.hw-q .bad'); p.wait_for_timeout(900); T('pause visible',vis(p,'#pauseSas .sas')); p.evaluate('scrollTo(0,0)'); snap(p,'pause',True); print(' erreurs',e); R.append(not e); ctx.close()
@@ -74,8 +70,8 @@ with sync_playwright() as pw:
     p.locator('[data-fold=aScenario] [data-foldnext]').tap(); p.wait_for_timeout(200); p.tap('#apNext'); p.wait_for_timeout(400); snap(p,'a3'); p.tap('.pp-k [data-v=opp]'); p.wait_for_timeout(300)
     p.locator('.seg[data-for=aOppDir] [data-v=Achat]').tap(); p.locator('.seg[data-for=aOppType] [data-v=Anticipation]').tap(); p.fill('#aOppEntry','24200'); p.fill('#aOppStop','24160'); p.locator('[data-rrctx=ana] [data-rr="2"]').tap(); p.wait_for_timeout(700); p.evaluate('scrollTo(0,0)'); snap(p,'a3b',True)
     T('analyse complète',p.evaluate('anaTodo.length+anaViol.length')==0); p.tap('#aSaveDock'); p.wait_for_timeout(800); T('enregistrée → Accueil, ligne ouverte',vis(p,'#lane-opp [data-prep-a]')); p.locator('#lane-opp [data-prep-a]').tap(); p.wait_for_timeout(600)
-    T('analyse → position : prix repris',p.locator('#tEntryPlan').input_value()=='24200'); p.tap('[data-ptab=uts]'); p.wait_for_timeout(300); T('analyse liée visible à l’étape Marché',vis(p,'#anaBridge .alinked')); p.evaluate('scrollTo(0,0)'); snap(p,'a4',True)
-    p.tap('#ppClear'); p.tap('#ppClear'); p.wait_for_timeout(300); T('partir d’une analyse proposé',vis(p,'.abridge')); snap(p,'a5'); print(' erreurs',e); R.append(not e); ctx.close()
+    T('analyse → position : prix repris',p.locator('#tEntryPlan').input_value()=='24200'); p.tap('[data-ptab=uts]'); p.wait_for_timeout(300); T('analyse liée visible à l’étape Marché',vis(p,'#anaBridge .pa-l')); p.evaluate('scrollTo(0,0)'); snap(p,'a4',True)
+    p.tap('#ppClear'); p.tap('#ppClear'); p.wait_for_timeout(300); T('partir d’une analyse proposé',vis(p,'#anaBridge [data-pa-pick]')); snap(p,'a5'); print(' erreurs',e); R.append(not e); ctx.close()
     # ---- largeurs + exécutée intacte
     for w in (360,320,768):
         ctx,p,e=opened(b,'matin',w=w); p.evaluate('newTrade()'); p.wait_for_timeout(300)

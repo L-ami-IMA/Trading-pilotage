@@ -23,12 +23,10 @@ function frictionMode(gate) {
 function renderFxUI(fx, gate) {
   const b = $('fxBanner'), p = document.querySelector('[data-pp="test"]');
   if (!b || !p) return;
-  if (!gate) { setHtml(b, ''); p.classList.remove('fx-exp'); setHtml($('fxNote'), ''); return; }
-  p.classList.toggle('fx-exp', !fx.full);
-  setHtml(b, fx.full
-    ? `<div class="fxb full"><b>Confrontation complète</b><span>${esc(fx.why.map(w => String(w)).join(', ').replace(/^./, c => c.toUpperCase()))} : dans ces moments-là, le cerveau se raconte une histoire.</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</div>`
-    : '<div class="fxb exp"><b>Fiche express</b><span>Contexte calme : 60 secondes suffisent.</span></div>');
-  setHtml($('fxNote'), fx.full ? '' : '<button type="button" class="ghost small-btn" data-fxforce style="margin:10px 0 0">🧪 Faire la confrontation complète</button>');
+  if (!gate) { setHtml(b, ''); return; }
+  setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
+    ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
+    : '<div class="fxb exp"><span><b>Contexte calme.</b> Version courte.</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>');
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -231,7 +229,7 @@ function revealNextQ(btn) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
+  if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq,#cfCards,#cfMir')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
@@ -312,79 +310,30 @@ function fxSumTxt(t) {
 }
 /* tes chiffres dans la même configuration */
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
-function fxMirrorHtml(F, c) {
-  const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxParse(t.tFx), fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[2] && x[2].done);
-  const bk = n => Math.min(3, n);
-  const pill = (ic, L) => { const S = fxStat(L); if (S.n < 3) return `<div class="fxp mute"><span>${ic}</span><small>pas encore assez de trades (${S.n}/3)</small></div>`; const tn = S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''; return `<div class="fxp ${tn}"><span>${ic}</span><b>${S.win} % gagnantes · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b></div>`; };
-  const pills = [pill(c.n >= 3 ? '3 éléments ou plus' : c.n === 0 ? 'Aucun élément' : c.n + ' élément' + (c.n > 1 ? 's' : ''), done.filter(x => bk(x[2].n) === bk(c.n)).map(x => x[0]))];
-  if (F.w) pills.push(pill(F.w === 'dec' ? '🏛 Niveau décisif' : '🪶 Niveau secondaire', done.filter(x => x[1].w === F.w).map(x => x[0])));
-  if (F.tr) pills.push(pill(({ with: '✅ Avec la tendance', range: '↔ En range', against: '❌ Contre la tendance' })[F.tr], done.filter(x => x[1].tr === F.tr).map(x => x[0])));
-  if (pills.every(x => x.includes('fxp mute'))) return `<div class="fx-mir"><small>📊 Tes chiffres dans ce cas apparaîtront ici dès 3 trades notés comme celui-ci.</small></div>`;
-  return `<div class="fx-mir"><small>📊 Toi, par le passé, dans ce cas</small><div class="fxps">${pills.join('')}</div></div>`;
-}
 function fxPolMirror() {
   const L = trades.filter(t => isClosed(t) && t.tFx && t.exitm && t.exitm.pol), P = L.filter(t => fxPolN(t.tFx) > 0);
   if (P.length < 3) return '';
   const pc = Math.round(100 * P.filter(t => t.exitm.pol === 'yes').length / P.length);
   return `<div class="fx-pm">📊 Quand tu le sentais comme ça : <b>${pc} %</b> t’ont vraiment pollué</div>`;
 }
-/* jauge : 4 cases, la bonne s'allume ; tant que ce n'est pas fini, on voit ce qu'il reste */
-function fxGauge(c, exec) {
-  const K = ['casino', 'low', 'mid', 'high'], L = { casino: ['🎲', 'Casino'], low: ['📉', 'Faible'], mid: ['⚖️', 'Moyenne'], high: ['📈', 'Forte'] };
-  const on = c && c.done ? c.pr : null, left = !c ? 'Ton avantage s’allume ici, calculé à partir de tes réponses' : c.done ? '' : `Encore ${c.miss.length} réponse${c.miss.length > 1 ? 's' : ''}`;
-  return `<div class="fxg${on ? ' done' : ''}">${K.map(k => `<div class="fxg-s ${k}${on === k ? ' on' : ''}"><span>${L[k][0]}</span><small>${L[k][1]}</small></div>`).join('')}</div>
-    ${on ? `<div class="fxg-n">${exec && c.rs <= 1 && c.pts >= 4 ? '⛔ Plafonné : moins de 2 raisons distinctes · ' : ''}calculé à partir de tes réponses</div>` : `<div class="fxg-n">${left}</div>`}`;
-}
 function fxSrRow(F) {
   const X = fxSrX(F); if (!X.st.length) return '';
   const U = Array.isArray(F.srU) ? F.srU : [], C = fxSrCal();
-  const lines = X.st.map((st, i) => `<div class="fxsu g6 ${st}"><div class="fxsu-h"><b>S/R n°${i + 2}</b><span>${st === 'ok' ? '✅ compte' : st === 'same' ? '➖ même petite UT : ne compte pas' : 'vient de quelle UT ?'}</span></div><div class="fxq">${FX_UT.map(u => `<button type="button" data-fxsru="${i}" data-fxv="${u}" class="fxt sm${U[i] === u ? ' on' : ''}"><b>${u}</b></button>`).join('')}</div></div>`).join('');
+  const lines = X.st.map((st, i) => `<div class="fxsu g6 ${st}"><div class="fxsu-h"><b>S/R n°${i + 2}</b><span>${st === 'ok' ? 'compte' : st === 'same' ? 'même petite UT : ne compte pas' : 'vient de quelle UT ?'}</span></div><div class="fxq">${FX_UT.map(u => `<button type="button" data-fxsru="${i}" data-fxv="${u}" class="fxt sm${U[i] === u ? ' on' : ''}"><b>${u}</b></button>`).join('')}</div></div>`).join('');
   const f = v => Number.isFinite(v) ? (v >= 0 ? '+' : '') + String(+v.toFixed(2)).replace('.', ',') + ' R' : '—';
   const cal = C.state === 'off' ? `<div class="fxsu-cal bad">📊 Tes trades à plusieurs S/R ne font pas mieux que ceux à un seul (${f(C.rb)} contre ${f(C.ra)} en moyenne) : <b>bonus confluence suspendu</b>.</div>`
     : C.state === 'on' ? `<div class="fxsu-cal ok">📊 Tes confluences paient : ${f(C.rb)} contre ${f(C.ra)} avec un seul S/R. Bonus actif.</div>`
-    : `<div class="fxsu-cal">📊 Bonus vérifié sur tes résultats dès ${C.need} trades à un S/R (${Math.min(C.a, C.need)}/${C.need}) et ${C.need} à plusieurs (${Math.min(C.b, C.need)}/${C.need}).</div>`;
+    : ''; /* pas encore assez de trades pour juger : rien à dire */
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
-}
-function fxHtml(p) {
-  const F = fxGet(p), exec = p !== 't', c = fxCalc(F, exec), none = (F.el || []).includes('none'), pn = fxPolN(F);
-  const tile = (k, v, ic, w, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="fxt${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><span>${ic}</span><small>${w}</small></button>`;
-  const row = (lab, body, cls = '') => `<div class="fxrow ${cls}"><div class="fxl">${lab}</div><div class="fxq">${body}</div></div>`;
-  /* questions dans l'ordre ; on n'affiche que jusqu'à la première sans réponse */
-  const Q = [
-    ['el', () => row('Qu’est-ce qui est présent ici ? <span class="hint">plusieurs possibles</span>', FX_EL.map(([k, l]) => { const on = (F.el || []).includes(k), sr = k === 'sr', nS = sr && on ? Math.max(1, Number(F.srN) || 1) : 0;
-      return `<button type="button" data-fxel="${k}" class="fxt${on ? ' on' : ''}${sr ? ' fxsr' : ''}${nS > 1 ? ' multi' : ''}"><span class="fxi">${FX_ICON[k]}</span><small>${l.replace(/^\S+\s/, '')}${sr ? `<em>${nS > 1 ? (fxSrX(F).pend ? `${fxSrX(F).pend} UT à préciser ↓` : 'confluence') : on ? '+1 : retouche' : 'plusieurs ? retouche'}</em>` : ''}</small>${nS > 1 ? `<b class="fxsr-n">×${nS}</b>` : ''}${nS ? `<span class="fxsr-m" data-fxsrm role="button" aria-label="Un niveau de moins">−</span>` : ''}</button>`; }).join('') + `<button type="button" data-fxel="none" class="fxt bad${none ? ' on' : ''}"><span class="fxi">${FX_ICON.none}</span><small>Rien de tout ça</small></button>`, 'g2') + fxSrRow(F), () => (F.el || []).length],
-    ['w', () => row('Ce niveau est…', tile('w', 'dec', '🏛', 'Décisif <em>grande UT, déjà testé</em>') + tile('w', 'sec', '🪶', 'Secondaire'), 'g2'), () => none || F.w],
-    ['ut', () => row('Plus grande UT où il se voit', FX_UT.map(u => `<button type="button" data-fxk="ut" data-fxv="${u}" class="fxt sm${F.ut === u ? ' on' : ''}"><b>${u}</b></button>`).join(''), 'g6'), () => none || F.ut],
-    ['tr', () => row('Par rapport à la tendance de l’UT supérieure, je suis…', tile('tr', 'with', '✅', 'Avec elle') + tile('tr', 'range', '↔', 'En range') + tile('tr', 'against', '❌', 'Contre elle', 1), 'g3'), () => F.tr],
-    ...(exec ? [['ent', () => row('Mon entrée, je l’ai prise…', tile('ent', 'early', '⏩', 'Trop tôt <em>avant niveau ou signal</em>', 1) + tile('ent', 'level', '🎯', 'Sur le niveau') + tile('ent', 'signal', '✅', 'Au signal') + tile('ent', 'late', '🏃', 'En retard <em>le prix était parti</em>', 1), 'g2'), () => F.ent]] : [])
-  ].filter(([k]) => !(none && (k === 'w' || k === 'ut')));
-  let html = ''; for (const [, r, ok] of Q) { html += r(); if (!ok()) break; }
-  const allQ = Q.every(([, , ok]) => ok());
-  const rs = F.rs || [], rsN = fxRsN(F);
-  const reasons = exec && allQ ? `<div class="fxrs"><div class="fxrs-h">🗣 <b>Cite tes raisons</b>, de tête, une par ligne <span class="fxrs-n ${rsN >= 2 ? 'ok' : 'bad'}" data-fxrsn>${rsN}</span></div>
-    ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.map(([k, l]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}">${FX_ICON[k] ? `<span class="fxi sm">${FX_ICON[k]}</span>` : l.split(' ')[0]} ${({ sr: 'S/R', hz: 'Niveau', p3: '3ᵉ passage', cas: 'Cassure', canal: 'Canal', tri: 'Triangle', psy: 'Psy', ind: 'Indic.', trend: 'Tendance', sig: 'Signal' })[k]}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
-    <div class="fxrow"><div class="fxl">🛑 Mon invalidation, au moment de cliquer</div><div class="fxq g1"><input data-fxinv value="${esc(F.inv || '')}" placeholder="Un prix ou une phrase (vide = aucune)" autocomplete="off"></div></div></div>` : '';
-  const old = !c && $(p + 'Proba').value && PROBA[$(p + 'Proba').value] ? `<div class="hint">Avant : ${PROBA[$(p + 'Proba').value][1]} déclaré. Réponds pour le remplacer.</div>` : '';
-  /* temps de vie : 4 duels vert / rouge */
-  const duel = (k, lab, a, b2, c3) => `<div class="fxrow"><div class="fxl">${lab}</div><div class="fxq ${c3 ? 'g3' : 'g2'}">${[a, c3, b2].filter(Boolean).map(([v, ic, w, bad]) => tile(k, v, ic, w, bad)).join('')}</div></div>`;
-  const PQ = [['q', () => duel('q', 'Ce trade, c’est…', ['good', '🌿', 'Un bon trade'], ['pol', '🗑', 'De la pollution', 1], ['dk', '🤷', 'Je ne sais pas', 1])],
-    ['t', () => duel('t', 'Pendant qu’il vit, je…', ['calm', '🧘', 'Ferme l’écran'], ['watch', '👀', 'Le surveille sans arrêt', 1])],
-    ['s', () => duel('s', 'S’il touche mon stop, ma soirée…', ['ok', '😌', 'Reste bonne'], ['rum', '😣', 'Est gâchée', 1])],
-    ['r', () => duel('r', 'Si je le laisse passer, demain je serai…', ['frust', '😤', 'Frustré'], ['relief', '😮‍💨', 'Soulagé', 1])]];
-  const PQx = exec ? PQ.filter(([k]) => k !== 'r') : PQ, POLx = exec ? FX_POL.filter(([k]) => k !== 'r') : FX_POL;
-  let ph = ''; for (const [k, r] of PQx) { ph += r(); if (!F[k]) break; }
-  const dots = POLx.map(([k, , o]) => { const v = F[k]; return `<i class="${!v ? '' : o.some(([x, , bad]) => bad && x === v) ? 'bad' : 'ok'}"></i>`; }).join('');
-  return `<div class="fx-box"><div class="fx-h">🔍 Ce que montre le graphique</div>
-    <div data-fxout>${fxGauge(c, exec)}</div>${html}${reasons}${old}${c && c.done ? fxMirrorHtml(F, c) : ''}</div>
-  <div class="fx-box pol"><div class="fx-h">🌿 Ton temps de vie <span class="fxdots">${dots}</span></div>${ph}
-    ${pn ? `<div class="fx-pol bad"><b>🗑 ${pn > 1 ? pn + ' signaux' : '1 signal'} de pollution</b>${p === 't' ? '<button type="button" class="sitg-no" data-fx-skip>🚫 Je ne la prends pas</button>' : ''}</div>` : POLx.every(([k]) => F[k]) ? '<div class="fx-pol ok"><b>🌿 Bon pour ta tête</b><span>Stop et objectif posés, puis loin de l’écran.</span></div>' : ''}${fxPolMirror()}</div>`;
 }
 function fxWrite(p, F) {
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
-function fxRender(p) { const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; h.innerHTML = fxHtml(p); h.dataset.sig = $(p + 'Fx').value; }
-function fxSync(p) { if (typeof FX_EL === 'undefined' || !FX_EL) return; const h = document.querySelector(`[data-fxh="${p}"]`); if (h && (h.dataset.sig === undefined || h.dataset.sig !== $(p + 'Fx').value)) fxRender(p); }
+function fxRender(p) { const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; h.innerHTML = fxHtml(p); h.dataset.sig = fxSig(p); }
+/* pour une fiche en préparation, le rendu dépend aussi de ce que l'appli lit sur le graphique */
+const fxSig = p => $(p + 'Fx').value + (p === 't' && dataLoaded ? '|' + cfRead().key : '');
+function fxSync(p) { if (typeof FX_EL === 'undefined' || !FX_EL) return; const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; if (p === 't' && dataLoaded) { const F = fxGet('t'); if (cfAutoTr(F)) fxWrite('t', F); } if (h.dataset.sig === undefined || h.dataset.sig !== fxSig(p)) fxRender(p); }
 function fxAfter(p, h) { if (p === 't') updatePrepareStatus(); h.dispatchEvent(new Event('input', { bubbles: true })); }
 document.addEventListener('click', async e => {
   const h = e.target.closest('[data-fxh]'); if (!h) return;
@@ -397,9 +346,12 @@ document.addEventListener('click', async e => {
   else if (srm) { const n = Math.max(1, Number(F.srN) || 1) - 1; if (n >= 1) { F.srN = n; if (Array.isArray(F.srU)) F.srU = F.srU.slice(0, n - 1); } else { F.el = (F.el || []).filter(x => x !== 'sr'); delete F.srN; delete F.srU; } }
   else if (el && el.dataset.fxel === 'sr' && (F.el || []).includes('sr')) { F.srN = Math.min(5, Math.max(1, Number(F.srN) || 1) + 1); }
   else if (el) { const k = el.dataset.fxel, cur = F.el || []; F.el = k === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(k) ? cur.filter(x => x !== k) : [...cur.filter(x => x !== 'none'), k]); if (k === 'sr') { F.srN = 1; delete F.srU; } if (k === 'none') { delete F.srN; delete F.srU; } }
-  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = F[k] === v ? '' : v; }
+  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = F[k] === v ? '' : v; if (k === 'tr') delete F.trA; }
   else if (rk) { const i = +rk.dataset.fxri, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), k: rs[i]?.k === rk.dataset.fxrk ? '' : rk.dataset.fxrk }; F.rs = rs; }
   else return;
+  if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); return;
+  }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
   const d = h.getBoundingClientRect().top - y; if (Math.abs(d) > 2) window.scrollBy(0, d);
@@ -410,9 +362,9 @@ document.addEventListener('input', e => {
   if (rt) { const i = +rt.dataset.fxrt, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), txt: rt.value }; F.rs = rs; }
   else if (e.target.matches('[data-fxinv]')) F.inv = e.target.value;
   else return;
-  fxWrite(p, F); h.dataset.sig = $(p + 'Fx').value;
+  fxWrite(p, F); h.dataset.sig = fxSig(p);
   const n = h.querySelector('[data-fxrsn]'); if (n) { const k = fxRsN(F); n.textContent = k; n.className = 'fxrs-n ' + (k >= 2 ? 'ok' : 'bad'); }
-  const o = h.querySelector('[data-fxout]'); if (o) o.innerHTML = fxGauge(fxCalc(F, p !== 't'), p !== 't');
+  { const o = h.querySelector('h4 .fs'), x = fxForce4(fxCalc(F, p !== 't')); if (o && x) o.outerHTML = x; }
   if (rt) { const nx = h.querySelector(`[data-fxrow="${+rt.dataset.fxrt + 1}"]`); if (nx && rt.value.trim().length >= 3) nx.classList.remove('hide'); }
   if (p === 't') updatePrepareStatus();
 });

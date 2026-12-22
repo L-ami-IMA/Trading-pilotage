@@ -18,7 +18,7 @@
     case 2121:return r({trader:{balance:9940000,moneyDigits:2}});
     case 2137:{const per={1:1,5:5,7:15,9:60,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
       /* marche aléatoire reproductible, calée pour finir au prix actuel : bougies vraisemblables, mêmes à chaque prise */
-      const t0=Math.ceil(p.fromTimestamp/6e4/per)*per,ts=[];for(let t=t0;t*6e4<p.toTimestamp&&ts.length<1500;t+=per){const d=new Date(t*6e4),w=d.getUTCDay(),h=d.getUTCHours();if(per<1440&&p.symbolId!==103&&(w===6||w===0&&h<22||w===5&&h>=21))continue;ts.push(t);}
+      const t0=Math.ceil(p.fromTimestamp/6e4/per)*per,ts=[];for(let t=t0;t*6e4<p.toTimestamp&&ts.length<9000;t+=per){const d=new Date(t*6e4),w=d.getUTCDay(),h=d.getUTCHours();if(per<1440&&p.symbolId!==103&&(w===6||w===0&&h<22||w===5&&h>=21))continue;ts.push(t);} ts.splice(0,Math.max(0,ts.length-(p.count||1500))); /* comme le vrai serveur : les plus récentes */
       const R=n=>{let x=Math.imul(n^(n>>>15),2246822519);x^=x>>>13;x=Math.imul(x,3266489917);return((x^(x>>>16))>>>0)/4294967296;};
       const v=base*.00055*Math.sqrt(per/60),st=ts.map(t=>{const k=t/per|0;return(R(k)+R(k+7e5)+R(k+14e5)-1.5)*v*1.7+Math.sin(k/19)*v*.33+Math.sin(k/7.3)*v*.22;});
       let c=base;for(let i=ts.length-1;i>=0;i--){const o=c-st[i],k=ts[i]/per|0,hi=Math.max(o,c)+R(k+21e5)*v*.75,lo=Math.min(o,c)-R(k+28e5)*v*.75;b.unshift({utcTimestampInMinutes:ts[i],low:Math.round(lo*1e5),deltaOpen:Math.round((o-lo)*1e5),deltaClose:Math.round((c-lo)*1e5),deltaHigh:Math.round((hi-lo)*1e5),volume:10});c=o;}

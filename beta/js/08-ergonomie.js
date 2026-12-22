@@ -221,7 +221,7 @@ async function restoreDraft() {
   if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newPUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(row); });
   if (Array.isArray(d.imgsT)) { newT = d.imgsT; renderUploadPreview('tPreview', newT); }
   renderAllPUT();
-  $('tSelfP').innerHTML = selfChips(d.selfP || []);
+  $('tSelfP').innerHTML = selfChips(d.selfP || [], true);
   if (Array.isArray(d.links)) { [...$('tLinks').options].forEach(o => { o.selected = d.links.includes(o.value); }); }
   $('tActivationRange').value = d.tActivation || 5;
   $('tUrgeRange').value = d.tUrge || 2;

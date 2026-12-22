@@ -151,7 +151,7 @@ $('prepPos').addEventListener('click', e => {
     markPTabs(); saveDraftT();
   });
 });
-$('tSelfP').innerHTML = selfChips([]);
+$('tSelfP').innerHTML = selfChips([], true);
 $('tTiming').addEventListener('change', updatePrepareStatus);
 
 var goWait = false; /* « l'appli attend le signal pour moi » : entrée armée sur une ligne (cassure ou retour) */
@@ -165,9 +165,9 @@ function renderWork() {
   const full = !lastFx || lastFx.full, holes = ['tEntryPlan', 'tStop', 'tTarget', 'tLotPlan'].filter(k => !v(k) && !(k === 'tTarget' && isTrailPlan())).length; /* en suiveur, pas de TP : ce n'est pas un trou */
   const gates = [
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
-    full ? ['Mon plan est respecté (réponse 3)', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
-    full ? ['Mes indicateurs sont au rendez-vous (réponse 2)', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
-    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'coche les faits du graphique · étape 4'],
+    full ? ['« Si ça tourne mal » est rempli', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
+    full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
+    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */
     [et === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là : j’entre maintenant', $('tTiming').checked || (OA && (et === 'Anticipation' || (et === 'Confirmation' && goWait))), ''],

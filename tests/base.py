@@ -12,8 +12,11 @@ class Q(http.server.SimpleHTTPRequestHandler):
 srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),Q); PORT=srv.server_port
 threading.Thread(target=srv.serve_forever,daemon=True).start()
 FK=lire('faux-ctrader.js'); SEED=lire('donnees.js')
+# juste après minuit, « il y a 40 min » tombe la veille et fausse les essais : on se place alors en fin d'après-midi
+import datetime,zoneinfo
+FUSEAU='America/New_York' if datetime.datetime.now(zoneinfo.ZoneInfo('Europe/Paris')).hour<6 else 'Europe/Paris'
 def opened(b,sc,w=412,h=915,extra='',root='beta/'):
-    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id='Europe/Paris',permissions=[])
+    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id=FUSEAU,permissions=[])
     p=ctx.new_page(); errs=[]
     p.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); p.on('console',lambda m:errs.append(m.text) if m.type in('error',) else None)
     url=f'http://127.0.0.1:{PORT}/{root}'

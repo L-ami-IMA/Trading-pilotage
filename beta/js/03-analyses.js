@@ -29,6 +29,24 @@ function clearA() {
   $('aHeading').textContent = 'Nouvelle analyse';
 }
 
+/* rouvrir une analyse pour la modifier */
+function aEdit(a) {
+  if (!a) return;
+  $('aId').value = a.id;
+  AF.forEach(k => $(k).value = a[k] || '');
+  syncNext();
+  syncSeg();
+  newA = (a.images || []).map(i => ({ ...i }));
+  renderUploadPreview('aPreview', newA);
+  if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
+  newUT = cloneUT(a.uts);
+  renderAllUT();
+  refreshPairs('ana', true);
+  $('aHeading').textContent = 'Modifier une analyse';
+  setATab('uts');
+  go('prepare');
+  setPrepTab('ana');
+}
 function newAnalysis() {
   const inProgress = !$('aId').value && (['aInstrument', 'aReading', 'aScenario', 'aNote'].some(k => $(k).value.trim()) || UTS.some(([k]) => utHas(newUT[k])));
   if (inProgress) toast('Brouillon en cours repris.'); else clearA();
@@ -157,22 +175,7 @@ function showA(id, fromPop) {
   $('aUpd')?.addEventListener('click', () => $('editA').click());
   d.querySelectorAll('[data-pos]').forEach(el => el.onclick = () => { go('journal'); showT(el.dataset.pos); });
 
-  $('editA').onclick = () => {
-    $('aId').value = a.id;
-    AF.forEach(k => $(k).value = a[k] || '');
-    syncNext();
-    syncSeg();
-    newA = (a.images || []).map(i => ({ ...i }));
-    renderUploadPreview('aPreview', newA);
-    if (utOpen) [...utOpen].forEach(x => x.startsWith('a:') && utOpen.delete(x));
-    newUT = cloneUT(a.uts);
-    renderAllUT();
-    refreshPairs('ana', true);
-    $('aHeading').textContent = 'Modifier une analyse';
-    setATab('uts');
-    go('prepare');
-    setPrepTab('ana');
-  };
+  $('editA').onclick = () => aEdit(a);
 
   $('deleteA').onclick = () => {
     $('aDeleteConfirm').innerHTML = `

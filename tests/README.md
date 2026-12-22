@@ -3,7 +3,7 @@
 Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, aucune donnée réelle. Rien n'est envoyé à cTrader.
 
 - `python3 tests/tout.py` : tout lancer. `python3 tests/tout.py ordres editeur` : seulement ceux-là. Il faut Python, Playwright, Pillow et `/usr/bin/google-chrome`.
-- Essais : `accueil`, `preparer`, `journal`, `arret` (« J'arrête pour aujourd'hui »), `evolution`, `ordres` (graphique, ticket, positions), `editeur` (captures),
+- Essais : `accueil`, `preparer`, `confrontation` (partir d'une analyse, lecture du graphique, refus et feu vert), `journal`, `arret` (« J'arrête pour aujourd'hui »), `evolution`, `ordres` (graphique, ticket, positions), `editeur` (captures),
   `onglets` (barre d'onglets, position prise ailleurs), `fiabilite` (réseau coupé, appli fermée, refus : jamais deux ordres), `robot` (entrée confiée au robot), `publication` (version en service générée dans une copie, sans rien publier).
 - Images : dans `/tmp/essais`. `captures_ordres.py <préfixe>` photographie le graphique et le ticket dans tous leurs états ; `planche.py sortie.png a.png b.png` les met côte à côte.
 - `base.py` : ouverture de la page. `opened(navigateur, cas)` avec les cas matin, plein, stop, vide, perte, live, sansct, calme (`donnees.js`).

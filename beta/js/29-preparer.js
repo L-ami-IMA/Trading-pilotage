@@ -51,7 +51,7 @@ function ppRatios() {
     uts: ((ppV('tInstrument') ? 1 : 0) + (ppV('tMode') ? 1 : 0) + 2 * nT / see.length) / 4,
     read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= 15, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
     levels: ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tLotPlan'), ppV('tRisk')]),
-    test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss'), ppV('tPremortem').length >= 10, ppV('tAccept'), self, ppV('tHonest')]) : ppRt([ppV('tProba')])
+    test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba')])
   };
 }
 function apRatios() {
@@ -94,19 +94,21 @@ function ppSync() {
     if (!ppV('tMode')) todo.splice(todo.findIndex(l => l[0] === 'instrument') + 1, 0, ['mode', 'uts']);
   }
   const R = ppRatios(), ready = !prepMissing.length, isNew = !$('tId').value, last = pTab === 'test', open = notExecuted();
-  ppTrack('pTabs', 'ptab', R); ppModes(); $('prepPos').querySelector('.cf-mirror').classList.toggle('hide', !ppV('tInstrument') || !ppV('tDirection')); /* un miroir plein de « ? » ne montre rien */
+  ppTrack('pTabs', 'ptab', R); ppModes();
   ppHead({ h: 'tHeading', title: 'ppTitle', sum: 'ppSum', inst: ppV('tInstrument'), dir: ppV('tDirection'), src: newPUT, mode: ppV('tMode'), e: ppV('tEntryPlan'), s: ppV('tStop'), t: ppV('tTarget'), lot: ppV('tLotPlan'), risk: ppV('tRisk'), exit: isTrailPlan() ? exitPlanOf({ tExitMode: ppV('tExitMode'), tTrailD: ppV('tTrailD'), tBeR: ppV('tBeR'), tTrailAt: ppV('tTrailAt') }).label : '' });
   const dirty = ppDirty(); $('ppClear').classList.toggle('hide', !dirty); $('dupLast').classList.toggle('hide', dirty || !isNew || !trades.length);
-  setHtml($('pdMissing'), ppChips(prepViol, todo, 'gotol', P_STEPS, pTab));
+  const cf = last && open ? cfNextCard() : ''; /* confrontation : les cartes disent elles-mêmes ce qui leur manque */
+  setHtml($('pdMissing'), ppChips(last && cfRes.hard.size ? prepViol.filter(m => !/^réponse \d|contradiction|avantage faible/.test(m)) : prepViol, last && open ? [] : todo, 'gotol', P_STEPS, pTab));
   /* un seul gros bouton : avancer tant qu'il reste des étapes, passer l'ordre quand tout est vert ou à la dernière */
   const end = last || (ready && isNew);
-  ppNextBtn('ppNext', P_STEPS, pTab, R[pTab] >= 1, !isNew); $('ppNext').classList.toggle('hide', end || last);
-  $('btnExecuted').classList.toggle('hide', !end || !open);
+  ppNextBtn('ppNext', P_STEPS, pTab, R[pTab] >= 1, !isNew); $('ppNext').classList.toggle('hide', !cf && (end || last));
+  if (cf) { $('ppNext').dataset.to = 'cf:' + cf; $('ppNext').classList.toggle('done', !!cfDone()[CF.open]); setHtml($('ppNext'), `<span>Suivant : ${CF_N[cf]}</span>${hmIc('go')}`); }
+  $('btnExecuted').classList.toggle('hide', !end || !open || !!cf);
   document.querySelectorAll('.btn-save-pos').forEach(b => b.classList.toggle('hide', isNew && !ready)); /* incomplète : le brouillon se garde tout seul */
 }
 /* une tendance, une capture : la piste et le titre suivent (sans tout recalculer) */
 var ppRaf = 0;
-function ppSoon() { if (!ppRaf) ppRaf = requestAnimationFrame(() => { ppRaf = 0; if (dataLoaded) ppSync(); }); }
+function ppSoon() { if (!ppRaf) ppRaf = requestAnimationFrame(() => { ppRaf = 0; if (dataLoaded) { ppSync(); renderBridge(); } }); }
 function ppSyncA() {
   const R = apRatios(), last = aTab === 'next', isNew = !$('aId').value, stepOf = l => (AGOTO[l] || [])[0] || 'uts', dirty = apDirty();
   ppTrack('aFormTabs', 'atab', R);
@@ -119,7 +121,7 @@ function ppSyncA() {
   $('aSaveDock').classList.toggle('hide', !keep); $('aSaveDock').classList.toggle('main', last);
   setHtml($('aSaveDock'), last ? (isNew ? 'Enregistrer l’analyse' : 'Mettre à jour l’analyse') : 'Garder');
 }
-$('ppNext').onclick = () => { ordVib(8); setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
+$('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
 $('apNext').onclick = () => { ordVib(8); setATab($('apNext').dataset.to, true); if (aTab === 'scen') openFirstFold('[data-pa="scen"]'); };
 $('pdMissing').addEventListener('click', e => {
   const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { mode: ['uts', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;

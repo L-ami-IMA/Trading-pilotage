@@ -13,7 +13,7 @@ function editT(t, tab) {
   renderUploadPreview('tPreview', newT);
   [...$('tLinks').options].forEach(o => o.selected = (t.links || []).includes(o.value));
   $('tHeading').textContent = 'Modifier une position';
-  $('tSelfP').innerHTML = selfChips(t.tSelf || []);
+  $('tSelfP').innerHTML = selfChips(t.tSelf || [], true);
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   newPUT = cloneUT(t.uts);
   renderAllPUT();

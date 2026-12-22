@@ -4,8 +4,8 @@
 var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
 var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
 var SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 J’ai anticipé, sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Je suivais mon plan', 'pos']];
-function selfChips(list) {
-  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${l}</button>`).join('');
+function selfChips(list, now) { /* now = avant d'entrer : au présent */
+  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${now ? l.replace('J’ai anticipé', 'J’anticipe').replace('Je suivais', 'Je suis') : l}</button>`).join('');
 }
 var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
 function selfGChips(list) {
@@ -295,17 +295,12 @@ function riskLogic(isNew) {
     out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). C’est le moment exact où le cerveau veut se refaire : est-ce le marché qui t’appelle, ou ta perte ? Exigence maximale : aucun trade à faible avantage.`]);
     if (low) {
       out.missing.push('avantage faible après séquence à risque');
-      if (($('tConv').value || '').trim().length < 15) out.missing.push('justification écrite');
     } else if (pr === 'mid') out.lines.push(['warn', 'Avantage « moyen » juste après une séquence à risque : est-ce vraiment un trade de ton plan ?']);
   }
-  $('convBox').classList.toggle('hide', !(ctx.length && low));
   if ($('tQuality').checked && ['mid', 'low', 'casino'].includes(pr)) {
     out.missing.push('contradiction qualité / avantage');
     out.lines.push(['bad', 'Contradiction : « aussi propre que mes meilleurs trades » avec un avantage moyen, faible ou 50/50.']);
   }
   if ($('tNoMiss').checked && ctx.some(c => c.k === 'act' && /opportunité/i.test(c.label))) out.lines.push(['warn', 'Tu réponds « je le prendrais sans la perte » alors qu’un relevé récent mentionne une opportunité manquée.']);
-  const lows = trades.filter(t => isClosed(t) && ['low', 'casino'].includes(t.tProba));
-  const sum = lows.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  $('ctrlStats').innerHTML = lows.length ? `<div class="${sum < 0 ? 'badline' : 'okline'}" style="margin:0 0 8px">📊 Tes trades à faible avantage ou casino : ${lows.length} · résultat total ${sg(sum)} · moyenne ${sg(sum / lows.length)}</div>` : '';
   return out;
 }

@@ -37,7 +37,7 @@ async function exportBackup() {
 
 $('csv').onclick = () => {
   const csvCols = [
-    ...TF.filter(k => !/^tLn[EST]$/.test(k)), /* lignes accrochées : dans la sauvegarde JSON, illisibles dans un tableur */
+    ...TF.filter(k => !/^tLn[EST]$|^tAnaOk$/.test(k)), /* lignes accrochées : dans la sauvegarde JSON, illisibles dans un tableur */
     'source', 'tExecAt', 'tExitAt', 'noMiss', 'quality', 'plan',
     'pnl', 'planRespected', 'proud', 'emo', 'anticipation', 'read', 'anticip', 'confirm', 'exec', 'snapAt', 'snapPreExec', 'compare', 'deviation', 'lesson', 'rMultiple',
     'exitHow', 'exitBE', 'exitPartial', 'exitPartialPct', 'exitPartialPrice', 'exitTrail', 'exitTrailHit', 'exitTrailPrice', 'exitTrailPctTP', 'exitPctTP', 'exitAfter', 'exitAfterPrice', 'exitVerdict', 'exitDiffR'
