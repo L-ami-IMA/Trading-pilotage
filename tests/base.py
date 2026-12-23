@@ -26,3 +26,5 @@ def opened(b,sc,w=412,h=915,extra='',root='beta/'):
     p.evaluate("""async sc=>{const s=mkSeed(sc);sessionStorage.__sc=JSON.stringify({fk:s.fk});for(const t of s.T)await dbPut('trades',t);for(const a of s.A)await dbPut('analyses',a);await dbPut('meta',s.set);if(s.ct)await dbPut('meta',s.ct);}""",sc)
     p.reload(); p.wait_for_timeout(1800)
     return ctx,p,errs
+# ticket sans fiche : les trois touches (essayées pour de vrai dans comportement.py) sont remplies d'avance ailleurs
+def trois(p): p.evaluate("()=>{if(typeof OT!=='undefined'&&OT&&sfNext(OT)){OT.sf={pl:'hz',re:'rej',me:'chart'};ordCalc()}}"); p.wait_for_timeout(60)

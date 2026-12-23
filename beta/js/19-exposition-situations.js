@@ -268,7 +268,7 @@ function sitLesson(keys) {
 /* bloc « ton passé » : situations, chiffres, ta leçon */
 function sitBlockHtml(keys, opts = {}) {
   if (!keys.length) return '';
-  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k); return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${m || esc(SIT_SHOCK[k])}</span></div>`; }).join('');
+  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k), i = opts.ask && !sitQuiet(k) ? msgPick(k, m ? 1 : 0) : m ? 'm' : 0; return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${sitQuiet(k) ? esc(SIT_DEF[k][2]) : i === 'm' ? m : esc(msgOpts(k)[i])}</span></div>`; }).join('');
   const les = opts.lesson === false ? null : sitLesson(keys), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), nm = String(settings.firstName || '').trim();
   return `<div class="sit-box ${keys.length >= 2 ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
 }
@@ -313,7 +313,7 @@ function sitGate(c) {
       el.querySelector('[data-cd]').textContent = left > 0 ? `· ${left} s` : Q && !ans ? '· réponds d’abord' : need && why.length < 15 ? '· une phrase' : '';
     };
     const tm = setInterval(() => { left--; upd(); if (left <= 0) clearInterval(tm); }, 1000);
-    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove();
+    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove(); if (v !== 'cancel') msgOut(keys.slice(0, 2), v !== 'go'); /* « revenir à ma fiche » ne dit rien de l'effet */
       if (v === 'later') { patchSettings({ laterT: { id: c.id || '__new', instr: c.tInstrument || '', until: new Date(Date.now() + 10 * 6e4).toISOString() } }).then(() => { renderHome(); updateHeaderBadge(); }); toast('⏳ Ta fiche t’attend. Dans 10 min, relis-la : si elle tient toujours, elle tiendra aussi à froid.'); }
       res({ v, keys, q: Q && ans ? { k: k0, a: ans, bad: !!Q[1].find(x => x[0] === ans)?.[2] } : null, why: el.querySelector('[data-sw]').value.trim() }); };
     el.addEventListener('input', upd);
@@ -443,7 +443,7 @@ function ruleCardHtml(t) {
   const k = ruleBrokenBy(t), R = k && ruleOf(k); if (!R) return '';
   const c = settings.commit, st = commitStatus(c), cur = st && !st.over && c.rule === k;
   return `<div class="rrule" data-rrule="${t.id}"><small>🔁 La règle qui en sort</small><b>${R[1]} ${esc(R[2])}</b><p>« ${esc(IFTHEN[k] || '')} »</p>
-    ${cur ? `<span class="badge ok">🤝 Ton engagement en cours · ${st.kept}/${st.of} tenue${st.kept > 1 ? 's' : ''}</span>` : `<button type="button" class="small-btn" data-rcommit="${k}">🤝 M’engager 7 jours</button>${st && !st.over ? `<small class="hint" style="display:block;margin-top:4px">remplace ton engagement : ${esc(st.R[2].toLowerCase())}</small>` : ''}`}</div>`;
+    ${cur ? `<span class="badge ok">🤝 Ta règle du moment, ${st.kept} sur ${st.of}</span>` : `<button type="button" class="small-btn" data-rcommit="${k}">🤝 En faire ma règle</button>${st && !st.over ? `<small class="hint" style="display:block;margin-top:4px">remplace « ${esc(st.R[2].toLowerCase())} », tenue ${st.kept} fois sur ${st.of}</small>` : ''}`}</div>`;
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-rcommit]'); if (!b) return;
@@ -451,7 +451,7 @@ document.addEventListener('click', async e => {
   b.disabled = true;
   try {
     await patchSettings(commitPatch(k, IFTHEN[k] || ''));
-    toast('Engagé pour 7 jours : ' + ruleOf(k)[2].toLowerCase() + '.');
+    toast('Ta règle du moment : ' + ruleOf(k)[2].toLowerCase() + '.');
     if (box && t) box.outerHTML = ruleCardHtml(t);
     renderHome();
   } catch (err) { b.disabled = false; toast('Erreur : ' + err.message, true); }
@@ -504,7 +504,7 @@ function renderProto() {
       <div class="pstep" data-ps="what"><span class="pn">2</span><div class="pb"><label>Ce qui s’est passé <span class="hint">(les faits, pas le jugement)</span></label><textarea data-pr="what" rows="2" placeholder="Ex. : stop éloigné de 43 650 à 43 580 sur le DJ."></textarea></div></div>
       <div class="pstep" data-ps="trig"><span class="pn">3</span><div class="pb"><label>Le déclencheur <span class="hint">(ce que j’ai ressenti juste avant)</span></label><textarea data-pr="trig" rows="2" placeholder="Ex. : le prix approchait du stop, j’ai eu peur de prendre la perte."></textarea></div></div>
       <div class="pstep" data-ps="tom"><span class="pn">4</span><div class="pb"><label>Ce que je fais demain <span class="hint">(une seule action)</span></label><textarea data-pr="tom" rows="2" placeholder="Ex. : relevé d’état avant la séance US, une seule fiche."></textarea></div></div>
-      ${R ? `<label class="chk-big"><input type="checkbox" data-pr="commit" checked><span>M’engager 7 jours : <b>${esc(R[2])}</b><br><small class="hint">« ${esc(IFTHEN[rule] || '')} »${st && !st.over && settings.commit.rule !== rule ? ' · remplace ton engagement en cours' : ''}</small></span></label>` : ''}
+      ${R ? `<label class="chk-big"><input type="checkbox" data-pr="commit" checked><span>En faire ma règle du moment : <b>${esc(R[2])}</b><br><small class="hint">« ${esc(IFTHEN[rule] || '')} »${st && !st.over && settings.commit.rule !== rule ? ' · remplace ton engagement en cours' : ''}</small></span></label>` : ''}
       <button type="button" data-pr-go disabled style="width:100%;margin-top:8px;padding:14px">🧭 Clore ma journée</button>
       <p class="hint" style="margin:6px 0 0">Le bouton s’active quand les 4 étapes sont cochées en vert.</p>
     </div>`;

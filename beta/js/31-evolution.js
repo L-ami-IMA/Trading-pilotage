@@ -87,30 +87,32 @@ function evWorkHtml(C) {
   const L = trades.filter(t => (!ePer || closeTsOf(t) >= Date.now() - ePer * 864e5)).filter(weakBase(w.label)).filter(W[1]); evLists.work = L;
   return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div><p>${esc(W[2])}</p><button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
 }
-/* engagement de la semaine : une seule règle, mesurée position par position (même logique qu'avant) */
+/* une seule règle à la fois, comptée en occasions : 10 cases, acquise à 9 (37-apprendre.js) */
 function evCommit() {
   if (document.activeElement && document.activeElement.id === 'weekCommit') return;
   const c = settings.commit || null, st = commitStatus(c), sug = commitSuggest(), hist = (settings.commitHist || []).slice(-4).reverse(), run = st && !st.over, w = topWeakness(ePer), W = w && WEAK.find(x => x[0] === w.label);
   const pick = run ? c.rule : sug ? sug.R[0] : '', lead = sug ? sug.R : ruleOf(pick), chip = R => `<button type="button" class="jx${R[0] === pick ? ' on' : ''}" data-cm="${R[0]}">${esc(R[2])}</button>`;
   const form = `<div id="cmRules">${lead ? `${sug ? `<small>La règle que tu as le moins tenue : ${sug.bad} fois cassée sur ${sug.n} en 30 jours</small>` : ''}<div class="cm-l">${chip(lead)}</div><details class="cm-more"><summary>Une autre règle</summary><div class="cm-l">${COMMIT.filter(R => R !== lead).map(chip).join('')}</div></details>` : `<div class="cm-l">${COMMIT.map(chip).join('')}</div>`}</div>
     <label for="weekCommit">Comment tu vas t’y prendre (facultatif)</label><textarea id="weekCommit" rows="2" placeholder="${esc(W ? W[2] : 'Si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(run ? c.text || '' : '')}</textarea>
-    <button type="button" id="weekSave" class="ew-go">${run ? 'Changer d’engagement' : 'M’engager pour 7 jours'}</button>`;
-  const dots = st && st.of ? `<div class="ew-d big">${Array.from({ length: Math.min(st.of, 30) }, (_, i) => `<i class="${i < st.kept ? 'ok' : 'on'}"></i>`).join('')}<em>${st.of > 1 || st.kept !== 1 ? `${evN(st.kept, st.of)} tenues` : 'tenue une fois'}</em></div>` : st ? '<p>Mesuré à ta prochaine position.</p>' : '';
-  const H = `${st ? `<b>${esc(st.R[2])}</b>${c.text ? `<p>« ${esc(c.text)} »</p>` : ''}${dots}${st.wait ? `<p>${plur(st.wait, 'position')} à évaluer au bilan.</p>` : ''}${st.broke.length ? `<div class="cm-l">${st.broke.slice(0, 3).map(t => `<button type="button" class="jx" data-ev-t="${t.id}">${esc(t.tInstrument || '—')}, ${esc(new Date(execTsOf(t)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }))}</button>`).join('')}</div>` : ''}` : `<b>Une seule règle à tenir cette semaine</b>`}
-    ${run ? `<details class="cm-edit"><summary>Changer</summary>${form}</details>` : `${st ? '<p><b>Semaine terminée.</b> Choisis la suivante :</p>' : ''}${form}`}
-    ${hist.length ? `<p class="cm-h">Avant : ${hist.map(h => { const R = ruleOf(h.rule); return R ? `${esc(R[2].toLowerCase())} ${h.of ? evN(h.kept, h.of) : '(aucune position)'}` : ''; }).filter(Boolean).join(' ; ')}.</p>` : ''}`;
+    <button type="button" id="weekSave" class="ew-go">${run ? 'Changer de règle' : 'C’est ma règle'}</button>`;
+  const dots = st ? `${glCells(st.W)}<p>${st.over ? '<b>Acquise.</b> Ses rappels se taisent. Ils reviendront au premier écart.' : !st.of ? 'Comptée dès ta prochaine position.' : `Encore ${st.left} fois et elle est acquise. Un écart ne remet pas tout à zéro.`}</p>` : '', AQ = acqList().filter(R => !st || R !== st.R);
+  const H = `${st ? `<b>${esc(st.R[2])}</b>${c.text ? `<p>« ${esc(c.text)} »</p>` : ''}${dots}${st.wait ? `<p>${plur(st.wait, 'position')} à évaluer au bilan.</p>` : ''}${st.broke.length ? `<div class="cm-l">${st.broke.slice(0, 3).map(t => `<button type="button" class="jx" data-ev-t="${t.id}">${esc(t.tInstrument || '—')}, ${esc(new Date(execTsOf(t)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }))}</button>`).join('')}</div>` : ''}` : `<b>Une seule règle, jusqu’à ce qu’elle soit acquise</b>`}
+    ${run ? `<details class="cm-edit"><summary>Changer</summary>${form}</details>` : `${st ? '<p>Choisis la suivante :</p>' : ''}${form}`}
+    ${AQ.length ? `<p class="cm-h">Déjà acquises : ${AQ.map(R => esc(R[2].toLowerCase())).join(' ; ')}.</p>` : ''}${hist.length ? `<p class="cm-h">Avant : ${hist.map(h => { const R = ruleOf(h.rule); return R ? `${esc(R[2].toLowerCase())} ${h.of ? evN(h.kept, h.of) : '(aucune position)'}` : ''; }).filter(Boolean).join(' ; ')}.</p>` : ''}`;
   const box = $('evCommit'), was = box.querySelector('.cm-edit')?.open;
-  setHtml(box, evSec('Ton engagement', `<div class="ev-c ev-k ${st && st.broke.length ? 'bad' : ''}">${H}</div>`, run ? `<small>encore ${st.daysLeft} jour${st.daysLeft > 1 ? 's' : ''}</small>` : '')); if (was && box.querySelector('.cm-edit')) box.querySelector('.cm-edit').open = true;
+  setHtml(box, evSec('Ta règle du moment', `<div class="ev-c ev-k ${st && st.broke.length ? 'bad' : ''}">${H}</div>`, AQ.length ? `<small>${plur(AQ.length, 'acquise')}</small>` : '')); if (was && box.querySelector('.cm-edit')) box.querySelector('.cm-edit').open = true;
 }
 async function evCommitSave() {
-  const rule = $('cmRules').querySelector('.on')?.dataset.cm; if (!rule) { toast('Choisis la règle sur laquelle tu t’engages.', true); return; }
+  const rule = $('cmRules').querySelector('.on')?.dataset.cm; if (!rule) { toast('Choisis une règle.', true); return; }
   const text = $('weekCommit').value.trim(), prev = settings.commit, st = commitStatus(prev);
-  if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast('C’est déjà ton engagement en cours.'); return; }
+  if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast('C’est déjà ta règle du moment.'); return; }
+  if (st && !st.over && prev.rule !== rule && st.of && !armOnce($('weekSave'))) { $('weekSave').textContent = `Tu en es à ${st.kept} sur ${st.of}. Lâcher quand même ?`; ordVib(20); return; } /* changer reste possible, mais on voit ce qu'on laisse */
+  if (st && prev.rule === rule && !st.over) { try { await patchSettings({ commit: { ...prev, text } }); document.activeElement?.blur(); toast('Noté.'); $('evCommit').dataset.h = ''; renderEvolution(); renderHome(); } catch (err) { toast('Erreur : ' + err.message, true); } return; } /* seule la phrase change : le compte continue */
   const hist = [...(settings.commitHist || [])];
   if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over }); /* l'ancien est archivé avec son score réel */
   try {
     await patchSettings({ commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') });
-    document.activeElement?.blur(); ordVib([20, 40, 20]); toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.'); $('evCommit').dataset.h = ''; renderEvolution(); renderHome();
+    document.activeElement?.blur(); ordVib([20, 40, 20]); toast('Ta règle du moment : ' + ruleOf(rule)[2].toLowerCase() + '.'); $('evCommit').dataset.h = ''; renderEvolution(); renderHome();
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
 /* l'escalier : le droit qui se gagne (le compteur des 20 trades propres est sur l'Accueil) */
@@ -160,13 +162,13 @@ function evReadHtml(done) {
 /* ---------- 3. Résultats ---------- */
 function evResults(done, prev) {
   const L = done.filter(t => Number.isFinite(jR(t))).sort((a, b) => closeTsOf(a) - closeTsOf(b)); evSeq = L;
-  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evCDuel'), ''); return; }
+  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evCDuel'), mtHtml()); return; }
   const R = L.map(jR), n = R.length, tot = evSum(L), ok = L.filter(t => jTone(t) !== 'bad'), bad = L.filter(t => jTone(t) === 'bad'), g = evSum(ok), b = evSum(bad);
   const h = bad.length ? `Tes règles : ${rR(g)}. Tes écarts : ${rR(b)}` : `${rR(tot)} en suivant tes règles`;
   const s = !bad.length ? `${plur(n, 'position')}, aucun écart.` : b < -0.2 ? `Sans tes écarts, tu serais à ${rR(g)} au lieu de ${rR(tot)}.` : b > 0.2 ? 'Tes écarts ont payé cette fois. C’est de la chance, ne compte pas dessus.' : `${rR(tot)} au total.`;
   setHtml($('evCTop'), `${evHead(h, s)}<div data-noswipe>${evLines(L)}</div><div id="evCap2" class="ec">${evLineCap()}</div>${evFacts(L, R, tot, prev)}`);
   const pl = v => done.filter(t => v.includes(t.close.plan)), sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur));
-  setHtml($('evCDuel'), evSec('Ce qui paie', evDuels([
+  setHtml($('evCDuel'), mtHtml() + evSec('Ce qui paie', evDuels([
     evDuel('Plan', 'Suivi', pl(['yes']), 'Pas suivi', pl(['no', 'partial']), 1), evDuel('Préparation', 'Avec fiche', done.filter(t => t.source !== 'retro'), 'Sans fiche', done.filter(t => t.source === 'retro'), 1),
     evDuel('Avantage', 'Fort', done.filter(t => t.tProba === 'high'), 'Faible', done.filter(t => ['low', 'casino'].includes(t.tProba)), 1), evDuel('Durée', 'Dans ton style', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Hors style', sd.filter(([, r]) => r.drift).map(x => x[0]), 1),
     evDuel('Entrée', 'Sur le niveau', done.filter(t => t.tEntryType === 'Anticipation'), 'Après un signal', done.filter(t => t.tEntryType === 'Confirmation')), evDuel('Fiche', 'Express', done.filter(t => t.prepMode === 'express'), 'Complète', done.filter(t => t.prepMode === 'full'))
@@ -220,11 +222,12 @@ function evMental(PE, done, from) {
   setHtml($('evMTop'), evHead(esc(h), esc(s)) + (sn >= 3 ? evSec('Ton état et tes règles', `<div class="ev-c"><div class="em-g">${st.map(x => `<div class="${x.n ? '' : 'z'}"><i>${x.n ? `<u style="height:${100 * x.ok / x.n}%"></u>` : ''}</i><b>${x.l}</b><span>${x.n ? evN(x.ok, x.n) : 'jamais'}</span></div>`).join('')}</div>${calm.n >= 3 && off.n >= 3 ? `<p class="en">${hmNb(`Calme, tu tiens tes règles à ${evPc(calm.ok, calm.n)} %. Tendu ou chaud, à ${evPc(off.ok, off.n)} %.`)}</p>` : ''}</div>`) : ''));
   const rows = (L, p) => { const mx = Math.max(...L.map(x => x.n)); return `<div class="ev-c">${L.slice(0, 6).map((x, i) => evRow(p + i, esc(x.l), x.n, mx, { cls: x.tn === 'neg' ? 'bad' : x.tn === 'pos' ? 'ok' : 'neu', txt: `${x.n} fois${Number.isFinite(x.avg) ? `, ${rR(x.avg)}` : ''}`, list: x.L })).join('')}</div>`; };
   const nE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], pE = ['control', 'patient', 'plan'], nG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], pG = ['discipline', 'cool', 'patience'], hs = (A, L) => A.some(k => L.includes(k));
-  setHtml($('eMind'), (E.length ? evSec('Ce qui te fait entrer', rows(E, 'me')) : '') + (G.length ? evSec('Ce qui te guide en position', rows(G, 'mg')) : '') + evSec('Émotion ou maîtrise', evDuels([
+  setHtml($('eMind'), nvEvoHtml(ePer) + cwEvoHtml(PE) + (E.length ? evSec('Ce qui te fait entrer', rows(E, 'me')) : '') + (G.length ? evSec('Ce qui te guide en position', rows(G, 'mg')) : '') + evSec('Émotion ou maîtrise', evDuels([
     evDuel('En entrant', 'Maîtrise', done.filter(t => hs(selfTrue(t), pE) && !hs(selfTrue(t), nE)), 'Émotion', done.filter(t => hs(selfTrue(t), nE)), 1), evDuel('En position', 'Discipline', done.filter(t => hs(t.tSelfG || [], pG) && !hs(t.tSelfG || [], nG)), 'Émotion', done.filter(t => hs(t.tSelfG || [], nG)), 1)]), '<small>R moyen par position</small>')
     + (() => { const P = PRIDE.map(([k]) => { const L = done.filter(t => t.close.pride?.[k]); return { l: ({ entry: 'Ton entrée', flow: 'Le déroulé', secure: 'La protection du gain', exit: 'Ta sortie', risk: 'Ton risque' })[k], n: L.length, g: L.filter(t => t.close.pride[k] === 'good').length, b: L.filter(t => t.close.pride[k] === 'bad') }; }).filter(x => x.n); return P.length ? evSec('Ce dont tu es fier', `<div class="ev-c">${P.sort((a, b) => b.g / b.n - a.g / a.n).map((x, i) => evRow('pr' + i, x.l, x.g, x.n, { cls: 'neu', list: x.b })).join('')}</div>`) : ''; })());
   const cq = trades.filter(t => t.cold && !t.cold.skip && (t.cold.claims || []).length), tot = cq.reduce((a, t) => a + t.cold.claims.length, 0), wr = cq.reduce((a, t) => a + (t.cold.wrong || []).length, 0);
   setHtml($('eCold'), cq.length >= 3 ? coldMindHtml() : ''); evLane('cold', 'mirror', 'violet', cq.length >= 3 ? 'Ta lucidité à chaud' : '', `${evPc(tot - wr, tot)} % de tes déclarations tiennent le lendemain`);
+  { const M = msgEvoHtml(), A = agEvo(); setHtml($('eMsg'), M.html); evLane('msg', 'loop', 'violet', M.html ? 'Ce qui te fait renoncer' : '', `${M.ok} fois sur ${M.n} après une phrase de l’appli`); setHtml($('eAg'), A ? A.html : ''); evLane('ag', 'temp', 'grey', A ? 'Ton agitation avant d’entrer' : '', A ? esc(A.sub) : ''); }
   const aP = acts.filter(a => !ePer || toTs(a.date) >= from), T = TAGS.map(t => [String((TAG_UI[t] || [, t])[1]).replace(/^[^\wÀ-ÿ]+/, ''), aP.filter(a => (a.triggers || []).includes(t)).length, t]).filter(x => x[1]).sort((a, b) => b[1] - a[1]);
   setHtml($('eTrig'), T.length ? `<div class="jz">${T.slice(0, 8).map(([l, n, k]) => `<div><span>${esc(l)}</span><i><u class="${TRIG_RISK.includes(k) ? 'bad' : ''}" style="width:${Math.round(100 * n / T[0][1])}%"></u></i><b>${n}</b></div>`).join('')}</div>` : ''); evLane('trig', 'temp', 'amber', T.length ? 'Tes déclencheurs' : '', T.length ? `Le plus fréquent : ${esc(T[0][0].toLowerCase())}` : '');
   const H = [['yes', 'Franc'], ['half', 'À moitié'], ['no', 'Tu te mentais']].map(([k, l]) => [l, PE.filter(t => t.tHonest === k).length]), hn = H.reduce((a, x) => a + x[1], 0), RP = PE.filter(t => t.source === 'retro' && t.tPrep), rp = [['thought', 'Réfléchie'], ['mixed', 'Au feeling'], ['impulse', 'Impulsive']].map(([k, l]) => [l, RP.filter(t => t.tPrep === k).length]);

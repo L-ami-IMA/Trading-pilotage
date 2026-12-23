@@ -152,7 +152,7 @@ function ppSitHtml() {
   const k = ks[0], more = ks.slice(1), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), les = sitLesson(ks), mir = sitMirrorTxt(k), mp = dayMaxPos(), o = ppSitOpen, need = actAge() > cfgN('fresh');
   const rule = hmRuleNow(ks) ? P.parade || (O && O[2]) || '' : k === 'gains' ? `Lot du plan, pas plus${mp ? `. ${plur(mp, 'position')} max` : ''}. Aucun stop éloigné.` : '';
   out.push(`<div class="hw${o ? ' open' : ''}"><button type="button" class="hw-t" data-pp-sit aria-expanded="${o}">${hmIc('alert')}<b>${esc(SIT_DEF[k][1])}</b>${more.length ? `<i>+${more.length}</i>` : ''}${hmIc('down')}</button>
-    ${o || !rule ? `<p>${hmNb(esc(SIT_SHOCK[k] || SIT_DEF[k][2]))}</p>` : ''}${rule ? `<p class="hw-r">${esc(rule)}</p>` : ''}
+    ${o || !rule ? `<p>${hmNb(esc(sitSay(k)))}</p>` : ''}${rule ? `<p class="hw-r">${esc(rule)}</p>` : ''}
     ${o ? `${mir ? `<p>${mir}</p>` : ''}${les ? `<blockquote>« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}<div data-sitcards data-sitkeys="${ks.join(',')}">${sitCardsHtml(ks)}</div>` : ''}
     ${need ? `<div class="hw-s"><b>Ton état, là, maintenant ?</b><div class="hw-q"><button type="button" class="ok" data-l="3" data-u="1">Calme</button><button type="button" class="warn" data-l="6" data-u="5">Tendu</button><button type="button" class="bad" data-l="8" data-u="7">Chaud</button></div></div>` : `<div class="hw-s done">${hmIc('temp')}<span>État noté ${esc(ago(acts[0].date))} : <b>${isRed(acts[0]) ? 'chaud' : stTense(acts[0]) ? 'tendu' : 'calme'}</b></span><button type="button" class="linkbtn" data-goact>Changer</button></div>`}</div>`);
   return out.join('');

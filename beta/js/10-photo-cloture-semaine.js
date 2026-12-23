@@ -208,8 +208,8 @@ function dirHtml(t) {
 /* étape d'une position : ① entrée · ② gestion en cours · ③ clôture & sortie · ④ bilan */
 function phaseOf(t) {
   const ex = !!String(t.tEntryActual || '').trim(), cl = isClosed(t);
-  const exitDone = cl && !!(t.exitm || {}).how, pr = t.close?.pride || {};
-  const bil = cl && !!t.close?.plan && ['entry', 'flow', 'secure', 'exit', 'risk'].every(k => pr[k]);
+  const exitDone = cl && !!(t.exitm || {}).how;
+  const bil = cl && !!t.close?.plan; /* une seule réponse obligatoire ; le reste est facultatif */
   return { done: [ex, cl, exitDone, bil], cur: !ex ? 1 : !cl ? 2 : !exitDone ? 3 : !bil ? 4 : 5, ex, cl };
 }
 function phaseHtml(t, big) {
@@ -219,7 +219,7 @@ function phaseHtml(t, big) {
   const msg = p.cur === 1 ? 'Préparée, pas encore exécutée : à l’entrée, saisis ton prix réel et touche ⚡.'
     : p.cur === 2 ? `Position ouverte${t.tExecAt ? ' depuis ' + fmtDur((Date.now() - toTs(t.tExecAt)) / 6e4) : ''} : tu es en gestion. Le jour où tu sors, passe à l’étape ③.`
     : p.cur === 3 ? 'Clôturée : il reste la gestion de la sortie (comment tu es sorti, ce qu’a fait le marché).'
-    : p.cur === 4 ? 'Il reste ton bilan : plan respecté, fierté, leçon.' : 'Fiche complète.';
+    : p.cur === 4 ? 'Il reste ton bilan : deux questions.' : 'Fiche complète.';
   return `<div class="phase-big"><div class="phase">${steps}</div><p>${msg}</p></div>`;
 }
 function statusBadge(t) {
@@ -377,23 +377,21 @@ const ruleOf = k => COMMIT.find(r => r[0] === k);
 function commitStatus(c) {
   const R = c && ruleOf(c.rule);
   if (!R) return null;
-  const s0 = toTs(c.since), e0 = s0 + 7 * 864e5;
-  const ev = trades.filter(t => isExec(t) && execTsOf(t) >= s0 && execTsOf(t) < e0).map(t => [t, R[3](t)]);
-  const kept = ev.filter(x => x[1] === true).length, broke = ev.filter(x => x[1] === false).map(x => x[0]), wait = ev.filter(x => x[1] === null).length, of = kept + broke.length;
-  const over = Date.now() >= e0;
-  return { R, kept, broke, of, wait, over, daysLeft: Math.max(0, Math.ceil((e0 - Date.now()) / 864e5)), tone: broke.length ? 'bad' : of ? 'ok' : '', pct: of ? Math.round(100 * kept / of) : null };
+  const J = glJudged(R, toTs(c.since)), A = J.filter(x => x[1] !== null), L = A.slice(-GOAL_N), W = L.map(x => x[1]); /* des occasions, pas des jours : une semaine sans trade ne fait ni avancer ni reculer (37-apprendre.js) */
+  const kept = W.filter(Boolean).length, broke = L.filter(x => !x[1]).map(x => x[0]), over = glDone(W);
+  return { R, W, kept, broke, of: W.length, wait: J.length - A.length, over, left: glLeft(W), all: A.length, tone: broke.length ? 'bad' : W.length ? 'ok' : '', pct: W.length ? Math.round(100 * kept / W.length) : null };
 }
 /* la règle la moins tenue sur 30 jours (au moins 2 cas) : celle qui mérite l'engagement */
 function commitSuggest() {
   const rec = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5);
   let best = null;
-  COMMIT.forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
+  COMMIT.filter(R => !ruleAcq(R[0])).forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
   return best;
 }
 function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)
-    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, fixe ton engagement.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
+    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, regarde où en est ta règle.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
   if (trades.length + analyses.length && days(settings.lastExport) >= 7)
     items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${settings.lastExport ? 'Dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'Aucun export'} · données sur cet appareil uniquement</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');

@@ -162,7 +162,10 @@ function renderPending() {
    pour qu'un ancien onglet ou une ancienne version restée ouverte ne puisse jamais écraser ce que tu as réglé ailleurs. */
 var settingsBC = null; try { settingsBC = new BroadcastChannel(IS_BETA ? 'trading-settings-beta' : 'trading-settings'); settingsBC.onmessage = () => syncSettingsFromDb(); } catch {}
 async function freshSettings() { try { const st = await dbGet('meta', 'settings'); if (st) return { ...DEF, ...st }; } catch {} return settings; }
-async function patchSettings(patch) {
+/* une écriture à la fois : deux en même temps partaient de la même version, et la seconde effaçait la première */
+let psQ = Promise.resolve();
+function patchSettings(patch) { const r = psQ.then(() => patchSettings0(patch)); psQ = r.catch(() => { }); return r; }
+async function patchSettings0(patch) {
   const base = await freshSettings();
   const next = { ...base, ...(typeof patch === 'function' ? patch(base) : patch), sUpd: new Date().toISOString() };
   await dbPut('meta', { ...next, id: 'settings' });
@@ -417,7 +420,7 @@ function sitCardsHtml(keys) {
     return `<button type="button" class="sc-card${sitDetK === k ? ' on' : ''}" data-sitd="${k}"><span class="sc-h">${D[0]} ${esc(D[1])}</span>${big}<small>${sub}</small>${bars}</button>`;
   }).join('');
   const k = keys.includes(sitDetK) ? sitDetK : null;
-  const det = k ? `<div class="sc-det"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${esc(SIT_SHOCK[k] || SIT_DEF[k][2])}</span>${sitMirrorTxt(k) ? `<span>${sitMirrorTxt(k)}</span>` : ''}</div>` : '';
+  const det = k ? `<div class="sc-det"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${esc(sitSay(k))}</span>${sitMirrorTxt(k) ? `<span>${sitMirrorTxt(k)}</span>` : ''}</div>` : '';
   return `<div class="sc-grid${keys.length === 1 ? ' one' : ''}">${cards}</div>${det}${k ? '' : '<div class="sc-hint">Touche une carte pour le détail</div>'}`;
 }
 document.addEventListener('click', e => {

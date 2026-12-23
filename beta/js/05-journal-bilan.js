@@ -539,7 +539,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
   const stickySync = () => {
     const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
-    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd ? (processScore(t).pending || decisionScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd ? (processScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
     $('bilanStickyClose').classList.toggle('hide', !two);
     $('bilanStickyBack').classList.toggle('hide', two);
   };

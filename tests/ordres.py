@@ -11,7 +11,7 @@ with sync_playwright() as pw:
     J=lambda p,s:p.evaluate(s)
     sent=lambda p,t:p.evaluate("t=>__FK.log.filter(x=>x[0]===t).map(x=>x[1])",t)
     def hold(p,sel,ms):
-        q=p.locator('#orSheet '+sel).first; q.scroll_into_view_if_needed(); bx=q.bounding_box(); p.mouse.move(bx['x']+bx['width']/2,bx['y']+bx['height']/2); p.mouse.down(); p.wait_for_timeout(ms); p.mouse.up(); p.wait_for_timeout(450)
+        'send' in sel and trois(p); q=p.locator('#orSheet '+sel).first; q.scroll_into_view_if_needed(); bx=q.bounding_box(); p.mouse.move(bx['x']+bx['width']/2,bx['y']+bx['height']/2); p.mouse.down(); p.wait_for_timeout(ms); p.mouse.up(); p.wait_for_timeout(450)
     def xy(p,price,x=250): return p.evaluate("([v,x])=>{const r=CV.cv.getBoundingClientRect();return [r.left+x,r.top+cvYp(v)]}",[price,x])
     def tap(p,x,y): p.mouse.move(x,y); p.mouse.down(); p.mouse.up(); p.wait_for_timeout(560)
     def drag(p,x,y,x2,y2):
@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     # glisser l'étiquette
     p.evaluate("ordSetField('tp','24360');ordRenderNew();cvDirty()"); p.wait_for_timeout(300)
     g=J(p,"OR.grips.find(g=>g.k==='tp')"); cb=p.locator('#cvCanvas').bounding_box(); gx,gy=cb['x']+(g['x0']+g['x1'])/2,cb['y']+(g['y0']+g['y1'])/2; drag(p,gx,gy,gx,gy-25); tp=J(p,"ordNum(OT.tp)"); ok(tp>24360,'étiquette TP glissée '+str(tp))
-    ok('Préparer' in p.inner_text('#orWarn'),'alerte sans fiche'); ok('2 s' in p.inner_text('#orSendBox'),'appui 2 s hors fiche')
+    trois(p); ok('Préparer' in p.inner_text('#orWarn'),'alerte sans fiche'); ok('2 s' in p.inner_text('#orSendBox'),'appui 2 s hors fiche')
     ok(J(p,"$('orPanel').scrollHeight<=$('orPanel').clientHeight+2"),'ticket entier sans défilement')
     # appui court : rien
     hold(p,'[data-hold=send]',900); ok(not sent(p,2106),'appui de 0,9 s hors règles : rien ne part')
@@ -88,7 +88,7 @@ with sync_playwright() as pw:
     p.evaluate("()=>{CT.robotSeen=new Date().toISOString()}"); p.evaluate("demoLines()"); p.evaluate("lnBind(OT,cvDrList()[1])"); p.wait_for_timeout(400); ok('Robot arrêté' in p.inner_text('#orWarn'),'robot arrêté signalé'); ctx.close()
     # --- placer depuis la fiche
     ctx,p=start('calme'); p.evaluate("chartClose()"); p.wait_for_timeout(300); p.evaluate("go('prepare');$('tInstrument').value='DAX'"); p.evaluate("ordPlanOpen('t')"); p.wait_for_timeout(1500)
-    for v in (24300,24270,24360):
+    for v in (24300,24280,24360):
         x,y=xy(p,v,120); tap(p,x,y)
     ok(J(p,"OT.pick")=='' and J(p,"OT.side")==1,'3 touches, sens déduit'); v=J(p,"[OT.price,OT.sl,OT.tp].map(ordNum).join()"); p.click('.or-planok'); p.wait_for_timeout(600); ok(J(p,"['tEntryPlan','tStop','tTarget'].map(k=>ordNum($(k).value)).join()")==v,'écrit dans la fiche '+v); ok(not sent(p,2106),'mode fiche : rien d’envoyé'); ctx.close()
     # --- largeurs

@@ -6,8 +6,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 23/12/2026, 2 h** : choix du graphique élargis (9 lieux, passages, réactions), analyse de fond de l'appli faite et priorités proposées (voir « Feuille de route comportement ») ; il doit dire par quoi commencer.
-  Avant : « Partir d'une analyse » et la Confrontation refaites (voir ces deux sections) ; il ne veut PAS de pause de 60 s, l'impulsion sera repensée plus tard avec lui.
+- **État au 23/12/2026, matin** : les 7 points de la feuille de route comportement sont construits dans la bêta (« Fait tout »), voir « COMPORTEMENT » plus bas. Rien d'essayé sur son téléphone.
+  Avant : départ depuis une analyse et Confrontation refaits, neuf lieux et réactions du prix.
   La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
 - **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
@@ -246,6 +246,23 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Entrée sur ligne : l'envoi est noté avant de partir (`lnSend` : cid, `sendAt`, `sendK`). Ordre absent ou sans réponse → `lnResolve` (position, ordre, puis transactions `lnDealOf`) AVANT de reposer.
       Avant : ligne remplie appli fermée, sans robot = un 2ᵉ ordre partait à la réouverture. Annulation refusée → l'entrée reste affichée armée (`lnCancelOrder` remonte l'erreur). Pas de prix = pas d'ordre.
     · Relecture ratée à la connexion → on referme et on réessaie (avant : « connecté » sans connaître les positions). Connexion refusée → la prise est fermée (`ctSession`).
+  - COMPORTEMENT (`beta/js/36-envie.js` et `37-apprendre.js`, 23/12, à sa demande). Règle : ajouter une question, un miroir ou une sortie, JAMAIS une attente ni un refus ; seules les phrases s'effacent, jamais une limite ou une sécurité.
+    · Ordre SANS fiche (`sfOn`) : trois touches avant le bouton d'envoi (`sfAskHtml` : où, que fait le prix, ce qui te pousse), rendues à la place du bouton par `ordHoldHtml` ; `ordSend` les exige aussi. Sur une ligne, l'appli sait déjà
+      où et quoi : une seule question (`sfKnown`). Réponses dans `orSent[cid].sf` ou `orLines[sid].sf`, reportées dans la fiche créée seule (`sfToRec` : `t.sf`, `tFx`, `tSelf`). « Laisser passer » ferme le ticket et lance une envie.
+      Les sécurités d'envoi sont inchangées (stop, appui 0,8 s / 2 s). `sitGate` ne s'applique qu'aux fiches (y compris « Passer l'ordre » de l'Accueil, qui passe par `btnExecuted`).
+    · « J'ai envie » (`nv*`) : `settings.envies` = [{ at, k, from, until, end, r: pass | went }] (300 max). 10 min, sa propre parade (`nvParade`), on peut quitter ; la question revient sur l'Accueil. Une position sans fiche partie entre-temps
+      est vue seule (`nvWent`), même si la réponse était « passée ». Sans réponse après 12 h = non comptée. Feuille au-dessus du graphique (z-index 9600).
+    · Clôture à la main : `cwPlanHtml` (ses mots, sinon la sortie prévue) au-dessus des boutons, s'allume pendant l'appui SANS rien déplacer ; après une clôture totale confirmée entre stop et objectif, `cwAsk` (une touche, `t.closeWhy`),
+      en haut si la console est ouverte, s'efface au premier geste ailleurs.
+    · Bilan : deux questions (plan suivi, une chose à retenir), faites sur la ligne de l'Accueil (`bilCard`, rien d'écrit avant la 2ᵉ) ; proposé 1 h après la clôture. Dans la fiche, le reste est dans « Aller plus loin » (`bilanShort`).
+      « Bilan fait » = `close.plan` rempli (`phaseOf`, bouton du bas), plus les cinq fiertés.
+    · Règle du moment : `commitStatus` compte les 10 dernières occasions jugées depuis `commit.since` ; acquise à 9 (`glDone`). `ruleAcq(k)` = mêmes chiffres sur tout l'historique ET dernière occasion tenue : ses phrases se taisent (`sitQuiet`),
+      elles reviennent au premier écart. Changer de règle en cours = deux touches, avec le compte qu'on lâche.
+    · Phrases : `sitSay(k)` partout (jamais `SIT_SHOCK` en direct) ; 3 par situation (`MSG_X`), stables 30 min, tournent ; `settings.msgs['situation:n']` = [vue, suivie d'un renoncement], compté seulement là où il décide (`sitGate`, ticket sans fiche).
+      Une phrase sans effet après 4 fois se tait dès qu'une autre a servi.
+    · Agitation : `t.ag` = { loss, op, ut, tk, s } relevé à l'entrée (`agSnap`), montré dans Évolution → Mental à partir de 20 positions, comme un lien et jamais comme une alerte.
+    · Méthode : `mtHtml` (Évolution → Résultats) = R moyen des positions 5/5, fourchette à 2 erreurs types, « trop tôt » sous 30.
+    · `patchSettings` écrit désormais une chose à la fois (file `psQ`) : deux écritures simultanées s'effaçaient l'une l'autre.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -275,11 +292,12 @@ au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêm
 ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
-- `python3 tests/tout.py` = tout (environ 11 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
+- `python3 tests/tout.py` = tout (environ 13 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
+  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, comportement 79, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
+- Ticket sans fiche dans un essai : `trois(p)` (dans `base.py`) remplit les trois touches.
 - Pannes voulues du faux serveur : `__FK.lose` (ordre passé, réponse perdue), `noClose`, `noCancel`, `reject`, `badAuth`, `badRec`.
 - Pour étendre le faux serveur : il répond en `payloadType + 1` avec le même `clientMsgId` ; 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions,
   2137 bougies, 2127 → 2131 prix, 2106 ordre (2126 « accepté » puis « rempli »), 2108 annuler, 2109 / 2110 modifier, 2111 clôturer, 2132 refus.
@@ -294,7 +312,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement.
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -302,6 +320,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
+
+6. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 installée, instance cloud AUDCAD h1. Essai A (horizontale) réussi.
@@ -320,18 +340,12 @@ l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 i
 - Comptage des éléments : une même ligne peut compter deux fois (niveau + cassure, S/R + 3ᵉ passage) dans l'avantage. Question posée le 23/12.
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
 
-**Feuille de route comportement (proposée le 23/12, RIEN n'est commencé, il choisit l'ordre)**
-1. Effort inversé : un ordre SANS fiche ne demande que l'appui de 2 s, une fiche passe par la confrontation puis `sitGate` (30 s). `sitGate` n'est appelé ni par le ticket libre, ni par `data-ord-go`. Le chemin impulsif doit coûter plus que le chemin préparé.
-2. « J'ai envie » : un bouton pour l'envie elle-même (aujourd'hui l'appli n'apprend que des positions prises ou écartées), minuteur, puis « c'est passé » compté comme une réussite.
-3. En position : clôture à la main avant objectif ou stop sans aucune question. Rappeler le plan au moment du geste, jamais bloquer.
-4. Alléger l'après : beaucoup de questions au bilan alors que cTrader et les bougies répondent déjà ; garder 2 questions au plus, à froid.
-5. Une seule règle à la fois, comptée en occasions tenues (pas en jours), et des garde-fous qui s'effacent quand la règle est acquise (reviennent à la rechute).
-6. Mesurer les messages : lesquels font vraiment renoncer (faire tourner, retirer ceux qui ne servent plus). Agitation lue dans les faits (délai après perte, allers-retours, lot retouché), à valider sur ses données avant d'en faire un signal.
-7. Séparer discipline et avantage : le résultat des seules positions propres dit si la méthode gagne.
+**Feuille de route comportement : les 7 points sont faits (23/12), dans la bêta.** À regarder avec lui après deux ou trois semaines d'usage :
+quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
-contrer l'impulsion au moment de l'ordre sans fiche (il a refusé la pause de 60 s le 23/12, à réfléchir avec lui) ; carte « En cours » et fiche encore en emojis.
+carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
 Il va aussi connecter son PC (navigateur, bêta) avec un 2ᵉ jeton ; les données ne sont pas partagées entre appareils.

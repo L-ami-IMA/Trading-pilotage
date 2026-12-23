@@ -109,6 +109,7 @@ $('import').onchange = async e => {
           ns.dayOff = { ...(ns.dayOff || {}), ...(settings.dayOff || {}) };
           ns.dayPlans = { ...(ns.dayPlans || {}), ...(settings.dayPlans || {}) };
           ns.gageLog = { ...(ns.gageLog || {}), ...(settings.gageLog || {}) };
+          { const E = {}; [...(ns.envies || []), ...(settings.envies || [])].forEach(x => { E[x.at] = x; }); ns.envies = Object.values(E).sort((a, b) => toTs(a.at) - toTs(b.at)).slice(-300); ns.msgs = ns.msgs || settings.msgs || {}; }
           ns.expoStart = settings.expoStart || ns.expoStart || '';
           ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
           if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);

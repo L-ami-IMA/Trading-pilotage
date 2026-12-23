@@ -348,6 +348,7 @@ async function saveTrade(opts = {}) {
       ? `🎯 Entrée sur ligne armée depuis l’appli : ${({ touch: 'au contact', break: 'cassure clôturée ' + O.ln.ut, retest: 'cassure puis retour ' + O.ln.ut })[O.ln.kind]}${O.ln.kind === 'touch' && O.ln.minN ? ` (${O.ln.minN}ᵉ passage)` : ''} · lot ${O.lot}`
       : `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
   }
+  if ((opts.executed || opts.ordered) && !record.ag) record.ag = agSnap(OT && OT.t0); /* faits relevés en silence (37-apprendre.js) */
   if (opts.executed) {
     if (opts.executed.ct) {
       ordApply(opts.executed);

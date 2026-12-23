@@ -64,7 +64,7 @@ function opOrigin(p) {
   if (Number.isFinite(p.stop) && (!Number.isFinite(s0) || Math.abs(p.stop - s0) <= 0.05 * R0)) s0 = p.stop; /* même stop, à l'arrondi du remplissage près */
   if (Number.isFinite(s0) && d * (p.entry - s0) <= 0) s0 = NaN; /* vu trop tard, stop déjà au break even ou en gain : le risque de départ est inconnu, on ne l'invente pas */
   const exit = (sent && sent.exit) || (ln && ln.exit) || (plan ? { m: plan.m === 'b' ? 'betrail' : 'trail', d: plan.d, be: plan.be, at: plan.at } : null);
-  return { from, cid, sid: ln ? ln.sid : (sent && sent.ln) || '', kind: ln ? ln.kind : '', s0, exit };
+  return { from, cid, sid: ln ? ln.sid : (sent && sent.ln) || '', kind: ln ? ln.kind : '', s0, exit, sf: (ln && ln.sf) || (sent && sent.sf) || null, ag: (ln && ln.ag) || (sent && sent.ag) || null };
 }
 
 /* ---------- fiche créée seule ---------- */
@@ -82,6 +82,7 @@ async function opAdopt(p) {
   });
   if (p.adds > 0) { rec.tAdds = String(p.adds); rec.tEntryFirst = ctRaw(p.entryFirst, dg); rec.tLotFirst = ctLots(p.lotFirst); }
   if (O.exit && O.exit.m) { rec.tExitMode = O.exit.m; if (O.exit.m === 'trail') rec.tTrailD = String(O.exit.d || 1); if (O.exit.m === 'betrail') { rec.tBeR = String(O.exit.be || 1); rec.tTrailAt = String(O.exit.at || 2); } }
+  sfToRec(rec, O.sf, nowIso); if (O.ag || Date.now() - p.openTs < 12e4) rec.ag = O.ag || agSnap(); /* pris dans cTrader et vu tout de suite : relevé maintenant */
   if (O.from !== 'ext') rec.ord = { app: true, cid: O.cid, at: rec.tExecAt, kind: O.from === 'line' ? 'line' : 'mkt' };
   const r0 = riskReal(rec); if (s0 && r0 > 0) rec.tRisk = String(+r0.toFixed(2));
   rec.ct = ctSummary(p);
@@ -263,7 +264,7 @@ function opCloseIn(t) {
   if (b) return `<div class="or-sending">⏳ ${b === 'half' || b === 'close' ? 'Clôture' : 'Envoi'} chez cTrader…</div>`;
   if (OR.c && OR.rec === OR.gen && !po) return '<div class="or-sending">✅ Fermée chez cTrader · ta fiche se complète…</div>';
   const vol = po ? Number(po.tradeData.volume) : S && S.lotSize ? Math.round((num(t.tLotActual) - (Number(t.ct.closedLots) || 0)) * S.lotSize) : 0, half = ordHalfVol(vol, S);
-  return `${half ? `<button type="button" class="or-hold sm out" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm out" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer tout</b><small>maintiens</small></button>`;
+  return `${cwPlanHtml(t)}${half ? `<button type="button" class="or-hold sm out" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm out" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer tout</b><small>maintiens</small></button>`;
 }
 const opCloseHtml = t => `<div class="or-closes op-close" data-opc="${t.ct.posId}">${opCloseIn(t)}</div>`;
 function opCloseDraw(posId) { const t = ordFicheOf(posId); if (t) document.querySelectorAll(`[data-opc="${posId}"]`).forEach(el => { el.innerHTML = opCloseIn(t); }); }

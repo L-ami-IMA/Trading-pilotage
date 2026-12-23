@@ -25,7 +25,7 @@ const HM_I = {
   loop: '<path d="M4 12a8 8 0 0 1 14-5.300L20.500 9M20.500 4v5h-5M20 12a8 8 0 0 1-14 5.300L3.500 15M3.500 20v-5h5"/>',
   wait: '<path d="M6.500 2.500h11M6.500 21.500h11M7.500 2.500c0 5 9 5.500 9 9.500s-9 4.500-9 9.500M16.500 2.500c0 5-9 5.500-9 9.500s9 4.500 9 9.500"/>',
   alert: '<path d="M12 3 2.500 20h19ZM12 10v4.500M12 17.300v.2"/>', stop: '<path d="M8 2.500h8L21.500 8v8L16 21.500H8L2.500 16V8ZM8 12h8"/>',
-  go: '<path d="m9 5 7 7-7 7"/>', down: '<path d="m5 9 7 7 7-7"/>', book: '<path d="M5 3.500h11.500a2.500 2.500 0 0 1 2.500 2.500v14.500H7.500A2.500 2.500 0 0 1 5 18ZM5 18a2.500 2.500 0 0 1 2.500-2.500H19M9 8h6"/>'
+  go: '<path d="m9 5 7 7-7 7"/>', wave: '<path d="M2 16c4 0 4.500-9 9-9s3.500 6 6 6 2.500-2 5-2M2 20.500h20"/>', down: '<path d="m5 9 7 7 7-7"/>', book: '<path d="M5 3.500h11.500a2.500 2.500 0 0 1 2.500 2.500v14.500H7.500A2.500 2.500 0 0 1 5 18ZM5 18a2.500 2.500 0 0 1 2.500-2.500H19M9 8h6"/>'
 };
 const hmNb = s => String(s).replace(/ ([?!:;»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const hmIc = k => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${HM_I[k]}</svg>`;
@@ -130,7 +130,7 @@ function hmInfoHtml(d, mp, per, stop, used, lost) {
 /* l'obstacle écrit ce matin est justement en train d'arriver : sa parade passe dans la carte d'attention (et plus dans la ligne du plan) */
 const hmRuleNow = sk => { const P = dayPlan(); return !!P && ((P.obst === 'revenge' && sk[0] === 'loss') || (P.obst === 'gains' && sk[0] === 'gains')); };
 function hmWatchHtml(V) {
-  const out = [gageBannerHtml(), laterHtml()];
+  const out = [nvHomeHtml(), gageBannerHtml(), laterHtml()];
   if (V.vol) { out.push(hmStoppedHtml()); return out.join(''); }
   if (V.vt === 'bad') {
     if (!V.over && !V.G && !(V.pause > 0)) out.push(`<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>C’est fini pour aujourd’hui</b></div><p>${hmNb(esc(V.n.text))}</p></div>`);
@@ -141,7 +141,7 @@ function hmWatchHtml(V) {
   const rule = hmRuleNow(V.sk) ? P.parade || (O && O[2]) || '' : '';
   const mir = sitMirrorTxt(k), xp = !!(more.length || mir || les), o = xp && hmSits; /* rien de plus à montrer : pas de flèche */
   out.push(`<div class="hw${o ? ' open' : ''}">${xp ? `<button type="button" class="hw-t" data-hm-sits aria-expanded="${o}">` : '<div class="hw-t">'}${hmIc('alert')}<b>${esc(SIT_DEF[k][1])}</b>${more.length ? `<i>+${more.length}</i>` : ''}${xp ? hmIc('down') + '</button>' : '</div>'}
-    <p>${hmNb(esc(SIT_SHOCK[k] || SIT_DEF[k][2]))}</p>
+    <p>${hmNb(esc(sitSay(k)))}</p>
     ${k === 'gains' && !rule ? `<p class="hw-r">Lot du plan, pas plus${mp ? `. ${plur(mp, 'position')} max` : ''}. Aucun stop éloigné.</p>` : rule ? `<p class="hw-r">${esc(rule)}</p>` : ''}
     ${o ? `${mir ? `<p>${mir}</p>` : ''}${les ? `<blockquote>« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}<div data-sitcards data-sitkeys="${V.sk.join(',')}">${sitCardsHtml(V.sk)}</div>` : ''}</div>`);
   return out.join('');
@@ -160,7 +160,7 @@ function hmActHtml(V) {
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
   /* le graphique est dans la barre du bas ; Stop ou pause : la suite utile est de relire */
   return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
-    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${tile('state', 'temp', 'Mon état', hqOpen)}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
+    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
 }
 
 /* ---------- « J'arrête pour aujourd'hui » : le choix d'arrêter, écrit d'avance ----------
@@ -246,7 +246,7 @@ function hmLaneData(live) {
   const arw = d => sgn(d) > 0 ? '▲' : sgn(d) < 0 ? '▼' : '', names = (L, f) => L.slice(0, 2).map(f).join(', ') + (L.length > 2 ? '…' : '');
   /* clé, icône, titre, aperçu, ton, nombre, contenu, demande un geste maintenant ? */
   return [
-    ['bil', 'book', bil.length > 1 ? 'Bilans à faire' : 'Bilan à faire', bil.length ? `${bil[0].t.tInstrument || '—'} ${arw(bil[0].t.tDirection)}, encore ${bil[0].left} h` : '', 'amber', bil.length, () => body(bil, p => `<div class="item"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(p.t.tInstrument || '—')} ${dirHtml(p.t)}</b><small>encore ${p.left} h</small></div><button type="button" class="small-btn hl-do" data-hm-bil="${p.id}">Faire le bilan</button></div>`, 3), 1],
+    ['bil', 'book', bil.length > 1 ? 'Bilans à faire' : 'Bilan à faire', bil.length ? `${bil[0].t.tInstrument || '—'} ${arw(bil[0].t.tDirection)}, ${bil.every(p => bilCold(p.t)) ? `mieux à froid, dès ${new Date(Math.min(...bil.map(p => closedTs(p.t))) + BIL_COLD).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `deux questions, encore ${bil[0].left} h`}` : '', 'amber', bil.length, () => body(bil, bilCard, 3), bil.length && (bil.some(p => !bilCold(p.t)) || Object.keys(BIL).length) ? 1 : 0],
     ['ct', 'link', 'À relier à une fiche', names(ctP, p => `${p.instr} ${arw(p.dir)}`) + ' clôturée' + (ctP.length > 1 ? 's' : ''), 'blue', ctP.length, () => ctLaneHtml(), 1],
     ['prep', 'target', prepd.length > 1 ? 'Positions préparées' : 'Position préparée', names(prepd, t => `${t.tInstrument || 'Sans instrument'} ${arw(t.tDirection)}${S(t.tEntryPlan) ? ' à ' + t.tEntryPlan : ''}`), 'green', prepd.length, () => body(prepd, tItem, 3), 1],
     ['armed', 'pin', armed.length > 1 ? 'Entrées armées' : 'Entrée armée', names(armed, s => `${s.inst} ${s.side > 0 ? '▲' : '▼'}`) + ' attend' + (armed.length > 1 ? 'ent' : '') + ' le prix', 'amber', armed.length, () => lnHomeHtml(), 0],
@@ -315,11 +315,12 @@ function hmDayHtml(x, today) {
 /* ---------- ton cap ---------- */
 function hmCapHtml() {
   const w = topWeakness(), cm = String(settings.weekly || '').trim(), st = commitStatus(settings.commit), r = prepRate(), xi = exposureInfo(), out = [];
-  const dots = s => s.of && s.of <= 12 ? `<span class="hc-d">${Array.from({ length: s.of }, (_, i) => `<i class="${i < s.kept ? 'ok' : 'bad'}"></i>`).join('')}</span>` : '';
-  if (st && !st.over) out.push(`<button type="button" class="hc ${st.broke.length ? 'bad' : st.of ? 'ok' : ''}" onclick="goCommit()"><small>Ton engagement, encore ${st.daysLeft} j</small><b>${st.R[1]} ${esc(st.R[2])}</b>${dots(st)}<span>${st.of ? `Tenu ${st.kept} fois sur ${st.of}` : 'Mesuré à ta prochaine position'}</span></button>`);
-  else if (st) out.push(`<button type="button" class="hc warn" onclick="goCommit()"><small>Engagement terminé</small><b>${st.R[1]} ${st.of ? `Tenu ${st.kept} fois sur ${st.of}` : esc(st.R[2])}</b>${dots(st)}<span>Fixe le suivant</span></button>`);
-  else out.push(`<button type="button" class="hc warn" onclick="goCommit()"><small>Ton engagement de la semaine</small><b>${cm ? esc(cm) : 'À fixer'}</b><span>Une seule règle à tenir</span></button>`);
-  if (r.n) { const pc = Math.round(100 * r.prep / r.n), C = 2 * Math.PI * 15; out.push(`<div class="hc ${pc >= 80 ? 'ok' : 'bad'}"><small>Préparées avant d’entrer</small><div class="hc-p"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="${(C * pc / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/></svg><b>${r.prep}<small> sur ${r.n}</small></b></div><span>Tes dernières positions</span></div>`); }
+  const dots = s => glCells(s.W), nS = nvStat(7);
+  if (st && !st.over) out.push(`<button type="button" class="hc ${st.broke.length ? 'bad' : st.of ? 'ok' : ''}" onclick="goCommit()"><small>Ta règle du moment</small><b>${st.R[1]} ${esc(st.R[2])}</b>${dots(st)}<span>${st.of ? `Encore ${st.left} fois et elle est acquise` : 'Comptée dès ta prochaine position'}</span></button>`);
+  else if (st) out.push(`<button type="button" class="hc ok" onclick="goCommit()"><small>Règle acquise</small><b>${st.R[1]} ${esc(st.R[2])}</b>${dots(st)}<span>Choisis la suivante</span></button>`);
+  else out.push(`<button type="button" class="hc warn" onclick="goCommit()"><small>Ta règle du moment</small><b>${cm ? esc(cm) : 'À fixer'}</b><span>Une seule règle à tenir</span></button>`);
+  if (nS.n) out.push(`<button type="button" class="hc ok" data-hm-act="nvevo"><small>Envies laissées passer</small><b>${nS.pass} sur ${nS.n}</b><span>Ces 7 derniers jours</span></button>`);
+  if (r.n && !(ruleAcq('prep') && r.prep === r.n)) { const pc = Math.round(100 * r.prep / r.n), C = 2 * Math.PI * 15; out.push(`<div class="hc ${pc >= 80 ? 'ok' : 'bad'}"><small>Préparées avant d’entrer</small><div class="hc-p"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="${(C * pc / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/></svg><b>${r.prep}<small> sur ${r.n}</small></b></div><span>Tes dernières positions</span></div>`); }
   if (w) out.push(`<div class="hc wide warn"><small>Ton point faible sur 30 jours</small><b>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))}</b><span>${w.n} cas sur ${w.total}</span></div>`);
   if (xi && xi.drift) out.push(`<div class="hc wide bad"><small>Dérive d’exposition</small><b>+${Math.round((xi.ratio - 1) * 100)} % de risque</b><span>Tes 5 dernières positions : ${xi.last} contre ${xi.med} d’habitude.</span></div>`);
   return `<div class="hc-g">${out.join('')}</div>`;
@@ -368,7 +369,7 @@ $('home').addEventListener('click', async e => {
   if (q('#hActMore') || q('#hSpark')) { go('activation'); return; }
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
-    if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis();
+    if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis();
     else if (k === 'review') { $('jStatus').value = 'today'; renderTrades(); go('journal'); }
     else { hqOpen = !hqOpen; hmSet('hState', hmStateHtml()); hmHead(); }
   }

@@ -29,10 +29,11 @@ document.addEventListener('click', e => {
 }, true);
 function bilanGuide(d, t) {
   const panel = d.querySelector('.tpanel[data-p="bilan"]'); if (!panel || !$('cPlan')) return;
+  bilanShort(d, t);
   if (!$('bLive')) panel.querySelector('.sec-title').insertAdjacentHTML('afterend', '<div id="bLive" class="blive"></div>');
   const items = BQ.map(([id, lab, ids]) => { const el = $(id), blk = el && el.closest('.full'); if (blk) blk.classList.add('bq'); return { id, lab, ids: ids || [id], blk }; }).filter(x => x.blk);
   items.forEach(x => { if (!x.blk.querySelector('.bq-sum')) x.blk.insertAdjacentHTML('afterbegin', '<button type="button" class="bq-sum"></button>'); });
-  foldify(['cCompare', 'cDeviation', 'cLesson', 'cNote'], ['cLesson'], null);
+  foldify(['cCompare', 'cDeviation', 'cNote'], [], null);
   const txt = id => { const el = $(id); if (!el || !el.value) return ''; const b = d.querySelector(`.seg[data-for="${id}"] [data-v="${el.value}"]`); return b ? b.textContent.trim() : (el.options[el.selectedIndex]?.text || el.value); };
   const PR = { good: '👍', mid: '😐', bad: '👎' };
   let lastCur = null;
@@ -62,6 +63,7 @@ function bilanGuide(d, t) {
   /* la question à remplir maintenant : ligne de fierté en cours, sinon la question guidée en cours, sinon les notes */
   const bqReveal = () => {
     const c = items.find(x => !x.ids.every(i => $(i) && $(i).value));
+    if (c && c.blk.closest('details:not([open])')) { if ($('cPlan').value) revealEl($('cLesson').closest('.full')); return; } /* le reste est facultatif : on n'y pousse pas */
     const q = c ? (c.blk.querySelector('.prow.pr-cur .seg') || c.blk.querySelector('.seg, .pgrid') || c.blk) : d.querySelector('.tpanel[data-p="notes"]');
     revealEl(q);
   };
@@ -89,6 +91,7 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  if (document.querySelector('.nvs')) { nvClose(true); return; }
   if (document.querySelector('.nxs')) { nxClose(true); return; }
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
   if (document.querySelector('.cv.on')) { chartClose(true); return; }
