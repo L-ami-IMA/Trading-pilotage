@@ -229,6 +229,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Étiquettes de l'échelle rassemblées (`cvTag`) puis rangées dans l'ordre des prix (`cvTagsFlush`) ; compte à rebours de clôture sous le dernier prix (`cvLeft`). O H B C seulement au réticule. Trait effacé → « Remettre ».
     · LE RAIL (`#orTrade`) : objectif, entrée, stop reliés, dans l'ordre du graphique, point blanc = prix actuel (`ordNowDot`). Remplace la règle horizontale. Avertissements en lignes, les plus graves d'abord, aucun caché.
     · Sens = cyan ▲ / violet ▼ partout (comme les fiches) : le vert et le rouge restent à l'objectif et au stop. R en blanc, gain ou perte dit par la barre. Clôturer = bouton neutre.
+    · −/+ du stop et de l'objectif (`ordAway`, 23/12, à sa demande) : « + » = PLUS LOIN de l'entrée, « − » = plus près, à l'achat comme à la vente, au ticket comme sur une position ouverte. Avant : + montait le prix, donc rapprochait
+      l'objectif d'une vente et le stop d'un achat. « Plus près » s'arrête à l'entrée. Le −/+ de l'entrée reste en prix.
     · Mode ligne : Contact / Cassure / Retour remplace « Au marché / À un prix » (‹ pour revenir). `data-*` et id du ticket inchangés.
   - ÉDITEUR DE CAPTURES (`beta/js/17-editeur-captures.js`, refonte du 22/12, à sa demande : même main que le graphique). Tout en `ie-*`, style « éditeur de captures » d'`app.css`. Format des annotations (`marks`) inchangé.
     · Outils + « Terminé » sous le pouce ; couleurs, trait, copier, effacer au-dessus. L'outil reste actif (on enchaîne) ; un simple toucher choisit une annotation (`pick`), seule la choisie s'attrape ; outil éteint = le doigt déplace l'image.
@@ -297,7 +299,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (environ 13 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 90, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
+  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.

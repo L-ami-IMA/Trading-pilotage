@@ -51,7 +51,7 @@ with sync_playwright() as pw:
     hold(p,'[data-hold=send]',900); ok(not sent(p,2106),'appui de 0,9 s hors règles : rien ne part')
     p.locator('[data-hold=send]').first.click(); ok(not sent(p,2106),'un clic n’envoie rien')
     # stop et lot : pas de −/+
-    p.click('[data-stp=sl][data-dir="-1"]'); ok(J(p,"ordNum(OT.sl)")<24285,'pas de stop'); p.evaluate("ordSetField('sl','24285')")
+    p.click('[data-stp=sl][data-dir="1"]'); ok(J(p,"ordNum(OT.sl)")<24285,'achat, stop + : plus loin'); p.click('[data-stp=sl][data-dir="-1"]'); ok(J(p,"ordNum(OT.sl)")==24285,'achat, stop − : plus près'); t0=J(p,"ordNum(OT.tp)"); p.click('[data-stp=tp][data-dir="1"]'); ok(J(p,"ordNum(OT.tp)")>t0,'achat, objectif + : plus loin'); p.evaluate(f"ordSetField('tp','{t0}')"); p.evaluate("ordSetField('sl','24285')")
     p.click('#orLotRisk'); mx=J(p,"ordNum(OT.lot)"); ok(3<mx<5,'lot max '+str(mx)); p.evaluate("ordSetField('lot','0.02')")
     n=J(p,"OR.hold"); hold(p,'[data-hold=send]',2200); p.wait_for_timeout(600); L=sent(p,2106); ok(len(L)==1 and L[0]['volume']==2 and L[0]['tradeSide']==1 and L[0]['relativeStopLoss']==2600000,'ordre 0,02 lot, SL relatif '+str(L))
     ok(p.locator('.or-done.ok').is_visible(),'position ouverte affichée'); p.screenshot(path='o-done.png')
@@ -60,7 +60,7 @@ with sync_playwright() as pw:
     # break even refusé si prix sous l'entrée ; prix monte puis BE
     p.evaluate("__FK.px=24340"); p.wait_for_timeout(1000); p.click('[data-p-act=be]'); p.wait_for_timeout(500); ok(J(p,f"Number(__FK.pos['{pid}'].stopLoss)")==24311,'BE posé'); ok('stop protégé' in p.inner_text('[data-opos]') or 'on' in p.locator('[data-p-act=be]').get_attribute('class'),'BE visible')
     # éloigner le stop : 2 s
-    p.click('[data-p-act=edit]'); p.wait_for_timeout(300); p.fill('[data-or-ed=sl]','24290'); p.wait_for_timeout(150); ok('Éloigner' in p.inner_text('#orEdBtn'),'éloigner signalé'); p.keyboard.press('Tab')
+    p.click('[data-p-act=edit]'); p.wait_for_timeout(300); a=J(p,"[ordNum(OR.edit.sl),ordNum(OR.edit.tp)]"); p.evaluate("ordEditStep('sl',1);ordEditStep('tp',1)"); z=J(p,"[ordNum(OR.edit.sl),ordNum(OR.edit.tp)]"); ok(z[0]<a[0] and z[1]>a[1],'position ouverte : + éloigne aussi '+str((a,z))); p.evaluate("ordEditStep('sl',-1);ordEditStep('tp',-1)"); ok(J(p,"[ordNum(OR.edit.sl),ordNum(OR.edit.tp)]")==a,'… et − revient'); p.fill('[data-or-ed=sl]','24290'); p.wait_for_timeout(150); ok('Éloigner' in p.inner_text('#orEdBtn'),'éloigner signalé'); p.keyboard.press('Tab')
     hold(p,'[data-hold=edapply]',900); ok(J(p,f"Number(__FK.pos['{pid}'].stopLoss)")==24311,'0,9 s : stop pas éloigné'); hold(p,'[data-hold=edapply]',2200); ok(J(p,f"Number(__FK.pos['{pid}'].stopLoss)")==24290,'2 s : stop éloigné')
     # ½ puis tout
     ok(p.locator('#orSheet [data-hold=phalf]').count()==1,'½ possible à 0,02'); p.locator('#orSheet [data-hold=phalf]').click(); ok(J(p,f"__FK.pos['{pid}'].tradeData.volume")==2,'clic : rien'); hold(p,'[data-hold=phalf]',1100); p.wait_for_timeout(300); ok(J(p,f"__FK.pos['{pid}'].tradeData.volume")==1,'½ clôturée'); ok(p.locator('#orSheet [data-hold=phalf]').count()==0,'½ impossible à 0,01')
@@ -69,6 +69,9 @@ with sync_playwright() as pw:
     p.evaluate("__FK.px=24310"); p.wait_for_timeout(900); p.click('[data-or-tab=new]'); p.wait_for_timeout(400); p.evaluate("ordClose()"); p.wait_for_timeout(300); p.evaluate("ordOpen({fresh:true})"); p.wait_for_timeout(500)
     p.click('[data-or-side="-1"]'); p.click('[data-or-type=px]'); p.evaluate("ordSetField('price','24340');ordSetField('sl','24360');ordSetField('tp','24290');ordSetField('lot','1')"); p.wait_for_timeout(200)
     ok('limite' in p.inner_text('#orKind'),'limite déduite'); rows=J(p,"[...document.querySelectorAll('#orTrade [data-lv]')].map(x=>x.dataset.lv).join()"); ok(rows=='sl,price,tp','vente : stop en haut '+rows); ok(p.locator('#orNow').is_visible(),'prix sur le rail'); p.screenshot(path='o-sell.png')
+    p.click('[data-stp=tp][data-dir="1"]'); ok(J(p,"ordNum(OT.tp)")<24290,'vente, objectif + : plus loin'); p.click('[data-stp=tp][data-dir="-1"]'); ok(J(p,"ordNum(OT.tp)")==24290,'vente, objectif − : plus près'); p.click('[data-stp=sl][data-dir="1"]'); ok(J(p,"ordNum(OT.sl)")>24360,'vente, stop + : plus loin'); p.click('[data-stp=sl][data-dir="-1"]')
+    p.click('[data-stp=price][data-dir="1"]'); ok(J(p,"ordNum(OT.price)")>24340,'entrée + : prix plus haut'); p.click('[data-stp=price][data-dir="-1"]')
+    p.evaluate("for(let i=0;i<200;i++)ordStepField('tp',-1)"); ok(J(p,"ordNum(OT.tp)<24340"),'« plus près » ne traverse pas l’entrée'); p.evaluate("ordSetField('tp','');ordStepField('tp',1)"); ok(J(p,"ordNum(OT.tp)<24340"),'objectif vide : posé du bon côté'); p.evaluate("ordSetField('tp','24290')")
     hold(p,'[data-hold=send]',2200); p.wait_for_timeout(400); L=sent(p,2106); ok(len(L)==2 and L[1]['orderType']==2 and L[1]['limitPrice']==24340,'limite envoyée'); ok(p.locator('.or-done.pend').is_visible(),'confirmation'); p.screenshot(path='o-pend.png')
     p.evaluate("ordClose()"); p.wait_for_timeout(700); ok(p.locator('#cvPos').is_visible() and 'attente' in p.inner_text('#cvPos'),'bouton en attente'); p.click('#cvPos'); p.wait_for_timeout(500); ok(p.locator('[data-oord]').count()==1,'carte ordre'); hold(p,'[data-hold=ocancel]',900); p.wait_for_timeout(300); ok(J(p,"Object.keys(__FK.ord).length")==0,'annulé')
     # refus cTrader

@@ -527,7 +527,7 @@ function ordRenderNew() {
   const instRow = insts.length > 1 ? `<div class="or-inst">${insts.map(x => `<button type="button" data-or-inst="${esc(x)}" class="${x === T.inst ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
   const sideBtn = (d, lab) => `<button type="button" class="or-side ${d > 0 ? 'buy' : 'sell'}${T.side === d ? ' on' : ''}" data-or-side="${d}"><small>${cvIc2(d)}${lab}</small><b id="orQ${d > 0 ? 'A' : 'B'}">—</b></button>`;
   /* une valeur = une capsule : − valeur + */
-  const cap = (id, ph, val, unit = '') => `<span class="or-cap"><button type="button" class="or-stp" data-stp="${id}" data-dir="-1" aria-label="Moins">−</button><input id="or_${id}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(val))}" placeholder="${ph}">${unit ? `<span class="or-unit">${unit}</span>` : ''}<button type="button" class="or-stp" data-stp="${id}" data-dir="1" aria-label="Plus">+</button></span>`;
+  const cap = (id, ph, val, unit = '') => `<span class="or-cap"><button type="button" class="or-stp" data-stp="${id}" data-dir="-1" aria-label="${/lot|price/.test(id) ? 'Moins' : 'Plus près'}">−</button><input id="or_${id}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(val))}" placeholder="${ph}">${unit ? `<span class="or-unit">${unit}</span>` : ''}<button type="button" class="or-stp" data-stp="${id}" data-dir="1" aria-label="${/lot|price/.test(id) ? 'Plus' : 'Plus loin'}">+</button></span>`;
   const steps = k => cap(k, k === 'sl' ? 'obligatoire' : k === 'tp' && !PL ? 'facultatif' : k === 'lot' ? 'lot' : 'prix', T[k]);
   /* viser : le doigt pose le niveau sur le graphique ; retoucher = annuler */
   const pin = k => `<button type="button" class="or-pin${pk(k) ? ' on' : ''}" data-or-pick="${k}" aria-label="${pk(k) ? 'Annuler' : 'Placer sur le graphique'}">${cvIc(pk(k) ? 'x' : 'aim')}</button>`;
@@ -656,6 +656,8 @@ const ordInp = v => String(v ?? '').replace('.', ',');
 function ordSetField(k, v) { if (!OT) return; if (OT.lk && OT.lk[k]) lkOff(OT, k); v = ordInp(v); OT[k] = v; const i = $('or_' + k); if (i) i.value = v; if (OT.state === 'err') OT.state = ''; ordPlanSide(); ordCalc(); }
 /* fiche : le sens suit toujours le stop (sous l'entrée = achat, au-dessus = vente) */
 function ordPlanSide() { const T = OT; if (!T || T.mode !== 'plan') return; const e = ordNum(T.price), s = ordNum(T.sl); if (Number.isFinite(e) && Number.isFinite(s) && e !== s) T.side = s < e ? 1 : -1; }
+/* stop et objectif : « + » = plus loin de l'entrée, « − » = plus près, à l'achat comme à la vente (comme en points sur une ligne) ; le prix, lui, monte ou descend selon le sens */
+const ordAway = (k, d) => !d ? 1 : k === 'sl' ? -d : k === 'tp' ? d : 1;
 function ordStepField(k, dir) {
   const T = OT, S = T && T.spec; if (!S) return;
   const dg = ordDg(S), X = ordState(T);
@@ -667,8 +669,11 @@ function ordStepField(k, dir) {
   let base = ordNum(T[k]);
   const ref = Number.isFinite(X.ref) ? X.ref : X.d > 0 ? X.q.ask : X.q.bid;
   const st = ordStep(S, Number.isFinite(base) ? base : ref);
-  if (!Number.isFinite(base)) { if (!Number.isFinite(ref)) return; const away = (k === 'sl' ? -1 : 1) * (X.d || 1); base = ref + away * st * 10 - dir * st; } /* premier toucher : 10 pas du prix, du bon côté */
-  ordSetField(k, ordRaw(base + dir * st, dg));
+  const lvl = k === 'sl' || k === 'tp', aw = ordAway(k, X.d);
+  if (!Number.isFinite(base)) { if (!Number.isFinite(ref)) return; ordSetField(k, ordRaw(ref + (lvl ? ordAway(k, X.d || 1) : dir) * st * 10, dg)); return; } /* premier toucher : 10 pas du prix, du bon côté */
+  const v = base + dir * aw * st;
+  if (lvl && X.d && dir < 0 && Number.isFinite(ref) && aw * (base - ref) > 0 && aw * (v - ref) <= 0) { ordVib(20); return; } /* « plus près » s'arrête à l'entrée, il ne la traverse pas */
+  ordSetField(k, ordRaw(v, dg));
 }
 let ordRep = null;
 function ordHoldStart(e) {
@@ -990,7 +995,7 @@ async function ordPosAct(a, posId, b) {
 function ordEditStep(k, dir) {
   const E = OR.edit, po = E && OR.pos[E.pos]; if (!po) return;
   const S = OR.spec[Number(po.tradeData.symbolId)] || {}, dg = ordDg(S), cur = ordNum(E[k]), base = Number.isFinite(cur) ? cur : Number(po.price);
-  E[k] = ordInp(ordRaw(base + dir * ordStep(S, base), dg)); const i = document.querySelector(`[data-or-ed="${k}"]`); if (i) i.value = E[k]; ordEditCalc();
+  E[k] = ordInp(ordRaw(base + dir * ordAway(k, ordSide(po.tradeData.tradeSide)) * ordStep(S, base), dg)); const i = document.querySelector(`[data-or-ed="${k}"]`); if (i) i.value = E[k]; ordEditCalc();
 }
 function ordEditInfo() {
   const E = OR.edit, po = E && OR.pos[E.pos]; if (!po) return null;
@@ -1053,7 +1058,7 @@ function ordPosCard(po) {
   const robTxt = rp ? (rpOff ? 'Tu as repris la main : le robot n’y touche plus' : ordRobotAlive() ? 'Appliqué par le robot, même appli fermée' : 'Robot arrêté : appliqué seulement appli ouverte') : pil ? 'Appliqué par l’appli, tant qu’elle est ouverte' : '';
   const canPilot = !pil && t && trailOf(t) && !trailOn;
   const plan = pilSt || rpSt || robTxt ? `<div class="or-pil">${pilSt || rpSt ? `<div>${pilSt || rpSt}</div>` : ''}<small>${robTxt}</small>${pil && pil.alert ? `<b class="al">${esc(pil.alert)}</b>` : ''}${pil || (rp && !rpOff) ? `<button type="button" class="linkbtn" data-p-act="unpilot" data-pos="${id}">arrêter</button>` : rpOff ? `<button type="button" class="linkbtn" data-p-act="repilot" data-pos="${id}">reprendre</button>` : ''}</div>` : '';
-  const cap = (k, v, ph) => `<span class="or-cap"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="-1" aria-label="Moins">−</button><input data-or-ed="${k}" inputmode="decimal" value="${esc(v)}" placeholder="${ph}"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="1" aria-label="Plus">+</button></span>`;
+  const cap = (k, v, ph) => `<span class="or-cap"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="-1" aria-label="Plus près">−</button><input data-or-ed="${k}" inputmode="decimal" value="${esc(v)}" placeholder="${ph}"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="1" aria-label="Plus loin">+</button></span>`;
   const edit = E ? `<div class="or-ed">
       <div class="or-row or-sl"><span class="or-lab"><b>Stop</b></span><div class="or-in">${cap('sl', E.sl, '')}</div></div>
       <div class="or-row or-tp"><span class="or-lab"><b>Objectif</b></span><div class="or-in">${cap('tp', E.tp, 'aucun')}${E.tp ? `<button type="button" class="or-pin" data-p-act="edrm" data-pos="${id}" aria-label="Enlever l’objectif">${cvIc('x')}</button>` : ''}</div></div>
