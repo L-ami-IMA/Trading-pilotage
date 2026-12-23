@@ -2519,7 +2519,7 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .cvs-seg.cvs-ut button{padding-bottom:5px!important}
 :is(.cv-uts,.cvs-ut) button i{position:absolute;left:50%;bottom:4px;width:17px;border-radius:2px;background:var(--u);transform:translateX(-50%)}
 :is(.cv-uts,.cvs-ut) button i.d{background:repeating-linear-gradient(90deg,var(--u) 0 7px,transparent 7px 10px)}:is(.cv-uts,.cvs-ut) button i.p{background:repeating-linear-gradient(90deg,var(--u) 0 2px,transparent 2px 5px)}
-.cv-uts button.on{background:#2f4b6e;color:#fff}
+.cv-uts button.on{background:#2f4b6e;color:#fff}:is(.cv-uts,.cvs-ut) button.on i{filter:brightness(1.2)}
 .hg-n{display:block;margin-top:11px;font-size:13px;line-height:1.35;color:var(--soft)}
 .sr-alt{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;border:1px dashed #8fa9c9;border-radius:15px;background:none;color:#c4d4e8;font-size:14.5px;font-weight:600;text-align:left}.sr-alt .hm-ic{width:18px;height:18px;flex:none}
 /* un toucher sur le graphique : il prend tout l'écran ; un autre : tout revient (`cvFull`) */

@@ -8,7 +8,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 - **État au 24/12/2026, minuit** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
   Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
-- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT, mise et droit d'exposition, début de l'historique, graphique seul en grand,
+- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (éteintes encore le 24/12 à 0 h 10), mise et droit d'exposition, début de l'historique, graphique seul en grand,
   vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
 - **PROCHAIN PAS : sa réponse à une question.** Bêta rechargée, DAX en D1, « Second regard » : le biseau proposé est-il bien son biseau bleu ? (Son petit canal D1 le cachait, corrigé après sa capture de 23 h 18.) Ensuite, « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
@@ -303,7 +303,9 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
   - HISTORIQUE DU GRAPHIQUE (sa question du 23/12, 21 h 15) : aucune limite dans l'appli, `cvMore` remonte par 400 bougies jusqu'à ce que cTrader n'ait plus rien. FTMO en fournit peu (forum cTrader, 2022 : AUDUSD depuis 2020 seulement) ; ce qu'il a sur le DAX n'est pas vérifié.
     Rien ou refus → plage plus courte, puis `cvEndMark` : « Début des données de ton broker » + date, ou « cTrader refuse plus loin (CODE) ». Essais : `tests/historique.py`.
-  - COULEURS DES UT (23/12 à 20 h 17, « les couleurs flashy, je ne suis pas fan ») : une seule règle, grande UT = CLAIR et ÉPAIS, petite UT = éteint et fin, M15 en tirets, M5 en points (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Ivoire, sable, argile, vieux rose, prune, ardoise.
+  - COULEURS DES UT (24/12 à 0 h 10, « toujours aussi claire et flashy », après un premier essai le 23/12 en ivoire et sable, trop clair) : couleurs de terre ÉTEINTES, les bougies d'abord. Grande UT = ÉPAIS et à peine plus clair,
+    petite UT = fin, M15 en tirets, M5 en points (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Laiton, bronze, terre, mauve, prune, ardoise. Contraste sur le noir entre 3 et 7,5 : ne plus jamais remonter vers le blanc. À CONFIRMER par lui sur son téléphone.
+    Prix des traits sur l'échelle : fond sombre et chiffres teintés (`cvTagC`) ; les pavés pleins restent au dernier prix et aux ordres. Palette à la main (Style) : pas touchée.
     Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
     Ne pas remettre de vert / rouge vifs (bougies, stop, objectif) ni de bleu (entrée) dans les UT.
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). À L'ESSAI. Son avis : zones « pas mal en fait », canaux « je trouve ça bien », biseaux demandés par lui. Règles à garder :
@@ -381,7 +383,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 20, historique 11, plein 84, film 46, memoire 30,
+  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 22, historique 11, plein 84, film 46, memoire 30,
   evolution 35, ordres 100, editeur 53, robot, publication ; `node tests/zones.js` 24.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
@@ -419,7 +421,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
 10. Second regard : son biseau en D1 ; puis, après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? » sur ses vraies bougies.
 11. Graphique seul en grand : le quart de seconde d'attente le gêne-t-il ?
-12. Couleurs des UT : deux se ressemblent-elles trop sur son écran ? Son canal W1 reste-t-il bien en place en D1 ?
+12. Couleurs des UT (nouvelles, 24/12) : assez douces ? deux se ressemblent-elles trop sur son écran ? Son canal W1 reste-t-il bien en place en D1 ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui) ; reste l'export `.algo`. Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
