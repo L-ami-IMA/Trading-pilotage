@@ -294,7 +294,10 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
     · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
       ou prévue à plus de 1,5 stop du prix (`ogFar`), n'est jamais proposée ; elle reste choisissable dans « Une autre fiche… ».
-    · `CT.orSeen[posId]` = commentaire, stop et objectif vus tant que la position est ouverte (`ogMemo`), complétés après la clôture par ses ordres (`ogScan`, requête 2183, une seule fois par position, 12 par synchro).
+    · `CT.orSeen[posId]` = commentaire, stop et objectif vus tant que la position est ouverte (`ogMemo`), complétés après la clôture par ses ordres (`ogScan`, 12 par synchro, plus rien demandé une fois la sortie connue).
+      Trois chemins (23/12 après-midi, sa sortie au suiveur avait été devinée « SL auto ») : l'ordre de clôture reçu en direct (`ogLive`), les ordres de la position SANS dates (2183), l'ordre de clôture par son numéro (2181).
+      Avant, 2183 partait avec plus de 14 jours de dates et abandonnait après 3 échecs sans trace : cause probable, PAS prouvée. Refus gardé dans `err` et affiché sur la fiche (« Deviné d'après les prix : … (CODE) ») ;
+      3 essais, puis un toutes les 6 h ; réseau coupé = pas compté ; `OG_V` à augmenter si la façon de demander change (tout ce qui n'est pas lu est redemandé). Essais : `tests/origine.py`.
       `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
     · Fiche mal reliée : `ogWrong` → ligne « Fiche à vérifier » sur l'Accueil et carte en tête de fiche (« C'est bien elle » / « Séparer », `ogSplit`) ; sinon lien « Ce n'est pas cette position ? » (deux touches) dans toute fiche reliée.
   - LE FILM D'UNE POSITION (`beta/js/40-film.js`, 23/12, à sa demande ; `fm*`, style « LE FILM »). En tête d'une fiche clôturée, à la place du schéma (`jTrace` reste le repli : sans cTrader, hors ligne, bougies trop anciennes).
@@ -368,13 +371,13 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
-6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La requête 2183 n'a jamais été essayée sur le vrai cTrader.
+6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La lecture de la vraie sortie (2183 / 2181) n'est pas confirmée sur le vrai cTrader : ouvrir la fiche DAX du 23/12 (11 h). « Stop suiveur » = ça marche ; « Deviné… (CODE) » = lui demander le code.
 7. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 8. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ? Couper le réseau sur le graphique : « Prix figé ».
 9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
-l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 installée, instance cloud AUDCAD h1. Essai A (horizontale) réussi.
+l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui) ; reste l'export `.algo`. Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
 
 **Avant de publier la bêta (seulement avec son accord)**
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.

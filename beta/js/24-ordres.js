@@ -214,10 +214,11 @@ function ordEvent(m) {
   }
 }
 function ordExec(P) {
-  const ty = OR_EX[P.executionType] || '', po = P.position, o = P.order; if (po) ogMemo(po);
+  const ty = OR_EX[P.executionType] || '', po = P.position, o = P.order, end = po && (po.positionStatus === 2 || po.positionStatus === 'POSITION_STATUS_CLOSED'); if (po && !end) ogMemo(po); /* fermée : cTrader renvoie parfois la position sans ses niveaux */
   if (po && po.positionId != null) {
     const id = String(po.positionId), st = po.positionStatus, prev = OR.pos[id];
     if (st === 2 || st === 'POSITION_STATUS_CLOSED' || (Number(po.tradeData?.volume) === 0 && ty === 'filled')) {
+      if (ty === 'filled') ogLive(id, o);
       if (OR.pos[id]) { delete OR.pos[id]; ordOnClosed(id); }
     } else if (st !== 3 && st !== 'POSITION_STATUS_CREATED') {
       OR.pos[id] = po;

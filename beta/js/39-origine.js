@@ -3,7 +3,7 @@
    Défaut vu par lui : une entrée sur ligne désarmée, puis une position rapide sans fiche ; l'appli proposait de la relier à la fiche désarmée,
    puis disait « fermée à la main » et « gain mérité ». Désormais :
    · l'appli garde ce qu'elle a vu de chaque position (CT.orSeen) et relit chez cTrader les ordres d'une position fermée (2183) :
-     commentaire d'origine, stop et objectif réels, fermée par un niveau ou à la main. Des faits, plus des suppositions ;
+     commentaire d'origine, stop et objectif réels, fermée par un niveau ou à la main. Des faits, plus des suppositions. Tant que cTrader n'a pas répondu, la fiche le dit ;
    · un ordre parti de l'appli SANS fiche ne se fait jamais proposer une fiche ; une fiche désarmée ou annulée n'est jamais proposée ;
    · une fiche déjà mal reliée se répare en une touche : « Séparer ».
    ========================================================================== */
@@ -25,22 +25,45 @@ function ogPut(id, v) {
 /* ordres d'une position, du plus récent au plus ancien → ce qu'il faut en retenir */
 function ogRead(L, p) {
   const d = sgn(p.dir), done = o => [2, 'ORDER_STATUS_FILLED', 'FILLED'].includes(o.orderStatus) || Number(o.executedVolume) > 0, ty = o => ({ MARKET: 1, LIMIT: 2, STOP: 3, STOP_LOSS_TAKE_PROFIT: 4 })[o.orderType] || Number(o.orderType), n = v => Number(v) > 0 ? Number(v) : 0;
-  const op = L.filter(o => !o.closingOrder && done(o)).pop(), cl = L.find(o => o.closingOrder && done(o)), lv = L.find(o => ty(o) === 4 && (n(o.limitPrice) || n(o.stopPrice) || n(o.stopLoss) || n(o.takeProfit)));
+  const by = (k, d0) => { const id = p.oids && p.oids[k]; return (id && L.find(o => String(o.orderId) === id)) || d0; }; /* le n° de la transaction est certain ; sinon, ce que l'ordre dit de lui-même */
+  const op = by('op', L.filter(o => !o.closingOrder && done(o)).pop()), cl = by('cl', L.find(o => o.closingOrder && done(o))), lv = L.find(o => ty(o) === 4 && (n(o.limitPrice) || n(o.stopPrice) || n(o.stopLoss) || n(o.takeProfit)));
   const rel = (o, k, s) => o && n(o[k]) ? +(p.entry + s * d * Number(o[k]) / 1e5).toFixed(p.digits || 2) : 0;
   const tp = lv ? n(lv.limitPrice) || n(lv.takeProfit) : 0, sl = lv ? n(lv.stopPrice) || n(lv.stopLoss) : 0, sl0 = op ? n(op.stopLoss) || rel(op, 'relativeStopLoss', -1) : 0;
   return { cmt: String(op?.tradeData?.comment || ''), tp: tp || (op ? n(op.takeProfit) || rel(op, 'relativeTakeProfit', 1) : 0), sl: sl || sl0, sl0, tr: !!(lv && lv.trailingStopLoss), by: !cl ? '' : cl.isStopOut ? 'out' : ty(cl) === 4 ? 'lvl' : 'hand' };
 }
-/* pendant la synchro : les positions fermées depuis moins de 30 jours, une seule fois chacune */
+/* n° des ordres qui ont ouvert et fermé la position : ses transactions les donnent toujours */
+function ogOids(id) { const D = Object.values((CT && CT.deals) || {}).filter(x => String(x.positionId) === String(id) && ctOk(x)).sort((a, b) => a.executionTimestamp - b.executionTimestamp), o = x => x ? String(x.orderId || '') : ''; return { op: o(D.find(x => !x.closePositionDetail)), cl: o(D.filter(x => x.closePositionDetail).pop()) }; }
+/* trois chemins vers la vraie sortie (23/12 : sur sa capture, elle avait été devinée d'après le prix) :
+   1. en direct, l'ordre de clôture arrive avec la position (ogLive) ; 2. les ordres de la position, SANS dates : elles sont facultatives, et une plage de plus de 7 jours
+   est refusée par d'autres listes de cTrader ; 3. l'ordre de clôture lui-même, par son numéro (2181). Un refus est gardé (`err`) et se lit sur la fiche. */
+async function ogAsk(c, p) {
+  const acc = Number(CT.acc), I = ogOids(p.id), q = { ...p, oids: I }, bad = [];
+  let f = null; const ko = e => { if (e.lost) throw e; bad.push(e.code || 'refus'); };
+  try { const r = await c.send(2183, { ctidTraderAccountId: acc, positionId: Number(p.id) }, 12000); f = ogRead(r.order || [], q); if (!f.by) bad.push('sans ordre de clôture'); } catch (e) { ko(e); }
+  if (!(f && f.by) && I.cl) {
+    const L = []; for (const id of [...new Set([I.cl, I.op])].filter(Boolean)) try { const r = await c.send(2181, { ctidTraderAccountId: acc, orderId: Number(id) }, 12000); if (r.order) L.push(r.order); } catch (e) { ko(e); }
+    const g = ogRead(L, q); if (g.by) f = g; else if (!f) f = g;
+  }
+  return { f, err: f && f.by ? '' : [...new Set(bad)].join(', ') || 'réponse vide' };
+}
+const OG_V = 2; /* change avec la façon de demander : les positions abandonnées avant sont relues */
+/* reste à lire : trois essais, puis un toutes les 6 heures (jamais abandonné pour de bon) */
+function ogTodo(p, now) { const m = ogOf(p.id) || {}; return p.closed && now - p.closeTs < 30 * 864e5 && !m.by && (m.kv !== OG_V || (m.ko || 0) < 3 || now - (m.try || 0) > 6 * 36e5); }
 async function ogScan(c) {
-  const now = Date.now(), todo = ctPositions().filter(p => p.closed && now - p.closeTs < 30 * 864e5 && !(ogOf(p.id) || {}).by && ((ogOf(p.id) || {}).ko || 0) < 3).slice(0, 12);
-  for (const p of todo) {
-    const m = ogOf(p.id) || {};
+  const now = Date.now();
+  for (const p of ctPositions().filter(p => ogTodo(p, now)).slice(0, 12)) {
+    const m = ogOf(p.id) || {}, n = (m.kv === OG_V ? m.ko || 0 : 0) + 1, base = { at: m.at || p.closeTs, kv: OG_V, try: now };
     try {
-      const r = await c.send(2183, { ctidTraderAccountId: Number(CT.acc), positionId: Number(p.id), fromTimestamp: Math.floor(p.openTs - 14 * 864e5), toTimestamp: now }, 12000), f = ogRead(r.order || [], p);
-      ogPut(p.id, { at: m.at || p.closeTs, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', ...(f.by ? {} : { ko: (m.ko || 0) + 1 }) });
-    } catch (e) { ogPut(p.id, { at: m.at || p.closeTs, ko: (m.ko || 0) + 1 }); if (e.lost) break; }
+      const { f, err } = await ogAsk(c, p);
+      ogPut(p.id, f ? { ...base, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', err, ko: f.by ? 0 : n } : { ...base, err, ko: n });
+    } catch (e) { if (e.lost) break; ogPut(p.id, { ...base, err: e.code || 'erreur', ko: n }); } /* réseau coupé : ça ne compte pas comme un refus */
     await new Promise(r => setTimeout(r, 120));
   }
+}
+/* appli ouverte : l'ordre qui ferme la position arrive en direct, plus rien à demander */
+function ogLive(id, o) {
+  if (!o || !o.closingOrder) return; const m = ogOf(id) || {}, f = ogRead([o], { id, dir: 'Achat', entry: 0, digits: 2, oids: { cl: String(o.orderId) } }); if (!f.by) return;
+  ogPut(id, { at: m.at || Date.now(), kv: OG_V, by: f.by, tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, tr: !!(f.tr || m.tr), err: '', ko: 0 });
 }
 /* ordre parti de l'appli, sans fiche : elle le SAIT (la trace est écrite avant l'envoi) */
 function ogFree(p) {

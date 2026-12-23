@@ -100,7 +100,7 @@ const fmHM = (ts, ref) => { const D = new Date(ts); return (ref && dayOf(ts) !==
 const fmPx = v => Number(v).toLocaleString('fr-FR', { maximumFractionDigits: v > 1000 ? 1 : v > 20 ? 2 : 5 });
 const fmR = (F, v) => F.u ? rR(v) : '';
 function fmGeo(I, rec) {
-  const { G, F } = rec, W = 340, H = 236, L = 4, Rg = 74, T = 16, Bt = 24, X1 = W - Rg, has = G[2].length > 0, wP = G[0].length ? 0.12 : 0, xa = L + (X1 - L) * wP, xb = has ? L + (X1 - L) * 0.64 : X1 - 8;
+  const { G, F } = rec, W = 340, H = 236, L = 4, Rg = 86, T = 16, Bt = 24, X1 = W - Rg, has = G[2].length > 0, wP = G[0].length ? 0.12 : 0, xa = L + (X1 - L) * wP, xb = has ? L + (X1 - L) * 0.64 : X1 - 8;
   const u = I.R > 0 ? I.R : Math.abs(I.x - I.e) || I.e * 0.001, all = G.flat(), lv = [I.e, I.x, I.s0, I.tp].filter(Number.isFinite);
   let lo = Math.min(...lv, ...G[1].map(q => q[1])), hi = Math.max(...lv, ...G[1].map(q => q[2])); const span = hi - lo || u, lo2 = Math.min(lo, ...all.map(q => q[1])), hi2 = Math.max(hi, ...all.map(q => q[2])); /* après la sortie : on montre, sans écraser le trade */
   lo = Math.max(lo2, lo - span * 1.5); hi = Math.min(hi2, hi + span * 1.5); const pad = (hi - lo) * 0.04; lo -= pad; hi += pad;

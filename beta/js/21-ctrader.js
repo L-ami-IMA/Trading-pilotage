@@ -323,7 +323,7 @@ async function ctAutoHowScan(c) {
     await dbPut('trades', u); upsert(trades, u); if (r) n++;
   }
   /* clôtures devinées de travers avant que cTrader ne dise la vérité : corrigées, sauf si tu y as répondu toi-même */
-  for (const t of trades.filter(t => isClosed(t) && t.exitm?.howAuto && t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure && !(Number(t.tPart) > 0) && !t.ct?.partial)) {
+  for (const t of trades.filter(t => isClosed(t) && (t.exitm?.howAuto ? t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure : t.exitm?.howAsk && !t.exitm.how) && !(Number(t.tPart) > 0) && !t.ct?.partial)) {
     const G = ogHow(t); if (!G) continue; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { delete em.afterAuto; delete em.watch; }
     const u = { ...t, exitm: em, ...(same ? {} : { events: [...(t.events || []), { date: nowI, label: `Clôture corrigée : ${emHowLabel(G.v)} (${G.why})` }] }) }; await dbPut('trades', u); upsert(trades, u); if (!same) n++;
   }
@@ -401,7 +401,9 @@ function trailStatusHtml(t) {
   const ct = typeof ctReady === 'function' && ctReady();
   return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
-function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === 'object' && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
+function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === 'object' && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. ${howGuess(t, A)}Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
+/* devinée d'après les prix : dit, avec la raison donnée par cTrader (sinon personne ne voit que la lecture échoue) */
+function howGuess(t, A) { if (A.sure || !(t.ct && t.ct.posId)) return ''; const m = ogOf(t.ct.posId); return `Deviné d’après les prix : cTrader ${m && m.err ? `n’a pas dit comment elle s’est fermée (${esc(m.err)})` : 'n’a pas encore répondu'}. `; }
 function ctWatchHtml(t) {
   if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
