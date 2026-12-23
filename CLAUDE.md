@@ -297,7 +297,10 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · bleu-gris pointillé sous les bougies (`srBands`), hors de l'écran = repère au bord ; jamais dans `cvDraws`, donc ni éléments, ni droit, ni ordre. « Garder » = horizontale `src:'sr'` avec `tol` = la zone,
       NON sélectionnée (sinon « Entrer sur cette ligne » apparaît) ; ces traits gardés ne débloquent pas le bouton ;
     · « Ces zones tiennent-elles ? » (`srCheck`) : passé de ses instruments en H3, H1, M15, M5 contre des niveaux au hasard ; résultat dans `CT.srCk`. Sur 600 000 bougies aléatoires : écart −0,1 point ± 0,8, donc pas de biais.
-      Une marche au hasard montre aussi 2 zones en moyenne : une zone affichée n'est pas une preuve. Résultat sur ses vraies bougies : pas encore connu, à lui demander avant de faire les canaux ;
+      Une marche au hasard montre aussi 2 zones en moyenne : une zone affichée n'est pas une preuve. Résultat sur ses vraies bougies : pas encore connu ;
+    · CANAL (`srChan`, 23/12 après-midi : « pas trop convaincu », mais il veut voir). Un seul par UT, 2 touches par bord et 5 au total, 3 allers-retours, 30 bougies, prix encore dedans ; 1 canal + 2 zones au plus.
+      Dessiné par `cvEdges` (`srCd`), donc gardé au même endroit. Sur du hasard : pas de biais non plus (−0,4 ± 1,0), mais un canal s'affiche 1 fois sur 3 à 1 fois sur 2. À L'ESSAI : on efface si ça ne l'aide pas.
+      Pour effacer : retirer `42-second-regard.js` de `beta/index.html`, le css « second regard » et les deux essais (vérifié : rien d'autre ne casse) ;
     · essais : `node tests/zones.js` (calcul) et `tests/regard.py` (écran).
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
     · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
@@ -408,7 +411,7 @@ l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
-**Idées proposées, pas commencées** : second regard, suite : canaux (2 touches de chaque côté au moins), puis triangles en dernier, seulement si les zones lui servent ; zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
+**Idées proposées, pas commencées** : second regard, suite : triangles, seulement si zones et canaux lui servent ; zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
 carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
