@@ -45,35 +45,41 @@ function srPick(Z, px, L) {
   return out;
 }
 /* LE canal du moment, ou rien (un seul : deux canaux à la fois, c'est qu'il n'y en a pas de clair).
-   Exigences : 2 touches par bord et 5 au total, 3 allers-retours au moins, 30 bougies, presque aucune clôture dehors, prix encore dedans.
+   Exigences : 2 touches par bord et 5 au total, chaque bord touché dans la seconde moitié (`AGE`), 3 allers-retours au moins, 30 bougies, presque aucune clôture dehors, prix encore dedans.
    Rendu : bord bas en début (t0, p0) et à la dernière bougie (t1, p1), largeur w. */
-const SC = { WIN: 300, TOL: .3, OUT: .25, LEN: 30, NB: 5, ALT: 3, WMIN: 2.5, WMAX: 14 };
-function srChan(B) {
-  B = B.slice(-SC.WIN); const n = B.length, A = srAtr(B); if (n < 60 || !(A > 0)) return null;
-  const P = srPiv(B, A), tol = SC.TOL * A, out = SC.OUT * A, last = n - 1; let best = null;
+/* deux échelles pour les figures : les 300 dernières bougies, puis les 700 dernières avec de plus grands sommets et une tolérance double (son grand canal D1 dure plus de 600 jours) */
+const SW = [{ f: 1, WIN: 300, K: 3 }, { f: 2, WIN: 700, K: 6 }];
+const SC = { AGE: .5, TOL: .3, OUT: .25, LEN: 30, NB: 5, ALT: 3, WMIN: 2.5, WMAX: 14 };
+/* un bord que le prix n'a plus touché depuis longtemps n'est plus un bord : chaque côté doit avoir servi dans la dernière partie de la figure */
+const srOld = (T, last, len) => [1, -1].some(s => { const L = T.filter(q => q.s === s).pop(); return !L || last - L.i > SC.AGE * len; });
+function srChan(B0) {
+  let best = null;
+  for (const Q of SW) {
+  const B = B0.slice(-Q.WIN), n = B.length, A0 = srAtr(B); if (n < 60 || !(A0 > 0) || (Q.f > 1 && n < 200)) continue;
+  const A = A0 * Q.f, P = srPiv(B, A0, Q.K, SR.REACT * Q.f), tol = SC.TOL * A, out = SC.OUT * A, last = n - 1, LEN = SC.LEN * Q.f, sep = SR.SEP * Q.f;
   for (const s of [1, -1]) { /* s = 1 : on part du bord haut */
     const S = P.filter(q => q.s === s), O = P.filter(q => q.s === -s);
     for (let x = 0; x < S.length; x++) for (let y = S.length - 1; y > x; y--) {
-      const a = S[x], b = S[y]; if (b.i - a.i < 15 || last - a.i < SC.LEN) continue; const m = (b.p - a.p) / (b.i - a.i); if (Math.abs(m) > .5 * A) continue;
+      const a = S[x], b = S[y]; if (b.i - a.i < .5 * LEN || last - a.i < LEN) continue; const m = (b.p - a.p) / (b.i - a.i); if (Math.abs(m) > .5 * A0) continue;
       const L = k => a.p + m * (k - a.i), len = last - a.i, max = Math.max(1, Math.floor(len * .02)); if (s * (B[last].c - L(last)) > out) continue;
       let v = 0; for (let k = a.i; k <= last && v <= max; k++) if (s * (B[k].c - L(k)) > out || s * ((s > 0 ? B[k].h : B[k].l) - L(k)) > .9 * A) v++; if (v > max) continue;
       const D = O.filter(q => q.i >= a.i - 5).map(q => ({ q, d: s * (L(q.i) - q.p) })).sort((u, w) => w.d - u.d);
       for (let c = 0; c < Math.min(3, D.length); c++) {
         const w = D[c].d; if (w < SC.WMIN * A || w > SC.WMAX * A) continue; if (s * (L(last) - B[last].c) > w + out) continue;
         let u = v; for (let k = a.i; k <= last && u <= max; k++) { const e = s * (L(k) - B[k].c); if (e > w + out || s * (L(k) - (s > 0 ? B[k].l : B[k].h)) > w + .9 * A) u++; } if (u > max) continue;
-        const T = []; [...S.filter(q => q.i >= a.i && Math.abs(q.p - L(q.i)) <= tol), ...D.filter(q => Math.abs(q.d - w) <= tol).map(q => q.q)].sort((g, h) => g.i - h.i).forEach(q => { const l = T.filter(z => z.s === q.s).pop(); if (!l || q.i - l.i >= SR.SEP) T.push(q); });
-        const nh = T.filter(q => q.s > 0).length, nb = T.length - nh; if (nh < 2 || nb < 2 || T.length < SC.NB) continue; let alt = 0; for (let k = 1; k < T.length; k++) if (T[k].s !== T[k - 1].s) alt++; if (alt < SC.ALT || last - T[T.length - 1].i > .5 * len) continue;
-        const sc = T.reduce((g, q) => g + q.r * (.5 + .5 * q.i / n), 0) + .6 * alt + len / 60 - 1.2 * u; if (best && best.sc >= sc) continue;
-        const i0 = Math.min(a.i, T[0].i), off = s > 0 ? -w : 0; best = { ch: true, t0: B[i0].t, p0: L(i0) + off, t1: B[last].t, p1: L(last) + off, w, m, n: T.length, nh, nb, pts: T.map(q => ({ t: q.t, p: q.p, s: q.s })), tl: T[T.length - 1].t, atr: A, sc, len: last - i0 };
+        const T = []; [...S.filter(q => q.i >= a.i && Math.abs(q.p - L(q.i)) <= tol), ...D.filter(q => Math.abs(q.d - w) <= tol).map(q => q.q)].sort((g, h) => g.i - h.i).forEach(q => { const l = T.filter(z => z.s === q.s).pop(); if (!l || q.i - l.i >= sep) T.push(q); });
+        const nh = T.filter(q => q.s > 0).length, nb = T.length - nh; if (nh < 2 || nb < 2 || T.length < SC.NB) continue; let alt = 0; for (let k = 1; k < T.length; k++) if (T[k].s !== T[k - 1].s) alt++; if (alt < SC.ALT || last - T[T.length - 1].i > .5 * len || srOld(T, last, len)) continue;
+        const sc = T.reduce((g, q) => g + Math.min(3, q.r / Q.f) * (.5 + .5 * q.i / n), 0) + .6 * alt + Math.min(3, len / 60) - 1.2 * u; if (best && best.sc >= sc) continue;
+        const i0 = Math.min(a.i, T[0].i), off = s > 0 ? -w : 0; best = { ch: true, t0: B[i0].t, p0: L(i0) + off, t1: B[last].t, p1: L(last) + off, w, m, n: T.length, nh, nb, pts: T.map(q => ({ t: q.t, p: q.p, s: q.s })), tl: T[T.length - 1].t, atr: A0, sc, f: Q.f, len: last - i0 };
       }
     }
+  }
   }
   return best;
 }
 /* LA figure qui se resserre : triangle ou biseau (sa capture du 23/12, 18 h 37 : « cette concentration de prix »). Deux droites NON parallèles, prix coincé entre les deux.
    Chaque bord : 2 touches au moins, 5 en tout (6 si la figure est courte), 3 allers-retours ; l'écart a fondu d'au moins 30 % (la sienne : 36 à 41 %) ; la pointe est devant (à 2,3 fois sa longueur au plus, par construction) ; aucune clôture nette dehors.
    Cherchée à deux échelles : les 300 dernières bougies, puis les 700 dernières avec de plus grands sommets et une tolérance double. */
-const SW = [{ f: 1, WIN: 300, K: 3 }, { f: 2, WIN: 700, K: 6 }];
 function srWedge(B0) {
   let best = null;
   for (const Q of SW) {
@@ -93,7 +99,7 @@ function srWedge(B0) {
     const H = lines(1), D = H.length ? lines(-1) : [];
     for (const h of H) for (const d of D) {
       const i0 = Math.max(h.i, d.i), len = last - i0, w0 = h.L(i0) - d.L(i0), w1 = h.L(last) - d.L(last), g = d.m - h.m; if (len < LEN || Math.abs(h.i - d.i) > .5 * len || !(g > 0) || w1 < .8 * A || w0 < SC.WMIN * A || w1 > .7 * w0) continue;
-      const T = [...h.T, ...d.T].sort((a, b) => a.i - b.i); if (T.length < (len >= 2 * LEN ? SC.NB : SC.NB + 1) || last - T[T.length - 1].i > .4 * len) continue; let alt = 0; for (let k = 1; k < T.length; k++) if (T[k].s !== T[k - 1].s) alt++; if (alt < SC.ALT) continue;
+      const T = [...h.T, ...d.T].sort((a, b) => a.i - b.i); if (T.length < (len >= 2 * LEN ? SC.NB : SC.NB + 1) || last - T[T.length - 1].i > .4 * len || srOld(T, last, len)) continue; let alt = 0; for (let k = 1; k < T.length; k++) if (T[k].s !== T[k - 1].s) alt++; if (alt < SC.ALT) continue;
       const sc = h.sc + d.sc + .6 * alt + Math.min(3, len / 60); if (best && best.sc >= sc) continue;
       const j0 = Math.min(h.i, d.i), E = x => { const u = x.T[0], w = x.T[x.T.length - 1]; return { a: { t: B[u.i].t, p: x.L(u.i) }, b: { t: B[w.i].t, p: x.L(w.i) } }; }, fl = .2 * w0 / len, up = h.m > fl ? 1 : h.m < -fl ? -1 : 0, lo = d.m > fl ? 1 : d.m < -fl ? -1 : 0;
       best = { ch: true, tri: true, t0: B[j0].t, t1: B[last].t, lo: E(d), hi: E(h), p1: d.L(last), h1: h.L(last), ml: d.m, mh: h.m, w0, w1, n: T.length, nh: h.T.length, nb: d.T.length, pts: T.map(q => ({ t: q.t, p: q.p, s: q.s })), tl: T[T.length - 1].t, atr: A0, sc, len: last - j0,
@@ -103,7 +109,7 @@ function srWedge(B0) {
   return best;
 }
 /* canal ou triangle, quand les deux collent au même mouvement : deux droites libres s'ajustent toujours un peu mieux que deux parallèles, donc le triangle doit être meilleur d'au moins 15 % */
-const srArb = (C, W) => W.sc > 1.15 * (C.sc - Math.max(0, C.len / 60 - 3)) ? W : C;
+const srArb = (C, W) => W.sc > 1.15 * C.sc ? W : C;
 /* ce qui lui est arrivé depuis qu'elle est figée : clôture nette de l'autre côté = cassée */
 function srBroke(z, B, P, now) { let s = z.side; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const k = b.c > z.hi + .25 * z.atr ? 1 : b.c < z.lo - .25 * z.atr ? -1 : 0; if (k && s && k !== s) return { t: b.t + P, dir: k }; if (k) s = k; } return null; }
 
@@ -165,7 +171,7 @@ async function srLook() {
   if (CV.bars.length < SR.WIN && CV.more) { SV.busy = true; srChrome(); srTip('Je remonte dans l’historique…', 15000); try { await srDeep(); } catch { } SV.busy = false; if (!CV.on || srKey() !== k) { CV.tip = ''; srChrome(); cvHintSync(); return; } }
   const B = srClosed(), L = B[B.length - 1]; if (!L) { srChrome(); return; } const no = srNo(), at = L.t + cvPer(CV.ut);
   let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(z => z && !srClash(z) && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr));
-  if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1]))) || srSame(E, G, F[0].t0, F[0].t1, F[1].t0)) F = [srArb(...F)]; SV.arb = F[0].id; } /* canal OU triangle ? Deux lectures du même mouvement : une seule (`srArb`). Deux mouvements différents : les deux. */
+  if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1]))) || srSame(E, G, F[0].t0, F[0].t1, F[1].t0)) { const w = srArb(...F), o = F.find(z => z !== w); w.alt = o; o.alt = w; F = [w]; } } /* canal OU triangle ? Deux lectures du même mouvement : une seule (`srArb`), l'autre reste à un toucher (« Autre lecture »). Deux mouvements différents : les deux. */
   const Z = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, SR.MAX - F.length).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) })), n = Z.length;
   SV.R[k] = [...Z, ...F]; SV.on[k] = 1; const W = [...F.map(z => 'un ' + srNm(z).toLowerCase()), ...(n ? [n > 1 ? `${n} zones` : 'une zone'] : [])], one = W.length === 1 && n < 2, s = W.length > 1 ? W.slice(0, -1).join(', ') + ' et ' + W[W.length - 1] : W[0] || '';
   srTip(s ? `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : `Rien de plus solide que tes traits en ${CV.ut}`); srChrome(); cvDirty();
@@ -240,6 +246,7 @@ function srTap(px, py) {
 }
 function srAct(k) {
   const z = (SV.R[srKey()] || []).find(q => q.id === SV.sel); if (!z) return; navigator.vibrate?.(k === 'keep' ? 15 : 8);
+  if (k === 'alt') { if (!z.alt) return; SV.R[srKey()] = SV.R[srKey()].map(q => q === z ? z.alt : q); SV.sel = z.alt.id; srChrome(); cvDirty(); return; }
   if (k === 'keep' && z.ch) {
     const dg = 10 ** cvDig(), rd = v => Math.round(v * dg) / dg, d = { ...srCd(z), id: 'd' + Date.now().toString(36), at: new Date().toISOString(), src: 'sr' }; for (const q of cvPts(d)) d[q].p = rd(d[q].p); if (d.dp) d.dp = rd(d.dp);
     cvDrSet([...cvDrList(), d]); z.off = true; SV.sel = null; cvDrChrome(); toast(`C’est ton ${z.tri ? srNm(z).split(' ')[0].toLowerCase() : 'canal'} maintenant : il compte comme les autres.`);
@@ -257,6 +264,7 @@ function srChrome() {
   const ck = CT && CT.srCk, dg = cvDig() > 1 && (z.p || z.p1) > 500 ? 0 : cvDig(), kv = ck && (z.tri ? ck.w : z.ch ? ck.c : ck.v), sl = z.ch && z.p1 - z.p0, way = !z.ch || z.tri ? '' : Math.abs(sl) < .5 * z.w ? 'à plat' : sl > 0 ? 'montant' : 'descendant';
   bar.innerHTML = `<div class="sr-t"><b>${z.brk ? `${srNm(z)} cassé${z.ch ? '' : 'e'} vers le ${z.brk.dir > 0 ? 'haut' : 'bas'}` : z.ch ? `${srNm(z)}${way ? ' ' + way : ''} ${CV.ut} : ${z.n} touches` : `Zone ${CV.ut} : ${z.n} touches`}</b><small>${z.ch ? `${z.nh} en haut, ${z.nb} en bas, ${z.tri ? `écart passé de ${cvFmt(z.w0, dg)} à ${cvFmt(z.w1, dg)} points` : `large de ${cvFmt(z.w, dg)} points`}` : `${cvFmt(z.lo, dg)} à ${cvFmt(z.hi, dg)}`}, dernière touche ${rdAgo(z.tl)}</small></div>
     <div class="sr-a"><button type="button" data-sr="no">Cacher</button><button type="button" class="go" data-sr="keep">Garder comme mon ${z.tri ? srNm(z).split(' ')[0].toLowerCase() : z.ch ? 'canal' : 'trait'}</button></div>
+    ${z.alt ? `<button type="button" class="sr-alt" data-sr="alt">${hmIc('loop')}<span>Autre lecture : ${srNm(z.alt).toLowerCase()}, ${z.alt.n} touches</span></button>` : ''}
     <button type="button" class="sr-q" data-sr="ck">${kv && kv.n ? srCkLine(kv) : `Ces ${z.tri ? 'triangles tiennent-ils' : z.ch ? 'canaux tiennent-ils' : 'zones tiennent-elles'} mieux que le hasard ?`}</button>`;
 }
 const srPc = v => Math.round(100 * v) + ' %';
