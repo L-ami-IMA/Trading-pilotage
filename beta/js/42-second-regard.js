@@ -102,6 +102,8 @@ function srWedge(B0) {
   }
   return best;
 }
+/* canal ou triangle, quand les deux collent au même mouvement : deux droites libres s'ajustent toujours un peu mieux que deux parallèles, donc le triangle doit être meilleur d'au moins 15 % */
+const srArb = (C, W) => W.sc > 1.15 * (C.sc - Math.max(0, C.len / 60 - 3)) ? W : C;
 /* ce qui lui est arrivé depuis qu'elle est figée : clôture nette de l'autre côté = cassée */
 function srBroke(z, B, P, now) { let s = z.side; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const k = b.c > z.hi + .25 * z.atr ? 1 : b.c < z.lo - .25 * z.atr ? -1 : 0; if (k && s && k !== s) return { t: b.t + P, dir: k }; if (k) s = k; } return null; }
 
@@ -163,7 +165,7 @@ async function srLook() {
   if (CV.bars.length < SR.WIN && CV.more) { SV.busy = true; srChrome(); srTip('Je remonte dans l’historique…', 15000); try { await srDeep(); } catch { } SV.busy = false; if (!CV.on || srKey() !== k) { CV.tip = ''; srChrome(); cvHintSync(); return; } }
   const B = srClosed(), L = B[B.length - 1]; if (!L) { srChrome(); return; } const no = srNo(), at = L.t + cvPer(CV.ut);
   let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(z => z && !srClash(z) && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr));
-  if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1])))) F = [F[0].sc > F[1].sc ? F[0] : F[1]]; } /* deux lectures du même mouvement : la plus solide seulement */
+  if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1]))) || srSame(E, G, F[0].t0, F[0].t1, F[1].t0)) F = [srArb(...F)]; SV.arb = F[0].id; } /* canal OU triangle ? Deux lectures du même mouvement : une seule (`srArb`). Deux mouvements différents : les deux. */
   const Z = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, SR.MAX - F.length).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) })), n = Z.length;
   SV.R[k] = [...Z, ...F]; SV.on[k] = 1; const W = [...F.map(z => 'un ' + srNm(z).toLowerCase()), ...(n ? [n > 1 ? `${n} zones` : 'une zone'] : [])], one = W.length === 1 && n < 2, s = W.length > 1 ? W.slice(0, -1).join(', ') + ' et ' + W[W.length - 1] : W[0] || '';
   srTip(s ? `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : `Rien de plus solide que tes traits en ${CV.ut}`); srChrome(); cvDirty();
@@ -173,11 +175,17 @@ const srNm = z => z.tri ? z.nm : z.ch ? 'Canal' : 'Zone';
 const srCd = z => z.tri ? { id: '_sr' + srKey() + z.id, type: 'tri', ut: CV.ut, a: { ...z.lo.a }, b: { ...z.lo.b }, c: { ...z.hi.a }, d: { ...z.hi.b } } : { id: '_sr' + srKey() + z.id, type: 'chan', ut: CV.ut, a: { t: z.t0, p: z.p0 }, b: { t: z.t1, p: z.p1 }, dp: z.w, ext: 1 };
 /* deux bords confondus sur la seconde moitié de la figure (une oblique plus courte est prolongée pour comparer) */
 const srNear = (e, m, z) => [z.t0 + (z.t1 - z.t0) * .5, z.t1].every(t => Math.abs(lnAt({ ...e, ext: 2 }, t, CV.inst) - lnAt(m.type === 'h' ? m : { ...m, ext: 2 }, t, CV.inst)) < .8 * z.atr);
+/* deux figures du MÊME mouvement : durées voisines (du simple au double) et plus de la moitié de l'espace en commun, au milieu et à la fin. Un petit triangle dans un grand canal reste une autre lecture. */
+function srSame(E, G, t0, t1, s0) {
+  if (E.length < 2 || G.length < 2) return false; const a = lnOpenMs(t0, t1, CV.inst), b = lnOpenMs(s0, t1, CV.inst); if (!(b > 0) || a / b > 2 || b / a > 2) return false;
+  const at = (Q, t) => Q.map(e => lnAt({ ...e, ext: 2 }, t, CV.inst)).sort((x, y) => x - y);
+  return [t0 + (t1 - t0) * .5, t1].every(t => { const [l, h] = at(E, t), [m, k] = at(G, t); return Math.min(h, k) - Math.max(l, m) > .5 * Math.max(h - l, k - m); });
+}
 /* tu l'as déjà : un de tes traits passe dans la zone ; pour une figure, un bord d'un de tes canaux ou triangles, ou tes traits sur les deux bords */
 function srClash(z, Y = srYours()) {
   if (!z.ch) return Y.some(v => v >= z.lo - .5 * z.atr && v <= z.hi + .5 * z.atr);
   const E = cvEdges(srCd(z)), L = cvDrVis(), M = L.flatMap(d => cvEdges(d));
-  return L.some(d => cvIsZone(d) && cvEdges(d).some(m => E.some(e => srNear(e, m, z)))) || E.every(e => M.some(m => srNear(e, m, z)));
+  return L.some(d => cvIsZone(d) && (cvEdges(d).some(m => E.some(e => srNear(e, m, z))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))) || E.every(e => M.some(m => srNear(e, m, z)));
 }
 function srBrokeC(z, B, P, now) { const [lo, hi] = cvEdges(srCd(z)), q = .25 * z.atr; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const t = b.t + P; if (b.c > lnAt(hi, t, CV.inst) + q) return { t, dir: 1 }; if (b.c < lnAt(lo, t, CV.inst) - q) return { t, dir: -1 }; } return null; }
 /* ce qui reste à montrer : si tu traces dessus, la sienne s'efface */

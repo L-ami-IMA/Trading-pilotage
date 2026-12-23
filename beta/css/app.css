@@ -2513,3 +2513,11 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .jm{display:grid;gap:7px;margin-top:14px;padding-top:13px;border-top:1px solid var(--hl);--m:#8fa9c9}.jm.over{--m:#ef6a75}.jm.full{--m:#5b9cff}
 .jm>div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}.jm b{font-size:17px;font-variant-numeric:tabular-nums}.jm span{font-size:14px;color:color-mix(in srgb,var(--m) 65%,#fff)}
 .jm i{height:8px;border-radius:9px;overflow:hidden;background:#23344b}.jm u{display:block;height:100%;border-radius:9px;background:var(--m)}.jm small{font-size:13px;line-height:1.4;color:var(--soft)}
+
+/* le trait de chaque UT sous son nom (barre du haut et Style) : la légende est là où on choisit l'UT */
+.cv-uts button,.cvs-ut button{position:relative}.cv-uts button{padding-bottom:5px}
+.cvs-seg.cvs-ut button{padding-bottom:5px!important}
+:is(.cv-uts,.cvs-ut) button i{position:absolute;left:50%;bottom:4px;width:17px;border-radius:2px;background:var(--u);transform:translateX(-50%)}
+:is(.cv-uts,.cvs-ut) button i.d{background:repeating-linear-gradient(90deg,var(--u) 0 7px,transparent 7px 10px)}:is(.cv-uts,.cvs-ut) button i.p{background:repeating-linear-gradient(90deg,var(--u) 0 2px,transparent 2px 5px)}
+.cv-uts button.on{background:#2f4b6e;color:#fff}
+.hg-n{display:block;margin-top:11px;font-size:13px;line-height:1.35;color:var(--soft)}

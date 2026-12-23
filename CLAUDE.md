@@ -294,10 +294,13 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
   - LA MISE (23/12 au soir, sa remarque : 0,01 lot et 0,1 lot ne se vivent pas pareil, même à R égal). Liste du Journal : lot sous le résultat (`jLot`). Fiche : `jMiseHtml`, risque à l'entrée comparé à SON DROIT CE JOUR-LÀ
     (`jMise`, historique de `expoLadder`) : essai < 25 %, réduite < 75 %, pleine ≤ 110 %, au-dessus. Évolution → Ton exposition : « x sur y dans tes règles » par niveau de mise. Accueil : pertes du jour au centime sous 10 € (avant : rien sous 0,50 €) ;
     la ligne d'arrêt reste fixe, c'est écrit. Essais : `tests/mise.py`.
-    · À DÉCIDER PAR LUI (question posée le 23/12) : `expoLadder` fait monter le droit après 20 trades propres QUELLE QUE SOIT la mise (20 trades à 0,01 lot suffisent). Proposé : ne compter que les mises ≥ la moitié du droit ; les plus petites
-      ne font ni monter ni redescendre le compteur, les fautes graves comptent toujours. Rien changé dans la règle.
+    · LA MISE COMPTE POUR LE DROIT (son accord, 23/12 à 20 h 17 : « Oui, applique cette règle ») : `expoLadder` ne fait avancer le compteur qu'avec au moins la moitié du droit du moment en jeu (`EXPO_MIN`, 5 points de marge pour l'arrondi du lot) ;
+      une mise plus petite est neutre (`X.small`), sauf faute grave = un palier de moins. Appliquée à tout l'historique depuis `expoStart`. Dit sur l'Accueil, dans les règles et dans la fiche. Essais : `tests/couleurs.py`.
   - TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
     (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
+  - COULEURS DES UT (23/12 à 20 h 17, « les couleurs flashy, je ne suis pas fan ») : une seule règle, grande UT = CLAIR et ÉPAIS, petite UT = éteint et fin, M15 en tirets, M5 en points (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Ivoire, sable, argile, vieux rose, prune, ardoise.
+    Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
+    Ne pas remettre de vert / rouge vifs (bougies, stop, objectif) ni de bleu (entrée) dans les UT.
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). Zones S/R que ses traits ne couvrent pas. Règles à garder :
     · bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`) ;
     · 3 zones au plus (`srFind` → `srPick`), bougies fermées, figées au toucher ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT ;
@@ -311,6 +314,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · 23/12 au soir, son avis : zones « pas mal en fait » mais il voulait plus de contacts sur plus d'historique (→ `SR.WIN` 1 200 bougies, 4 contacts au moins, `srDeep` charge l'historique) ; canaux « je trouve ça bien » ;
       TRIANGLES ET BISEAUX demandés avec sa capture (`srWedge`, deux échelles) : sa figure du DAX W1, relevée sur la capture, est rejouée dans `tests/zones.js` et doit rester reconnue. Sur du hasard : pas de biais
       (−0,6 ± 1,4), mais une figure s'affiche 1 fois sur 2 : ne jamais la présenter comme une preuve ;
+    · canal OU triangle : même mouvement (`srSame` : durées du simple au double, plus de la moitié de l'espace en commun) → un seul (`srArb` : le triangle doit être 15 % mieux touché) ; mouvements différents → les deux. Mesuré : 0 vrai canal sur 130 pris pour un triangle ;
     · zone gardée = horizontale BORNÉE (`t1` : du premier au dernier contact + 5 à 15 bougies), bouts carrés à tirer, « Infini » pour l'ancien comportement. Seul le dessin est borné (`cvHx`) : ordres, passages et éléments inchangés ;
     · essais : `node tests/zones.js` (calcul) et `tests/regard.py` (écran).
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :

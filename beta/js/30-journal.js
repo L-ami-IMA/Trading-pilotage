@@ -111,7 +111,7 @@ function jMise(t) {
 const J_MISE = { test: ['Mise d’essai', 'Ton R se compare aux autres positions. La pression ressentie, non.'], part: ['Mise réduite', ''], full: ['Pleine mise', ''], over: ['Au-dessus de ton droit', ''] };
 function jMiseHtml(t) {
   const M = jMise(t); if (!M.lot) return ''; const [w, say] = J_MISE[M.k] || ['', ''], pc = 100 * M.q;
-  return `<div class="jm ${M.k}"><div><b>${M.lot}</b>${w ? `<span>${w}</span>` : ''}</div>${M.k ? `<i><u style="width:${Math.max(2, Math.min(100, pc)).toFixed(0)}%"></u></i>` : ''}<small>${M.r > 0 ? `${jEur(M.r)} en jeu à l’entrée${M.k ? `, ${pc < 1 ? 'moins de 1' : Math.round(pc)} % des ${jEur(M.right)} permis ce jour-là` : ''}.` : 'Risque inconnu : il manque le stop de départ ou la valeur du point.'}${say ? ' ' + say : ''}</small></div>`;
+  return `<div class="jm ${M.k}"><div><b>${M.lot}</b>${w ? `<span>${w}</span>` : ''}</div>${M.k ? `<i><u style="width:${Math.max(2, Math.min(100, pc)).toFixed(0)}%"></u></i>` : ''}<small>${M.r > 0 ? `${jEur(M.r)} en jeu à l’entrée${M.k ? `, ${pc < 1 ? 'moins de 1' : Math.round(pc)} % des ${jEur(M.right)} permis ce jour-là` : ''}.` : 'Risque inconnu : il manque le stop de départ ou la valeur du point.'}${say ? ' ' + say : ''}${(X => X && X.small.has(t.id))(expoLadder()) ? ' Trop petite pour faire monter ton droit.' : ''}</small></div>`;
 }
 
 /* ---------- lignes de la liste ---------- */

@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     p.click('[data-cvtool=seg]'); ok(p.locator('#cvHint').is_visible() and 'Glisse' in p.inner_text('#cvHint'),'consigne tracé')
     bx=p.locator('#cvCanvas').bounding_box(); drag(p,bx['x']+80,bx['y']+500,bx['x']+260,bx['y']+350)
     ok(J(p,"cvDrList().length")==1 and p.locator('#cvSelBar').is_visible(),'oblique tracée, barre de réglage'); ok(J(p,"CV.tool")is None,'outil relâché')
-    p.click('[data-cvact=sty]'); ok(p.locator('#cvStyle').is_visible(),'style ouvert'); p.click('[data-cvcol="#ef4444"]'); ok(J(p,"cvDrList()[0].col")=='#ef4444','couleur'); p.click('[data-cvw="4"]'); ok(J(p,"cvDrList()[0].w")==4,'épaisseur'); p.click('[data-cvact=sty]')
+    p.click('[data-cvact=sty]'); ok(p.locator('#cvStyle').is_visible(),'style ouvert'); p.click('[data-cvcol="#d57573"]'); ok(J(p,"cvDrList()[0].col")=='#d57573','couleur'); p.click('[data-cvw="4"]'); ok(J(p,"cvDrList()[0].w")==4,'épaisseur'); p.click('[data-cvact=sty]')
     p.click('[data-cvact=lock]'); ok(J(p,"cvDrList()[0].lock")and not p.locator('#cvDel').is_visible(),'verrou : pas d’effacement'); p.click('[data-cvact=lock]')
     p.click('[data-cvact=inf]'); ok(J(p,"cvDrList()[0].ext")==1,'infini'); p.click('[data-cvact=pass]'); ok(J(p,"cvDrList()[0].pass")and p.locator('.cv-tol').is_visible(),'passages + tolérance')
     p.click('#cvDel'); ok(J(p,"cvDrList().length")==0,'effacé'); p.click('.t-act'); p.wait_for_timeout(200); ok(J(p,"cvDrList().length")==1,'remis'); p.evaluate("cvDrSet([]);CV.sel=null;cvDrChrome();cvDirty()")
