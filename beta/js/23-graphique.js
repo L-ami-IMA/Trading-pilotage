@@ -2,6 +2,7 @@
    GRAPHIQUE EN DIRECT : les bougies de ton broker (cTrader), sur tes 6 UT
    Lecture seule. Cours acheteur (bid), comme le graphique cTrader.
    Glisser = se déplacer · pincer = zoomer · appui long = réticule · double toucher = revenir au présent.
+   Un toucher dans le vide = le graphique seul, en grand ; un autre toucher = les UT, les outils et l'ordre reviennent (`cvFull`).
    H3 n'existe pas chez cTrader : elle est construite à partir des bougies H1 (tranches de 3 h, heure UTC).
    ========================================================================== */
 const CV_UT = { W1: [13, 7 * 864e5], D1: [12, 864e5], H3: [9, 3 * 36e5], H1: [9, 36e5], M15: [7, 9e5], M5: [5, 3e5] };
@@ -40,11 +41,11 @@ function cvBuild() {
     <div class="cv-selz" id="cvSelZ"></div>`;
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
-  new ResizeObserver(() => { cvSize(); cvDirty(); }).observe($('cvWrap'));
+  new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
   cvDrInit();
   cvGestures(CV.cv);
-  CV.cv.addEventListener('pointerdown', () => { if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
+  CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
   el.addEventListener('click', e => {
     if (e.target.closest('[data-cvx]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) ordClose(); else chartClose(); return; }
     if (e.target.closest('[data-cvord]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) return; if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
@@ -79,8 +80,14 @@ function cvChrome() {
   ip.innerHTML = L.map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('');
   CV.el.querySelectorAll('[data-cvut]').forEach(b => b.classList.toggle('on', b.dataset.cvut === CV.ut));
 }
-function cvMsg(html) { const m = $('cvMsg'); if (!m) return; m.innerHTML = html || ''; m.classList.toggle('hide', !html); }
+function cvMsg(html) { const m = $('cvMsg'); if (!m) return; if (html) cvFull(false); m.innerHTML = html || ''; m.classList.toggle('hide', !html); }
 
+/* le graphique seul, en grand : plus d'UT, d'outils ni de boutons autour. Tes traits, les prix et « Prix figé » restent. */
+function cvFull(v) {
+  if (!CV.el || !!CV.full === v) return;
+  CV.full = v; CV.el.classList.toggle('full', v);
+  if (!v) { CV.el.classList.add('back'); clearTimeout(CV.backT); CV.backT = setTimeout(() => CV.el.classList.remove('back'), 350); } /* les boutons reviennent : pas touchables tout de suite, le doigt peut être dessus */
+}
 function chartOpen() {
   cvBuild();
   const was = CV.on; CV.on = true; CV.el.classList.add('on'); document.body.classList.add('cv-lock');
@@ -96,7 +103,7 @@ function chartOpen() {
 }
 function chartClose(fromPop) {
   if (!CV.on) return;
-  CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
+  cvFull(false); CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
@@ -446,19 +453,22 @@ function cvOhlc(x, b, dg) {
 
 /* ---------- gestes ---------- */
 function cvGestures(cv) {
-  const P = new Map(); let pinch = null, lp = null, tapT = 0, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false, zoomed = false;
+  const P = new Map(); let pinch = null, lp = null, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false, zoomed = false, tapW = null, dbl = false, quiet = false;
+  const wait1 = ax => { clearTimeout(tapW); tapW = setTimeout(() => { tapW = null; if (ax || !CV.on || CV.tool || (typeof OR !== 'undefined' && OR.sheet)) return; navigator.vibrate?.(6); cvFull(!CV.full); }, 240); }; /* on attend un éventuel 2ᵉ toucher (retour au présent) */
   const PHs = () => Math.max(1, cvPH() - 16);
   const ymNow = () => CV.ym ? { ...CV.ym } : CV.yAuto ? { mid: (CV.yAuto.lo + CV.yAuto.hi) / 2, span: CV.yAuto.hi - CV.yAuto.lo } : null;
   const spanOk = v => Math.max(10 ** -cvDig() * 4, Math.min(1e9, v));
   const pt = e => { const r = cv.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   cv.addEventListener('pointerdown', e => {
-    cv.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); CV.vel = 0;
+    cv.setPointerCapture(e.pointerId); P.set(e.pointerId, pt(e)); if (P.size > 1) CV.vel = 0;
     if (P.size === 1) {
+      dbl = !!tapW; clearTimeout(tapW); tapW = null; quiet = !!CV.vel || !!CV.instOpen0; CV.instOpen0 = false; /* arrêter l'élan ou refermer la liste des instruments : ce toucher ne fait que ça */
+      CV.vel = 0;
       const p = pt(e); start = p; moved = false; lastX = p.x; lastY = p.y; lastT = performance.now(); CV.drag = true;
       axis = p.x > cvPW(); /* sur l'échelle de prix : glisser verticalement = écraser / étirer */
       clearTimeout(lp); if (!axis) lp = setTimeout(() => { if (!moved && P.size === 1) { CV.cross = { ...p }; navigator.vibrate?.(10); cvDirty(); } }, 380);
     } else if (P.size === 2) {
-      clearTimeout(lp); const [a, b] = [...P.values()];
+      dbl = false; clearTimeout(lp); const [a, b] = [...P.values()];
       pinch = { dx: Math.abs(a.x - b.x), dy: Math.abs(a.y - b.y), d: Math.hypot(a.x - b.x, a.y - b.y) || 1, bw: CV.bw, mid: (a.x + b.x) / 2, midY: (a.y + b.y) / 2, ym: ymNow() };
       pinch.idx = cvIdx(pinch.mid); axis = false;
       if (pinch.ym) { const hi0 = pinch.ym.mid + pinch.ym.span / 2; pinch.p0 = hi0 - (pinch.midY - 8) / PHs() * pinch.ym.span; }
@@ -503,16 +513,16 @@ function cvGestures(cv) {
     P.delete(e.pointerId); clearTimeout(lp);
     if (P.size === 1) { const q = [...P.values()][0]; start = q; lastX = q.x; lastY = q.y; lastT = performance.now(); moved = true; pinch = null; return; }
     if (P.size) return;
-    CV.drag = false; if (zoomed) cvZoomKeep(); zoomed = false; pinch = null;
+    CV.drag = false; if (zoomed) cvZoomKeep(); zoomed = false; pinch = null; const onAx = axis, cut = e.type === 'pointercancel';
     if (performance.now() - lastT > 80 || axis) CV.vel = 0;
     axis = false;
-    if (!moved) {
-      const now = performance.now();
-      if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { tapT = 0; cvDirty(); return; } /* placement SL / TP / entrée du ticket */
-      if (!CV.cross && start && cvDrTap(start.x, start.y)) { tapT = 0; cvDirty(); return; }
-      if (CV.cross && now - tapT > 300) { CV.cross = null; }
-      else if (now - tapT < 300) { CV.off = 0; CV.bw = cvBwFor(CV.ut); CV.vel = 0; CV.cross = null; CV.ym = null; }
-      tapT = now;
+    if (!moved && !cut) {
+      if (CV.full && !CV.cross && !dbl && !quiet) { wait1(); return; } /* en grand, un toucher ne fait qu'une chose : tout revient. Il n'attrape aucun trait. */
+      if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { cvDirty(); return; } /* placement SL / TP / entrée du ticket */
+      if (!CV.cross && start && !(dbl && CV.full) && cvDrTap(start.x, start.y)) { cvDirty(); return; }
+      if (CV.cross) CV.cross = null;
+      else if (dbl) { CV.off = 0; CV.bw = cvBwFor(CV.ut); CV.vel = 0; CV.cross = null; CV.ym = null; }
+      else if (!quiet && start) wait1(onAx); /* sur l'échelle des prix : seulement le double toucher */
     }
     cvDirty();
   };

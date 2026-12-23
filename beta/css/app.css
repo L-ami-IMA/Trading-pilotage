@@ -2522,3 +2522,6 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .cv-uts button.on{background:#2f4b6e;color:#fff}
 .hg-n{display:block;margin-top:11px;font-size:13px;line-height:1.35;color:var(--soft)}
 .sr-alt{display:flex;align-items:center;gap:9px;min-height:44px;padding:0 14px;border:1px dashed #8fa9c9;border-radius:15px;background:none;color:#c4d4e8;font-size:14.5px;font-weight:600;text-align:left}.sr-alt .hm-ic{width:18px;height:18px;flex:none}
+/* un toucher sur le graphique : il prend tout l'écran ; un autre : tout revient (`cvFull`) */
+.cv.full>:is(.cv-top,.cv-dock,.cv-selz),.cv.full :is(.cv-sr,.cv-auto,.cv-hint,.cv-ipop){display:none}
+.cv.back>:is(.cv-top,.cv-dock,.cv-selz),.cv.back .cv-sr{pointer-events:none}

@@ -379,7 +379,7 @@ function ordOpen(o = {}) {
   if (OT.from === 'free' && typeof CV !== 'undefined' && CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); /* le graphique suit l'instrument du brouillon */
   OR.tab = o.tab || 'new'; OR.sheet = true;
   ordBuild();
-  $('orSheet').classList.add('on'); document.body.classList.add('or-on'); document.body.classList.toggle('or-plan', ordPlanOn());
+  if (typeof cvFull === 'function') cvFull(false); $('orSheet').classList.add('on'); document.body.classList.add('or-on'); document.body.classList.toggle('or-plan', ordPlanOn());
   navPush({ ...(history.state || {}), ord: 1 });
   ordRender(); ordEnsure(); ordLoadSpec();
 }

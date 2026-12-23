@@ -69,6 +69,9 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     → chaque événement 2131 porte `trendbar` avec ses vrais O/H/B/C (`cvLiveBar`). Repli : construction tick par tick (`tk`).
     En-tête sur UNE ligne (20/12, à sa demande) : ✕ · instrument repliable (choix ou toucher le graphique referme la liste) · les six UT.
     Glissé vertical dès l'ouverture : un geste nettement vertical (> 12 px) fige l'échelle auto (`CV.ym`) puis la déplace ; « Auto » / double toucher = retour auto.
+    GRAPHIQUE SEUL (23/12, 22 h, sa demande : « quand je clique une fois, ça l'affiche en grand sans rien autour », un autre toucher ramène UT et outils) : `cvFull`, `CV.full`. Toucher dans le VIDE seulement (sur un trait = ses réglages).
+      En grand : tout se cache sauf bougies, tracés, échelles et « Prix figé » ; un toucher ramène tout et n'attrape jamais un trait. Décidé après 240 ms (un 2ᵉ toucher = retour au présent, sans changer de vue). Fermer le réticule, arrêter l'élan, refermer la liste = seulement ça.
+      Ticket ouvert, message à lire, graphique fermé → vue normale. Les boutons qui reviennent sont inertes 350 ms (« Ordre » peut être sous le doigt). Essai : `tests/plein.py`.
     Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
     Le futur ne compte que les heures cotées (`cvFut`/`cvOpen`) : horaires cTrader du symbole (`schedule`, `scheduleTimeZone`, gardés dans
     CT.cvSyms avec `sv:1`) → week-end et pauses sautés (DAX : vendredi soir → lundi 1ʳᵉ cotation). Sans horaires : fermé ven 21:00 → dim 22:00 UTC,

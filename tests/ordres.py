@@ -32,7 +32,7 @@ with sync_playwright() as pw:
     p.click('#cvDel'); ok(J(p,"cvDrList().length")==0,'effacé'); p.click('.t-act'); p.wait_for_timeout(200); ok(J(p,"cvDrList().length")==1,'remis'); p.evaluate("cvDrSet([]);CV.sel=null;cvDrChrome();cvDirty()")
     ok(p.locator('#cvDock').is_visible() and not p.locator('#cvSelZ').is_visible(),'barre du pouce revenue')
     # réticule
-    p.mouse.move(150,400); p.mouse.down(); p.wait_for_timeout(500); ok(J(p,"!!CV.cross"),'réticule'); p.screenshot(path='o-cross.png'); p.mouse.up(); p.wait_for_timeout(350); tap(p,150,400); ok(not J(p,"!!CV.cross"),'réticule fermé')
+    p.mouse.move(150,400); p.mouse.down(); p.wait_for_timeout(500); ok(J(p,"!!CV.cross"),'réticule'); p.screenshot(path='o-cross.png'); p.mouse.up(); p.wait_for_timeout(350); ok(not J(p,"!!CV.cross") and not J(p,"!!CV.full"),'réticule fermé au lever du doigt')
     # --- ticket au marché, placement au doigt
     p.click('[data-cvord]'); p.wait_for_timeout(700)
     ok(J(p,"document.querySelector('#orSendBox .or-hold').disabled"),'rien d’envoyable au départ'); p.click('[data-or-side="1"]')
