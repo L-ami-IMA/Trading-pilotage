@@ -41,7 +41,7 @@ const rdAgo = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); 
 
 /* ---------- autour de ton entrée ---------- */
 const RD_RANK = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
-function rdRead(inst, dir, E, S) {
+function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   const L = [], all = rdDraws(inst), out = { L, F: { el: [] }, why: {}, ready: !!all, bars: true, all: all || [] };
   if (!all || !Number.isFinite(E)) return out;
   const now = Date.now(), R = Number.isFinite(S) ? Math.abs(E - S) : 0;
@@ -50,20 +50,37 @@ function rdRead(inst, dir, E, S) {
     const dist = Math.abs(e.p - E); if (dist > Math.max(3 * lnTol(e.x), .25 * R)) continue;
     const ut = CV_UT[d.ut] ? d.ut : 'H1', B = rdBars(inst, ut), ev = B ? lnEvents(e.x, B, cvPer(ut), inst) : null; if (!B) out.bars = false;
     const n = ev ? ev.n : NaN, brk = ev && ev.brk, bk = brk && B.length - 1 - brk.i <= 15 && (!dir || brk.dir === dir) ? brk : null;
-    const k = d.type === 'chan' ? 'canal' : d.type === 'tri' ? 'tri' : n >= 2 ? 'sr' : 'hz';
-    if ((k === 'sr' || k === 'hz') && L.some(q => q.k === k && q.ut === ut && Math.abs(q.p - e.p) <= lnTol(e.x))) continue; /* deux traits au même endroit ne font pas deux preuves */
+    const k = d.type === 'chan' ? 'canal' : d.type === 'tri' ? 'tri' : lnOblique(d) ? 'obl' : n >= 2 ? 'sr' : 'hz';
+    if (['sr', 'hz', 'obl'].includes(k) && L.some(q => q.k === k && q.ut === ut && Math.abs(q.p - e.p) <= lnTol(e.x))) continue; /* deux traits au même endroit ne font pas deux preuves */
     L.push({ k, d, e: e.x, p: e.p, dist, ut, n, ev, brk, bk, next: ev && !brk ? (ev.armed ? n + 1 : n) : 0 });
   }
   L.sort((a, b) => RD_RANK.indexOf(a.ut) - RD_RANK.indexOf(b.ut) || a.dist - b.dist);
-  const F = out.F, at = q => q.dist <= lnTol(q.e) ? 'sur ton entrée' : `à ${rdPts(q.dist, E)} de ton entrée`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
+  const F = out.F, at = q => q.dist <= lnTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
   const say = (k, q, t) => { if (!F.el.includes(k)) F.el.push(k); (out.why[k] = out.why[k] || []).push(t); };
   L.forEach(q => { say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
-  const p3 = L.find(q => q.next === 3); if (p3) say('p3', p3, `Déjà 2 passages sur ta ligne ${p3.ut}`);
-  const bk = L.find(q => q.bk); if (bk) say('cas', bk, `Ligne ${bk.ut} cassée ${bk.bk.dir > 0 ? 'vers le haut' : 'vers le bas'} ${rdAgo(bk.bk.t)}`);
+  /* ce que fait le prix sur la ligne la plus forte : numéro du passage, puis réaction */
+  const m = L.find(q => q.ev); if (m) {
+    const ev = m.ev, B = rdBars(inst, m.ut), last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();
+    /* après une cassure, on compte les retours, comme sur le graphique */
+    const n = Math.max(1, ev.brk ? ev.nR + (ev.armed ? 1 : 0) : m.next || 1); F.ps = String(Math.min(4, n)); out.pn = { ut: m.ut, n: F.ps }; out.why.ps = [ev.brk ? `Ligne ${m.ut} cassée ${rdAgo(ev.brk.t)}, ${ev.nR ? `${ev.nR} retour${ev.nR > 1 ? 's' : ''} depuis` : 'pas revue depuis'}` : n === 1 ? `Jamais touchée avant, ta ligne ${m.ut}` : `Déjà ${n - 1} passage${n > 2 ? 's' : ''} sur ta ligne ${m.ut}`];
+    if (b1 && old(b1) <= 15) {
+      const f = b0 && b0.dir !== b1.dir && b1.i - b0.i <= 4, back = Math.abs(last.c - m.p) <= 3 * tol && old(b1) >= 1;
+      if (f) { F.re = 'faux'; out.why.re = [`Cassée ${up(b0.dir)}, puis revenue ${rdAgo(b1.t)}`]; } else { F.re = back ? 'ret' : 'cas'; out.why.re = [`Cassée ${up(b1.dir)} ${rdAgo(b1.t)}${back ? ', le prix y revient' : ''}`]; }
+      if (dir && b1.dir !== dir) { out.against = `Ta ligne ${m.ut} vient de céder ${up(b1.dir)}, et tu ${dir > 0 ? 'achètes' : 'vends'}.`; delete F.re; delete out.why.re; } /* cassée contre toi : jamais proposée comme un argument */
+    } else if (tc && old(tc) <= 3 && Math.abs(last.c - m.p) > 1.5 * tol) { F.re = 'rej'; out.why.re = [`Le prix a rebondi dessus ${rdAgo(tc.t)}`]; } else { F.re = 'att'; out.why.re = ['Pas encore de réaction']; }
+  }
   const sr = L.filter(q => q.k === 'sr');
   if (sr.length) { F.srN = Math.min(5, sr.length); F.srU = sr.slice(1, 5).map(q => q.ut); }
   if (L.length) { F.ut = L[0].ut; if (out.bars) F.w = RD_RANK.indexOf(F.ut) <= 2 && L.some(q => RD_RANK.indexOf(q.ut) <= 2 && q.n >= 2) ? 'dec' : 'sec'; }
-  return out;
+  fxMove(F); return out;
+}
+/* faits de prix vérifiables quand tu les coches : plus haut / plus bas d'hier et de la semaine passée, prix rond (jamais proposés d'office) */
+function rdCheck(k, inst, E, S) {
+  if (!Number.isFinite(E)) return null; const R = Number.isFinite(S) ? Math.abs(E - S) : 0; let L = [];
+  if (k === 'psy') { const st = lnNice(E * .004), v = Math.round(E / st) * st; L = [[`${rdNum(v, v)}`, v]]; if (Math.abs(v - E) <= Math.max(.06 * st, .15 * R)) return { ok: 1, t: rdNum(v, v) }; }
+  else { [['D1', 'hier'], ['W1', 'la semaine passée']].forEach(([u, w]) => { const B = rdBars(inst, u), b = B && B.filter(x => x.t + cvPer(u) <= Date.now()).pop(); if (b) L.push([`plus haut de ${w}`.replace('de hier', 'd’hier'), b.h], [`plus bas de ${w}`.replace('de hier', 'd’hier'), b.l]); }); }
+  if (!L.length) return null; const [n, v] = L.sort((a, b) => Math.abs(a[1] - E) - Math.abs(b[1] - E))[0], d = Math.abs(v - E), near = k !== 'psy' && d <= Math.max(E * 9e-4, .25 * R);
+  return near ? { ok: 1, t: n } : { ok: 0, t: `${k === 'psy' ? 'le prix rond le plus proche est ' + n : `le plus proche est le ${n} (${rdNum(v, v)})`}, à ${rdPts(d, E)}` };
 }
 /* la tendance qui compte : la plus grande UT utile à ton mode, telle que tu l'as lue à l'étape Marché */
 function rdTrend(mode, uts, dir) {

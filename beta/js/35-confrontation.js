@@ -12,10 +12,11 @@ var CF = { open: null, cur: '', skip: false, bad: null, form: null, man: false, 
 function cfReset() { Object.assign(CF, { open: null, cur: '', skip: false, bad: null, man: false, was: '', nh: 0 }); }
 const CF_N = { fx: 'Le graphique', life: 'Ton temps de vie', head: 'Ta tête', loss: 'Si ça tourne mal', mir: 'Le miroir' };
 const cfV = k => $(k).value.trim();
-/* éléments : OÙ tu es, puis ce que le prix y FAIT (deux natures différentes, avant mélangées dans une seule grille) */
-const FX_GR = [['Où es-tu ?', ['sr', 'hz', 'canal', 'tri', 'psy', 'ind'], 'g3'], ['Que fait le prix ?', ['p3', 'cas'], 'g2']];
-const FX_LB = { sr: ['Support ou résistance', 'touché 2 fois ou plus'], hz: ['Niveau', 'peu ou pas touché'], canal: ['Canal', ''], tri: ['Triangle', ''], psy: ['Prix rond', ''], ind: ['Autre', ''], p3: ['3ᵉ passage', ''], cas: ['Cassure', ''] };
-const FX_NM = { sr: 'S/R', hz: 'niveau', canal: 'canal', tri: 'triangle', psy: 'prix rond', ind: 'autre', p3: '3ᵉ passage', cas: 'cassure', none: 'rien' };
+/* OÙ tu es (neuf lieux, tous lus sur le prix), puis ce que le prix y FAIT : numéro du passage + réaction. Aucun indicateur. */
+const FX_PLC = ['sr', 'hz', 'obl', 'canal', 'tri', 'zone', 'ext', 'psy', 'gap'];
+const FX_RT = [['att', 'Il arrive', 'pas de réaction'], ['rej', 'Il rejette', ''], ['cas', 'Il casse', ''], ['ret', 'Il casse et revient', ''], ['faux', 'Fausse cassure', ''], ['comp', 'Il se resserre', '']], FX_PT = [['1', '1ᵉʳ'], ['2', '2ᵉ'], ['3', '3ᵉ'], ['4', '4ᵉ et +']];
+const FX_LB = { sr: ['Support ou résistance', 'touché 2 fois ou plus'], hz: ['Niveau', 'peu ou pas touché'], obl: ['Oblique', 'ligne de tendance'], canal: ['Canal', 'un des bords'], tri: ['Triangle', 'un des bords'], zone: ['Zone de départ', 'd’un grand mouvement'], ext: ['Plus haut ou plus bas', 'hier, semaine'], psy: ['Prix rond', ''], gap: ['Gap', 'trou de cotation'], ind: ['Autre', ''] };
+const FX_NM = { sr: 'S/R', hz: 'niveau', obl: 'oblique', canal: 'canal', tri: 'triangle', zone: 'zone de départ', ext: 'plus haut / plus bas', psy: 'prix rond', gap: 'gap', ind: 'autre', p3: '3ᵉ passage', rej: 'rejet', cas: 'cassure', ret: 'cassure puis retour', faux: 'fausse cassure', none: 'rien' };
 const FX_TRN = { with: 'avec la tendance', range: 'en range', against: 'contre la tendance' };
 
 /* ---------- ce que l'appli lit pour cette fiche (recalculé seulement si quelque chose change) ---------- */
@@ -24,8 +25,10 @@ function cfRead() {
   const inst = cfV('tInstrument'), mode = cfV('tMode'), key = [inst, cfV('tDirection'), cfV('tEntryPlan'), cfV('tStop'), cfV('tTarget'), mode, RD.v, UTS.map(([k]) => newPUT[k].trend).join(), CV.drAll ? JSON.stringify(rdDraws(inst) || []).length : -1, Math.floor(Date.now() / 6e4)].join('|');
   if (cfRdM && cfRdM.key === key) return cfRdM;
   const dir = sgn(cfV('tDirection')), E = num(cfV('tEntryPlan')), S = num(cfV('tStop')), T = isTrailPlan() ? NaN : num(cfV('tTarget'));
-  const r = inst ? rdRead(inst, dir, E, S) : { L: [], F: { el: [] }, why: {}, all: [] }, ut = r.L.length && CV_UTS.includes(r.L[0].ut) && !['W1', 'D1'].includes(r.L[0].ut) ? r.L[0].ut : { 'Scalping': 'M15', 'Day trading': 'H1', 'Swing': 'H3' }[mode] || 'H1';
-  return (cfRdM = { key, ...r, inst, dir, E, S, T, ut, tr: rdTrend(mode, newPUT, dir) });
+  /* pas encore d'entrée : on lit autour du prix actuel */
+  const ut0 = { 'Scalping': 'M15', 'Day trading': 'H1', 'Swing': 'H3' }[mode] || 'H1', B0 = Number.isFinite(E) ? null : rdBars(inst, ut0), ref = Number.isFinite(E) ? E : B0 ? B0[B0.length - 1].c : NaN;
+  const r = inst ? rdRead(inst, dir, ref, S, Number.isFinite(E) ? 'de ton entrée' : 'du prix') : { L: [], F: { el: [] }, why: {}, all: [] }, ut = r.L.length && CV_UTS.includes(r.L[0].ut) && !['W1', 'D1'].includes(r.L[0].ut) ? r.L[0].ut : ut0;
+  return (cfRdM = { key, ...r, inst, dir, E, S, T, ut, ref, tr: rdTrend(mode, newPUT, dir) });
 }
 /* la tendance vient de ta lecture (étape Marché) : elle suit si tu la changes, sauf si tu as répondu autrement ici */
 function cfAutoTr(F) { const t = cfRead().tr; if (t && Array.isArray(F.el) && F.el.length && (!F.tr || F.trA) && F.tr !== t.v) { F.tr = t.v; F.trA = 1; return true; } return false; }
@@ -41,7 +44,7 @@ function fxHtml(p) {
   const F = fxGet(p), exec = p !== 't', c = fxCalc(F, exec), el = F.el || [], none = el.includes('none'), X = fxSrX(F), rd = exec ? null : cfRead(), Fs = rd ? rd.F : { el: [] };
   const tile = (k, v, w, sub, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="ft${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><b>${w}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
   const q = (lab, body, cls, hint) => `<div class="fq"><h5>${lab}${hint ? `<small>${hint}</small>` : ''}</h5><div class="fg ${cls}">${body}</div></div>`;
-  const chart = rd && Number.isFinite(rd.E) ? rdChart(rd) : '';
+  const chart = rd && Number.isFinite(rd.ref) ? rdChart(rd) : '', pl = fxPl(F), ps = fxPs(F), re = fxRe(F);
   const elTile = k => {
     const on = el.includes(k), sr = k === 'sr', nS = sr && on ? Math.max(1, Number(F.srN) || 1) : 0, [l, s] = FX_LB[k], seen = on && Fs.el.includes(k);
     return `<button type="button" data-fxel="${k}" class="ft elt${on ? ' on' : ''}"><span class="fxi">${FX_ICON[k]}</span><b>${l}</b>${sr && on ? `<small>${'touche : un de plus'}</small>` : seen ? '<small>tracé</small>' : s ? `<small>${s}</small>` : ''}${nS > 1 ? `<em>×${nS}</em>` : ''}${nS ? '<u data-fxsrm role="button" aria-label="Un niveau de moins">−</u>' : ''}</button>`;
@@ -50,12 +53,13 @@ function fxHtml(p) {
   const prop = rd && !el.length && !CF.man && Fs.el.length;
   if (prop) {
     /* l'appli a vu quelque chose : une phrase par preuve, une touche pour confirmer */
-    const W = Object.entries(rd.why).flatMap(([k, L]) => L.map(t => [k, t]));
-    h = `${chart}<div class="fq"><h5>Autour de ton entrée, tu as tracé</h5><div class="fv">${W.map(([k, t]) => `<div><span class="fxi">${FX_ICON[k]}</span><span><b>${FX_LB[k][0]}</b><small>${esc(t)}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>
+    const W = Object.entries(rd.why).flatMap(([k, L]) => L.map(t => k === 'ps' ? [Fs.ps === '3' ? 'p3' : 'obl', `${FX_PT.find(x => x[0] === Fs.ps)[1]} passage`, t] : k === 're' ? [Fs.re, FX_RT.find(x => x[0] === Fs.re)[1], t] : [k, FX_LB[k][0], t]));
+    h = `${chart}<div class="fq"><h5>${Number.isFinite(rd.E) ? 'Autour de ton entrée, tu as tracé' : 'Autour du prix, tu as tracé'}</h5><div class="fv">${W.map(([k, l, t]) => `<div><span class="fxi">${FX_ICON[k]}</span><span><b>${l}</b><small>${esc(t)}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>${rd.against ? `<div class="fu"><p>${esc(rd.against)}</p></div>` : ''}
       <div class="fb"><button type="button" class="go" data-cf-ok>C’est bien ça</button><button type="button" data-cf-fix>Corriger</button></div>`;
   } else {
     const Q = [
-      [() => FX_GR.map(([l, ks, cls], i) => q(l, ks.map(elTile).join(''), cls, i ? 'seulement si c’est le cas' : '') + (i ? '' : fxSrRow(F))).join('') + `<button type="button" data-fxel="none" class="f0${none ? ' on' : ''}">Rien de tout ça</button>`, () => el.length],
+      [() => q('Où es-tu ?', [...FX_PLC, ...(el.includes('ind') ? ['ind'] : [])].map(elTile).join(''), 'g3', 'plusieurs possibles') + fxSrRow(F) + (pl.length && !none ? '' : `<button type="button" data-fxel="none" class="f0${none ? ' on' : ''}">Nulle part, au milieu</button>`), () => pl.length],
+      ...(none ? [] : [[() => q('Que fait le prix ?', FX_PT.map(([v, l]) => `<button type="button" data-fxk="ps" data-fxv="${v}" class="ft sm${ps === v ? ' on' : ''}"><b>${l}</b></button>`).join(''), 'g4', 'le combientième passage sur ce niveau') + `<div class="fg g3">${FX_RT.map(([v, l, sb]) => `<button type="button" data-fxk="re" data-fxv="${v}" class="ft elt re${re === v ? ' on' : ''}"><span class="fxi">${FX_ICON[v]}</span><b>${l}</b>${sb ? `<small>${sb}</small>` : ''}</button>`).join('')}</div>` + fxExpect(p, F, ps, re, exec, rd), () => (ps && re) || (F.w && F.ut)]]),
       ...(none ? [] : [[() => q('Quel poids a ce niveau ?', FX_UT.map(u => `<button type="button" data-fxk="ut" data-fxv="${u}" class="ft sm${F.ut === u ? ' on' : ''}"><b>${u}</b></button>`).join(''), 'g6', 'la plus grande UT où il se voit') + `<div class="fg g2">${tile('w', 'dec', 'Décisif', 'grande UT, déjà testé')}${tile('w', 'sec', 'Secondaire', 'petite UT, ou peu testé')}</div>`, () => F.w && F.ut]]),
       [() => q('Par rapport à la grande tendance, tu es…', tile('tr', 'with', 'Avec elle') + tile('tr', 'range', 'En range') + tile('tr', 'against', 'Contre elle', '', 1), 'g3') + (rd && rd.tr ? `<p class="fn${F.tr && F.tr !== rd.tr.v ? ' warn' : ''}">${F.tr && F.tr !== rd.tr.v ? `À l’étape Marché, tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}. Laquelle de tes deux réponses est fausse ?` : `D’après ta lecture ${rd.tr.ut}.`}</p>` : ''), () => F.tr],
       ...(exec ? [[() => q('Mon entrée, je l’ai prise…', tile('ent', 'early', 'Trop tôt', 'avant niveau ou signal', 1) + tile('ent', 'level', 'Sur le niveau') + tile('ent', 'signal', 'Au signal') + tile('ent', 'late', 'En retard', 'le prix était parti', 1), 'g2'), () => F.ent]] : [])
@@ -63,17 +67,28 @@ function fxHtml(p) {
     h = chart; for (const [r, ok] of Q) { h += r(); if (!ok()) break; }
     /* coché, mais nulle part sur le graphique : on le dit, sans bloquer */
     if (rd && rd.ready && Number.isFinite(rd.E) && el.length && !none && (rd.bars || !rd.L.length)) {
-      const U = el.filter(k => ['sr', 'hz', 'canal', 'tri', 'p3', 'cas'].includes(k) && !Fs.el.includes(k) && !(/^(sr|hz)$/.test(k) && (Fs.el.includes('sr') || Fs.el.includes('hz')))); 
+      const U = el.filter(k => ['sr', 'hz', 'obl', 'canal', 'tri'].includes(k) && !Fs.el.includes(k) && !(/^(sr|hz|obl)$/.test(k) && ['sr', 'hz', 'obl'].some(x => Fs.el.includes(x)))); 
       if (U.length) h += `<div class="fu"><p><b>${U.map(k => FX_NM[k]).join(', ').replace(/^./, x => x.toUpperCase())}</b> : pas tracé près de ton entrée. Tu le vois, ou tu le supposes ?</p><button type="button" data-rd-open="${esc(rd.inst)}|${rd.ut}|${[rd.E, rd.S, rd.T].filter(Number.isFinite).join(',')}">Tracer</button></div>`;
     }
+    /* faits de prix : vérifiés sur les bougies quand tu les coches */
+    if (rd && Number.isFinite(rd.E)) ['ext', 'psy'].filter(k => el.includes(k)).forEach(k => { const c1 = rdCheck(k, rd.inst, rd.E, rd.S); if (c1 && !c1.ok) h += `<div class="fu"><p><b>${FX_LB[k][0]}</b> : ${esc(c1.t)} de ton entrée. Tu es vraiment dessus ?</p></div>`; });
     const allQ = Q.every(([, ok]) => ok());
     if (exec && allQ) h += fxReasons(F);
   }
   const old = !c && $(p + 'Proba').value && PROBA[$(p + 'Proba').value] ? `<p class="fn">Avant : ${PROBA[$(p + 'Proba').value][1]} déclaré. Réponds pour le remplacer.</p>` : '';
   const life = fxLife(p, F, exec);
   if (exec) return `<div class="fx-new"><h4>Ce que montre le graphique${fxForce4(c)}</h4>${h}${c && c.done && c.rs <= 1 && c.pts >= 4 ? '<p class="fn warn">Plafonné : moins de deux raisons distinctes.</p>' : ''}${old}</div><div class="fx-new"><h4>Ton temps de vie</h4>${life.h}</div>`;
-  const s = c && c.done ? `${none ? 'Aucun élément' : fxShort(F).replace(/^./, x => x.toUpperCase())}${F.ut && !none ? `, ${F.ut} ${F.w === 'dec' ? 'décisif' : 'secondaire'}` : ''}, ${FX_TRN[F.tr]}` : '';
+  const s = c && c.done ? `${none ? 'Aucun élément' : fxShort(F).replace(/^./, x => x.toUpperCase())}${!none && ps && ps !== '3' ? `, ${FX_PT.find(x => x[0] === ps)[1]} passage` : ''}${F.ut && !none ? `, ${F.ut} ${F.w === 'dec' ? 'décisif' : 'secondaire'}` : ''}, ${FX_TRN[F.tr]}` : '';
   return cfCard('fx', s, h + old, fxForce4(c)) + cfCard('life', life.s, life.h, life.dots);
+}
+/* le prix n'a pas encore réagi : ce que tu attends se décide AVANT (au 3ᵉ passage surtout, c'est rejet ou cassure) ; et ton compte de passages est comparé à celui de l'appli */
+function fxExpect(p, F, ps, re, exec, rd) {
+  let h = '';
+  if (rd && rd.pn && ps && ps !== rd.pn.n) h += `<p class="fn warn">Sur ta ligne ${rd.pn.ut}, l’appli compte le ${FX_PT.find(x => x[0] === rd.pn.n)[1]} passage.</p>`;
+  if (exec || !['att', 'comp'].includes(re)) return h;
+  h += `<div class="fq"><h5>Tu attends quoi ?<small>${ps === '3' ? 'au 3ᵉ passage, c’est l’un ou l’autre : choisis avant, pas pendant' : ps === '4' ? 'beaucoup touché : il tient encore, ou il s’use ?' : 'choisis avant, pas pendant'}</small></h5><div class="fg g2">${[['rej', 'Le rejet'], ['cas', 'La cassure']].map(([v, l]) => `<button type="button" data-fxk="ex" data-fxv="${v}" class="ft elt side${F.ex === v ? ' on' : ''}"><span class="fxi">${FX_ICON[v]}</span><b>${l}</b></button>`).join('')}</div></div>`;
+  if (F.ex === 'cas' && cfV('tEntryType') === 'Anticipation') h += '<p class="fn warn">Tu attends une cassure, mais ton entrée est posée sur le niveau : tu serais dedans avant elle.</p>';
+  return h;
 }
 /* quatre duels : la question en cours en grand, les réponses données en lignes qu'on peut rouvrir */
 const FX_LQ = { q: ['Ce trade, c’est…', [['good', 'Un bon trade'], ['dk', 'Je ne sais pas', 1], ['pol', 'De la pollution', 1]]], t: ['Pendant qu’il vit, je…', [['calm', 'Ferme l’écran'], ['watch', 'Le surveille sans arrêt', 1]]], s: ['S’il touche mon stop, ma soirée…', [['ok', 'Reste bonne'], ['rum', 'Est gâchée', 1]]], r: ['Si je le laisse passer, demain je serai…', [['frust', 'Frustré'], ['relief', 'Soulagé', 1]]] };
@@ -91,7 +106,7 @@ function fxLife(p, F, exec) {
 function fxReasons(F) {
   const rs = F.rs || [], rsN = fxRsN(F);
   return `<div class="fxrs"><div class="fxrs-h"><span><b>Cite tes raisons</b>, de tête, une par ligne</span> <span class="fxrs-n ${rsN >= 2 ? 'ok' : 'bad'}" data-fxrsn>${rsN}</span></div>
-    ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.map(([k]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}"><span class="fxi sm">${FX_ICON[k]}</span> ${({ sr: 'S/R', hz: 'Niveau', p3: '3ᵉ passage', cas: 'Cassure', canal: 'Canal', tri: 'Triangle', psy: 'Prix rond', ind: 'Autre', trend: 'Tendance', sig: 'Signal' })[k]}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
+    ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.filter(([k]) => ['trend', 'sig'].includes(k) || (F.el || []).includes(k) || rs.some(x => x && x.k === k)).map(([k]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}"><span class="fxi sm">${FX_ICON[k]}</span> ${({ trend: 'Tendance', sig: 'Signal' }[k] || FX_NM[k]).replace(/^./, x => x.toUpperCase())}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
     <div class="fq"><h5>Mon invalidation, au moment de cliquer</h5><input data-fxinv value="${esc(F.inv || '')}" placeholder="Un prix ou une phrase (vide = aucune)" autocomplete="off"></div></div>`;
 }
 

@@ -6,7 +6,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 23/12/2026, 1 h 30** : « Partir d'une analyse » et la Confrontation refaites (voir ces deux sections) ; il ne veut PAS de pause de 60 s, l'impulsion sera repensée plus tard avec lui.
+- **État au 23/12/2026, 2 h** : choix du graphique élargis (9 lieux, passages, réactions), analyse de fond de l'appli faite et priorités proposées (voir « Feuille de route comportement ») ; il doit dire par quoi commencer.
+  Avant : « Partir d'une analyse » et la Confrontation refaites (voir ces deux sections) ; il ne veut PAS de pause de 60 s, l'impulsion sera repensée plus tard avec lui.
   La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
 - **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
@@ -196,7 +197,10 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · CE QUE L'APPLI VOIT (`beta/js/33-lecture-graphique.js`) : `rdRead` (traits à moins de 3 tolérances ou ¼ du stop de l'entrée, passages et cassures par `lnEvents`), `rdTrend` (plus grande UT utile au mode), `rdChart`
       (petit graphique : bougies grises, lignes proches en jaune, trois prix en couleur ; le toucher ouvre le vrai). Lecture seule, connexion à part si besoin (`rdConn`). Elle ne propose que ce qu'il a TRACÉ, ne coche jamais seule.
     · CONFRONTATION (`beta/js/35-confrontation.js`, 23/12, à sa demande) : cartes, une ouverte à la fois : Le graphique → Ton temps de vie (facultatif) → Ta tête → Si ça tourne mal → Le miroir → verdict.
-      « Qu'est-ce qui est présent ? » = OÙ tu es (S/R, niveau, canal, triangle, prix rond, autre) puis ce que le prix FAIT (3ᵉ passage, cassure), le poids, le courant ; pré-lu sur le graphique (« C'est bien ça » / « Corriger »).
+      « Qu'est-ce qui est présent ? » = OÙ tu es (`FX_PLC` : S/R, niveau, oblique, canal, triangle, zone de départ, plus haut / plus bas, prix rond, gap ; plus d'« Autre indicateur » : il ne travaille que le prix), puis ce que le prix FAIT :
+      numéro du passage (`F.ps` 1 à 4) et réaction (`F.re` : arrive, rejette, casse, casse et revient, fausse cassure, se resserre). Pas encore de réaction = « Tu attends quoi ? » rejet ou cassure (`F.ex`), décidé avant.
+      `fxMove` range tout dans `F.el` : pour les points, seuls comptent COMME AVANT le 3ᵉ passage et UNE réaction faite ; le 2ᵉ passage est noté, sans point (à lui de décider). Plus haut / bas et prix rond vérifiés sur les bougies (`rdCheck`).
+      Le poids, le courant ; pré-lu sur le graphique (« C'est bien ça » / « Corriger »).
       Coché mais pas tracé = dit, jamais bloqué. La tendance vient de l'étape Marché (`F.trA`), la contradiction est dite. Refus = verdict tout de suite, plus de questions inutiles, « Je ne la prends pas » (marche aussi fiche incomplète).
       `cfTrack` : réponse passée de non à oui après un refus → `tFx.chg`, redite dans le miroir. `tFx.seen` = éléments vus par l'appli. Règles INCHANGÉES : `renderConfront` (rd = refus, or = incomplet), `fxCalc` (points).
       Chiffres (`cfStats`) : en R, au moins 3 trades, les pires d'abord, 3 lignes au plus. « Suivant » dans la carte quand le clavier est ouvert. `fxHtml('c')` = mêmes tuiles pour la fiche du Journal.
@@ -315,6 +319,16 @@ l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 i
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Comptage des éléments : une même ligne peut compter deux fois (niveau + cassure, S/R + 3ᵉ passage) dans l'avantage. Question posée le 23/12.
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
+
+**Feuille de route comportement (proposée le 23/12, RIEN n'est commencé, il choisit l'ordre)**
+1. Effort inversé : un ordre SANS fiche ne demande que l'appui de 2 s, une fiche passe par la confrontation puis `sitGate` (30 s). `sitGate` n'est appelé ni par le ticket libre, ni par `data-ord-go`. Le chemin impulsif doit coûter plus que le chemin préparé.
+2. « J'ai envie » : un bouton pour l'envie elle-même (aujourd'hui l'appli n'apprend que des positions prises ou écartées), minuteur, puis « c'est passé » compté comme une réussite.
+3. En position : clôture à la main avant objectif ou stop sans aucune question. Rappeler le plan au moment du geste, jamais bloquer.
+4. Alléger l'après : beaucoup de questions au bilan alors que cTrader et les bougies répondent déjà ; garder 2 questions au plus, à froid.
+5. Une seule règle à la fois, comptée en occasions tenues (pas en jours), et des garde-fous qui s'effacent quand la règle est acquise (reviennent à la rechute).
+6. Mesurer les messages : lesquels font vraiment renoncer (faire tourner, retirer ceux qui ne servent plus). Agitation lue dans les faits (délai après perte, allers-retours, lot retouché), à valider sur ses données avant d'en faire un signal.
+7. Séparer discipline et avantage : le résultat des seules positions propres dit si la méthode gagne.
+Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
 contrer l'impulsion au moment de l'ordre sans fiche (il a refusé la pause de 60 s le 23/12, à réfléchir avec lui) ; carte « En cours » et fiche encore en emojis.

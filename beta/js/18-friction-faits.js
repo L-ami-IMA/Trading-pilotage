@@ -240,7 +240,11 @@ document.addEventListener('click', e => {
    LES FAITS DU GRAPHIQUE : l'avantage se calcule, il ne se déclare pas.
    + Ton temps de vie : un trade qui pollue coûte sur tous les tableaux.
    ========================================================================== */
-var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['p3', '③ 3ᵉ passage'], ['cas', '💥 Cassure'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['psy', '💯 Prix psychologique'], ['ind', '➕ Autre indicateur']];
+var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
+/* ce que FAIT le prix : numéro du passage (F.ps) et réaction (F.re). Pour l'avantage, seuls comptent, comme avant, le 3ᵉ passage et UNE réaction faite (rejet, cassure, retour, fausse cassure) */
+var FX_RE = ['rej', 'cas', 'ret', 'faux'];
+const fxPs = F => F.ps || ((F.el || []).includes('p3') ? '3' : ''), fxRe = F => F.re || (F.el || []).find(k => FX_RE.includes(k)) || '', fxPl = F => (F.el || []).filter(k => k !== 'p3' && !FX_RE.includes(k));
+function fxMove(F) { const ps = fxPs(F), re = fxRe(F), pl = fxPl(F); if (!pl.length || pl.includes('none')) { delete F.ps; delete F.re; delete F.ex; F.el = pl; return F; } F.ps = ps; F.re = re; if (!['att', 'comp'].includes(re)) delete F.ex; F.el = [...pl, ...(ps === '3' ? ['p3'] : []), ...(FX_RE.includes(re) ? [re] : [])]; return F; }
 /* icônes dessinées comme sur un graphique (lignes = niveaux, tracé blanc = le prix) */
 var FX_ICON = (() => {
   const w = (b) => `<svg class="fxsvg" viewBox="0 0 28 22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`, P = '#e8eef7';
@@ -253,12 +257,21 @@ var FX_ICON = (() => {
     tri: w(`<line x1="2" y1="2.5" x2="25" y2="10" stroke="#f0b44a" stroke-width="2"/><line x1="2" y1="19.5" x2="25" y2="12" stroke="#f0b44a" stroke-width="2"/><polyline points="3,17.5 7,4.5 11.5,15.5 15.5,7 19.5,13 22.5,10" stroke="${P}" stroke-width="1.6"/>`),
     psy: w(`<line x1="2" y1="14" x2="26" y2="14" stroke="#c9a2ff" stroke-width="2" stroke-dasharray="3 2.5"/><text x="2" y="9" font-size="8.5" font-weight="800" fill="#c9a2ff" stroke="none" font-family="system-ui,sans-serif">.000</text><polyline points="14,20 17.5,14.5 20,17.5 23,9 26,6" stroke="${P}" stroke-width="1.6"/>`),
     ind: w(`<line x1="2" y1="11" x2="26" y2="11" stroke="#5c6b82" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M2 13 C6 3, 9 3, 13 11 S20 20, 26 7" stroke="#4fd1c5" stroke-width="2"/><circle cx="26" cy="7" r="1.8" fill="#4fd1c5" stroke="none"/>`),
+    obl: w(`<line x1="2" y1="20" x2="26" y2="6" stroke="#6fb2ff" stroke-width="2.2"/><polyline points="2,9 7,16.5 11,7 17,10.8 21,2.5 26,5" stroke="${P}" stroke-width="1.5"/>`),
+    zone: w(`<rect x="2" y="13" width="24" height="6" rx="1.5" fill="#6fb2ff" fill-opacity=".35" stroke="#6fb2ff" stroke-width="1.4"/><polyline points="3,17 6,14.5 9,17 17,3.5 20,8 25,13" stroke="${P}" stroke-width="1.6"/>`),
+    ext: w(`<line x1="2" y1="4.500" x2="26" y2="4.500" stroke="#e8c36a" stroke-width="1.8" stroke-dasharray="3 2.5"/><polyline points="2,17 7,11 9,13 13,4.500 18,14 21,10.500 26,6.500" stroke="${P}" stroke-width="1.6"/><circle cx="13" cy="4.500" r="2.300" fill="#e8c36a" stroke="none"/>`),
+    gap: w(`<rect x="2" y="8" width="24" height="6.500" fill="#8a97ab" fill-opacity=".28" stroke="none"/><polyline points="2,20 6,16 9,18 12,14.800" stroke="${P}" stroke-width="1.6"/><polyline points="16,7.700 19,3.500 22,6 26,2" stroke="${P}" stroke-width="1.6"/>`),
+    att: w(`<line x1="2" y1="16" x2="26" y2="16" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,3 8,8 11,5.500 18,13" stroke="${P}" stroke-width="1.7"/><circle cx="18" cy="13" r="2.200" fill="${P}" stroke="none"/>`),
+    rej: w(`<line x1="2" y1="17" x2="26" y2="17" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,4 12,16 24,4" stroke="${P}" stroke-width="1.7"/><polyline points="19,3.500 24.500,3.500 24.500,9" stroke="${P}" stroke-width="1.7"/>`),
+    ret: w(`<line x1="2" y1="13" x2="26" y2="13" stroke="#ff7a8a" stroke-width="2"/><polyline points="2,20 8,14.500 13,4 18,12.300 25,3" stroke="${P}" stroke-width="1.7"/><circle cx="18" cy="12.300" r="2.400" fill="#5fd48a" stroke="#0b111c" stroke-width="1"/>`),
+    faux: w(`<line x1="2" y1="9" x2="26" y2="9" stroke="#ff7a8a" stroke-width="2"/><polyline points="2,18 8,12 13,3.500 18,12 26,19.500" stroke="${P}" stroke-width="1.7"/><circle cx="13" cy="3.500" r="2.200" fill="#ff7a8a" stroke="none"/>`),
+    comp: w(`<line x1="2" y1="5" x2="26" y2="5" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,19 7,6 11,15.500 15,6 18.500,12 21.500,6 25,8.500" stroke="${P}" stroke-width="1.6"/>`),
     trend: w(`<polyline points="2,18 8,12 12,15 19,7 26,3" stroke="#5fd48a" stroke-width="2.2"/><polyline points="20.5,3 26,3 26,8.5" stroke="#5fd48a" stroke-width="2.2"/>`),
     sig: w(`<line x1="9" y1="3" x2="9" y2="19" stroke="#8a97ab" stroke-width="1.4"/><rect x="6" y="9" width="6" height="7" rx="1" fill="#ff7a8a" stroke="none"/><line x1="18" y1="2" x2="18" y2="20" stroke="#8a97ab" stroke-width="1.4"/><rect x="15" y="5" width="6" height="11" rx="1" fill="#5fd48a" stroke="none"/>`),
     none: w(`<circle cx="14" cy="11" r="7.5" stroke="#ff7a8a" stroke-width="2"/><line x1="8.7" y1="16.3" x2="19.3" y2="5.7" stroke="#ff7a8a" stroke-width="2"/>`)
   };
 })();
-var FX_RK = [...FX_EL, ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
+var FX_RK = [...FX_EL.filter(x => x[0] !== 'ind'), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
 var FX_UT = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
 var FX_POL = [
   ['q', 'Bon trade ou trade de pollution ?', [['good', '🌿 Bon trade', 0], ['pol', '🗑 Pollution', 1], ['dk', '🤷 Je ne sais pas', 1]], 'Un vrai bon trade ne se discute pas : « je ne sais pas » compte comme pollution.'],
@@ -305,7 +318,7 @@ function fxCalc(F0, exec) {
 function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => o.some(([v, , b]) => b && F[k] === v)).length; }
 function fxSumTxt(t) {
   const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
-  const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})`;
+  const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
   return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
 /* tes chiffres dans la même configuration */
@@ -346,9 +359,10 @@ document.addEventListener('click', async e => {
   else if (srm) { const n = Math.max(1, Number(F.srN) || 1) - 1; if (n >= 1) { F.srN = n; if (Array.isArray(F.srU)) F.srU = F.srU.slice(0, n - 1); } else { F.el = (F.el || []).filter(x => x !== 'sr'); delete F.srN; delete F.srU; } }
   else if (el && el.dataset.fxel === 'sr' && (F.el || []).includes('sr')) { F.srN = Math.min(5, Math.max(1, Number(F.srN) || 1) + 1); }
   else if (el) { const k = el.dataset.fxel, cur = F.el || []; F.el = k === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(k) ? cur.filter(x => x !== k) : [...cur.filter(x => x !== 'none'), k]); if (k === 'sr') { F.srN = 1; delete F.srU; } if (k === 'none') { delete F.srN; delete F.srU; } }
-  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = F[k] === v ? '' : v; if (k === 'tr') delete F.trA; }
+  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
   else if (rk) { const i = +rk.dataset.fxri, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), k: rs[i]?.k === rk.dataset.fxrk ? '' : rk.dataset.fxrk }; F.rs = rs; }
   else return;
+  if (el || srm) fxMove(F);
   if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
     const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); return;
   }

@@ -30,11 +30,11 @@ with sync_playwright() as pw:
     T('résumé : ratio',' R' in p.locator('#ppSum').inner_text()); T('étape 3 pleine',p.locator('[data-ptab=levels].full').count()==1); p.evaluate('scrollTo(0,0)'); snap(p,'c3',True)
     p.tap('#ppNext'); p.wait_for_timeout(400); T('étape 4 : « Suivant » tant que la confrontation n’est pas finie',vis(p,'#ppNext') and not vis(p,'#btnExecuted')); T('fiche express',vis(p,'.fxb.exp') or print(p.locator('#fxBanner').inner_text())); snap(p,'c4',True)
     # faits du graphique -> forte
-    for s in ('sr','hz','p3'): 
+    for s in ('sr','hz'): 
         l=p.locator(f'#prepPos [data-fxel={s}]'); 
         if l.count(): l.first.tap()
     p.wait_for_timeout(200)
-    for k,v in (('ut','D1'),('w','dec'),('tr','with'),('q','good'),('t','calm'),('s','ok'),('r','frust')):
+    for k,v in (('ps','3'),('re','rej'),('ut','D1'),('w','dec'),('tr','with'),('q','good'),('t','calm'),('s','ok'),('r','frust')):
         l=p.locator(f'#prepPos .cq.open [data-fxk="{k}"][data-fxv="{v}"]:not(.on)')
         if l.count(): l.first.tap(); p.wait_for_timeout(300)
     print('   faits',p.locator('#tFx').input_value()[:160],'->',p.locator('#tProba').input_value(),'| reste',p.evaluate('prepMissing'))
