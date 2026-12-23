@@ -101,64 +101,7 @@ var OBST = [['revenge', '📉 Vouloir me refaire après une perte', 'Si je perds
   ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.']];
 const dayPlan = (k = todayKey()) => (settings.dayPlans || {})[k] || null;
 function knownInstr() { return [...new Set([...Object.keys(pvMap() || {}), ...trades.map(t => String(t.tInstrument || '').trim().toUpperCase()).filter(Boolean)])].slice(0, 8); }
-var planEdit = false, planDraft = null, planOpen = false;
-function dayPlanHtml(home) {
-  const P = dayPlan();
-  if (home && !planEdit && !planOpen) return hmPlanRow(P); /* Accueil : une ligne, dépliée au toucher */
-  if (P && !planEdit && !planOpen) {
-    const nT = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === todayKey()).length, full = nT >= P.maxPos;
-    const O = OBST.find(o => o[0] === P.obst);
-    return `<button type="button" class="dplan-line${full ? ' full' : ''}" data-plan-open><span class="dpl-i">🗓</span><span class="dpl-t"><b>${(P.instr || []).map(esc).join(' · ')}</b>${O ? `<small>${esc(O[1])}</small>` : ''}</span><span class="dpl-c">⌄</span></button>`;
-  }
-  if (P && !planEdit) {
-    const O = OBST.find(o => o[0] === P.obst);
-    return `<div class="dplan ok"><div class="dplan-h"><b>🗓 Plan du jour</b><span><button type="button" class="linkbtn" data-plan-edit style="margin:0 6px 0 0">modifier</button><button type="button" class="linkbtn" data-plan-close style="margin:0" aria-label="Replier">⌃</button></span></div>
-      <div class="dplan-l">${(P.instr || []).map(i => `<span class="sit-chip">${esc(i)}</span>`).join('')}<span class="sit-chip">${P.maxPos} position${P.maxPos > 1 ? 's' : ''} max</span></div>
-      ${O ? `<div class="dplan-o"><small>Mon obstacle du jour</small><b>${esc(O[1])}</b><span>→ ${esc(P.parade || O[2])}</span></div>` : ''}</div>`;
-  }
-  const d = planDraft || (planDraft = { instr: P ? [...P.instr] : [], maxPos: P ? P.maxPos : (cfg0('maxPos') || 2), obst: P ? P.obst : '', parade: P ? P.parade : '' });
-  const ins = knownInstr(), mx = cfg0('maxPos') || 5;
-  return `<div class="dplan"><div class="dplan-h"><b>🗓 Plan du jour · 20 s</b>${planOpen || planEdit ? '<button type="button" class="linkbtn" data-plan-close style="margin:0" aria-label="Replier">⌃</button>' : '<small class="hint">avant ta première fiche</small>'}</div>
-    <small class="dplan-s">Ce que je trade aujourd’hui</small><div class="chips">${ins.map(i => `<button type="button" class="chip${d.instr.includes(i) ? ' on' : ''}" data-pl-i="${esc(i)}">${esc(i)}</button>`).join('') || '<span class="hint">Renseigne tes instruments dans Réglages.</span>'}</div>
-    <small class="dplan-s">Positions maximum aujourd’hui</small><div class="seg dplan-n">${[1, 2, 3].map(n => `<button type="button" class="${d.maxPos === n ? 'on' : ''}" data-pl-n="${n}">${n}</button>`).join('')}<input type="number" inputmode="numeric" min="1" max="50" data-pl-nx class="${d.maxPos > 3 ? 'on' : ''}" value="${d.maxPos > 3 ? d.maxPos : ''}" placeholder="Autre" aria-label="Autre nombre de positions"></div>
-    <small class="dplan-s">Mon obstacle le plus probable aujourd’hui</small><div class="chips">${OBST.map(o => `<button type="button" class="chip${d.obst === o[0] ? ' on' : ''}" data-pl-o="${o[0]}">${esc(o[1])}</button>`).join('')}</div>
-    ${d.obst ? `<small class="dplan-s">Ma parade <span class="hint">(si… alors…)</span></small><textarea rows="2" data-pl-p>${esc(d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '')}</textarea>` : ''}
-    ${d.instr.length && d.obst ? '' : `<small class="dplan-miss">Il manque : ${[d.instr.length ? '' : 'un instrument', d.obst ? '' : 'un obstacle'].filter(Boolean).join(' et ')}</small>`}<button type="button" class="dplan-go${d.instr.length && d.obst ? '' : ' dim'}" data-pl-go>✅ Valider mon plan</button></div>`;
-}
-document.addEventListener('input', e => {
-  const x = e.target.closest?.('[data-pl-nx]'); if (!x) return;
-  const d = planDraft || (planDraft = { instr: [], maxPos: 0, obst: '', parade: '' }), v = Math.round(num(x.value));
-  if (Number.isFinite(v) && v >= 1) { d.maxPos = v; x.classList.add('on'); x.closest('.dplan-n').querySelectorAll('[data-pl-n]').forEach(b => b.classList.toggle('on', +b.dataset.plN === v)); }
-  else { x.classList.remove('on'); }
-});
-function renderDayPlan() { document.querySelectorAll('[data-dplan]').forEach(el => { if (el.contains(document.activeElement) && ['TEXTAREA', 'INPUT'].includes(document.activeElement.tagName)) return; el.innerHTML = dayPlanHtml(el.dataset.dplan === 'home'); }); }
-document.addEventListener('click', async e => {
-  const host = e.target.closest('[data-dplan]'); if (!host) return;
-  if (e.target.closest('[data-plan-edit]')) { planEdit = true; planDraft = null; renderDayPlan(); return; }
-  if (e.target.closest('[data-plan-open]')) { planOpen = true; renderDayPlan(); return; }
-  if (e.target.closest('[data-plan-close]')) { planOpen = planEdit = false; renderDayPlan(); return; }
-  const d = planDraft || (planDraft = { instr: [], maxPos: cfg0('maxPos') || 2, obst: '', parade: '' });
-  const pi = e.target.closest('[data-pl-i]'), pn = e.target.closest('[data-pl-n]'), po = e.target.closest('[data-pl-o]');
-  const ta = host.querySelector('[data-pl-p]'); if (ta) d.parade = ta.value;
-  if (pi) { const v = pi.dataset.plI; d.instr = d.instr.includes(v) ? d.instr.filter(x => x !== v) : [...d.instr, v]; renderDayPlan(); return; }
-  if (pn) { d.maxPos = +pn.dataset.plN; renderDayPlan(); return; }
-  if (e.target.closest('[data-pl-nx]')) return;
-  if (po) { if (d.obst !== po.dataset.plO) { d.obst = po.dataset.plO; d.parade = ''; } renderDayPlan(); return; }
-  if (e.target.closest('[data-pl-go]')) {
-    const nx = host.querySelector('[data-pl-nx]'), nv = nx ? Math.round(num(nx.value)) : NaN; if (Number.isFinite(nv) && nv >= 1) d.maxPos = nv;
-    if (!d.instr.length || !d.obst) {
-      const miss = !d.instr.length ? host.querySelector('[data-pl-i]')?.parentElement : host.querySelector('[data-pl-o]')?.parentElement;
-      toast(!d.instr.length ? 'Touche au moins un instrument (DJ, DAX…) pour valider ton plan.' : 'Choisis ton obstacle le plus probable pour valider ton plan.', true);
-      if (miss) { miss.classList.remove('dplan-flash'); void miss.offsetWidth; miss.classList.add('dplan-flash'); miss.scrollIntoView({ block: 'center', behavior: 'smooth' }); }
-      return;
-    }
-    if (!(d.maxPos >= 1)) { toast('Choisis ton nombre de positions maximum.', true); return; }
-    const plan = { instr: d.instr, maxPos: d.maxPos, obst: d.obst, parade: (d.parade || (OBST.find(o => o[0] === d.obst) || [])[2] || '').trim(), at: new Date().toISOString() };
-    try { await patchSettings({ dayPlans: { ...(settings.dayPlans || {}), [todayKey()]: plan } }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    planEdit = false; planDraft = null; planOpen = false; renderDayPlan(); renderStateCards?.(); updateHeaderBadge(); renderHome();
-    toast('🗓 Plan du jour posé. Un trade en dehors passera par le sas.');
-  }
-});
+/* l'écran du plan du jour : 38-plan-jour.js */
 /* ==========================================================================
    SITUATIONS À RISQUE : des faits, jamais une déclaration
    L'app repère seule les moments où tu dérapes d'habitude, se tait le reste du temps,

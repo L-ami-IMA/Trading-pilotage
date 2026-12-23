@@ -147,9 +147,9 @@ function hmWatchHtml(V) {
   return out.join('');
 }
 
-/* ---------- plan du jour : une ligne (appelée par dayPlanHtml sur l'Accueil) ---------- */
+/* ---------- plan du jour : une ligne (repliée ; dépliée : 38-plan-jour.js) ---------- */
 function hmPlanRow(P) {
-  if (!P) return `<button type="button" class="hp todo" data-plan-open>${hmIc('plan')}<span><b>Pose ton plan du jour</b><small>20 secondes, avant ta première fiche</small></span>${hmIc('go')}</button>`;
+  if (!P) return `<button type="button" class="hp todo" data-plan-open>${hmIc('plan')}<span><b>Pose ton plan du jour</b><small>Trois touches, avant ta première fiche</small></span>${hmIc('go')}</button>`;
   const O = OBST.find(o => o[0] === P.obst), V = hmVerdict(), dup = V.vt !== 'bad' && hmRuleNow(V.sk);
   return `<button type="button" class="hp" data-plan-open>${hmIc('plan')}<span><b>${(P.instr || []).map(esc).join(', ')}</b><small>${dup ? 'Ton plan du jour' : esc(P.parade || (O ? O[2] : ''))}</small></span>${hmIc('down')}</button>`;
 }
@@ -159,7 +159,7 @@ function hmActHtml(V) {
   const bad = V.vt === 'bad', live = hmLiveN() > 0;
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
   /* le graphique est dans la barre du bas ; Stop ou pause : la suite utile est de relire */
-  return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
+  return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live || planOpen ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
     <div class="ha-g">${tile('ana', 'read', 'Analyser')}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
 }
 

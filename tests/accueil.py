@@ -14,7 +14,7 @@ with sync_playwright() as pw:
     p.tap('#hPlan [data-pl-p]'); p.keyboard.press('Control+End'); p.keyboard.type(' Test.'); p.evaluate('renderHome()'); T('texte gardé pendant un redessin',p.locator('#hPlan [data-pl-p]').input_value().endswith('Test.') )
     p.tap('#hPlan [data-pl-go]'); p.wait_for_timeout(500); T('plan validé -> 2 segments',p.locator('.hr-s').count()==2); T('plan en ligne',p.locator('#hPlan .hp b').inner_text()=='DAX'); T('parade une seule fois',p.locator('#home').inner_text().count('position de moins que prévu')==1 or print(p.locator('#home').inner_text()[:900]))
     p.screenshot(path='i-plan.png')
-    p.tap('#hPlan [data-plan-open]'); p.wait_for_timeout(100); p.tap('#hPlan [data-plan-edit]'); p.wait_for_timeout(100); p.tap('#hPlan [data-plan-close]'); p.wait_for_timeout(100); T('modifier puis replier',p.locator('#hPlan .hp').is_visible())
+    p.tap('#hPlan [data-plan-open]'); p.wait_for_timeout(100); p.tap('#hPlan [data-plan-close]'); p.wait_for_timeout(100); T('modifier puis replier',p.locator('#hPlan .hp').is_visible())
     p.tap('[data-hm-act=state]'); p.wait_for_timeout(100); T('mon état ouvert',p.locator('#hState .hq4').is_visible()); p.screenshot(path='i-etat.png')
     p.tap('#hState [data-l="8"]'); p.wait_for_timeout(900); T('chaud -> Stop + pause',p.locator('.hd.bad').count()==1 and p.locator('#pauseSasH .sas').is_visible()); T('plus de Graphique en Stop',p.locator('[data-hm-act=chart]').count()==0); p.screenshot(path='i-pause.png')
     p.locator('.hk-d').nth(0).tap(); p.wait_for_timeout(150); T('jour : détail',p.locator('.hk .tl').count()>=1); p.locator('.hk').scroll_into_view_if_needed(); p.screenshot(path='i-jour.png')
