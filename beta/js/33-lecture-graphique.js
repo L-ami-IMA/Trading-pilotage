@@ -15,7 +15,7 @@ async function rdConn() {
   if (!RD.p) RD.p = ctSession().then(c => { RD.c = c; c.onClose = () => { if (RD.c === c) RD.c = null; }; return c; }).finally(() => { RD.p = null; });
   return RD.p;
 }
-function rdIdle(ms) { clearTimeout(RD.offT); RD.offT = setTimeout(() => { const c = RD.c; RD.c = null; if (c) c.close(); }, ms); }
+function rdIdle(ms) { clearTimeout(RD.offT); RD.offT = setTimeout(() => { if (ms && typeof OGA !== 'undefined' && OGA.busy) return rdIdle(ms); /* une fiche attend encore sa réponse */ const c = RD.c; RD.c = null; if (c) c.close(); }, ms); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) rdIdle(0); });
 function rdBars(inst, ut) {
   inst = String(inst || '').trim(); if (!inst || typeof ctReady !== 'function' || !ctReady() || !CV_UT[ut]) return null;

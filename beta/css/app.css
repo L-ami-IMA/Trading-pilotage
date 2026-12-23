@@ -1496,6 +1496,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ct-st{border:1px solid var(--line);border-left:4px solid var(--green);border-radius:12px;padding:10px 12px;background:#0f1a2b;display:flex;flex-direction:column;gap:3px}
 .ct-st.bad{border-left-color:var(--red)}
 .ct-st small{color:var(--muted);font-size:12.5px}
+.og-q .linkbtn{display:inline-block;margin:4px 0 2px;padding:8px 12px;font-size:13px;min-height:36px}.og-q .ct-spin{font-style:normal}
 .ct-spin{display:inline-block;animation:ctsp 1s linear infinite}@keyframes ctsp{to{transform:rotate(360deg)}}
 .ct-keys{margin-top:10px}
 .ct-map{margin-top:10px;border:1px solid var(--line);border-radius:12px;padding:8px 12px;background:#0f1a2b}

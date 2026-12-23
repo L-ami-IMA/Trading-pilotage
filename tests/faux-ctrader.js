@@ -15,8 +15,9 @@
     case 2116:return r({symbol:p.symbolId.map(i=>SYM[i])});
     case 2133:return r({deal:S.deals.filter(d=>d.executionTimestamp>=p.fromTimestamp&&d.executionTimestamp<=p.toTimestamp)});
     case 2124:return r({position:Object.values(S.pos),order:Object.values(S.ord)});
-    case 2181:{const o=Object.values(S.orders||{}).flat().find(x=>String(x.orderId)===String(p.orderId));return S.noOrders||S.noDet||!o?setTimeout(()=>this.out(2142,{errorCode:'ORDER_NOT_FOUND',description:'refus'},m.clientMsgId),S.delay):r({order:o,deal:[]});}
-    case 2183:return S.noOrders||S.noList||p.toTimestamp-p.fromTimestamp>6048e5?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({order:(S.orders||{})[p.positionId]||[],hasMore:false});
+    case 2181:case 2183:if(S.mute)return;if(S.loose)return setTimeout(()=>this.out(2142,{errorCode:'BLOCKED_PAYLOAD_TYPE',description:'refus'}),S.delay);
+     if(m.payloadType===2181){const o=Object.values(S.orders||{}).flat().find(x=>String(x.orderId)===String(p.orderId));return S.noOrders||S.noDet||!o?setTimeout(()=>this.out(2142,{errorCode:'ORDER_NOT_FOUND',description:'refus'},m.clientMsgId),S.delay):r({order:o,deal:[]});}
+    return S.noOrders||S.noList||p.toTimestamp-p.fromTimestamp>6048e5?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({order:(S.orders||{})[p.positionId]||[],hasMore:false});
     case 2121:return r({trader:{balance:9940000,moneyDigits:2}});
     case 2137:{const per={1:1,5:5,7:15,9:60,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
       /* marche aléatoire reproductible, calée pour finir au prix actuel : bougies vraisemblables, mêmes à chaque prise */

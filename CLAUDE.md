@@ -298,6 +298,9 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Trois chemins (23/12 après-midi, sa sortie au suiveur avait été devinée « SL auto ») : l'ordre de clôture reçu en direct (`ogLive`), les ordres de la position SANS dates (2183), l'ordre de clôture par son numéro (2181).
       Avant, 2183 partait avec plus de 14 jours de dates et abandonnait après 3 échecs sans trace : cause probable, PAS prouvée. Refus gardé dans `err` et affiché sur la fiche (« Deviné d'après les prix : … (CODE) ») ;
       3 essais, puis un toutes les 6 h ; réseau coupé = pas compté ; `OG_V` à augmenter si la façon de demander change (tout ce qui n'est pas lu est redemandé). Essais : `tests/origine.py`.
+      Sa capture de 14 h 05 : « cTrader n'a pas encore répondu » (aucun refus noté). Trois défauts possibles, corrigés tous les trois, sans savoir lequel jouait : synchro au plus toutes les 5 min, fiche ouverte pas redessinée après une synchro,
+      demande sans réponse (délai dépassé) prise pour une coupure et jamais notée. Désormais la fiche ouverte sur une clôture devinée demande elle-même (`ogAuto` → `ogNow`, une fois par ouverture de l'appli, puis « Redemander »),
+      montre l'attente, puis la réponse ou la raison (`ogStateHtml`) ; `howFix` corrige aussitôt, jamais pendant la saisie. `rdConn` peut prêter la connexion d'un autre écran, fermée quand on le quitte : `ogNow` réessaie une fois.
       `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
     · Fiche mal reliée : `ogWrong` → ligne « Fiche à vérifier » sur l'Accueil et carte en tête de fiche (« C'est bien elle » / « Séparer », `ogSplit`) ; sinon lien « Ce n'est pas cette position ? » (deux touches) dans toute fiche reliée.
   - LE FILM D'UNE POSITION (`beta/js/40-film.js`, 23/12, à sa demande ; `fm*`, style « LE FILM »). En tête d'une fiche clôturée, à la place du schéma (`jTrace` reste le repli : sans cTrader, hors ligne, bougies trop anciennes).
@@ -371,7 +374,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
-6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La lecture de la vraie sortie (2183 / 2181) n'est pas confirmée sur le vrai cTrader : ouvrir la fiche DAX du 23/12 (11 h). « Stop suiveur » = ça marche ; « Deviné… (CODE) » = lui demander le code.
+6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La lecture de la vraie sortie (2183 / 2181) n'est pas confirmée sur le vrai cTrader : ouvrir la fiche DAX du 23/12 (11 h). « Stop suiveur » = ça marche ; « Deviné… (…) » = lui demander une capture du texte entre parenthèses.
 7. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 8. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ? Couper le réseau sur le graphique : « Prix figé ».
 9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?

@@ -41,7 +41,7 @@ function ctClient(live) {
     send: (pt, payload, ms = 25000) => new Promise((res, rej) => {
       const id = 'c' + (++seq); wait.set(id, { res, rej });
       try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
-      setTimeout(() => { if (wait.has(id)) { wait.delete(id); rej(ctLost('Le serveur cTrader ne répond pas.')); } }, ms);
+      setTimeout(() => { if (wait.has(id)) { wait.delete(id); const e = ctLost('Le serveur cTrader ne répond pas.'); e.mute = true; rej(e); } }, ms);
     }),
     close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
   };
@@ -237,7 +237,7 @@ async function ctSync(manual) {
       try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
     }
     await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(match0).toISOString(), lastErr: '' });
-    await ogScan(c).catch(() => { }); /* origine et vraie sortie des positions fermées (39-origine.js) */
+    await ogScan(c).catch(() => { }); const fix = await howFixAll().catch(() => 0); /* origine et vraie sortie des positions fermées (39-origine.js) */
     /* fiche dont l'ordre en attente (passé depuis l'appli) a été rempli : reliée seule, par le n° d'ordre */
     let lnk = 0;
     if (typeof ordLinkByOrder === 'function') for (const [t, p] of ordLinkByOrder()) {
@@ -247,7 +247,7 @@ async function ctSync(manual) {
     }
     const own = await ogAdopt().catch(() => 0), upd = await ctFollowLinked() + lnk;
     if (typeof opSyncRead === 'function') await opSyncRead(c).catch(() => { }); /* positions ouvertes : fiches créées, stops réels */
-    const auto = await ctAfterScan(c);
+    const auto = await ctAfterScan(c) + fix;
     c.close();
     ctMsg = '';
     const pend = ctPending().filter(p => p.closed).length;
@@ -258,7 +258,7 @@ async function ctSync(manual) {
     ctMsg = ''; const hm = ctHuman(e); await ctSave({ lastErr: hm });
     if (manual || e.tok) toast('cTrader : ' + hm, true);
     return false;
-  } finally { ctBusy = false; ctRender(); renderAll(); }
+  } finally { ctBusy = false; ctRender(); renderAll(); ogDraw($('tDetail').dataset.tid); }
 }
 /* erreurs cTrader traduites : ce qui se passe et quoi faire (au lieu du message brut du serveur) */
 function ctHuman(e) {
@@ -322,13 +322,17 @@ async function ctAutoHowScan(c) {
       : { ...t, exitm: { ...(t.exitm || {}), howAsk: true } }; /* ambigu : on te le demandera, sans réessayer à chaque synchro */
     await dbPut('trades', u); upsert(trades, u); if (r) n++;
   }
-  /* clôtures devinées de travers avant que cTrader ne dise la vérité : corrigées, sauf si tu y as répondu toi-même */
-  for (const t of trades.filter(t => isClosed(t) && (t.exitm?.howAuto ? t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure : t.exitm?.howAsk && !t.exitm.how) && !(Number(t.tPart) > 0) && !t.ct?.partial)) {
-    const G = ogHow(t); if (!G) continue; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { delete em.afterAuto; delete em.watch; }
-    const u = { ...t, exitm: em, ...(same ? {} : { events: [...(t.events || []), { date: nowI, label: `Clôture corrigée : ${emHowLabel(G.v)} (${G.why})` }] }) }; await dbPut('trades', u); upsert(trades, u); if (!same) n++;
-  }
+  n += await howFixAll();
   return n;
 }
+/* clôture devinée (ou restée sans réponse) : cTrader peut encore la corriger, sauf si tu y as répondu toi-même */
+const howOpen = t => isClosed(t) && !!(t.exitm?.howAuto ? t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure : t.exitm?.howAsk && !t.exitm.how) && !(Number(t.tPart) > 0) && !t.ct?.partial;
+async function howFix(t) {
+  const d = $('tDetail'); if (!howOpen(t) || (d.dataset.tid === t.id && !d.classList.contains('hide') && !d.classList.contains('m-read'))) return false; /* jamais pendant que tu remplis cette fiche */
+  const G = ogHow(t); if (!G) return false; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { delete em.afterAuto; delete em.watch; }
+  const u = { ...t, exitm: em, ...(same ? {} : { events: [...(t.events || []), { date: nowI, label: `Clôture corrigée : ${emHowLabel(G.v)} (${G.why})` }] }) }; await dbPut('trades', u); upsert(trades, u); ogDraw(t.id, true); return !same;
+}
+async function howFixAll() { let n = 0; for (const t of trades.filter(howOpen)) if (await howFix(t)) n++; return n; }
 async function ctTrailCmpScan(c) {
   const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (['manual', 'tp'].includes(t.exitm?.how) || t.exitm?.howAuto?.off) && !t.exitm?.trailCmp?.final
     && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
@@ -401,9 +405,11 @@ function trailStatusHtml(t) {
   const ct = typeof ctReady === 'function' && ctReady();
   return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
-function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === 'object' && t.exitm.how === A.v ? `<div class="ctw info"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. ${howGuess(t, A)}Faux ? Corrige-la dans le bilan.</span></div></div>` : ''; }
-/* devinée d'après les prix : dit, avec la raison donnée par cTrader (sinon personne ne voit que la lecture échoue) */
-function howGuess(t, A) { if (A.sure || !(t.ct && t.ct.posId)) return ''; const m = ogOf(t.ct.posId); return `Deviné d’après les prix : cTrader ${m && m.err ? `n’a pas dit comment elle s’est fermée (${esc(m.err)})` : 'n’a pas encore répondu'}. `; }
+function howAutoHtml(t) {
+  const A = t.exitm?.howAuto; if (!(A && typeof A === 'object' && t.exitm.how === A.v)) return '';
+  const g = !A.sure && t.ct && t.ct.posId; if (g) setTimeout(() => ogAuto(t.id), 0); /* devinée : la fiche ouverte demande elle-même la vérité à cTrader (39-origine.js) */
+  return `<div class="ctw info" data-how="${t.id}"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. ${g ? '' : 'Faux ? Corrige-la dans le bilan.'}</span>${g ? ogStateHtml(t) : ''}</div></div>`;
+}
 function ctWatchHtml(t) {
   if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);

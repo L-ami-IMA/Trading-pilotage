@@ -38,28 +38,64 @@ function ogOids(id) { const D = Object.values((CT && CT.deals) || {}).filter(x =
    est refusée par d'autres listes de cTrader ; 3. l'ordre de clôture lui-même, par son numéro (2181). Un refus est gardé (`err`) et se lit sur la fiche. */
 async function ogAsk(c, p) {
   const acc = Number(CT.acc), I = ogOids(p.id), q = { ...p, oids: I }, bad = [];
-  let f = null; const ko = e => { if (e.lost) throw e; bad.push(e.code || 'refus'); };
-  try { const r = await c.send(2183, { ctidTraderAccountId: acc, positionId: Number(p.id) }, 12000); f = ogRead(r.order || [], q); if (!f.by) bad.push('sans ordre de clôture'); } catch (e) { ko(e); }
-  if (!(f && f.by) && I.cl) {
-    const L = []; for (const id of [...new Set([I.cl, I.op])].filter(Boolean)) try { const r = await c.send(2181, { ctidTraderAccountId: acc, orderId: Number(id) }, 12000); if (r.order) L.push(r.order); } catch (e) { ko(e); }
-    const g = ogRead(L, q); if (g.by) f = g; else if (!f) f = g;
-  }
-  return { f, err: f && f.by ? '' : [...new Set(bad)].join(', ') || 'réponse vide' };
+  let f = null, sp = '', mute = false; const own = !c.onEvent; if (own) c.onEvent = m => { if (m.payloadType === CT_PT.ERROR) sp = m.payload?.errorCode || sp; }; /* refus envoyé sans dire à quelle demande il répond */
+  const ko = e => { if (e.lost && !e.mute) throw e; if (e.mute) mute = true; bad.push(e.mute ? sp || 'pas de réponse' : e.code || 'refus'); };
+  try {
+    try { const r = await c.send(2183, { ctidTraderAccountId: acc, positionId: Number(p.id) }, 8000); f = ogRead(r.order || [], q); if (!f.by) bad.push('sans ordre de clôture'); } catch (e) { ko(e); }
+    if (!(f && f.by) && I.cl) {
+      const L = []; for (const id of [...new Set([I.cl, I.op])].filter(Boolean)) if (id === I.cl || L.length) try { const r = await c.send(2181, { ctidTraderAccountId: acc, orderId: Number(id) }, 8000); if (r.order) L.push(r.order); } catch (e) { ko(e); }
+      const g = ogRead(L, q); if (g.by) f = g; else if (!f) f = g;
+    }
+  } finally { if (own) c.onEvent = null; }
+  return { f, mute, err: f && f.by ? '' : [...new Set(bad)].join(', ') || 'réponse vide' };
 }
 const OG_V = 2; /* change avec la façon de demander : les positions abandonnées avant sont relues */
 /* reste à lire : trois essais, puis un toutes les 6 heures (jamais abandonné pour de bon) */
 function ogTodo(p, now) { const m = ogOf(p.id) || {}; return p.closed && now - p.closeTs < 30 * 864e5 && !m.by && (m.kv !== OG_V || (m.ko || 0) < 3 || now - (m.try || 0) > 6 * 36e5); }
+/* une position : demander, retenir la réponse ou la raison du refus */
+async function ogOne(c, p) {
+  const m = ogOf(p.id) || {}, n = (m.kv === OG_V ? m.ko || 0 : 0) + 1, base = { at: m.at || p.closeTs, kv: OG_V, try: Date.now() };
+  try {
+    const { f, err, mute } = await ogAsk(c, p);
+    ogPut(p.id, f ? { ...base, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', err, ko: f.by ? 0 : n } : { ...base, err, ko: n });
+    return !mute;
+  } catch (e) { if (e.lost) throw e; ogPut(p.id, { ...base, err: e.code || 'erreur', ko: n }); return true; }
+}
 async function ogScan(c) {
   const now = Date.now();
   for (const p of ctPositions().filter(p => ogTodo(p, now)).slice(0, 12)) {
-    const m = ogOf(p.id) || {}, n = (m.kv === OG_V ? m.ko || 0 : 0) + 1, base = { at: m.at || p.closeTs, kv: OG_V, try: now };
-    try {
-      const { f, err } = await ogAsk(c, p);
-      ogPut(p.id, f ? { ...base, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', err, ko: f.by ? 0 : n } : { ...base, err, ko: n });
-    } catch (e) { if (e.lost) break; ogPut(p.id, { ...base, err: e.code || 'erreur', ko: n }); } /* réseau coupé : ça ne compte pas comme un refus */
+    try { if (!await ogOne(c, p)) break; } catch { break; } /* cTrader muet : les autres attendront ; réseau coupé : ça ne compte pas comme un refus */
     await new Promise(r => setTimeout(r, 120));
   }
 }
+/* fiche ouverte sur une clôture devinée : elle pose la question tout de suite, sans attendre une synchro (23/12, sa capture de 14 h 05 : « pas encore répondu »
+   alors que rien n'était parti ou que l'écran n'avait pas été redessiné). Une fois par ouverture de l'appli, puis au bouton. Connexion du film, jamais de nouvelle si une est ouverte. */
+var OGA = { busy: '', done: {}, net: {} };
+function ogStateHtml(t) {
+  const m = ogOf(t.ct.posId) || {}, on = typeof ctReady === 'function' && ctReady(), re = '<button type="button" class="linkbtn" data-og-re>Redemander</button>';
+  if (OGA.busy === t.id) return '<span class="og-q"><i class="ct-spin">◌</i> Deviné d’après les prix. Je demande la vraie sortie à cTrader…</span>';
+  if (!on) return '<span class="og-q">Deviné d’après les prix : cTrader n’est pas branché.</span>';
+  const why = OGA.net[t.id] || (m.err ? `cTrader ne l’a pas dit (${esc(m.err)})` : m.by ? 'la réponse de cTrader ne suffit pas à trancher' : 'cTrader pas encore interrogé');
+  return `<span class="og-q">Deviné d’après les prix : ${why}. ${re}</span><span>Faux ? Corrige-la dans le bilan.</span>`;
+}
+/* la fiche affichée suit la réponse : le cadre seul, ou toute la fiche si la sortie a changé (jamais pendant que tu la remplis) */
+function ogDraw(id, all) {
+  const d = $('tDetail'), t = trades.find(x => x.id === id); if (!t) return;
+  if (all && !d.classList.contains('hide') && d.dataset.tid === id && d.classList.contains('m-read') && curPage === 'journal') { const y = scrollY; showT(id, true, 'read'); window.scrollTo(0, y); return; }
+  const h = howAutoHtml(t); if (h) document.querySelectorAll(`[data-how="${CSS.escape(id)}"]`).forEach(b => { b.outerHTML = h; });
+}
+function ogAuto(id) { const t = trades.find(x => x.id === id), d = $('tDetail'); if (t && !OGA.done[id] && !OGA.busy && d.dataset.tid === id && !d.classList.contains('hide') && navigator.onLine && ctReady() && howOpen(t)) ogNow(id); }
+async function ogNow(id) {
+  const t = trades.find(x => x.id === id); if (!t || OGA.busy) return; OGA.done[id] = 1; OGA.busy = id; delete OGA.net[id]; ogDraw(id);
+  try {
+    if (!navigator.onLine) throw ctLost('hors ligne');
+    const pid = String(t.ct.posId), p = ctPositions().find(q => q.id === pid) || { id: pid, dir: t.tDirection, entry: num(t.tEntryActual), digits: 2, closeTs: closedTs(t) };
+    if (!(ogOf(pid) || {}).by) try { await ogOne(await rdConn(), p); } catch (e) { if (!e.lost || !navigator.onLine) throw e; await ogOne(await rdConn(), p); } /* connexion prêtée par un autre écran, qui l'a refermée en partant : une seconde fois, sur la sienne */
+    OGA.busy = ''; await howFix(trades.find(x => x.id === id) || t);
+  } catch (e) { OGA.net[id] = navigator.onLine ? `connexion à cTrader coupée (${esc(String(e.code || e.message || 'réseau').slice(0, 80))})` : 'pas de réseau'; }
+  finally { OGA.busy = ''; rdIdle(2e4); ogDraw(id); }
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-og-re]'), w = b && b.closest('[data-how]'); if (w) { ordVib(8); ogNow(w.dataset.how); } });
 /* appli ouverte : l'ordre qui ferme la position arrive en direct, plus rien à demander */
 function ogLive(id, o) {
   if (!o || !o.closingOrder) return; const m = ogOf(id) || {}, f = ogRead([o], { id, dir: 'Achat', entry: 0, digits: 2, oids: { cl: String(o.orderId) } }); if (!f.by) return;
