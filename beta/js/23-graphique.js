@@ -41,6 +41,7 @@ function cvBuild() {
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); cvDirty(); }).observe($('cvWrap'));
+  if (typeof srInit === 'function') srInit();
   cvDrInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
@@ -96,6 +97,7 @@ function chartOpen() {
 function chartClose(fromPop) {
   if (!CV.on) return;
   CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
+  if (typeof srReset === 'function') srReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -211,7 +213,7 @@ async function cvLoad(resub) {
   } catch (e) {
     CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
     if (!CV.bars.length) cvMsg(`⚠️ ${esc(CV.err)}<br><button type="button" class="small-btn" data-cvretry>Réessayer</button>`);
-  } finally { CV.loading = false; cvChrome(); cvDirty(); }
+  } finally { CV.loading = false; cvChrome(); cvDirty(); if (typeof srChrome === 'function') srChrome(); }
 }
 async function cvMore() {
   const c = CV.c; if (!c || CV.loading || !CV.more || !CV.bars.length || !CV.sym) return;
@@ -356,7 +358,7 @@ function cvDraw() {
     x.strokeStyle = CV_COL.grid; x.beginPath(); x.moveTo(Math.round(xx) + 0.5, 0); x.lineTo(Math.round(xx) + 0.5, PH); x.stroke();
     x.fillStyle = CV_COL.axis; x.fillText(cvTimeLbl(t, prevT), xx, PH + 5);
   }
-  cvDrZones(x, PW, PH);
+  cvDrZones(x, PW, PH); if (typeof srBands === 'function') srBands(x, PW, PH);
   /* bougies */
   const bw = Math.max(1, Math.min(CV.bw * 0.72, CV.bw - 1));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
@@ -375,6 +377,7 @@ function cvDraw() {
   /* dernier prix : sa ligne passe sous tes niveaux, son étiquette au-dessus */
   const colL = B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down;
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
+  if (typeof srLabels === 'function') srLabels(x, PW, PH);
   cvDrRender(x);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = Number.isFinite(yLast) ? cvLeft() : '', up = yLast + 27 > PH;
@@ -874,7 +877,7 @@ function cvDrTap(px, py) {
   const h = cvDrHit(px, py);
   if (h) { if (CV.sel !== h.d.id) { CV.lenMode = false; CV.endMode = false; } CV.sel = h.d.id; CV.selEdge = h.edge || 0; navigator.vibrate?.(6); cvDrChrome(); cvDirty(); return true; }
   if (CV.sel) { CV.sel = null; cvDrChrome(); cvDirty(); return true; }
-  return false;
+  return typeof srTap === 'function' && srTap(px, py); /* zone proposée : seulement si aucun trait à toi n'est sous le doigt */
 }
 
 /* barre d'outils et consigne */
@@ -915,6 +918,7 @@ function cvDrChrome() {
     }
   } else {
     const lnb = $('cvLnBar'); if (lnb) lnb.classList.add('hide'); CV.lenMode = false; CV.endMode = false; CV.styOpen = false; const sp = $('cvStyle'); if (sp) sp.classList.add('hide'); }
+  if (typeof srChrome === 'function') srChrome();
   cvHintSync();
 }
 /* la consigne : une phrase, en haut du graphique, seulement quand il y a quelque chose à faire */

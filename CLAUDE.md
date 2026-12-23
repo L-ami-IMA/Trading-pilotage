@@ -291,6 +291,14 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Un petit anneau se construit sous le doigt (un segment = une position permise, avec la ligne d'arrêt) ; une fois posé, l'anneau du haut prend sa forme. Le bouton nomme ce qui manque.
     · Instruments et nombre repris du dernier plan ; l'obstacle n'est JAMAIS repris (c'est la vraie question du matin). Chaque obstacle montre ses faits sur 30 jours (`plFacts`) ; la parade reprend sa dernière phrase pour cet obstacle.
     · Élargir (plus de positions, un instrument de plus) après une première position du jour : deux touches, ce qui change est écrit sur le bouton ; ancien plan gardé dans `prev`. Jamais plus que la limite des Réglages.
+  - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). Zones S/R que ses traits ne couvrent pas. Règles à garder :
+    · bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`) ;
+    · 3 zones au plus (`srFind` → `srPick`), bougies fermées, figées au toucher ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT ;
+    · bleu-gris pointillé sous les bougies (`srBands`), hors de l'écran = repère au bord ; jamais dans `cvDraws`, donc ni éléments, ni droit, ni ordre. « Garder » = horizontale `src:'sr'` avec `tol` = la zone,
+      NON sélectionnée (sinon « Entrer sur cette ligne » apparaît) ; ces traits gardés ne débloquent pas le bouton ;
+    · « Ces zones tiennent-elles ? » (`srCheck`) : passé de ses instruments en H3, H1, M15, M5 contre des niveaux au hasard ; résultat dans `CT.srCk`. Sur 600 000 bougies aléatoires : écart −0,1 point ± 0,8, donc pas de biais.
+      Une marche au hasard montre aussi 2 zones en moyenne : une zone affichée n'est pas une preuve. Résultat sur ses vraies bougies : pas encore connu, à lui demander avant de faire les canaux ;
+    · essais : `node tests/zones.js` (calcul) et `tests/regard.py` (écran).
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
     · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
       ou prévue à plus de 1,5 stop du prix (`ogFar`), n'est jamais proposée ; elle reste choisissable dans « Une autre fiche… ».
@@ -400,7 +408,7 @@ l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
-**Idées proposées, pas commencées** : aide au tracé par UT (sa question du 23/12 : zones S/R, canaux, triangles ; avis donné, en attente de son accord) ; zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
+**Idées proposées, pas commencées** : second regard, suite : canaux (2 touches de chaque côté au moins), puis triangles en dernier, seulement si les zones lui servent ; zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
 carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
