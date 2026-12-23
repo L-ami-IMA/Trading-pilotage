@@ -541,10 +541,10 @@ function cvGestures(cv) {
    (petite vibration à chaque accroche, loupe au-dessus du doigt). Enregistrés par instrument,
    visibles sur toutes les UT, couleur = UT où ils ont été tracés. Inclus dans la sauvegarde JSON.
    ========================================================================== */
-/* UNE règle, sans légende à apprendre : plus l'UT est grande, plus son trait est ÉPAIS et un peu plus clair. M15 en tirets, M5 en points.
-   Couleurs de terre, éteintes (24/12, « toujours aussi claire et flashy ») : les bougies d'abord, les traits derrière. L'ancien W1 était presque blanc, donc ce qu'on voyait en premier.
-   Laiton → bronze → terre → mauve → prune → ardoise. Limites à garder : aucune plus claire que W1 (contraste 7 sur le noir), aucune sous 3 (M5), sinon elle disparaît. L'ÉPAISSEUR fait la différence, pas l'éclat. */
-const CV_DCOL = { W1: '#a2926d', D1: '#a37e5d', H3: '#9c6d5d', H1: '#866373', M15: '#6c5e7e', M5: '#545d72' };
+/* Une UT = UNE teinte qu'on peut nommer, mate (ni claire ni vive) : or, violet, cuivre, turquoise, rose, gris. L'épaisseur dit la grandeur ; M15 en tirets, M5 en points.
+   Trois essais ratés avant : vives (23/12), claires (ivoire, 23/12), puis éteintes mais toutes pareilles (24/12, écart entre UT voisines de 5 contre 12 à 23 ici).
+   Règle : l'écart le plus fort va aux UT VOISINES, celles qu'on voit ensemble (W1 / D1, D1 / H3, H3 / H1) ; donc surtout pas un dégradé. Loin du vert, du rouge, du bleu d'entrée et de l'orange. */
+const CV_DCOL = { W1: '#b29955', D1: '#7c74c2', H3: '#b26c44', H1: '#49939c', M15: '#be6993', M5: '#66696e' };
 const CV_UTW = { W1: 3.8, D1: 3, H3: 2.4, H1: 1.9, M15: 1.7, M5: 1.6 }, CV_UTD = { M15: [11, 5], M5: [2.5, 3.5] };
 const cvMix = (c, to, k) => { const a = parseInt(String(c).slice(1), 16), b = parseInt(to.slice(1), 16), m = h => Math.round((a >> h & 255) * (1 - k) + (b >> h & 255) * k); return '#' + (1 << 24 | m(16) << 16 | m(8) << 8 | m(0)).toString(16).slice(1); };
 const CV_MAG = 30; /* distance d'accroche en pixels */
@@ -558,8 +558,8 @@ const CV_WMAX = 5;
 const cvCol = d => CV_SOFT[d.col] || d.col || CV_DCOL[d.ut] || '#cbd5e1';
 const cvWd = d => d.w ? CV_W[d.w] || CV_W[2] : d.type === 'arr' ? CV_W[2] : CV_UTW[d.ut] || CV_W[2];
 const cvDsh = d => d.dash ? [8, 6] : d.dash === false || d.type === 'arr' ? [] : CV_UTD[d.ut] || [];
-const cvLabC = d => cvMix(cvCol(d), '#ffffff', .3); /* le nom de l'UT à côté du trait : un peu éclairci, sinon illisible en 10 px */
-const cvTagC = c => [cvMix(c, CV_COL.bg, .68), cvMix(c, '#ffffff', .5)]; /* prix d'un trait sur l'échelle : fond sombre, chiffres teintés. Les pavés pleins restent au dernier prix et aux ordres */
+const cvLabC = d => cvMix(cvCol(d), '#ffffff', .28); /* le nom de l'UT sur son trait : un peu éclairci pour se lire */
+const cvTagC = c => [cvMix(c, CV_COL.bg, .62), cvMix(c, '#ffffff', .55)]; /* prix d'un trait sur l'échelle : fond sombre, chiffres teintés. Les pavés pleins restent au dernier prix et aux ordres */
 /* flèche : deux points libres (sans aimant), pointe sur B */
 const cvFree = (px, py) => ({ t: cvTIdx(cvIdx(px)), p: cvPy(py), mag: false, key: '' });
 const cvPick = (type, px, py) => type === 'arr' ? cvFree(px, py) : cvSnap(px, py);
@@ -796,7 +796,7 @@ function cvDrRender(x) {
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
   const all = cvDrAll(), pick = typeof ordPicking === 'function' && ordPicking();
   if (CV.pendA && !(CV.ed && CV.ed.draft)) all.push({ id: '_a', type: 'pt', ut: CV.ut, a: CV.pendA });
-  const tags = [];
+  const tags = [], names = [];
   for (const d of all) {
     const col = cvCol(d), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), lw = cvWd(d) + (sel ? 0.9 : 0);
     if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : tout ce qui peut servir s'éclaire */
@@ -808,7 +808,7 @@ function cvDrRender(x) {
       const yy = Math.round(cvYp(d.a.p)) + 0.5;
       const [h0, h1] = cvHx(d), hs = h1 > 0 && h0 < PW;
       x.beginPath(); x.moveTo(h0, yy); x.lineTo(h1, yy); x.stroke(); x.setLineDash([]);
-      x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillStyle = cvLabC(d); x.fillText(d.ut, Math.min(PW, h1) - (sel && d.t1 ? 14 : 4), yy - 3); x.fillStyle = col;
+      names.push([d, [h0, yy], [h1, yy]]);
       if (hs) tags.push([d.a.p, col]);
       if (sel && d.t1 && !d.lock) { for (const hx of [h0, h1]) { x.beginPath(); x.rect(hx - 8, yy - 8, 16, 16); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); } } /* bouts carrés : à tirer pour allonger ou raccourcir */
       else if (sel && !d.t1) { const hx = Math.max(24, Math.min(PW - 24, cvX(cvIdxT(d.a.t)))); x.beginPath(); x.arc(hx, yy, 7, 0, 7); x.fill(); }
@@ -828,12 +828,12 @@ function cvDrRender(x) {
           for (const [hx, hy] of [[ax, ay], [bx, by]]) { x.beginPath(); x.arc(hx, hy, 7, 0, 7); x.globalAlpha = CV.lenMode ? 0.45 : 1; x.fill(); x.globalAlpha = 1; x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); }
           x.strokeStyle = col; x.lineWidth = lw;
         }
-        x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillStyle = cvLabC(d); x.fillText(d.ut, ax + 6, ay - 4); x.fillStyle = col;
+        names.push([d, g.s0, g.s1]);
       } else { x.setLineDash([]); x.beginPath(); x.arc(ax, ay, 6, 0, 7); x.fill(); }
     } else if (cvIsZone(d)) {
       cvEdges(d).forEach((l, n) => { const g = cvSegPx(l), on = sel && d.id === CV.sel && n === CV.selEdge; x.lineWidth = lw + (on ? 1.4 : 0); x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.stroke(); });
       x.setLineDash([]);
-      { const a = cvOrd(d.a, d.b)[0]; x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'bottom'; x.fillStyle = cvLabC(d); x.fillText(d.ut, cvX(cvIdxT(a.t)) + 6, cvYp(a.p) - 5); x.fillStyle = col; }
+      for (const l of cvEdges(d)) { const g = cvSegPx(l); names.push([d, g.s0, g.s1]); }
       if (sel) cvZoneKnobs(x, d, col);
     } else if (d.type === 'arr') {
       const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), an = Math.atan2(by - ay, bx - ax), hl = 10 + lw * 3;
@@ -846,8 +846,23 @@ function cvDrRender(x) {
     if (d.lock) cvLockMark(x, d);
     x.setLineDash([]);
   }
+  cvNames(x, names, PW, PH);
   x.restore();
   for (const [p, col] of tags) { const yy = cvYp(p); if (yy > 0 && yy < PH) cvTag(x, cvFmt(p, dg), yy, ...cvTagC(col)); }
+}
+/* nom de l'UT sur chaque trait, à son bout droit VISIBLE (avant : au point de départ d'une oblique, le plus souvent hors de l'écran, donc un trait sans nom).
+   Liseré noir au lieu d'un pavé : ne cache pas les bougies. Deux noms au même endroit : le second glisse le long de son trait. */
+function cvNames(x, L, PW, PH) {
+  const done = []; x.save(); x.setLineDash([]); x.font = 'bold 12px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = CV_COL.bg;
+  for (const [d, p, q] of L) {
+    const [a, b] = p[0] <= q[0] ? [p, q] : [q, p], w = x.measureText(d.ut).width, at = X => Math.abs(b[0] - a[0]) < 1 ? a[1] : a[1] + (b[1] - a[1]) * (X - a[0]) / (b[0] - a[0]);
+    for (let X = Math.min(PW - 5, b[0] - 4), n = 0; n < 60 && X - w >= Math.max(2, a[0]); X -= 8, n++) {
+      const y = Math.min(at(X), at(X - w)) - 4; /* au-dessus du trait sur toute sa largeur, même en pente */
+      if (y < 15 || y > PH - 2 || done.some(r => X > r[0] - w - 6 && X - w < r[0] + 6 && Math.abs(y - r[1]) < 15)) continue;
+      done.push([X, y]); x.strokeText(d.ut, X, y); x.fillStyle = cvLabC(d); x.fillText(d.ut, X, y); break;
+    }
+  }
+  x.restore(); CV.names = done.length;
 }
 /* poignée « déplacer tout » : rond avec 4 flèches */
 function cvMoveKnob(x, cx, cy, col) {
@@ -955,7 +970,7 @@ function cvDrChrome() {
     sb.querySelector('[data-cvact="sty"]').classList.toggle('on', !!CV.styOpen);
     const sp = $('cvStyle'); sp.classList.toggle('hide', !CV.styOpen);
     sp.querySelectorAll('[data-cvcol]').forEach(b => b.classList.toggle('on', b.dataset.cvcol ? b.dataset.cvcol === (CV_SOFT[d.col] || d.col) : !d.col && !d.w && d.dash === undefined));
-    const au = sp.querySelector('.auto'); au.style.background = CV_DCOL[d.ut] || '#cbd5e1'; au.style.color = ['W1', 'D1'].includes(d.ut) || !CV_DCOL[d.ut] ? '#0b1420' : '#ffffff';
+    const au = sp.querySelector('.auto'); au.style.background = CV_DCOL[d.ut] || '#cbd5e1'; au.style.color = d.ut === 'W1' || !CV_DCOL[d.ut] ? '#0b1420' : '#ffffff';
     sp.querySelectorAll('[data-cvw]').forEach(b => b.classList.toggle('on', Number(b.dataset.cvw) === (d.w || (d.type === 'arr' ? 2 : 0))));
     sp.querySelectorAll('[data-cvdash]').forEach(b => b.classList.toggle('on', b.dataset.cvdash === '1' ? !!d.dash : d.dash === false || (!d.dash && !cvDsh(d).length)));
     sp.querySelectorAll('.cvs-seg:not(.cvs-ut) i').forEach(i => { i.style.background = i.classList.contains('dash') ? `repeating-linear-gradient(90deg,${cvCol(d)} 0 8px,transparent 8px 13px)` : cvCol(d); });
