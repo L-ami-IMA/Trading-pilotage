@@ -1,0 +1,43 @@
+"""Suiveur activé à la main sur une position en cours : rien ne part sans réglage ni appui maintenu, jamais en arrière, et l'appli dit où il en est."""
+from base import *
+R=[]
+def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
+nb=lambda s:s.replace('\u00a0',' ').replace('\u202f',' ')
+A=lambda p:p.evaluate("__FK.log.filter(x=>x[0]===2110).map(x=>x[1])")
+Q=lambda p:p.evaluate("({sl:__FK.pos['5001'].stopLoss,tp:__FK.pos['5001'].takeProfit,tr:!!__FK.pos['5001'].trailingStopLoss})")
+def snap(p,n): p.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())"); p.wait_for_timeout(350); p.screenshot(path=f'sv-{n}.png')
+def start(b,px,w=412,h=915,extra=''):
+    ctx,p,e=opened(b,'live',w,h); p.evaluate(f"__FK.still=true;__FK.px={px}"); p.evaluate("chartOpen()"); p.wait_for_timeout(1300); p.evaluate("ordOpen({tab:'pos'})"); p.wait_for_timeout(1500); return ctx,p,e
+def hold(p,s,ms=900):
+    p.locator(s).scroll_into_view_if_needed(); q=p.locator(s).bounding_box(); p.mouse.move(q['x']+q['width']/2,q['y']+q['height']/2); p.mouse.down(); p.wait_for_timeout(ms); p.mouse.up(); p.wait_for_timeout(700)
+say=lambda p:nb(p.inner_text('.or-trp'))
+TILE='.or-tile[data-p-act=trail]'
+# le vrai cTrader avance le stop tout seul : on l'imite par une mise à jour de la position
+MOVE="sl=>{const q=__FK.pos['5001'];__FK.pos['5001']={...q,stopLoss:sl};__FK.socks.forEach(s=>s.out(2126,{executionType:4,position:__FK.pos['5001']}))}"
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    # 1. son cas : position en perte (achat 24 280, stop 24 240, prix 24 262)
+    ctx,p,e=start(b,24262); p.tap(TILE); p.wait_for_timeout(500); s=say(p)
+    T('un toucher ouvre le réglage, rien ne part',p.locator('.or-trp').is_visible() and not A(p),A(p)); T('en perte : proposé « une fois en gain »',p.locator('[data-tr-when=gain].on').count()==1 and '24 320' in s and '40 pts de gain' in s and 'reste à 24 240' in s,s); snap(p,'perte-gain')
+    p.tap('[data-tr-when=now]'); p.wait_for_timeout(300); s=say(p); T('dès maintenant : la vraie distance dans le champ',p.input_value('[data-tr-d]')=='20',p.input_value('[data-tr-d]')); T('dès maintenant : prévient que le stop se resserre','20 pts contre toi et tu es sorti' in s and '24 242' in s,s); snap(p,'perte-maintenant')
+    p.locator('.or-hold.go[data-hold=trgo]').tap(); p.wait_for_timeout(500); T('appui trop court : rien ne part',not A(p)); p.tap('[data-tr-when=gain]'); p.wait_for_timeout(200); hold(p,'[data-hold=trgo]')
+    T('programmé : aucun ordre, stop intact',not A(p) and Q(p)=={'sl':24240,'tp':24360,'tr':False},Q(p)); s=nb(p.inner_text('.or-trl')); T('et c’est écrit sur la carte','Suiveur programmé' in s and '24 320' in s,s); snap(p,'programme')
+    p.evaluate("__FK.px=24312"); p.wait_for_timeout(2500); T('gain insuffisant : il attend',not A(p)); p.evaluate("__FK.px=24321"); p.wait_for_timeout(3000); L=A(p); T('gain atteint : un seul envoi, stop à l’entrée ou mieux, objectif gardé',len(L)==1 and L[0]['trailingStopLoss'] and 24280<=L[0]['stopLoss']<=24281 and L[0]['takeProfit']==24360,L)
+    s=nb(p.inner_text('.or-trl')); T('en marche, avec sa distance','Suiveur en marche' in s and '40 pts' in s and 'avancé de 41' in s,s); p.evaluate(MOVE,24295); p.wait_for_timeout(900); s=nb(p.inner_text('.or-trl')); T('stop devant l’entrée : prix dans l’ordre de la barre',p.evaluate("[...document.querySelectorAll('[data-rule] .or-facts small')].map(x=>x.textContent)")==['entrée','suiveur','objectif'],p.evaluate("[...document.querySelectorAll('[data-rule] .or-facts small')].map(x=>x.textContent)")); T('le stop avance : dit en points','avancé de 55 pts' in s,s); snap(p,'marche')
+    t=p.evaluate("(t=>({m:t.trailMan,e:t.events.map(x=>x.label)}))(trades.find(t=>t.id==='live1'))"); T('la fiche garde la trace',t['m']['D']==40 and any('Suiveur activé' in x for x in t['e']) and any('programmé' in x for x in t['e']),t)
+    # arrêter : le stop reste où il est
+    p.tap(TILE); p.wait_for_timeout(400); n=len(A(p)); p.tap('[data-p-act=troff]'); p.wait_for_timeout(900); T('arrêter : stop laissé en place, objectif gardé',len(A(p))==n+1 and Q(p)=={'sl':24295,'tp':24360,'tr':False} and p.locator('.or-trl').count()==0,Q(p)); T('aucune erreur',not e,e); ctx.close()
+    # 2. en gain : dès maintenant, distance choisie
+    ctx,p,e=start(b,24310); p.tap(TILE); p.wait_for_timeout(400); T('en gain : « dès maintenant » proposé',p.locator('[data-tr-when=now].on').count()==1); p.tap('[data-tr-set="20"]'); p.wait_for_timeout(300); s=say(p); T('½ R : le nouveau stop est annoncé','24 290' in s and '20 pts' in s and 'Tu es en perte' not in s,s); snap(p,'gain'); hold(p,'[data-hold=trgo]'); L=A(p); T('envoyé exactement comme annoncé',len(L)==1 and L[0]['stopLoss']==24290 and L[0]['trailingStopLoss'] and L[0]['takeProfit']==24360,L)
+    p.tap(TILE); p.wait_for_timeout(400); T('régler : le réglage en marche est affiché',p.input_value('[data-tr-d]')=='20' and 'réglage actuel' in say(p),say(p)); p.fill('[data-tr-d]','500'); p.wait_for_timeout(300); s=say(p); T('distance plus grande : le stop ne recule jamais, rien à envoyer','Il ne s’écarte jamais' in s and p.locator('[data-hold=trgo]').count()==0,s); p.fill('[data-tr-d]','0,5'); p.wait_for_timeout(300); T('trop serré : refusé avant l’envoi','Trop serré' in say(p) and p.locator('[data-hold=trgo]').count()==0,say(p)); p.fill('[data-tr-d]',''); p.wait_for_timeout(200); T('distance vide : rien à confirmer',p.locator('[data-hold=trgo]').count()==0); p.fill('[data-tr-d]','10'); p.locator('[data-tr-d]').blur(); p.wait_for_timeout(300); hold(p,'[data-hold=trgo]'); L=A(p); T('changer la distance',len(L)==2 and L[1]['stopLoss']==24300,L[1:]); T('aucune erreur',not e,e); ctx.close()
+    # 3. refus et réponse perdue : jamais « en marche » sans l'avoir vu
+    ctx,p,e=start(b,24310); p.evaluate("()=>{const f=ordAmendPos;ordAmendPos=async()=>({});window.__f=f}"); p.tap(TILE); p.wait_for_timeout(300); hold(p,'[data-hold=trgo]'); T('pas confirmé par cTrader : dit, pas « en marche »',p.locator('.or-trl').count()==0 and 'pas confirmé' in p.locator('#toastBox').inner_text() and not p.evaluate("trOf('5001')"),p.locator('#toastBox').inner_text())
+    p.evaluate("()=>{ordAmendPos=async()=>{const e=new Error('refus');e.code='TRADING_BAD_STOPS';throw e}}"); p.evaluate("trPut('5001',{wait:1,D:20,at:1})"); p.wait_for_timeout(3000); w=p.evaluate("trOf('5001')"); T('programmé mais refusé : il réessaie sans mitrailler',w['wait']==1 and w['ko']==1,w)
+    p.evaluate("()=>{ordAmendPos=__f}"); p.evaluate("trCancel('5001')"); p.wait_for_timeout(600); T('annuler : plus rien en attente',not p.evaluate("trOf('5001')") and not A(p)); T('aucune erreur',not e,e); ctx.close()
+    # 4. vente, et fermeture par le suiveur : en perte, ce n'est plus « SL auto »
+    ctx,p,e=opened(b,'live'); h=p.evaluate("""()=>{const t={...trades.filter(isClosed)[0],id:'v',tDirection:'Vente',tEntryActual:'26207.94',stopInit:'26285.94',tStop:'26270.44',tExitActual:'26270.44',tTarget:'26140.94',ct:{posId:'77'},tPart:'',tExitMode:'tp',trailMan:{D:31},snapshot:null};const a=autoHowOf(t).v;delete t.trailMan;const b0=autoHowOf(t).v;CT.orSeen={77:{by:'lvl',sl:26270.44,sl0:26285.94,tp:26140.94,tr:true}};const c=ogHow(t).v;t.tExitActual='26285.94';return [a,b0,c,ogHow(t).v]}"""); T('sortie au suiveur reconnue ; stop de départ touché = SL',h==['trail','sl','trail','sl'],h)
+    v=p.evaluate("""()=>{const po={positionId:88,price:26207.94,stopLoss:26285.94,takeProfit:26140.94,tradeData:{symbolId:101,volume:1,tradeSide:2,openTimestamp:Date.now()}};OR.pos['88']=po;OR.spec[101]=OR.spec[101]||{id:101,digits:2,lotSize:100,stepVol:1,minVol:1,inst:'DAX'};const q=OR.px[101];OR.px[101]={bid:26253,ask:26254};OR.trp={pos:'88',D:'20',when:'now'};const a=trInfo();OR.trp={pos:'88',D:'78',when:'gain'};const b=trInfo();OR.trp=null;OR.px[101]=q;delete OR.pos['88'];return [a.sl,a.D,b.at,b.wait]}"""); T('vente : stop au-dessus du prix, départ sous l’entrée',v==[26274,20,26129.94,True],v); ctx.close()
+    for w,hh in ((360,740),(320,640)):
+        ctx,p,e=start(b,24262,w,hh); p.tap(TILE); p.wait_for_timeout(400); p.tap('[data-tr-when=now]'); p.wait_for_timeout(300); ok=p.evaluate("(()=>{const P=$('orPanel').getBoundingClientRect();return document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.or-trp *')].every(x=>{const r=x.getBoundingClientRect();return r.right<=P.right+1&&r.left>=P.left-1})})()"); p.locator('[data-hold=trgo]').scroll_into_view_if_needed(); T(f'{w} : sans débord, bouton atteignable',ok and p.locator('[data-hold=trgo]').is_visible() and not e,(ok,e)); snap(p,str(w)); ctx.close()
+    b.close()
+print(f'{sum(R)}/{len(R)}')

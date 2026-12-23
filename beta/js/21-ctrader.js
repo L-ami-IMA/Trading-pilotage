@@ -295,6 +295,7 @@ function autoHowOf(t, lvl) {
   const tpA = num(t.tTarget); /* objectif réellement en place, s'il n'était plus celui de la fiche */
   if (at(tp) || at(tpA)) return { v: 'tp', why: 'sortie au prix de ton TP' };
   if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
+  if (moved && at(s1) && t.trailMan) return { v: 'trail', why: 'sortie à ton stop suiveur' };
   if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : { v: 'sl', why: 'sortie à ton stop rapproché' };
   if (trailOf(t) && !Number.isFinite(lvl)) return null; /* plan suiveur mais pas de bougies : impossible de savoir si c'était le plan ou ta main */
   if (trailOf(t)) {

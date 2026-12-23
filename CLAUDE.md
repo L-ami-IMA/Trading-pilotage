@@ -303,6 +303,13 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Un écart au plan qui a bien tourné reste un écart, et c'est écrit.
     · Prudence : minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté : un niveau effleuré peut différer de cTrader). Gardé dans meta `film-<id>` (hors sauvegarde), résumé dans `t.film`.
     · Piège : la classe CSS `lb` est celle de la visionneuse (`popstate` la cherche) ; ne jamais la réutiliser.
+  - LE SUIVEUR À LA MAIN (`beta/js/41-suiveur.js`, 23/12, après son essai en démo : « ça a vibré puis plus rien »). Avant : un toucher envoyait `trailingStopLoss` avec le stop du moment ; cTrader en déduisait la distance
+    (écart prix / stop à cet instant), donc d'autant plus serrée que la position perdait. Rien à l'écran, rien dans la fiche. **Encore ainsi dans la version en service.**
+    · Le bouton ouvre un réglage, rien ne part avant l'appui maintenu : distance en points (½ R, 1 R), « Une fois en gain » (proposé en perte) ou « Dès maintenant » (dit où va le stop, prévient si en perte).
+    · Une fois en gain = démarre quand le gain vaut la distance, donc stop à l'entrée au départ (`trTick`, appli OUVERTE seulement ; le robot ne connaît pas ce réglage). Ensuite cTrader suit seul.
+    · `CT.orTrl[posId]` = { D, from, at } ou { wait, D } ; fiche : `t.trailMan`. Jamais « en marche » sans l'avoir vu dans la position. Un suiveur ne s'écarte jamais ; « Arrêter » laisse le stop en place. Remplace le pilote et le suivi de ligne du stop.
+    · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
+    · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -333,7 +340,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (environ 13 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, film 46 (origine, clôture, film), memoire 30 (informations remises), robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
+  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, film 46 (origine, clôture, film), memoire 30 (informations remises), suiveur 32, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
@@ -364,6 +371,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La requête 2183 n'a jamais été essayée sur le vrai cTrader.
 7. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 8. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ? Couper le réseau sur le graphique : « Prix figé ».
+9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 installée, instance cloud AUDCAD h1. Essai A (horizontale) réussi.

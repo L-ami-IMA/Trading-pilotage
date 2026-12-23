@@ -13,9 +13,9 @@ let ogT = 0;
 /* à chaque nouvelle d'une position ouverte : son commentaire et ses niveaux, tant qu'on les voit */
 function ogMemo(po) {
   if (!CT || !po || po.positionId == null) return;
-  const id = String(po.positionId), m = ogOf(id) || {}, c = String(po.tradeData?.comment || ''), sl = Number(po.stopLoss) || 0, tp = Number(po.takeProfit) || 0;
-  if (m.by || (m.cmt || '') === (c || m.cmt || '') && (m.sl || 0) === (sl || m.sl || 0) && (m.tp || 0) === (tp || m.tp || 0) && m.at) return;
-  ogPut(id, { at: Date.now(), cmt: c || m.cmt || '', sl: sl || m.sl || 0, tp: tp || m.tp || 0, sl0: m.sl0 || sl || 0 });
+  const id = String(po.positionId), m = ogOf(id) || {}, c = String(po.tradeData?.comment || ''), sl = Number(po.stopLoss) || 0, tp = Number(po.takeProfit) || 0, tr = !!po.trailingStopLoss;
+  if (m.by || (m.cmt || '') === (c || m.cmt || '') && (m.sl || 0) === (sl || m.sl || 0) && (m.tp || 0) === (tp || m.tp || 0) && !!m.tr === tr && m.at) return;
+  ogPut(id, { at: Date.now(), cmt: c || m.cmt || '', sl: sl || m.sl || 0, tp: tp || m.tp || 0, sl0: m.sl0 || sl || 0, tr });
 }
 function ogPut(id, v) {
   const A = { ...(CT.orSeen || {}), [id]: { ...(ogOf(id) || {}), ...v } }, K = Object.keys(A);
@@ -28,7 +28,7 @@ function ogRead(L, p) {
   const op = L.filter(o => !o.closingOrder && done(o)).pop(), cl = L.find(o => o.closingOrder && done(o)), lv = L.find(o => ty(o) === 4 && (n(o.limitPrice) || n(o.stopPrice) || n(o.stopLoss) || n(o.takeProfit)));
   const rel = (o, k, s) => o && n(o[k]) ? +(p.entry + s * d * Number(o[k]) / 1e5).toFixed(p.digits || 2) : 0;
   const tp = lv ? n(lv.limitPrice) || n(lv.takeProfit) : 0, sl = lv ? n(lv.stopPrice) || n(lv.stopLoss) : 0, sl0 = op ? n(op.stopLoss) || rel(op, 'relativeStopLoss', -1) : 0;
-  return { cmt: String(op?.tradeData?.comment || ''), tp: tp || (op ? n(op.takeProfit) || rel(op, 'relativeTakeProfit', 1) : 0), sl: sl || sl0, sl0, by: !cl ? '' : cl.isStopOut ? 'out' : ty(cl) === 4 ? 'lvl' : 'hand' };
+  return { cmt: String(op?.tradeData?.comment || ''), tp: tp || (op ? n(op.takeProfit) || rel(op, 'relativeTakeProfit', 1) : 0), sl: sl || sl0, sl0, tr: !!(lv && lv.trailingStopLoss), by: !cl ? '' : cl.isStopOut ? 'out' : ty(cl) === 4 ? 'lvl' : 'hand' };
 }
 /* pendant la synchro : les positions fermées depuis moins de 30 jours, une seule fois chacune */
 async function ogScan(c) {
@@ -37,7 +37,7 @@ async function ogScan(c) {
     const m = ogOf(p.id) || {};
     try {
       const r = await c.send(2183, { ctidTraderAccountId: Number(CT.acc), positionId: Number(p.id), fromTimestamp: Math.floor(p.openTs - 14 * 864e5), toTimestamp: now }, 12000), f = ogRead(r.order || [], p);
-      ogPut(p.id, { at: m.at || p.closeTs, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, by: f.by || '', ...(f.by ? {} : { ko: (m.ko || 0) + 1 }) });
+      ogPut(p.id, { at: m.at || p.closeTs, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', ...(f.by ? {} : { ko: (m.ko || 0) + 1 }) });
     } catch (e) { ogPut(p.id, { at: m.at || p.closeTs, ko: (m.ko || 0) + 1 }); if (e.lost) break; }
     await new Promise(r => setTimeout(r, 120));
   }
@@ -64,6 +64,7 @@ function ogHow(t) {
   if (M.by === 'out') return { v: 'sl', why: 'cTrader : fermée d’office par le courtier', sure: true };
   if (M.tp > 0 && (!(M.sl > 0) || Math.abs(x - M.tp) < Math.abs(x - M.sl))) return { v: 'tp', why: 'cTrader : ton objectif a été touché', sure: true };
   const s0 = num(stop0(t)) || M.sl0, tol = 0.05 * Math.abs(e - s0) || 0;
+  if ((M.tr || t.trailMan) && !(Math.abs(x - s0) <= tol)) return { v: 'trail', why: 'cTrader : ton stop suiveur a été touché', sure: true }; /* même en perte : il avait avancé */
   return Math.abs(x - e) <= tol ? { v: 'be', why: 'cTrader : ton stop remonté à l’entrée a été touché', sure: true } : d * (x - e) > 0 ? { v: 'trail', why: 'cTrader : ton stop en gain a été touché', sure: true } : { v: 'sl', why: 'cTrader : ton stop a été touché', sure: true };
 }
 

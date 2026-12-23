@@ -4,7 +4,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 
 - `python3 tests/tout.py` : tout lancer. `python3 tests/tout.py ordres editeur` : seulement ceux-là. Il faut Python, Playwright, Pillow et `/usr/bin/google-chrome`.
 - Essais : `accueil`, `plan` (plan du jour), `preparer`, `confrontation` (partir d'une analyse, lecture du graphique, refus et feu vert), `comportement` (ordre sans fiche, envies, clôture, bilan, règle, phrases), `journal`, `film` (bonne fiche, vraie sortie, trajet du prix), `memoire` (informations perdues dans les refontes puis remises), `arret` (« J'arrête pour aujourd'hui »), `evolution`, `ordres` (graphique, ticket, positions), `editeur` (captures),
-  `onglets` (barre d'onglets, position prise ailleurs), `fiabilite` (réseau coupé, appli fermée, refus : jamais deux ordres), `robot` (entrée confiée au robot), `publication` (version en service générée dans une copie, sans rien publier).
+  `onglets` (barre d'onglets, position prise ailleurs), `fiabilite` (réseau coupé, appli fermée, refus : jamais deux ordres), `suiveur` (stop suiveur activé à la main), `robot` (entrée confiée au robot), `publication` (version en service générée dans une copie, sans rien publier).
 - `disparus.py` : ce que les refontes ont enlevé par rapport à la version en service (liste à vérifier à l'écran, ce n'est pas un essai).
 - Images : dans `/tmp/essais`. `captures_ordres.py <préfixe>` photographie le graphique et le ticket dans tous leurs états ; `planche.py sortie.png a.png b.png` les met côte à côte.
 - `base.py` : ouverture de la page. `opened(navigateur, cas)` avec les cas matin, plein, stop, vide, perte, live, sansct, calme (`donnees.js`).
