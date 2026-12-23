@@ -10,15 +10,52 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Avant : départ depuis une analyse et Confrontation refaits, neuf lieux et réactions du prix.
   La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
-- **Prochain pas** : ses retours après essai sur son téléphone (rien n'y a été testé par nous), puis la suite dans « Où on en est ».
+- **PROCHAIN PAS, demandé par lui le 23/12 à 10 h 23, dans une nouvelle conversation** : chercher si les autres refontes ont, comme le Journal, fait disparaître des informations essentielles.
+  Tout est dans « INFORMATIONS PERDUES DANS LES REFONTES » juste en dessous. Pas commencé. Ensuite : ses retours d'essai, puis « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
 - Écran qui envoie de vrais ordres : ne jamais toucher aux sécurités (stop obligatoire, appui maintenu 0,8 s / 2 s, `ordTapGuard`,
   bouton jamais redessiné sous le doigt, compte réel refusé sauf case cochée) sans son accord.
 
+## INFORMATIONS PERDUES DANS LES REFONTES (à faire, demandé le 23/12)
+
+**Ce qui s'est passé dans le Journal.** La refonte du 22/12 (commit 224797a) a remplacé, en tête d'une fiche clôturée, la barre `posRuler` (stop, entrée, TP, stop final, partiel, pic, sortie, « après »)
+par un schéma simplifié (`jTrace`). Plus joli, mais plus pauvre, et sans lister ce qui disparaissait. Il l'a vu en comparant avec la version en service :
+« j'avais l'historique de la position, avec la TP et le SL bien visibles sur une trace. Là, c'est beaucoup plus pauvre. Aussi, ce qui continue dans le futur n'apparaît pas. »
+
+**Ce qui a été fait le 23/12 (commit b961b14).** Pas de retour à l'ancienne barre : le vrai trajet du prix, relu chez cTrader (`40-film.js`, détail plus bas).
+- Stop, entrée et TP nommés, avec leur prix et leur R ; stop déplacé ; un peu avant, pendant, et jusqu'à 24 h après la sortie ; heure, prix et R au doigt.
+- « Contre toi » (à combien de points du stop), « Pour toi » (part du chemin vers l'objectif), puis « garder ou fermer ? », et la moyenne de ses sorties à la main dès 5.
+- Dans le même envoi : position reliée à la bonne fiche, vraie façon dont elle s'est fermée (`39-origine.js`).
+- **Encore absent du film, à vérifier en premier** : la sortie partielle, les renforts, et l'écart entre TP / stop prévus et réels quand ils diffèrent (l'ancienne barre montrait le partiel).
+  L'ancien bloc `jcBodyHtml` (jauges Règles et Décision, règles cassées écrites en toutes lettres) est devenu un mot + 5 cases : vérifier que la règle cassée reste lisible sans deviner.
+
+**Ce qu'il demande maintenant** : refaire cette recherche partout ailleurs. Leçon : refaire un écran, c'est d'abord lister ce que l'ancien disait, puis dire où chaque information est passée.
+
+**Comment s'y prendre**
+1. Référence = la racine (version en service du 20/12), qui a encore TOUS les anciens écrans. `python3 tests/disparus.py` liste les fonctions, utilisations et zones disparues (point de départ, pas un verdict).
+   Pour ce qui a été ajouté puis refait entre le 20 et le 23/12, comparer avec le commit d'avant la refonte (`git fetch --unshallow` si le clone est court) : `git show <commit>^:beta/js/<fichier>`.
+2. Mettre les mêmes fiches inventées dans les deux versions, photographier chaque écran déplié en entier, et noter ligne par ligne : gardé / déplacé (où) / fondu / PERDU.
+3. Juger une perte par la question à laquelle elle répondait pour lui (« j'ai bien fait ? », « où j'en suis ? », « qu'est-ce qui me coûte ? »), pas par le nombre de chiffres. Les suppressions qu'il a voulues ne sont PAS des pertes
+   (écran « Exécutée », « Clore ma séance », doublons du 22/12, indicateurs autres que le prix).
+4. Lui montrer la liste avec des images avant / après. Remettre dans la bêta ce qui est clairement essentiel, dans l'esprit visuel actuel, sans recoller l'ancien bloc ; lui demander seulement pour les cas douteux. Un essai par information remise.
+
+**Écrans à passer, avec des pistes NON VÉRIFIÉES (sorties du code, pas de l'écran)**
+| Écran | Refait dans | À regarder en premier |
+|---|---|---|
+| Évolution | 17e1a33 | le plus de blocs disparus : `quadMatrixHtml`, `procCurvesHtml`, `expoEvoHtml`, `mirrorHtml`, `statsHeroHtml`, `sitStatsHtml`, `streakHtml`, `luckNote`, `gainsBannerHtml`, `renderWeek`, zones `eKpis`, `eProof`, `eSit`, `ctrlStats` |
+| Journal, liste et analyses | 224797a | `jSummary`, `jJump`, `tagChips` / `tagRows`, `tlRow`, `anaCard` (contenu d'une carte), `dayHead` (total du jour), fiche d'une position en cours ou pas prise |
+| Accueil | 0b50645 | `homeVerdictHtml`, `hDayTl` (fil de la journée), `hTilesBox`, `recent`, `pStreak`, `seanceHtml` (volontaire) |
+| Préparer et analyse | b4de648, 222f0e1, 127bbf4 | `prepMirror`, `convBox`, `goMirror`, `cfWhy`, `cfChQual`, `fxGauge`, `fxMirrorHtml`, `anaRef`, `tTimingTxt` |
+| Graphique et ticket | 72023e3 | `ordBarHtml`, `orBar`, `cvSt` : montants, distances et avertissements tous encore visibles ? |
+| Éditeur de captures | 8b06e7b | outils ou réglages disparus |
+| Bilan, plan du jour | e58ce08, 5386c14 | questions passées dans « Aller plus loin », contenu de l'ancien plan |
+| Position prise ailleurs | e4313f9 | ce que l'ancien écran « Exécutée » permettait de noter et qui n'aurait plus d'endroit (renfort, sécurisation, état sur le moment) |
+
 ## Esprit visuel commun (à garder pour tout nouvel écran)
 
+- Refaire un écran ne doit rien faire perdre : lister d'abord ce que l'ancien disait, et lui dire ce qui est enlevé et pourquoi.
 - Un dessin par écran, qui dit l'essentiel : anneau qui s'use (Accueil), piste qui se remplit (Préparer), frise et tracé (Journal),
   pente (Évolution), rail objectif / entrée / stop (ordres). Rien ne récompense le nombre de trades.
 - Une couleur = un sens : vert = règle tenue ou objectif, rouge = écart ou stop, bleu = entrée, à faire ou en cours, orange = en attente ou attention,
@@ -325,13 +362,13 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `robot/miroir-test.js` rejoue le robot sur le faux serveur (`__RB.start()`, `__RB.tick()`) ; `tests/robot.py` ne vérifie que l'entrée confiée au robot, à relire à l'œil.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (22/12/2026, soir)
+## Où on en est (23/12/2026, matin)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position.
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -339,9 +376,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
-
-7. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La requête 2183 n'a jamais été essayée sur le vrai cTrader.
-6. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
+6. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La requête 2183 n'a jamais été essayée sur le vrai cTrader.
+7. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Compilation jamais vérifiée. Aujourd'hui : v2 installée, instance cloud AUDCAD h1. Essai A (horizontale) réussi.
