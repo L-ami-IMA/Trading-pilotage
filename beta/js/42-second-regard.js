@@ -170,11 +170,13 @@ async function srLook() {
   if (!srMine().length) { srTip(`Trace d’abord ta lecture en ${CV.ut} : une ligne suffit`); const t = $('cvTools'); t.classList.remove('sr-nud'); void t.offsetWidth; t.classList.add('sr-nud'); return; }
   if (CV.bars.length < SR.WIN && CV.more) { SV.busy = true; srChrome(); srTip('Je remonte dans l’historique…', 15000); try { await srDeep(); } catch { } SV.busy = false; if (!CV.on || srKey() !== k) { CV.tip = ''; srChrome(); cvHintSync(); return; } }
   const B = srClosed(), L = B[B.length - 1]; if (!L) { srChrome(); return; } const no = srNo(), at = L.t + cvPer(CV.ut);
-  let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(z => z && !srClash(z) && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr));
+  let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(Boolean); const out = [];
+  F = F.filter(z => { z.who = srWho(z); if (!z.who && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr)) return true; out.push(z); return false; });
   if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1]))) || srSame(E, G, F[0].t0, F[0].t1, F[1].t0)) { const w = srArb(...F), o = F.find(z => z !== w); w.alt = o; o.alt = w; F = [w]; } } /* canal OU triangle ? Deux lectures du même mouvement : une seule (`srArb`), l'autre reste à un toucher (« Autre lecture »). Deux mouvements différents : les deux. */
   const Z = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, SR.MAX - F.length).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) })), n = Z.length;
+  const say = out.length ? out.reduce((g, z) => z.sc > g.sc ? z : g) : null; SV.say = say && say.who && say.who.ut === CV.ut ? { k, z: say } : null; /* ses touches s'affichent sur ton tracé */
   SV.R[k] = [...Z, ...F]; SV.on[k] = 1; const W = [...F.map(z => 'un ' + srNm(z).toLowerCase()), ...(n ? [n > 1 ? `${n} zones` : 'une zone'] : [])], one = W.length === 1 && n < 2, s = W.length > 1 ? W.slice(0, -1).join(', ') + ' et ' + W[W.length - 1] : W[0] || '';
-  srTip(s ? `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : `Rien de plus solide que tes traits en ${CV.ut}`); srChrome(); cvDirty();
+  srTip(s ? (say && say.who ? srSay(say) + '. ' : '') + `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : say ? srSay(say) : `Pas de canal ni de biseau net en ${CV.ut}, et pas de zone que tu n’aies déjà`, s && !say ? 6000 : 9000); srChrome(); cvDirty();
 }
 const srNm = z => z.tri ? z.nm : z.ch ? 'Canal' : 'Zone';
 /* la figure proposée, écrite comme une des tiennes : même calcul des bords, donc même place une fois gardée. Bord bas d'abord. */
@@ -190,8 +192,18 @@ function srSame(E, G, t0, t1, s0) {
 /* tu l'as déjà : un de tes traits passe dans la zone ; pour une figure, un bord d'un de tes canaux ou triangles, ou tes traits sur les deux bords */
 function srClash(z, Y = srYours()) {
   if (!z.ch) return Y.some(v => v >= z.lo - .5 * z.atr && v <= z.hi + .5 * z.atr);
-  const E = cvEdges(srCd(z)), L = cvDrVis(), M = L.flatMap(d => cvEdges(d));
-  return L.some(d => cvIsZone(d) && (cvEdges(d).some(m => E.some(e => srNear(e, m, z))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))) || E.every(e => M.some(m => srNear(e, m, z)));
+  return !!srWho(z);
+}
+/* celui de tes tracés qui dit déjà la même chose. Même UT : un bord en commun suffit. Autre UT (ton canal W1 vu en D1) : il faut les deux bords, ou le même mouvement ; un seul bord qui se croise, c'est une autre lecture. */
+function srWho(z) {
+  const E = cvEdges(srCd(z)), L = cvDrVis(), hit = (d, e) => cvEdges(d).some(m => srNear(e, m, z));
+  return L.find(d => cvIsZone(d) && ((d.ut === CV.ut ? E.some(e => hit(d, e)) : E.every(e => hit(d, e))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))) || (E.every(e => L.some(d => hit(d, e))) ? L.find(d => hit(d, E[0])) : null);
+}
+/* rien de nouveau : dire pourquoi, sinon « rien de plus solide » laisse chercher */
+function srSay(z) {
+  const nm = srNm(z).toLowerCase(), d = z.who, t = `${z.n} touches`; if (!d) return `Tu avais caché ce ${nm} : ${t}`;
+  const his = d.type === 'chan' ? 'canal' : d.type === 'tri' ? (z.tri ? nm : 'triangle') : 'trait';
+  return d.ut === CV.ut && (d.type === 'tri') === !!z.tri && cvIsZone(d) ? `Ton ${his} ${CV.ut}, je le vois aussi : ${t}` : `Je vois un ${nm} (${t}), mais ton ${his} ${d.ut} passe déjà là`;
 }
 function srBrokeC(z, B, P, now) { const [lo, hi] = cvEdges(srCd(z)), q = .25 * z.atr; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const t = b.t + P; if (b.c > lnAt(hi, t, CV.inst) + q) return { t, dir: 1 }; if (b.c < lnAt(lo, t, CV.inst) - q) return { t, dir: -1 }; } return null; }
 /* ce qui reste à montrer : si tu traces dessus, la sienne s'efface */
@@ -215,9 +227,10 @@ function srBands(x, PW, PH) { /* sous les bougies */
   x.restore();
 }
 function srLabels(x, PW, PH) { /* le nombre de touches ; les touches elles-mêmes seulement sur la zone choisie */
-  const Z = CV.srZ || []; CV.srE = []; if (!Z.length) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); x.font = '600 11px system-ui,sans-serif'; x.textBaseline = 'bottom'; x.lineJoin = 'round';
+  const Z = CV.srZ || [], me = SV.say && SV.say.k === srKey() && SV.on[SV.say.k] && srWho(SV.say.z) ? SV.say.z : null; CV.srE = []; if (!Z.length && !me) return; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); x.font = '600 11px system-ui,sans-serif'; x.textBaseline = 'bottom'; x.lineJoin = 'round';
   const ys = []; /* étiquettes déjà posées : celle du canal, dessinée en dernier, s'écarte */
-  const dots = z => { if (SV.sel === z.id) for (const q of z.pts) { const qx = cvX(cvIdxT(q.t)), qy = cvYp(q.p) - q.s * 9; x.beginPath(); x.arc(qx, qy, 4, 0, 7); x.fillStyle = '#000'; x.fill(); x.strokeStyle = `rgb(${SR_C})`; x.lineWidth = 2; x.stroke(); } };
+  const dots = z => { if (SV.sel === z.id || z === me) for (const q of z.pts) { const qx = cvX(cvIdxT(q.t)), qy = cvYp(q.p) - q.s * 9; x.beginPath(); x.arc(qx, qy, 4, 0, 7); x.fillStyle = '#000'; x.fill(); x.strokeStyle = `rgb(${SR_C})`; x.lineWidth = 2; x.stroke(); } };
+  if (me) dots(me);
   for (const z of Z) {
     if (z.ch) { /* son nom, au bord droit, sur le bord du canal qui est à l'écran */
       const [lo, hi] = cvEdges(srCd(z)).map(cvSegPx), b = Math.min(srX(z, PW)[1], z.tri ? Math.max(lo.s1[0], hi.s1[0]) : 1e9), at = (g, X) => g.ay + (g.by - g.ay) * (X - g.ax) / ((g.bx - g.ax) || 1), nm = srNm(z).toLowerCase(), s = z.brk ? nm + ' cassé' : `${nm}, ${z.n} touches`, w = x.measureText(s).width + 5;
@@ -310,4 +323,4 @@ function srInit() {
   s.addEventListener('click', e => { const q = e.target.closest('[data-sr]'); if (!q) return; if (q.dataset.sr === 'ck') { navigator.vibrate?.(6); srSheet(); } else srAct(q.dataset.sr); });
 }
 /* graphique fermé : la prochaine fois, tu regardes d'abord seul */
-function srReset() { SV.on = {}; SV.R = {}; SV.sel = null; SV.busy = false; SV.ck = null; SV.ckErr = ''; const s = $('srSh'); if (s) s.classList.add('hide'); }
+function srReset() { SV.on = {}; SV.R = {}; SV.say = null; SV.sel = null; SV.busy = false; SV.ck = null; SV.ckErr = ''; const s = $('srSh'); if (s) s.classList.add('hide'); }

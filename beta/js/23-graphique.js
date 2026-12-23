@@ -694,11 +694,19 @@ function cvFut(j) { /* heure de la j-ième tranche à venir (0 = dernière bougi
   return F[j];
 }
 
+/* avant la première bougie chargée : compté en temps de COTATION, comme les ordres sur ligne (`lnAt`). Compter les week-ends penchait les traits anciens (jusqu'à 330 points), qui se recalaient quand l'historique arrivait. */
+function cvPast() {
+  const B = CV.bars, n = B.length, P = cvPer(CV.ut), t0 = B[0].t, k = CV.inst + CV.ut + t0 + (n > 1); let Q = CV.pastC; if (Q && Q.k === k) return Q;
+  const w = 7 * 864e5, o = typeof lnOpenMs === 'function' ? lnOpenMs : (a, b) => b - a, m = n > 1 ? o(t0, B[n - 1].t, CV.inst) / (n - 1) : 0;
+  Q = CV.pastC = { k, t0, m: m > 0 ? m : P, o: t => o(t, t0, CV.inst), r: w / (o(t0 - w, t0, CV.inst) || w), I: new Map() }; return Q;
+}
+function cvPastI(t) { const Q = cvPast(); let v = Q.I.get(t); if (v === undefined) { v = -Q.o(t) / Q.m; if (Q.I.size > 500) Q.I.clear(); Q.I.set(t, v); } return v; }
+function cvPastT(i) { const Q = cvPast(), need = -i * Q.m; let t = Q.t0 - need * Q.r; for (let g = 0; g < 8; g++) { const e = need - Q.o(t); if (Math.abs(e) < 1e3) break; t -= e; } return t; }
 /* temps ↔ position : les traits gardent leur place quelle que soit l'UT */
 function cvIdxT(t) {
   const B = CV.bars, n = B.length; if (!n) return 0;
   const P = cvPer(CV.ut);
-  if (t <= B[0].t) return (t - B[0].t) / P;
+  if (t <= B[0].t) return t === B[0].t ? 0 : cvPastI(t);
   if (t >= B[n - 1].t) {
     let hiJ = 1; while (hiJ < 20000 && cvFut(hiJ) <= t) hiJ = Math.min(20000, hiJ * 2);
     let j = 0; while (hiJ - j > 1) { const m = (j + hiJ) >> 1; if (cvFut(m) <= t) j = m; else hiJ = m; }
@@ -711,7 +719,7 @@ function cvIdxT(t) {
 }
 function cvTIdx(i) {
   const B = CV.bars, n = B.length, P = cvPer(CV.ut);
-  if (i <= 0) return B[0].t + i * P;
+  if (i <= 0) return i ? cvPastT(i) : B[0].t;
   if (i >= n - 1) { const k = i - (n - 1), j = Math.floor(k), a = cvFut(j); return a + (k - j) * (cvFut(j + 1) - a); }
   const a = Math.floor(i); return B[a].t + (i - a) * (B[a + 1].t - B[a].t);
 }
