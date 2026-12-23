@@ -437,8 +437,8 @@ function renderProto() {
       ? shock('proto-v', ['Une règle a sauté. Ce n’est pas un verdict sur toi : c’est le signe que ton état a pris la main. Le danger maintenant, c’est le trade suivant, celui qui servirait à te refaire.', 'Ce qui compte maintenant, ce n’est plus ce trade : c’est de ne pas en ajouter un deuxième. Plateforme fermée, trois lignes écrites, et la journée devient une leçon.', 'Tu viens d’enregistrer un écart honnêtement : c’est déjà reprendre le contrôle. La suite logique, c’est plus aucun ordre aujourd’hui.'])
       : shock('proto-l', ['Ta limite est atteinte : elle a fait son travail. À partir d’ici, un trade de plus servirait à te refaire, même s’il a l’air propre.', 'Une journée de perte fait partie du métier. Ce qui la transformerait en problème, c’est de continuer.']);
     box.innerHTML = `<div class="proto${protoOpen ? '' : ' pfold'}">
-      <h3>🧭 Fin de journée : reprendre la main</h3><button type="button" class="pf-sum" data-protoopen>3 lignes à écrire, puis tu clos ta journée <b>›</b></button>
-      <div class="why">${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
+      <h3>🧭 Fin de journée : reprendre la main</h3><div class="why"><small>Pourquoi Stop :</small>${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
+      <button type="button" class="pf-sum" data-protoopen>3 lignes à écrire, puis tu clos ta journée <b>›</b></button>
       <div class="shock">${esc(msg)}</div>
       ${open ? `<p class="hint" style="margin:0 0 8px">${plur(open, 'position')} encore ${open > 1 ? 'ouvertes' : 'ouverte'} : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}
       <div class="pstep" data-ps="closed"><span class="pn">1</span><div class="pb">${(() => { const gt = gageTriggered(); if (!gt.length) return '<label class="chk-big"><input type="checkbox" data-pr="closed"><span>J’ai fermé cTrader et annulé mes ordres en attente.</span></label>';

@@ -176,7 +176,7 @@ const skipL = k => String((SKIP_R.find(r => r[0] === k) || ['', 'Autre raison'])
 function renderSkipped() {
   const arr = skipped.filter(jMatch).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at)), by = SKIP_R.map(([k]) => [skipL(k), arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), mx = by.length ? by[0][1] : 1;
   $('tList').innerHTML = arr.length ? (arr.length > 1 ? jSec('Pourquoi tu renonces', '', `<div class="jz">${by.map(([l, n]) => `<div><span>${esc(l)}</span><i><u style="width:${Math.round(100 * n / mx)}%"></u></i><b>${n}</b></div>`).join('')}</div>`) : '')
-    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(t.tEntryPlan || '—')}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join(''))
+    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(t.tEntryPlan || '—')}, stop ${esc(t.tStop || '—')}${S2(t.tTarget) ? `, objectif ${esc(t.tTarget)}` : ''}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join(''))
     : `<div class="je"><b>Aucune position abandonnée</b><span>Quand une fiche ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</span></div>`;
 }
 
@@ -233,10 +233,18 @@ function jNavHtml(id) {
   const b = (j, l, ic) => `<button type="button" data-jgo="${jIds[j] || ''}" ${jIds[j] ? '' : 'disabled'} aria-label="${l}">${hmIc(ic)}</button>`;
   return `<div class="jn">${b(i - 1, 'Position plus récente', 'back')}<span>${i + 1} sur ${jIds.length}</span>${b(i + 1, 'Position plus ancienne', 'go')}</div>`;
 }
-/* les 5 règles, une case chacune : ce qui a cassé se voit sans lire */
+/* ce qui a cassé, en toutes lettres et avec les vrais chiffres (les cases seules obligeaient à deviner) */
+function jBrokeWhy(t) {
+  const P = processScore(t), sf = t.snapshot?.fields || {}, S = v => String(v ?? '').trim(), d = sgn(t.tDirection), dot = v => esc(S(v).replace('.', ','));
+  const W = (t.stopLog || []).filter(x => x.widened), s0 = S(stop0(t)), far = [...W.map(x => S(x.to)), S(t.tStop)].filter(x => Number.isFinite(num(x))).sort((a, b) => d * (num(a) - num(b)))[0]; /* le plus loin où il est allé */
+  const lp = S(sf.tLotPlan || t.tLotPlan), la = S(t.tLotFirst || t.tLotActual), br = (t.execBreach || []).map(x => String(x)), av = [...new Set((t.addsLog || []).filter(a => a.violation).flatMap(a => a.why || []))];
+  const why = [t.source === 'retro' || !t.snapshot ? 'entrée sans fiche écrite avant' : br.length ? br.join(' ; ') : 'fiche écrite après l’entrée', s0 && far && num(s0) !== num(far) ? `de ${fmPx(num(s0))} à ${fmPx(num(far))}` : '', lp && la ? `${dot(la)} au lieu de ${dot(lp)}` : '', av.length ? av.join(', ') : Number(t.tAdds) > 0 && !(t.addsLog || []).length ? 'renfort sans détail noté' : '', S(t.close?.plan) === 'partial' ? 'suivi en partie seulement' : ''];
+  return P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? [i === 0 && br.length && t.source !== 'retro' ? 'Entrée hors de tes limites' : i === 4 && why[4] ? 'Plan pas suivi jusqu’au bout' : PROC_BROKE[i], i === 0 || i === 3 ? esc(why[i]) : why[i]] : null).filter(Boolean);
+}
+/* les 5 règles, une case chacune : ce qui a cassé se voit d'un coup d'œil, puis se lit juste dessous */
 function jRulesHtml(t) {
   const P = processScore(t);
-  return `<div class="j5">${P.items.map(([l, o], i) => { const w = i === 4 && P.pending, k = w ? 'wait' : o ? 'ok' : 'bad'; return `<span class="${k}" title="${esc(l)}">${hmIc(w ? 'pen' : o ? 'ok' : 'no')}${PROC_SH[i]}</span>`; }).join('')}</div>${P.pending ? jAskHtml(t) : ''}`;
+  return `<div class="j5">${P.items.map(([l, o], i) => { const w = i === 4 && P.pending, k = w ? 'wait' : o ? 'ok' : 'bad'; return `<span class="${k}" title="${esc(l)}">${hmIc(w ? 'pen' : o ? 'ok' : 'no')}${PROC_SH[i]}</span>`; }).join('')}</div>${(() => { const B = jBrokeWhy(t); return B.length ? `<ul class="j5-w">${B.map(([l, w]) => `<li><b>${l}</b>${w ? `<span>${w}</span>` : ''}</li>`).join('')}</ul>` : ''; })()}${P.pending ? jAskHtml(t) : ''}`;
 }
 $('tDetail').addEventListener('click', async e => {
   const n = e.target.closest('[data-jgo]'), q = e.target.closest('.jq [data-v]');

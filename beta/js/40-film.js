@@ -15,6 +15,32 @@ function fmIn(t) {
   const s1 = num(t.tStop), tA = num(t.tTarget), t0 = num(tp0Of(t)), tp = [tA, t0].find(v => Number.isFinite(v) && d * (v - e) > 0), hasR = R > 0 && d * (e - s0) > 0;
   return { d, e, x, a, b, s0: hasR ? s0 : NaN, s1: Number.isFinite(s1) && s1 > 0 ? s1 : hasR ? s0 : NaN, tp: tp ?? NaN, R: hasR ? R : NaN, how: t.exitm?.how || '', sig: [e, x, hasR ? s0 : '', s1, tp ?? '', a, b, t.exitm?.how || ''].join('|') };
 }
+/* ce que TU as fait pendant : clôtures partielles, renforts, objectif ou stop de départ différents de la fiche.
+   Heures exactes chez cTrader ; sinon la fiche (le partiel se place alors au premier passage du prix, `ts` vide). */
+function fmMoves(t) {
+  const I = fmIn(t); if (!I) return []; const M = [], em = t.exitm || {}, sf = t.snapshot?.fields || {}, r = v => I.R > 0 ? I.d * (v - I.e) / I.R : NaN;
+  const D = t.ct && t.ct.posId && typeof CT !== 'undefined' && CT && CT.deals ? Object.values(CT.deals).filter(x => String(x.positionId) === String(t.ct.posId) && ctOk(x)).sort((a, b) => a.executionTimestamp - b.executionTimestamp) : [];
+  const vol = x => Number(x.filledVolume ?? x.volume) || 0, lot = Number(((CT && CT.syms) || {})[D[0]?.symbolId]?.lotSize) || 100, op = D.filter(x => !x.closePositionDetail), cl = D.filter(x => x.closePositionDetail), tot = cl.reduce((a, x) => a + vol(x), 0);
+  if (op.length) op.slice(1).forEach(x => M.push({ k: 'add', ts: Number(x.executionTimestamp), px: Number(x.executionPrice), q: vol(x) / lot }));
+  else (t.addsLog || []).forEach(a => { if (num(a.px) > 0) M.push({ k: 'add', ts: toTs(a.at), px: num(a.px), q: Number(a.lot) }); });
+  if (cl.length > 1 && tot > 0) { cl.slice(0, -1).forEach(x => M.push({ k: 'part', ts: Number(x.executionTimestamp), px: Number(x.executionPrice), pct: Math.round(100 * vol(x) / tot) })); const z = cl[cl.length - 1]; M.push({ k: 'rest', px: Number(z.executionPrice), pct: Math.round(100 * vol(z) / tot) }); }
+  else if (em.part === 'yes' && num(em.partPrice) > 0) M.push({ k: 'part', ts: 0, px: num(em.partPrice), pct: num(em.partPct) > 0 ? num(em.partPct) : 0 });
+  if (!M.some(m => m.k === 'add') && Number(t.tAdds) > 0) M.push({ k: 'add', ts: 0, px: NaN, n: Number(t.tAdds) });
+  /* niveaux de la fiche contre niveaux réels : une ligne suivie n'est pas un écart (stop0 / tp0Of) */
+  const tol = I.R > 0 ? I.R * 0.05 : I.e * 1e-4, pT = t.stopLn || t.tpLn ? NaN : num(sf.tTarget), rT = num(t.tTarget), pS = t.stopLn ? NaN : num(sf.tStop), rS0 = num(t.stopInit);
+  if (pT > 0 && rT > 0 && I.d * (pT - I.e) > 0 && Math.abs(pT - rT) > tol) M.push({ k: 'tp', px: pT, to: rT, near: I.d * (rT - pT) < 0 });
+  if (pS > 0 && rS0 > 0 && I.d * (I.e - pS) > 0 && Math.abs(pS - rS0) > tol) M.push({ k: 'sl', px: pS, to: rS0, near: I.d * (rS0 - pS) > 0 });
+  return M.map(m => ({ ...m, r: r(m.px), rTo: r(m.to) }));
+}
+const FM_G = { add: '<circle r="7" class="ga"/><path d="M-3.500 0h7M0-3.500v7" class="gp"/>', part: '<circle r="7" class="gc"/><path d="M0-7a7 7 0 0 1 0 14Z" class="gh"/>', tp: '<path d="M-8 0h16" class="gt"/>', sl: '<path d="M-8 0h16" class="gs"/>' };
+function fmMovesHtml(t) {
+  const M = fmMoves(t), I = fmIn(t); if (!M.length) return ''; const R = v => Number.isFinite(v) && I.R > 0 ? ` <em>${rR(v)}</em>` : '', at = ts => ts ? `${fmHM(ts, I.a)}, ` : '', rest = M.find(m => m.k === 'rest'), n = M.filter(m => m.k === 'part').length;
+  const L = M.filter(m => m.k !== 'rest').map(m => m.k === 'part' ? ['part', `${m.pct ? `${m.pct} % fermés` : 'Une partie fermée'} avant la fin`, `${at(m.ts)}à ${fmPx(m.px)}${R(m.r)}${rest && n === 1 ? `, le reste à ${fmPx(rest.px)}${R(rest.r)}` : ''}`]
+    : m.k === 'add' ? ['add', Number.isFinite(m.px) ? `Renfort${m.q > 0 ? ` de ${String(+m.q.toFixed(2)).replace('.', ',')} lot` : ''}` : plur(m.n, 'renfort'), Number.isFinite(m.px) ? `${at(m.ts)}à ${fmPx(m.px)}. L’entrée dessinée est ta moyenne.` : 'L’entrée dessinée est ta moyenne.']
+    : [m.k, m.k === 'tp' ? `Objectif ${m.near ? 'rapproché' : 'éloigné'}` : `Stop de départ plus ${m.near ? 'serré' : 'large'} que prévu`, `ta fiche disait ${fmPx(m.px)}${m.k === 'tp' ? R(m.r) : ''}, tu as mis ${fmPx(m.to)}${m.k === 'tp' ? R(m.rTo) : ''}`]);
+  if (rest && n > 1) L.push(['part', `Le reste, ${rest.pct} %`, `à ${fmPx(rest.px)}${R(rest.r)}`]);
+  return `<ul class="fm-m">${L.map(([k, b, s]) => `<li><svg viewBox="-10 -10 20 20" aria-hidden="true">${FM_G[k]}</svg><span><b>${b}</b><small>${s}</small></span></li>`).join('')}</ul>`;
+}
 /* durée d'une bougie selon la longueur de la position */
 const fmPer = ms => ms <= 26 * 36e5 ? [1, 1] : ms <= 6 * 864e5 ? [5, 5] : ms <= 20 * 864e5 ? [7, 15] : [9, 60];
 async function fmFetch(c, t, I) {
@@ -83,6 +109,7 @@ function fmGeo(I, rec) {
   return { W, H, L, X1, T, Bt, xa, xb, has, Y, X, at, u };
 }
 function fmSvg(t, I, rec) {
+  const T0 = 16;
   const { G, F } = rec, g = fmGeo(I, rec), { W, H, L, X1, xa, xb, Y, X, at } = g, f = v => v.toFixed(1), rk = v => I.R > 0 ? rS(I.d * (v - I.e) / I.R).replace('R', ' R') : '';
   const band = i => G[i].length < 2 ? '' : `<path class="b b${i}" d="M${G[i].map((q, k) => `${f(X(i, k))} ${f(Y(q[2]))}`).join('L')}L${[...G[i]].map((q, k) => [q, k]).reverse().map(([q, k]) => `${f(X(i, k))} ${f(Y(q[1]))}`).join('L')}Z"/>`;
   const P = [G[0].map((q, k) => [X(0, k), q[3]]), G[1].map((q, k) => [X(1, k), q[3]]), G[2].map((q, k) => [X(2, k), q[3]])]; if (P[0].length) P[0].push([xa, I.e]); P[1] = [[xa, I.e], ...P[1].slice(0, P[1].length > 2 ? -1 : undefined), [xb, I.x]]; if (P[2].length) P[2].unshift([xb, I.x]);
@@ -95,11 +122,16 @@ function fmSvg(t, I, rec) {
   const tags = lab.map(q => `<g class="fl ${q.c}"><path d="M${X1} ${f(Y(q.v))}L${X1 + 7} ${f(q.y)}"/><text x="${X1 + 10}" y="${f(q.y - 1)}">${q.l}${q.c === 'en' ? '' : ` <tspan>${rk(q.v)}</tspan>`}</text><text class="px" x="${X1 + 10}" y="${f(q.y + 12)}">${fmPx(q.v)}</text></g>`).join('');
   const back = v => I.e + I.d * v * g.u, mark = (v, ts, c, up) => { const px = back(v), x = Math.max(xa + 5, Math.min(xb - 5, at(Math.min(ts, I.b - 1)))), y = Y(px), txt = fmR(F, v), dn = up ? -1 : 1, yy = Math.max(12, Math.min(H - g.Bt - 3, y + (dn < 0 ? -9 : 18))); return `<circle class="${c}" cx="${f(x)}" cy="${f(y)}" r="4.500"/>${txt ? `<text class="mk" x="${f(Math.max(xa + 16, Math.min(xb - 20, x)))}" y="${f(yy)}" text-anchor="middle">${txt}</text>` : ''}`; };
   const mA = F.mae < -0.08 && F.mae < F.xr - 0.06 ? mark(F.mae, F.maeT, 'ma', I.d < 0) : '', mF = F.mfe > 0.08 && F.mfe > F.xr + 0.06 ? mark(F.mfe, F.mfeT, 'mf', I.d > 0) : '';
+  /* tes gestes, à leur place : partiels et renforts sur le trajet, objectif ou stop de la fiche en tirets s'ils ont changé */
+  const MV = fmMoves(t), inY = v => Y(v) > T0 - 1 && Y(v) < H - g.Bt + 1, mv = MV.filter(m => (m.k === 'part' || m.k === 'add') && Number.isFinite(m.px)).map(m => {
+    let x = m.ts > I.a && m.ts < I.b ? at(m.ts) : NaN; if (!m.ts) { const k = G[1].findIndex(q => q[1] <= m.px && q[2] >= m.px); if (k >= 0) x = X(1, k); }
+    return Number.isFinite(x) ? `<g class="gm" data-k="${m.k}" transform="translate(${f(Math.max(xa + 7, Math.min(xb - 9, x)))} ${f(Y(m.px))})">${FM_G[m.k]}</g>` : ''; }).join('')
+    , pl = MV.filter(m => (m.k === 'tp' || m.k === 'sl') && inY(m.px)).map(m => `<line class="pv ${m.k}" x1="${f(xa)}" x2="${f(xb)}" y1="${f(Y(m.px))}" y2="${f(Y(m.px))}"/><text class="pvt" x="${f(xa + 8)}" y="${f(Y(m.px) - 5)}">prévu</text>`).join('');
   const kx = F.kt ? at(F.kt) : 0, hit = F.kt && G[2].length ? `<circle class="h ${F.k}" cx="${f(kx)}" cy="${f(Y(back(F.kr)))}" r="6"/>` : '';
   const tm = (x, s, a) => `<text x="${f(x)}" y="${H - 6}" text-anchor="${a}">${s}</text>`, eEnd = G[2].length ? (F.kt || G[2].at(-1)[0] * 6e4) : 0;
-  return `<svg class="fm" id="fmSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajet du prix pendant et après la position"><g>${zone(I.tp, 'zt')}${zone(I.s0, 'zs')}</g>${line(I.tp, 'l tp')}${line(I.s0, 'l sl')}${line(I.e, 'l en', xa)}
+  return `<svg class="fm" id="fmSvg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajet du prix pendant et après la position"><g>${zone(I.tp, 'zt')}${zone(I.s0, 'zs')}</g>${line(I.tp, 'l tp')}${line(I.s0, 'l sl')}${line(I.e, 'l en', xa)}${pl}
     ${band(0)}${band(1)}${band(2)}${path(P[0], 'p o')}${path(P[2], 'p o')}${path(P[1], 'p')}${st}<line class="cut" x1="${f(xb)}" x2="${f(xb)}" y1="8" y2="${H - g.Bt + 4}"/>
-    ${mA}${mF}${hit}<circle class="e" cx="${f(xa)}" cy="${f(Y(I.e))}" r="5.500"/><circle class="x" cx="${f(xb)}" cy="${f(Y(I.x))}" r="7.500"/>${tags}
+    ${mA}${mF}${mv}${hit}<circle class="e" cx="${f(xa)}" cy="${f(Y(I.e))}" r="5.500"/><circle class="x" cx="${f(xb)}" cy="${f(Y(I.x))}" r="7.500"/>${tags}
     ${tm(Math.max(2, xa - 14), fmHM(I.a), 'start')}${tm(g.has ? xb : xb + 4, fmHM(I.b, I.a), 'middle')}${eEnd && at(eEnd) - xb > 58 ? tm(X1 + 4, fmHM(eEnd, I.b), 'end') : ''}<g id="fmCur"></g></svg>`;
 }
 /* ---------- les réponses ---------- */
@@ -131,13 +163,13 @@ function fmAvg(t) {
 const FM_IC = { ok: 'ok', more: 'go', same: 'loop', wait: 'wait' };
 function fmHtml(t, rec) {
   const I = fmIn(t), F = rec.F, [k, h, s] = fmSay(t, I, F);
-  return `<div class="fm-w" data-noswipe>${fmSvg(t, I, rec)}<div class="fm-c" id="fmCap">${FM_CAP}</div></div>${fmFactsHtml(I, F)}<div class="fm-v ${k}">${hmIc(FM_IC[k])}<span><b>${hmNb(esc(h))}</b><small>${hmNb(esc(s))}</small></span></div>${fmAvg(t)}`;
+  return `<div class="fm-w" data-noswipe>${fmSvg(t, I, rec)}<div class="fm-c" id="fmCap">${FM_CAP}</div></div>${fmMovesHtml(t)}${fmFactsHtml(I, F)}<div class="fm-v ${k}">${hmIc(FM_IC[k])}<span><b>${hmNb(esc(h))}</b><small>${hmNb(esc(s))}</small></span></div>${fmAvg(t)}`;
 }
 const FM_CAP = 'Pose le doigt pour lire le prix';
 /* dans la fiche : le film s'il est prêt, sinon le schéma, puis le film dès qu'il arrive */
 function filmBox(t) {
   const I = fmIn(t), rec = FM.D[t.id]; FM.cur = t.id; setTimeout(() => filmShow(t.id), 0);
-  return `<div class="fm-b" id="fmBox" data-film="${t.id}">${rec && I && rec.sig === I.sig ? fmHtml(t, rec) : jTrace(t, true) + '<p class="fm-n" id="fmNote"></p>'}</div>`;
+  return `<div class="fm-b" id="fmBox" data-film="${t.id}">${rec && I && rec.sig === I.sig ? fmHtml(t, rec) : jTrace(t, true) + '<p class="fm-n" id="fmNote"></p>' + fmMovesHtml(t)}</div>`;
 }
 async function filmShow(id, force) {
   const box = () => { const b = $('fmBox'); return b && b.dataset.film === id ? b : null; }, T = () => trades.find(x => x.id === id), note = h => { const n = $('fmNote'); if (box() && n) n.innerHTML = h; };

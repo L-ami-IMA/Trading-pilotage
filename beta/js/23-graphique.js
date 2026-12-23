@@ -35,7 +35,7 @@ function cvBuild() {
   /* en-tête sur UNE ligne : ✕ · instrument (point = en direct) · les six UT, toutes visibles.
      En bas, sous le pouce : les outils de tracé, ce qui est en cours, et l'ordre. Rien ne couvre les bougies. */
   el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}</button>`).join('')}</div></div>
-    <div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-msg hide" id="cvMsg"></div></div>
+    <div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-dock" id="cvDock"><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button></div></div>
     <div class="cv-selz" id="cvSelZ"></div>`;
   document.body.appendChild(el);
@@ -60,8 +60,16 @@ function cvInsts() {
   let L = []; try { L = favList(); } catch {}
   return [...new Set(L.map(x => String(x).trim()).filter(Boolean))].slice(0, 6);
 }
+/* le prix n'arrive plus : dit en toutes lettres (un point rouge ne suffit pas devant un prix qui a l'air vivant) */
+function cvOff() {
+  const el = $('cvOff'); if (!el) return; clearTimeout(CV.offT); const off = CV.on && CV.bars.length > 0 && !CV.live;
+  if (!off) { CV.offAt = 0; el.classList.add('hide'); return; }
+  if (!CV.offAt) CV.offAt = Date.now(); const w = 1800 - (Date.now() - CV.offAt); if (w > 0) { CV.offT = setTimeout(cvOff, w + 20); return; } /* une coupure d'une seconde ne se signale pas */
+  const h = `<b>Prix figé</b>${navigator.onLine === false ? 'plus de réseau' : 'je me reconnecte à cTrader'}`; if (el.innerHTML !== h) el.innerHTML = h; el.classList.remove('hide');
+}
 function cvChrome() {
   if (!CV.el) return;
+  cvOff();
   const L = cvInsts(), many = L.length > 1;
   const stK = CV.live ? 'ok' : CV.err ? 'bad' : '', stT = CV.live ? 'En direct' : CV.err ? 'Hors ligne' : 'Connexion…';
   $('cvIb').innerHTML = `<i class="cv-st ${stK}" title="${stT}"></i><b>${esc(CV.inst || '—')}</b>${many ? cvIc('chev') : ''}`;

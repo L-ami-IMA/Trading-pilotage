@@ -79,13 +79,18 @@ function evBilan(done, prev, from) {
   setHtml($('evTop'), `${evHead(h, s)}${C.n || C.wait ? `<div data-noswipe>${evSlope(evB)}</div><div id="evCap" class="ec">${evSlopeCap()}</div>` : ''}`);
   setHtml($('evWork'), evWorkHtml(C)); evCommit(); setHtml($('evStairs'), evStairs());
 }
+/* ce que ce point faible a coûté, en R ; s'il a rapporté, on le dit aussi : c'est de la chance */
+function evCost(L) {
+  const V = L.filter(t => isClosed(t) && Number.isFinite(jR(t))), s = evSum(V); if (V.length < 2) return '';
+  const q = `Ces ${V.length} positions`; return `<p class="ew-c">${s < -0.2 ? `${q} t’ont coûté <b>${rR(Math.abs(s)).replace('+', '')}</b>.` : s > 0.2 ? `${q} ont rapporté <b>${rR(s)}</b>. C’est de la chance : la règle tient.` : `${q} n’ont presque rien changé (<b>${rR(s)}</b>). La règle tient quand même.`}</p>`;
+}
 /* le même point faible que sur l'Accueil (topWeakness), sur la période choisie, avec quoi faire et les positions concernées */
 function evWorkHtml(C) {
   if (C.n < 3) return '';
   const w = topWeakness(ePer), W = w && WEAK.find(x => x[0] === w.label);
   if (!W) return evSec('À travailler en premier', `<div class="ev-c ev-w ok">${hmIc('ok')}<b>Rien qui revienne assez souvent</b><p>Garde le même cadre.</p></div>`);
   const L = trades.filter(t => (!ePer || closeTsOf(t) >= Date.now() - ePer * 864e5)).filter(weakBase(w.label)).filter(W[1]); evLists.work = L;
-  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div><p>${esc(W[2])}</p><button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
+  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div>${evCost(L)}<p>${esc(W[2])}</p><button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
 }
 /* une seule règle à la fois, comptée en occasions : 10 cases, acquise à 9 (37-apprendre.js) */
 function evCommit() {
@@ -145,18 +150,18 @@ function evRules(PE, done) {
 /* tes situations à risque : calculées sur les faits (heures, résultats), toutes périodes confondues */
 function evSits() {
   const D = trades.filter(t => isClosed(t) && !processScore(t).pending); if (D.length < 5) return '';
-  const m = L => ({ n: L.length, ok: L.filter(t => jTone(t) === 'ok').length }), rows = SIT_ORDER.map(k => ({ l: SIT_DEF[k][1], ...m(D.filter(t => sitsOfTrade(t).includes(k))) })).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n), base = m(D.filter(t => !sitsOfTrade(t).length));
+  const m = L => ({ n: L.length, ok: L.filter(t => jTone(t) === 'ok').length, bad: L.filter(t => jTone(t) === 'bad'), r: evAvg(L) }), rs = x => Number.isFinite(x.r) ? `${rR(x.r)} par position` : '', rows = SIT_ORDER.map(k => ({ l: SIT_DEF[k][1], ...m(D.filter(t => sitsOfTrade(t).includes(k))) })).filter(x => x.n >= 3).sort((a, b) => a.ok / a.n - b.ok / b.n), base = m(D.filter(t => !sitsOfTrade(t).length));
   if (!rows.length) return '';
-  return evSec('Quand tu tiens le moins', `<div class="ev-c">${rows.map((x, i) => evRow('s' + i, esc(x.l), x.ok, x.n)).join('')}${base.n >= 3 ? evRow('s0', 'Quand tout est calme', base.ok, base.n) : ''}</div>`, '<small>depuis le début</small>');
+  return evSec('Quand tu tiens le moins', `<div class="ev-c">${rows.map((x, i) => evRow('s' + i, esc(x.l), x.ok, x.n, { list: x.bad, sub: rs(x) })).join('')}${base.n >= 3 ? evRow('sc', 'Quand tout est calme', base.ok, base.n, { list: base.bad, sub: rs(base) }) : ''}</div>`, '<small>depuis le début</small>');
 }
 /* ta lecture du marché : violet, pour ne pas la confondre avec la discipline */
 function evReadHtml(done) {
   const N = { read: 'Lecture d’ensemble', anticip: 'Anticipation', confirm: 'Signal attendu', exec: 'Endroit et moment', redo: 'Je referais pareil' };
   const R = Object.entries(DQ).map(([k, [, mp]]) => { const v = done.map(t => mp[t.close?.[k]]).filter(x => x !== undefined && x !== null); return { l: N[k], n: v.length, p: v.length ? 100 * v.reduce((a, b) => a + b, 0) / v.length : 0 }; }).filter(x => x.n).sort((a, b) => a.p - b.p);
   if (!R.length) return '';
-  const Q = done.map(t => [t, quadOf(t)]).filter(x => x[1]), c = k => Q.filter(([, q]) => q.k === k).length, few = R[0].n < 3, G = [['both', 'Bonne lecture'], ['tech', 'Lecture à revoir'], ['behav', 'Bonne lecture'], ['none', 'Lecture à revoir']], mx = Math.max(1, ...G.map(([k]) => c(k)));
+  const Q = done.map(t => [t, quadOf(t)]).filter(x => x[1]), c = k => Q.filter(([, q]) => q.k === k).length, qR = k => evSum(Q.filter(([, q]) => q.k === k).map(x => x[0])), few = R[0].n < 3, G = [['both', 'Bonne lecture'], ['tech', 'Lecture à revoir'], ['behav', 'Bonne lecture'], ['none', 'Lecture à revoir']], mx = Math.max(1, ...G.map(([k]) => c(k)));
   return evSec('Ta lecture du marché', `<div class="ev-c vi">${!few && R.length > 1 ? `<p class="ev-q">À travailler : <b>${R[0].l.toLowerCase()}</b>. Ton point fort : <b>${R[R.length - 1].l.toLowerCase()}</b>.</p>` : ''}${R.map(x => `<div class="er"><span class="er-t"><b>${x.l}</b><em>${Math.round(x.p)} %</em></span><span class="er-b vi"><i style="width:${x.p.toFixed(0)}%"></i></span></div>`).join('')}</div>
-    ${Q.length >= 2 ? `<div class="ev-c eq"><div class="eq-g">${['Règles tenues', 'Règles cassées'].map((l, r) => `<small>${l}</small>${G.slice(r * 2, r * 2 + 2).map(([k, t]) => { const n = c(k); return `<div class="${r ? 'bad' : 'ok'}${n ? '' : ' z'}"><i style="width:${n ? Math.round(20 + 34 * Math.sqrt(n / mx)) : 8}px"></i><b>${n}</b><span>${t}</span></div>`; }).join('')}`).join('')}</div>${(() => { const top = ['behav', 'none', 'tech'].map(k => [k, c(k)]).sort((a, b) => b[1] - a[1])[0]; return `<p class="en">${top[1] ? esc(QUAD[top[0]][3]) : 'Règles tenues et bonnes lectures : continue.'}</p>`; })()}</div>` : ''}`);
+    ${Q.length >= 2 ? `<div class="ev-c eq"><div class="eq-g">${['Règles tenues', 'Règles cassées'].map((l, r) => `<small>${l}</small>${G.slice(r * 2, r * 2 + 2).map(([k, t]) => { const n = c(k); return `<div class="${r ? 'bad' : 'ok'}${n ? '' : ' z'}"><i style="width:${n ? Math.round(20 + 34 * Math.sqrt(n / mx)) : 8}px"></i><b>${n}</b><span>${t}</span>${n ? `<em>${rR(qR(k))}</em>` : ''}</div>`; }).join('')}`).join('')}</div>${(() => { const top = ['behav', 'none', 'tech'].map(k => [k, c(k)]).sort((a, b) => b[1] - a[1])[0]; return `<p class="en">${top[1] ? esc(QUAD[top[0]][3]) : 'Règles tenues et bonnes lectures : continue.'}${qR('behav') + qR('none') > 0.2 ? ' Un gain en cassant tes règles reste de la chance.' : ''}</p>`; })()}</div>` : ''}`);
 }
 
 /* ---------- 3. Résultats ---------- */
@@ -191,7 +196,9 @@ function evFacts(L, R, tot, prev) {
   const n = R.length, W = R.filter(r => r > 0.02), Lo = R.filter(r => r < -0.02), a = L => L.length ? L.reduce((x, y) => x + y, 0) / L.length : 0, aw = a(W), al = -a(Lo), mx = Math.max(aw, al, 0.1); let c = 0, pk = 0, dd = 0; R.forEach(r => { c += r; pk = Math.max(pk, c); dd = Math.min(dd, c - pk); });
   const pnl = L.reduce((x, t) => x + (Number(t.close.pnl) || 0), 0), pp = prev.reduce((x, t) => x + (Number(t.close.pnl) || 0), 0), f1 = v => String(+v.toFixed(1)).replace('.', ','), clean = L.filter(t => jTone(t) === 'ok' && jUp(t) < 0).length, luck = L.filter(t => jTone(t) === 'bad' && jUp(t) > 0).length;
   const d10 = Math.round(10 * W.length / n);
-  return `<div class="ef"><div><small>En moyenne</small><b>${rR(tot / n)}</b><span>par position</span></div>
+  const pR = prev.map(jR).filter(Number.isFinite), pT = pR.reduce((x, y) => x + y, 0), nW = L.filter(t => jTone(t) === 'wait').length; /* total, et la période d'avant : visibles même quand les montants sont masqués */
+  const tS = [ePer && pR.length ? `contre ${rR(pT)} les ${ePer} jours d’avant (${plur(pR.length, 'position')})` : `en ${plur(n, 'position')}`, nW ? `${plur(nW, 'bilan')} à faire : compté${nW > 1 ? 's' : ''} avec tes règles en attendant` : ''].filter(Boolean);
+  return `<div class="ef"><div class="ef-w ef-t"><small>Au total</small><b>${rR(tot)}</b>${tS.map(x => `<span>${x}</span>`).join('')}</div><div><small>En moyenne</small><b>${rR(tot / n)}</b><span>par position</span></div>
     <div><small>Gagnantes</small><b>${evN(W.length, n)}</b><span class="ef-d">${Array.from({ length: 10 }, (_, i) => `<i class="${i < d10 ? 'on' : ''}"></i>`).join('')}</span></div>
     <div class="ef-w"><small>Un gain moyen, une perte moyenne</small><p><i style="width:${Math.round(100 * aw / mx)}%"></i><b>${W.length ? rR(aw) : '—'}</b></p><p><i class="l" style="width:${Math.round(100 * al / mx)}%"></i><b>${Lo.length ? rR(-al) : '—'}</b></p>${W.length && Lo.length ? `<span>${aw >= al ? `Tes gains sont ${f1(aw / al)} fois plus gros que tes pertes.` : `Il te faut plus de ${Math.round(100 * al / (aw + al))} % de gagnantes pour rester positif.`}</span>` : ''}</div>
     <div><small>Pire creux</small><b>${dd < -0.05 ? rR(dd) : '0 R'}</b><span>depuis un sommet</span></div>
@@ -212,6 +219,12 @@ function evResLanes(done, PE, from) {
 }
 
 /* ---------- 4. Mental ---------- */
+/* ce que la position t'a fait : l'état noté à la clôture, face à celui de l'entrée */
+function evAfter(done) {
+  const E = done.filter(t => ['calm', 'tense', 'hot'].includes(t.close.emo)); if (E.length < 3) return '';
+  const up = E.filter(t => stateOf(t) === 'calm' && t.close.emo !== 'calm'), inC = E.filter(t => stateOf(t) === 'calm').length, ko = E.filter(t => t.close.emo !== 'calm');
+  return evSec('En sortant', `<div class="ev-c">${evRow('ea', 'Sorti calme', E.length - ko.length, E.length, { list: ko })}${up.length ? evRow('eb', 'Entré calme, sorti tendu ou chaud', up.length, inC, { list: up, cls: 'bad' }) : ''}</div>`);
+}
 function evMental(PE, done, from) {
   const tag = (D, get) => D.map(([k, l, tn]) => { const A = PE.filter(t => get(t).includes(k)), C = A.filter(isClosed); return { l: String(l).replace(/^[^\wÀ-ÿ]+/, ''), n: A.length, tn, avg: C.length >= CMP_MIN ? evAvg(C) : NaN, L: A }; }).filter(x => x.n).sort((a, b) => b.n - a.n);
   const E = tag(SELF, selfTrue), G = tag(SELFG, t => t.tSelfG || []), neg = L => L.filter(x => x.tn === 'neg').sort((a, b) => (Number.isFinite(a.avg) ? a.avg : 1e9) - (Number.isFinite(b.avg) ? b.avg : 1e9) || b.n - a.n)[0], e = neg(E), g = neg(G);
@@ -219,7 +232,7 @@ function evMental(PE, done, from) {
   const none = !E.length && !G.length && !sn, low = s => s.replace(/^./, c => c.toLowerCase());
   const h = none ? 'Ton état d’esprit n’est pas encore noté' : e || g ? `Ce qui te pilote : ${low((e || g).l)}${e && g && e.l !== g.l ? `, puis ${low(g.l)}` : ''}` : 'Aucune émotion ne t’a piloté';
   const s = none ? 'Dis comment tu te sens en entrant : tes règles et ton humeur se liront ensemble.' : e || g ? [e ? `${low(e.l)} ${e.n} fois en entrant` : '', g ? `${low(g.l)} ${g.n} fois en position` : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' : 'Tu as suivi ton plan, avec patience.';
-  setHtml($('evMTop'), evHead(esc(h), esc(s)) + (sn >= 3 ? evSec('Ton état et tes règles', `<div class="ev-c"><div class="em-g">${st.map(x => `<div class="${x.n ? '' : 'z'}"><i>${x.n ? `<u style="height:${100 * x.ok / x.n}%"></u>` : ''}</i><b>${x.l}</b><span>${x.n ? evN(x.ok, x.n) : 'jamais'}</span></div>`).join('')}</div>${calm.n >= 3 && off.n >= 3 ? `<p class="en">${hmNb(`Calme, tu tiens tes règles à ${evPc(calm.ok, calm.n)} %. Tendu ou chaud, à ${evPc(off.ok, off.n)} %.`)}</p>` : ''}</div>`) : ''));
+  setHtml($('evMTop'), evHead(esc(h), esc(s)) + (sn >= 3 ? evSec('Ton état et tes règles', `<div class="ev-c"><div class="em-g">${st.map(x => `<div class="${x.n ? '' : 'z'}"><i>${x.n ? `<u style="height:${100 * x.ok / x.n}%"></u>` : ''}</i><b>${x.l}</b><span>${x.n ? evN(x.ok, x.n) : 'jamais'}</span></div>`).join('')}</div>${calm.n >= 3 && off.n >= 3 ? `<p class="en">${hmNb(`Calme, tu tiens tes règles à ${evPc(calm.ok, calm.n)} %. Tendu ou chaud, à ${evPc(off.ok, off.n)} %.`)}</p>` : ''}</div>`) : '') + evAfter(done));
   const rows = (L, p) => { const mx = Math.max(...L.map(x => x.n)); return `<div class="ev-c">${L.slice(0, 6).map((x, i) => evRow(p + i, esc(x.l), x.n, mx, { cls: x.tn === 'neg' ? 'bad' : x.tn === 'pos' ? 'ok' : 'neu', txt: `${x.n} fois${Number.isFinite(x.avg) ? `, ${rR(x.avg)}` : ''}`, list: x.L })).join('')}</div>`; };
   const nE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], pE = ['control', 'patient', 'plan'], nG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], pG = ['discipline', 'cool', 'patience'], hs = (A, L) => A.some(k => L.includes(k));
   setHtml($('eMind'), nvEvoHtml(ePer) + cwEvoHtml(PE) + (E.length ? evSec('Ce qui te fait entrer', rows(E, 'me')) : '') + (G.length ? evSec('Ce qui te guide en position', rows(G, 'mg')) : '') + evSec('Émotion ou maîtrise', evDuels([

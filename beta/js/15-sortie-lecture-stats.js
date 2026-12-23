@@ -92,6 +92,7 @@ function emCalcHtml(c, st) {
   }
   const how = st.how;
   if (how === 'tp') out.how = line('ok', `🎯 TP auto : plan respecté jusqu’au bout${Number.isFinite(c.rTP) ? ` · <b>${fmtR(c.rTP)}</b>${u(c.rTP)}` : ''}.`);
+  else if (how === 'sl' && c.exitR < -1.05) out.how = line('warn', `🛑 Stop touché à <b>${fmtR(c.exitR)}</b>${u(c.exitR)} au lieu de −1 R : il était plus loin que prévu, ou le prix a sauté.`);
   else if (how === 'sl') out.how = line('info', `🛑 SL auto : perte encaissée comme prévu (−1 R${u(-1)}). Discipline respectée.`);
   else if (how) {
     const pre = emHowLabel(how);
