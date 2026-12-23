@@ -234,7 +234,7 @@ function opHeadHtml(f, asks) {
   const A = asks ? opAsk() : [], T = trades.filter(t => isExec(t) && !isClosed(t) && f(t)).sort((a, b) => execTsOf(b) - execTsOf(a));
   if (!A.length && !T.length) return '';
   return `<section class="js"><h3><span>En cours</span></h3><div class="js-l">${opFreshHtml()}`
-    + A.map(p => opRow({ cls: 'ask', attr: 'data-op-ask', d: sgn(p.dir), inst: p.instr, lot: ctLots(p.lots), e: opPx(ctRaw(p.entry, p.digits)), s: opPx(ctRaw(p.stop, p.digits)), badge: opRiskBadge(opRisk(p)), ts: p.openTs, sub: '<b class="tc-warn">❓ quelle fiche ? touche pour répondre</b>' })).join('')
+    + A.map(p => opRow({ cls: 'toask', attr: 'data-op-ask', d: sgn(p.dir), inst: p.instr, lot: ctLots(p.lots), e: opPx(ctRaw(p.entry, p.digits)), s: opPx(ctRaw(p.stop, p.digits)), badge: opRiskBadge(opRisk(p)), ts: p.openTs, sub: '<b class="tc-warn">❓ quelle fiche ? touche pour répondre</b>' })).join('')
     + T.map(t => { const st = stopState(t), r = riskOpen(t); return opRow({ cls: st.k === 'be' || st.k === 'lock' ? 'safe' : '', attr: `data-op-t="${t.id}"`, d: sgn(t.tDirection), inst: t.tInstrument || '—', lot: t.tLotActual || t.tLotPlan || '—', e: opPx(t.tEntryActual), s: opPx(t.tStop), badge: opRiskBadge(r.v, st), ts: execTsOf(t), sub: t.auto ? `⚡ non préparée · ${OP_FROM[t.auto.from] || ''}` : t.source === 'retro' ? '⚡ saisie après l’entrée' : '📋 préparée' }); }).join('') + '</div></section>';
 }
 const opAskHtml = () => opAsk().map(ctCardHtml).join('');

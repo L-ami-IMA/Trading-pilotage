@@ -351,7 +351,7 @@ function posReadView(t) {
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
       <small class="rh-when">${when}</small></div>
       ${closed ? `<div class="jh-r"><b>${jRes(t)}</b>${r !== null && money() ? `<small>${sg(pnl)}</small>` : ''}</div>` : `<span class="badge ${stat[0]}">${stat[1]}</span>`}</div>
-    ${closed ? `${filmBox(t)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}` : ''}
+    ${closed ? `${filmBox(t)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}${jMiseHtml(t)}` : ''}
     ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
     ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}

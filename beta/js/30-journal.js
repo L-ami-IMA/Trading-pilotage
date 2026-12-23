@@ -98,13 +98,29 @@ function jCapHtml(L) {
   return L.length ? `<p><b>${rs.length ? rR(sum) : sg(pnl)}</b>${money() && rs.length ? ` (${sg(+pnl.toFixed(0))})` : ''} au total, ${win} gagnante${win > 1 ? 's' : ''} sur ${L.length}</p>` : '';
 }
 
+/* ---------- la mise ----------
+   À R égal, 0,01 lot et 0,1 lot ne se vivent pas pareil (sa remarque du 23/12). La liste montre le lot sous le résultat ; la fiche le compare à ce que son droit permettait CE JOUR-LÀ. */
+const jLot = t => { const v = num(String(t.tLotActual ?? '').trim() || t.tLotFirst); return v > 0 ? `${String(+v.toFixed(3)).replace('.', ',')} lot` : ''; };
+const jEur = v => v < 10 ? frN(v, 2) + ' €' : Math.round(v) + ' €';
+function jMise(t) {
+  const lot = jLot(t), r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }), X = expoLadder(), at = execTsOf(t);
+  let right = NaN; if (X && at >= X.start) { const h = X.hist.filter(x => x.at < at).pop(); right = EXPO_T[h ? h.to : 0] * X.base / 100; }
+  const q = r > 0 && right > 0 ? r / right : NaN;
+  return { lot, r, right, q, k: !Number.isFinite(q) ? '' : q > 1.1 ? 'over' : q >= 0.75 ? 'full' : q >= 0.25 ? 'part' : 'test' };
+}
+const J_MISE = { test: ['Mise d’essai', 'Ton R se compare aux autres positions. La pression ressentie, non.'], part: ['Mise réduite', ''], full: ['Pleine mise', ''], over: ['Au-dessus de ton droit', ''] };
+function jMiseHtml(t) {
+  const M = jMise(t); if (!M.lot) return ''; const [w, say] = J_MISE[M.k] || ['', ''], pc = 100 * M.q;
+  return `<div class="jm ${M.k}"><div><b>${M.lot}</b>${w ? `<span>${w}</span>` : ''}</div>${M.k ? `<i><u style="width:${Math.max(2, Math.min(100, pc)).toFixed(0)}%"></u></i>` : ''}<small>${M.r > 0 ? `${jEur(M.r)} en jeu à l’entrée${M.k ? `, ${pc < 1 ? 'moins de 1' : Math.round(pc)} % des ${jEur(M.right)} permis ce jour-là` : ''}.` : 'Risque inconnu : il manque le stop de départ ou la valeur du point.'}${say ? ' ' + say : ''}</small></div>`;
+}
+
 /* ---------- lignes de la liste ---------- */
 function jAskHtml(t) {
   return `<div class="jq" data-jq="${t.id}"><span>Plan respecté ?</span><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">En partie</button><button type="button" data-v="no">Non</button></div>`;
 }
 function jRow(t, rv) {
   const cl = isClosed(t), tn = cl ? jTone(t) : 'live', N = jNotes(t, rv), when = jWhen(execTsOf(t)), ic = { ok: 'ok', bad: 'no', wait: 'pen' }[tn];
-  return `<div class="jw"><button type="button" class="jr ${tn}" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${jArw(t.tDirection)}<small>${when}</small></b><span class="jr-s">${ic ? hmIc(ic) : ''}${esc(cl ? jWord(t, true) : stopState(t).label || 'En cours')}</span>${N.length ? `<small>${esc(N.join(', '))}</small>` : ''}</span><b class="jr-r">${cl ? jRes(t) : ''}</b></button>${cl && processScore(t).pending ? jAskHtml(t) : ''}</div>`;
+  return `<div class="jw"><button type="button" class="jr ${tn}" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${jArw(t.tDirection)}<small>${when}</small></b><span class="jr-s">${ic ? hmIc(ic) : ''}${esc(cl ? jWord(t, true) : stopState(t).label || 'En cours')}</span>${N.length ? `<small>${esc(N.join(', '))}</small>` : ''}</span><b class="jr-r">${cl ? jRes(t) : ''}${jLot(t) ? `<small>${jLot(t)}</small>` : ''}</b></button>${cl && processScore(t).pending ? jAskHtml(t) : ''}</div>`;
 }
 /* préparée, pas encore prise : ses niveaux et ses gestes */
 function jPrepRow(t) {

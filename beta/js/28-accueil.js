@@ -102,7 +102,8 @@ function hmDialHtml(V) {
   const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} € par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} €` : ''].filter(Boolean).join(', ');
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
   const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
-  const use = stop && used > 0.5 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${Math.min(100, 100 * lost / stop).toFixed(1)}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.5 ? `<b class="l">${Math.round(lost)} € perdus</b>` : '', d.exposed > 0.5 ? `<b class="p">${d.expEst ? '≈ ' : ''}${Math.round(d.exposed)} € en jeu</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
+  const eu = v => v < 10 ? frN(v, 2) : Math.round(v); /* petites mises : les centimes comptent aussi (23/12 : sa perte du jour ne s'affichait pas sous 0,50 €) */
+  const use = stop && used > 0.004 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${lost > 0.004 ? Math.max(1.5, Math.min(100, 100 * lost / stop)).toFixed(1) : 0}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.004 ? `<b class="l">${eu(lost)} € ${lost < 2 ? 'perdu' : 'perdus'} aujourd’hui</b>` : '', d.exposed > 0.004 ? `<b class="p">${d.expEst ? '≈ ' : ''}${eu(d.exposed)} € en jeu</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
   return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
       ${live ? '' : st('l', per ? Math.round(per) + ' €' : '—', 'max par trade')}
@@ -113,16 +114,16 @@ function hmDialHtml(V) {
 }
 /* toucher l'anneau : d'où viennent ces chiffres */
 function hmInfoHtml(d, mp, per, stop, used, lost) {
-  const X = expoLadder(), L0 = cfg0('loss'), R0 = cfg0('riskDef'), byPos = stop && mp > 0 && per > 0 && mp * per <= dayLossLim() + 0.5, left = Math.max(0, stop - used), nl = per > 0 ? Math.floor((left + 0.5) / per) : 0;
+  const X = expoLadder(), L0 = cfg0('loss'), R0 = cfg0('riskDef'), byPos = stop && mp > 0 && per > 0 && mp * per <= dayLossLim() + 0.5, left = Math.max(0, stop - used), nl = per > 0 ? Math.floor((left + Math.max(0.5, per * 0.02)) / per) : 0;
   const row = (l, v, s = '') => `<div class="hi-r"><span>${l}${s ? `<small>${s}</small>` : ''}</span><b>${v}</b></div>`;
   const ec = [d.moved ? plur(d.moved, 'stop éloigné') : '', d.over ? `${plur(d.over, 'lot')} au-dessus du plan` : '', d.addViol ? `${plur(d.addViol, 'renfort')} hors règle` : '', d.breach ? `${plur(d.breach, 'entrée')} hors limites` : ''].filter(Boolean);
   return `<div class="hi">
     ${row('Positions aujourd’hui', mp ? `${d.n} sur ${mp}` : d.n)}
     ${row('Max par trade', per ? Math.round(per) + ' €' : 'à fixer', X ? `ton droit gagné : ${fpct(X.pct)} du compte` : per ? 'ton réglage' : 'Réglages')}
     ${row('Ligne d’arrêt', stop ? `−${Math.round(stop)} €` : 'à fixer', !stop ? 'Réglages' : byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 && L0 > 0 && R0 > 0 ? `ta règle de ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour × ${Math.round(per)} €` : esc(dayStopSrc()))}
-    ${stop && used > 0.5 ? row('Avant la ligne d’arrêt', `${Math.round(left)} €`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
+    ${stop && used > 0.004 ? row('Avant la ligne d’arrêt', `${used < 10 ? frN(left, 2) : Math.round(left)} €`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
     ${row('Écarts aujourd’hui', ec.length ? `<span class="tc-bad">${esc(ec.join(', '))}</span>` : '<span class="tc-ok">aucun</span>')}
-    <p>La ligne d’arrêt est ton pire cas, pas un budget à dépenser.</p>
+    <p>La ligne d’arrêt ne bouge pas quand tu perds : tes pertes s’en rapprochent. C’est ton pire cas, pas un budget à dépenser.</p>
     ${X ? '<button type="button" class="ghost small-btn" data-exi>Comment monte mon droit</button>' : ''}</div>`;
 }
 

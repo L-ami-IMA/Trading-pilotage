@@ -291,6 +291,11 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Un petit anneau se construit sous le doigt (un segment = une position permise, avec la ligne d'arrêt) ; une fois posé, l'anneau du haut prend sa forme. Le bouton nomme ce qui manque.
     · Instruments et nombre repris du dernier plan ; l'obstacle n'est JAMAIS repris (c'est la vraie question du matin). Chaque obstacle montre ses faits sur 30 jours (`plFacts`) ; la parade reprend sa dernière phrase pour cet obstacle.
     · Élargir (plus de positions, un instrument de plus) après une première position du jour : deux touches, ce qui change est écrit sur le bouton ; ancien plan gardé dans `prev`. Jamais plus que la limite des Réglages.
+  - LA MISE (23/12 au soir, sa remarque : 0,01 lot et 0,1 lot ne se vivent pas pareil, même à R égal). Liste du Journal : lot sous le résultat (`jLot`). Fiche : `jMiseHtml`, risque à l'entrée comparé à SON DROIT CE JOUR-LÀ
+    (`jMise`, historique de `expoLadder`) : essai < 25 %, réduite < 75 %, pleine ≤ 110 %, au-dessus. Évolution → Ton exposition : « x sur y dans tes règles » par niveau de mise. Accueil : pertes du jour au centime sous 10 € (avant : rien sous 0,50 €) ;
+    la ligne d'arrêt reste fixe, c'est écrit. Essais : `tests/mise.py`.
+    · À DÉCIDER PAR LUI (question posée le 23/12) : `expoLadder` fait monter le droit après 20 trades propres QUELLE QUE SOIT la mise (20 trades à 0,01 lot suffisent). Proposé : ne compter que les mises ≥ la moitié du droit ; les plus petites
+      ne font ni monter ni redescendre le compteur, les fautes graves comptent toujours. Rien changé dans la règle.
   - TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
     (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). Zones S/R que ses traits ne couvrent pas. Règles à garder :

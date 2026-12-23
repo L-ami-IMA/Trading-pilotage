@@ -1,0 +1,23 @@
+"""La mise : lot dans la liste et la fiche, comparé au droit du jour ; centimes perdus visibles sur l'Accueil."""
+from base import *
+R=[]
+def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
+nb=lambda s:s.replace('\u00a0',' ').replace('\u202f',' ')
+clean=lambda p:p.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
+# deux positions fermées aujourd'hui à 0,01 lot : 78 points de stop, 1 € du point par lot
+SEED="""async o=>{Object.assign(settings,{acctBase:100000,riskDef:250,loss:750,maxPos:3,expoStart:new Date(Date.now()-9*864e5).toISOString()});settings.pv='DAX=1';
+ const L=trades.filter(isClosed),b=L[0];trades=[];const n=Date.now();
+ for(const [i,x] of o.entries()){const u={...b,id:'mi'+i,tInstrument:'DAX',tDirection:'Vente',tEntryActual:'26207.9',tEntryFirst:'',tLotActual:x.lot,tLotFirst:'',tLotPlan:x.lot,tStop:'26285.9',stopInit:'26285.9',stopLog:[],addsLog:[],tAdds:'',tExitActual:'26270.4',tExecAt:new Date(n-(i+2)*6e5).toISOString(),tExitAt:new Date(n-(i+1)*6e5).toISOString(),closedAt:new Date(n-(i+1)*6e5).toISOString(),execBreach:[],snapshot:null,ct:null,film:null,exitm:{how:'sl'},close:{pnl:x.pnl,plan:'yes'}};await dbPut('trades',u);trades.push(u)}
+ _expoC=null;renderAll()}"""
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    ctx,p,e=opened(b,'calme')
+    p.evaluate(SEED,[{'lot':'0.01','pnl':-.62},{'lot':'0.01','pnl':-.3}]); p.evaluate("go('home')"); p.wait_for_timeout(500); clean(p); s=nb(p.inner_text('#hDial')); T('Accueil : 0,92 € perdu aujourd’hui','0,92 € perdu aujourd’hui' in s,s); T('ton droit : 100 €, arrêt −300 €','100 €' in s and '−300 €' in s,s); p.screenshot(path='mi-accueil.png'); p.tap('[data-hm-info]'); p.wait_for_timeout(400); s=nb(p.inner_text('#hDial')); T('détail : le droit, et ce qui reste','ton droit gagné : 0,10 %' in s and '299,08 €' in s and '3 stops pleins' in s,s); p.screenshot(path='mi-accueil2.png')
+    p.evaluate("go('journal')"); p.wait_for_timeout(500); clean(p); s=nb(p.inner_text('#tList')); T('liste : le lot sous chaque résultat',s.count('0,01 lot')==2,s[:300]); T('rien ne déborde',p.evaluate("document.documentElement.scrollWidth")<=412); p.screenshot(path='mi-liste.png')
+    p.evaluate("showT('mi0',true,'read')"); p.wait_for_timeout(1200); s=nb(p.inner_text('#tDetail .jm')); T('fiche : mise d’essai, 1 % du droit','0,01 lot' in s and 'Mise d’essai' in s and '0,78 € en jeu' in s and '% des 100 € permis' in s,s); clean(p); p.evaluate("()=>{const r=document.querySelector('#tDetail .jm').getBoundingClientRect();window.scrollBy(0,r.top-420)}"); p.wait_for_timeout(200); p.screenshot(path='mi-fiche.png')
+    p.evaluate(SEED,[{'lot':'1.2','pnl':-75},{'lot':'2','pnl':60},{'lot':'0.5','pnl':-30}]); M=p.evaluate("trades.map(t=>[t.id,jMise(t).k])"); T('pleine, au-dessus, réduite',dict(M)=={'mi0':'full','mi1':'over','mi2':'part'},M)
+    p.evaluate("()=>{settings.pv='';renderAll();go('journal');showT('mi0')}"); p.wait_for_timeout(500); s=nb(p.inner_text('#tDetail .jm')); print('      sans valeur du point :',s.replace(chr(10),' | ')); T('le lot reste affiché','1,2 lot' in s,s); T('aucune erreur',not e,e); ctx.close()
+    # position en cours sans fiche reliée : sa ligne reste à sa place dans le Journal (elle portait le style d'une fenêtre plein écran)
+    ctx,p,e=opened(b,'plein'); p.evaluate(SEED,[{'lot':'0.01','pnl':-.62},{'lot':'0.01','pnl':.3}]); p.evaluate("go('journal')"); p.wait_for_timeout(600); q=p.evaluate("(()=>{const r=document.querySelector('#jOpen .op-row').getBoundingClientRect(),l=document.querySelector('#jTop').getBoundingClientRect();return [r.height,r.bottom,l.top]})()"); T('en cours sans fiche : rien ne se chevauche',q[0]<200 and q[1]<=q[2],q); clean(p); p.screenshot(path='mi-encours.png'); ctx.close()
+    ctx,p,e=opened(b,'plein',360,640); p.evaluate("go('journal')"); p.wait_for_timeout(500); T('360 px : la liste tient',p.evaluate("document.documentElement.scrollWidth")<=360 and p.evaluate("[...document.querySelectorAll('#tList .jr-r')].every(x=>x.getBoundingClientRect().right<=360)")); p.evaluate("()=>{const t=trades.filter(isClosed)[0];showT(t.id,true,'read')}"); p.wait_for_timeout(700); T('360 px : la fiche aussi',p.evaluate("document.documentElement.scrollWidth")<=360); p.evaluate("()=>{settings.acctBase=100000;go('stats')}"); p.wait_for_timeout(900); h=p.evaluate("expoHtml(trades.filter(isClosed))"); T('Évolution : « dans tes règles » par niveau de mise',('dans tes règles' in h) or ('constante' in h) or ('Il faut au moins' in h),h[:300]); T('aucune erreur',not e,e); ctx.close(); b.close()
+print(f'{sum(R)}/{len(R)}')
