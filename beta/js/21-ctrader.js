@@ -72,8 +72,8 @@ const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].i
 var ctPosC = null; /* recalculé seulement quand les transactions, les noms ou les tailles de lot changent */
 function ctPositions() {
   if (!CT || !CT.deals) return [];
-  if (ctPosC && ctPosC.d === CT.deals && ctPosC.s === CT.syms && ctPosC.m === CT.map) return ctPosC.L.slice();
-  const L = ctPositionsCalc(); ctPosC = { d: CT.deals, s: CT.syms, m: CT.map, L }; return L.slice();
+  if (ctPosC && ctPosC.d === CT.deals && ctPosC.s === CT.syms && ctPosC.m === CT.map && ctPosC.o === CT.orSeen) return ctPosC.L.slice();
+  const L = ctPositionsCalc().map(p => { const m = typeof ogOf === 'function' && ogOf(p.id); return m ? { ...p, cmt: m.cmt || '', slLast: m.sl || NaN, tpLast: m.tp || NaN, slSent: m.sl0 || NaN } : p; }); ctPosC = { d: CT.deals, s: CT.syms, m: CT.map, o: CT.orSeen, L }; return L.slice();
 }
 function ctPositionsCalc() {
   const by = {};
@@ -121,8 +121,9 @@ const ctLots = v => String(Math.round(v * 1000) / 1000);
 /* ---------- fiche candidate : même instrument, même sens, entrée proche ---------- */
 function ctCandidates(p) {
   const own = p.cmt && typeof opOwner === 'function' ? opOwner(p) : null; if (own && own !== 'new') return [own]; /* l'ordre est parti de cette fiche */
+  if (ogFree(p)) return []; /* partie du ticket sans fiche : l'appli le sait, elle ne propose rien */
   const L = ctLinkedIds(), same = t => String(t.tInstrument || '').trim().toUpperCase() === String(p.instr).toUpperCase();
-  return trades.filter(t => !(t.ct && t.ct.posId) && same(t) && (!t.tDirection || t.tDirection === p.dir)).map(t => {
+  return trades.filter(t => !(t.ct && t.ct.posId) && !ogOff(t) && !ogFar(t, p) && same(t) && (!t.tDirection || t.tDirection === p.dir)).map(t => {
     const ex = isExec(t), ts = ex ? toTs(t.tExecAt || t.tDate) : toTs(t.created || t.tDate);
     const dt = Math.abs(ts - p.openTs) / 6e4;
     if (ex && dt > 360) return null;
@@ -156,7 +157,7 @@ function ctHow(t, p) {
 function ctHowApply(t, p) {
   if (t.exitm && t.exitm.how) return;
   const r = ctHow(t, p);
-  t.exitm = r ? emStamp({ ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: new Date().toISOString() } })
+  t.exitm = r ? emStamp({ ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: new Date().toISOString(), ...(r.sure ? { sure: true } : {}) } })
     : { ...(t.exitm || {}), howAsk: !!p.partial || !trailOf(t) }; /* partiel ou ambigu : question posée ; suiveur : la synchro avec bougies s'en charge */
 }
 function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
@@ -236,6 +237,7 @@ async function ctSync(manual) {
       try { const D = await c.send(CT_PT.SYMBOL_BY_ID, { ctidTraderAccountId: acc, symbolId: need }); (D.symbol || []).forEach(s => { syms[s.symbolId] = { ...(syms[s.symbolId] || {}), lotSize: Number(s.lotSize) || 0, digits: Number(s.digits) || 0 }; }); } catch {}
     }
     await ctSave({ deals, syms, lastSync: new Date(now).toISOString(), matchFrom: CT.matchFrom || new Date(match0).toISOString(), lastErr: '' });
+    await ogScan(c).catch(() => { }); /* origine et vraie sortie des positions fermées (39-origine.js) */
     /* fiche dont l'ordre en attente (passé depuis l'appli) a été rempli : reliée seule, par le n° d'ordre */
     let lnk = 0;
     if (typeof ordLinkByOrder === 'function') for (const [t, p] of ordLinkByOrder()) {
@@ -243,13 +245,13 @@ async function ctSync(manual) {
       u.events.push({ date: new Date().toISOString(), label: '📤 Ordre en attente déclenché chez cTrader' });
       await dbPut('trades', u); upsert(trades, u); lnk++;
     }
-    const upd = await ctFollowLinked() + lnk;
+    const own = await ogAdopt().catch(() => 0), upd = await ctFollowLinked() + lnk;
     if (typeof opSyncRead === 'function') await opSyncRead(c).catch(() => { }); /* positions ouvertes : fiches créées, stops réels */
     const auto = await ctAfterScan(c);
     c.close();
     ctMsg = '';
     const pend = ctPending().filter(p => p.closed).length;
-    if (manual || upd || auto || (n && curPage !== 'home')) /* sur l'Accueil la pastille et l'anneau le montrent déjà */ toast(`🔄 cTrader : ${n} transaction${n > 1 ? 's' : ''} nouvelle${n > 1 ? 's' : ''}${upd ? ` · ${upd} clôture${upd > 1 ? 's' : ''} importée${upd > 1 ? 's' : ''}` : ''}${auto ? ` · ${auto} après coup détecté${auto > 1 ? 's' : ''} 🤖` : ''}${pend ? ` · ${pend} position${pend > 1 ? 's' : ''} à rapprocher` : ''}.`);
+    if (manual || upd || own || auto || (n && curPage !== 'home')) /* sur l'Accueil la pastille et l'anneau le montrent déjà */ toast(`🔄 cTrader : ${n} transaction${n > 1 ? 's' : ''} nouvelle${n > 1 ? 's' : ''}${own ? ` · ${own} position${own > 1 ? 's' : ''} sans fiche ajoutée${own > 1 ? 's' : ''}` : ''}${upd ? ` · ${upd} clôture${upd > 1 ? 's' : ''} importée${upd > 1 ? 's' : ''}` : ''}${auto ? ` · ${auto} après coup détecté${auto > 1 ? 's' : ''} 🤖` : ''}${pend ? ` · ${pend} position${pend > 1 ? 's' : ''} à rapprocher` : ''}.`);
     return true;
   } catch (e) {
     try { c && c.close(); } catch {}
@@ -283,13 +285,15 @@ async function ctFollowLinked() {
 /* suiveur prévu mais sortie autrement (main, BE, TP) : que t'aurait donné le suiveur ? Rejoué avec les bougies cTrader. */
 /* déduit la façon dont la position s'est fermée, à partir des prix : tranché seulement quand c'est net, sinon on te demande.
    best = meilleur prix atteint entre l'entrée et la sortie (bougies cTrader) : sert à reconnaître un suiveur 1 R prévu. */
-function autoHowOf(t, lvl) { /* lvl : stop qu'aurait eu ton plan de sortie au moment de la sortie (bougies cTrader) */
+function autoHowOf(t, lvl) {
+  { const G = ogHow(t); if (G) return G; } /* cTrader l'a dit : rien à deviner */ /* lvl : stop qu'aurait eu ton plan de sortie au moment de la sortie (bougies cTrader) */
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), e = num(t.tEntryActual) || num(sf.tEntryPlan), x = num(t.tExitActual);
   const s0 = num(stop0(t) || t.tStop), s1 = num(t.tStop), tp = num(tp0Of(t)), R = Math.abs(e - s0);
   if (!d || ![e, x, s0].every(Number.isFinite) || !(R > 0) || Number(t.tPart) > 0 || (t.ct && Number(t.ct.closedLots) > 0 && Number(t.ct.nDeals) > 2)) return null; /* sorties partielles : à toi de dire */
   const tol = 0.05 * R, grey = 0.15 * R, at = lv => Number.isFinite(lv) && Math.abs(x - lv) <= tol, near = lv => Number.isFinite(lv) && Math.abs(x - lv) <= grey;
   const moved = Number.isFinite(s1) && Math.abs(s1 - s0) > tol;
-  if (at(tp)) return { v: 'tp', why: 'sortie au prix de ton TP' };
+  const tpA = num(t.tTarget); /* objectif réellement en place, s'il n'était plus celui de la fiche */
+  if (at(tp) || at(tpA)) return { v: 'tp', why: 'sortie au prix de ton TP' };
   if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
   if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : { v: 'sl', why: 'sortie à ton stop rapproché' };
   if (trailOf(t) && !Number.isFinite(lvl)) return null; /* plan suiveur mais pas de bougies : impossible de savoir si c'était le plan ou ta main */
@@ -313,9 +317,14 @@ async function ctAutoHowScan(c) {
     let lvl = NaN;
     if (trailOf(t) && c) { try { const I = trailInputs(t); if (I) { const bars = await trailBars(c, t, I); if (bars && bars.length) lvl = planStopAt(I, I.plan, bars, toTs(t.tExitAt || t.closedAt)); } } catch { } }
     const r = autoHowOf(t, lvl), nowI = new Date().toISOString();
-    const u = r ? { ...t, exitm: { ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: nowI, off: !!r.off } }, events: [...(t.events || []), { date: nowI, label: `🤖 Clôture détectée : ${emHowLabel(r.v)} (${r.why})` }] }
+    const u = r ? { ...t, exitm: { ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: nowI, off: !!r.off, ...(r.sure ? { sure: true } : {}) } }, events: [...(t.events || []), { date: nowI, label: `🤖 Clôture détectée : ${emHowLabel(r.v)} (${r.why})` }] }
       : { ...t, exitm: { ...(t.exitm || {}), howAsk: true } }; /* ambigu : on te le demandera, sans réessayer à chaque synchro */
     await dbPut('trades', u); upsert(trades, u); if (r) n++;
+  }
+  /* clôtures devinées de travers avant que cTrader ne dise la vérité : corrigées, sauf si tu y as répondu toi-même */
+  for (const t of trades.filter(t => isClosed(t) && t.exitm?.howAuto && t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure && !(Number(t.tPart) > 0) && !t.ct?.partial)) {
+    const G = ogHow(t); if (!G) continue; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { delete em.afterAuto; delete em.watch; }
+    const u = { ...t, exitm: em, ...(same ? {} : { events: [...(t.events || []), { date: nowI, label: `Clôture corrigée : ${emHowLabel(G.v)} (${G.why})` }] }) }; await dbPut('trades', u); upsert(trades, u); if (!same) n++;
   }
   return n;
 }
@@ -355,6 +364,7 @@ async function ctPeakScan(c) {
 async function ctAfterScan(c) {
   try { await ctAutoHowScan(c); } catch { }
   try { await ctPeakScan(c); } catch { }
+  try { await filmScan(c); } catch { }
   try { await ctTrailCmpScan(c); } catch { }
   const now = Date.now(), todo = trades.filter(t => {
     if (trailOf(t)) return false; /* les trades en suiveur ont leur propre comparaison */
@@ -394,7 +404,7 @@ function howAutoHtml(t) { const A = t.exitm?.howAuto; return A && typeof A === '
 function ctWatchHtml(t) {
   if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
-  return howAutoHtml(t) + ctWatchCore(t);
+  return howAutoHtml(t) + (t.exitm?.how && fmIn(t) ? '' : ctWatchCore(t)); /* la suite est racontée par le film (40-film.js) */
 }
 function ctWatchCore(t) {
   const em = t.exitm || {}, x0 = toTs(t.tExitAt || t.closedAt); if (!Number.isFinite(x0)) return '';

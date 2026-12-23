@@ -6,7 +6,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 23/12/2026, matin** : les 7 points de la feuille de route comportement sont construits dans la bêta (« Fait tout »), voir « COMPORTEMENT » plus bas. Rien d'essayé sur son téléphone.
+- **État au 23/12/2026, midi** : bonne fiche, vraie sortie et film d’une position faits (39 et 40, bêta). Avant : les 7 points de la feuille de route comportement sont construits dans la bêta (« Fait tout »), voir « COMPORTEMENT » plus bas. Rien d'essayé sur son téléphone.
   Avant : départ depuis une analyse et Confrontation refaits, neuf lieux et réactions du prix.
   La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
   graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
@@ -269,6 +269,18 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
     · Un petit anneau se construit sous le doigt (un segment = une position permise, avec la ligne d'arrêt) ; une fois posé, l'anneau du haut prend sa forme. Le bouton nomme ce qui manque.
     · Instruments et nombre repris du dernier plan ; l'obstacle n'est JAMAIS repris (c'est la vraie question du matin). Chaque obstacle montre ses faits sur 30 jours (`plFacts`) ; la parade reprend sa dernière phrase pour cet obstacle.
     · Élargir (plus de positions, un instrument de plus) après une première position du jour : deux touches, ce qui change est écrit sur le bouton ; ancien plan gardé dans `prev`. Jamais plus que la limite des Réglages.
+  - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
+    · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
+      ou prévue à plus de 1,5 stop du prix (`ogFar`), n'est jamais proposée ; elle reste choisissable dans « Une autre fiche… ».
+    · `CT.orSeen[posId]` = commentaire, stop et objectif vus tant que la position est ouverte (`ogMemo`), complétés après la clôture par ses ordres (`ogScan`, requête 2183, une seule fois par position, 12 par synchro).
+      `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
+    · Fiche mal reliée : `ogWrong` → ligne « Fiche à vérifier » sur l'Accueil et carte en tête de fiche (« C'est bien elle » / « Séparer », `ogSplit`) ; sinon lien « Ce n'est pas cette position ? » (deux touches) dans toute fiche reliée.
+  - LE FILM D'UNE POSITION (`beta/js/40-film.js`, 23/12, à sa demande ; `fm*`, style « LE FILM »). En tête d'une fiche clôturée, à la place du schéma (`jTrace` reste le repli : sans cTrader, hors ligne, bougies trop anciennes).
+    · Trois temps, chacun à son échelle : un peu avant, pendant (blanc), jusqu'à 24 h après (gris), arrêté au premier niveau touché. Orientation du vrai prix (vente : objectif en bas). Stop déplacé = marche orange. Au doigt : heure, prix, R.
+    · « Contre toi » / « Pour toi » (`mae`, `mfe`), puis UNE réponse (`fmSay`) : garder aurait donné quoi. Après un TP : jusqu'où c'est allé avant de revenir à l'entrée. Sous une sortie à la main, la moyenne (`fmAvg`, dès 5) : un cas ne prouve rien.
+      Un écart au plan qui a bien tourné reste un écart, et c'est écrit.
+    · Prudence : minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté : un niveau effleuré peut différer de cTrader). Gardé dans meta `film-<id>` (hors sauvegarde), résumé dans `t.film`.
+    · Piège : la classe CSS `lb` est celle de la visionneuse (`popstate` la cherche) ; ne jamais la réutiliser.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -299,12 +311,13 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (environ 13 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
+  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, film 46 (origine, clôture, film), robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
 - Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
 - Ticket sans fiche dans un essai : `trois(p)` (dans `base.py`) remplit les trois touches.
 - Pannes voulues du faux serveur : `__FK.lose` (ordre passé, réponse perdue), `noClose`, `noCancel`, `reject`, `badAuth`, `badRec`.
+- Prix imposé, cohérent dans le temps : `__FK.path = minute => prix` ; ordres d'une position : `__FK.orders[posId]` (2183), `noOrders` = refus.
 - Pour étendre le faux serveur : il répond en `payloadType + 1` avec le même `clientMsgId` ; 2114/2116 symboles, 2121 compte, 2124 positions et ordres, 2133 transactions,
   2137 bougies, 2127 → 2131 prix, 2106 ordre (2126 « accepté » puis « rempli »), 2108 annuler, 2109 / 2110 modifier, 2111 clôturer, 2132 refus.
 - Pièges : l'Accueil garde ses propres boutons de clôture dans la page (viser `#orSheet …`), et `[data-save]` existe à plusieurs endroits (viser `.ie …`).
@@ -327,6 +340,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.
 
+7. Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier », ou lien en bas de la fiche), puis lire le film d'une position fermée. La requête 2183 n'a jamais été essayée sur le vrai cTrader.
 6. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer

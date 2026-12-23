@@ -34,7 +34,7 @@ with sync_playwright() as pw:
     # prête
     T('préparée : passer l’ordre',vis(p,'#tList [data-ord-go=prep1]'))
     # fiche riche
-    ids=p.evaluate("jIds"); p.locator(f'#tList [data-t="{ids[2]}"]').tap(); p.wait_for_timeout(500); T('lecture',vis(p,'.jh .jt.big') and vis(p,'.jn')); snap(p,'det1',True)
+    ids=p.evaluate("jIds"); p.locator(f'#tList [data-t="{ids[2]}"]').tap(); p.wait_for_timeout(500); T('lecture',(vis(p,'.jh #fmSvg') or vis(p,'.jh .jt.big')) and vis(p,'.jn')); snap(p,'det1',True)
     p.tap('.jn button:last-child'); p.wait_for_timeout(400); T('voisine',p.locator('#tDetail').get_attribute('data-tid')==ids[3]); p.tap('.jn button:last-child'); p.wait_for_timeout(400); snap(p,'det2'); p.evaluate('history.back()'); p.wait_for_timeout(500); T('un seul retour suffit',vis(p,'#tList'))
     p.evaluate(f"showT('{ids[6]}')"); p.wait_for_timeout(400); p.locator('#tDetail details.rfold').nth(0).locator('> summary').tap(); p.locator('#tDetail details.rfold').nth(1).locator('> summary').tap(); p.wait_for_timeout(300); snap(p,'det3',True)
     p.tap('#bilanStickySave'); p.wait_for_timeout(600); T('édition',vis(p,'#tTabs') and vis(p,'.je-h') and not vis(p,'.jn')); snap(p,'edit-det',True); T('retour lecture',vis(p,'.modebar [data-mode=read]')); p.tap('.modebar [data-mode=read]'); p.wait_for_timeout(300); T('relue',vis(p,'.jh')); p.tap('#bilanStickyBack'); p.wait_for_timeout(500); T('liste',vis(p,'#tList'))

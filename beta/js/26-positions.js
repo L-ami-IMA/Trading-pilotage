@@ -29,7 +29,7 @@ function opOpen() {
     const p = opNorm(po); if (!p || (D[p.id] && D[p.id].closed)) return;
     const x = D[p.id]; out[p.id] = x ? { ...x, lots: p.lots, stop: p.stop, target: p.target, trail: p.trail, cmt: p.cmt } : p; /* renforts, prix moyen : les transactions savent */
   });
-  Object.values(D).forEach(p => { if (!p.closed && !out[p.id] && p.openTs > OP.at) out[p.id] = { ...p, stop: NaN, target: NaN, cmt: '' }; });
+  Object.values(D).forEach(p => { if (!p.closed && !out[p.id] && p.openTs > OP.at) out[p.id] = { ...p, stop: NaN, target: NaN, cmt: p.cmt || '' }; });
   return Object.values(out).sort((a, b) => a.openTs - b.openTs);
 }
 /* la fiche d'où l'ordre est parti (pas encore reliée) ; « new » = ordre parti d'une fiche en cours d'enregistrement */
@@ -57,6 +57,7 @@ function opOrigin(p) {
   const lkD = ln && ln.lk && ln.lk.sl && ln.state !== 'filled' ? lnLkDist(ln, lnAt(lnGeo(ln), p.openTs, ln.inst), p.openTs).slD : 0; /* stop sur sa propre ligne : sa distance au moment de l'entrée */
   const R = lkD > 0 ? lkD : ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
   if ((from === 'line' || !Number.isFinite(s0)) && R > 0) s0 = p.entry - d * R; /* sur ligne : la distance en points fait foi, le prix noté à l'envoi a pu être recalé avec la ligne */
+  if (!Number.isFinite(s0) && p.slSent > 0) s0 = p.slSent;
   if (from !== 'line' && sent && sent.fol && sent.fol.sl) { /* stop sur une ligne, ordre rempli appli fermée : le robot l'avait recalé, on relit sa ligne à l'heure de l'entrée */
     const D0 = Number(sent.fol.D0) || Math.abs(p.entry - s0), D = Math.min(D0, d * (p.entry - lkAt(sent.fol.sl, sent.inst, p.openTs))); if (D >= D0 / 4) s0 = p.entry - d * D;
   }
@@ -69,6 +70,7 @@ function opOrigin(p) {
 
 /* ---------- fiche créée seule ---------- */
 async function opAdopt(p) {
+  if (!Number.isFinite(p.stop) && p.slLast > 0) p = { ...p, stop: p.slLast, target: p.tpLast }; /* déjà fermée : ses derniers niveaux, lus chez cTrader */
   const id = `ct-${CT.acc}-${p.id}`, had = trades.find(t => t.id === id) || await dbGet('trades', id).catch(() => null);
   if (had) { upsert(trades, had); return null; } /* déjà créée (autre onglet) */
   const O = opOrigin(p), dg = p.digits, nowIso = new Date().toISOString(), s0 = ordRaw(O.s0, dg), s1 = ordRaw(p.stop, dg);
@@ -155,7 +157,7 @@ async function opSyncRead(c) {
   if (OR.c) { OP.exCache = null; return opRun(true); }
   try {
     const R = await c.send(OR_PT.RECONCILE, { ctidTraderAccountId: Number(CT.acc) }, 15000);
-    if (!OR.c) { OR.pos = Object.fromEntries((R.position || []).map(p => [String(p.positionId), p])); OP.at = Date.now(); }
+    if (!OR.c) { OR.pos = Object.fromEntries((R.position || []).map(p => [String(p.positionId), p])); OP.at = Date.now(); Object.values(OR.pos).forEach(ogMemo); }
   } catch (e) { /* pas de réponse : les transactions suffisent pour montrer la position (stop inconnu) */ }
   OP.exCache = null; await opRun(true);
 }

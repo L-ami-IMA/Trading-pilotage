@@ -79,7 +79,7 @@ async function ordReconcile() {
   const pos = {}, ord = {};
   (R.position || []).forEach(p => { pos[String(p.positionId)] = p; });
   (R.order || []).forEach(o => { if (ordIsPending(o)) ord[String(o.orderId)] = o; });
-  OR.pos = pos; OR.ord = ord;
+  OR.pos = pos; OR.ord = ord; Object.values(pos).forEach(ogMemo);
   const syms = new Set([...Object.values(pos), ...Object.values(ord)].map(x => Number(x.tradeData?.symbolId)).filter(Boolean));
   for (const id of syms) await ordSpecById(id).catch(() => { });
   /* ordre parti de l'appli, rempli pendant son absence (ou réponse perdue) : son plan de sortie est repris */
@@ -214,7 +214,7 @@ function ordEvent(m) {
   }
 }
 function ordExec(P) {
-  const ty = OR_EX[P.executionType] || '', po = P.position, o = P.order;
+  const ty = OR_EX[P.executionType] || '', po = P.position, o = P.order; if (po) ogMemo(po);
   if (po && po.positionId != null) {
     const id = String(po.positionId), st = po.positionStatus, prev = OR.pos[id];
     if (st === 2 || st === 'POSITION_STATUS_CLOSED' || (Number(po.tradeData?.volume) === 0 && ty === 'filled')) {
