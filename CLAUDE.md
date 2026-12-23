@@ -6,11 +6,11 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 23/12/2026, midi** : bonne fiche, vraie sortie et film d’une position faits (39 et 40, bêta). Avant : les 7 points de la feuille de route comportement sont construits dans la bêta (« Fait tout »), voir « COMPORTEMENT » plus bas. Rien d'essayé sur son téléphone.
-  Avant : départ depuis une analyse et Confrontation refaits, neuf lieux et réactions du prix.
-  La veille : audit complet fait (voir « FIABILITÉ DES ORDRES »), écran « Exécutée » supprimé, barre d'onglets refaite. Avant ça : les écrans principaux ont été refaits aujourd'hui dans le même esprit (Accueil, Préparer, Journal, Évolution,
-  graphique, ordres, éditeur de captures). Tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
-- **Dernier travail (23/12, fin de matinée)** : recherche des informations perdues faite, voir juste en dessous. PROCHAIN PAS : ses retours d'essai, puis « Où on en est ».
+- **État au 24/12/2026, minuit** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
+  Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
+- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT, mise et droit d'exposition, début de l'historique, graphique seul en grand,
+  vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
+- **PROCHAIN PAS : sa réponse à une question.** Bêta rechargée, DAX en D1, « Second regard » : le biseau proposé est-il bien son biseau bleu ? (Son petit canal D1 le cachait, corrigé après sa capture de 23 h 18.) Ensuite, « Où on en est ».
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -306,30 +306,26 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
   - COULEURS DES UT (23/12 à 20 h 17, « les couleurs flashy, je ne suis pas fan ») : une seule règle, grande UT = CLAIR et ÉPAIS, petite UT = éteint et fin, M15 en tirets, M5 en points (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Ivoire, sable, argile, vieux rose, prune, ardoise.
     Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
     Ne pas remettre de vert / rouge vifs (bougies, stop, objectif) ni de bleu (entrée) dans les UT.
-  - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). Zones S/R que ses traits ne couvrent pas. Règles à garder :
-    · bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`) ;
-    · 3 zones au plus (`srFind` → `srPick`), bougies fermées, figées au toucher ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT ;
-    · bleu-gris pointillé sous les bougies (`srBands`), hors de l'écran = repère au bord ; jamais dans `cvDraws`, donc ni éléments, ni droit, ni ordre. « Garder » = horizontale `src:'sr'` avec `tol` = la zone,
-      NON sélectionnée (sinon « Entrer sur cette ligne » apparaît) ; ces traits gardés ne débloquent pas le bouton ;
-    · « Ces zones tiennent-elles ? » (`srCheck`) : passé de ses instruments en H3, H1, M15, M5 contre des niveaux au hasard ; résultat dans `CT.srCk`. Sur 600 000 bougies aléatoires : écart −0,1 point ± 0,8, donc pas de biais.
-      Une marche au hasard montre aussi 2 zones en moyenne : une zone affichée n'est pas une preuve. Résultat sur ses vraies bougies : pas encore connu ;
-    · CANAL (`srChan`, 23/12 après-midi : « pas trop convaincu », mais il veut voir). Un seul par UT, 2 touches par bord et 5 au total, 3 allers-retours, 30 bougies, prix encore dedans ; 1 canal + 2 zones au plus.
-      Dessiné par `cvEdges` (`srCd`), donc gardé au même endroit. Sur du hasard : pas de biais non plus (−0,4 ± 1,0), mais un canal s'affiche 1 fois sur 3 à 1 fois sur 2. À L'ESSAI : on efface si ça ne l'aide pas.
-      Pour effacer : retirer `42-second-regard.js` de `beta/index.html`, le css « second regard » et les deux essais (vérifié : rien d'autre ne casse) ;
-    · 23/12 au soir, son avis : zones « pas mal en fait » mais il voulait plus de contacts sur plus d'historique (→ `SR.WIN` 1 200 bougies, 4 contacts au moins, `srDeep` charge l'historique) ; canaux « je trouve ça bien » ;
-      TRIANGLES ET BISEAUX demandés avec sa capture (`srWedge`, deux échelles) : sa figure du DAX W1, relevée sur la capture, est rejouée dans `tests/zones.js` et doit rester reconnue. Sur du hasard : pas de biais
-      (−0,6 ± 1,4), mais une figure s'affiche 1 fois sur 2 : ne jamais la présenter comme une preuve ;
-    · 23/12 soir, il compare avec ses tracés IG (« pas la même chose que le biseau que l'App voit ») : il traçait en D1, l'appli regardait W1. Refait sur des bougies relevées sur ses captures (hors dépôt) :
-      en D1 l'appli trouve son biseau à moins de 50 points ; son grand canal (600 jours) manquait, les canaux ne regardaient que 300 bougies. Maintenant deux échelles comme les triangles (`SW` : 300 et 700),
-      et chaque bord doit avoir été touché dans la seconde moitié de la figure (`SC.AGE` .5, canaux ET triangles). Son canal sort en W1 (« Autre lecture »), pas en D1. `AGE` choisi parmi 5 valeurs sur ce SEUL exemple : ne pas l'affiner davantage dessus.
-      Prix à payer : sur du hasard, un canal s'affiche 1 fois sur 2 (1 sur 3 avant), toujours sans biais (36,4 % contre 35,4 %). Sa ligne médiane n'est pas dessinée : aucune réaction mesurée dessus.
-    · canal OU triangle : même mouvement (`srSame` : durées du simple au double, plus de la moitié de l'espace en commun) → un seul affiché (`srArb` : le triangle doit être 15 % mieux touché), l'autre derrière « Autre lecture » (`z.alt`, un toucher échange, jamais les deux à la fois) ; mouvements différents → les deux. Mesuré : 0 vrai canal sur 130 pris pour un triangle ;
-    · 23/12, 22 h 29 (« le biseau ne m'est pas proposé », « ça replace légèrement mon canal W1 »), deux choses :
-      1. DÉFAUT DE DESSIN corrigé, pour tous les traits : un trait qui commence avant la première bougie chargée était placé en jours calendaires (week-ends comptés), donc penché (330 points d'écart mesurés en D1), puis se recalait quand l'historique arrivait.
-         Maintenant en temps de cotation (`cvPast*`), comme `lnAt` que lisent les ordres : même prix à l'écran et dans l'ordre. Essai dans `historique.py`.
-      2. `srWho` : quel tracé à lui fait taire la figure. Il faut les deux bords au même endroit, ou une figure de la MÊME sorte (`srKind`) sur le même mouvement. `srSay` dit pourquoi elle se tait (« Ton biseau D1, je le vois aussi : 8 touches » + ses touches sur son tracé). Cause trouvée sur sa capture de 23 h 18 : son petit canal D1 cachait son biseau D1 (« mais ton canal D1 passe déjà là ») ; un biseau n'est pas le doublon d'un canal. S'il y a une figure nouvelle, on ne parle que d'elle.
-    · zone gardée = horizontale BORNÉE (`t1` : du premier au dernier contact + 5 à 15 bougies), bouts carrés à tirer, « Infini » pour l'ancien comportement. Seul le dessin est borné (`cvHx`) : ordres, passages et éléments inchangés ;
-    · essais : `node tests/zones.js` (calcul) et `tests/regard.py` (écran).
+  - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). À L'ESSAI. Son avis : zones « pas mal en fait », canaux « je trouve ça bien », biseaux demandés par lui. Règles à garder :
+    · QUAND : bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`). Bougies fermées, proposition figée au toucher.
+    · ZONES (`srFind` → `srPick`) : 1 200 bougies (`srDeep` charge l'historique), 4 contacts au moins ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT.
+    · CANAL (`srChan`) : 2 touches par bord et 5 au total, 3 allers-retours, 30 bougies, prix encore dedans. TRIANGLE ET BISEAU (`srWedge`) : mêmes idées, deux droites qui se resserrent.
+      Deux échelles pour les deux (`SW` : 300, puis 700 bougies avec tolérance double) ; chaque bord touché dans la seconde moitié (`SC.AGE` .5, choisi parmi 5 valeurs sur son SEUL DAX : ne pas l'affiner davantage dessus).
+    · CANAL OU TRIANGLE : même mouvement (`srSame` : durées du simple au double, plus de la moitié de l'espace en commun) → un seul affiché (`srArb` : le triangle doit être 15 % mieux touché), l'autre derrière « Autre lecture » (`z.alt`).
+      Mouvements différents → les deux. 3 tracés au plus en tout.
+    · SON TRAIT PASSE AVANT (`srWho`) : elle se tait si les deux bords sont au même endroit, ou s'il a déjà une figure de la MÊME sorte (`srKind`) sur ce mouvement. Un canal ne cache pas un biseau, ni l'inverse
+      (son petit canal D1 lui cachait son biseau D1, 23 h 18). Figure nouvelle = on ne parle que d'elle ; sinon `srSay` dit pourquoi (« Ton biseau montant D1, je le vois aussi : 8 touches », et ses touches en ronds sur son tracé).
+    · DESSIN : bleu-gris pointillé sous les bougies (`srBands`), par `cvEdges` (`srCd`), donc au même endroit une fois gardé ; hors de l'écran = repère au bord. Jamais dans `cvDraws` avant « Garder » : ni élément, ni droit, ni ordre.
+      « Garder » = un tracé à lui, `src:'sr'`, NON sélectionné (sinon « Entrer sur cette ligne » apparaît), qui ne débloque pas le bouton. Zone gardée = horizontale BORNÉE (`t1` : du premier au dernier contact + 5 à 15 bougies),
+      bouts carrés à tirer, « Infini » pour l'ancien comportement ; seul le dessin est borné (`cvHx`), ordres, passages et éléments inchangés.
+    · CE QUE ÇA VAUT : contre des niveaux au hasard, sur des bougies aléatoires, aucun biais (zones −0,1 point ± 0,8, canaux 36,4 % contre 35,4 %, triangles 33,8 % contre 33,5 %). Mais le hasard montre aussi 2 zones en moyenne,
+      un canal ou un biseau 1 fois sur 2 : ne JAMAIS présenter une figure comme une preuve. « Tiennent-ils mieux que le hasard ? » (`srCheck`, `CT.srCk`) mesure sur SES bougies : résultat pas encore connu.
+    · COMPARÉ À SES TRACÉS IG (23/12 soir, bougies relevées sur ses captures, gardées HORS du dépôt) : en D1, son biseau à moins de 50 points ; son grand canal en W1 (« Autre lecture »), à moins de 100. Sa ligne médiane n'est pas dessinée : aucune réaction nette mesurée.
+      Penser à l'UT avant de chercher un défaut : au départ il traçait en D1 et l'appli regardait W1.
+    · Essais : `node tests/zones.js` (calcul ; la figure du DAX W1 de sa première capture doit rester reconnue) et `tests/regard.py` (écran).
+      Pour l'effacer s'il n'en veut plus : retirer `42-second-regard.js` de `beta/index.html`, le css « second regard » et ces deux essais (vérifié : rien d'autre ne casse).
+  - VIEUX TRAITS (23/12, 22 h 29, « ça replace légèrement mon canal W1 ») : un trait qui commence avant la première bougie chargée était placé en jours calendaires, week-ends comptés, donc penché (jusqu'à 330 points mesurés en D1),
+    puis se recalait quand l'historique arrivait. Maintenant en temps de cotation (`cvPast*`), comme `lnAt` que lisent les ordres. Seul le dessin était faux, jamais le prix des ordres. **Encore ainsi dans la version en service.** Essai dans `historique.py`.
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
     · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
       ou prévue à plus de 1,5 stop du prix (`ogFar`), n'est jamais proposée ; elle reste choisissable dans « Une autre fiche… ».
@@ -384,10 +380,13 @@ au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêm
 ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
-- `python3 tests/tout.py` = tout (environ 13 min : à lancer en deux fois, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12, tout passe (confrontation 82 en plus) : accueil, preparer 53, journal 35, arret 26, evolution 35, ordres 100, editeur 53, onglets 36, fiabilite 21, comportement 79, plan 41, film 46 (origine, clôture, film), memoire 30 (informations remises), suiveur 32, robot, publication (après minuit, `base.py` se place en fin d’après-midi : `FUSEAU`).
+- `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
+  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 20, historique 11, plein 84, film 46, memoire 30,
+  evolution 35, ordres 100, editeur 53, robot, publication ; `node tests/zones.js` 24.
+- Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
+  Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
-- Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche ni de vraie capture dedans.
+- Nouvel écran ou nouveau geste = nouvel essai dans `tests/`. Dépôt public : jamais de clé, de vraie fiche, de vraie capture ni de bougies relevées dessus.
 - Avant / après pour lui montrer : `tests/captures_ordres.py <préfixe>` (graphique et ticket), puis `tests/planche.py`.
 - Ticket sans fiche dans un essai : `trois(p)` (dans `base.py`) remplit les trois touches.
 - Pannes voulues du faux serveur : `__FK.lose` (ordre passé, réponse perdue), `noClose`, `noCancel`, `reject`, `badAuth`, `badRec`.
@@ -397,15 +396,16 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - Pièges : l'Accueil garde ses propres boutons de clôture dans la page (viser `#orSheet …`), et `[data-save]` existe à plusieurs endroits (viser `.ie …`).
 - À vérifier à chaque fois sur les ordres : appui trop court et simple clic = rien ne part ; 0,01 et 0,02 lot ; refus de cTrader affiché.
 - `robot/miroir-test.js` rejoue le robot sur le faux serveur (`__RB.start()`, `__RB.tick()`) ; `tests/robot.py` ne vérifie que l'entrée confiée au robot, à relire à l'œil.
+- `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (23/12/2026, matin)
+## Où on en est (24/12/2026, minuit)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position, le suiveur à la main, la mise, tout le travail du 23/12 sur le graphique.
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -417,6 +417,9 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 7. Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; une clôture à la main ; un bilan depuis l'Accueil.
 8. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ? Couper le réseau sur le graphique : « Prix figé ».
 9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
+10. Second regard : son biseau en D1 ; puis, après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? » sur ses vraies bougies.
+11. Graphique seul en grand : le quart de seconde d'attente le gêne-t-il ?
+12. Couleurs des UT : deux se ressemblent-elles trop sur son écran ? Son canal W1 reste-t-il bien en place en D1 ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui) ; reste l'export `.algo`. Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
@@ -426,6 +429,7 @@ l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en
 - Les fiches de la bêta et celles de la vraie appli sont dans deux bases séparées : publier ne transporte PAS les fiches faites dans la bêta,
   et restaurer une sauvegarde JSON REMPLACE tout (jamais celle de la bêta dans la vraie appli : elle effacerait ses vraies fiches). Lui en parler avant.
 - Autre défaut de la version en service, corrigé dans la bêta : réseau coupé pendant l'envoi = « Réessaie » alors que l'ordre est peut-être passé (risque de doublon).
+- Autres défauts de la version en service, corrigés dans la bêta : suiveur envoyé en un toucher à la distance du moment, vieux traits dessinés penchés.
 - La publication corrige un vrai défaut de la version en service : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1),
   `ctPositions` avec une tolérance de 1 croyait une position de 0,01 lot clôturée → plantage de la synchro (`js/21-ctrader.js`).
 

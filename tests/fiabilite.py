@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     ctx,p,e=ligne(b,DEAL+FIN,{'state':'placed','orderId':'500','cid':'abc1','ordPx':24300}); T('remplie PUIS fermée pendant l’absence : pas de 2e ordre',new(p)==0,new(p)); T('… notée déclenchée',etat(p)=='filled',etat(p)); ctx.close()
     ctx,p,e=ligne(b,'',{'state':'placed','orderId':'500','cid':'abc1','ordPx':24300}); T('ordre expiré sans remplissage : reposé une fois',new(p)==1,new(p)); ctx.close()
     ctx,p,e=ligne(b,'__FK.lose=true;',{},9000); T('limite posée, réponse perdue : un seul ordre',new(p)==1 and p.evaluate("Object.keys(__FK.ord).length")==1,new(p)); T('… retrouvé par l’appli',p.evaluate("!!CT.orLines.z1.orderId")); ctx.close()
-    ctx,p,e=ligne(b,'__FK.px=24299;__FK.lose=true;',{},9000); T('contact immédiat, réponse perdue : une seule position',p.evaluate("Object.keys(__FK.pos).length")==1 and new(p)==1,new(p)); T('… notée déclenchée',etat(p)=='filled',etat(p)); ctx.close()
+    ctx,p,e=ligne(b,'__FK.path=()=>24303;__FK.px=24299;__FK.lose=true;',{},9000); T('contact immédiat, réponse perdue : une seule position',p.evaluate("Object.keys(__FK.pos).length")==1 and new(p)==1,new(p)); T('… notée déclenchée',etat(p)=='filled',etat(p)); ctx.close()
     # robot arrêté pendant l'absence : l'appli reprend, sauf si le robot est déjà entré
     ctx,p,e=ligne(b,DEAL+FIN,{'state':'wait','robot':True,'orderId':'499','cid':'rab12','rcid':'rab12'}); T('robot entré puis arrêté, position déjà fermée : pas de 2e entrée',new(p)==0 and etat(p)=='filled',(new(p),etat(p))); ctx.close()
     ctx,p,e=ligne(b,'',{'state':'wait','robot':True,'orderId':'499','cid':'rab12','rcid':'rab12'}); T('robot arrêté sans être entré : l’appli reprend, un seul ordre',new(p)==1 and etat(p)=='placed',(new(p),etat(p))); ctx.close()
