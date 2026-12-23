@@ -174,7 +174,7 @@ async function srLook() {
   F = F.filter(z => { z.who = srWho(z); if (!z.who && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr)) return true; out.push(z); return false; });
   if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1]))) || srSame(E, G, F[0].t0, F[0].t1, F[1].t0)) { const w = srArb(...F), o = F.find(z => z !== w); w.alt = o; o.alt = w; F = [w]; } } /* canal OU triangle ? Deux lectures du même mouvement : une seule (`srArb`), l'autre reste à un toucher (« Autre lecture »). Deux mouvements différents : les deux. */
   const Z = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, SR.MAX - F.length).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) })), n = Z.length;
-  const say = out.length ? out.reduce((g, z) => z.sc > g.sc ? z : g) : null; SV.say = say && say.who && say.who.ut === CV.ut ? { k, z: say } : null; /* ses touches s'affichent sur ton tracé */
+  const say = out.length && !F.length ? out.reduce((g, z) => z.sc > g.sc ? z : g) : null; SV.say = say && say.who && say.who.ut === CV.ut && srKind(say, say.who) ? { k, z: say } : null; /* une nouvelle figure à montrer : on ne parle que d'elle. Sinon, ses touches s'affichent sur ton tracé */
   SV.R[k] = [...Z, ...F]; SV.on[k] = 1; const W = [...F.map(z => 'un ' + srNm(z).toLowerCase()), ...(n ? [n > 1 ? `${n} zones` : 'une zone'] : [])], one = W.length === 1 && n < 2, s = W.length > 1 ? W.slice(0, -1).join(', ') + ' et ' + W[W.length - 1] : W[0] || '';
   srTip(s ? (say && say.who ? srSay(say) + '. ' : '') + `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : say ? srSay(say) : `Pas de canal ni de biseau net en ${CV.ut}, et pas de zone que tu n’aies déjà`, s && !say ? 6000 : 9000); srChrome(); cvDirty();
 }
@@ -194,16 +194,18 @@ function srClash(z, Y = srYours()) {
   if (!z.ch) return Y.some(v => v >= z.lo - .5 * z.atr && v <= z.hi + .5 * z.atr);
   return !!srWho(z);
 }
-/* celui de tes tracés qui dit déjà la même chose. Même UT : un bord en commun suffit. Autre UT (ton canal W1 vu en D1) : il faut les deux bords, ou le même mouvement ; un seul bord qui se croise, c'est une autre lecture. */
+/* celui de tes tracés qui dit déjà la même chose : les deux bords au même endroit, ou une figure de la MÊME sorte sur le même mouvement (même UT : un bord commun suffit).
+   Un biseau n'est pas le doublon d'un canal : son petit canal D1 lui cachait son biseau D1 (23/12, 23 h 18). */
+const srKind = (z, d) => (d.type === 'tri') === !!z.tri;
 function srWho(z) {
   const E = cvEdges(srCd(z)), L = cvDrVis(), hit = (d, e) => cvEdges(d).some(m => srNear(e, m, z));
-  return L.find(d => cvIsZone(d) && ((d.ut === CV.ut ? E.some(e => hit(d, e)) : E.every(e => hit(d, e))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))) || (E.every(e => L.some(d => hit(d, e))) ? L.find(d => hit(d, E[0])) : null);
+  return L.find(d => cvIsZone(d) && (E.every(e => hit(d, e)) || (srKind(z, d) && ((d.ut === CV.ut && E.some(e => hit(d, e))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))))) || (E.every(e => L.some(d => hit(d, e))) ? L.find(d => hit(d, E[0])) : null);
 }
 /* rien de nouveau : dire pourquoi, sinon « rien de plus solide » laisse chercher */
 function srSay(z) {
   const nm = srNm(z).toLowerCase(), d = z.who, t = `${z.n} touches`; if (!d) return `Tu avais caché ce ${nm} : ${t}`;
   const his = d.type === 'chan' ? 'canal' : d.type === 'tri' ? (z.tri ? nm : 'triangle') : 'trait';
-  return d.ut === CV.ut && (d.type === 'tri') === !!z.tri && cvIsZone(d) ? `Ton ${his} ${CV.ut}, je le vois aussi : ${t}` : `Je vois un ${nm} (${t}), mais ton ${his} ${d.ut} passe déjà là`;
+  return d.ut === CV.ut && srKind(z, d) && cvIsZone(d) ? `Ton ${his} ${CV.ut}, je le vois aussi : ${t}` : `Je vois un ${nm} (${t}), mais ton ${his} ${d.ut} passe déjà là`;
 }
 function srBrokeC(z, B, P, now) { const [lo, hi] = cvEdges(srCd(z)), q = .25 * z.atr; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const t = b.t + P; if (b.c > lnAt(hi, t, CV.inst) + q) return { t, dir: 1 }; if (b.c < lnAt(lo, t, CV.inst) - q) return { t, dir: -1 }; } return null; }
 /* ce qui reste à montrer : si tu traces dessus, la sienne s'efface */
