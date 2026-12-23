@@ -196,7 +196,7 @@ async function cvLoad(resub) {
     if (gen !== CV.gen || inst !== CV.inst || ut !== CV.ut) return;
     const same = CV.bars.length && CV.bars.inst === inst && CV.bars.ut === ut;
     if (same) { /* retour après coupure : on recolle la fin */ const t0 = B.length ? B[0].t : Infinity; CV.bars = Object.assign(CV.bars.filter(b => b.t < t0).concat(B), { inst, ut }); }
-    else { CV.bars = Object.assign(B, { inst, ut }); CV.off = 0; CV.more = true; CV.cross = null; }
+    else { CV.bars = Object.assign(B, { inst, ut }); CV.off = 0; CV.more = true; CV.endWhy = ''; CV.cross = null; }
     if (CV.bars.length) CV.last = CV.bars[CV.bars.length - 1].c;
     cvMsg(CV.bars.length ? '' : '📭 Aucune bougie reçue pour cette UT.');
     /* abonnements propres à cette connexion (une nouvelle connexion repart de zéro) */
@@ -219,12 +219,21 @@ async function cvMore() {
   const c = CV.c; if (!c || CV.loading || !CV.more || !CV.bars.length || !CV.sym) return;
   const inst = CV.inst, ut = CV.ut; CV.loading = true;
   try {
-    const B = await cvFetch(c, CV.sym, ut, CV.bars[0].t - 1, CV_N);
-    if (inst !== CV.inst || ut !== CV.ut) return;
-    const old = B.filter(b => b.t < CV.bars[0].t);
-    if (!old.length) { CV.more = false; return; }
+    /* rien ou refus : on redemande une plage plus courte avant de conclure, puis on dit pourquoi ça s'arrête (cvEndMark) */
+    let old = [], why = ''; for (const n of [CV_N, 100]) {
+      try { const B = await cvFetch(c, CV.sym, ut, CV.bars[0].t - 1, n); why = ''; if (inst !== CV.inst || ut !== CV.ut) return; old = B.filter(b => b.t < CV.bars[0].t); } catch (e) { if (e.lost) throw e; why = e.code || 'refus'; if (inst !== CV.inst || ut !== CV.ut) return; }
+      if (old.length) break;
+    }
+    if (!old.length) { CV.more = false; CV.endWhy = why; return; }
     CV.bars = Object.assign(old.concat(CV.bars), { inst, ut });
   } catch (e) { if (!e.lost) CV.more = false; /* réseau coupé : on pourra redemander la suite */ } finally { CV.loading = false; cvDirty(); }
+}
+/* première bougie disponible : dit que c'est la fin des données du broker, ou le refus de cTrader (23/12 : « c'est normal que je n'aie pas plus d'historique ? ») */
+function cvEndMark(x, PH) {
+  if (CV.more || !CV.bars.length) return; const xx = cvX(0); if (xx < -4 || xx > cvPW()) return;
+  const a = CV.endWhy ? `cTrader refuse plus loin (${CV.endWhy})` : 'Début des données de ton broker', b = new Date(CV.bars[0].t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  x.save(); x.strokeStyle = '#7f93ad'; x.lineWidth = 1; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(Math.round(xx - CV.bw / 2) + .5, 0); x.lineTo(Math.round(xx - CV.bw / 2) + .5, PH); x.stroke(); x.setLineDash([]);
+  x.font = '600 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const w = Math.max(x.measureText(a).width, x.measureText(b).width) + 20, x0 = xx - w - 10 >= 6 ? xx - w - 10 : Math.max(6, Math.min(cvPW() - w - 6, xx + 6)); /* dans le vide, à gauche de la première bougie, dès qu'il y a la place */ x.fillStyle = '#0b1420ee'; cvRR(x, x0, 54, w, 42, 10); x.fill(); x.textAlign = 'left'; x.fillStyle = '#c4d4e8'; x.fillText(a, x0 + 10, 67); x.fillStyle = '#93a5bb'; x.fillText(b, x0 + 10, 84); x.restore();
 }
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;
@@ -378,7 +387,7 @@ function cvDraw() {
   const colL = B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down;
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
   if (typeof srLabels === 'function') srLabels(x, PW, PH);
-  cvDrRender(x);
+  cvDrRender(x); cvEndMark(x, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = Number.isFinite(yLast) ? cvLeft() : '', up = yLast + 27 > PH;
   cvTagsFlush(x, yLast, yLast - (lf && up ? 26 : 9), yLast + (lf && !up ? 26 : 9));

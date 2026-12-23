@@ -19,7 +19,8 @@
      if(m.payloadType===2181){const o=Object.values(S.orders||{}).flat().find(x=>String(x.orderId)===String(p.orderId));return S.noOrders||S.noDet||!o?setTimeout(()=>this.out(2142,{errorCode:'ORDER_NOT_FOUND',description:'refus'},m.clientMsgId),S.delay):r({order:o,deal:[]});}
     return S.noOrders||S.noList||p.toTimestamp-p.fromTimestamp>6048e5?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({order:(S.orders||{})[p.positionId]||[],hasMore:false});
     case 2121:return r({trader:{balance:9940000,moneyDigits:2}});
-    case 2137:{const per={1:1,5:5,7:15,9:60,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
+    case 2137:if(S.barMax&&p.toTimestamp-p.fromTimestamp>S.barMax||S.barKo)return setTimeout(()=>this.out(2142,{errorCode:'INCORRECT_BOUNDARIES',description:'refus'},m.clientMsgId),S.delay);if(S.barT0)p.fromTimestamp=Math.max(p.fromTimestamp,S.barT0); /* début des données du broker, plage refusée */
+     {const per={1:1,5:5,7:15,9:60,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
       /* marche aléatoire reproductible, calée pour finir au prix actuel : bougies vraisemblables, mêmes à chaque prise */
       const t0=Math.ceil(p.fromTimestamp/6e4/per)*per,ts=[];for(let t=t0;t*6e4<p.toTimestamp&&ts.length<9000;t+=per){const d=new Date(t*6e4),w=d.getUTCDay(),h=d.getUTCHours();if(per<1440&&p.symbolId!==103&&(w===6||w===0&&h<22||w===5&&h>=21))continue;ts.push(t);} ts.splice(0,Math.max(0,ts.length-(p.count||1500))); /* comme le vrai serveur : les plus récentes */
       const R=n=>{let x=Math.imul(n^(n>>>15),2246822519);x^=x>>>13;x=Math.imul(x,3266489917);return((x^(x>>>16))>>>0)/4294967296;};
