@@ -1234,7 +1234,7 @@ function ordChartRange() {
     const key = OT.inst + CV.ut + OT.pick + cvDrList().length; if (OR.pickFit && OR.pickFit.key === key) return OR.pickFit.v;
     if (!CV.drAll || !CV.bars.length) return null;
     const B = CV.bars.slice(-60), ref = CV.last, span = Math.max(...B.map(b => b.h)) - Math.min(...B.map(b => b.l)), X = ordState(OT);
-    const v = [X.ref, X.sl, X.tp, ...cvDrList().flatMap(d => cvEdges(d)).map(l => { const p = lkAt({ did: l.id, geo: l }, CV.inst); return Number.isFinite(p) || !l.b ? p : l.b.p; }).filter(p => Math.abs(p - ref) <= 1.1 * span)].filter(Number.isFinite);
+    const v = [X.ref, X.sl, X.tp, ...cvDrVis().flatMap(d => cvEdges(d)).map(l => { const p = lkAt({ did: l.id, geo: l }, CV.inst); return Number.isFinite(p) || !l.b ? p : l.b.p; }).filter(p => Math.abs(p - ref) <= 1.1 * span)].filter(Number.isFinite);
     OR.pickFit = { key, v }; return v.length ? v : null;
   }
   OR.pickFit = null;
@@ -1305,7 +1305,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
 /* aimant d'un prix sous le doigt : tes lignes horizontales d'abord, puis haut / bas / ouverture / clôture des bougies */
 function ordMagnet(px, py, obl) { /* obl : niveau glissé en hauteur → il s'accroche aussi au prix qu'une oblique (ou un bord de canal) a maintenant */
   let best = null;
-  (typeof cvDrList === 'function' ? cvDrList() : []).flatMap(d => cvEdges(d)).forEach(l => { const p = l.type === 'h' ? l.a.p : obl ? lkAt({ did: l.id, geo: l }, CV.inst) : NaN; if (!Number.isFinite(p)) return; const dy = Math.abs(cvYp(p) - py); if (dy <= (l.type === 'h' ? 16 : 9) && (!best || dy < best.dy)) best = { p, dy, mag: true, kind: 'ta ligne', why: 'ta ligne', ln: l }; });
+  (typeof cvDrVis === 'function' ? cvDrVis() : []).flatMap(d => cvEdges(d)).forEach(l => { const p = l.type === 'h' ? l.a.p : obl ? lkAt({ did: l.id, geo: l }, CV.inst) : NaN; if (!Number.isFinite(p)) return; const dy = Math.abs(cvYp(p) - py); if (dy <= (l.type === 'h' ? 16 : 9) && (!best || dy < best.dy)) best = { p, dy, mag: true, kind: 'ta ligne', why: 'ta ligne', ln: l }; });
   if (best) return best;
   const s = cvSnap(px, py); return s ? { p: s.p, mag: s.mag, kind: s.kind, why: s.mag ? s.kind + ' de bougie' : '' } : null;
 }

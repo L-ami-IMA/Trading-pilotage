@@ -291,6 +291,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Un petit anneau se construit sous le doigt (un segment = une position permise, avec la ligne d'arrêt) ; une fois posé, l'anneau du haut prend sa forme. Le bouton nomme ce qui manque.
     · Instruments et nombre repris du dernier plan ; l'obstacle n'est JAMAIS repris (c'est la vraie question du matin). Chaque obstacle montre ses faits sur 30 jours (`plFacts`) ; la parade reprend sa dernière phrase pour cet obstacle.
     · Élargir (plus de positions, un instrument de plus) après une première position du jour : deux touches, ce qui change est écrit sur le bouton ; ancien plan gardé dans `prev`. Jamais plus que la limite des Réglages.
+  - TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
+    (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). Zones S/R que ses traits ne couvrent pas. Règles à garder :
     · bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`) ;
     · 3 zones au plus (`srFind` → `srPick`), bougies fermées, figées au toucher ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT ;
@@ -301,6 +303,10 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · CANAL (`srChan`, 23/12 après-midi : « pas trop convaincu », mais il veut voir). Un seul par UT, 2 touches par bord et 5 au total, 3 allers-retours, 30 bougies, prix encore dedans ; 1 canal + 2 zones au plus.
       Dessiné par `cvEdges` (`srCd`), donc gardé au même endroit. Sur du hasard : pas de biais non plus (−0,4 ± 1,0), mais un canal s'affiche 1 fois sur 3 à 1 fois sur 2. À L'ESSAI : on efface si ça ne l'aide pas.
       Pour effacer : retirer `42-second-regard.js` de `beta/index.html`, le css « second regard » et les deux essais (vérifié : rien d'autre ne casse) ;
+    · 23/12 au soir, son avis : zones « pas mal en fait » mais il voulait plus de contacts sur plus d'historique (→ `SR.WIN` 1 200 bougies, 4 contacts au moins, `srDeep` charge l'historique) ; canaux « je trouve ça bien » ;
+      TRIANGLES ET BISEAUX demandés avec sa capture (`srWedge`, deux échelles) : sa figure du DAX W1, relevée sur la capture, est rejouée dans `tests/zones.js` et doit rester reconnue. Sur du hasard : pas de biais
+      (−0,6 ± 1,4), mais une figure s'affiche 1 fois sur 2 : ne jamais la présenter comme une preuve ;
+    · zone gardée = horizontale BORNÉE (`t1` : du premier au dernier contact + 5 à 15 bougies), bouts carrés à tirer, « Infini » pour l'ancien comportement. Seul le dessin est borné (`cvHx`) : ordres, passages et éléments inchangés ;
     · essais : `node tests/zones.js` (calcul) et `tests/regard.py` (écran).
   - ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
     · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
@@ -411,7 +417,7 @@ l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
-**Idées proposées, pas commencées** : second regard, suite : triangles, seulement si zones et canaux lui servent ; zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
+**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
 carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).

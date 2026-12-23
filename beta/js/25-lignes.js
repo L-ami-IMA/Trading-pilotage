@@ -99,7 +99,7 @@ function lnChartDraw(x, PW, PH) {
   const inst = CV.inst, P = cvPer(CV.ut), list = cvDrList();
   const armed = Object.values((CT && CT.orLines) || {}).filter(s => lnActive(s) && String(s.inst).toUpperCase() === String(inst).toUpperCase());
   const tk = OR.sheet && OT && OT.ln && String(OT.inst).toUpperCase() === String(inst).toUpperCase() ? OT.ln : null;
-  const show = list.flatMap(d => cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
+  const show = cvDrVis().flatMap(d => cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
   x.font = 'bold 10.5px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   for (const d of show) {

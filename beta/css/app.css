@@ -2505,3 +2505,5 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .sr-r{display:grid;grid-template-columns:84px 1fr 48px;align-items:center;gap:10px}.sr-r i{height:14px;border-radius:99px;background:#1c2a3e;overflow:hidden}.sr-r em{display:block;height:100%;border-radius:99px;background:#4c5c72}.sr-r.z em{background:#8fa9c9}.sr-r b{text-align:right;font-variant-numeric:tabular-nums}
 .sr-p{height:8px;border-radius:99px;background:#1c2a3e;overflow:hidden}.sr-p i{display:block;height:100%;border-radius:99px;background:#8fa9c9;transition:width .3s}
 .cv:has(.cv-selbar:not(.hide)) .cv-sr{bottom:88px}
+.cv-sr.busy{opacity:.75}
+.cvs-ut button{padding:0 2px!important;color:#b7c6da;font-size:13px;font-weight:700}.cvs-ut button.on{color:#fff}

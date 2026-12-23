@@ -609,11 +609,24 @@ const cvWKnob = d => { const ax = cvX(cvIdxT(d.a.t)), bx = cvX(cvIdxT(d.b.t)); r
 
 async function cvDrLoad() {
   if (CV.drAll) return;
-  try { const r = await dbGet('meta', 'cvDraws'); CV.drAll = (r && r.byInst) || {}; } catch { CV.drAll = {}; }
+  try { const r = await dbGet('meta', 'cvDraws'); CV.drAll = (r && r.byInst) || {}; for (const L of Object.values(CV.drAll)) for (const d of L || []) if (d && d.type === 'h' && d.src === 'sr' && !d.t1 && !d.inf) d.t1 = Math.max(toTs(d.at) || 0, d.a.t) + 8 * cvPer(d.ut); /* zones gardées avant le 23/12 au soir : bornées elles aussi */ } catch { CV.drAll = {}; }
   cvDirty();
 }
 function cvDrSave() { if (CV.drAll) dbPut('meta', { id: 'cvDraws', byInst: CV.drAll }).catch(() => toast('Trait non enregistré (stockage).', true)); }
 const cvDrList = () => (CV.drAll && CV.drAll[CV.inst]) || [];
+/* tes traits d'une UT se voient sur cette UT et les plus petites, jamais sur les plus grandes (sa demande du 23/12, 18 h 45).
+   Exception : un trait dont dépend un ordre (armé, ou stop / objectif qui le suit, ou choisi dans le ticket) reste visible partout. */
+function cvBound() {
+  const S = new Set(), add = k => { if (k && k.did) S.add(String(k.did).split('#')[0]); }, up = x => String(x || '').toUpperCase(), here = up(CV.inst);
+  if (typeof CT !== 'undefined' && CT) for (const s of Object.values(CT.orLines || {})) if (typeof lnActive === 'function' && lnActive(s) && up(s.inst) === here) { add(s); if (s.lk) { add(s.lk.sl); add(s.lk.tp); } }
+  if (typeof folOf === 'function' && typeof OR !== 'undefined') for (const o of [...Object.values(OR.pos || {}), ...Object.values(OR.ord || {})]) { const F = folOf(o); if (F && F.f) { add(F.f.sl); add(F.f.tp); add(F.s.ln); } }
+  if (typeof OR !== 'undefined' && OR.sheet && typeof OT !== 'undefined' && OT) { add(OT.ln); if (OT.lk) { add(OT.lk.sl); add(OT.lk.tp); } }
+  return S;
+}
+function cvDrVis() { const r = CV_UTS.indexOf(CV.ut), L = cvDrList(); if (L.every(d => CV_UTS.indexOf(d.ut) <= r)) return L; const K = cvBound(); return L.filter(d => CV_UTS.indexOf(d.ut) <= r || K.has(d.id)); }
+/* horizontale bornée (`t1` = sa fin) : du premier contact au dernier. Seul le DESSIN est borné : pour un ordre, un passage ou un élément, c'est la même horizontale qu'avant. */
+const cvHx = d => { if (!d.t1) return [0, cvPW()]; const a = cvX(cvIdxT(d.a.t)), b = cvX(cvIdxT(d.t1)); return a <= b ? [a, b] : [b, a]; };
+const cvHEnd = i => cvTIdx(Math.round(i));
 function cvDrSet(list) { if (!CV.drAll) CV.drAll = {}; CV.drAll[CV.inst] = list; cvDrSave(); }
 
 /* ---------- le futur : seulement les heures où l'instrument cote ----------
@@ -713,7 +726,7 @@ function cvSegPx(d) {
 
 /* tout ce qui se dessine : traits enregistrés + trait en cours de tracé */
 function cvDrAll() {
-  const all = cvDrList().slice(); if (CV.ed && CV.ed.draft) all.push(CV.ed.draft);
+  const all = cvDrVis().slice(); if (CV.ed && CV.ed.draft) all.push(CV.ed.draft);
   else if (CV.triS) all.push({ ...CV.triS, id: '_t' });
   return all;
 }
@@ -750,16 +763,18 @@ function cvDrRender(x) {
   for (const d of all) {
     const col = cvCol(d), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), lw = (CV_W[d.w] || CV_W[2]) + (sel ? 0.9 : 0);
     if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : tout ce qui peut servir s'éclaire */
-      const g = l.type === 'h' ? { s0: [0, cvYp(l.a.p)], s1: [PW, cvYp(l.a.p)] } : cvSegPx(l);
+      const g = l.type === 'h' ? { s0: [cvHx(l)[0], cvYp(l.a.p)], s1: [cvHx(l)[1], cvYp(l.a.p)] } : cvSegPx(l);
       x.save(); x.setLineDash([]); x.strokeStyle = pick; x.globalAlpha = 0.33; x.lineWidth = lw + 13; x.lineCap = 'round'; x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.stroke(); x.restore();
     }
     x.strokeStyle = col; x.fillStyle = col; x.lineWidth = lw; x.setLineDash(d.dash ? [8, 6] : []);
     if (d.type === 'h') {
       const yy = Math.round(cvYp(d.a.p)) + 0.5;
-      x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); x.setLineDash([]);
-      x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText(d.ut, PW - 4, yy - 3);
-      tags.push([d.a.p, col]);
-      if (sel) { const hx = Math.max(24, Math.min(PW - 24, cvX(cvIdxT(d.a.t)))); x.beginPath(); x.arc(hx, yy, 7, 0, 7); x.fill(); }
+      const [h0, h1] = cvHx(d), hs = h1 > 0 && h0 < PW;
+      x.beginPath(); x.moveTo(h0, yy); x.lineTo(h1, yy); x.stroke(); x.setLineDash([]);
+      x.font = 'bold 10px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.fillText(d.ut, Math.min(PW, h1) - (sel && d.t1 ? 14 : 4), yy - 3);
+      if (hs) tags.push([d.a.p, col]);
+      if (sel && d.t1 && !d.lock) { for (const hx of [h0, h1]) { x.beginPath(); x.rect(hx - 8, yy - 8, 16, 16); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); } } /* bouts carrés : à tirer pour allonger ou raccourcir */
+      else if (sel && !d.t1) { const hx = Math.max(24, Math.min(PW - 24, cvX(cvIdxT(d.a.t)))); x.beginPath(); x.arc(hx, yy, 7, 0, 7); x.fill(); }
     } else if (d.type === 'seg' || d.type === 'pt') {
       const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p);
       if (d.type === 'seg') {
@@ -807,7 +822,7 @@ function cvMoveKnob(x, cx, cy, col) {
 /* cadenas dessiné près d'un trait verrouillé */
 function cvLockMark(x, d) {
   let lx, ly;
-  if (d.type === 'h') { lx = cvPW() - 34; ly = cvYp(d.a.p) - 9; }
+  if (d.type === 'h') { lx = Math.min(cvPW(), cvHx(d)[1]) - 34; ly = cvYp(d.a.p) - 9; }
   else if (d.type === 'arr') {
     const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), L = Math.hypot(bx - ax, by - ay) || 1, o = 12 + (CV_W[d.w] || CV_W[2]);
     lx = (ax + bx) / 2 + (by - ay) / L * o; ly = (ay + by) / 2 - (bx - ax) / L * o; if (ly > (ay + by) / 2) { lx = (ax + bx) / 2 - (by - ay) / L * o; ly = (ay + by) / 2 + (bx - ax) / L * o; }
@@ -840,11 +855,14 @@ function cvLoupe(x) {
 /* trouver le trait sous le doigt */
 function cvDrHit(px, py) {
   if (!CV.yMap) return null;
-  const L = cvDrList(); let best = null;
+  const L = cvDrVis(); let best = null;
   const near = ([ax, ay], [bx, by]) => { const dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1, k = Math.max(0, Math.min(1, ((px - ax) * dx + (py - ay) * dy) / L2)); return Math.hypot(px - (ax + k * dx), py - (ay + k * dy)); };
   for (const d of L) {
     let dist = Infinity, handle = null, edge = 0;
-    if (d.type === 'h') dist = Math.abs(cvYp(d.a.p) - py);
+    if (d.type === 'h') {
+      const [h0, h1] = cvHx(d), y = cvYp(d.a.p); dist = Math.hypot(px < h0 ? h0 - px : px > h1 ? px - h1 : 0, y - py);
+      if (d.t1 && d.id === CV.sel && !d.lock) { const q0 = Math.hypot(px - h0, py - y), q1 = Math.hypot(px - h1, py - y); if (Math.min(q0, q1) < 28) { handle = q0 < q1 ? 'h0' : 'h1'; dist = 0; } }
+    }
     else if (d.type === 'seg') {
       const g = cvSegPx(d), ha = Math.hypot(px - g.ax, py - g.ay), hb = Math.hypot(px - g.bx, py - g.by);
       const h0 = Math.hypot(px - g.e0[0], py - g.e0[1]), h1 = Math.hypot(px - g.e1[0], py - g.e1[1]);
@@ -907,9 +925,11 @@ function cvDrChrome() {
     $('cvsFill').classList.toggle('hide', !zone); sp.querySelectorAll('[data-cvfill]').forEach(b => b.classList.toggle('on', (b.dataset.cvfill === '1') === (d.fill !== false)));
     sb.querySelector('[data-cvact="len"]').classList.toggle('hide', !seg || lk);
     sb.querySelector('[data-cvact="len"]').classList.toggle('on', !!CV.lenMode);
-    sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !seg || lk);
-    sb.querySelector('[data-cvact="inf"]').classList.toggle('on', e > 0);
-    sb.querySelector('[data-cvact="inf"] small').textContent = ['Infini', '→ ∞', '↔ ∞'][e];
+    const hz = d.type === 'h';
+    sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !(seg || hz) || lk);
+    sb.querySelector('[data-cvact="inf"]').classList.toggle('on', hz ? !d.t1 : e > 0);
+    sb.querySelector('[data-cvact="inf"] small').textContent = hz ? (d.t1 ? 'Infini' : '↔ ∞') : ['Infini', '→ ∞', '↔ ∞'][e];
+    sp.querySelectorAll('[data-cvdut]').forEach(b => b.classList.toggle('on', b.dataset.cvdut === d.ut));
     sb.querySelector('[data-cvact="inv"]').classList.toggle('hide', !(seg || arr) || lk);
     const lnb = $('cvLnBar'), lineOk = (cvIsLine(d) || zone) && typeof lnTol === 'function';
     if (lnb) {
@@ -936,7 +956,7 @@ function cvHintTxt() {
     : CV.lenMode ? 'Tire un bout carré : la ligne s’allonge, même angle'
     : d.type === 'chan' ? '⇕ règle la largeur, les ronds règlent l’angle'
     : d.type === 'tri' ? 'Les ronds ajustent, touche un bord pour le choisir'
-    : d.type === 'seg' ? 'Glisse la ligne, ou un rond pour changer l’angle' : 'Glisse pour déplacer';
+    : d.type === 'seg' ? 'Glisse la ligne, ou un rond pour changer l’angle' : d.t1 ? 'Tire un bout carré pour l’allonger ou le raccourcir' : 'Glisse pour déplacer';
 }
 function cvHintSync() {
   const h = $('cvHint'); if (!h) return;
@@ -989,7 +1009,8 @@ function cvDrInit() {
     + act('len', 'len', 'Allonger') + act('inf', 'inf', 'Infini') + act('dup', 'dup', 'Copier') + act('inv', 'inv', 'Inverser') + act('sty', 'sty', 'Style') + act('lock', 'unlock', 'Verrou') + act('del', 'del', 'Effacer', ' id="cvDel" class="del"');
   const sp = document.createElement('div'); sp.className = 'cv-style hide'; sp.id = 'cvStyle';
   const sw = c => `<button type="button" data-cvcol="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`;
-  sp.innerHTML = `<div class="cvs-row"><span>Couleur</span><div class="cvs-cols"><button type="button" data-cvcol="" class="auto" title="Couleur de l'UT">Auto</button>${CV_PAL.map(sw).join('')}</div></div>
+  sp.innerHTML = `<div class="cvs-row"><span>UT</span><div class="cvs-seg cvs-ut">${CV_UTS.map(u => `<button type="button" data-cvdut="${u}">${u}</button>`).join('')}</div></div>
+    <div class="cvs-row"><span>Couleur</span><div class="cvs-cols"><button type="button" data-cvcol="" class="auto" title="Couleur de l'UT">Auto</button>${CV_PAL.map(sw).join('')}</div></div>
     <div class="cvs-row"><span>Gris</span><div class="cvs-cols">${CV_GREY.map(sw).join('')}</div></div>
     <div class="cvs-row"><span>Épaisseur</span><div class="cvs-seg">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-cvw="${w}"><i style="height:${[0, 1.5, 2.5, 4.5, 6, 8][w]}px"></i></button>`).join('')}</div></div>
     <div class="cvs-row"><span>Trait</span><div class="cvs-seg"><button type="button" data-cvdash="0"><i></i></button><button type="button" data-cvdash="1"><i class="dash"></i></button></div></div>
@@ -997,7 +1018,11 @@ function cvDrInit() {
   zone.appendChild(sp);
   sp.addEventListener('click', e => {
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;
-    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]');
+    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]');
+    if (ut) { /* changer l'UT d'un trait : il se voit sur celle-ci et les plus petites */
+      const u = ut.dataset.cvdut; if (u === d.ut) return; if (cvBound().has(d.id) && !d.tol && typeof lnTol === 'function') d.tol = lnTol(d); /* un ordre en dépend : sa tolérance ne change pas */
+      d.ut = u; cvDrSet(L); navigator.vibrate?.(8); toast(`Visible en ${u}${u === 'M5' ? '' : ' et sur les UT plus petites'}.`); if (!cvDrVis().includes(d)) CV.sel = null; cvDrChrome(); cvDirty(); return;
+    }
     if (c) { if (c.dataset.cvcol) d.col = c.dataset.cvcol; else delete d.col; }
     else if (w) d.w = Number(w.dataset.cvw);
     else if (ds) { if (ds.dataset.cvdash === '1') d.dash = true; else delete d.dash; }
@@ -1028,6 +1053,7 @@ function cvDrInit() {
     }
     else if (k === 'end') CV.endMode = !CV.endMode;
     else if (k === 'len') CV.lenMode = !CV.lenMode;
+    else if (k === 'inf' && d.type === 'h') { if (d.t1) { delete d.t1; d.inf = true; } else { delete d.inf; const n = CV.bars.length - 1; if (cvIdxT(d.a.t) > n - 5) d.a = { ...d.a, t: cvHEnd(n - 30) }; d.t1 = cvHEnd(n + 8); } cvDrSet(L); }
     else if (k === 'inf') { d.ext = (cvExt(d) + 1) % 3; cvDrSet(L); }
     else if (k === 'dup') {
       /* copie identique, décalée de quelques pixels vers le bas pour la voir : fais-la glisser où tu veux */
@@ -1080,7 +1106,11 @@ function cvDrInit() {
       if (ed.draft.type === 'h') ed.draft.a = { t: sn.t, p: sn.p }; else ed.draft = cvDraft(ed.base, ed.A, { t: sn.t, p: sn.p });
     } else if (ed.mode === 'move') {
       const d = ed.d, o = ed.orig;
-      if (d.type === 'h') { const sn = cvSnap(p.x, p.y); ed.snap = sn; d.a = { t: sn.t, p: sn.p }; }
+      if (d.type === 'h' && ed.handle) { /* tirer un bout : le prix ne bouge pas */
+        const i = Math.round(cvIdx(Math.min(p.x, cvPW()))), o0 = cvIdxT(d.a.t), o1 = cvIdxT(d.t1); ed.noLoupe = true; ed.snap = null;
+        if (ed.handle === 'h0') d.a = { ...d.a, t: cvHEnd(Math.min(i, o1 - 2)) }; else d.t1 = cvHEnd(Math.max(i, o0 + 2));
+      }
+      else if (d.type === 'h') { const sn = cvSnap(p.x, p.y); ed.snap = sn; d.a = { t: d.t1 ? d.a.t : sn.t, p: sn.p }; }
       else if (ed.handle === 'ka' || ed.handle === 'kb') {
         /* allonger : on projette le doigt sur la ligne ; les points d'ancrage A et B ne bougent pas, un nouveau bout est créé */
         const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;

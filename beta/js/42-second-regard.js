@@ -3,23 +3,23 @@
    À l'essai : pour tout retirer, enlever ce fichier de index.html (les appels ailleurs sont tous gardés par « typeof sr… »).
    Accord du 23/12 : « tu traces d'abord, elle complète ensuite ».
    · Le bouton ne répond que si tu as déjà tracé quelque chose de récent sur cette UT ; jamais ticket ouvert (une envie d'entrer y trouverait toujours une bonne raison).
-   · 3 tracés au plus par UT (un canal au maximum, le reste en zones), sur bougies FERMÉES ; rien là où tu as déjà un trait. Figées au moment où tu regardes : elles ne bougent plus, elles cassent (et c'est écrit).
+   · 3 tracés au plus par UT (un canal, un triangle ou biseau, le reste en zones ; 1 200 bougies lues pour les zones), sur bougies FERMÉES ; rien là où tu as déjà un trait. Figées au moment où tu regardes : elles ne bougent plus, elles cassent (et c'est écrit).
    · Bleu-gris pâle, bande en pointillés, SOUS les bougies ; plus l'UT est grande, plus c'est marqué. Tes traits restent pleins, à tes couleurs.
-   · Elles ne vivent pas dans cvDraws : elles ne comptent ni dans tes éléments, ni dans ton droit, ni pour un ordre, sauf « Garder » (→ horizontale à toi, ± la zone, ou canal à toi, `src:'sr'`).
+   · Elles ne vivent pas dans cvDraws : elles ne comptent ni dans tes éléments, ni dans ton droit, ni pour un ordre, sauf « Garder » (→ horizontale à toi, ± la zone, canal ou triangle à toi, `src:'sr'`). La zone gardée va du premier au dernier contact (`t1`), et s'allonge en tirant un bout.
    · « Sur le passé » mesure si elles tiennent mieux que des niveaux pris au hasard (srCheck). Calcul pur en haut du fichier, essayé dans tests/zones.js.
    ========================================================================== */
-const SR = { K: 3, WIN: 300, HW: .35, REACT: 1.2, SEP: 5, MIN: 3, GAP: 1.4, FAR: 14, MAX: 3 };
+/* WIN : bougies lues pour les zones (1 200 depuis le 23/12 soir : « plus de contacts, sur un plus grand historique ») ; OWN : âge maximum de TON trait pour ouvrir le second regard */
+const SR = { K: 3, WIN: 1200, OWN: 300, HW: .35, REACT: 1.2, SEP: 5, MIN: 4, GAP: 1.4, FAR: 14, MAX: 3 };
 /* taille normale d'une bougie : médiane, pour qu'une annonce ne gonfle pas tout */
 function srAtr(B) { const L = B.slice(-120).map((b, i, A) => i ? Math.max(b.h, A[i - 1].c) - Math.min(b.l, A[i - 1].c) : b.h - b.l).sort((a, b) => a - b); return L[L.length >> 1] || 0; }
 /* sommets et creux d'où le prix est vraiment reparti */
-function srPiv(B, A) {
-  const n = B.length;
-  const K = SR.K, P = [];
+function srPiv(B, A, K = SR.K, re = SR.REACT) {
+  const n = B.length, P = [];
   for (let i = K; i < n - K; i++) for (const s of [1, -1]) { /* s = 1 : sommet, −1 : creux */
     const v = s > 0 ? B[i].h : B[i].l; let ok = true;
     for (let j = 1; j <= K && ok; j++) ok = s > 0 ? v >= B[i - j].h && v > B[i + j].h : v <= B[i - j].l && v < B[i + j].l;
-    if (!ok) continue; let far = 0; for (let j = i + 1; j <= Math.min(n - 1, i + 12); j++) far = Math.max(far, s > 0 ? v - B[j].l : B[j].h - v);
-    if (far >= SR.REACT * A) P.push({ i, t: B[i].t, p: v, s, r: Math.min(3, far / A) }); /* le prix est vraiment reparti */
+    if (!ok) continue; let far = 0; for (let j = i + 1; j <= Math.min(n - 1, i + 4 * K); j++) far = Math.max(far, s > 0 ? v - B[j].l : B[j].h - v);
+    if (far >= re * A) P.push({ i, t: B[i].t, p: v, s, r: Math.min(3, far / A) }); /* le prix est vraiment reparti */
   }
   return P;
 }
@@ -47,9 +47,9 @@ function srPick(Z, px, L) {
 /* LE canal du moment, ou rien (un seul : deux canaux à la fois, c'est qu'il n'y en a pas de clair).
    Exigences : 2 touches par bord et 5 au total, 3 allers-retours au moins, 30 bougies, presque aucune clôture dehors, prix encore dedans.
    Rendu : bord bas en début (t0, p0) et à la dernière bougie (t1, p1), largeur w. */
-const SC = { TOL: .3, OUT: .25, LEN: 30, NB: 5, ALT: 3, WMIN: 2.5, WMAX: 14 };
+const SC = { WIN: 300, TOL: .3, OUT: .25, LEN: 30, NB: 5, ALT: 3, WMIN: 2.5, WMAX: 14 };
 function srChan(B) {
-  B = B.slice(-SR.WIN); const n = B.length, A = srAtr(B); if (n < 60 || !(A > 0)) return null;
+  B = B.slice(-SC.WIN); const n = B.length, A = srAtr(B); if (n < 60 || !(A > 0)) return null;
   const P = srPiv(B, A), tol = SC.TOL * A, out = SC.OUT * A, last = n - 1; let best = null;
   for (const s of [1, -1]) { /* s = 1 : on part du bord haut */
     const S = P.filter(q => q.s === s), O = P.filter(q => q.s === -s);
@@ -70,11 +70,43 @@ function srChan(B) {
   }
   return best;
 }
+/* LA figure qui se resserre : triangle ou biseau (sa capture du 23/12, 18 h 37 : « cette concentration de prix »). Deux droites NON parallèles, prix coincé entre les deux.
+   Chaque bord : 2 touches au moins, 5 en tout (6 si la figure est courte), 3 allers-retours ; l'écart a fondu d'au moins 30 % (la sienne : 36 à 41 %) ; la pointe est devant (à 2,3 fois sa longueur au plus, par construction) ; aucune clôture nette dehors.
+   Cherchée à deux échelles : les 300 dernières bougies, puis les 700 dernières avec de plus grands sommets et une tolérance double. */
+const SW = [{ f: 1, WIN: 300, K: 3 }, { f: 2, WIN: 700, K: 6 }];
+function srWedge(B0) {
+  let best = null;
+  for (const Q of SW) {
+    const B = B0.slice(-Q.WIN), n = B.length, A0 = srAtr(B); if (n < 60 || !(A0 > 0) || (Q.f > 1 && n < 200)) continue;
+    const A = A0 * Q.f, P = srPiv(B, A0, Q.K, SR.REACT * Q.f), tol = SC.TOL * A, out = SC.OUT * A, last = n - 1, LEN = SC.LEN * Q.f, sep = SR.SEP * Q.f;
+    const lines = s => { /* bords possibles d'un côté : touchés, jamais franchis pour de bon */
+      const S = P.filter(q => q.s === s), R = [];
+      for (let x = 0; x < S.length; x++) for (let y = S.length - 1; y > x; y--) {
+        const a = S[x], b = S[y]; if (b.i - a.i < .5 * LEN || last - a.i < LEN) continue; const m = (b.p - a.p) / (b.i - a.i), L = k => a.p + m * (k - a.i), max = Math.max(1, Math.floor((last - a.i) * .02)); if (s * (B[last].c - L(last)) > out) continue;
+        let v = 0; for (let k = a.i; k <= last && v <= max; k++) if (s * (B[k].c - L(k)) > out || s * ((s > 0 ? B[k].h : B[k].l) - L(k)) > .9 * A) v++; if (v > max) continue;
+        let hi = -1e18, lo = 1e18; for (let k = a.i; k <= last; k++) { if (B[k].h > hi) hi = B[k].h; if (B[k].l < lo) lo = B[k].l; } const tl = Math.max(tol, .02 * (hi - lo)); /* grande figure : on touche à quelques points près */
+        const T = []; for (const q of S) if (q.i >= a.i && Math.abs(q.p - L(q.i)) <= tl && (!T.length || q.i - T[T.length - 1].i >= sep)) T.push(q); if (T.length < 2) continue;
+        R.push({ i: a.i, m, L, T, v, sc: T.reduce((g, q) => g + Math.min(3, q.r / Q.f) * (.5 + .5 * q.i / n), 0) - 1.2 * v });
+      }
+      return R.sort((a, b) => b.sc - a.sc).slice(0, 40);
+    };
+    const H = lines(1), D = H.length ? lines(-1) : [];
+    for (const h of H) for (const d of D) {
+      const i0 = Math.max(h.i, d.i), len = last - i0, w0 = h.L(i0) - d.L(i0), w1 = h.L(last) - d.L(last), g = d.m - h.m; if (len < LEN || Math.abs(h.i - d.i) > .5 * len || !(g > 0) || w1 < .8 * A || w0 < SC.WMIN * A || w1 > .7 * w0) continue;
+      const T = [...h.T, ...d.T].sort((a, b) => a.i - b.i); if (T.length < (len >= 2 * LEN ? SC.NB : SC.NB + 1) || last - T[T.length - 1].i > .4 * len) continue; let alt = 0; for (let k = 1; k < T.length; k++) if (T[k].s !== T[k - 1].s) alt++; if (alt < SC.ALT) continue;
+      const sc = h.sc + d.sc + .6 * alt + Math.min(3, len / 60); if (best && best.sc >= sc) continue;
+      const j0 = Math.min(h.i, d.i), E = x => { const u = x.T[0], w = x.T[x.T.length - 1]; return { a: { t: B[u.i].t, p: x.L(u.i) }, b: { t: B[w.i].t, p: x.L(w.i) } }; }, fl = .2 * w0 / len, up = h.m > fl ? 1 : h.m < -fl ? -1 : 0, lo = d.m > fl ? 1 : d.m < -fl ? -1 : 0;
+      best = { ch: true, tri: true, t0: B[j0].t, t1: B[last].t, lo: E(d), hi: E(h), p1: d.L(last), h1: h.L(last), ml: d.m, mh: h.m, w0, w1, n: T.length, nh: h.T.length, nb: d.T.length, pts: T.map(q => ({ t: q.t, p: q.p, s: q.s })), tl: T[T.length - 1].t, atr: A0, sc, len: last - j0,
+        nm: up > 0 && lo > 0 ? 'Biseau montant' : up < 0 && lo < 0 ? 'Biseau descendant' : !up && lo > 0 ? 'Triangle ascendant' : up < 0 && !lo ? 'Triangle descendant' : 'Triangle' };
+    }
+  }
+  return best;
+}
 /* ce qui lui est arrivé depuis qu'elle est figée : clôture nette de l'autre côté = cassée */
 function srBroke(z, B, P, now) { let s = z.side; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const k = b.c > z.hi + .25 * z.atr ? 1 : b.c < z.lo - .25 * z.atr ? -1 : 0; if (k && s && k !== s) return { t: b.t + P, dir: k }; if (k) s = k; } return null; }
 
 /* ---------- est-ce que ça marche ? Le passé rejoué, sans jamais regarder devant ----------
-   Toutes les 10 bougies : zones calculées avec les 300 précédentes, puis on suit les 120 suivantes. Au premier contact : repart de 1,5 bougie normale avant de clôturer derrière = « tient ».
+   Toutes les 10 bougies : zones calculées avec les 1 200 précédentes au plus, puis on suit les 120 suivantes. Au premier contact : repart de 1,5 bougie normale avant de clôturer derrière = « tient ».
    Témoin : même largeur, même côté, distance voisine, tirée au hasard. Chaque contact ne compte qu'une fois. */
 function srFate(B, i, z, s, m = 0) { /* s = 1 : le prix est au-dessus (support) ; m : pente par bougie (bord de canal) */
   const A = z.atr, top = k => (s > 0 ? z.hi : z.lo) + m * (k - i), bot = k => (s > 0 ? z.lo : z.hi) + m * (k - i); let j = i; const e = Math.min(B.length, i + 120);
@@ -83,19 +115,22 @@ function srFate(B, i, z, s, m = 0) { /* s = 1 : le prix est au-dessus (support) 
   return null;
 }
 function srReplay(B, rnd = Math.random) {
-  const r = { z: [0, 0], h: [0, 0], c: [0, 0], g: [0, 0], nc: 0, nt: 0 }, seen = new Map(), dup = (k, j, p, w) => { const L = seen.get(k + j) || []; if (L.some(q => Math.abs(q - p) <= w)) return true; L.push(p); seen.set(k + j, L); return false; };
-  for (let i = SR.WIN; i < B.length - 20; i += 10) {
-    const px = B[i - 1].c, Z = srFind(B.slice(i - SR.WIN, i)), W = srPick(Z, px, []);
+  const r = { z: [0, 0], h: [0, 0], c: [0, 0], g: [0, 0], w: [0, 0], x: [0, 0], nc: 0, nw: 0, nt: 0 }, seen = new Map(), dup = (k, j, p, w) => { const L = seen.get(k + j) || []; if (L.some(q => Math.abs(q - p) <= w)) return true; L.push(p); seen.set(k + j, L); return false; };
+  for (let i = 300; i < B.length - 20; i += 10) {
+    const px = B[i - 1].c, V = B.slice(Math.max(0, i - SR.WIN), i), Z = i >= 600 ? srFind(V) : [], W = srPick(Z, px, []);
     for (const z of W) {
       const s = px > z.hi ? 1 : px < z.lo ? -1 : 0, d = Math.abs(px - z.p); if (!s || d < .8 * z.atr) continue;
       const f = srFate(B, i, z, s); if (f && !dup('z', f.j, z.p, z.atr * .5)) { r.z[0]++; r.z[1] += f.ok; }
       for (let q = 0, g = 0; q < 4 && g < 30; g++) { const p = px - s * d * (.6 + .8 * rnd()); if (Math.abs(p - px) < .8 * z.atr || Z.some(o => Math.abs(o.p - p) < .8 * z.atr)) continue; q++; const c = { atr: z.atr, p, lo: p - (z.p - z.lo), hi: p + (z.hi - z.p) }, m = srFate(B, i, c, s); if (m && !dup('h', m.j, p, z.atr * .1)) { r.h[0]++; r.h[1] += m.ok; } }
     }
-    /* canal : ses deux bords, contre des parallèles de même pente tirées au hasard */
-    if (i % 20 === 0) { r.nt++; const C = srChan(B.slice(i - SR.WIN, i)); if (C) { r.nc++; for (const s of [1, -1]) {
-      const e = C.p1 + (s > 0 ? 0 : C.w) + C.m, d = Math.abs(px - e); if (s * (px - e) < .8 * C.atr) continue; const h = SC.TOL * C.atr, E = p => ({ atr: C.atr, p, lo: p - h, hi: p + h }), f = srFate(B, i, E(e), s, C.m); if (f && !dup('c', f.j, e, C.atr)) { r.c[0]++; r.c[1] += f.ok; }
-      for (let q = 0, g = 0; q < 6 && g < 30; g++) { const p = px - s * d * (.6 + .8 * rnd()); if (Math.abs(p - px) < .8 * C.atr || Math.abs(p - e) < .6 * C.atr) continue; q++; const k = srFate(B, i, E(p), s, C.m); if (k && !dup('g', k.j, p, C.atr * .1)) { r.g[0]++; r.g[1] += k.ok; } }
-    } } }
+    /* canal et triangle : leurs deux bords, contre des droites de même pente tirées au hasard */
+    if (i % 20 === 0) {
+      r.nt++; const fig = (C, k, g) => { for (const s of [1, -1]) { /* k : la figure, g : son témoin */
+        const m = C.tri ? (s > 0 ? C.ml : C.mh) : C.m, e = (s > 0 ? C.p1 : C.tri ? C.h1 : C.p1 + C.w) + m, d = Math.abs(px - e); if (s * (px - e) < .8 * C.atr) continue; const h = SC.TOL * C.atr, E = p => ({ atr: C.atr, p, lo: p - h, hi: p + h }), f = srFate(B, i, E(e), s, m); if (f && !dup(k, f.j, e, C.atr)) { r[k][0]++; r[k][1] += f.ok; }
+        for (let q = 0, n = 0; q < 6 && n < 30; n++) { const p = px - s * d * (.6 + .8 * rnd()); if (Math.abs(p - px) < .8 * C.atr || Math.abs(p - e) < .6 * C.atr) continue; q++; const o = srFate(B, i, E(p), s, m); if (o && !dup(g, o.j, p, C.atr * .1)) { r[g][0]++; r[g][1] += o.ok; } }
+      } };
+      const C = srChan(V), D = srWedge(V); if (C) { r.nc++; fig(C, 'c', 'g'); } if (D) { r.nw++; fig(D, 'w', 'x'); }
+    }
   }
   return r;
 }
@@ -109,32 +144,40 @@ function srVerdict(r, Z = 'z', H = 'h') {
 /* ---------- à l'écran ---------- */
 CV_I.eye = '<path d="M2.500 12s3.500-6.500 9.500-6.500S21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12z"/><circle cx="12" cy="12" r="2.800"/>';
 const SR_C = '143,169,201', SR_A = { W1: .3, D1: .26, H3: .22, H1: .18, M15: .14, M5: .11 }; /* bleu-gris : ni le vert / rouge des bougies, ni une de tes couleurs */
-var SV = { R: {}, on: {}, sel: null, tipT: 0, ck: null };
+var SV = { busy: false, R: {}, on: {}, sel: null, tipT: 0, ck: null };
 const srKey = () => CV.inst + '|' + CV.ut, srOn = () => !!SV.on[srKey()] && !(typeof OR !== 'undefined' && OR.sheet);
 const srClosed = () => { const now = Date.now(), P = cvPer(CV.ut); return CV.bars.filter(b => b.t + P <= now); };
 /* tes propres traits récents sur CETTE UT : la condition pour demander un second regard */
-function srMine() { const B = CV.bars; if (!B.length) return []; const t0 = B[Math.max(0, B.length - SR.WIN)].t; return cvDrList().filter(d => d.ut === CV.ut && (cvIsLine(d) || cvIsZone(d)) && d.src !== 'sr' && toTs(d.at) >= t0); }
-/* où passent tes traits maintenant (toutes UT) : là, l'appli se tait */
-function srYours() { const now = Date.now(); return cvDrList().flatMap(d => cvEdges(d)).map(e => lnAt(e, now, CV.inst)).filter(Number.isFinite); }
-function srNo(x = '') { const N = ((CT && CT.srNo) || {})[srKey() + x] || [], t0 = Date.now() - SR.WIN * cvPer(CV.ut); return N.filter(x => x[1] > t0); }
+function srMine() { const B = CV.bars; if (!B.length) return []; const t0 = B[Math.max(0, B.length - SR.OWN)].t; return cvDrList().filter(d => d.ut === CV.ut && (cvIsLine(d) || cvIsZone(d)) && d.src !== 'sr' && toTs(d.at) >= t0); }
+/* où passent maintenant les traits que tu vois ici : là, l'appli se tait */
+function srYours() { const now = Date.now(); return cvDrVis().flatMap(d => cvEdges(d)).map(e => lnAt(e, now, CV.inst)).filter(Number.isFinite); }
+function srNo(x = '') { const N = ((CT && CT.srNo) || {})[srKey() + x] || [], t0 = Date.now() - SR.OWN * cvPer(CV.ut); return N.filter(x => x[1] > t0); }
 function srTip(s, ms = 6000) { CV.tip = s; clearTimeout(SV.tipT); SV.tipT = setTimeout(() => { if (CV.tip === s) { CV.tip = ''; cvHintSync(); } }, ms); cvHintSync(); }
-function srLook() {
-  const k = srKey(); SV.sel = null; navigator.vibrate?.(8);
+/* plus d'historique : le graphique charge ses anciennes bougies, 400 par 400 (3 demandes au plus) */
+async function srDeep() { for (let g = 0; g < 4 && CV.bars.length < SR.WIN + 5 && CV.more; g++) { for (let w = 0; CV.loading && w < 20; w++) await new Promise(r => setTimeout(r, 150)); const n = CV.bars.length; await cvMore(); if (CV.bars.length === n) break; } }
+async function srLook() {
+  const k = srKey(); SV.sel = null; if (SV.busy) return; navigator.vibrate?.(8);
   if (SV.on[k]) { delete SV.on[k]; delete SV.R[k]; CV.tip = ''; srChrome(); cvHintSync(); cvDirty(); return; }
   if (!CV.bars.length) { srTip('Attends les bougies de cTrader'); return; }
   if (!srMine().length) { srTip(`Trace d’abord ta lecture en ${CV.ut} : une ligne suffit`); const t = $('cvTools'); t.classList.remove('sr-nud'); void t.offsetWidth; t.classList.add('sr-nud'); return; }
-  const B = srClosed(), L = B[B.length - 1]; if (!L) return; const no = srNo(), at = L.t + cvPer(CV.ut);
-  let C = srChan(B); if (C) { C.id = 'c'; C.at = at; if (srClash(C) || srNo('|c').some(x => cvEdges(srCd(C)).some(e => Math.abs(lnAt(e, x[1], CV.inst) - x[0]) < .8 * C.atr))) C = null; }
-  SV.R[k] = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, C ? SR.MAX - 1 : SR.MAX).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) }));
-  SV.on[k] = 1; const n = SV.R[k].length; if (C) SV.R[k].push(C); srTip(C ? `Un canal${n ? ` et ${plur(n, 'zone')}` : ''} : touche ce que tu veux garder` : n > 1 ? `${n} zones que tu n’as pas tracées : touches-en une` : n ? 'Une zone que tu n’as pas tracée : touche-la' : `Rien de plus solide que tes traits en ${CV.ut}`); srChrome(); cvDirty();
+  if (CV.bars.length < SR.WIN && CV.more) { SV.busy = true; srChrome(); srTip('Je remonte dans l’historique…', 15000); try { await srDeep(); } catch { } SV.busy = false; if (!CV.on || srKey() !== k) { CV.tip = ''; srChrome(); cvHintSync(); return; } }
+  const B = srClosed(), L = B[B.length - 1]; if (!L) { srChrome(); return; } const no = srNo(), at = L.t + cvPer(CV.ut);
+  let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(z => z && !srClash(z) && !srNo('|' + z.id).some(x => Math.abs(lnAt(cvEdges(srCd(z))[0], x[1], CV.inst) - x[0]) < .8 * z.atr));
+  if (F.length > 1) { const [E, G] = F.map(z => cvEdges(srCd(z))); if (E.some(e => G.some(g => srNear(e, g, F[1])))) F = [F[0].sc > F[1].sc ? F[0] : F[1]]; } /* deux lectures du même mouvement : la plus solide seulement */
+  const Z = srPick(srFind(B).filter(z => !no.some(x => Math.abs(x[0] - z.p) < z.atr)), L.c, srYours()).slice(0, SR.MAX - F.length).map((z, i) => ({ ...z, id: i, at, side: z.side || (L.c > z.hi ? 1 : L.c < z.lo ? -1 : 0) })), n = Z.length;
+  SV.R[k] = [...Z, ...F]; SV.on[k] = 1; const W = [...F.map(z => 'un ' + srNm(z).toLowerCase()), ...(n ? [n > 1 ? `${n} zones` : 'une zone'] : [])], one = W.length === 1 && n < 2, s = W.length > 1 ? W.slice(0, -1).join(', ') + ' et ' + W[W.length - 1] : W[0] || '';
+  srTip(s ? `${s[0].toUpperCase()}${s.slice(1)} : touche ${one ? (F.length ? 'son bord' : 'la zone') : 'ce que tu veux garder'}` : `Rien de plus solide que tes traits en ${CV.ut}`); srChrome(); cvDirty();
 }
-/* le canal proposé, écrit comme un des tiens : même calcul des bords, donc même place une fois gardé */
-const srCd = z => ({ id: '_sr' + srKey(), type: 'chan', ut: CV.ut, a: { t: z.t0, p: z.p0 }, b: { t: z.t1, p: z.p1 }, dp: z.w, ext: 1 });
-/* tu l'as déjà : un de tes traits passe dans la zone ; pour un canal, un bord de TON canal, ou tes traits sur les deux bords */
+const srNm = z => z.tri ? z.nm : z.ch ? 'Canal' : 'Zone';
+/* la figure proposée, écrite comme une des tiennes : même calcul des bords, donc même place une fois gardée. Bord bas d'abord. */
+const srCd = z => z.tri ? { id: '_sr' + srKey() + z.id, type: 'tri', ut: CV.ut, a: { ...z.lo.a }, b: { ...z.lo.b }, c: { ...z.hi.a }, d: { ...z.hi.b } } : { id: '_sr' + srKey() + z.id, type: 'chan', ut: CV.ut, a: { t: z.t0, p: z.p0 }, b: { t: z.t1, p: z.p1 }, dp: z.w, ext: 1 };
+/* deux bords confondus sur la seconde moitié de la figure (une oblique plus courte est prolongée pour comparer) */
+const srNear = (e, m, z) => [z.t0 + (z.t1 - z.t0) * .5, z.t1].every(t => Math.abs(lnAt({ ...e, ext: 2 }, t, CV.inst) - lnAt(m.type === 'h' ? m : { ...m, ext: 2 }, t, CV.inst)) < .8 * z.atr);
+/* tu l'as déjà : un de tes traits passe dans la zone ; pour une figure, un bord d'un de tes canaux ou triangles, ou tes traits sur les deux bords */
 function srClash(z, Y = srYours()) {
   if (!z.ch) return Y.some(v => v >= z.lo - .5 * z.atr && v <= z.hi + .5 * z.atr);
-  const T = [z.t0 + (z.t1 - z.t0) * .5, z.t1], E = cvEdges(srCd(z)), near = (e, m) => T.every(t => Math.abs(lnAt(e, t, CV.inst) - lnAt(m, t, CV.inst)) < .8 * z.atr), L = cvDrList(), M = L.flatMap(d => cvEdges(d));
-  return L.some(d => d.type === 'chan' && cvEdges(d).some(m => E.some(e => near(e, m)))) || E.every(e => M.some(m => near(e, m)));
+  const E = cvEdges(srCd(z)), L = cvDrVis(), M = L.flatMap(d => cvEdges(d));
+  return L.some(d => cvIsZone(d) && cvEdges(d).some(m => E.some(e => srNear(e, m, z)))) || E.every(e => M.some(m => srNear(e, m, z)));
 }
 function srBrokeC(z, B, P, now) { const [lo, hi] = cvEdges(srCd(z)), q = .25 * z.atr; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const t = b.t + P; if (b.c > lnAt(hi, t, CV.inst) + q) return { t, dir: 1 }; if (b.c < lnAt(lo, t, CV.inst) - q) return { t, dir: -1 }; } return null; }
 /* ce qui reste à montrer : si tu traces dessus, la sienne s'efface */
@@ -163,7 +206,7 @@ function srLabels(x, PW, PH) { /* le nombre de touches ; les touches elles-même
   const dots = z => { if (SV.sel === z.id) for (const q of z.pts) { const qx = cvX(cvIdxT(q.t)), qy = cvYp(q.p) - q.s * 9; x.beginPath(); x.arc(qx, qy, 4, 0, 7); x.fillStyle = '#000'; x.fill(); x.strokeStyle = `rgb(${SR_C})`; x.lineWidth = 2; x.stroke(); } };
   for (const z of Z) {
     if (z.ch) { /* son nom, au bord droit, sur le bord du canal qui est à l'écran */
-      const b = srX(z, PW)[1], [lo, hi] = cvEdges(srCd(z)).map(cvSegPx), at = (g, X) => g.ay + (g.by - g.ay) * (X - g.ax) / ((g.bx - g.ax) || 1), s = z.brk ? 'canal cassé' : `canal, ${z.n} touches`, w = x.measureText(s).width + 5;
+      const [lo, hi] = cvEdges(srCd(z)).map(cvSegPx), b = Math.min(srX(z, PW)[1], z.tri ? Math.max(lo.s1[0], hi.s1[0]) : 1e9), at = (g, X) => g.ay + (g.by - g.ay) * (X - g.ax) / ((g.bx - g.ax) || 1), nm = srNm(z).toLowerCase(), s = z.brk ? nm + ' cassé' : `${nm}, ${z.n} touches`, w = x.measureText(s).width + 5;
       const up = Math.min(at(hi, b), at(hi, b - w)) - 5, dn = Math.max(at(lo, b), at(lo, b - w)) + 17; let y = up > 64 && up < PH ? up : dn > 20 && dn < PH - 6 ? dn : 0; /* 64 : sous la consigne */
       for (let k = 0; k < 3 && y && ys.some(v => Math.abs(v - y) < 14); k++) y += y === up || y < up ? -15 : 15;
       if (y && b > w) { x.textAlign = 'right'; x.strokeStyle = '#000'; x.lineWidth = 3; x.strokeText(s, b - 5, y); x.fillStyle = `rgba(${SR_C},${z.brk ? .7 : 1})`; x.fillText(s, b - 5, y); }
@@ -184,29 +227,29 @@ function srLabels(x, PW, PH) { /* le nombre de touches ; les touches elles-même
 function srTap(px, py) {
   const ed = srOn() && (CV.srE || []).find(e => px >= e.x - 8 && py >= e.y - 9 && py <= e.y + 35);
   if (ed) { const z = CV.srZ.find(q => q.id === ed.id), m = CV.yMap, lo = Math.min(m.lo, z.lo), hi = Math.max(m.hi, z.hi), pad = (hi - lo) * .06; CV.ym = { mid: (lo + hi) / 2, span: hi - lo + 2 * pad }; } /* l'échelle s'ouvre jusqu'à elle ; « Échelle auto » revient */
-  let h = ed ? CV.srZ.find(q => q.id === ed.id) : null, bd = 1e9; if (!h && srOn() && CV.yMap) for (const z of CV.srZ || []) { const [a, b] = srX(z, cvPW()); if (z.ch) { for (const l of cvEdges(srCd(z)).map(cvSegPx)) { const vx = l.bx - l.ax, vy = l.by - l.ay, q = Math.abs((px - l.ax) * vy - (py - l.ay) * vx) / (Math.hypot(vx, vy) || 1); if (px >= a - 8 && px <= b + 8 && q <= 14 && q < bd) { h = z; bd = q; } } continue; } const t = cvYp(z.hi), q = cvYp(z.lo), d = py < t ? t - py : py > q ? py - q : 0; if (px >= a - 8 && px <= b + 8 && d <= 13 && d < bd) { h = z; bd = d; } }
+  let h = ed ? CV.srZ.find(q => q.id === ed.id) : null, bd = 1e9; if (!h && srOn() && CV.yMap) for (const z of CV.srZ || []) { const [a, b] = srX(z, cvPW()); if (z.ch) { for (const l of cvEdges(srCd(z)).map(cvSegPx)) { const vx = l.bx - l.ax, vy = l.by - l.ay, q = Math.abs((px - l.ax) * vy - (py - l.ay) * vx) / (Math.hypot(vx, vy) || 1); if (px >= Math.max(a, l.s0[0]) - 8 && px <= Math.min(b, l.s1[0]) + 8 && q <= 14 && q - 10 < bd) { h = z; bd = q - 10; } } continue; } const t = cvYp(z.hi), q = cvYp(z.lo), d = py < t ? t - py : py > q ? py - q : 0; if (px >= a - 8 && px <= b + 8 && d <= 13 && d < bd) { h = z; bd = d; } }
   if (!h && SV.sel === null) return false; SV.sel = h ? h.id : null; navigator.vibrate?.(6); CV.tip = ''; srChrome(); cvHintSync(); cvDirty(); return true;
 }
 function srAct(k) {
   const z = (SV.R[srKey()] || []).find(q => q.id === SV.sel); if (!z) return; navigator.vibrate?.(k === 'keep' ? 15 : 8);
   if (k === 'keep' && z.ch) {
-    const dg = 10 ** cvDig(), rd = v => Math.round(v * dg) / dg, d = { ...srCd(z), id: 'd' + Date.now().toString(36), at: new Date().toISOString(), src: 'sr' }; d.a.p = rd(d.a.p); d.b.p = rd(d.b.p); d.dp = rd(d.dp);
-    cvDrSet([...cvDrList(), d]); z.off = true; SV.sel = null; cvDrChrome(); toast('C’est ton canal maintenant : il compte comme les autres.');
+    const dg = 10 ** cvDig(), rd = v => Math.round(v * dg) / dg, d = { ...srCd(z), id: 'd' + Date.now().toString(36), at: new Date().toISOString(), src: 'sr' }; for (const q of cvPts(d)) d[q].p = rd(d[q].p); if (d.dp) d.dp = rd(d.dp);
+    cvDrSet([...cvDrList(), d]); z.off = true; SV.sel = null; cvDrChrome(); toast(`C’est ton ${z.tri ? srNm(z).split(' ')[0].toLowerCase() : 'canal'} maintenant : il compte comme les autres.`);
   } else if (k === 'keep') { /* devient une vraie ligne à toi : elle suit alors toutes les règles de tes traits */
-    const dg = 10 ** cvDig(), rd = v => Math.round(v * dg) / dg, d = { id: 'd' + Date.now().toString(36), ut: CV.ut, at: new Date().toISOString(), type: 'h', a: { t: z.t0, p: rd(z.p) }, tol: rd(Math.max(z.hi - z.p, z.p - z.lo)) || 1 / dg, src: 'sr' };
-    cvDrSet([...cvDrList(), d]); z.off = true; SV.sel = null; cvDrChrome(); /* pas sélectionnée : sinon « Entrer sur cette ligne » s'afficherait aussitôt */ toast('C’est ton trait maintenant : il compte comme les autres.');
-  } else { z.off = true; SV.sel = null; const x = z.ch ? '|c' : '', k2 = srKey() + x; if (CT) ctSave({ srNo: { ...(CT.srNo || {}), [k2]: [...srNo(x), z.ch ? [z.p1, z.t1] : [z.p, Date.now()]].slice(-12) } }).catch(() => { }); srChrome(); }
+    const dg = 10 ** cvDig(), rd = v => Math.round(v * dg) / dg, d = { id: 'd' + Date.now().toString(36), ut: CV.ut, at: new Date().toISOString(), type: 'h', a: { t: z.t0, p: rd(z.p) }, t1: (i => cvHEnd(i + Math.max(5, Math.min(15, .08 * (i - cvIdxT(z.t0))))))(cvIdxT(z.tl)), tol: rd(Math.max(z.hi - z.p, z.p - z.lo)) || 1 / dg, src: 'sr' };
+    cvDrSet([...cvDrList(), d]); z.off = true; SV.sel = null; cvDrChrome(); /* pas sélectionnée : sinon « Entrer sur cette ligne » s'afficherait aussitôt */ toast('C’est ton trait maintenant, du premier au dernier contact. Touche-le pour l’allonger.');
+  } else { z.off = true; SV.sel = null; const x = z.ch ? '|' + z.id : '', k2 = srKey() + x; if (CT) ctSave({ srNo: { ...(CT.srNo || {}), [k2]: [...srNo(x), z.ch ? [z.p1, z.t1] : [z.p, Date.now()]].slice(-12) } }).catch(() => { }); srChrome(); }
   cvDirty();
 }
 function srChrome() {
   const b = $('srBtn'), bar = $('cvSrBar'); if (!b) return; const on = !!SV.on[srKey()], ready = CV.bars.length && srMine().length;
-  b.classList.toggle('hide', !!CV.tool || !!CV.pendA || !!CV.sel || SV.sel !== null); b.classList.toggle('on', on); b.classList.toggle('wait', !on && !ready);
-  const t = on ? 'Masquer' : 'Second regard'; if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${cvIc('eye')}<span>${t}</span>`; } b.setAttribute('aria-pressed', on);
+  b.classList.toggle('hide', !!CV.tool || !!CV.pendA || !!CV.sel || SV.sel !== null); b.disabled = !!SV.busy; b.classList.toggle('busy', !!SV.busy); b.classList.toggle('on', on); b.classList.toggle('wait', !on && !ready);
+  const t = SV.busy ? 'Je cherche…' : on ? 'Masquer' : 'Second regard'; if (b.dataset.t !== t) { b.dataset.t = t; b.innerHTML = `${cvIc('eye')}<span>${t}</span>`; } b.setAttribute('aria-pressed', on);
   const z = on && !CV.sel && (SV.R[srKey()] || []).find(q => q.id === SV.sel && !q.off); if (!z) SV.sel = null; bar.classList.toggle('hide', !z); if (!z) return;
-  const ck = CT && CT.srCk, dg = cvDig() > 1 && (z.p || z.p1) > 500 ? 0 : cvDig(), kv = ck && (z.ch ? ck.c : ck.v), sl = z.ch && z.p1 - z.p0, way = !z.ch ? '' : Math.abs(sl) < .5 * z.w ? 'à plat' : sl > 0 ? 'montant' : 'descendant';
-  bar.innerHTML = `<div class="sr-t"><b>${z.brk ? `${z.ch ? 'Canal cassé' : 'Zone cassée'} vers le ${z.brk.dir > 0 ? 'haut' : 'bas'}` : z.ch ? `Canal ${way} ${CV.ut} : ${z.n} touches` : `Zone ${CV.ut} : ${z.n} touches`}</b><small>${z.ch ? `${z.nh} en haut, ${z.nb} en bas, large de ${cvFmt(z.w, dg)} points` : `${cvFmt(z.lo, dg)} à ${cvFmt(z.hi, dg)}`}, dernière touche ${rdAgo(z.tl)}</small></div>
-    <div class="sr-a"><button type="button" data-sr="no">Cacher</button><button type="button" class="go" data-sr="keep">Garder comme mon ${z.ch ? 'canal' : 'trait'}</button></div>
-    <button type="button" class="sr-q" data-sr="ck">${kv && kv.n ? srCkLine(kv) : `Ces ${z.ch ? 'canaux tiennent-ils' : 'zones tiennent-elles'} mieux que le hasard ?`}</button>`;
+  const ck = CT && CT.srCk, dg = cvDig() > 1 && (z.p || z.p1) > 500 ? 0 : cvDig(), kv = ck && (z.tri ? ck.w : z.ch ? ck.c : ck.v), sl = z.ch && z.p1 - z.p0, way = !z.ch || z.tri ? '' : Math.abs(sl) < .5 * z.w ? 'à plat' : sl > 0 ? 'montant' : 'descendant';
+  bar.innerHTML = `<div class="sr-t"><b>${z.brk ? `${srNm(z)} cassé${z.ch ? '' : 'e'} vers le ${z.brk.dir > 0 ? 'haut' : 'bas'}` : z.ch ? `${srNm(z)}${way ? ' ' + way : ''} ${CV.ut} : ${z.n} touches` : `Zone ${CV.ut} : ${z.n} touches`}</b><small>${z.ch ? `${z.nh} en haut, ${z.nb} en bas, ${z.tri ? `écart passé de ${cvFmt(z.w0, dg)} à ${cvFmt(z.w1, dg)} points` : `large de ${cvFmt(z.w, dg)} points`}` : `${cvFmt(z.lo, dg)} à ${cvFmt(z.hi, dg)}`}, dernière touche ${rdAgo(z.tl)}</small></div>
+    <div class="sr-a"><button type="button" data-sr="no">Cacher</button><button type="button" class="go" data-sr="keep">Garder comme mon ${z.tri ? srNm(z).split(' ')[0].toLowerCase() : z.ch ? 'canal' : 'trait'}</button></div>
+    <button type="button" class="sr-q" data-sr="ck">${kv && kv.n ? srCkLine(kv) : `Ces ${z.tri ? 'triangles tiennent-ils' : z.ch ? 'canaux tiennent-ils' : 'zones tiennent-elles'} mieux que le hasard ?`}</button>`;
 }
 const srPc = v => Math.round(100 * v) + ' %';
 const srCkLine = v => v.k === 'few' ? 'Pas assez de cas pour juger' : `Sur le passé, ${srPc(v.p)} tiennent. Au hasard : ${srPc(v.q)}`;
@@ -219,15 +262,15 @@ function srSheet() {
   const row = (n, p, m, c2) => `<div class="sr-r ${c2}"><span>${n}</span><i><em style="width:${Math.round(100 * p)}%"></em></i><b>${srPc(p)}</b></div>`;
   const W = { yes: 'mieux que le hasard', no: 'pas mieux que le hasard', bad: 'moins bien que le hasard', few: 'pas assez de cas' };
   const blk = (nm, q) => q ? `<section><h3 class="${q.k}">${nm} : ${W[q.k]}</h3>${q.k === 'few' ? '' : row('Repoussé', q.p, q.n, 'z') + row('Au hasard', q.q, q.m, '')}<small>${plur(q.n, 'contact')} rejoué${q.n > 1 ? 's' : ''}</small></section>` : '';
-  const say = v && ([v, k.c].some(q => q && q.k === 'yes') ? 'Même quand c’est mieux que le hasard, ça reste un repère : jamais une raison d’entrer à lui seul.' : 'Sur ce passé, rien ne prouve que ces tracés aident. Ne les prends jamais comme une raison d’entrer.');
+  const say = v && ([v, k.c, k.w].some(q => q && q.k === 'yes') ? 'Même quand c’est mieux que le hasard, ça reste un repère : jamais une raison d’entrer à lui seul.' : 'Sur ce passé, rien ne prouve que ces tracés aident. Ne les prends jamais comme une raison d’entrer.');
   el.innerHTML = `<div class="sr-in" role="dialog" aria-modal="true" aria-label="Fiabilité des tracés proposés"><header><b>Ces tracés tiennent-ils ?</b><button type="button" data-sr-x aria-label="Fermer">${cvIc('x')}</button></header>
     ${c ? `<p>Je rejoue ${esc(c.w)}…</p><div class="sr-p"><i style="width:${Math.round(100 * c.n / c.N)}%"></i></div>`
-      : `${v ? `${blk('Zones', v)}${blk('Canaux', k.c)}<p>${say}</p><small>« Repoussé » : après le contact, le prix repart nettement sans clôturer derrière. ${esc(k.who || '')}, le ${new Date(k.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.${k.miss ? ` Pas lu : ${esc(k.miss)}.` : ''}</small>` : `<p>Je reprends les anciennes bougies de ${esc(L.join(', '))} et je regarde chaque fois qu’une zone ou un bord de canal a été touché : repoussé ou traversé ? Puis pareil avec des tracés tirés au sort.</p>`}
+      : `${v ? `${blk('Zones', v)}${blk('Canaux', k.c)}${blk('Triangles et biseaux', k.w)}<p>${say}</p><small>« Repoussé » : après le contact, le prix repart nettement sans clôturer derrière. ${esc(k.who || '')}, le ${new Date(k.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.${k.miss ? ` Pas lu : ${esc(k.miss)}.` : ''}</small>` : `<p>Je reprends les anciennes bougies de ${esc(L.join(', '))} et je regarde chaque fois qu’une zone, un bord de canal ou de triangle a été touché : repoussé ou traversé ? Puis pareil avec des tracés tirés au sort.</p>`}
       ${SV.ckErr ? `<p class="er">${esc(SV.ckErr)}</p>` : ''}<button type="button" class="go" data-sr-go>${v ? 'Refaire' : 'Vérifier sur le passé'}</button><small>Environ une minute. Aucun ordre, lecture seule.</small>`}</div>`;
   el.classList.remove('hide');
 }
 async function srCheck() {
-  if (SV.ck) return; const L = cvInsts().slice(0, 4), T = L.flatMap(i => SR_UTS.map(u => [i, u])), PG = 8, me = SV.ck = { n: 0, N: T.length * PG, w: L[0] || '' }, sum = { z: [0, 0], h: [0, 0], c: [0, 0], g: [0, 0] }, miss = new Set(), got = new Set(); SV.ckErr = ''; srSheet();
+  if (SV.ck) return; const L = cvInsts().slice(0, 4), T = L.flatMap(i => SR_UTS.map(u => [i, u])), PG = 8, me = SV.ck = { n: 0, N: T.length * PG, w: L[0] || '' }, sum = { z: [0, 0], h: [0, 0], c: [0, 0], g: [0, 0], w: [0, 0], x: [0, 0] }, miss = new Set(), got = new Set(); SV.ckErr = ''; srSheet();
   try {
     if (!T.length) throw new Error('Aucun instrument favori.');
     for (const [i, u] of T) {
@@ -240,7 +283,7 @@ async function srCheck() {
       me.n = base + PG; const P = cvPer(u), r = srReplay(B.filter(b => b.t + P <= Date.now())); if (r.z[0]) got.add(i); for (const k in sum) { sum[k][0] += r[k][0]; sum[k][1] += r[k][1]; }
     }
     if (SV.ck !== me) return; if (!sum.z[0] && miss.size) throw new Error('cTrader n’a pas donné les anciennes bougies. Réessaie dans un moment.');
-    await ctSave({ srCk: { at: Date.now(), v: srVerdict(sum), c: srVerdict(sum, 'c', 'g'), who: [...got].join(', '), miss: [...miss].join(', ') } });
+    await ctSave({ srCk: { at: Date.now(), v: srVerdict(sum), c: srVerdict(sum, 'c', 'g'), w: srVerdict(sum, 'w', 'x'), who: [...got].join(', '), miss: [...miss].join(', ') } });
   } catch (e) { if (SV.ck === me) SV.ckErr = e.lost ? 'Connexion à cTrader coupée. Réessaie.' : e.message; }
   finally { if (!CV.c) rdIdle(2e4); if (SV.ck === me) { SV.ck = null; if (CV.on) srSheet(); } }
 }
@@ -251,4 +294,4 @@ function srInit() {
   s.addEventListener('click', e => { const q = e.target.closest('[data-sr]'); if (!q) return; if (q.dataset.sr === 'ck') { navigator.vibrate?.(6); srSheet(); } else srAct(q.dataset.sr); });
 }
 /* graphique fermé : la prochaine fois, tu regardes d'abord seul */
-function srReset() { SV.on = {}; SV.R = {}; SV.sel = null; SV.ck = null; SV.ckErr = ''; const s = $('srSh'); if (s) s.classList.add('hide'); }
+function srReset() { SV.on = {}; SV.R = {}; SV.sel = null; SV.busy = false; SV.ck = null; SV.ckErr = ''; const s = $('srSh'); if (s) s.classList.add('hide'); }
