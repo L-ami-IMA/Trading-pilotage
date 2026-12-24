@@ -6,18 +6,16 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, après-midi** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
-  Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
-- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (réglables à la main depuis le 24/12), mise et droit d'exposition, début de l'historique, graphique seul en grand,
-  vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
-- **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE, les 4 points (« Super. Fait le point numéro 4, je l'aime beaucoup »), et LA BARRE DES UT EN BAS (sa demande : « plus proche du pouce »).
-- **Fait le 24/12 vers 13 h** : MON ÉTAT et RÉGLAGES refaits (sa demande : « Sans mettre des configs ou des infos capitales de côté. Juste plus visuel, plus ergo, plus pratique »).
-- **Fait le 24/12 après-midi** : LE GRAPHIQUE SOUS LE POUCE (sa demande : « Redouble d'effort sur l'interface du graphe concernant les ut, les ordres et la palette des traits. Essaie de trouver mieux ») : UT au pouce, ticket sur une ligne, palette en un champ. Paragraphe plus bas.
-- **Fait le 24/12, 13 h 30 à 15 h** : MENU ROND en plein écran, UT 4H / M10 / M2, et PLUSIEURS ORDRES EN MÊME TEMPS (sa question ; quatre défauts trouvés et corrigés). Deux paragraphes plus bas.
-- **Fait le 24/12, 15 h à 16 h** : LIGNE D'ARRÊT TOUCHÉE = les entrées qui attendent sont désarmées, appli ouverte (son « Oui »).
-- **Fait le 24/12, 16 h à 17 h 30** : UN BROUILLON PAR INSTRUMENT et LA RESPIRATION DU STOP derrière sa ligne (sa demande). Paragraphe plus bas.
-- **Fait le 24/12, 17 h 15 à 18 h 30** : ROBOT V4 (la ligne d'arrêt appli fermée), HISTORIQUE des entrées désarmées et reprise le lendemain (sa demande). Paragraphe plus bas. Le C# n'a PAS été compilé.
-- **PROCHAIN PAS** : il installe la v4 sur son PC (LISEZMOI « Mettre à jour le robot ») ; erreur rouge = sa photo d'écran, corriger tout de suite, il n'a le PC que pour un temps ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **État au 24/12/2026, 18 h 15** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **PROCHAIN PAS : LE ROBOT V4 SUR SON PC.** Le code est écrit, il doit le recopier, le construire et le relancer dans le cloud (`robot/LISEZMOI.md`, « Mettre à jour le robot »). Pas encore fait à 18 h 15.
+  Le C# n'a JAMAIS été compilé ici (seul son miroir JS est essayé) : s'il envoie une photo d'erreur rouge, la corriger en priorité, il n'a le PC que pour un temps. Puis reporter la correction dans `robot/miroir-test.js`.
+  Une fois lancé : journal « robot v4 », et l'appli (Ordre → En cours) ne dit plus « Mise à jour à faire ». Ensuite l'essai C, en démo (« À faire sur son PC », plus bas).
+- **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
+- **Fait le 24/12**, dans l'ordre ; chaque sujet a son paragraphe dans « Structure » :
+  photo du graphique et photo automatique · barre des UT en bas · Mon état et Réglages refaits · graphique sous le pouce (UT à glisser, ticket sur une ligne, palette en un champ) · menu rond en plein écran, UT 4H / M10 / M2 ·
+  plusieurs ordres en même temps (quatre défauts corrigés) · ligne d'arrêt touchée = les entrées qui attendent sont désarmées · un brouillon par instrument · respiration du stop derrière sa ligne · robot v4 · historique des entrées désarmées et reprise le lendemain.
+- **Fait les 22 et 23/12** : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises, second regard, traits par UT, mise et droit d'exposition.
+- **Confirmé par lui** : la lecture de la vraie sortie (23/12, 14 h 46), le biseau D1 de « Second regard » (24/12, 0 h 29), l'export `.algo` d'avant la v4 (à refaire après la mise à jour).
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -407,7 +405,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       JUMELLES (même prix, même lot) : la transaction de l'une notait l'autre déclenchée (`lnDealOf` vérifie le commentaire de l'ordre, 2181). CONFIÉE AU ROBOT, RÉPONSE PERDUE : robot ET appli entraient, DEUX positions (`s.pk` noté avant l'envoi, `lnParkFind`).
     · Historique : 5 demandes par seconde au plus et par connexion (`ctClient`, file glissante) ; un ordre n'attend jamais.
     · LIMITES : FTMO 2 000 demandes par jour et 200 ordres à la fois. Mesuré au miroir : une oblique posée = environ 190 par jour (520 si elle est très pentue, 40 pts/h), le battement 144. Cinq obliques posées en même temps : large. Clôtures du robot : M5, M15, H1, H3.
-      Pas de « l'un annule l'autre » (achat et vente armés = les deux peuvent partir). Le max du jour prévient à l'ARMEMENT, il ne désarme rien ensuite. La ligne d'arrêt, si (paragraphe suivant). Le C# n'a pas changé.
+      Pas de « l'un annule l'autre » (achat et vente armés = les deux peuvent partir). Le max du jour prévient à l'ARMEMENT, il ne désarme rien ensuite. La ligne d'arrêt, si (paragraphe suivant).
   - LIGNE D'ARRÊT TOUCHÉE = CE QUI ATTENDAIT EST DÉSARMÉ (`beta/js/48-ligne-arret.js`, 24/12, 15 h 07, son accord : « Oui »). Essais : `tests/ligne.py`.
     · Touchée = perte RÉALISÉE du jour (`arHitAt`, même somme que `dayStats`), jamais une perte encore ouverte. Partent : entrées sur ligne et ordres de l'appli armés AVANT ce moment (robot compris).
       Restent : positions ouvertes, ce qu'il réarme ensuite exprès (appui de 2 s), ordres posés hors de l'appli (dits sur la carte), battement et marques du robot. Ne marque pas la journée arrêtée, ne bloque rien.
@@ -474,7 +472,10 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
-  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
+  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
+  Depuis (ligne d'arrêt, respiration, robot v4) : tout ce qui touche aux ordres, à l'Accueil, au Journal et aux Réglages repassé ; PAS relancés après la v4 : plan, preparer, confrontation, regard, mise, couleurs, historique, plein, film, evolution, editeur, photo, rond.
+- Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
+  Comparer à l'ancien code : `git worktree add /tmp/avant/trading-pilotage HEAD` (le dossier doit garder ce nom), puis `git worktree remove --force`.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -491,13 +492,13 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, minuit)
+## Où on en est (24/12/2026, 18 h 15)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
 **Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
 robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position, le suiveur à la main, la mise, tout le travail du 23/12 sur le graphique.
+niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position, le suiveur à la main, la mise, tout le travail du 23/12 sur le graphique, et tout le 24/12 (liste en tête de ce fichier).
 
 **À essayer par lui, dans la bêta**
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -523,7 +524,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v4 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
-l'instance, refaire l'export). Puis essai C : ligne d'arrêt basse en démo, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées. Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
+l'instance, refaire l'export). Puis essai C : ligne d'arrêt basse en démo, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées. En attendant, la v3 tourne sans doute (sa capture du 23/12 à 10 h 55 : « Robot en marche » sans « Mise à jour à faire »). Export `.algo` fait par lui avant la v4 : à refaire. Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
 
 **Avant de publier la bêta (seulement avec son accord)**
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.
