@@ -6,10 +6,11 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 18 h 15** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
-- **PROCHAIN PAS : LE ROBOT V4 SUR SON PC.** Le code est écrit, il doit le recopier, le construire et le relancer dans le cloud (`robot/LISEZMOI.md`, « Mettre à jour le robot »). Pas encore fait à 18 h 15.
-  Le C# n'a JAMAIS été compilé ici (seul son miroir JS est essayé) : s'il envoie une photo d'erreur rouge, la corriger en priorité, il n'a le PC que pour un temps. Puis reporter la correction dans `robot/miroir-test.js`.
-  Une fois lancé : journal « robot v4 », et l'appli (Ordre → En cours) ne dit plus « Mise à jour à faire ». Ensuite l'essai C, en démo (« À faire sur son PC », plus bas).
+- **État au 24/12/2026, 18 h 32** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **ROBOT V4 INSTALLÉ (24/12, vers 18 h 20).** Compilé et lancé dans le cloud par lui, sur son PC. Confirmé par lui à 18 h 29 dans l'appli (Ordre → En cours) : « Robot en marche… ta ligne d'arrêt comprise ». Journal du robot pas vu.
+  cTrader l'arrête seul au bout de 7 jours : vers le 31/12, à relancer depuis cTrader Mobile → Algo. Export `.algo` de la v4 : il a dit le faire tout de suite, pas encore confirmé.
+- **PROCHAIN PAS : L'ESSAI C, EN DÉMO, marché bien ouvert (horaires réduits pendant les fêtes).** Ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → le robot doit retirer les deux. PAS ENCORE FAIT : la coupure n'a jamais tourné en vrai,
+  il ne doit pas compter dessus d'ici là. Faisable depuis son téléphone, le guider étape par étape. Une correction du C# demande le PC (accès temporaire) ; la reporter dans `robot/miroir-test.js`.
 - **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
 - **Fait le 24/12**, dans l'ordre ; chaque sujet a son paragraphe dans « Structure » :
   photo du graphique et photo automatique · barre des UT en bas · Mon état et Réglages refaits · graphique sous le pouce (UT à glisser, ticket sur une ligne, palette en un champ) · menu rond en plein écran, UT 4H / M10 / M2 ·
@@ -412,7 +413,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Après une clôture, aucune entrée sur ligne ne part tant que le résultat n'est pas connu (`arClosed`, 20 s au plus) ; au retour dans l'appli, la synchro passe avant tout envoi (`arBefore`, en tête de `lnTick`).
     · Jamais « désarmée » sans relecture : sinon « pas confirmé » et « Réessayer maintenant ». Carte en tête de `#hWatch` (`CT.arLog`), interrupteur dans Réglages → cTrader (`CT.lineCut`, allumé).
     · Appli fermée : robot v4 (paragraphe suivant). Robot plus ancien ou arrêté : désarmé à la réouverture, avant tout envoi.
-  - ROBOT V4 : LA LIGNE D'ARRÊT APPLI FERMÉE (24/12, 17 h 17). `robot/TradingPilotage.cs`, miroir, `48-ligne-arret.js`. Essais : `tests/robot4.py`. Le C# n'est pas compilé ici.
+  - ROBOT V4 : LA LIGNE D'ARRÊT APPLI FERMÉE (24/12, 17 h 17). `robot/TradingPilotage.cs`, miroir, `48-ligne-arret.js`. Essais : `tests/robot4.py`. Le C# n'est pas compilé ici ; il l'a compilé et lancé sur son PC le 24/12. Coupure pas encore essayée en vrai (essai C).
     · Consigne garée (`arMark`, tant que des entrées attendent, posée AVANT d'en confier une) : `TP-ligne <montant aujourd'hui>,<montant les jours suivants>/<minuit d'aujourd'hui, min b36>/<déjà traité jusqu'à, min b36>`.
       Aujourd'hui = `dayStopLine()` moins les pertes notées ailleurs que dans cTrader (le robot ne les voit pas) ; jours suivants = `arBaseLine()` (réglages et droit, sans plan du jour ni risque réduit).
     · Le robot (`Hit`, `Cut`, chaque seconde et à chaque clôture) refait le compte de l'appli depuis `History` : positions fermées du jour, frais compris, partiels d'une position encore ouverte exclus. Touchée = il retire les ordres `TP-app`
@@ -492,7 +493,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 18 h 15)
+## Où on en est (24/12/2026, 18 h 32)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
@@ -523,8 +524,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : installer le robot v4 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
-l'instance, refaire l'export). Puis essai C : ligne d'arrêt basse en démo, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées. En attendant, la v3 tourne sans doute (sa capture du 23/12 à 10 h 55 : « Robot en marche » sans « Mise à jour à faire »). Export `.algo` fait par lui avant la v4 : à refaire. Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : robot v4 installé le 24/12 ; reste l'export `.algo` de la v4 à confirmer (celui d'avant contient la v3). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**Essai C (téléphone, démo), à faire** : ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées.
 
 **Avant de publier la bêta (seulement avec son accord)**
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.
