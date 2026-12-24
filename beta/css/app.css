@@ -2717,3 +2717,13 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .or-mg:disabled{opacity:1;background:none;padding-left:4px}
 .or-mg b{font-size:14.5px}.or-mg small{font-size:12px;color:var(--or-mu);white-space:nowrap}.or-mg small.go{color:#8fc3ff;font-weight:600}
 .or-edit .or-row:has(.or-mg) .or-cap{flex:0 0 min(54%,212px)}
+
+/* ===== ENTRÉES DÉSARMÉES (49-desarmees.js) ===== */
+.da{background:#0c1829;border-radius:14px;padding:12px 13px 13px}.da+.da{margin-top:8px}
+.da-h{display:flex;align-items:baseline;justify-content:space-between;gap:10px;font-size:16px}.da-h>span{font-size:13.5px;color:#9fb2c9;white-space:nowrap}.da-h b span{font-weight:600;font-size:14.5px}
+.da>small{display:block;margin-top:3px;font-size:13px;line-height:1.4;color:#93a7bf}
+.da-s{display:flex;gap:9px;margin:10px 0 0;font-size:14.5px;line-height:1.4;color:#dbe6f3}.da-s i{flex:0 0 9px;height:9px;border-radius:50%;margin-top:6px;background:#6b7f97}
+.da.ok .da-s i{background:#3bc78b}.da.past .da-s i{background:#f0a13b}.da.dead .da-s i{background:#6b7f97}
+.da-n{margin:6px 0 0 18px;font-size:13.5px;color:#9fb2c9}.da-r{margin:8px 0 0;font-size:14px;color:#9fb2c9}.da.done{opacity:.8}
+.da-b{display:flex;gap:8px;margin-top:12px}.da-b button{flex:1 1 auto;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:#1d3558;color:#dcebff;font-size:14.5px;font-weight:650}
+.da-b .go{background:#2f6fd0;color:#fff}.da-b .no{flex:0 1 96px;background:none;color:#9fb2c9}

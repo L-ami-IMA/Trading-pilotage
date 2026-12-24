@@ -138,7 +138,7 @@ function jFiltHtml() {
   const T = trades.filter(jMatch), row = (l, h) => h ? `<div class="jx-r"><small>${l}</small><div>${h}</div></div>` : '';
   const cnt = (f, L) => { const m = {}; L.forEach(t => { const k = f(t); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
   const ins = cnt(t => String(t.tInstrument || '').trim(), trades), md = cnt(t => t.tMode, trades);
-  return row('Montrer', J_MORE.map(([k, l]) => { const n = k === 'skip' ? skipped.filter(jMatch).length : T.filter(t => passStatus(t, k)).length; return n || st === k ? chip('jst', k, l, n, st === k) : ''; }).join(''))
+  return row('Montrer', J_MORE.map(([k, l]) => { const n = k === 'skip' ? skipped.filter(jMatch).length + daList().filter(daMatch).length : T.filter(t => passStatus(t, k)).length; return n || st === k ? chip('jst', k, l, n, st === k) : ''; }).join(''))
     + (ins.length > 1 ? row('Instrument', ins.map(([k, n]) => chip('jin', k, k, n, jQ() === k.toLowerCase())).join('')) : '')
     + (md.length > 1 ? row('Mode', md.map(([k, n]) => chip('jmd', k, k, n, jM() === k)).join('')) : '');
 }
@@ -189,11 +189,13 @@ const jEmptyArt = () => '<svg class="jt big" viewBox="0 0 220 90" aria-hidden="t
 
 /* ---------- pas prises : savoir pourquoi tu renonces ---------- */
 const skipL = k => String((SKIP_R.find(r => r[0] === k) || ['', 'Autre raison'])[1]).replace(/^[^\wÀ-ÿ]+/, '');
+const daMatch = e => !jM() && (!jQ() || String(e.inst).toLowerCase().includes(jQ()));
 function renderSkipped() {
+  const da = daHistHtml(daMatch);
   const arr = skipped.filter(jMatch).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at)), by = SKIP_R.map(([k]) => [skipL(k), arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), mx = by.length ? by[0][1] : 1;
   $('tList').innerHTML = arr.length ? (arr.length > 1 ? jSec('Pourquoi tu renonces', '', `<div class="jz">${by.map(([l, n]) => `<div><span>${esc(l)}</span><i><u style="width:${Math.round(100 * n / mx)}%"></u></i><b>${n}</b></div>`).join('')}</div>`) : '')
-    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(pxTxt(t.tEntryPlan))}, stop ${esc(pxTxt(t.tStop))}${S2(t.tTarget) ? `, objectif ${esc(pxTxt(t.tTarget))}` : ''}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join(''))
-    : `<div class="je"><b>Aucune position abandonnée</b><span>Quand une fiche ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</span></div>`;
+    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(pxTxt(t.tEntryPlan))}, stop ${esc(pxTxt(t.tStop))}${S2(t.tTarget) ? `, objectif ${esc(pxTxt(t.tTarget))}` : ''}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join('')) + da
+    : da || `<div class="je"><b>Aucune position abandonnée</b><span>Quand une fiche ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</span></div>`;
 }
 
 /* ---------- « plan respecté ? » en une touche (même donnée que le bilan) ---------- */

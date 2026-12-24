@@ -16,7 +16,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **Fait le 24/12, 13 h 30 à 15 h** : MENU ROND en plein écran, UT 4H / M10 / M2, et PLUSIEURS ORDRES EN MÊME TEMPS (sa question ; quatre défauts trouvés et corrigés). Deux paragraphes plus bas.
 - **Fait le 24/12, 15 h à 16 h** : LIGNE D'ARRÊT TOUCHÉE = les entrées qui attendent sont désarmées, appli ouverte (son « Oui »).
 - **Fait le 24/12, 16 h à 17 h 30** : UN BROUILLON PAR INSTRUMENT et LA RESPIRATION DU STOP derrière sa ligne (sa demande). Paragraphe plus bas.
-- **PROCHAIN PAS** : ROBOT V4, la ligne d'arrêt appli fermée : « on le fait après » (24/12, 16 h 14), le lui reproposer ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **Fait le 24/12, 17 h 15 à 18 h 30** : ROBOT V4 (la ligne d'arrêt appli fermée), HISTORIQUE des entrées désarmées et reprise le lendemain (sa demande). Paragraphe plus bas. Le C# n'a PAS été compilé.
+- **PROCHAIN PAS** : il installe la v4 sur son PC (LISEZMOI « Mettre à jour le robot ») ; erreur rouge = sa photo d'écran, corriger tout de suite, il n'a le PC que pour un temps ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -412,7 +413,19 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Restent : positions ouvertes, ce qu'il réarme ensuite exprès (appui de 2 s), ordres posés hors de l'appli (dits sur la carte), battement et marques du robot. Ne marque pas la journée arrêtée, ne bloque rien.
     · Après une clôture, aucune entrée sur ligne ne part tant que le résultat n'est pas connu (`arClosed`, 20 s au plus) ; au retour dans l'appli, la synchro passe avant tout envoi (`arBefore`, en tête de `lnTick`).
     · Jamais « désarmée » sans relecture : sinon « pas confirmé » et « Réessayer maintenant ». Carte en tête de `#hWatch` (`CT.arLog`), interrupteur dans Réglages → cTrader (`CT.lineCut`, allumé).
-    · LIMITE : appli ouverte. Appli fermée, le robot peut encore faire entrer ce qu'il tient. Une v4 du robot pourrait le faire (à recompiler sur son PC) : question posée le 24/12.
+    · Appli fermée : robot v4 (paragraphe suivant). Robot plus ancien ou arrêté : désarmé à la réouverture, avant tout envoi.
+  - ROBOT V4 : LA LIGNE D'ARRÊT APPLI FERMÉE (24/12, 17 h 17). `robot/TradingPilotage.cs`, miroir, `48-ligne-arret.js`. Essais : `tests/robot4.py`. Le C# n'est pas compilé ici.
+    · Consigne garée (`arMark`, tant que des entrées attendent, posée AVANT d'en confier une) : `TP-ligne <montant aujourd'hui>,<montant les jours suivants>/<minuit d'aujourd'hui, min b36>/<déjà traité jusqu'à, min b36>`.
+      Aujourd'hui = `dayStopLine()` moins les pertes notées ailleurs que dans cTrader (le robot ne les voit pas) ; jours suivants = `arBaseLine()` (réglages et droit, sans plan du jour ni risque réduit).
+    · Le robot (`Hit`, `Cut`, chaque seconde et à chaque clôture) refait le compte de l'appli depuis `History` : positions fermées du jour, frais compris, partiels d'une position encore ouverte exclus. Touchée = il retire les ordres `TP-app`
+      armés avant ; retrait refusé = rien n'entre quand même (`Doomed` dans `Lines`). « Déjà traité » évite qu'il retire ce qui est réarmé ensuite exprès.
+    · Trace `TP-coupe <heure min b36> <cid>…` posée AVANT les retraits, lue par `arTrace` (dans `ordReconcile`), qui vérifie que chaque ordre a disparu avant de le dire, puis la retire. Consigne et trace cachées des listes (`ordVisOrds`).
+    · Limites : changement d'heure appli fermée = minuit décalé d'une heure jusqu'à la réouverture ; un ordre déjà posé au prix peut se remplir dans la même seconde que la clôture.
+  - ENTRÉES DÉSARMÉES : HISTORIQUE ET REPRISE (`beta/js/49-desarmees.js`, 24/12, sa question : « aura un historique ? je peux réarmer le lendemain si ça a du sens ? »). Mêmes essais.
+    · `settings.disarmed` (80 au plus, donc sauvegardé) : l'entrée entière, qui l'a retirée (`line`, `robot`, `day` = « J'arrête », `me`), sa suite (`r` : `re` réarmée, `no` laissée). Écrit par `lnDisarm`, `ordCancel` et `arTrace` (`daKeep`).
+    · Accueil → « Entrées désarmées » : seulement celles retirées sans lui, 7 jours. `daState` dit ce que le prix a fait depuis : encore valable, déjà passé, ligne cassée ou effacée. JAMAIS ce que ça aurait rapporté (regret).
+      « Revoir et réarmer » seulement si encore valable, et jamais le jour où la ligne est touchée ou la journée arrêtée. Tout l'historique : Journal → « Pas prises ».
+    · Réarmer = ticket rouvert à l'identique (`daGo`, `T.re`), rien ne part seul, mêmes questions et même appui. Venue d'une fiche = retour à la fiche.
   - UN BROUILLON PAR INSTRUMENT (24/12, 16 h 14 : « si j'ouvre sur BTC, je ne veux pas être redirigé sur le brouillon du Dax »). Essais : `tests/respiration.py`.
     · Le ticket s'ouvre TOUJOURS sur l'instrument affiché (`ordOpen`, `want`), « En cours » compris ; le graphique ne change plus jamais d'instrument tout seul. Autre brouillon = une ligne « Brouillon DAX gardé, il y a 12 min · Y aller »
       (seulement tant que le ticket est vide). Fermer = « Brouillon DAX gardé 24 h ». Un sens seul n'est plus un brouillon (`ordDraftHas`) ; tout retiré à la main = effacé. Écriture en attente faite avant de changer d'instrument (`ordDraftFlush`).
@@ -461,7 +474,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
-  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
+  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -505,11 +518,12 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 15. UT en bas : touches à côté ? Le glissé d'une UT à l'autre lui sert-il, ou change-t-il d'UT sans le vouloir ?
 18. Menu rond : le trouve-t-il gênant près d'un trait qu'il voulait juste regarder ? Neuf UT : M10 / M2 utiles ? Le crayon lui coûte-t-il un toucher de trop ?
 19. Deux entrées sur ligne armées ensemble en démo, avec le robot, appli fermée.
+21. Entrées désarmées : la phrase sur ce que le prix a fait l'aide-t-elle à décider ? Assez visible le matin ?
 20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
-l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : installer le robot v4 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
+l'instance, refaire l'export). Puis essai C : ligne d'arrêt basse en démo, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées. Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.
 
 **Avant de publier la bêta (seulement avec son accord)**
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.

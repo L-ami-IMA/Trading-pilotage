@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 3
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 4
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop,
 //       jamais de clôture d'office).
@@ -7,7 +7,10 @@
 //    3. Stop et objectif posés sur une ligne (version 3) : ils suivent LEUR ligne, avant et après l'entrée. Le stop ne
 //       recule jamais ; l'objectif suit dans les deux sens. L'appli pose pour chacun un petit ordre garé « TP-suit … »
 //       qui décrit la ligne. Le retirer (ou changer le niveau à la main) = je ne le fais plus suivre.
-//    4. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    4. Ligne d'arrêt du jour (version 4) : l'appli la garde dans un petit ordre garé « TP-ligne … ». Dès que la perte ENCAISSÉE
+//       du jour l'atteint, je retire les entrées de l'appli qui attendent encore. Jamais une position ouverte, jamais un ordre
+//       posé ailleurs que dans l'appli. Je laisse une trace « TP-coupe … » : l'appli la lit et te montre ce qui est parti.
+//    5. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  « Arrêter le pilote » dans l'appli pose un petit ordre garé « TP-stop <position> » : je laisse alors cette position.
@@ -26,13 +29,15 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "3";
+        const string Ver = "4";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v3"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v4"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
+        const string CapTag = "TP-ligne ";
+        const string CutTag = "TP-coupe ";
         const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
         const long Minute = 60000L, Hour = 3600000L, Day = 86400000L, Week = 7 * 86400000L;
@@ -53,6 +58,8 @@ namespace cAlgo.Robots
         readonly Dictionary<int, DateTime> _orphan = new Dictionary<int, DateTime>();
         readonly Dictionary<int, double> _lastSl = new Dictionary<int, double>();
         readonly Dictionary<int, double> _lastTp = new Dictionary<int, double>();
+        string _hitKey = "";
+        long _hitAt;
 
         // ------------------------------------------------------------------ démarrage / arrêt / horloge
         protected override void OnStart()
@@ -60,10 +67,12 @@ namespace cAlgo.Robots
             Print("🤖 Trading-pilotage robot v{0} démarré · compte {1} · {2} position(s), {3} ordre(s) en attente",
                 Ver, Account.Number, Positions.Count(), PendingOrders.Count());
             Positions.Opened += a => Subscribe(a.Position.SymbolName);
+            Positions.Closed += a => SafeCut(); // une clôture vient peut-être de toucher la ligne d'arrêt : avant toute nouvelle entrée
             foreach (var p in Positions.ToList())
                 if (IsApp(p.Comment)) Subscribe(p.SymbolName);
             try { CatchUp(); } catch (Exception e) { Print("⚠️ Rattrapage : " + e.Message); }
             Heartbeat();
+            SafeCut();
             try { Lines(); } catch (Exception e) { Print("⚠️ Lignes : " + e.Message); }
             Timer.Start(TimeSpan.FromSeconds(1));
         }
@@ -71,6 +80,7 @@ namespace cAlgo.Robots
         protected override void OnTimer()
         {
             _sec++;
+            SafeCut();
             SafePilot(null);
             if (_sec % 15 == 0)
             {
@@ -284,9 +294,10 @@ namespace cAlgo.Robots
         void Lines()
         {
             var fols = Fols();
+            long hit = Hit(); // ligne d'arrêt touchée : ce qui attendait avant n'entre plus, même si son retrait a échoué
             foreach (var o in PendingOrders.ToList())
             {
-                if (o.Comment == null || !o.Comment.StartsWith(AppTag) || LineTok(o.Comment) == null) continue;
+                if (o.Comment == null || !o.Comment.StartsWith(AppTag) || LineTok(o.Comment) == null || Doomed(o, hit)) continue;
                 DateTime w;
                 if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
                 try { LineStep(o, fols); } catch (Exception e) { Fail(o, e.Message); }
@@ -836,6 +847,126 @@ namespace cAlgo.Robots
                 if (!_orphan.TryGetValue(o.Id, out t)) { _orphan[o.Id] = Server.Time; continue; }
                 if ((Server.Time - t).TotalSeconds >= OrphanSec) { CancelPendingOrder(o); _orphan.Remove(o.Id); }
             }
+        }
+
+        // ------------------------------------------------------------------ 4. ligne d'arrêt du jour
+        //  TP-ligne <montant aujourd'hui>,<montant les jours suivants>/<minuit d'aujourd'hui chez toi, min b36>/<déjà traité par l'appli jusqu'à, min b36>
+        //  TP-coupe <heure où la ligne a été touchée, min b36> <cid> <cid>…   (trace lue puis retirée par l'appli)
+        class Cap { public double A, B; public long Day0, Ack; public int Id; }
+        class Done { public double Net; public long Last; }
+
+        Cap ReadCap()
+        {
+            Cap best = null;
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(CapTag)) continue;
+                var f = o.Comment.Substring(CapTag.Length).Trim().Split('/');
+                if (f.Length < 3) continue;
+                var v = f[0].Split(',');
+                long d0, ack;
+                if (v.Length < 2 || !B36(f[1], out d0) || !B36(f[2], out ack)) continue;
+                var c = new Cap { A = N(v[0]), B = N(v[1]), Day0 = d0, Ack = ack, Id = o.Id };
+                if (double.IsNaN(c.A) || double.IsNaN(c.B)) continue;
+                if (best == null || c.Id > best.Id) best = c; // l'appli pose la nouvelle avant de retirer l'ancienne
+            }
+            return best;
+        }
+
+        // heure (ms UTC) où la perte encaissée du jour a atteint la ligne ; 0 = pas touchée, repassée au-dessus depuis, ou déjà traitée par l'appli
+        long Hit()
+        {
+            var c = ReadCap();
+            if (c == null) return 0;
+            long now = Ms(Server.Time), k = Flr(now / Minute - c.Day0, 1440);
+            if (k < 0) return 0;
+            string key = History.Count() + "|" + Positions.Count() + "|" + k + "|" + c.Id;
+            if (key == _hitKey) return _hitAt;
+            long start = (c.Day0 + k * 1440) * Minute, at = 0;
+            double lim = k == 0 ? c.A : c.B, sum = 0;
+            if (k == 0 || lim > 0)
+            {
+                var open = new HashSet<int>(Positions.Select(p => p.Id));
+                var sums = new Dictionary<int, Done>();
+                foreach (var h in History) // une position fermée en plusieurs fois = un seul résultat, à l'heure de sa dernière clôture (comme l'appli)
+                {
+                    if (open.Contains(h.PositionId)) continue;
+                    Done d;
+                    if (!sums.TryGetValue(h.PositionId, out d)) { d = new Done(); sums[h.PositionId] = d; }
+                    d.Net += h.NetProfit;
+                    d.Last = Math.Max(d.Last, Ms(h.ClosingTime));
+                }
+                if (lim <= 0) at = start; // l'appli compte déjà des pertes prises ailleurs qui suffisent
+                foreach (var d in sums.Values.Where(x => x.Last >= start && x.Last <= now).OrderBy(x => x.Last))
+                {
+                    sum += d.Net;
+                    if (-sum >= lim - 1e-6) { if (at == 0) at = d.Last; } else at = 0;
+                }
+            }
+            _hitKey = key;
+            _hitAt = at > c.Ack * Minute ? at : 0;
+            return _hitAt;
+        }
+
+        // concerné : un ordre de l'appli qui attendait déjà à ce moment-là (une entrée sur ligne armée ensuite, exprès, reste)
+        bool Doomed(PendingOrder o, long hit)
+        {
+            if (hit <= 0 || !IsApp(o.Comment)) return false;
+            if (LineTok(o.Comment) == null) return true;
+            var L = ParseLine(o.Comment);
+            return L == null || L.ArmT <= hit;
+        }
+
+        void SafeCut()
+        {
+            try { Cut(); } catch (Exception e) { Say("cut", "⚠️ Ligne d'arrêt : " + e.Message); }
+        }
+
+        void Cut()
+        {
+            if (!PendingOrders.Any(o => IsApp(o.Comment))) return;
+            long hit = Hit();
+            if (hit <= 0) return;
+            var L = PendingOrders.Where(o => Doomed(o, hit)).ToList();
+            if (L.Count == 0) return;
+            LeaveTrace(hit, L.Select(o => Cid(o.Comment)).Where(c => c != "" && !HasPos(c)).ToList());
+            int n = 0;
+            foreach (var o in L)
+            {
+                DateTime w;
+                if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
+                var r = CancelPendingOrder(o);
+                if (r.IsSuccessful) { n++; _ordWait.Remove(o.Id); _ordFails.Remove(o.Id); }
+                else Fail(o, "ligne d'arrêt touchée mais retrait refusé : " + r.Error);
+            }
+            if (n > 0) Print("🛑 Ligne d'arrêt du jour touchée : {0} entrée(s) en attente retirée(s). Ce qui est ouvert garde son stop.", n);
+        }
+
+        // la trace part AVANT les retraits : l'appli vérifie elle-même que chaque ordre a disparu avant de le dire désarmé
+        void LeaveTrace(long hit, List<string> cids)
+        {
+            string head = CutTag + To36(hit / Minute);
+            foreach (var o in PendingOrders)
+                if (o.Comment != null && o.Comment.StartsWith(CutTag))
+                    foreach (var c in o.Comment.Split(' ').Skip(2)) cids.Remove(c);
+            while (cids.Count > 0)
+            {
+                string t = head;
+                while (cids.Count > 0 && t.Length + 1 + cids[0].Length <= 100) { t += " " + cids[0]; cids.RemoveAt(0); }
+                if (t == head || !(Symbol.Bid > 0)) return;
+                double px = Math.Round(Symbol.Bid * 0.5, Symbol.Digits);
+                var r = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, "TP-coupe", Math.Round(px * 0.98, Symbol.Digits), null,
+                    ProtectionType.Absolute, Server.Time.AddDays(30), t);
+                if (!r.IsSuccessful) { Say("trace", "⚠️ Trace non posée (" + r.Error + ") : les entrées sont retirées quand même"); return; }
+            }
+        }
+
+        static string To36(long v)
+        {
+            if (v <= 0) return "0";
+            string s = "";
+            while (v > 0) { int d = (int)(v % 36); s = (char)(d < 10 ? '0' + d : 'a' + d - 10) + s; v /= 36; }
+            return s;
         }
 
         // ------------------------------------------------------------------ outils

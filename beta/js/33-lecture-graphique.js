@@ -31,7 +31,7 @@ function rdBars(inst, ut) {
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
-  RD.dT = setTimeout(() => { if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } }, 120);
+  RD.dT = setTimeout(() => { if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k] : []; };
 

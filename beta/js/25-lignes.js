@@ -351,6 +351,7 @@ async function lnArm(T, X) {
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
   let rob = false;
   if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
+  daRearmed(T);
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
   toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
@@ -577,7 +578,7 @@ function lnOrderGone(o) {
   if (lnActive(mine)) lnSave(mine, { orderId: '', cid: '' }).then(() => lnTick()).catch(() => { }); /* expiration de sécurité : on repose si le scénario tient */
   return true;
 }
-async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi') {
+async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi', by = 'me', hit = 0) {
   let s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s) || LN.off[sid]) return;
   LN.off[sid] = 1; /* à partir d'ici plus aucun envoi pour elle, même si la surveillance est en plein tour */
   const gone = async () => { const po = lnPosOf(s.cid) || lnPosOf(s.rcid) || lnPosOf(s.pk); if (po) { await lnFilled(s, String(po.positionId)); throw new Error('elle vient de se déclencher.'); } };
@@ -589,7 +590,7 @@ async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi') {
       if (!OR.ord[s.orderId]) { const o = Object.values(OR.ord).find(x => [s.cid, s.pk].some(k => k && (ordCmt(x) + ' ').startsWith('TP-app ' + k + ' '))); if (o) s = await lnSave(s, { orderId: String(o.orderId) }); }
       if (OR.ord[s.orderId]) { await lnCancelOrder(s); await ordReconcile(); await gone(); if (OR.ord[s.orderId]) throw new Error('cTrader n’a pas retiré l’ordre.'); }
     }
-    await lnStop(s, 'expired', why);
+    await lnStop(s, 'expired', why); await daKeep(daOfLine(s, by, hit)).catch(() => { });
   } finally { delete LN.off[sid]; }
 }
 /* ---------- robot cloud : ordre garé porteur du plan, observation, reprise ---------- */
@@ -649,6 +650,7 @@ async function lnRobotPlace(s) {
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
+  if (ordRobotCut()) await arMark(S).catch(() => { }); /* la ligne d'arrêt d'abord : tu peux fermer l'appli juste après */
   await lnSave(s, { pk: cid }); /* noté AVANT de partir : si la réponse se perd, on cherche ce plan chez cTrader au lieu de surveiller en double */
   let r; try { lnGuard(s); r = await lnGo(s, ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid })); }
   catch (e) { if (!e.lost) await lnSave(s, { pk: '' }); throw e; }
@@ -693,6 +695,7 @@ async function lnRobotObserve(s) {
   if (!alive) return lnRobotTakeBack(s);
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   { const dl = await lnDealOf({ ...s, orderId: '' }, s.armT); if (dl) return lnFilled(s, String(dl.positionId)); } /* entrée faite, et déjà refermée */
+  if (ordRobotCut()) { await new Promise(r => setTimeout(r, 1500)); await ordReconcile(); if (!lnActive((CT.orLines || {})[s.sid])) return; } /* peut-être ta ligne d'arrêt : sa trace le dit */
   return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué ou cassure passée). Le détail est dans le journal du robot (cTrader → Algo).');
 }
 /* nouveau plan pour le robot : l'ancien ordre doit être VRAIMENT retiré d'abord (retrait refusé = il vient peut-être de se remplir → jamais de 2ᵉ ordre) */

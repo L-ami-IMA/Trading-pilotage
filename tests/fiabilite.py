@@ -2,14 +2,14 @@
 from base import *
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,x if not c else '')
-new=lambda p:p.evaluate("__FK.log.filter(l=>l[0]===2106&&!/^TP-(robot|suit|stop)/.test(l[1].comment||'')).length")
+new=lambda p:p.evaluate("__FK.log.filter(l=>l[0]===2106&&!/^TP-(robot|suit|stop|ligne|coupe)/.test(l[1].comment||'')).length")
 toasts=lambda p:p.evaluate("[...document.querySelectorAll('.toast span')].map(x=>x.textContent).join(' | ')")
 LN="""async o=>{const at=new Date(Date.now()-3*36e5).toISOString();await ctSave({orLines:{z1:{sid:'z1',inst:'DAX',side:1,lot:1,kind:'touch',ut:'H1',minN:0,state:'wait',at,armT:Date.now()-3*36e5,exp:Date.now()+72e5,symId:101,geo:{type:'h',id:'h1',ut:'H1',a:{p:24300,t:Date.now()-4*36e5},tol:5},did:'h1',slD:30,slD0:30,tpD:60,exit:{m:'tp'},orderId:'',cid:'',...o}}});}"""
 POS="__FK.pos['601']={positionId:601,tradeData:{symbolId:101,volume:100,tradeSide:1,openTimestamp:Date.now()-36e5,comment:'TP-app abc1'},price:24300,stopLoss:24270,takeProfit:24360,positionStatus:1};"
 DEAL="__FK.deals.push({dealId:61,orderId:500,positionId:601,executionPrice:24300,volume:100,filledVolume:100,tradeSide:1,symbolId:101,executionTimestamp:Date.now()-36e5,dealStatus:2});"
 FIN="__FK.deals.push({dealId:62,orderId:502,positionId:601,executionPrice:24270,volume:100,filledVolume:100,tradeSide:2,symbolId:101,executionTimestamp:Date.now()-18e5,dealStatus:2,closePositionDetail:{grossProfit:-3000,swap:0,commission:0,moneyDigits:2}});"
 def ligne(b,avant,o,ms=5000):
-    ctx,p,e=opened(b,'calme'); p.evaluate("__FK.still=true;"+avant); p.evaluate(LN,o); p.evaluate("(async()=>{await ordC();await ordReconcile();await lnTick();})()"); p.wait_for_timeout(600); p.evaluate("lnTick()"); p.wait_for_timeout(ms-600); return ctx,p,e
+    ctx,p,e=opened(b,'calme'); p.evaluate("__FK.still=true;__FK.path=()=>24310;__FK.wig=.5;"+avant); p.evaluate(LN,o); p.evaluate("(async()=>{await ordC();await ordReconcile();await lnTick();})()"); p.wait_for_timeout(600); p.evaluate("lnTick()"); p.wait_for_timeout(ms-600); return ctx,p,e
 etat=lambda p:p.evaluate("CT.orLines.z1.state")
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')

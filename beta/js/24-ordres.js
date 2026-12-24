@@ -91,6 +91,7 @@ async function ordReconcile() {
   if (ch) await ctSave({ orPil: P });
   if (typeof opSeen === 'function') opSeen();
   OR.rec = OR.gen; /* OR.pos / OR.ord sont à jour pour cette connexion */
+  await arTrace().catch(() => { }); /* retirés par le robot (ligne d'arrêt) : leur vraie raison d'abord */
   /* ordre annulé ou expiré pendant que l'appli était fermée : la fiche redevient libre (sinon elle resterait « ordre en attente » pour toujours).
      Rempli = une position ou une transaction porte son n° : la synchro s'en charge. */
   for (const t of trades.filter(x => ordPendOf(x) && x.ctOrd.kind !== 'line' && Date.now() - toTs(x.ctOrd.at) > 6e4)) {
@@ -121,7 +122,7 @@ function ordParked(o) {
   return Number.isFinite(m) && m > 0 ? Math.abs(p - m) > 0.2 * m : true;
 }
 /* ordres à montrer (sans la mécanique du robot : battement, ordres garés, marques) */
-const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !ordIsFolMark(o) && !(ordIsCarrier(o) && ordParked(o)));
+const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !ordIsFolMark(o) && !arIsCap(o) && !arIsCut(o) && !(ordIsCarrier(o) && ordParked(o)));
 /* liste « En cours » : un ordre posé pour une entrée sur ligne est déjà sur sa carte (Désarmer) → pas de doublon */
 const ordListOrds = () => { const own = new Set((typeof lnList === 'function' ? lnList() : []).map(s => String(s.orderId || ''))); return ordVisOrds().filter(o => !own.has(String(o.orderId))); };
 function ordRobot() {
@@ -133,11 +134,12 @@ function ordRobot() {
 }
 const ordRobotAlive = () => !!ordRobot();
 const ordRobotFol = () => (ordRobot() || {}).v >= 3; /* robot v3 : fait aussi suivre leur ligne au stop et à l'objectif */
+const ordRobotCut = () => (ordRobot() || {}).v >= 4; /* robot v4 : respecte la ligne d'arrêt du jour appli fermée (48-ligne-arret.js) */
 function ordRobotNote() { if (ordRobotAlive() && Date.now() - toTs(CT.robotSeen || 0) > 36e5) ctSave({ robotSeen: new Date().toISOString() }).catch(() => { }); }
 /* bandeau d'état du robot (seulement s'il a déjà été vu une fois : pas de bruit avant son installation) */
 function ordRobotHtml() {
   const r = ordRobot();
-  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 3 ? '. Mise à jour à faire sur PC : il fera aussi suivre leur ligne au stop et au TP' : ''}</small></span></div>`; }
+  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 4 ? `. Mise à jour à faire sur PC (version 4) : il respectera aussi ta ligne d’arrêt${r.v < 3 ? ' et fera suivre leur ligne au stop et au TP' : ''}` : ', ta ligne d’arrêt comprise'}</small></span></div>`; }
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
   return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot arrêté</b><small>Rien ne se passe appli fermée. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
 }
@@ -353,14 +355,14 @@ function ordNewTicket(o = {}) {
   return {
     inst: o.inst || (typeof CV !== 'undefined' && CV.on && CV.inst) || (favList()[0] || 'DAX'), spec: null, side: o.side || 0, type: o.type || 'mkt', price: o.price || '',
     lot: o.lot || '', sl: o.sl || '', tp: o.tp || '', fid: o.fid || '', plan: o.plan || null, from: o.from === 'prep' ? 'prep' : 'free', /* graphique ou libre : même brouillon */
-    exit: o.exit || { m: 'tp', d: D.d || 1, be: D.be || 1, at: D.at || 2 }, ln: o.ln || null, lk: { ...(o.lk || {}) }, sf: null, t0: Date.now(), mode: o.mode || '', wait: !!o.wait, pick: '', state: '', res: null, cid: '', compact: false
+    exit: o.exit || { m: 'tp', d: D.d || 1, be: D.be || 1, at: D.at || 2 }, ln: o.ln || null, lk: { ...(o.lk || {}) }, sf: null, t0: Date.now(), mode: o.mode || '', re: o.re || '', wait: !!o.wait, pick: '', state: '', res: null, cid: '', compact: false
   };
 }
 /* brouillon : le ticket fermé avec ✕ se retrouve tel quel (même après redémarrage, 24 h) ; effacé à l'envoi ou par « Effacer » */
 const ORD_DRAFT_H = 24;
 const ordDraftKeyPrep = T => [T.fid || '__new', String(T.inst || '').toUpperCase(), T.plan && T.plan.dir || T.side, ...(T.plan ? [T.plan.entry, T.plan.sl, T.plan.tp, T.plan.lot, T.plan.m, ...['price', 'sl', 'tp'].map(k => { const l = (T.plan.lk || {})[k] || {}; return (l.did || '') + (l.m > 0 ? '+' + l.m : ''); })] : [])].join('|'); /* fiche modifiée depuis = nouveaux niveaux, jamais l'ancien stop */
 function ordDraftOf(T) { const K = T.lk || {}; /* niveau accroché : sa ligne suffit, son prix bouge tout seul (pas d'écriture à chaque tick) */
-  return { inst: T.inst, side: T.side, type: T.type, price: T.price, lot: T.lot, sl: K.sl ? '' : T.sl, tp: K.tp ? '' : T.tp, exit: T.exit, lk: K, ln: T.ln && { ...T.ln, ...(K.sl ? { slD: '' } : {}), ...(K.tp ? { tpD: '' } : {}) }, fid: T.fid, from: T.from, plan: T.plan, key: T.from === 'prep' ? ordDraftKeyPrep(T) : '' }; }
+  return { inst: T.inst, side: T.side, type: T.type, price: T.price, lot: T.lot, sl: K.sl ? '' : T.sl, tp: K.tp ? '' : T.tp, exit: T.exit, lk: K, ln: T.ln && { ...T.ln, ...(K.sl ? { slD: '' } : {}), ...(K.tp ? { tpD: '' } : {}) }, fid: T.fid, from: T.from, plan: T.plan, ...(T.re ? { re: T.re } : {}), key: T.from === 'prep' ? ordDraftKeyPrep(T) : '' }; }
 const ordDraftFresh = d => d && Date.now() - toTs(d.at) < ORD_DRAFT_H * 36e5;
 /* un brouillon PAR INSTRUMENT (24/12, sa remarque : « Ordre » sur le BTC ouvrait son brouillon DAX) : le ticket s'ouvre toujours sur l'instrument affiché, les autres brouillons attendent et c'est dit.
    Clés de `CT.orDraft` : 'prep' (fiche), 'f:DAX', 'f:BTC'… ; 'free' = l'ancien brouillon unique, encore lu. */
@@ -845,8 +847,9 @@ async function ordSend() {
   if (trailOpen) req.trailingStopLoss = true;
   /* trace écrite AVANT l'envoi : si la réponse se perd, la prochaine synchro sait que cet ordre vient de toi */
   const keepS = Object.fromEntries(Object.entries(CT.orSent || {}).filter(([, v]) => Date.now() - toTs(v.at) < 30 * 864e5));
-  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, exit: T.exit, kind: X.kind, fol, ag, ...(sf ? { sf } : {}) } } }).catch(() => { });
+  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, ...(X.mkt ? {} : { px: ordRound(X.price, dg) }), exit: T.exit, kind: X.kind, fol, ag, ...(sf ? { sf } : {}) } } }).catch(() => { });
   try {
+    if (!X.mkt && ordRobotCut()) await Promise.race([arMark(S), new Promise(r => setTimeout(r, 3000))]).catch(() => { }); /* ordre qui va attendre : le robot connaît d'abord ta ligne d'arrêt */
     const c = await ordC();
     const fillW = X.mkt ? ordWait((ty, P) => (ty === 'filled' || ty === 'partial') && P.order && (P.order.clientOrderId === cid || P.position?.tradeData?.comment === comment), 20000, { cid }) : null;
     if (fillW) fillW.catch(() => { });
@@ -864,7 +867,7 @@ async function ordSend() {
       if (T.from === 'prep' && T.fid) { await ordFichePending(T, X, o, cid); T.res.fiche = true; }
       else if (T.fid && T.fid !== '__new') await ordFichePatchPending(T.fid, X, o, cid);
       ordPilotPrepare(cid, T, X, null);
-      T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon();
+      T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon(); daRearmed(T);
     }
     if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { });
   } catch (e) {
@@ -1023,9 +1026,9 @@ async function ordClosePos(posId, half) {
   } catch (e) { toast(ordHuman(e), true); ordVib([60, 40, 60]); }
   finally { delete OR.busy[posId]; draw(); }
 }
-async function ordCancel(orderId, auto) { /* auto : c'est l'appli qui annule ; l'erreur remonte au lieu d'un message */
-  OR.busy['o' + orderId] = 1; ordRenderPos();
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (!auto) toast('✕ Ordre en attente annulé.'); }
+async function ordCancel(orderId, auto, by = 'me', hit = 0) { /* auto : c'est l'appli qui annule ; l'erreur remonte au lieu d'un message */
+  OR.busy['o' + orderId] = 1; ordRenderPos(); const was = OR.ord[orderId], rec = was && arMine(was) ? daOfOrd(was, by, hit) : null;
+  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (rec) await daKeep(rec).catch(() => { }); if (!auto) toast('✕ Ordre en attente annulé.'); }
   catch (e) { if (auto) throw e; toast(ordHuman(e), true); }
   finally { delete OR.busy['o' + orderId]; ordRenderPos(); }
 }
@@ -1520,7 +1523,7 @@ function ordSettingsHtml() {
   const perm = CT.ordPerm === 'ro' ? '<em class="tc-bad">Clé en lecture seule : refais-la avec l’accès « Trading ».</em>' : CT.ordPerm === 'ok' ? '<em class="tc-ok">Droit de trading vérifié.</em>' : 'Droit de trading pas encore vérifié (au 1er ordre).';
   return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
     + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
-    + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli ouverte')
+    + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot version 4')
     + sw('autoShot', CT.autoShot !== false, 'Photos automatiques', 'Une photo du graphique à l’entrée et à la sortie de chaque position')
     + `<div class="sr col"><span><b>Robot cloud</b><small>Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne.</small></span>${ordRobotHtml() || `<small>${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
 }

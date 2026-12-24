@@ -185,7 +185,7 @@ function hmStoppedHtml() {
 /* ce qui attend vraiment chez cTrader, relu maintenant ; une erreur si on ne peut pas le savoir */
 async function hmWaitRead() { if (typeof ordAvail !== 'function' || !ordAvail()) return []; await ordC(); await ordReconcile(); return hmWaiting(); }
 async function hmWaitCancel(W) {
-  for (const w of W) { if (w[0] === 'l') await lnDisarm(w.slice(2)); else await ordCancel(w.slice(2)); }
+  for (const w of W) { if (w[0] === 'l') await lnDisarm(w.slice(2), 'Désarmée : tu as arrêté ta journée', 'day'); else await ordCancel(w.slice(2), false, 'day'); }
   return hmWaitRead();
 }
 async function hmStopGo(a) {
@@ -247,10 +247,12 @@ function hmLaneData(live) {
   const arw = d => sgn(d) > 0 ? '▲' : sgn(d) < 0 ? '▼' : '', names = (L, f) => L.slice(0, 2).map(f).join(', ') + (L.length > 2 ? '…' : '');
   /* clé, icône, titre, aperçu, ton, nombre, contenu, demande un geste maintenant ? */
   const og = typeof ogWrongL === 'function' ? ogWrongL() : [];
+  const da = daTodo(), daN = !daCut();
   return [
     ['og', 'link', og.length > 1 ? 'Fiches à vérifier' : 'Fiche à vérifier', names(og, t => `${t.tInstrument || '—'} ${arw(t.tDirection)}`) + ', reliée à la mauvaise position ?', 'amber', og.length, () => body(og, ogCardHtml, 3), 1],
     ['bil', 'book', bil.length > 1 ? 'Bilans à faire' : 'Bilan à faire', bil.length ? `${bil[0].t.tInstrument || '—'} ${arw(bil[0].t.tDirection)}, ${bil.every(p => bilCold(p.t)) ? `mieux à froid, dès ${new Date(Math.min(...bil.map(p => closedTs(p.t))) + BIL_COLD).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `deux questions, encore ${bil[0].left} h`}` : '', 'amber', bil.length, () => body(bil, bilCard, 3), bil.length && (bil.some(p => !bilCold(p.t)) || Object.keys(BIL).length) ? 1 : 0],
     ['ct', 'link', 'À relier à une fiche', names(ctP, p => `${p.instr} ${arw(p.dir)}`) + ' clôturée' + (ctP.length > 1 ? 's' : ''), 'blue', ctP.length, () => ctLaneHtml(), 1],
+    ['da', 'loop', da.length > 1 ? 'Entrées désarmées' : 'Entrée désarmée', daN ? (da.length > 1 ? 'Ont-elles encore du sens ?' : `${da.length ? `${da[0].inst} ${da[0].side > 0 ? '▲' : '▼'} : ` : ''}encore du sens ?`) : 'À revoir demain', 'amber', da.length, () => daLaneHtml(), daN ? 1 : 0],
     ['prep', 'target', prepd.length > 1 ? 'Positions préparées' : 'Position préparée', names(prepd, t => `${t.tInstrument || 'Sans instrument'} ${arw(t.tDirection)}${S(t.tEntryPlan) ? ' à ' + pxTxt(t.tEntryPlan) : ''}`), 'green', prepd.length, () => body(prepd, tItem, 3), 1],
     ['armed', 'pin', armed.length > 1 ? 'Entrées armées' : 'Entrée armée', names(armed, s => `${s.inst} ${s.side > 0 ? '▲' : '▼'}`) + ' attend' + (armed.length > 1 ? 'ent' : '') + ' le prix', 'amber', armed.length, () => lnHomeHtml(), 0],
     ['opp', 'flag', opps.length > 1 ? 'Opportunités à préparer' : 'Opportunité à préparer', names(opps, anaTitle), 'green', opps.length, () => body(opps, aItem, 3), 1],

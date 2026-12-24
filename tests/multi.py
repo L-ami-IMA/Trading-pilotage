@@ -3,7 +3,7 @@ from base import *
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,x if not c else '')
 MI=open(DEPOT+'/robot/miroir-test.js').read()
-new=lambda p:p.evaluate("__FK.log.filter(l=>l[0]===2106&&!/^TP-(robot|suit|stop)/.test(l[1].comment||'')).length")
+new=lambda p:p.evaluate("__FK.log.filter(l=>l[0]===2106&&!/^TP-(robot|suit|stop|ligne|coupe)/.test(l[1].comment||'')).length")
 # L = [[sid, prix, stop, objectif, lot, genre, sens, champs en plus]]
 ARM="""async L=>{const n=Date.now(),o={};for(const [sid,p,sl,tp,lot,kind,side,x] of L)o[sid]={sid,inst:'DAX',side,lot,kind,ut:'M5',minN:0,state:'wait',at:new Date(n-36e5).toISOString(),armT:n-36e5,exp:n+72e5,symId:101,geo:{type:'h',id:'g'+sid,ut:'H1',a:{p,t:n-2*36e5},tol:5},did:'g'+sid,slD:sl,slD0:sl,tpD:tp,exit:{m:'tp'},orderId:'',cid:'',...(x||{})};await ctSave({orLines:o});}"""
 ST="()=>Object.fromEntries(Object.values(CT.orLines).map(s=>[s.sid,s.state]))"

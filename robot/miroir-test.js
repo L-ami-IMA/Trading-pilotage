@@ -3,7 +3,7 @@
 // But : vérifier le protocole appli ↔ robot (commentaires, ordres garés, battement, pilote) de bout en bout.
 (() => {
   const S = () => window.__FK;
-  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : 'TP-robot coeur v3', StopTag = 'TP-stop ', FolTag = 'TP-suit ', FolGapSec = 120, OrphanSec = 60;
+  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : 'TP-robot coeur v4', StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
   const Minute = 6e4, Hour = 36e5, Day = 864e5, Week = 7 * Day, Gtd = 15 * Minute;
   const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {} };
   const Print = m => { R.log.push(m); };
@@ -251,11 +251,52 @@
     }
     OnLine(o, L, s, Ln, px, tol, parked);
   }
-  function Lines() { const fols = Fols(); for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment)) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o, fols); } catch (e) { Fail(o, e.message); } } }
+  // ---- 4. ligne d'arrêt du jour
+  const IsApp = c => !!c && c.startsWith(AppTag);
+  const History = () => (S().deals || []).filter(d => d.closePositionDetail).map(d => { const c = d.closePositionDetail, k = 10 ** (c.moneyDigits || 2); return { PositionId: d.positionId, NetProfit: ((c.grossProfit || 0) + (c.swap || 0) + (c.commission || 0)) / k, ClosingTime: d.executionTimestamp }; });
+  function ReadCap() {
+    let best = null;
+    for (const o of PendingOrders()) {
+      if (!o.Comment || !o.Comment.startsWith(CapTag)) continue; const f = o.Comment.slice(CapTag.length).trim().split('/'); if (f.length < 3) continue;
+      const v = f[0].split(','), d0 = B36(f[1]), ack = B36(f[2]); if (v.length < 2 || d0 === null || ack === null) continue;
+      const c = { A: N(v[0]), B: N(v[1]), Day0: d0, Ack: ack, Id: o.Id }; if (isNaN(c.A) || isNaN(c.B)) continue; if (!best || c.Id > best.Id) best = c;
+    }
+    return best;
+  }
+  function Hit() {
+    if (window.__RB_OLD || window.__RB_V3) return 0;
+    const c = ReadCap(); if (!c) return 0; const nw = now(), k = Flr(Math.trunc(nw / Minute) - c.Day0, 1440); if (k < 0) return 0;
+    const key = History().length + '|' + Positions().length + '|' + k + '|' + c.Id; if (key === R.hitKey) return R.hitAt;
+    const start = (c.Day0 + k * 1440) * Minute, lim = k === 0 ? c.A : c.B; let at = 0, sum = 0;
+    if (k === 0 || lim > 0) {
+      const open = new Set(Positions().map(p => String(p.Id))), by = {};
+      for (const h of History()) { if (open.has(String(h.PositionId))) continue; const d = by[h.PositionId] || (by[h.PositionId] = { Net: 0, Last: 0 }); d.Net += h.NetProfit; d.Last = Math.max(d.Last, h.ClosingTime); }
+      if (lim <= 0) at = start;
+      for (const d of Object.values(by).filter(x => x.Last >= start && x.Last <= nw).sort((a, b) => a.Last - b.Last)) { sum += d.Net; if (-sum >= lim - 1e-6) { if (at === 0) at = d.Last; } else at = 0; }
+    }
+    R.hitKey = key; R.hitAt = at > c.Ack * Minute ? at : 0; return R.hitAt;
+  }
+  function Doomed(o, hit) { if (hit <= 0 || !IsApp(o.Comment)) return false; if (!LineTok(o.Comment)) return true; const L = ParseLine(o.Comment); return !L || L.ArmT <= hit; }
+  function Cut() {
+    if (!PendingOrders().some(o => IsApp(o.Comment))) return; const hit = Hit(); if (hit <= 0) return;
+    const L = PendingOrders().filter(o => Doomed(o, hit)); if (!L.length) return;
+    Trace(hit, L.map(o => Cid(o.Comment)).filter(c => c !== '' && !HasPos(c))); let n = 0;
+    for (const o of L) { if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; const r = R.noCancel ? { ok: false, err: 'refus' } : CancelPendingOrder(o); if (r.ok) { n++; delete R.ordWait[o.Id]; delete R.ordFails[o.Id]; } else Fail(o, 'ligne d’arrêt touchée mais retrait refusé'); }
+    if (n > 0) Print(`🛑 Ligne d’arrêt touchée : ${n} retirée(s)`);
+  }
+  function Trace(hit, cids) {
+    const head = CutTag + Math.trunc(hit / Minute).toString(36);
+    for (const o of PendingOrders()) if (o.Comment && o.Comment.startsWith(CutTag)) for (const c of o.Comment.split(' ').slice(2)) { const i = cids.indexOf(c); if (i >= 0) cids.splice(i, 1); }
+    while (cids.length > 0) {
+      let t = head; while (cids.length > 0 && t.length + 1 + cids[0].length <= 100) t += ' ' + cids.shift(); if (t === head) return;
+      const s = sym(), px = round(s.Bid * 0.5, s.Digits); PlaceLimitOrder('Buy', s.VolumeInUnitsMin, px, 'TP-coupe', round(px * 0.98, s.Digits), null, now() + 30 * Day, t);
+    }
+  }
+  function Lines() { const fols = Fols(), hit = Hit(); for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment) || Doomed(o, hit)) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o, fols); } catch (e) { Fail(o, e.message); } } }
   Object.assign(R, {
-    ParseLine, LineAt, OpenMs, Fols, Follow, ParseFol, Events, Lines, Pilot, Heartbeat, CleanStops,
-    start() { R.on = true; Heartbeat(); Lines(); Print('robot démarré'); },
-    tick() { if (!R.on) return; Pilot(); Lines(); Follow(); CleanStops(); if (now() >= R.hbNext) Heartbeat(); },
+    ParseLine, Hit, Cut, ReadCap, LineAt, OpenMs, Fols, Follow, ParseFol, Events, Lines, Pilot, Heartbeat, CleanStops,
+    start() { R.on = true; Heartbeat(); Cut(); Lines(); Print('robot démarré'); },
+    tick() { if (!R.on) return; Cut(); Pilot(); Lines(); Follow(); CleanStops(); if (now() >= R.hbNext) Heartbeat(); },
     stop() { R.on = false; for (const o of PendingOrders().filter(x => x.Label === HbLabel)) CancelPendingOrder(o); Print('robot arrêté'); }
   });
 })();

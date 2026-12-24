@@ -5,9 +5,10 @@
      Restent : les positions ouvertes (avec leur stop), ce qu'il réarme ensuite exprès (appui de 2 s), les ordres posés ailleurs que dans l'appli (dits), le battement et les marques du robot.
    · Jamais « désarmée » sans l'avoir relu chez cTrader ; pas confirmé = c'est écrit, avec un bouton, et l'appli réessaie.
    · Juste après une clôture, aucune entrée ne part tant que son résultat n'est pas connu (20 s au plus) : c'est peut-être celle qui touche la ligne.
-   Limite : appli ouverte. Le robot ne connaît pas la ligne d'arrêt ; à la réouverture, ce qui reste est désarmé avant tout nouvel envoi.
+   Appli fermée : le ROBOT V4 fait pareil. L'appli lui laisse la ligne dans un petit ordre garé (`arMark`, « TP-ligne … ») ; il laisse la trace de ce qu'il retire
+   (« TP-coupe … »), lue par `arTrace` à la réouverture. Robot plus ancien ou arrêté : à la réouverture, ce qui reste est désarmé avant tout nouvel envoi.
    ========================================================================== */
-const AR = { busy: false, wait: {}, next: 0, okAt: 0, syncAt: 0 };
+const AR = { mk: false, mkAt: 0, tr: false, busy: false, wait: {}, next: 0, okAt: 0, syncAt: 0 };
 const arOn = () => typeof ordAvail === 'function' && ordAvail() && dataLoaded && CT.lineCut !== false;
 /* à quelle heure la ligne a été touchée aujourd'hui (0 = pas touchée, ou repassée au-dessus depuis) */
 function arHitAt() {
@@ -34,7 +35,7 @@ async function arCheck(force) {
   try {
     await hmWaitRead(); const W = arLeft(at), off = [], ko = []; let ran = 0;
     for (const [k, n] of W) {
-      try { if (k[0] === 'l') await lnDisarm(k.slice(2), 'Désarmée : ligne d’arrêt du jour touchée'); else await ordCancel(k.slice(2), true); off.push(n); }
+      try { if (k[0] === 'l') await lnDisarm(k.slice(2), 'Désarmée : ligne d’arrêt du jour touchée', 'line', at); else await ordCancel(k.slice(2), true, 'line', at); off.push(n); }
       catch (e) { if (/vient de se déclencher/.test(e.message)) ran++; else ko.push(n); }
     }
     if (W.length) { /* relu : seul ce qui n'est plus chez cTrader est dit désarmé */
@@ -48,6 +49,7 @@ async function arCheck(force) {
       if (ko.length) toast('Ligne d’arrêt touchée : cTrader n’a pas retiré tous tes ordres. Vérifie.', true);
       renderAll();
     }
+    arMark().catch(() => { }); /* le robot sait que c'est déjà fait : ce qui est réarmé ensuite exprès n'est plus retiré */
   } catch { AR.next = Date.now() + 3e4; /* cTrader injoignable : on ne dit rien de faux, on réessaie */ }
   finally { AR.busy = false; }
 }
@@ -66,15 +68,62 @@ async function arBefore() {
   else for (let i = 0; i < 40 && ctBusy; i++) await new Promise(r => setTimeout(r, 250));
   await arCheck(true); return true;
 }
+/* ---------- robot v4 : la ligne d'arrêt appli fermée ----------
+   « TP-ligne <montant aujourd'hui>,<montant les jours suivants>/<minuit d'aujourd'hui, min b36>/<déjà traité jusqu'à, min b36> ». Le robot compte lui-même les clôtures cTrader. */
+const arIsCap = o => /^TP-ligne /.test(ordCmt(o)), arIsCut = o => /^TP-coupe /.test(ordCmt(o));
+/* les jours suivants : tes réglages de base et ton droit, sans ce qui ne vaut qu'aujourd'hui (plan du jour, risque réduit) */
+function arBaseLine() { const l0 = cfg0('loss'), d = cfg0('riskDef'), mp = cfg0('maxPos'); let x = 0; try { x = (expoLadder() || {}).eur || 0; } catch { } const per = d > 0 && x > 0 ? Math.min(d, x) : d || x, l = l0 > 0 ? (d > 0 && per > 0 && per < d ? l0 * per / d : l0) : 0, w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l || w; }
+function arCapTxt() {
+  const n = v => String(+Math.max(0, v).toFixed(2)), k = todayKey(), at = arHitAt(), away = trades.filter(t => isClosed(t) && !(t.ct && t.ct.posId) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0); /* prises ailleurs : le robot ne les voit pas */
+  return `TP-ligne ${n(dayStopLine() + away)},${n(arBaseLine())}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(at ? Math.ceil(at / 6e4) : 0).toString(36)}`;
+}
+async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n'attend pas encore) */
+  if (AR.mk || !OR.c || OR.rec !== OR.gen || !ordRobotCut() || !dataLoaded) return;
+  AR.mk = true;
+  try {
+    const M = Object.values(OR.ord).filter(arIsCap), drop = async o => { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; };
+    if (CT.lineCut === false || !(dayStopLine() > 0)) { for (const o of M) await drop(o); return; }
+    const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(arMine).map(o => Number(o.tradeData.symbolId))]; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
+    if (!S && !W.length && !M.length) return;
+    if (at && AR.okAt < at) return; /* touchée et pas encore traitée ici : on ne dit pas au robot que c'est fait */
+    const txt = arCapTxt(), ok = M.find(o => ordCmt(o) === txt); if (ok) { for (const o of M) if (o !== ok) await drop(o); return; }
+    const Z = S || await ordSpecById(W[0] || M[0].tradeData.symbolId); if (!(ordQuote(Z.id).bid > 0)) { await ordSubNeeded(); return; }
+    await ordParkSend(Z, 1, Math.max(10 ** -ordDg(Z) * 100, ordQuote(Z.id).bid * 0.02), { comment: txt, timeInForce: 1, expirationTimestamp: Date.now() + 9 * 864e5 }); /* la nouvelle d'abord : le robot n'est jamais sans consigne */
+    for (const o of M) await drop(o);
+  } finally { AR.mk = false; }
+}
+/* ce que le robot a retiré pendant que l'appli était fermée (lu à chaque relecture de cTrader) */
+async function arTrace() {
+  const C = Object.values(OR.ord).filter(arIsCut); if (AR.tr || !C.length || !dataLoaded) return;
+  AR.tr = true;
+  try {
+    let n = 0;
+    for (const o of C) {
+      const [, h, ...ids] = ordCmt(o).split(' '), hit = parseInt(h, 36) * 6e4, off = []; let wait = false;
+      for (const cid of ids) {
+        const has = x => (ordCmt(x) + ' ').startsWith(`TP-app ${cid} `); if (Object.values(OR.ord).some(has)) { wait = true; continue; } /* pas encore retirée : on ne le dit pas */
+        if (Object.values(OR.pos).some(has)) continue; /* entrée juste avant : sa position est là */
+        const s = Object.values(CT.orLines || {}).find(x => [x.cid, x.rcid, x.pk].includes(cid)), e = s ? (lnActive(s) ? daOfLine(s, 'robot', hit) : null) : daOfSent(cid, 'robot', hit); if (!e || daList().some(x => x.id === e.id)) continue;
+        if (await lnDealOf(s ? { ...s, orderId: '', cid } : { symId: Number((Object.values(OR.spec).find(z => z.inst === e.inst) || {}).id), lot: e.lot, side: e.side, armT: toTs((CT.orSent[cid] || {}).at), orderId: '', cid }, s ? s.armT : toTs((CT.orSent[cid] || {}).at))) continue; /* entrée, et déjà refermée */
+        await daKeep(e); n++; off.push(`${e.inst} ${e.side > 0 ? 'achat' : 'vente'}${e.px ? ' ' + pxTxt(+Number(e.px).toFixed(2)) : ''}`);
+        if (s) { await lnSave(s, { orderId: '', pk: '' }); await lnStop((CT.orLines || {})[s.sid], 'expired', 'Désarmée par le robot : ligne d’arrêt du jour touchée'); }
+        else { const t = trades.find(x => x.ctOrd && x.ctOrd.cid === cid && x.ctOrd.status === 'pending'); if (t) { const at = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: 'gone' }, events: [...(t.events || []), { date: at, label: 'Ordre retiré par le robot : ligne d’arrêt du jour touchée' }], updated: at }; await dbPut('trades', u); upsert(trades, u); } }
+      }
+      if (off.length && dayOf(hit) === todayKey()) { const p = arLog(); await ctSave({ arLog: { day: todayKey(), at: p ? p.at : hit, off: [...(p ? p.off : []), ...off], ko: p ? p.ko : [], ran: p ? p.ran || 0 : 0, ext: p ? p.ext || 0 : ordListOrds().filter(x => !arMine(x)).length, rob: 1 } }); }
+      if (!wait) { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); delete OR.ord[o.orderId]; } catch { } } /* lue : la trace ne sert plus */
+    }
+    if (n) { ordVib([30, 60, 30]); toast(`Ligne d’arrêt touchée : le robot a désarmé ${n > 1 ? `${n} entrées` : 'une entrée'} pendant ton absence.`); renderAll(); }
+  } finally { AR.tr = false; }
+}
 /* carte de l'Accueil */
 function arCardHtml() {
   const L = arLog(); if (!L || !(L.off.length || L.ko.length || L.ran)) return ''; const n = L.off.length, k = L.ko.length;
   const row = (x, ok) => `<li class="${/ achat/.test(x) ? 'up' : 'dn'}${ok ? '' : ' ko'}"><i>${/ achat/.test(x) ? '▲' : '▼'}</i><span>${esc(x)}</span><em>${ok ? 'désarmée' : 'pas confirmé'}</em></li>`;
   return `<div class="hw ${k ? 'bad' : 'vol'} ar-c"><div class="hw-t">${hmIc('stop')}<b>Ligne d’arrêt touchée à ${new Date(L.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div>
-    ${n + k ? `<p>${k ? 'cTrader n’a pas confirmé le retrait de tout ce qui attendait.' : n > 1 ? `J’ai désarmé les ${n} entrées qui attendaient encore.` : 'J’ai désarmé l’entrée qui attendait encore.'}</p><ul class="ar-l">${L.ko.map(x => row(x, 0)).join('')}${L.off.map(x => row(x, 1)).join('')}</ul>` : ''}
+    ${n + k ? `<p>${k ? 'cTrader n’a pas confirmé le retrait de tout ce qui attendait.' : n > 1 ? `J’ai désarmé les ${n} entrées qui attendaient encore.` : 'J’ai désarmé l’entrée qui attendait encore.'}${L.rob && !k ? ' Le robot s’en est chargé appli fermée.' : ''}</p><ul class="ar-l">${L.ko.map(x => row(x, 0)).join('')}${L.off.map(x => row(x, 1)).join('')}</ul>` : ''}
     ${k ? '<button type="button" class="hw-b" data-ar-go>Réessayer maintenant</button>' : ''}
     ${L.ran ? `<p>${L.ran > 1 ? `${L.ran} entrées s’étaient déjà déclenchées` : 'Une entrée s’était déjà déclenchée'}, ${L.ran > 1 ? 'elles gardent leur stop' : 'elle garde son stop'}.</p>` : ''}
-    ${L.ext ? `<p>${L.ext > 1 ? `${L.ext} ordres posés` : 'Un ordre posé'} hors de l’appli ${L.ext > 1 ? 'attendent' : 'attend'} encore dans cTrader. Je n’y touche pas.</p>` : ''}</div>`;
+    ${L.ext ? `<p>${L.ext > 1 ? `${L.ext} ordres posés` : 'Un ordre posé'} hors de l’appli ${L.ext > 1 ? 'attendent' : 'attend'} encore dans cTrader. Je n’y touche pas.</p>` : ''}${n ? `<p>Demain, je te dirai si ${n > 1 ? 'elles ont' : 'elle a'} encore du sens.</p>` : ''}</div>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-ar-go]'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Un instant…'; arCheck(true).finally(() => { if (curPage === 'home') renderHome(); }); });
-setInterval(() => { arCheck().catch(() => { }); }, 15000);
+setInterval(() => { arCheck().catch(() => { }); if (!document.hidden) arMark().catch(() => { }); }, 15000);
