@@ -1,6 +1,8 @@
 (()=>{ // faux serveur cTrader minimal
  const now=Date.now(); const S=window.__FK={px:24310,pos:{},ord:{},deals:[],socks:[],nid:9000,log:[],delay:20,fail:false};
  const sc=window.__SC||{}; Object.assign(S,sc.fk||{});
+ /* bougies vues par le miroir du robot (robot/miroir-test.js) */
+ S.bars=(code,_,to)=>{const per={5:5,7:15,9:60}[code]||60,f=S.path||(()=>S.px),out=[];for(let t=Math.floor(to/6e4/per)*per-320*per;t*6e4<to;t+=per){const o=f(t,101),c=f(t+per,101),w=S.wig??1.5;out.push({t:t*6e4,o,h:Math.max(o,c)+w,l:Math.min(o,c)-w,c});}return out;};
  const SYM={101:{symbolId:101,symbolName:'GER40.cash',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1,schedule:[]},102:{symbolId:102,symbolName:'US30.cash',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1},103:{symbolId:103,symbolName:'BTCUSD',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1}};
  class WS{constructor(u){this.u=u;this.readyState=0;setTimeout(()=>{ if(S.fail){this.onerror&&this.onerror({});this.onclose&&this.onclose({});return;} this.readyState=1;S.socks.push(this);this.onopen&&this.onopen({});},S.delay);}
   out(pt,p,id){this.onmessage&&this.onmessage({data:JSON.stringify({payloadType:pt,payload:p,clientMsgId:id})});}
@@ -20,7 +22,7 @@
     return S.noOrders||S.noList||p.toTimestamp-p.fromTimestamp>6048e5?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({order:(S.orders||{})[p.positionId]||[],hasMore:false});
     case 2121:return r({trader:{balance:9940000,moneyDigits:2}});
     case 2137:if(S.barMs&&!p._l){p._l=1;return setTimeout(()=>{const k=S.barMs;S.barMs=0;this.send(JSON.stringify({...m,payload:p}));S.barMs=k;},S.barMs);}if(S.barMax&&p.toTimestamp-p.fromTimestamp>S.barMax||S.barKo)return setTimeout(()=>this.out(2142,{errorCode:'INCORRECT_BOUNDARIES',description:'refus'},m.clientMsgId),S.delay);if(S.barT0)p.fromTimestamp=Math.max(p.fromTimestamp,S.barT0); /* début des données du broker, plage refusée */
-     {const per={1:1,5:5,7:15,9:60,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
+     {const per={1:1,2:2,5:5,6:10,7:15,9:60,10:240,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
       /* marche aléatoire reproductible, calée pour finir au prix actuel : bougies vraisemblables, mêmes à chaque prise */
       const t0=Math.ceil(p.fromTimestamp/6e4/per)*per,ts=[];for(let t=t0;t*6e4<p.toTimestamp&&ts.length<9000;t+=per){const d=new Date(t*6e4),w=d.getUTCDay(),h=d.getUTCHours();if(per<1440&&p.symbolId!==103&&(w===6||w===0&&h<22||w===5&&h>=21))continue;ts.push(t);} ts.splice(0,Math.max(0,ts.length-(p.count||1500))); /* comme le vrai serveur : les plus récentes */
       const R=n=>{let x=Math.imul(n^(n>>>15),2246822519);x^=x>>>13;x=Math.imul(x,3266489917);return((x^(x>>>16))>>>0)/4294967296;};

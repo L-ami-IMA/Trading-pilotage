@@ -167,7 +167,7 @@ async function srLook() {
   const k = srKey(); SV.sel = null; if (SV.busy) return; navigator.vibrate?.(8);
   if (SV.on[k]) { delete SV.on[k]; delete SV.R[k]; CV.tip = ''; srChrome(); cvHintSync(); cvDirty(); return; }
   if (!CV.bars.length) { srTip('Attends les bougies de cTrader'); return; }
-  if (!srMine().length) { srTip(`Trace d’abord ta lecture en ${CV.ut} : une ligne suffit`); const t = $('cvTools'); t.classList.remove('sr-nud'); void t.offsetWidth; t.classList.add('sr-nud'); return; }
+  if (!srMine().length) { srTip(`Trace d’abord ta lecture en ${CV.ut} : une ligne suffit`); const t = CV.el.querySelector('.cv-draw'); t.classList.remove('sr-nud'); void t.offsetWidth; t.classList.add('sr-nud'); return; }
   if (CV.bars.length < SR.WIN && CV.more) { SV.busy = true; srChrome(); srTip('Je remonte dans l’historique…', 15000); try { await srDeep(); } catch { } SV.busy = false; if (!CV.on || srKey() !== k) { CV.tip = ''; srChrome(); cvHintSync(); return; } }
   const B = srClosed(), L = B[B.length - 1]; if (!L) { srChrome(); return; } const no = srNo(), at = L.t + cvPer(CV.ut);
   let F = [srChan(B), srWedge(B)].map((z, i) => z && Object.assign(z, { id: i ? 't' : 'c', at })).filter(Boolean); const out = [];

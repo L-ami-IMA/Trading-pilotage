@@ -293,7 +293,7 @@ function opGraph(t) {
   const po = t.ct && OR.pos[String(t.ct.posId)], pend = !isExec(t) && t.ctOrd, V = (po ? [po.price, po.stopLoss, po.takeProfit] : [pend ? t.ctOrd.price : t.tEntryActual || t.tEntryPlan, t.tStop, t.tTarget]).map(ordNum).filter(v => v > 0);
   OR.posFit = { inst: inst.toUpperCase(), v: V };
   chartOpen();
-  const age = isExec(t) ? Date.now() - execTsOf(t) : 0, L = CV_UTS.slice().reverse(); /* M5 → W1 */
+  const age = isExec(t) ? Date.now() - execTsOf(t) : 0, L = CV_UT6.slice().reverse(); /* M5 → W1 */
   let i = Math.max(0, L.indexOf(CV.ut));
   while (i < L.length - 1 && age / cvPer(L[i]) > (innerWidth - CV_AX) / cvBwFor(L[i]) * 0.8) i++;
   cvSet(inst, L[i]); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; cvDrChrome(); cvDirty();

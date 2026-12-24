@@ -30,3 +30,7 @@ def opened(b,sc,w=412,h=915,extra='',root='beta/'):
 def trois(p): p.evaluate("()=>{if(typeof OT!=='undefined'&&OT&&sfNext(OT)){OT.sf={pl:'hz',re:'rej',me:'chart'};ordCalc()}}"); p.wait_for_timeout(60)
 def fld(p,col,rang): # palette : toucher la case (colonne, rang) du champ de couleurs
     q=p.locator('#cvsFld').bounding_box(); n=p.evaluate("c=>document.querySelectorAll('#cvsFld span')[c].children.length",col); p.touchscreen.tap(q['x']+q['width']*(col+.5)/12,q['y']+q['height']*(rang+.5)/n); p.wait_for_timeout(80)
+def outil(p,k): # le crayon d'abord (il reprend le dernier outil), puis l'outil voulu
+    if p.locator('[data-cvdraw]').is_visible(): p.tap('[data-cvdraw]') if p.evaluate("'ontouchstart' in window") else p.click('[data-cvdraw]')
+    b=p.locator(f'[data-cvtool={k}]'); b.tap() if p.evaluate("'ontouchstart' in window") else b.click()
+

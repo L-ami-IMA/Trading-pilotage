@@ -13,7 +13,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE, les 4 points (« Super. Fait le point numéro 4, je l'aime beaucoup »), et LA BARRE DES UT EN BAS (sa demande : « plus proche du pouce »).
 - **Fait le 24/12 vers 13 h** : MON ÉTAT et RÉGLAGES refaits (sa demande : « Sans mettre des configs ou des infos capitales de côté. Juste plus visuel, plus ergo, plus pratique »).
 - **Fait le 24/12 après-midi** : LE GRAPHIQUE SOUS LE POUCE (sa demande : « Redouble d'effort sur l'interface du graphe concernant les ut, les ordres et la palette des traits. Essaie de trouver mieux ») : UT au pouce, ticket sur une ligne, palette en un champ. Paragraphe plus bas.
-- **PROCHAIN PAS** : son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **Fait le 24/12, 13 h 30 à 15 h** : MENU ROND en plein écran, UT 4H / M10 / M2, et PLUSIEURS ORDRES EN MÊME TEMPS (sa question ; quatre défauts trouvés et corrigés). Deux paragraphes plus bas.
+- **PROCHAIN PAS** : sa réponse sur la ligne d'arrêt (désarmer seul ce qui reste quand elle est touchée ?) ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -390,6 +391,20 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · PALETTE : un champ (gauche → droite = couleur, haut → bas = nuance ; mêmes teintes qu'avant), le trait se colore pendant le glissé, écrit une seule fois au lever (`upFieldInit`). Trois rangées au lieu de sept ; le graphique se range au-dessus (`--pal`). Tout ce qui était réglable l'est encore.
       Le bouton « Style » montre le vrai trait. Un outil en main : « Enchaîner » (`CV.many`, l'outil reste) et « Fini » à la place d'« Ordre ». Appareil photo caché pendant qu'un trait est choisi (il couvrait son bout).
     · Téléphone couché : une seule rangée de commandes, ticket à droite. Piège : `.pl` est déjà une classe (plan du jour) → `.or3`.
+  - MENU ROND ET NEUF UT (24/12, 13 h 27, à sa demande ; `beta/js/47-menu-rond.js`, `23-graphique.js`). Essais : `tests/rond.py`.
+    · En plein écran, toucher un trait ouvre une roue (`#cvRo`, `RO`, `roTap`) : Allonger (Raccourcir / Infini pour une horizontale, Bouts pour une flèche, rien pour un triangle), Dupliquer, Verrouiller / Libérer, Supprimer (« Remettre »), Réglages = vue normale.
+      Le graphique garde toute la place. Chaque choix appuie sur le bouton de `#cvSelBar` : aucune règle en double. Toucher ailleurs referme, puis le vide ramène l'écran. Inerte 220 ms à l'ouverture (près d'un bord, un bouton peut naître sous le doigt).
+      Remplace la règle du 23/12 « en grand, un toucher n'attrape aucun trait ».
+    · 4H, M10, M2 : dans le GRAPHIQUE seulement (`CV_UTS`, neuf). Fiches, analyses, robot et photos automatiques gardent les six (`CV_UT6`) ; `utNear` donne la plus proche (4H → H3, M10 → M15, M2 → M5) pour ranger une photo, compter les passages, le poids d'un niveau.
+      La clé est « 4H », JAMAIS « H4 » : `h3Mig` transforme tout « H4 » en H3 à chaque ouverture. Dans un sélecteur : `[data-cvut="4H"]`, avec guillemets. Teintes de départ ajoutées pour ces trois-là seulement, il les règle lui-même.
+    · Barre : neuf UT sur toute la largeur (44 px à 412) ; ✕, instrument, crayon, en cours, Ordre dessous. Le crayon remet en main le dernier outil (`cvToolSet`, `localStorage.cvTool`) ; les cinq outils prennent la rangée tant qu'on trace, « Fini » la rend. Ticket ouvert : crayon et instrument en haut à gauche.
+  - PLUSIEURS ORDRES EN MÊME TEMPS (24/12, sa question). Essais : `tests/multi.py` (cinq entrées à la même milliseconde, quatre cassures sur la même bougie, jumelles, robot, tickets enchaînés).
+    · Tenait déjà : une entrée = une position = SON stop = SA fiche. Quatre défauts reproduits puis corrigés, tous dans la bêta seulement (l'entrée sur ligne n'est pas en service) :
+      DÉSARMÉE PENDANT LA SURVEILLANCE : elle se réarmait et reposait un ordre (`lnSave` refuse de ranimer une entrée terminée ; `lnTick` relit chacune). DÉSARMÉE PENDANT SON ENVOI : ordre orphelin chez cTrader (`LN.off`, `LN.go`, `lnGuard` ; `lnDisarm` attend la réponse, retire, relit).
+      JUMELLES (même prix, même lot) : la transaction de l'une notait l'autre déclenchée (`lnDealOf` vérifie le commentaire de l'ordre, 2181). CONFIÉE AU ROBOT, RÉPONSE PERDUE : robot ET appli entraient, DEUX positions (`s.pk` noté avant l'envoi, `lnParkFind`).
+    · Historique : 5 demandes par seconde au plus et par connexion (`ctClient`, file glissante) ; un ordre n'attend jamais.
+    · LIMITES : FTMO 2 000 demandes par jour et 200 ordres à la fois. Mesuré au miroir : une oblique posée = environ 190 par jour (520 si elle est très pentue, 40 pts/h), le battement 144. Cinq obliques posées en même temps : large. Clôtures du robot : M5, M15, H1, H3.
+      Pas de « l'un annule l'autre » (achat et vente armés = les deux peuvent partir). La ligne d'arrêt et le max du jour préviennent à l'ARMEMENT, ils ne désarment rien ensuite : à lui de décider. Le C# n'a pas changé.
   - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
     · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
     · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
@@ -408,7 +423,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
 
 - Ergonomie avant tout : écrans visuels, évidents sans interprétation, retour visuel à chaque toucher.
 - Il ne travaille que le prix (aucun indicateur type RSI).
-- UT utilisées : W1, D1, H3, H1, M15, M5 (H3 et non H4 ; les anciennes données H4 sont migrées en H3).
+- UT des fiches et analyses : W1, D1, H3, H1, M15, M5 (les anciennes données H4 sont migrées en H3). Le graphique a en plus 4H, M10 et M2 (24/12, sa demande).
 - Pas de blocage sans raison : sur les règles d'acceptation (contre-tendance, qualité du setup),
   ne rien changer sans son accord explicite.
 - Montants affichés sans décimales inutiles (`fmM` : 50 et non 50.00).
@@ -427,8 +442,8 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
-  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
+  Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
+  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -470,6 +485,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 14. Photo automatique : ouvrir puis fermer une petite position en démo ; les deux photos sont-elles dans la fiche, avec la bonne UT ?
 16. Mon état et Réglages : quelque chose lui manque-t-il ? Ses couleurs d'UT sont-elles encore là (effacées s'il avait enregistré ses réglages avant le 24/12 à 13 h) ?
 15. UT en bas : touches à côté ? Le glissé d'une UT à l'autre lui sert-il, ou change-t-il d'UT sans le vouloir ?
+18. Menu rond : le trouve-t-il gênant près d'un trait qu'il voulait juste regarder ? Neuf UT : M10 / M2 utiles ? Le crayon lui coûte-t-il un toucher de trop ?
+19. Deux entrées sur ligne armées ensemble en démo, avec le robot, appli fermée.
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer

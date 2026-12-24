@@ -52,8 +52,8 @@ async function apBars(c, sym, ut, at, px) {
 }
 async function apMake(j, M) {
   const t = trades.find(x => x.id === j.id); if (!t) return null; const inst = String(t.tInstrument).trim(), d = sgn(t.tDirection), e = num(t.tEntryActual), px = j.k === 'in' ? e : num(t.tExitActual); if (!(e > 0) || !(px > 0)) return null;
-  const a = apAt(t, 'in'), w = 412, h = 560, PW = w - CV_AX, work = PH_UT[t.tMode] || (['H3', 'H1', 'M15', 'M5'].includes(CT.cvUt) ? CT.cvUt : 'M15');
-  const ut = j.k === 'in' ? work : CV_UTS.slice().reverse().find(u => (j.at - a) / cvPer(u) < PW / cvBwFor(u) * .6) || 'D1';
+  const a = apAt(t, 'in'), w = 412, h = 560, PW = w - CV_AX, work = PH_UT[t.tMode] || (['H3', 'H1', 'M15', 'M5'].includes(utNear(CT.cvUt)) ? utNear(CT.cvUt) : 'M15');
+  const ut = j.k === 'in' ? work : CV_UT6.slice().reverse().find(u => (j.at - a) / cvPer(u) < PW / cvBwFor(u) * .6) || 'D1';
   const one = async () => { const c = await rdConn(), sym = M[inst] || (M[inst] = await cvSymbol(c, inst)); if (!sym) throw new Error('instrument inconnu'); return [sym, await apBars(c, sym, ut, j.at, px)]; };
   let R; try { R = await one(); } catch (x) { if (!x.lost) throw x; R = await one(); } const [sym, bars] = R;
   const lv = [[e, ORC.e, 'Entrée'], [stop0(t) || t.tStop, ORC.sl, 'Stop'], [tp0Of(t) || t.tTarget, ORC.tp, 'Objectif'], ...(j.k === 'out' ? [[px, '#e6edf7', 'Sortie']] : [])].map(([p, col, lab]) => ({ p: num(p), col, lab })).filter(l => l.p > 0);

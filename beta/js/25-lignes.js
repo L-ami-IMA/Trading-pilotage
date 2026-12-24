@@ -17,9 +17,9 @@
 const LN_UTS = ['M5', 'M15', 'H1', 'H3'];
 const LN_EXP = [[4, '4 h'], [24, '24 h'], [72, '3 j'], [168, '1 sem']];
 const LN_KIND = { touch: '👆 Contact', break: '💥 Cassure', retest: '↩ Retour' };
-const LN_TOLF = { W1: 0.0015, D1: 0.0008, H3: 0.0004, H1: 0.0003, M15: 0.0002, M5: 0.00015 };
+const LN_TOLF = { W1: 0.0015, D1: 0.0008, '4H': 0.00045, M10: 0.00018, M2: 0.0001, H3: 0.0004, H1: 0.0003, M15: 0.0002, M5: 0.00015 };
 const LN_GTD = 15 * 6e4; /* durée de vie d'un ordre sur oblique sans recalage */
-var LN = { bars: {}, busy: false, ev: {}, t: 0 };
+var LN = { bars: {}, busy: false, ev: {}, t: 0, off: {}, go: {} }; /* off : en train d'être désarmée (plus rien ne part) · go : son envoi en route */
 
 /* ---------- temps de cotation ---------- */
 function lnSym(inst) {
@@ -239,7 +239,7 @@ function lnBind(T, d) {
 function lnMake(T, d) {
   const prev = T.ln || {};
   /* stop et objectif en POINTS depuis la ligne, indépendants : régler l'un ne bouge jamais l'autre (le R s'affiche à côté) */
-  T.ln = { did: d.id, geo: lnCopy(d), kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(CV.ut) ? CV.ut : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
+  T.ln = { did: d.id, geo: lnCopy(d), kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(utNear(CV.ut)) ? utNear(CV.ut) : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
   if (!T.ln.slD) { /* par défaut : les distances de la fiche, sinon stop = 3 × la tolérance de contact et objectif = 2 × le stop */
     const pe = T.plan && ordNum(T.plan.entry), ps = T.plan && ordNum(T.plan.sl), pt = T.plan && ordNum(T.plan.tp);
     T.ln.slD = Number.isFinite(pe) && Number.isFinite(ps) ? String(+Math.abs(pe - ps).toFixed(6)) : String(3 * lnTol(d));
@@ -311,7 +311,7 @@ async function lnArm(T, X) {
   const d = lnGeo(T.ln), now = Date.now(), sid = 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5);
   const s = {
     sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
-    kind: T.ln.kind, ut: T.ln.kind === 'touch' ? (LN_UTS.includes(d.ut) ? d.ut : T.ln.ut) : T.ln.ut, minN: T.ln.kind === 'touch' ? T.ln.minN : 0,
+    kind: T.ln.kind, ut: T.ln.kind === 'touch' ? (LN_UTS.includes(utNear(d.ut)) ? utNear(d.ut) : T.ln.ut) : T.ln.ut, minN: T.ln.kind === 'touch' ? T.ln.minN : 0,
     ...(sfPack(T) ? { sf: sfPack(T) } : {}), ag: T.ag, exp: now + T.ln.exp * 36e5, side: X.d, lot: X.lot, slD: X.ln.slD, tpD: T.exit.m === 'tp' && X.ln.tpD > 0 ? X.ln.tpD : 0, exit: T.exit, fid: T.fid && T.fid !== '__new' ? T.fid : '',
     lk: lkFol(T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
   };
@@ -332,6 +332,7 @@ function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'o
 }
 async function lnSave(s, patch) {
   const A = { ...((CT && CT.orLines) || {}) }, cur = A[s.sid]; if (!cur) return s;
+  if (!lnActive(cur) && patch.state && lnActive(patch)) return cur; /* terminée ou désarmée entre-temps : aucun traitement en retard ne la réarme */
   if (Object.keys(patch).every(k => JSON.stringify(cur[k]) === JSON.stringify(patch[k]))) return cur; /* rien de neuf : pas d'écriture */
   A[s.sid] = { ...cur, ...patch }; await ctSave({ orLines: A }); return A[s.sid];
 }
@@ -356,11 +357,13 @@ async function lnTick() {
   try {
     if (typeof cvDrLoad === 'function') await cvDrLoad();
     await ordC(); if (OR.rec !== OR.gen) return; /* positions et ordres pas encore relus : on n'agit pas à l'aveugle */
-    for (const s0 of lnList()) {
+    for (const s1 of lnList()) {
+      let s0 = (CT.orLines || {})[s1.sid]; if (!lnActive(s0) || LN.off[s1.sid]) continue; /* remplie ou désarmée pendant qu'on s'occupait des autres */
       try {
+        if (s0.pk) { s0 = await lnParkFind(s0); if (!s0) continue; }
         if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive() && !(Date.now() - (s0.robotErr || 0) < 10 * 6e4)) { /* robot (re)lancé : il prend le relais */
           try { await lnRobotPlace(s0); continue; }
-          catch (e) { await lnSave(s0, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); }
+          catch (e) { await lnSave(s0, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); if (e.lost) continue; } /* réponse perdue : on relit d'abord */
         }
         await lnStep(CT.orLines[s0.sid] || s0);
       } catch (e) { await lnSave(s0, { msg: ordHuman(e) }); }
@@ -425,13 +428,23 @@ async function lnResolve(s) {
   return lnSave(s, { orderId: '', cid: '', sendAt: 0, state: s.kind === 'retest' ? 'broken' : 'wait' });
 }
 /* transaction d'ouverture de cette entrée : par n° d'ordre, sinon (réponse perdue, robot) même instrument, sens et volume depuis l'envoi, non reliée ailleurs */
+/* Deux entrées identiques (même prix, même lot) : le commentaire de l'ordre tranche, sinon l'une prendrait la transaction de l'autre */
 async function lnDealOf(s, since) {
   const S = await ordSpecById(s.symId), c = await ordC(), from = Math.floor(Math.max(s.armT, since || 0) - 6e4), vol = ordVol(s.lot, S), known = ctLinkedIds();
   const r = await c.send(CT_PT.DEALS, { ctidTraderAccountId: Number(CT.acc), fromTimestamp: from, toTimestamp: Date.now() + 6e4, maxRows: 500 }, 15000);
   const L = (r.deal || []).filter(d => ctOk(d) && !d.closePositionDetail);
-  return (s.orderId && L.find(d => String(d.orderId) === s.orderId)) || (since || !s.orderId ? L.find(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && Math.abs(Number(d.filledVolume ?? d.volume) - vol) < 0.5 && !known.has(String(d.positionId))) : null) || null;
+  const own = s.orderId && L.find(d => String(d.orderId) === s.orderId); if (own) return own;
+  if (!since && s.orderId) return null;
+  const ids = [s.cid, s.rcid, s.pk].filter(Boolean), others = new Set(Object.values(CT.orLines || {}).filter(x => x.sid !== s.sid && x.orderId).map(x => String(x.orderId)));
+  for (const d of L.filter(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && Math.abs(Number(d.filledVolume ?? d.volume) - vol) < 0.5 && !known.has(String(d.positionId)) && !others.has(String(d.orderId)))) {
+    const pid = String(d.positionId); let k = OR.pos[pid] ? ordCmt(OR.pos[pid]) : (ogOf(pid) || {}).cmt || '';
+    if (!k) try { k = ordCmt((await c.send(2181, { ctidTraderAccountId: Number(CT.acc), orderId: Number(d.orderId) }, 8000)).order); } catch (e) { if (e.lost) throw e; } /* refusé : on reste prudent, comme avant */
+    if (!k || ids.some(i => k === 'TP-app ' + i || k.startsWith('TP-app ' + i + ' '))) return d;
+  }
+  return null;
 }
 async function lnFilled(s, posId) {
+  if (((CT.orLines || {})[s.sid] || {}).state === 'filled') return; /* déjà notée : pas deux fois le même événement */
   await lnSave(s, { state: 'filled', robot: false, sendAt: 0, msg: 'Entrée déclenchée pendant ton absence', end: new Date().toISOString() });
   await lnFiche(s, '✅ Entrée sur ligne déclenchée', { status: 'filled', posId });
   toast(`✅ ${s.inst} : ton entrée sur ligne s’est déclenchée.`); ordVib([30, 50, 30]);
@@ -493,11 +506,14 @@ async function lnMarket(s, d, bar) {
   await lnFiche(s, bar ? `💥 Cassure clôturée en ${s.ut} : entrée au marché` : '👆 Contact : entrée au marché', { orderId: oid, status: 'pending', cid });
   toast(bar ? `💥 ${s.inst} : cassure clôturée en ${s.ut}, entrée au marché.` : `👆 ${s.inst} : contact, entrée au marché.`); ordVib([30, 50, 30]);
 }
+/* juste avant tout envoi : désarmée ou terminée entre-temps = rien ne part */
+function lnGuard(s) { if (LN.off[s.sid] || !lnActive((CT.orLines || {})[s.sid])) throw new Error('Entrée désarmée : rien n’est parti.'); }
+function lnGo(s, job) { const w = job.catch(() => { }).then(() => { if (LN.go[s.sid] === w) delete LN.go[s.sid]; }); LN.go[s.sid] = w; return job; }
 /* envoi noté AVANT de partir (n° à nous) : si la réponse se perd, lnResolve retrouve l'ordre au lieu d'en envoyer un 2ᵉ ; refus net = on efface la note */
 async function lnSend(s, cid, k, req) {
-  const c = await ordC(), was = { state: s.state, cid: s.cid || '' };
+  const c = await ordC(), was = { state: s.state, cid: s.cid || '' }; lnGuard(s);
   await lnSave(s, { cid, sendAt: Date.now(), sendK: k, orderId: '', ...(k === 'mkt' ? { state: 'placed', msg: 'Envoi au marché…' } : {}) });
-  try { const r = await c.send(OR_PT.NEW, req, 20000); ordExec(r); return r; }
+  try { lnGuard(s); const r = await lnGo(s, c.send(OR_PT.NEW, req, 20000)); ordExec(r); return r; }
   catch (e) { if (e.lost) { if (OR.c === c) ordDisconnect(); setTimeout(() => lnTick().catch(() => { }), 2500); } else await lnSave(s, { ...was, sendAt: 0 }); throw e; }
 }
 /* annulation refusée ou sans réponse = l'ordre vit peut-être encore : l'erreur remonte, l'entrée reste affichée armée */
@@ -509,6 +525,7 @@ async function lnCancelOrder(s) {
   delete OR.ord[s.orderId];
 }
 async function lnStop(s, state, why) {
+  if (!lnActive((CT.orLines || {})[s.sid] || s)) return;
   await lnCancelOrder(s);
   await lnSave(s, { state, msg: why, end: new Date().toISOString() });
   await lnFiche(s, `${state === 'invalid' ? '✕' : '⌛'} ${why}`, { status: state === 'invalid' ? 'cancelled' : 'expired' });
@@ -531,9 +548,19 @@ function lnOrderGone(o) {
   return true;
 }
 async function lnDisarm(sid) {
-  const s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s)) return;
-  if (s.orderId || s.sendAt) { await ordC(); await ordReconcile(); if (lnPosOf(s.cid)) { await lnFilled(s, String(lnPosOf(s.cid).positionId)); throw new Error('elle vient de se déclencher.'); } } /* l'ordre est relu avant d'être annulé */
-  await lnStop(s, 'expired', 'Entrée sur ligne désarmée par toi');
+  let s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s) || LN.off[sid]) return;
+  LN.off[sid] = 1; /* à partir d'ici plus aucun envoi pour elle, même si la surveillance est en plein tour */
+  const gone = async () => { const po = lnPosOf(s.cid) || lnPosOf(s.rcid) || lnPosOf(s.pk); if (po) { await lnFilled(s, String(po.positionId)); throw new Error('elle vient de se déclencher.'); } };
+  try {
+    if (LN.go[sid]) { await LN.go[sid]; await new Promise(r => setTimeout(r, 30)); } /* un ordre était déjà parti : on attend sa réponse pour pouvoir le retirer */
+    s = (CT.orLines || {})[sid]; if (s.state === 'filled') throw new Error('elle vient de se déclencher.'); if (!lnActive(s)) return;
+    if (s.orderId || s.sendAt || s.pk) { /* l'ordre est relu avant d'être annulé, retrouvé par son commentaire si sa réponse s'est perdue */
+      await ordC(); await ordReconcile(); await gone();
+      if (!OR.ord[s.orderId]) { const o = Object.values(OR.ord).find(x => [s.cid, s.pk].some(k => k && (ordCmt(x) + ' ').startsWith('TP-app ' + k + ' '))); if (o) s = await lnSave(s, { orderId: String(o.orderId) }); }
+      if (OR.ord[s.orderId]) { await lnCancelOrder(s); await ordReconcile(); await gone(); if (OR.ord[s.orderId]) throw new Error('cTrader n’a pas retiré l’ordre.'); }
+    }
+    await lnStop(s, 'expired', 'Entrée sur ligne désarmée par toi');
+  } finally { delete LN.off[sid]; }
 }
 /* ---------- robot cloud : ordre garé porteur du plan, observation, reprise ---------- */
 /* horaires de cotation (semaine de t) en secondes depuis dimanche 00:00 UTC, comme lnOpenMs les applique */
@@ -592,11 +619,21 @@ async function lnRobotPlace(s) {
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
-  const r = await ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid });
+  await lnSave(s, { pk: cid }); /* noté AVANT de partir : si la réponse se perd, on cherche ce plan chez cTrader au lieu de surveiller en double */
+  let r; try { lnGuard(s); r = await lnGo(s, ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid })); }
+  catch (e) { if (!e.lost) await lnSave(s, { pk: '' }); throw e; }
   const oid = String((r.order || {}).orderId || '');
-  await lnSave(s, { robot: true, orderId: oid, cid, rcid: cid, ordPx: NaN, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
+  await lnSave(s, { pk: '', robot: true, orderId: oid, cid, rcid: cid, ordPx: NaN, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
   folSoon(100);
   await lnFiche(s, '☁️ Confiée au robot cloud : il surveille la ligne, même appli fermée', { orderId: oid, cid, status: 'armed' });
+}
+/* plan confié au robot sans réponse : est-il arrivé ? Tant qu'on ne sait pas, ni l'appli ni un 2ᵉ plan ne prennent la main */
+async function lnParkFind(s) {
+  await ordReconcile(); const k = s.pk, po = lnPosOf(k); if (po) { await lnSave(s, { pk: '', rcid: k, cid: k }); await lnRobotFilled(s, po); return null; }
+  const o = Object.values(OR.ord).find(x => (ordCmt(x) + ' ').startsWith('TP-app ' + k + ' '));
+  if (o) return lnSave(s, { pk: '', robot: true, robotErr: 0, orderId: String(o.orderId), cid: k, rcid: k, state: s.state === 'placed' ? 'wait' : s.state, msg: '' });
+  const d = await lnDealOf({ ...s, orderId: '', cid: k }, s.armT); if (d) { await lnFilled(s, String(d.positionId)); return null; }
+  return lnSave(s, { pk: '' });
 }
 const lnPosOf = cid => cid && Object.values(OR.pos).find(p => { const c = ordCmt(p); return c === 'TP-app ' + cid || c.startsWith('TP-app ' + cid + ' '); });
 async function lnRobotFilled(s, po) {
@@ -625,6 +662,7 @@ async function lnRobotObserve(s) {
   const po = lnPosOf(s.cid); if (po) return lnRobotFilled(s, po);
   if (!alive) return lnRobotTakeBack(s);
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
+  { const dl = await lnDealOf({ ...s, orderId: '' }, s.armT); if (dl) return lnFilled(s, String(dl.positionId)); } /* entrée faite, et déjà refermée */
   return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué ou cassure passée). Le détail est dans le journal du robot (cTrader → Algo).');
 }
 /* nouveau plan pour le robot : l'ancien ordre doit être VRAIMENT retiré d'abord (retrait refusé = il vient peut-être de se remplir → jamais de 2ᵉ ordre) */

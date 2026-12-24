@@ -40,7 +40,7 @@ const rdPts = (v, ref) => `${rdNum(v, ref)} pt${v >= 2 ? 's' : ''}`;
 const rdAgo = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 
 /* ---------- autour de ton entrée ---------- */
-const RD_RANK = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
+const RD_RANK = CV_UTS, RD_BIG = ['W1', 'D1', '4H', 'H3']; /* la fiche ne connaît que six UT : un trait 4H y compte comme H3, M10 comme M15, M2 comme M5 (`utNear`) */
 function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   const L = [], all = rdDraws(inst), out = { L, F: { el: [] }, why: {}, ready: !!all, bars: true, all: all || [] };
   if (!all || !Number.isFinite(E)) return out;
@@ -70,8 +70,8 @@ function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
     } else if (tc && old(tc) <= 3 && Math.abs(last.c - m.p) > 1.5 * tol) { F.re = 'rej'; out.why.re = [`Le prix a rebondi dessus ${rdAgo(tc.t)}`]; } else { F.re = 'att'; out.why.re = ['Pas encore de réaction']; }
   }
   const sr = L.filter(q => q.k === 'sr');
-  if (sr.length) { F.srN = Math.min(5, sr.length); F.srU = sr.slice(1, 5).map(q => q.ut); }
-  if (L.length) { F.ut = L[0].ut; if (out.bars) F.w = RD_RANK.indexOf(F.ut) <= 2 && L.some(q => RD_RANK.indexOf(q.ut) <= 2 && q.n >= 2) ? 'dec' : 'sec'; }
+  if (sr.length) { F.srN = Math.min(5, sr.length); F.srU = sr.slice(1, 5).map(q => utNear(q.ut)); }
+  if (L.length) { F.ut = utNear(L[0].ut); if (out.bars) F.w = RD_BIG.includes(F.ut) && L.some(q => RD_BIG.includes(q.ut) && q.n >= 2) ? 'dec' : 'sec'; }
   fxMove(F); return out;
 }
 /* faits de prix vérifiables quand tu les coches : plus haut / plus bas d'hier et de la semaine passée, prix rond (jamais proposés d'office) */

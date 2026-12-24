@@ -2,7 +2,7 @@
 from base import *
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
-VU="""()=>['.cv-top','.cv-dock','#cvTools','#srBtn','.cv-ord'].map(s=>{const e=document.querySelector('#cv '+s);return !!(e&&e.offsetParent!==null&&e.getBoundingClientRect().height>0)})"""
+VU="""()=>['.cv-top','.cv-dock','.cv-draw','#srBtn','.cv-ord'].map(s=>{const e=document.querySelector('#cv '+s);return !!(e&&e.offsetParent!==null&&e.getBoundingClientRect().height>0)})"""
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for w,h in ((412,915),(360,640),(915,412)):
@@ -24,10 +24,10 @@ with sync_playwright() as pw:
         # tes traits : inchangés en vue normale, jamais attrapés en grand
         p.evaluate("()=>{const B=CV.bars,m=CV.yMap;cvDrSet([{id:'m1',type:'h',ut:'H1',at:new Date().toISOString(),a:{t:B[B.length-60].t,p:(m.lo+m.hi)/2}}]);cvDrChrome();cvDirty()}"); p.wait_for_timeout(200); ln=lambda:p.evaluate("cvYp(cvDrList()[0].a.p)/CV.h")
         tap(.4,ln()); T('toucher un trait : ses réglages, comme avant',not full() and p.evaluate("CV.sel")=='m1'); tap(.4,.12); T('toucher à côté : il se désélectionne, sans plein écran',not full() and p.evaluate("CV.sel")is None); tap(.4,.12); T('puis le graphique seul',full()); d=p.evaluate("JSON.stringify(cvDrList())")
-        tap(.4,ln()); T('en grand, toucher un trait ramène les boutons sans l’attraper',not full() and p.evaluate("CV.sel")is None and p.evaluate("JSON.stringify(cvDrList())")==d)
+        tap(.4,ln()); T('en grand, toucher un trait : sa roue, toujours en grand, rien n’a bougé',full() and p.evaluate("RO.on") and p.evaluate("JSON.stringify(cvDrList())")==d); tap(.4,.12 if ln()>.4 else .85); T('à côté : la roue se referme, toujours en grand',full() and not p.evaluate("RO.on") and p.evaluate("CV.sel")is None); tap(.4,.12); T('puis tout revient',not full())
         # échelle des prix, outil actif, liste des instruments, élan
         bx=p.locator('#cvCanvas').bounding_box(); p.touchscreen.tap(bx['x']+bx['width']-20,bx['y']+bx['height']*.4); p.wait_for_timeout(450); T('l’échelle des prix ne cache rien',not full())
-        p.tap('[data-cvtool=h]'); tap(.5,.7); T('outil actif : le toucher trace',not full() and p.evaluate("cvDrList().length")==2); p.evaluate("()=>{CV.sel=null;CV.tool=null;cvDrChrome();cvDirty()}")
+        outil(p,'h'); tap(.5,.7); T('outil actif : le toucher trace',not full() and p.evaluate("cvDrList().length")==2); p.evaluate("()=>{CV.sel=null;CV.tool=null;cvDrChrome();cvDirty()}")
         if p.evaluate("cvInsts().length")>1: p.tap('#cvIb'); p.wait_for_timeout(150); tap(.8,.8); T('refermer la liste des instruments : seulement ça',not full() and not p.evaluate("CV.instOpen"))
         p.evaluate("()=>{CV.off=120;CV.vel=.04;cvDirty()}"); p.wait_for_timeout(80); bx=p.locator('#cvCanvas').bounding_box(); p.touchscreen.tap(bx['x']+w*.4,bx['y']+30); p.wait_for_timeout(450); T('arrêter le défilement : seulement ça',not full() and p.evaluate("CV.vel")==0); p.evaluate("()=>{CV.off=0;cvDirty()}")
         # le bouton Ordre revient sous le doigt : pas de toucher involontaire

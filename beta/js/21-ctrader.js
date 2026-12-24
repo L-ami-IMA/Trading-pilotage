@@ -20,7 +20,7 @@ const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
 const ctLost = m => { const e = new Error(m); e.lost = true; return e; };
 /* ---------- client WebSocket JSON ---------- */
 function ctClient(live) {
-  let ws, hb, seq = 0;
+  let ws, hb, seq = 0; const slow = [];
   const wait = new Map();
   const api = {
     open: () => new Promise((res, rej) => {
@@ -40,8 +40,11 @@ function ctClient(live) {
     }),
     send: (pt, payload, ms = 25000) => new Promise((res, rej) => {
       const id = 'c' + (++seq); wait.set(id, { res, rej });
-      try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
-      setTimeout(() => { if (wait.has(id)) { wait.delete(id); const e = ctLost('Le serveur cTrader ne répond pas.'); e.mute = true; rej(e); } }, ms);
+      const go = () => { if (!wait.has(id)) return;
+        try { ws.send(JSON.stringify({ clientMsgId: id, payloadType: pt, payload })); } catch (e) { wait.delete(id); rej(e); return; }
+        setTimeout(() => { if (wait.has(id)) { wait.delete(id); const e = ctLost('Le serveur cTrader ne répond pas.'); e.mute = true; rej(e); } }, ms); };
+      if (pt !== CT_PT.BARS && pt !== CT_PT.DEALS) return go(); /* un ordre n'attend jamais */
+      const t = Date.now(), at = Math.max(t, slow.length < 5 ? 0 : slow[slow.length - 5] + 1050); slow.push(at); if (slow.length > 9) slow.shift(); at > t ? setTimeout(go, at - t) : go(); /* historique : cTrader refuse au-delà de 5 demandes par seconde et par connexion */
     }),
     close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
   };

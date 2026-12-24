@@ -2659,7 +2659,8 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .cv-many{flex:1 1 auto;min-width:0}.cv-many .ci{width:19px;height:19px;flex:none}.cv-many b{font-weight:700}.cv-many.on{background:var(--or-e);color:#04101f}.cv-fin{flex:0 0 auto;color:#fff;background:#28486f}
 body.or-on .cv.trc .cv-trc,.cv.ph .cv-trc{display:none!important}
 @media(max-width:379px){.cvs-row{gap:6px}.cvs-row .auto{flex-basis:44px}.cvs-sc button{padding:0 6px;font-size:12.5px}.cvs-seg.cvs-ut button{font-size:12px}.cv-many,.cv-fin{padding:0 9px;font-size:13.5px}.cv-many .ci{display:none}}
-@media(max-width:350px){.cvs-who{flex-wrap:wrap}.cvs-who .cvs-ut{flex-basis:100%}.cvs-sc{flex:1}.cvs-sc button{flex:1}}
+@media(max-width:350px){.cvs-who{flex-wrap:wrap;order:-1} /* d'abord « qui », loin de la ligne des UT du graphique : deux rangées pareilles l'une sur l'autre se confondaient */
+.cvs-who .cvs-ut{flex-basis:100%}.cvs-sc{flex:1}.cvs-sc button{flex:1}}
 /* téléphone couché : une seule rangée de commandes, le ticket se range à droite et les bougies gardent toute la hauteur */
 @media(orientation:landscape) and (max-height:500px){
   .sfq-g .fxsvg{display:none}.or-panel .sfq-g button{min-height:42px}
@@ -2678,3 +2679,28 @@ body.or-on .cv.trc .cv-trc,.cv.ph .cv-trc{display:none!important}
 /* petit écran : pendant que le doigt vise, toute la place va au graphique (la consigne y est écrite, les alertes reviennent juste après) */
 @media(max-height:760px){body.cv-lock .or-panel:has(.sfq,.sfd){max-height:75dvh}}
 @media(max-height:760px) and (orientation:portrait){body.cv-lock .or-panel:has(.or-cell.pick) :is(.or-warns,.or-hold.off){display:none}}
+
+/* ==========================================================================
+   NEUF UT, CRAYON, MENU ROND (47-menu-rond.js, 24/12) : la ligne des UT prend toute la largeur, donc des touches aussi larges qu'avec six
+   ========================================================================== */
+.cv-uts button{font-size:14px}
+.cv-base{display:flex;flex:0 0 auto;gap:6px}.cv-base .cv-x,.cv-base .cv-ib{height:50px;border-radius:17px}.cv-base .cv-x{width:42px}
+.cv-draw{width:50px;height:50px;min-height:0;padding:0;border:0;border-radius:17px;background:var(--or-s1);color:#cfe0f3;display:grid;place-items:center}.cv-draw .ci{width:23px;height:23px}.cv-draw:active{background:var(--or-e);color:#04101f}
+.cv:not(.trc) .cv-tools{display:none}.cv.trc .cv-base{display:none}
+.cv-draw.sr-nud{animation:srn .45s ease 2}
+.cvs-who{flex-wrap:wrap}.cvs-who .cvs-ut{flex:1 1 100%}.cvs-who .cvs-sc{flex:1 1 100%}.cvs-who .cvs-sc button{flex:1 1 0}
+/* ticket ouvert : le crayon et l'instrument en haut à gauche, l'un sous l'autre ; le ✕ est celui du ticket */
+body.or-on .cv .cv-tools{display:flex}body.or-on .cv-dock{flex-direction:column;align-items:flex-start;gap:6px}
+body.or-on .cv-base{display:flex}body.or-on .cv.trc .cv-base,body.or-on .cv:has(.cv-tools.open) .cv-base{display:none}body.or-on .cv-base :is(.cv-x,.cv-draw){display:none}
+body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;background:#132033e6;font-size:14px}body.or-on .cv-ipop{top:58px;bottom:auto}
+/* la roue */
+.cv-ro{position:absolute;z-index:6;width:0;height:0;pointer-events:none;animation:roIn .15s ease-out}.cv-ro.hide{display:none}
+@keyframes roIn{from{transform:scale(.72);opacity:.2}}
+.cv-ro .ro-d{position:absolute;left:-112px;top:-112px;width:224px;height:224px;border-radius:50%;background:radial-gradient(circle,transparent 39px,#0f1c2ee6 40px 111px,transparent 112px)}
+.cv-ro button{position:absolute;width:62px;height:62px;margin:-31px 0 0 -31px;min-height:0;padding:0;border:0;border-radius:50%;background:#1f3450;color:#e4eefb;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;pointer-events:auto;transition:transform .08s}
+.cv-ro button .ci{width:22px;height:22px}.cv-ro button small{font-size:10.5px;font-weight:650;letter-spacing:-.1px;white-space:nowrap}
+.cv-ro button:active{transform:scale(.92);background:#2f81e0;color:#fff}.cv-ro button.del{background:#4a1f29;color:#ffb3bb}.cv-ro button.on{background:#2f81e0;color:#fff}.cv-ro button:disabled{opacity:.32}
+.cv.full.roh .cv-hint:not(.hide){display:block}
+@media(max-width:379px){.cv-uts button{font-size:12.5px}.cv-dock{gap:4px}.cv-base{gap:4px}.cv-base .cv-x{width:34px}.cv-draw{width:42px}}
+@media(max-width:339px){.cv-uts{padding:3px 1px}.cv-uts button{font-size:11.5px}.cv-draw{width:38px}.cv-base .cv-ib .ci{display:none}}
+@media(orientation:landscape) and (max-height:500px){.cv-base .cv-x,.cv-base .cv-ib,.cv-draw{height:46px}}

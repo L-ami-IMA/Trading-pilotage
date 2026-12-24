@@ -97,7 +97,7 @@ function phOpenScen(sc) {
 function phOpenTrade(t) {
   const ex = isExec(t), cl = isClosed(t), to = { t: t.id, ph: !ex ? 'before' : cl ? 'after' : 'during' }, t0 = ex ? execTsOf(t) : Date.now(), t1 = cl ? closeTsOf(t) : Date.now(), w = innerWidth - CV_AX;
   /* la plus petite UT où l'entrée ET la sortie tiennent dans l'écran, sans remonter trop loin dans l'historique */
-  const ut = !ex ? PH_UT[t.tMode] : CV_UTS.slice().reverse().find(u => (t1 - t0) / cvPer(u) < w / cvBwFor(u) * .6 && (Date.now() - t0) / cvPer(u) < CV_N * .9) || 'D1';
+  const ut = !ex ? PH_UT[t.tMode] : CV_UT6.slice().reverse().find(u => (t1 - t0) / cvPer(u) < w / cvBwFor(u) * .6 && (Date.now() - t0) / cvPer(u) < CV_N * .9) || 'D1';
   const live = !cl && t.ct && OR.pos[String(t.ct.posId)], lv = live ? [] : [[ex ? t.tEntryActual : t.tEntryPlan, ORC.e, 'Entrée'], [stop0(t) || t.tStop, ORC.sl, 'Stop'], [t.tTarget, ORC.tp, 'Objectif'], ...(cl ? [[t.tExitActual, '#e6edf7', 'Sortie']] : [])];
   phOpen(to, { inst: String(t.tInstrument || '').trim(), ut, lv, goal: cl ? { t: t1, pad: .22 } : null });
 }
@@ -105,7 +105,7 @@ function phOpenTrade(t) {
 function phBar() {
   const b = $('cvPhB'), k = $('cvKeep'), m = PHO.mode; if (!b || !k) return;
   CV.el.classList.toggle('ph', !!m); if (m) $('cvIb').disabled = true;
-  if (m && !m.to.t && !m.to.scen) m.to.ut = CV.ut;
+  if (m && !m.to.t && !m.to.scen) m.to.ut = utNear(CV.ut); /* une photo en 4H se range en H3, M10 en M15, M2 en M5 */
   const h = m ? `<span>Pour <b>${esc(phName(m.to))}</b></span><button type="button" data-phg>${cvIc('img')}Galerie</button>` : ''; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
   k.disabled = !CV.bars.length; const c = $('cvCam'); if (c) c.disabled = !CV.bars.length;
   /* vue de départ : la sortie d'une position clôturée, ou le moment d'une photo rouverte */
@@ -115,7 +115,7 @@ function phBar() {
 async function phKeep() {
   const m = PHO.mode; if (!m || PHO.busy || !CV.bars.length) return; PHO.busy = true;
   try {
-    const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = im.cv.ut; [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; m.to.sc === 'a' ? renderUT(k) : renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
+    const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = utNear(im.cv.ut); [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; m.to.sc === 'a' ? renderUT(k) : renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
     const undo = await phAdd(m.to, [im]); setTimeout(() => { if (PHO.mode === m) chartClose(); phToast(`Photo rangée dans ${phName(m.to)}.`, undo); PHO.busy = false; }, 260);
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
 }
@@ -125,7 +125,7 @@ async function phKeep() {
    Il choisit une fois ; les photos suivantes du même instrument vont au même endroit jusqu'à la fermeture du graphique. « Changer » repose la question. */
 function phDest(c = CV) {
   const I = phUp(c.inst), L = [], mine = $('tId').value;
-  [['a', 'Analyse', 'nouvelle'], ['p', 'Position', 'nouvelle']].forEach(([sc, lab, n]) => { const x = phUp(phInstOf(sc)); if (!x || x === I) L.push({ k: sc, sc, ut: c.ut, lab, sub: x ? `en cours, ${c.ut}` : `${n}, ${c.ut}`, neu: !x }); });
+  [['a', 'Analyse', 'nouvelle'], ['p', 'Position', 'nouvelle']].forEach(([sc, lab, n]) => { const x = phUp(phInstOf(sc)); if (!x || x === I) L.push({ k: sc, sc, ut: utNear(c.ut), lab, sub: x ? `en cours, ${utNear(c.ut)}` : `${n}, ${utNear(c.ut)}`, neu: !x }); });
   trades.filter(t => phUp(t.tInstrument) === I && isExec(t) && !isClosed(t)).slice(0, 2).forEach(t => L.push({ k: t.id, t: t.id, ph: 'during', lab: 'Position ouverte', sub: `${t.tDirection || ''} à ${pxTxt(t.tEntryActual)}`.trim(), name: 'ta position ouverte' }));
   trades.filter(t => phUp(t.tInstrument) === I && !isExec(t) && !isClosed(t) && t.id !== mine).slice(0, 2).forEach(t => L.push({ k: t.id, t: t.id, ph: 'before', lab: 'Position préparée', sub: `entrée ${pxTxt(t.tEntryPlan)}`, name: 'ta position préparée' }));
   return L;
@@ -166,7 +166,7 @@ function phReset() { PHO.mode = null; PHO.mark = null; PHO.last = null; phAskEnd
 
 /* ---------- toutes ses UT d'un coup ---------- */
 /* les UT où il a tracé ; rien de tracé = celles dont il a donné la tendance */
-function phUts(sc) { const D = rdDraws(phInstOf(sc)) || [], T = UTS.map(([k]) => k), L = T.filter(k => D.some(d => d.ut === k)); return L.length ? L : T.filter(k => phSrc(sc)[k].trend); }
+function phUts(sc) { const D = rdDraws(phInstOf(sc)) || [], T = UTS.map(([k]) => k), L = T.filter(k => D.some(d => utNear(d.ut) === k)); return L.length ? L : T.filter(k => phSrc(sc)[k].trend); }
 /* bougies fermées + celle en cours, refaite depuis une petite UT (l'historique cTrader ne la donne pas : en W1 il manquerait la semaine) */
 async function phBars(inst, ut, M) {
   const go = async () => {
