@@ -8,9 +8,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 - **État au 24/12/2026, minuit** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
   Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
-- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (4ᵉ essai le 24/12 à 0 h 29), mise et droit d'exposition, début de l'historique, graphique seul en grand,
+- **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (réglables à la main depuis le 24/12), mise et droit d'exposition, début de l'historique, graphique seul en grand,
   vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
-- **PROCHAIN PAS** : son avis sur les nouvelles couleurs des UT, puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **PROCHAIN PAS** : il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -180,8 +180,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Non géré : les niveaux d'« entrée fractionnée » ne partent pas avec l'ordre (dit dans le ticket) et une 2ᵉ position ouverte à part est comptée sans fiche.
   - LIGNES, CANAUX, TRIANGLES ET NIVEAUX ACCROCHÉS (22/12, à sa demande) :
     · Canal (`chan` : a, b, `dp` = écart de la parallèle, `ext` 1 par défaut ; un seul geste, la parallèle se pose sur l'extrême opposé, `cvChanFit`, poignée ⇕ = `w`)
-      et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies
-      (`cvDrZones`, `d.fill === false` = vide). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
+      et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies, seulement s'il le demande
+      (`cvDrZones`, `cvFill` : vide au départ depuis le 24/12). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
       veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
     · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
     · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : viseur puis toucher une ligne OU un prix
@@ -303,13 +303,13 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
   - HISTORIQUE DU GRAPHIQUE (sa question du 23/12, 21 h 15) : aucune limite dans l'appli, `cvMore` remonte par 400 bougies jusqu'à ce que cTrader n'ait plus rien. FTMO en fournit peu (forum cTrader, 2022 : AUDUSD depuis 2020 seulement) ; ce qu'il a sur le DAX n'est pas vérifié.
     Rien ou refus → plage plus courte, puis `cvEndMark` : « Début des données de ton broker » + date, ou « cTrader refuse plus loin (CODE) ». Essais : `tests/historique.py`.
-  - COULEURS DES UT (24/12 à 0 h 29, 4ᵉ essai). Refusés par lui : vives (« flashy »), claires en ivoire et sable (« toujours aussi claire et flashy »), puis éteintes en terre (« quasi tous la même couleur n'est pas la solution non plus »).
-    Une UT = une teinte MATE qu'on peut nommer : W1 or, D1 violet, H3 cuivre, H1 turquoise, M15 rose en tirets, M5 gris en points (`CV_DCOL`, `CV_UTW`, `CV_UTD`) ; épaisseur = grandeur. JAMAIS de dégradé : l'écart le plus fort va aux UT voisines, vues ensemble.
-    Mesuré dans `couleurs.py` : écart, contraste, vivacité, distance aux couleurs qui ont un sens. À CONFIRMER par lui sur son téléphone.
-    Nom de l'UT au bout droit VISIBLE de chaque trait et de chaque bord (`cvNames`), liseré noir, sans se chevaucher. Avant : au point de départ d'une oblique, souvent hors de l'écran, donc aucun nom.
-    Prix des traits sur l'échelle : fond sombre et chiffres teintés (`cvTagC`) ; les pavés pleins restent au dernier prix et aux ordres. Palette à la main (Style) : pas touchée.
+  - COULEURS DES UT : IL LES CHOISIT LUI-MÊME (24/12 à 0 h 52 : « visuellement le foutoire avec ce remplissage, ces couleurs… il faudra que je le fasse à la main »). Quatre palettes refusées (vives, claires, éteintes toutes pareilles, mates distinctes) :
+    NE PLUS EN PROPOSER une cinquième. Un trait touché → Style → « Toute une UT » : la rangée UT choisit celle qu'on règle, puis couleur, nuance (5 par teinte, 6 gris), épaisseur, plein / tirets / points, intérieur. Vaut pour tous ses instruments.
+    Gardé dans `settings.utSty` (donc dans la sauvegarde), lu par `cvS` ; ordre : le trait, son UT, puis le départ (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Régler une UT fait suivre les traits réglés à part, pour ce réglage seulement ; c'est dit, avec « Remettre » (`cvStyUt`).
+    INTÉRIEUR VIDE au départ (`cvFill`), aussi pour les canaux et biseaux proposés par « Second regard » (teintés seulement une fois touchés) : les remplissages superposés faisaient le fouillis. Essais : `couleurs.py`.
+    Nom de l'UT au bout droit VISIBLE de chaque trait, un seul par canal ou triangle (`cvNames`), liseré noir, sans se chevaucher. Avant : au point de départ d'une oblique, souvent hors de l'écran, donc aucun nom.
+    Prix des traits sur l'échelle : fond sombre et chiffres teintés (`cvTagC`) ; les pavés pleins restent au dernier prix et aux ordres. 
     Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
-    Ne pas remettre de vert / rouge vifs (bougies, stop, objectif) ni de bleu (entrée) dans les UT.
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). À L'ESSAI. Son avis : zones « pas mal en fait », canaux « je trouve ça bien », biseaux demandés par lui. Règles à garder :
     · QUAND : bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`). Bougies fermées, proposition figée au toucher.
     · ZONES (`srFind` → `srPick`) : 1 200 bougies (`srDeep` charge l'historique), 4 contacts au moins ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT.
@@ -385,7 +385,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 25, historique 11, plein 84, film 46, memoire 30,
+  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 39, historique 11, plein 84, film 46, memoire 30,
   evolution 35, ordres 100, editeur 53, robot, publication ; `node tests/zones.js` 24.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
@@ -423,7 +423,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 9. Suiveur à la main, en démo : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
 10. Second regard : son biseau en D1 est bon (confirmé le 24/12) ; après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? » sur ses vraies bougies.
 11. Graphique seul en grand : le quart de seconde d'attente le gêne-t-il ?
-12. Couleurs des UT (4ᵉ essai, 24/12) : assez douces ET assez différentes ? Le nom au bout des traits gêne-t-il la dernière bougie ? Son canal W1 reste-t-il bien en place en D1 ?
+12. Couleurs des UT réglées à la main : manque-t-il un réglage ? Ses choix faits, lui proposer d'en faire le départ. Son canal W1 reste-t-il bien en place en D1 ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.

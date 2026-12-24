@@ -219,7 +219,7 @@ function srBands(x, PW, PH) { /* sous les bougies */
   for (const z of Z) {
     if (z.ch) { /* canal : intérieur à peine teinté, deux bords en pointillés, coupé net s'il est cassé */
       const [g, h] = cvEdges(srCd(z)).map(cvSegPx), on = SV.sel === z.id; x.save(); x.beginPath(); x.rect(0, 0, srX(z, PW)[1], PH); x.clip();
-      x.fillStyle = `rgba(${SR_C},${(SR_A[CV.ut] || .16) * (z.brk ? .3 : .6) * (on ? 1.6 : 1)})`; x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.lineTo(...h.s1); x.lineTo(...h.s0); x.closePath(); x.fill();
+      if (on) { x.fillStyle = `rgba(${SR_C},${(SR_A[CV.ut] || .16) * .5})`; x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.lineTo(...h.s1); x.lineTo(...h.s0); x.closePath(); x.fill(); } /* teinté seulement une fois touché (24/12 : trop de remplissages) */
       x.strokeStyle = `rgba(${SR_C},${z.brk ? .45 : on ? 1 : .85})`; x.lineWidth = on ? 2 : 1.4; x.setLineDash([8, 6]); for (const l of [g, h]) { x.beginPath(); x.moveTo(...l.s0); x.lineTo(...l.s1); x.stroke(); } x.restore(); continue;
     }
     const [a, b] = srX(z, PW), t = cvYp(z.hi), h = Math.max(4, cvYp(z.lo) - t), on = SV.sel === z.id, f = (SR_A[CV.ut] || .16) * (z.brk ? .45 : 1) * (on ? 1.6 : 1); if (b <= 0 || a >= PW) continue;

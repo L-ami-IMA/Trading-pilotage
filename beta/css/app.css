@@ -1593,14 +1593,15 @@ body.cv-lock .beta-flag{display:none}
 .cv-lnbar .cv-size{flex:0 0 84px}
 .cv-lnbar>button.go{flex:1 1 0;flex-direction:row;gap:7px;background:#2f81e0;color:#fff}.cv-lnbar>button.go small{font-size:14.5px;font-weight:700;line-height:1.15}.cv-lnbar>button.go .ci{fill:currentColor}
 .cv:has(.cv-selbar:not(.hide)) .cv-auto{bottom:88px}
-.cv-style{display:flex;flex-direction:column;gap:11px;padding:6px 6px 8px}
+.cv-style{display:flex;flex-direction:column;gap:9px;max-height:56vh;overflow-y:auto;overscroll-behavior:contain;padding:6px 6px 8px}
 .cvs-row{display:flex;align-items:center;gap:10px}.cvs-row.hide{display:none}.cvs-row>span{flex:0 0 64px;font-size:12.5px;color:var(--or-mu)}
 .cvs-cols{display:flex;flex-wrap:wrap;gap:9px}
-.cvs-cols button{width:30px;height:30px;min-height:0;padding:0;border-radius:50%;border:0}
+.cvs-cols button{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:0}
 .cvs-cols button.auto{width:auto;min-width:50px;border-radius:15px;padding:0 9px;font-size:11.5px;font-weight:800;color:#0b1220}
 .cvs-cols button.on{box-shadow:0 0 0 2px var(--or-bg),0 0 0 4px #fff}
 .cvs-seg{display:flex;gap:3px;flex:1;padding:3px;border-radius:12px;background:var(--or-s1)}.cvs-seg button{flex:1;height:34px;min-height:0;border:0;border-radius:9px;background:none;display:flex;align-items:center;justify-content:center;padding:0 10px}
 .cvs-seg button.on{background:#28415f}
+.cvs-sc button{color:#b7c6da;font-size:14px;font-weight:700;padding:0 4px}.cvs-sc button.on{color:#fff}.cvs-nu{flex:1;gap:7px;flex-wrap:nowrap}.cvs-nu button{flex:1 1 0;width:auto;border-radius:10px;height:32px}
 .cvs-seg i{display:block;width:100%;height:2px;border-radius:2px}
 .cvs-z{display:block;width:100%;height:18px;border-top:2px solid #a9b0ba;border-bottom:2px solid #a9b0ba}.cvs-z.on{background:#9ea8b855}
 @media(max-width:379px){.cv-tools button{width:34px}.cv-top{gap:4px;padding:6px 5px}.cv-dock{padding:6px 5px 8px;gap:5px}.cv-uts button{font-size:12.5px}.cv-x{width:34px}.cv-ib{padding:0 5px 0 8px;gap:4px}.cv-ord{font-size:14.5px;gap:3px}.cv-selbar button small{font-size:9.5px}.cv-lnbar>button.go small{font-size:13px}}

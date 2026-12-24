@@ -35,7 +35,7 @@ function cvBuild() {
   el.id = 'cv'; el.className = 'cv';
   /* en-tête sur UNE ligne : ✕ · instrument (point = en direct) · les six UT, toutes visibles.
      En bas, sous le pouce : les outils de tracé, ce qui est en cours, et l'ordre. Rien ne couvre les bougies. */
-  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i class="${({ M15: 'd', M5: 'p' })[u] || ''}" style="--u:${CV_DCOL[u]};height:${Math.max(2, CV_UTW[u])}px"></i></button>`).join('')}</div></div>
+  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i></i></button>`).join('')}</div></div>
     <div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-dock" id="cvDock"><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button></div></div>
     <div class="cv-selz" id="cvSelZ"></div>`;
@@ -555,9 +555,18 @@ const CV_SOFT = {'#fde047': '#e5d994', '#fbbf24': '#e6c27e', '#f97316': '#df9d6f
 const CV_ZONE = 'rgba(158,168,184,.17)'; /* intérieur d'un canal ou d'un triangle : gris léger, dessiné SOUS les bougies */
 const CV_W = { 1: 1.2, 2: 1.8, 3: 3.2, 4: 5, 5: 7 };
 const CV_WMAX = 5;
-const cvCol = d => CV_SOFT[d.col] || d.col || CV_DCOL[d.ut] || '#cbd5e1';
-const cvWd = d => d.w ? CV_W[d.w] || CV_W[2] : d.type === 'arr' ? CV_W[2] : CV_UTW[d.ut] || CV_W[2];
-const cvDsh = d => d.dash ? [8, 6] : d.dash === false || d.type === 'arr' ? [] : CV_UTD[d.ut] || [];
+/* SES réglages par UT (24/12, « il faudra que je le fasse à la main ») : settings.utSty[UT] = { col, w, dash, fill }, donc dans la sauvegarde. Ordre : le trait, puis son UT, puis le départ ci-dessus. */
+const cvUs = () => CV.us || settings.utSty || {}, cvS = u => cvUs()[u] || {};
+const CV_DOT = [2.5, 3.5], cvDshOf = v => v === 'p' ? CV_DOT : v ? [8, 6] : [];
+const cvCol = d => CV_SOFT[d.col] || d.col || cvS(d.ut).col || CV_DCOL[d.ut] || '#cbd5e1';
+const cvWd = d => d.w ? CV_W[d.w] || CV_W[2] : d.type === 'arr' ? CV_W[2] : CV_W[cvS(d.ut).w] || CV_UTW[d.ut] || CV_W[2];
+const cvDsh = d => d.dash !== undefined ? cvDshOf(d.dash) : d.type === 'arr' ? [] : cvS(d.ut).dash !== undefined ? cvDshOf(cvS(d.ut).dash) : CV_UTD[d.ut] || [];
+const cvFill = d => d.fill !== undefined ? !!d.fill : !!cvS(d.ut).fill; /* intérieur VIDE au départ : plusieurs figures remplies l'une sur l'autre = fouillis (24/12) */
+/* nuances d'une teinte, de la plus sombre à la plus claire ; le gris a les siennes. Une couleur choisie retrouve sa teinte et sa nuance par `CV_NU`. */
+const cvNus = b => b === CV_GREY[0] ? CV_GREY.slice().reverse() : [.6, .45, .3, .15, 0].map(k => cvMix(b, '#000000', k));
+let CV_NU = null; const cvNuOf = c => { if (!CV_NU) { CV_NU = {}; for (const b of [...CV_PAL, CV_GREY[0], ...Object.values(CV_DCOL)]) cvNus(b).forEach((q, i) => { CV_NU[q] ||= [b, i]; }); } return CV_NU[c]; };
+function cvUsSet(u, patch) { const all = { ...cvUs() }; if (patch) all[u] = { ...all[u], ...patch }; else delete all[u]; cvUsPut(all); }
+function cvUsPut(all) { CV.us = all; patchSettings(() => ({ utSty: all })).then(() => { if (CV.us === all) CV.us = null; }).catch(() => toast('Style non enregistré (stockage).', true)); }
 const cvLabC = d => cvMix(cvCol(d), '#ffffff', .28); /* le nom de l'UT sur son trait : un peu éclairci pour se lire */
 const cvTagC = c => [cvMix(c, CV_COL.bg, .62), cvMix(c, '#ffffff', .55)]; /* prix d'un trait sur l'échelle : fond sombre, chiffres teintés. Les pavés pleins restent au dernier prix et aux ordres */
 /* flèche : deux points libres (sans aimant), pointe sur B */
@@ -769,7 +778,7 @@ function cvDrAll() {
 }
 /* intérieur des canaux et des triangles : gris léger, sous les bougies */
 function cvDrZones(x, PW, PH) {
-  const Z = cvDrAll().filter(d => cvIsZone(d) && d.fill !== false); if (!Z.length) return;
+  const Z = cvDrAll().filter(d => cvIsZone(d) && cvFill(d)); if (!Z.length) return;
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); x.fillStyle = CV_ZONE;
   for (const d of Z) {
     const E = cvEdges(d); if (E.length < 2) continue;
@@ -833,7 +842,7 @@ function cvDrRender(x) {
     } else if (cvIsZone(d)) {
       cvEdges(d).forEach((l, n) => { const g = cvSegPx(l), on = sel && d.id === CV.sel && n === CV.selEdge; x.lineWidth = lw + (on ? 1.4 : 0); x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.stroke(); });
       x.setLineDash([]);
-      for (const l of cvEdges(d)) { const g = cvSegPx(l); names.push([d, g.s0, g.s1]); }
+      names.push(cvEdges(d).map(l => { const g = cvSegPx(l); return [d, g.s0, g.s1]; })); /* une figure = un seul nom */
       if (sel) cvZoneKnobs(x, d, col);
     } else if (d.type === 'arr') {
       const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), an = Math.atan2(by - ay, bx - ax), hl = 10 + lw * 3;
@@ -854,14 +863,16 @@ function cvDrRender(x) {
    Liseré noir au lieu d'un pavé : ne cache pas les bougies. Deux noms au même endroit : le second glisse le long de son trait. */
 function cvNames(x, L, PW, PH) {
   const done = []; x.save(); x.setLineDash([]); x.font = 'bold 12px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = CV_COL.bg;
-  for (const [d, p, q] of L) {
+  const put = ([d, p, q]) => {
     const [a, b] = p[0] <= q[0] ? [p, q] : [q, p], w = x.measureText(d.ut).width, at = X => Math.abs(b[0] - a[0]) < 1 ? a[1] : a[1] + (b[1] - a[1]) * (X - a[0]) / (b[0] - a[0]);
     for (let X = Math.min(PW - 5, b[0] - 4), n = 0; n < 60 && X - w >= Math.max(2, a[0]); X -= 8, n++) {
       const y = Math.min(at(X), at(X - w)) - 4; /* au-dessus du trait sur toute sa largeur, même en pente */
       if (y < 15 || y > PH - 2 || done.some(r => X > r[0] - w - 6 && X - w < r[0] + 6 && Math.abs(y - r[1]) < 15)) continue;
-      done.push([X, y]); x.strokeText(d.ut, X, y); x.fillStyle = cvLabC(d); x.fillText(d.ut, X, y); break;
+      done.push([X, y]); x.strokeText(d.ut, X, y); x.fillStyle = cvLabC(d); x.fillText(d.ut, X, y); return true;
     }
-  }
+    return false;
+  };
+  for (const n of L) Array.isArray(n[0]) ? n.some(put) : put(n);
   x.restore(); CV.names = done.length;
 }
 /* poignée « déplacer tout » : rond avec 4 flèches */
@@ -952,7 +963,7 @@ function cvDrTap(px, py) {
 
 /* barre d'outils et consigne */
 function cvDrChrome() {
-  const tb = $('cvTools'); if (!tb) return;
+  const tb = $('cvTools'); if (!tb) return; cvLeg();
   document.querySelectorAll('.cv-tools').forEach(t => t.classList.toggle('open', !!CV.toolsOpen || !!CV.tool));
   tb.querySelectorAll('[data-cvtool]').forEach(b => b.classList.toggle('on', b.dataset.cvtool === CV.tool));
   const d = CV.sel && cvDrList().find(x => x.id === CV.sel), sb = $('cvSelBar');
@@ -969,23 +980,17 @@ function cvDrChrome() {
     sz.querySelector('[data-cvact="w-"]').disabled = (d.w || 2) <= 1; sz.querySelector('[data-cvact="w+"]').disabled = (d.w || 2) >= CV_WMAX;
     sb.querySelector('[data-cvact="sty"]').classList.toggle('on', !!CV.styOpen);
     const sp = $('cvStyle'); sp.classList.toggle('hide', !CV.styOpen);
-    sp.querySelectorAll('[data-cvcol]').forEach(b => b.classList.toggle('on', b.dataset.cvcol ? b.dataset.cvcol === (CV_SOFT[d.col] || d.col) : !d.col && !d.w && d.dash === undefined));
-    const au = sp.querySelector('.auto'); au.style.background = CV_DCOL[d.ut] || '#cbd5e1'; au.style.color = d.ut === 'W1' || !CV_DCOL[d.ut] ? '#0b1420' : '#ffffff';
-    sp.querySelectorAll('[data-cvw]').forEach(b => b.classList.toggle('on', Number(b.dataset.cvw) === (d.w || (d.type === 'arr' ? 2 : 0))));
-    sp.querySelectorAll('[data-cvdash]').forEach(b => b.classList.toggle('on', b.dataset.cvdash === '1' ? !!d.dash : d.dash === false || (!d.dash && !cvDsh(d).length)));
-    sp.querySelectorAll('.cvs-seg:not(.cvs-ut) i').forEach(i => { i.style.background = i.classList.contains('dash') ? `repeating-linear-gradient(90deg,${cvCol(d)} 0 8px,transparent 8px 13px)` : cvCol(d); });
-    $('cvsFill').classList.toggle('hide', !zone); sp.querySelectorAll('[data-cvfill]').forEach(b => b.classList.toggle('on', (b.dataset.cvfill === '1') === (d.fill !== false)));
+    cvStySync(sp, d);
     sb.querySelector('[data-cvact="len"]').classList.toggle('hide', !seg || lk);
     sb.querySelector('[data-cvact="len"]').classList.toggle('on', !!CV.lenMode);
     const hz = d.type === 'h';
     sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !(seg || hz) || lk);
     sb.querySelector('[data-cvact="inf"]').classList.toggle('on', hz ? !d.t1 : e > 0);
     sb.querySelector('[data-cvact="inf"] small').textContent = hz ? (d.t1 ? 'Infini' : '↔ ∞') : ['Infini', '→ ∞', '↔ ∞'][e];
-    sp.querySelectorAll('[data-cvdut]').forEach(b => b.classList.toggle('on', b.dataset.cvdut === d.ut));
     sb.querySelector('[data-cvact="inv"]').classList.toggle('hide', !(seg || arr) || lk);
     const lnb = $('cvLnBar'), lineOk = (cvIsLine(d) || zone) && typeof lnTol === 'function';
     if (lnb) {
-      lnb.classList.toggle('hide', !lineOk);
+      lnb.classList.toggle('hide', !lineOk || !!CV.styOpen); /* pendant un réglage de style : la place va au graphique */
       if (lineOk) { lnb.querySelector('[data-cvact="pass"]').classList.toggle('on', !!d.pass); const tl = lnb.querySelector('.cv-tol'); tl.classList.toggle('hide', !d.pass); const t = lnTol(d); tl.querySelector('small').textContent = `± ${cvFmt(t, t < 1 ? 2 : t < 10 ? 1 : 0).replace(/,0+$/, '')} pts`; const eb = lnb.querySelector('[data-cvact="lnent"] small'); eb.textContent = zone ? `Entrer sur ${(cvLineOf(d, CV.selEdge) || {}).nm || 'ce bord'}` : 'Entrer sur cette ligne'; }
     }
   } else {
@@ -993,9 +998,37 @@ function cvDrChrome() {
   if (typeof srChrome === 'function') srChrome();
   cvHintSync();
 }
+/* le style : ce trait seul, ou toute une UT d'un coup (sur tous les instruments). En « Toute une UT », la rangée UT choisit celle qu'on règle : on les enchaîne sans quitter le panneau. */
+const cvStyAll = d => !!CV.styAll && d.type !== 'arr';
+function cvStySync(sp, d) {
+  const all = cvStyAll(d), u = all ? CV.styU || (CV.styU = d.ut) : d.ut, S = cvS(u), q = all ? { ut: u, type: 'h' } : d, c = cvCol(q), nu = cvNuOf(c), own = all ? S : d;
+  $('cvsScope').classList.toggle('hide', d.type === 'arr'); sp.querySelectorAll('[data-cvall]').forEach(b => b.classList.toggle('on', (b.dataset.cvall === '1') === all)); sp.querySelector('[data-cvall="1"]').textContent = all ? `Tous mes traits ${u}` : 'Toute une UT';
+  sp.querySelectorAll('[data-cvdut]').forEach(b => b.classList.toggle('on', b.dataset.cvdut === u));
+  const auto = !own.col && !own.w && own.dash === undefined, step = own.col && nu && nu[0] !== CV_GREY[0] ? nu[1] : CV.nu ?? 2; if (own.col && nu && nu[0] !== CV_GREY[0]) CV.nu = nu[1];
+  sp.querySelectorAll('[data-cvcol]').forEach(b => { const k = b.dataset.cvcol; if (!k) { b.classList.toggle('on', auto); return; } b.style.background = k === CV_GREY[0] ? CV_GREY[2] : cvNus(k)[step]; b.classList.toggle('on', !!own.col && !!nu && nu[0] === k); });
+  const au = sp.querySelector('.auto'), ac = all ? CV_DCOL[u] : cvCol({ ut: d.ut }); au.style.background = ac; au.style.color = parseInt(ac.slice(3, 5), 16) > 125 ? '#0b1420' : '#ffffff';
+  const N = nu ? cvNus(nu[0]) : [c]; $('cvsNu').innerHTML = N.map(v => `<button type="button" data-cvnu="${v}" class="${v === c ? 'on' : ''}" style="background:${v}" aria-label="Nuance"></button>`).join('');
+  const w = cvWd(q), near = [1, 2, 3, 4, 5].reduce((a, k) => Math.abs(CV_W[k] - w) < Math.abs(CV_W[a] - w) ? k : a, 1), ds = cvDsh(q), dk = !ds.length ? '0' : ds[0] < 4 ? 'p' : '1';
+  sp.querySelectorAll('[data-cvw]').forEach(b => b.classList.toggle('on', Number(b.dataset.cvw) === near));
+  sp.querySelectorAll('[data-cvdash]').forEach(b => b.classList.toggle('on', b.dataset.cvdash === dk));
+  sp.querySelectorAll('.cvs-seg:not(.cvs-ut) i').forEach(i => { i.style.background = i.className === 'dash' ? `repeating-linear-gradient(90deg,${c} 0 8px,transparent 8px 13px)` : i.className === 'dot' ? `repeating-linear-gradient(90deg,${c} 0 3px,transparent 3px 7px)` : c; });
+  const f = all ? !!S.fill : cvFill(d); $('cvsFill').classList.toggle('hide', !all && !cvIsZone(d)); sp.querySelectorAll('[data-cvfill]').forEach(b => b.classList.toggle('on', (b.dataset.cvfill === '1') === f));
+}
+/* un réglage pour toute l'UT : les traits réglés un par un suivent aussi (c'est écrit), et « Remettre » rend tout */
+function cvStyUt(u, patch) {
+  const keys = patch ? Object.keys(patch) : ['col', 'w', 'dash', 'fill'], was = { us: { ...cvUs() }, tr: [] };
+  for (const L of Object.values(CV.drAll || {})) for (const d of L || []) if (d && d.ut === u && d.type !== 'arr' && keys.some(k => d[k] !== undefined)) { was.tr.push([d, { col: d.col, w: d.w, dash: d.dash, fill: d.fill }]); for (const k of keys) delete d[k]; }
+  cvUsSet(u, patch); if (!was.tr.length) return;
+  cvDrSave(); toast(was.tr.length === 1 ? `Un trait ${u} réglé à part suit maintenant les autres.` : `${was.tr.length} traits ${u} réglés à part suivent maintenant les autres.`);
+  const t = $('toastBox').lastElementChild; if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Remettre';
+  b.onclick = () => { for (const [d, o] of was.tr) for (const k in o) if (o[k] === undefined) delete d[k]; else d[k] = o[k]; cvUsPut(was.us); cvDrSave(); t.remove(); cvDrChrome(); cvDirty(); }; t.insertBefore(b, t.querySelector('.t-x'));
+}
+/* l'échantillon sous chaque UT (barre du haut et Style) = son vrai style */
+function cvLeg() { if (CV.el) CV.el.querySelectorAll('.cv-uts button, .cvs-ut button').forEach(b => { const q = { ut: b.dataset.cvut || b.dataset.cvdut, type: 'h' }, i = b.querySelector('i'), ds = cvDsh(q); if (!i) return; i.style.setProperty('--u', cvCol(q)); i.style.height = Math.min(5, Math.max(2, cvWd(q))) + 'px'; i.className = !ds.length ? '' : ds[0] < 4 ? 'p' : 'd'; }); }
 /* la consigne : une phrase, en haut du graphique, seulement quand il y a quelque chose à faire */
 function cvHintTxt() {
   const pk = typeof ordPicking === 'function' && ordPicking() ? OT.pick : '';
+  if (CV.sel && CV.styOpen && !pk) return ''; /* pendant un réglage de style : rien ne cache le graphique */
   if (CV.tool) return CV.tool === 'h' ? 'Touche le niveau : il s’accroche au plus proche'
     : CV.tool === 'seg' ? (CV.pendA ? 'Touche le 2ᵉ point' : 'Glisse du 1ᵉʳ au 2ᵉ point')
     : CV.tool === 'chan' ? (CV.pendA ? 'Touche le 2ᵉ point : la parallèle se place seule' : 'Trace un bord : la parallèle se place seule')
@@ -1061,25 +1094,27 @@ function cvDrInit() {
     + act('len', 'len', 'Allonger') + act('inf', 'inf', 'Infini') + act('dup', 'dup', 'Copier') + act('inv', 'inv', 'Inverser') + act('sty', 'sty', 'Style') + act('lock', 'unlock', 'Verrou') + act('del', 'del', 'Effacer', ' id="cvDel" class="del"');
   const sp = document.createElement('div'); sp.className = 'cv-style hide'; sp.id = 'cvStyle';
   const sw = c => `<button type="button" data-cvcol="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`;
-  sp.innerHTML = `<div class="cvs-row"><span>UT</span><div class="cvs-seg cvs-ut">${CV_UTS.map(u => `<button type="button" data-cvdut="${u}">${u}<i class="${({ M15: 'd', M5: 'p' })[u] || ''}" style="--u:${CV_DCOL[u]};height:${Math.max(2, CV_UTW[u])}px"></i></button>`).join('')}</div></div>
-    <div class="cvs-row"><span>Couleur</span><div class="cvs-cols"><button type="button" data-cvcol="" class="auto" title="Couleur, épaisseur et trait de l'UT">Auto</button>${CV_PAL.map(sw).join('')}</div></div>
-    <div class="cvs-row"><span>Gris</span><div class="cvs-cols">${CV_GREY.map(sw).join('')}</div></div>
+  sp.innerHTML = `<div class="cvs-row" id="cvsScope"><span>Régler</span><div class="cvs-seg cvs-sc"><button type="button" data-cvall="0">Ce trait</button><button type="button" data-cvall="1">Toute une UT</button></div></div>
+    <div class="cvs-row"><span>UT</span><div class="cvs-seg cvs-ut">${CV_UTS.map(u => `<button type="button" data-cvdut="${u}">${u}<i></i></button>`).join('')}</div></div>
+    <div class="cvs-row"><span>Couleur</span><div class="cvs-cols"><button type="button" data-cvcol="" class="auto" title="Revenir au réglage de départ">Auto</button>${[...CV_PAL, CV_GREY[0]].map(sw).join('')}</div></div>
+    <div class="cvs-row"><span>Nuance</span><div class="cvs-cols cvs-nu" id="cvsNu"></div></div>
     <div class="cvs-row"><span>Épaisseur</span><div class="cvs-seg">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-cvw="${w}"><i style="height:${[0, 1.5, 2.5, 4.5, 6, 8][w]}px"></i></button>`).join('')}</div></div>
-    <div class="cvs-row"><span>Trait</span><div class="cvs-seg"><button type="button" data-cvdash="0"><i></i></button><button type="button" data-cvdash="1"><i class="dash"></i></button></div></div>
-    <div class="cvs-row hide" id="cvsFill"><span>Intérieur</span><div class="cvs-seg"><button type="button" data-cvfill="1"><em class="cvs-z on"></em></button><button type="button" data-cvfill="0"><em class="cvs-z"></em></button></div></div>`;
+    <div class="cvs-row"><span>Trait</span><div class="cvs-seg"><button type="button" data-cvdash="0" aria-label="Plein"><i></i></button><button type="button" data-cvdash="1" aria-label="Tirets"><i class="dash"></i></button><button type="button" data-cvdash="p" aria-label="Points"><i class="dot"></i></button></div></div>
+    <div class="cvs-row hide" id="cvsFill"><span>Intérieur</span><div class="cvs-seg"><button type="button" data-cvfill="0" aria-label="Vide"><em class="cvs-z"></em></button><button type="button" data-cvfill="1" aria-label="Rempli"><em class="cvs-z on"></em></button></div></div>`;
   zone.appendChild(sp);
   sp.addEventListener('click', e => {
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;
-    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]');
+    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]'), nu = e.target.closest('[data-cvnu]'), sc = e.target.closest('[data-cvall]'), all = cvStyAll(d);
+    if (sc) { CV.styAll = sc.dataset.cvall === '1'; CV.styU = d.ut; navigator.vibrate?.(6); cvDrChrome(); return; }
+    if (ut && all) { CV.styU = ut.dataset.cvdut; navigator.vibrate?.(6); cvDrChrome(); return; }
     if (ut) { /* changer l'UT d'un trait : il se voit sur celle-ci et les plus petites */
       const u = ut.dataset.cvdut; if (u === d.ut) return; if (cvBound().has(d.id) && !d.tol && typeof lnTol === 'function') d.tol = lnTol(d); /* un ordre en dépend : sa tolérance ne change pas */
       d.ut = u; cvDrSet(L); navigator.vibrate?.(8); toast(`Visible en ${u}${u === 'M5' ? '' : ' et sur les UT plus petites'}.`); if (!cvDrVis().includes(d)) CV.sel = null; cvDrChrome(); cvDirty(); return;
     }
-    if (c) { if (c.dataset.cvcol) d.col = c.dataset.cvcol; else { delete d.col; delete d.w; delete d.dash; } }
-    else if (w) d.w = Number(w.dataset.cvw);
-    else if (ds) { d.dash = ds.dataset.cvdash === '1'; }
-    else if (fl) { if (fl.dataset.cvfill === '1') delete d.fill; else d.fill = false; }
-    else return;
+    const base = c && c.dataset.cvcol, P = c ? base ? { col: cvNus(base)[base === CV_GREY[0] ? 3 : CV.nu ?? 2] } : null : nu ? { col: nu.dataset.cvnu } : w ? { w: Number(w.dataset.cvw) } : ds ? { dash: ds.dataset.cvdash === 'p' ? 'p' : ds.dataset.cvdash === '1' } : fl ? { fill: fl.dataset.cvfill === '1' } : 0;
+    if (P === 0) return;
+    if (all) { cvStyUt(CV.styU, P); navigator.vibrate?.(6); cvDrChrome(); cvDirty(); return; }
+    if (P) Object.assign(d, P); else for (const k of ['col', 'w', 'dash', 'fill']) delete d[k];
     cvDrSet(L); navigator.vibrate?.(6); cvDrChrome(); cvDirty();
     if (d.type === 'arr' && CT) ctSave({ cvArrStyle: { col: d.col, w: d.w, dash: d.dash } }).catch(() => {});
   });
@@ -1135,7 +1170,7 @@ function cvDrInit() {
     if (CV.tool) {
       const sn = cvPick(CV.tool, p.x, p.y); if (!sn) return;
       const base = { id: 'd' + Date.now().toString(36), ut: CV.ut, at: new Date().toISOString() };
-      if (CV.tool === 'arr' && CT && CT.cvArrStyle) { const st = CT.cvArrStyle; if (st.col) base.col = st.col; if (st.w) base.w = st.w; if (st.dash) base.dash = true; }
+      if (CV.tool === 'arr' && CT && CT.cvArrStyle) { const st = CT.cvArrStyle; if (st.col) base.col = st.col; if (st.w) base.w = st.w; if (st.dash) base.dash = st.dash; }
       CV.ed = CV.tool === 'h' ? { mode: 'new', f: p, snap: sn, draft: { ...base, type: 'h', a: { t: sn.t, p: sn.p } } }
         : CV.pendA ? { mode: 'new', f: p, snap: sn, A: CV.pendA, base, draft: cvDraft(base, CV.pendA, { t: sn.t, p: sn.p }) }
         : { mode: 'newA', f: p, p0: p, snap: sn, a: { t: sn.t, p: sn.p }, draft: null, base };
