@@ -47,7 +47,7 @@ function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
-  el.innerHTML = t > 0 ? `<div class="cf-ch warn" style="margin-top:8px">🔽 <b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Tes réglages ci-dessous restent ta base : ils reviennent demain.</div>` : '';
+  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
 }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
 function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
@@ -145,7 +145,7 @@ async function applyPending(fromLoad) {
   Object.entries(p.ch).forEach(([k, v]) => setFlat(next, k, v));
   try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
   toast('🔓 Assouplissement appliqué (24 h écoulées, hors séance) : ' + Object.entries(p.ch).map(([k, v]) => `${labelOf(k)} → ${fmtSet(k, v)}`).join(', ') + '.');
-  if (!fromLoad) { await loadSettings(); renderSession(); renderHome(); }
+  if (!fromLoad) { SET.keep = SET.keep || setDirty(); await loadSettings(); renderSession(); renderHome(); }
   return true;
 }
 function renderPending() {
@@ -153,7 +153,7 @@ function renderPending() {
   const p = settings.pending;
   if (!p || !p.ch || !Object.keys(p.ch).length) { el.innerHTML = ''; return; }
   const due = toTs(p.at) <= Date.now();
-  el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> ${due ? '· 24 h écoulées : il s’appliquera hors séance (aucune position ouverte, aucune prise aujourd’hui)' : 'jusqu’à ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + ', puis hors séance'}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(labelOf(k))} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
+  el.innerHTML = `<div class="st-pend"><b>${hmIc('wait')}${due ? 'Prêt à s’appliquer' : 'Assouplissement ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }))}</b>${Object.entries(p.ch).map(([k, v]) => `<div class="st-df"><span>${esc(setLab(k))}</span><b>${esc(fmtSet(k, (p.from || {})[k]))}</b>${hmIc('go')}<b class="n">${esc(fmtSet(k, v))}</b></div>`).join('')}<small>${due ? 'Les 24 h sont passées. ' : ''}Il attend aussi que tu n’aies aucune position ouverte ni prise aujourd’hui.${p.why ? ` Ta raison : « ${esc(p.why)} »` : ''}</small><button type="button" class="hl-do" id="sPendCancel">Annuler, je garde mes règles</button></div>`;
   $('sPendCancel').onclick = async () => {
     try { await patchSettings({ pending: null }); renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
   };

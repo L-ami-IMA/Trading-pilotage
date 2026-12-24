@@ -167,7 +167,7 @@ let pwaPrompt = null;
 const pwaStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pwaSync() {
   $('pwaInstall').classList.toggle('hide', !pwaPrompt);
-  $('pwaState').textContent = pwaStandalone() ? '✅ Application installée : tu l’utilises depuis son icône.'
+  $('pwaState').textContent = pwaStandalone() ? 'Installée : tu l’utilises depuis son icône.'
     : pwaPrompt ? 'Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.'
     : 'Pour installer : menu ⋮ de Chrome → « Installer l’application » (ou « Ajouter à l’écran d’accueil »).';
 }
@@ -185,6 +185,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) styl
 async function syncSettingsFromDb() {
   if (!dataLoaded) return;
   const st = await freshSettings(); if (JSON.stringify(st) === JSON.stringify(settings)) return;
-  settings = st; try { await loadSettings(); renderInstChips?.(); renderSession(); renderHome(); } catch {}
+  SET.keep = setDirty(); settings = st; try { await loadSettings(); renderInstChips?.(); renderSession(); renderHome(); } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSettingsFromDb(); });

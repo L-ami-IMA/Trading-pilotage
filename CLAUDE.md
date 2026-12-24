@@ -6,11 +6,12 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, midi** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
+- **État au 24/12/2026, 13 h** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
   Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
 - **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (réglables à la main depuis le 24/12), mise et droit d'exposition, début de l'historique, graphique seul en grand,
   vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
 - **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE, les 4 points (« Super. Fait le point numéro 4, je l'aime beaucoup »), et LA BARRE DES UT EN BAS (sa demande : « plus proche du pouce »).
+- **Fait le 24/12 vers 13 h** : MON ÉTAT et RÉGLAGES refaits (sa demande : « Sans mettre des configs ou des infos capitales de côté. Juste plus visuel, plus ergo, plus pratique »).
 - **PROCHAIN PAS** : son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
@@ -378,6 +379,13 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Lancée après `opRun` et `ctSync` (`apSoon`), jamais pendant un appui maintenu, un glissé ou une synchro (`apWait`). Refus = 3 essais par ouverture. Réglages → cTrader : `CT.autoShot`. « Séparer » une fiche : ses photos automatiques partent, refaites pour la position.
     · Fiche en lecture : « À l'entrée » et « À la sortie » côte à côte en tête des captures (`apPairHtml`), hors de la comparaison avant / après, qui reste pour ses propres captures. Essais : `tests/auto.py`.
     · Défaut trouvé au passage : les changements d'UT n'étaient jamais comptés dans l'agitation (`AG.ut`, mauvais nom de bouton depuis le début) → corrigé ; les relevés d'avant le 24/12 disent 0 à tort.
+  - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
+    · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
+    · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
+    · DÉFAUT CORRIGÉ : « Enregistrer les réglages » ne gardait qu'une liste de champs et effaçait couleurs des UT (`utSty`), sortie par défaut (`exitDef`), options de suiveur (`trailOpts`). Maintenant tout est gardé (`setRead` part de `settings`). **Encore dans la version en service** pour les deux derniers.
+    · Favoris et valeurs du point = une table (`pvTable`), qui écrit dans `sFavs` et `sPv` (formats inchangés). La fausse phrase « ne passe jamais d'ordre » a disparu du branchement cTrader.
+  - MON ÉTAT (`02-activation.js`, 24/12, à sa demande ; `en-*`, style « MON ÉTAT »). Deux colonnes réglées au doigt (ressenti, envie de cliquer ; pointillé = seuil rouge) à la place de la jauge et des deux curseurs ; trois vues (`actShow`, `goAct`) : Maintenant, Ma journée (courbe, entrées à toucher, relevés), Mes chiffres.
+    Relevé, seuils, pauses, respiration : inchangés. Les phrases sont SOUS les colonnes : au-dessus, elles les faisaient bouger sous le doigt. Déclencheurs en icônes au trait (`TRIG_IC`), partout. Essais des deux écrans : `tests/reglages.py`.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -409,7 +417,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
-  evolution 35, ordres 100, editeur 53, photo 56, auto 44, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à midi : tout passe.
+  evolution 35, ordres 100, editeur 53, photo 56, auto 44, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à 13 h : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -449,6 +457,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 12. Couleurs des UT réglées à la main : manque-t-il un réglage ? Ses choix faits, lui proposer d'en faire le départ. Son canal W1 reste-t-il bien en place en D1 ?
 13. Photos : « Photo » dans une UT, « Photo de mes UT », l'appareil photo du graphique, puis « Graphique » depuis une image. Se rangent-elles là où il les attend ?
 14. Photo automatique : ouvrir puis fermer une petite position en démo ; les deux photos sont-elles dans la fiche, avec la bonne UT ?
+16. Mon état et Réglages : quelque chose lui manque-t-il ? Ses couleurs d'UT sont-elles encore là (effacées s'il avait enregistré ses réglages avant le 24/12 à 13 h) ?
 15. UT en bas : touches à côté (M5 est juste au-dessus d'« Ordre ») ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
@@ -473,7 +482,7 @@ l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
-**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; écran pas encore refait dans le nouvel esprit : Réglages ;
+**Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; 
 carte « En cours » et fiche encore en emojis.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).

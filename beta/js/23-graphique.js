@@ -54,7 +54,7 @@ function cvBuild() {
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
     const i = e.target.closest('[data-cvinst]'); if (i) { CV.instOpen = false; if (i.dataset.cvinst !== CV.inst) cvSet(i.dataset.cvinst, CV.ut); else cvChrome(); return; }
-    if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); return; }
+    if (e.target.closest('[data-cvset]')) { chartClose(); go('backup'); setGo('ct'); return; }
     if (e.target.closest('[data-cvauto]')) { CV.ym = null; cvDirty(); return; }
     if (e.target.closest('[data-cvretry]')) { CV.retry = 0; cvConnect(); }
   });

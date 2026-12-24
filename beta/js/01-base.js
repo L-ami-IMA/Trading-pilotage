@@ -335,6 +335,7 @@ function pickFiles(cb) {
    ========================================================================== */
 function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (curPage === 'backup' && pageId !== 'backup') setLeave();
   curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
@@ -348,7 +349,7 @@ function go(pageId, fromPop) {
   if (pageId === 'prepare') onEnterPrepare();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();
-  $('sessionBar').classList.toggle('hide', ['home', 'prepare', 'journal', 'analyses', 'evolution', 'backup'].includes(pageId)); /* ces écrans disent déjà ta situation, ou n'en ont pas besoin (relire) */
+  $('sessionBar').classList.toggle('hide', ['home', 'prepare', 'journal', 'analyses', 'evolution', 'backup', 'activation'].includes(pageId)); /* ces écrans disent déjà ta situation, ou n'en ont pas besoin (relire) */
   setStack();
   requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));

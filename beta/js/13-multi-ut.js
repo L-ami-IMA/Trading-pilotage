@@ -401,15 +401,15 @@ function secOf(m) {
   return /réponse|raison écrite|honnêteté|justification|contradiction|avantage|faits du graphique/.test(m) ? 'test' : /relevé|pause|max positions|série|journée|ligne d’arrêt du jour atteinte/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
-  const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock')].find(x => !x.classList.contains('hide'));
+  const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock'), $('setDock')].find(x => !x.classList.contains('hide'));
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
   const pos = curPage === 'prepare' && prepTab === 'pos';
-  const ana = curPage === 'prepare' && prepTab === 'ana', act = curPage === 'activation';
+  const ana = curPage === 'prepare' && prepTab === 'ana', act = curPage === 'activation' && actV === 'now';
   $('prepareStickyBar').classList.toggle('hide', !pos);
   $('anaDock').classList.toggle('hide', !ana);
-  $('actDock').classList.toggle('hide', !act);
+  $('actDock').classList.toggle('hide', !act); $('setDock').classList.add('hide'); /* 45-reglages.js : seulement si quelque chose attend */
   document.body.classList.toggle('dock-on', pos || ana || act);
   fitDock();
 }

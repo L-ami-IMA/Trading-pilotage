@@ -93,7 +93,7 @@ $('import').onchange = async e => {
       <div class="confirm-box">
         <p>Importer <b>${data.trades.length}</b> position(s) et <b>${(data.analyses || []).length}</b> analyse(s) ? Cela remplacera les données locales actuelles.</p>
         <div class="actions" style="margin-top:6px">
-          <button type="button" class="danger small-btn" id="confirmImportBtn">Confirmer la restauration</button>
+          <button type="button" class="danger small-btn" id="confirmImportBtn">Tout remplacer</button>
           <button type="button" class="ghost small-btn" id="cancelImportBtn">Annuler</button>
         </div>
       </div>

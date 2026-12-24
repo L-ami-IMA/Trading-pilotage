@@ -20,15 +20,7 @@ async function loadSettings() {
   const st = await dbGet('meta', 'settings');
   if (st) settings = { ...DEF, ...st };
   await applyPending(true);
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => $(id).value = settings[k] ?? '');
-  $('sPvOk').checked = !!settings.pvOk;
-  const sty = settings.sty || STY_DEF;
-  Object.entries(STY_KEY).forEach(([m, c]) => ['dmin', 'dmax', 'rmin', 'rmax'].forEach(f => { $(`sty_${c}_${f}`).value = sty[m]?.[f] ?? ''; }));
-  $('sStyNotif').checked = !!settings.styNotif;
-  if ($('sMoney')) $('sMoney').checked = !!settings.showMoney;
-  if ($('sName')) $('sName').value = settings.firstName || '';
-  if ($('sAcctBase')) $('sAcctBase').value = settings.acctBase || ''; if ($('sAcctType')) $('sAcctType').value = settings.acctType || '2step';
-  { const G = settings.gage || {}; [['sGageOn', 'on'], ['sGageStop', 'stop'], ['sGageAdds', 'adds'], ['sGageLoss', 'loss']].forEach(([id, k]) => { if ($(id)) $(id).checked = !!G[k]; }); }
+  if (SET.keep) SET.keep = false; else setFill(); /* changements pas encore enregistrés : la saisie reste */
   renderPending();
   renderSettingsExtras();
   try { renderTodayCut(); } catch {}
@@ -53,12 +45,12 @@ function pvAudit() {
 }
 function pvAuditHtml() {
   const A = pvAudit();
-  if (!A.length) return '<p class="hint" style="margin:6px 0 0">🔍 Contrôle automatique : dès que tu auras 2 trades sortis au stop initial sur un instrument, l’app vérifiera que la perte réelle correspond bien au risque affiché.</p>';
+  if (!A.length) return '<p class="st-n">Contrôle automatique : dès 2 trades sortis au stop de départ sur un instrument, l’appli vérifie que ta perte réelle correspond au risque affiché.</p>';
   return `<div class="pva">${A.map(a => {
     const x = String(+a.med.toFixed(2)).replace('.', ',');
     if (a.n < 2) return `<div class="pva-r"><b>${esc(a.k)}</b><span>1 stop seulement : contrôle à partir de 2.</span></div>`;
-    return a.bad ? `<div class="pva-r bad"><b>⚠️ ${esc(a.k)}</b><span>Sur ${a.n} stops, tu as perdu en réalité <b>${x} ×</b> le risque affiché. Ta valeur du point (${String(a.pv).replace('.', ',')}) semble ${a.med > 1 ? 'trop basse' : 'trop haute'} : plutôt <b>${String(a.fix).replace('.', ',')}</b>.${a.ct ? '' : ' (pertes saisies à la main : vérifie-les)'}</span><button type="button" class="small-btn" data-pvfix="${esc(a.k)}=${a.fix}">Corriger</button></div>`
-      : `<div class="pva-r ok"><b>✓ ${esc(a.k)}</b><span>${a.n} stops : perte réelle = ${x} × le risque affiché. Valeur du point juste.</span></div>`;
+    return a.bad ? `<div class="pva-r bad"><b>${esc(a.k)}</b><span>Sur ${a.n} stops, tu as perdu en réalité <b>${x} ×</b> le risque affiché. Ta valeur du point (${String(a.pv).replace('.', ',')}) semble ${a.med > 1 ? 'trop basse' : 'trop haute'} : plutôt <b>${String(a.fix).replace('.', ',')}</b>.${a.ct ? '' : ' (pertes saisies à la main : vérifie-les)'}</span><button type="button" class="small-btn" data-pvfix="${esc(a.k)}=${a.fix}">Corriger</button></div>`
+      : `<div class="pva-r ok"><b>${esc(a.k)}</b><span>${a.n} stops : perte réelle = ${x} × le risque affiché. Valeur du point juste.</span></div>`;
   }).join('')}</div>`;
 }
 function renderPvAudit() { const b = $('pvAudit'); if (b) b.innerHTML = pvAuditHtml(); }
@@ -68,23 +60,33 @@ document.addEventListener('click', async e => {
   const [k, v] = b.dataset.pvfix.split('='), m = pvMap(); m[k] = Number(v);
   const txt = Object.entries(m).map(([a, c]) => `${a}=${c}`).join('\n');
   try { await patchSettings({ pv: txt }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-  $('sPv').value = txt; renderPvTable(); renderPvAudit(); updatePrepareStatus();
+  $('sPv').value = txt; renderPvTable(); renderPvAudit(); updatePrepareStatus(); setSync();
   toast(`Valeur du point ${k} : ${String(v).replace('.', ',')}. Tes risques affichés sont recalculés.`);
 });
+/* favoris et valeurs du point, une seule table : étoile = favori, dans l'ordre affiché ; les deux textes enregistrés (sFavs, sPv) ne changent pas de format */
 function renderPvTable() {
   const box = $('pvTable'); if (!box) return;
-  const rows = String($('sPv').value || '').split(/[\n;]+/).map(l => l.split('=')).filter(x => x[0] && x[0].trim()).map(([k, v]) => [k.trim(), (v || '').trim()]);
-  box.innerHTML = rows.map(([k, v], i) => `<div class="pv-row"><input data-pvk="${i}" value="${esc(k)}" placeholder="DAX" autocomplete="off"><span>=</span><input data-pvv="${i}" value="${esc(v)}" placeholder="1" inputmode="decimal" autocomplete="off"><button type="button" class="ghost small-btn" data-pvdel="${i}" aria-label="Retirer">✕</button></div>`).join('') + '<button type="button" class="ghost small-btn" data-pvadd>+ Instrument</button>';
+  const fav = String($('sFavs').value || '').split(/[,;\n]+/).map(x => x.trim()).filter(Boolean), pv = String($('sPv').value || '').split(/[\n;]+/).map(l => l.split('=')).filter(x => x[0] && x[0].trim()).map(([k, v]) => [k.trim(), (v || '').trim()]), P = Object.fromEntries(pv.map(([k, v]) => [k.toUpperCase(), v]));
+  const rows = [...fav.map(k => [k, P[k.toUpperCase()] || '', true]), ...pv.filter(([k]) => !fav.some(x => x.toUpperCase() === k.toUpperCase())).map(([k, v]) => [k, v, false])], br = {};
+  Object.values((typeof CT !== 'undefined' && CT && CT.syms) || {}).forEach(y => { if (y.name) br[ctInstr(y.name).toUpperCase()] = y.name; });
+  box.innerHTML = (rows.length ? '<div class="pv-h"><span></span><span>Instrument</span><span>1 point =</span></div>' : '') + rows.map(([k, v, f], i) => pvRowHtml(k, v, f, i, br[k.toUpperCase()])).join('') + '<button type="button" class="hl-do" data-pvadd>Ajouter un instrument</button>';
 }
+const pvRowHtml = (k, v, f, i, b) => `<div class="pv-row" data-pvr><button type="button" class="pv-st${f ? ' on' : ''}" data-pvstar aria-pressed="${!!f}" aria-label="Favori">${hmIc('star')}</button><label><input data-pvk value="${esc(k)}" placeholder="DAX" autocomplete="off" aria-label="Nom">${b && b.toUpperCase() !== k.toUpperCase() ? `<small>${esc(b)}</small>` : ''}</label><span class="${v || !k ? '' : 'miss'}"><input data-pvv value="${esc(v)}" placeholder="?" inputmode="decimal" autocomplete="off" aria-label="Valeur d’un point"><em>€</em></span><button type="button" data-pvup aria-label="Monter"${i ? '' : ' disabled'}>${hmIc('up')}</button><button type="button" data-pvdel aria-label="Retirer">${cvIc('x')}</button></div>`;
 function syncPvFromTable() {
-  const box = $('pvTable'), ks = [...box.querySelectorAll('[data-pvk]')], vs = [...box.querySelectorAll('[data-pvv]')];
-  $('sPv').value = ks.map((k, i) => [k.value.trim().toUpperCase(), vs[i].value.trim()]).filter(([k]) => k).map(([k, v]) => `${k}=${v}`).join('\n');
+  const L = [...$('pvTable').querySelectorAll('[data-pvr]')].map(r => [r.querySelector('[data-pvk]').value.trim(), r.querySelector('[data-pvv]').value.trim(), r.querySelector('[data-pvstar]').classList.contains('on')]).filter(x => x[0]);
+  /* rien n'est réécrit si seul l'ordre d'affichage diffère : ouvrir l'écran ne compte pas comme un changement */
+  const fv = L.filter(x => x[2]).map(x => x[0]), pt = L.filter(x => x[1]).map(([k, v]) => `${k.toUpperCase()}=${v}`), same = (a, b) => a.length === b.length && a.every((x, i) => x === b[i]);
+  if (!same(fv, String($('sFavs').value).split(/[,;\n]+/).map(x => x.trim()).filter(Boolean))) $('sFavs').value = fv.join(', ');
+  if (!same([...pt].sort(), String($('sPv').value).split(/[\n;]+/).map(x => x.trim()).filter(Boolean).sort())) $('sPv').value = pt.join('\n');
 }
 $('pvTable').addEventListener('input', syncPvFromTable);
 $('pvTable').addEventListener('click', e => {
-  const ad = e.target.closest('[data-pvadd]');
-  if (ad) { const i = $('pvTable').querySelectorAll('[data-pvk]').length; ad.insertAdjacentHTML('beforebegin', `<div class="pv-row"><input data-pvk="${i}" placeholder="DAX" autocomplete="off"><span>=</span><input data-pvv="${i}" placeholder="1" inputmode="decimal" autocomplete="off"><button type="button" class="ghost small-btn" data-pvdel="${i}" aria-label="Retirer">✕</button></div>`); $('pvTable').querySelector(`[data-pvk="${i}"]`).focus(); return; }
-  const d = e.target.closest('[data-pvdel]'); if (d) { d.closest('.pv-row').remove(); syncPvFromTable(); renderPvTable(); }
+  const r = e.target.closest('[data-pvr]'), q = s => e.target.closest(s); let ch = false;
+  if (q('[data-pvadd]')) { q('[data-pvadd]').insertAdjacentHTML('beforebegin', pvRowHtml('', '', true, 1)); const L = $('pvTable').querySelectorAll('[data-pvk]'); L[L.length - 1].focus(); return; }
+  if (q('[data-pvstar]')) { q('[data-pvstar]').classList.toggle('on'); q('[data-pvstar]').setAttribute('aria-pressed', q('[data-pvstar]').classList.contains('on')); ch = true; }
+  if (q('[data-pvup]') && r.previousElementSibling && r.previousElementSibling.matches('[data-pvr]')) { r.previousElementSibling.before(r); $('pvTable').querySelectorAll('[data-pvup]').forEach((b, i) => { b.disabled = !i; }); ch = true; }
+  if (q('[data-pvdel]')) { r.remove(); ch = true; }
+  if (ch) { ordVib(8); syncPvFromTable(); setSync(); }
 });
 /* demande au navigateur de ne jamais effacer les données de l'app quand l'appareil manque de place */
 var storeSafe = null;
@@ -96,50 +98,11 @@ async function askPersist() {
   } catch {}
 }
 function renderSettingsExtras() {
-  renderPvTable(); renderPvAudit();
-  const ids = { red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', recMin: 'sRecMin', lossPause: 'sLossPause', streak: 'sStreak', riskDef: 'sRiskDef' };
-  Object.entries(ids).forEach(([k, id]) => { const lab = $(id)?.previousElementSibling; if (lab && LOOSEN[k] && !lab.querySelector('.lk')) lab.insertAdjacentHTML('beforeend', ' <span class="lk" title="Durcir : immédiat. Assouplir : effet dans 24 h.">🔒</span>'); });
+  renderPvAudit(); if (!setDirty()) renderPvTable();
   const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null;
-  if ($('bkAge')) $('bkAge').innerHTML = `<div class="bk-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}">${d === null ? '⚠ Aucune sauvegarde encore : tes données ne sont que sur cet appareil.' : `Dernière sauvegarde : <b>${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}</b>`}</div>${storeSafe === true ? '<p class="hint" style="margin:6px 0 0">🔒 Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.</p>' : storeSafe === false ? '<p class="hint" style="margin:6px 0 0">⚠ Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’app sur l’écran d’accueil et exporte chaque semaine.</p>' : ''}`;
+  if ($('bkAge')) $('bkAge').innerHTML = `<div class="st-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}"><b>${d === null ? 'Aucune sauvegarde encore' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}</b><small>${d === null ? 'Tes données ne sont que sur ce téléphone. ' : d >= 7 ? 'Une par semaine suffit. ' : ''}${storeSafe === true ? 'Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.' : storeSafe === false ? 'Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’appli sur l’écran d’accueil et sauvegarde chaque semaine.' : ''}</small></div>`;
+  setSync();
 }
-$('saveSettings').onclick = async () => {
-  settings = await freshSettings(); /* tes champs l'emportent, mais tout le reste repart de la version enregistrée */
-  const n = { id: 'settings', weekly: settings.weekly || '', commit: settings.commit || null, commitHist: settings.commitHist || [], sasLog: settings.sasLog || [], lastExport: settings.lastExport || '', lastReview: settings.lastReview || '', pending: settings.pending || null, syncLog: settings.syncLog || {}, riskToday: settings.riskToday || null, dayLog: settings.dayLog || {}, dayOff: settings.dayOff || {}, dayPlans: settings.dayPlans || {}, gageLog: settings.gageLog || {}, laterT: settings.laterT || null, repriseAck: settings.repriseAck || '', settingsLog: settings.settingsLog || [], envies: settings.envies || [], msgs: settings.msgs || {} };
-  Object.entries({ red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' }).forEach(([k, id]) => n[k] = $(id).value.trim());
-  n.pvOk = $('sPvOk').checked;
-  n.sty = Object.fromEntries(Object.entries(STY_KEY).map(([m, c]) => [m, Object.fromEntries(['dmin', 'dmax', 'rmin', 'rmax'].map(f => [f, $(`sty_${c}_${f}`).value.trim()]))]));
-  const badDur = Object.values(n.sty).flatMap(o => [o.dmin, o.dmax]).filter(x => x && !Number.isFinite(parseDur(x)));
-  if (badDur.length) { toast(`Durée illisible : « ${badDur[0]} ». Exemples : 45m, 1h30, 12h, 2j.`, true); return; }
-  n.styNotif = $('sStyNotif').checked;
-  n.showMoney = $('sMoney').checked;
-  n.firstName = ($('sName')?.value || '').trim();
-  n.expoStart = settings.expoStart || '';
-  n.acctBase = String(Math.round(num($('sAcctBase')?.value)) || '').replace('NaN', ''); n.acctType = $('sAcctType')?.value || '2step';
-  n.gage = { on: !!$('sGageOn')?.checked, stop: !!$('sGageStop')?.checked, adds: !!$('sGageAdds')?.checked, loss: !!$('sGageLoss')?.checked };
-  /* 0 n'est pas une valeur pour une pause ou un seuil : ramené au défaut, et dit clairement */
-  const zeroed = ZERO_DEF.filter(k => String(n[k]).trim() !== '' && num(n[k]) === 0);
-  zeroed.forEach(k => n[k] = '');
-  /* contrat d'Ulysse : ce qui assouplit attend 24 h (et une fin de séance), ce qui durcit s'applique tout de suite.
-     Couvre aussi la tolérance des renforts, les cadres de style et les valeurs du point. */
-  const sp = ulyssesSplit(settings, n), loose = sp.loose;
-  const why = $('sWhy').value.trim();
-  if (Object.keys(loose).length && why.length < 15) { toast('Tu assouplis une règle (' + Object.keys(loose).map(labelOf).join(', ') + ') : écris pourquoi, une vraie phrase. Ce sera effectif dans 24 h, hors séance.', true); $('sWhy').focus(); return; }
-  n.pending = ulyssesPending(settings, sp, why);
-  n.rulesAt = sp.tight.length ? new Date().toISOString() : settings.rulesAt || '';
-  if (Object.keys(loose).length) n.settingsLog = [...n.settingsLog, { at: new Date().toISOString(), loosen: loose, why }].slice(-50);
-  if (n.styNotif && 'Notification' in window && Notification.permission === 'default') { try { await Notification.requestPermission(); } catch {} }
-  try {
-    await dbPut('meta', n);
-    settings = { ...DEF, ...n };
-    $('sWhy').value = '';
-    await loadSettings();
-    renderInstChips(); renderSession(); renderQA(); updatePrepareStatus();
-    renderHome(); window.scrollTo(0, 0);
-    const zTxt = zeroed.length ? ` 0 n’est pas accepté pour ${zeroed.map(k => LOOSEN_L[k].toLowerCase()).join(', ')} : valeur par défaut gardée.` : '';
-    if (Object.keys(loose).length) toast(`Durcissements appliqués. Assouplissement en attente jusqu’au ${new Date(n.pending.at).toLocaleString('fr-FR', { weekday: 'short', hour: '2-digit', minute: '2-digit' })}, puis hors séance : si tu y tiens encore à froid demain, il s’appliquera seul.${zTxt}`);
-    else { toast('Réglages enregistrés.' + zTxt, !!zeroed.length); go('home'); }
-  } catch (err) { toast('Erreur : ' + err.message, true); }
-};
 
 /* --- sas de respiration (cohérence cardiaque : 5 s inspire / 5 s expire, 30 s) --- */
 function breatheGate(why) {

@@ -1462,13 +1462,12 @@ function ordOnChartInst(inst) {
 /* ---------- réglages ---------- */
 function ordSettingsHtml() {
   if (!ctReady()) return '';
-  const on = CT.ordOn !== false, perm = CT.ordPerm === 'ro' ? '<small class="tc-bad">🔐 Jeton en lecture seule : régénère-le avec l’accès « Trading ».</small>' : CT.ordPerm === 'ok' ? '<small class="tc-ok">✓ Droit de trading vérifié</small>' : '<small class="hint">Droit de trading pas encore vérifié (au 1er ordre).</small>';
-  return `<div class="ct-ord"><b>📤 Ordres depuis l’appli</b>
-    <label class="chk-big"><input type="checkbox" data-ord-set="ordOn" ${on ? 'checked' : ''}><span>Passer mes ordres depuis l’appli (ticket, positions, pilote de sortie)</span></label>
-    ${CT.live ? `<label class="chk-big"><input type="checkbox" data-ord-set="ordLive" ${CT.ordLive ? 'checked' : ''}><span>⚠️ Autoriser les ordres sur ce compte RÉEL</span></label>` : ''}
-    ${perm}</div>
-    <div class="ct-ord"><b>📷 Photos automatiques</b><label class="chk-big"><input type="checkbox" data-ord-set="autoShot" ${CT.autoShot !== false ? 'checked' : ''}><span>Garder une photo du graphique à l’entrée et à la sortie de chaque position</span></label></div>
-    <div class="ct-ord"><b>☁️ Robot cloud (appli fermée)</b>${ordRobotHtml() || `<small class="hint">${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne. Installation : une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
+  const sw = (k, on, t, d, c = '') => `<label class="sr tg ${c}"><span><b>${t}</b>${d ? `<small>${d}</small>` : ''}</span><input type="checkbox" data-ord-set="${k}" ${on ? 'checked' : ''}><i></i></label>`;
+  const perm = CT.ordPerm === 'ro' ? '<em class="tc-bad">Clé en lecture seule : refais-la avec l’accès « Trading ».</em>' : CT.ordPerm === 'ok' ? '<em class="tc-ok">Droit de trading vérifié.</em>' : 'Droit de trading pas encore vérifié (au 1er ordre).';
+  return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
+    + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
+    + sw('autoShot', CT.autoShot !== false, 'Photos automatiques', 'Une photo du graphique à l’entrée et à la sortie de chaque position')
+    + `<div class="sr col"><span><b>Robot cloud</b><small>Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne.</small></span>${ordRobotHtml() || `<small>${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
 }
 document.addEventListener('change', async e => {
   const i = e.target.closest('[data-ord-set]'); if (!i) return;

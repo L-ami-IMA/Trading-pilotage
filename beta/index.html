@@ -49,57 +49,38 @@
 
   <!-- ACTIVATION -->
   <section id="activation" class="page">
-    <div id="actSas"></div>
-    <div class="card act-hero" id="actHero">
-      <div class="act-top"><h2 style="margin:0">🌡️ Mon état</h2><span class="hint" id="actLast"></span></div>
-      <div class="gauge-wrap"><svg id="actGauge" viewBox="0 0 240 186" role="img" aria-label="Jauge d’activation"></svg></div>
-      <div class="act-zone" id="actZone"></div>
-
-      <div class="act-sl">
-        <div class="act-sl-h"><span>⚡ Activation émotionnelle</span><b id="actValue">5/10</b></div>
-        <input id="actRange" class="act-r" type="range" min="0" max="10" value="5" aria-label="Activation de 0 à 10">
-        <div class="act-ticks"><span>calme plat</span><span>tendu</span><span>hors de moi</span></div>
-      </div>
-      <div class="act-sl">
-        <div class="act-sl-h"><span>🎯 Envie d’agir, de cliquer</span><b id="actUrgeV">2/10</b></div>
-        <input id="actUrgeRange" class="act-r urge" type="range" min="0" max="10" value="2" aria-label="Envie d’agir de 0 à 10">
-        <input id="actUrge" type="number" min="0" max="10" value="2" class="hide">
-        <div class="act-ticks"><span>aucune</span><span>ça me démange</span><span>il faut que j’entre</span></div>
-      </div>
-      <div id="actDiag"></div>
-    </div>
-
-    <div class="card ckin act-ck" id="actCk">
-      <div class="ck-q" id="actQ" style="margin-top:0">Qu’est-ce qui est là ?</div>
-      <div class="ck-grid" id="actTrig"></div>
-      <div id="actTrigInfo"></div>
-      <div class="act-ctx-h">Contexte <span class="hint">· facultatif</span></div>
-      <div class="chips act-ctx" id="actCtx">
-        <button type="button" class="chip" data-ctx="Mal dormi">🛌 Mal dormi</button>
-        <button type="button" class="chip" data-ctx="Pressé par le temps">⏳ Pressé</button>
-        <button type="button" class="chip" data-ctx="Distrait">📱 Distrait</button>
-        <button type="button" class="chip" data-ctx="Préoccupation perso">🧠 Préoccupé</button>
-        <button type="button" class="chip" data-ctx="Bonne énergie">🔋 Bonne énergie</button>
-        <button type="button" class="chip" data-ctx="Esprit clair">🧘 Esprit clair</button>
-      </div>
-      <textarea id="actNote" rows="2" placeholder="En une phrase : qu’est-ce qui se passe en toi ?" style="margin-top:10px"></textarea>
+    <div id="actTabs" role="tablist" aria-label="Mon état"><button type="button" data-actv="now" class="on">Maintenant</button><button type="button" data-actv="day">Ma journée</button><button type="button" data-actv="num">Mes chiffres</button></div>
+    <div class="en-p" data-actp="now">
+      <div id="actSas"></div>
       <div id="actDone"></div>
+      <div class="en-h"><div><b id="actWord"></b><small id="actLast"></small></div></div>
+      <div class="en-g" id="actCols" data-noswipe>
+        <div class="en-c" data-en="actRange"><div class="en-b"><i></i><u></u><b id="actValue">5</b></div><div class="en-k"><span>hors de moi</span><span>tendu</span><span>calme plat</span></div><small>Ce que je ressens</small></div>
+        <div class="en-c" data-en="actUrgeRange"><div class="en-b"><i></i><u></u><b id="actUrgeV">2</b></div><div class="en-k"><span>il faut que j’entre</span><span>ça me démange</span><span>aucune</span></div><small>Envie de cliquer</small></div>
+        <input id="actRange" class="en-r" type="range" min="0" max="10" value="5" aria-label="Ce que je ressens, de 0 à 10"><input id="actUrgeRange" class="en-r" type="range" min="0" max="10" value="2" aria-label="Envie de cliquer, de 0 à 10">
+      </div>
+      <input id="actUrge" type="number" min="0" max="10" value="2" class="hide">
+      <p id="actZone"></p>
+      <div id="actDiag"></div>
+      <div id="actSit"></div>
+      <div class="ckin act-ck" id="actCk">
+        <div class="ck-q" id="actQ">Qu’est-ce qui est là ?</div>
+        <div class="ck-grid" id="actTrig"></div>
+        <div id="actTrigInfo"></div>
+        <div class="act-ctx-h">Autour de toi <span class="hint">facultatif</span></div>
+        <div class="chips act-ctx sm" id="actCtx">
+          <button type="button" class="chip" data-ctx="Mal dormi">Mal dormi</button>
+          <button type="button" class="chip" data-ctx="Pressé par le temps">Pressé</button>
+          <button type="button" class="chip" data-ctx="Distrait">Distrait</button>
+          <button type="button" class="chip" data-ctx="Préoccupation perso">Préoccupé</button>
+          <button type="button" class="chip" data-ctx="Bonne énergie">Bonne énergie</button>
+          <button type="button" class="chip" data-ctx="Esprit clair">Esprit clair</button>
+        </div>
+        <textarea id="actNote" rows="1" placeholder="En une phrase : qu’est-ce qui se passe en toi ?"></textarea>
+      </div>
     </div>
-
-    <div class="card">
-      <h3 class="sec-title" style="margin-top:0">📈 Ta journée</h3>
-      <div id="actDay"></div>
-    </div>
-
-    <div class="card">
-      <h3 class="sec-title" style="margin-top:0">🔍 Ton état et ta discipline</h3>
-      <div id="actInsight"></div>
-    </div>
-
-    <div class="card">
-      <h3 class="sec-title" style="margin-top:0">🗂 Relevés</h3>
-      <div id="actHistory"></div>
-    </div>
+    <div class="en-p hide" data-actp="day"><div id="actDay"></div><h3 class="en-t">Tes relevés</h3><div id="actHistory"></div></div>
+    <div class="en-p hide" data-actp="num"><div id="actInsight"></div></div>
   </section>
 
   <!-- ANALYSES -->
@@ -457,92 +438,24 @@
 
   <!-- SAUVEGARDE -->
   <section id="backup" class="page">
-    <div class="card">
-      <h2>Sauvegarde et restauration</h2>
-      <p class="intro">Le site héberge le programme, pas tes données. Les positions, analyses et captures restent dans le stockage local du navigateur.</p>
-      <div class="actions">
-        <button id="export">💾 Sauvegarder maintenant (partager ou télécharger)</button>
-        <button class="secondary" id="csv">Exporter journal complet (CSV)</button>
-      </div>
-      <div id="bkAge"></div>
-      <label class="file-btn">📂 Restaurer une sauvegarde (JSON)<input id="import" type="file" accept=".json,application/json"></label>
-      <div id="importConfirmArea"></div>
-      <p class="hint">La restauration remplace les données locales. Exporte d'abord une sauvegarde si tu veux garder l'état actuel.</p>
+    <div class="st-top">
+      <button type="button" id="export" class="st-q"><span id="setBk"></span><b>Sauvegarder</b></button>
+      <button type="button" id="setCt" class="st-q"><span id="setCtS"></span><b></b></button>
     </div>
-
-    <div class="card">
-      <h3>📲 Application</h3>
-      <p class="hint" id="pwaState">Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.</p>
-      <div class="actions" style="margin-top:4px"><button type="button" id="pwaInstall" class="hide">📲 Installer l’application</button></div>
-    </div>
-
-    <div class="card" id="ctCard">
-      <h3>🔌 cTrader · import automatique</h3>
-      <div id="ctBox"></div>
-    </div>
-
-    <div class="card">
-      <h3>Réglages de discipline</h3>
-      <p class="hint">Fixés à froid : ils s'appliquent ensuite sans négociation. Vide ou 0 = désactivé.<br>🔒 <b>Contrat d’Ulysse</b> : durcir une règle s’applique tout de suite ; l’assouplir (risque plus haut, limite désactivée, pause plus courte…) ne prend effet que <b>24 h plus tard</b>, avec une raison écrite. Une règle qu’on peut changer à chaud n’est pas une règle.</p>
-      <div id="sPending"></div>
-      <div class="sgrp"><div class="sg-h"><b>📏 Mes limites du jour</b><small>Ce qui t’arrête quand la journée dérape.</small></div><div class="grid">
-        <div><label>Max positions / jour</label><input id="sMaxPos" type="number" min="0" inputmode="numeric"></div>
-        <div><label>Perte max / jour (€ / $)</label><input id="sLoss" type="number" min="0" inputmode="decimal"></div>
-        <div><label>Stop après N pertes d’affilée</label><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></div>
-      </div><div id="sTodayCut"></div></div>
-      <div class="sgrp"><div class="sg-h"><b>⏸️ État et pauses</b><small>Ce qui te fait redescendre avant d’agir.</small></div><div class="grid">
-        <div><label>Seuil rouge (activation ou envie ≥)</label><input id="sRed" type="number" min="1" max="10" inputmode="numeric"></div>
-        <div><label>Pause après relevé rouge (min)</label><input id="sPause" type="number" min="0" inputmode="numeric"></div>
-        <div><label>Pause après une perte (min)</label><input id="sLossPause" type="number" min="0" inputmode="numeric"></div>
-        <div><label>Fenêtre « séquence à risque » (min)</label><input id="sRecMin" type="number" min="10" inputmode="numeric"></div>
-        <div><label>Relevé valable (min)</label><input id="sFresh" type="number" min="1" inputmode="numeric"></div>
-      </div></div>
-      <div class="sgrp"><div class="sg-h"><b>💲 Risque</b><small>Fixé à froid : le lot en découle, jamais l’inverse.</small></div><div class="grid">
-        <div><label>Risque par défaut / trade (€ / $)</label><input id="sRiskDef" type="number" min="0" inputmode="decimal" placeholder="100"></div>
-        <div><label>Montants de risque rapide (virgules)</label><input id="sRiskFavs" placeholder="50, 100, 200" inputmode="decimal"></div>
-        <div><label>Tolérance de prix d’un renfort prévu (%)</label><input id="sScaleTol" type="number" min="0" step="0.01" inputmode="decimal" placeholder="0.1"></div>
-      </div></div>
-      <div class="sgrp"><div class="sg-h"><b>📈 Instruments</b><small>La valeur du point sert à calculer ton risque réel.</small></div><div class="grid">
-        <div class="full"><label>Instruments favoris (virgules)</label><input id="sFavs" placeholder="DJ, BTC, EURUSD"></div>
-        <div class="full"><label>Valeur d’1 point de prix pour 1,00 lot (€ / $)</label><div id="pvTable" class="pv-tab"></div><div id="pvAudit"></div><textarea id="sPv" class="hide" placeholder="DJ=1&#10;BTC=1&#10;EURUSD=100000"></textarea></div>
-        <div class="full"><label class="check"><input id="sPvOk" type="checkbox"> J’ai vérifié ces valeurs de point auprès de mon courtier (contrat, devise).</label></div>
-      </div></div>
-      <div class="sgrp"><div class="grid">
-        <div class="full"><label style="margin-top:14px">⏱ Cadre par style : durée de la position et R visé</label>
-          <p class="hint" style="margin:0 0 8px">Durées : 45m, 1h, 1h30, 12h, 2j, 1sem. Vide = pas de limite. Un trade qui sort de son cadre est signalé : en cours, à la clôture et dans Évolution.</p>
-          <div class="sty-set">
-            <span></span><small>Durée min</small><small>Durée max</small><small>R min</small><small>R max</small>
-            <b>Scalp</b><input id="sty_S_dmin" placeholder="—"><input id="sty_S_dmax" placeholder="—"><input id="sty_S_rmin" inputmode="decimal" placeholder="—"><input id="sty_S_rmax" inputmode="decimal" placeholder="—">
-            <b>Day</b><input id="sty_D_dmin" placeholder="—"><input id="sty_D_dmax" placeholder="—"><input id="sty_D_rmin" inputmode="decimal" placeholder="—"><input id="sty_D_rmax" inputmode="decimal" placeholder="—">
-            <b>Swing</b><input id="sty_W_dmin" placeholder="—"><input id="sty_W_dmax" placeholder="—"><input id="sty_W_rmin" inputmode="decimal" placeholder="—"><input id="sty_W_rmax" inputmode="decimal" placeholder="—">
-          </div>
-          <label style="margin-top:12px">Ton prénom <span class="hint">(le sas te parle à la 3ᵉ personne : « qu’est-ce que Marc devrait faire ? »)</span></label><input id="sName" autocomplete="off" placeholder="facultatif">
-          <div class="gage-set"><b>🔒 Gage · Stay Focused</b><small class="hint">Si une de ces règles casse, la fin de journée te demande de bloquer cTrader 24 h (application et sites, mode strict), une fois tes positions fermées. Désactiver ou retirer un déclencheur ne s’applique qu’après 24 h.</small>
-            <label class="check"><input id="sGageOn" type="checkbox"> Activer le gage</label>
-            <label class="check"><input id="sGageStop" type="checkbox"> Stop éloigné</label>
-            <label class="check"><input id="sGageAdds" type="checkbox"> Renfort hors règle</label>
-            <label class="check"><input id="sGageLoss" type="checkbox"> Limite de perte du jour dépassée</label></div>
-          <div class="gage-set" style="border-color:#2f6aa6;background:#0f1d31"><b>🏦 Ton compte FTMO</b><small class="hint">Sert à exprimer ton exposition en % du compte, face aux limites FTMO (calculées sur le capital de départ).</small>
-            <label>Capital de départ</label><input id="sAcctBase" inputmode="numeric" placeholder="100000">
-            <label>Type de challenge</label><select id="sAcctType"><option value="2step">2 étapes · perte journalière 5 %</option><option value="1step">1 étape · perte journalière 3 %</option></select></div>
-          <label class="check" style="margin-top:10px"><input id="sMoney" type="checkbox"> 💶 Afficher les montants en argent dans le journal et Évolution <span class="hint">(sinon : R seulement ; le montant reste dans la fiche)</span></label>
-          <label class="check" style="margin-top:10px"><input id="sStyNotif" type="checkbox"> 🔔 Notification système quand une position approche ou dépasse son cadre (si l’app est ouverte, même en arrière-plan)</label>
-        </div>
-      </div></div>
-      <label style="margin-top:14px">Raison, si tu assouplis une règle <span class="hint">(obligatoire dans ce cas, une vraie phrase)</span></label>
-      <textarea id="sWhy" rows="2" placeholder="Ex. : mon compte a grossi de 20 %, mon risque de 0,5 % vaut désormais 120 $."></textarea>
-      <div class="actions"><button type="button" id="saveSettings">Enregistrer les réglages</button></div>
-    </div>
-
-    <div class="card">
-      <h3>À savoir</h3>
-      <ul class="hint">
-        <li>Les données ne sont pas envoyées à un serveur externe.</li>
-        <li>Les images sont compressées avant stockage.</li>
-        <li>Le mode privé ou l'effacement des données du navigateur peut supprimer le journal.</li>
-        <li>Pour changer d'appareil, restaure ton JSON.</li>
-      </ul>
-    </div>
+    <div id="sPending"></div>
+    <button type="button" class="st-d" id="setDraw" data-setl="lim"></button>
+    <div class="st-g"><h3>Tes règles<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></h3><p>Plus strict : tout de suite. Plus souple : demain, avec une raison écrite. Une règle qu’on change à chaud n’est pas une règle.</p></div>
+    <div class="hl" id="set-lim"><button type="button" class="hl-h" data-setl="lim" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div class="sr"><label for="sMaxPos"><b>Positions par jour<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>0 = pas de limite</small></label><div class="rs"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sMaxPos" type="number" min="0" inputmode="numeric" placeholder=""></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sLoss"><b>Perte max par jour<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>0 = pas de limite</small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sLoss" type="number" min="0" inputmode="decimal" placeholder=""><em>€</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sStreak"><b>Stop après des pertes d’affilée<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>0 = pas de limite</small></label><div class="rs"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sStreak" type="number" min="0" inputmode="numeric" placeholder="3"></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div id="sTodayCut"></div></div></div></div></div>
+    <div class="hl" id="set-risk"><button type="button" class="hl-h" data-setl="risk" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div class="sr"><label for="sRiskDef"><b>Risque par trade<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>Le lot en découle, jamais l’inverse</small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sRiskDef" type="number" min="0" inputmode="decimal" placeholder="100"><em>€</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr col"><label for="sRiskFavs"><b>Montants rapides</b><small>Proposés dans la fiche, séparés par des virgules</small></label><input id="sRiskFavs" placeholder="50, 100, 200" inputmode="decimal"></div><div class="sr"><label for="sScaleTol"><b>Écart de prix d’un renfort prévu<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>Au-delà, il compte comme hors règle</small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sScaleTol" type="number" min="0" inputmode="decimal" placeholder="0.1" step="0.01"><em>%</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div></div></div></div></div>
+    <div class="hl" id="set-etat"><button type="button" class="hl-h" data-setl="etat" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div class="sr"><label for="sRed"><b>Seuil rouge<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>Ressenti ou envie : à partir de là, pause</small></label><div class="rs"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sRed" type="number" min="1" max="10" inputmode="numeric" placeholder=""></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sPause"><b>Pause après un relevé rouge<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small></small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sPause" type="number" min="0" inputmode="numeric" placeholder=""><em>min</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sLossPause"><b>Pause après une perte<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small></small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sLossPause" type="number" min="0" inputmode="numeric" placeholder=""><em>min</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sRecMin"><b>Séquence à risque<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small>Durée où l’appli reste exigeante</small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sRecMin" type="number" min="10" inputmode="numeric" placeholder=""><em>min</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div><div class="sr"><label for="sFresh"><b>Un relevé reste valable<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b><small></small></label><div class="rs u"><button type="button" data-rs="-1" aria-label="Moins">−</button><span><input id="sFresh" type="number" min="1" inputmode="numeric" placeholder=""><em>min</em></span><button type="button" data-rs="1" aria-label="Plus">+</button></div></div></div></div></div></div>
+    <div class="hl" id="set-sty"><button type="button" class="hl-h" data-setl="sty" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><p class="st-n">Un trade qui sort de son cadre est signalé : en cours, à la clôture et dans Évolution.</p><div class="sty-set"><span></span><small class="w">Durée, de … à …</small><small class="w">R visé, de … à …</small><b>Scalp</b><input id="sty_S_dmin" placeholder="libre" aria-label="Scalp, durée minimum"><input id="sty_S_dmax" placeholder="libre" aria-label="Scalp, durée maximum"><input id="sty_S_rmin" inputmode="decimal" placeholder="libre" aria-label="Scalp, R minimum"><input id="sty_S_rmax" inputmode="decimal" placeholder="libre" aria-label="Scalp, R maximum"><b>Day</b><input id="sty_D_dmin" placeholder="libre" aria-label="Day, durée minimum"><input id="sty_D_dmax" placeholder="libre" aria-label="Day, durée maximum"><input id="sty_D_rmin" inputmode="decimal" placeholder="libre" aria-label="Day, R minimum"><input id="sty_D_rmax" inputmode="decimal" placeholder="libre" aria-label="Day, R maximum"><b>Swing</b><input id="sty_W_dmin" placeholder="libre" aria-label="Swing, durée minimum"><input id="sty_W_dmax" placeholder="libre" aria-label="Swing, durée maximum"><input id="sty_W_rmin" inputmode="decimal" placeholder="libre" aria-label="Swing, R minimum"><input id="sty_W_rmax" inputmode="decimal" placeholder="libre" aria-label="Swing, R maximum"></div><p class="st-n">Durées : 45m, 1h30, 12h, 2j, 1sem. Vide = libre.</p></div></div></div></div>
+    <div class="hl" id="set-gage"><button type="button" class="hl-h" data-setl="gage" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><p class="st-n">Si une de ces règles casse, la fin de journée te demande de bloquer cTrader 24 h avec Stay Focused (application et sites, mode strict), une fois tes positions fermées.</p><label class="sr tg"><span><b>Gage activé<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b></span><input id="sGageOn" type="checkbox"><i></i></label><div class="st-sub" id="setGage"><label class="sr tg"><span><b>Stop éloigné<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b></span><input id="sGageStop" type="checkbox"><i></i></label><label class="sr tg"><span><b>Renfort hors règle<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b></span><input id="sGageAdds" type="checkbox"><i></i></label><label class="sr tg"><span><b>Perte du jour dépassée<i class="rl" title="Plus strict : tout de suite. Plus souple : demain."></i></b></span><input id="sGageLoss" type="checkbox"><i></i></label></div></div></div></div></div>
+    <div class="st-g"><h3>Tes outils</h3></div>
+    <div class="hl" id="set-inst"><button type="button" class="hl-h" data-setl="inst" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><p class="st-n">L’étoile le met dans tes favoris. La valeur d’un point pour 1 lot sert à calculer ton vrai risque.</p><input id="sFavs" class="hide" aria-hidden="true" tabindex="-1"><textarea id="sPv" class="hide" aria-hidden="true" tabindex="-1"></textarea><div id="pvTable"></div><div id="pvAudit"></div><label class="sr tg"><span><b>Valeurs vérifiées chez mon courtier</b><small>Contrat et devise</small></span><input id="sPvOk" type="checkbox"><i></i></label></div></div></div></div>
+    <div class="hl" id="set-ct"><button type="button" class="hl-h" data-setl="ct" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="ctBox"></div></div></div></div></div>
+    <div class="hl" id="set-acct"><button type="button" class="hl-h" data-setl="acct" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><p class="st-n">Sert à dire ton exposition en % du compte, face aux limites FTMO (calculées sur le capital de départ).</p><div class="sr"><label for="sAcctBase"><b>Capital de départ</b></label><input id="sAcctBase" class="st-i" inputmode="numeric" placeholder="100000"></div><select id="sAcctType" class="hide" aria-hidden="true" tabindex="-1"><option value="2step"></option><option value="1step"></option></select><div class="st-seg" id="setAcct"><button type="button" data-v="2step">2 étapes<small>5 % par jour</small></button><button type="button" data-v="1step">1 étape<small>3 % par jour</small></button></div><p class="st-n" id="setAcctN"></p></div></div></div></div>
+    <div class="hl" id="set-aff"><button type="button" class="hl-h" data-setl="aff" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><label class="sr tg"><span><b>Montrer les montants en argent</b><small>Journal et Évolution. Sinon le R seul ; le montant reste dans la fiche</small></span><input id="sMoney" type="checkbox"><i></i></label><label class="sr tg"><span><b>M’avertir quand un trade sort de son cadre</b><small>Notification du téléphone, appli ouverte même en arrière-plan</small></span><input id="sStyNotif" type="checkbox"><i></i></label><div class="sr col"><label for="sName"><b>Ton prénom</b><small>Facultatif. Le sas te parle de loin : « qu’est-ce que Marc devrait faire ? »</small></label><input id="sName" autocomplete="off"></div></div></div></div></div>
+    <div class="hl" id="set-sav"><button type="button" class="hl-h" data-setl="sav" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="bkAge"></div><button type="button" class="hl-do" id="csv">Exporter le journal pour un tableur (CSV)</button><label class="hl-do st-f">Restaurer une sauvegarde<input id="import" type="file" accept=".json,application/json"></label><div id="importConfirmArea"></div><p class="st-n">Restaurer remplace tout ce qui est sur ce téléphone. Une copie de l’état actuel est téléchargée juste avant.</p><div class="st-app"><b>Application</b><p id="pwaState"></p><button type="button" id="pwaInstall" class="hl-do hide">Installer l’application</button></div><ul class="st-l"><li>Tes positions, analyses et captures restent sur ce téléphone : rien ne part sur un serveur.</li><li>Navigation privée, ou données du navigateur effacées : le journal disparaît avec.</li><li>Pour changer de téléphone, restaure ta sauvegarde (fichier JSON).</li><li>Les images sont compressées avant d’être gardées.</li></ul></div></div></div></div>
   </section>
 </main>
 
@@ -568,6 +481,12 @@
       <button type="button" id="aSaveDock" class="btn-save-pos-a">Enregistrer l’analyse</button>
       <button type="button" class="pp-n" id="apNext"></button>
     </div>
+  </div>
+</div>
+<div id="setDock" class="pdock hide" data-noswipe>
+  <div class="pd-in">
+    <div id="setWhat"></div>
+    <div class="st-b"><button type="button" id="setUndo">Annuler</button><button type="button" id="saveSettings">Enregistrer</button></div>
   </div>
 </div>
 <div id="actDock" class="pdock hide" data-noswipe>
@@ -645,6 +564,7 @@
 <script src="js/42-second-regard.js"></script>
 <script src="js/43-photo.js"></script>
 <script src="js/44-photo-auto.js"></script>
+<script src="js/45-reglages.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

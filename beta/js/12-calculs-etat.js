@@ -189,12 +189,15 @@ function trigStats(tag) {
   const hit = trades.filter(t => isClosed(t) && at.some(x => entryTs(t) >= x && entryTs(t) - x <= win)).filter(t => !processScore(t).pending).sort((a, b) => entryTs(b) - entryTs(a)).slice(0, 10);
   return hit.length >= 2 ? { n: hit.length, ok: hit.filter(t => processScore(t).n === 5).length } : null;
 }
+/* icônes au trait des déclencheurs : une image par raison, la même partout */
+const TRIG_IC = { 'Opportunité manquée': '<path d="M3 17c4 0 5-9 9.500-9H20M16 4l4 4-4 4"/><circle cx="5" cy="7" r="2"/>', 'Euphorie / gains': '<path d="M3 17l6-6 4 4 8-9M15 6h6v6"/>', 'Perte / frustration': '<path d="M3 7l6 6 4-4 8 9M15 18h6v-6"/>', "Ennui / envie d'agir": '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>', 'Fatigue': '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500Z"/>', 'Accumulation': '<path d="M4 18.500h16M6 14h12M8 9.500h8M10 5h4"/>' };
+const trigIc = t => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${TRIG_IC[t] || '<circle cx="12" cy="12" r="3"/>'}</svg>`;
 function ckTilesHtml(on, attr) {
-  return TAGS.map(t => { const u = TAG_UI[t] || ['•', t]; return `<button type="button" class="ck-t${on.includes(t) ? ' on' : ''}${TRIG_RISK.includes(t) ? ' risk' : ''}" ${attr}="${esc(t)}" aria-pressed="${on.includes(t)}"><i>${u[0]}</i><span>${esc(u[1])}</span></button>`; }).join('');
+  return TAGS.map(t => { const u = TAG_UI[t] || ['•', t]; return `<button type="button" class="ck-t${on.includes(t) ? ' on' : ''}${TRIG_RISK.includes(t) ? ' risk' : ''}" ${attr}="${esc(t)}" aria-pressed="${on.includes(t)}"><i>${trigIc(t)}</i><span>${esc(u[1])}</span></button>`; }).join('');
 }
 function ckWhyHtml(on) {
-  const why = on.map(t => { const u = TAG_UI[t]; if (!u) return ''; const st = trigStats(t); return `<div class="ck-why${TRIG_RISK.includes(t) ? ' risk' : ''}"><b>${u[0]} ${esc(u[1])}</b><span>${esc(u[2])}</span>${st ? `<small>Après « ${esc(u[1].toLowerCase())} », tes ${st.n} dernières positions : <b class="${st.ok === st.n ? 'tc-ok' : 'tc-bad'}">${st.ok}/${st.n} conformes</b>.</small>` : ''}</div>`; }).join('');
-  const seq = on.some(t => TRIG_RISK.includes(t)) ? `<div class="ck-seq">🛡 Séquence à risque pendant ${cfgN('recMin')} min : l’app exigera un avantage fort et refusera les trades « faible avantage » sans justification écrite.</div>` : '';
+  const why = on.map(t => { const u = TAG_UI[t]; if (!u) return ''; const st = trigStats(t); return `<div class="ck-why${TRIG_RISK.includes(t) ? ' risk' : ''}"><b>${esc(u[1])}</b><span>${esc(u[2])}</span>${st ? `<small>Après « ${esc(u[1].toLowerCase())} », tes ${st.n} dernières positions : <b class="${st.ok === st.n ? 'tc-ok' : 'tc-bad'}">${st.ok}/${st.n} conformes</b>.</small>` : ''}</div>`; }).join('');
+  const seq = on.some(t => TRIG_RISK.includes(t)) ? `<div class="ck-seq">Séquence à risque pendant ${cfgN('recMin')} min : l’app exigera un avantage fort et refusera les trades « faible avantage » sans justification écrite.</div>` : '';
   return why + seq;
 }
 function relDetailHtml() {
@@ -205,7 +208,7 @@ function relDetailHtml() {
     : (k === 'calm' || k === 'cold') ? '<button type="button" class="small-btn ck-clear" data-rclear>✓ Rien de tout ça</button><button type="button" class="ghost small-btn" data-rpass>Plus tard</button>'
     : '<button type="button" class="ghost small-btn" data-rpass>Plus tard</button>';
   return `<div class="ckin ck-${k}">
-    <div class="ck-h"><span class="ck-e">${S[0]}</span><div><b>${S[1]}${left > 0 ? ` · pause ${left} min` : ''}</b><small>${S[2]}</small></div></div>
+    <div class="ck-h"><span class="ck-e">${hmIc(k === 'hot' ? 'stop' : k === 'tense' ? 'alert' : k === 'cold' ? 'wait' : 'temp')}</span><div><b>${S[1]}${left > 0 ? ` · pause ${left} min` : ''}</b><small>${S[2]}</small></div></div>
     <div class="ck-q">${S[3]}</div>
     <div class="ck-grid">${ckTilesHtml(on, 'data-rtag')}</div>
     ${ckWhyHtml(on)}

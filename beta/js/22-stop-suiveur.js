@@ -152,7 +152,7 @@ document.addEventListener('click', async e => {
   try { await patchSettings({ trailOpts: O }); } catch (err) { }
   renderTrail();
 });
-document.addEventListener('click', e => { if (e.target.closest('[data-go-ct]')) { go('backup'); setTimeout(() => $('ctBox')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 150); return; } if (e.target.closest('[data-trail-run]')) { try { navigator.vibrate?.(10); } catch (er) { } trailSimRun(e.target.closest('[data-trail-run]').dataset.trailRun === 'all'); } });
+document.addEventListener('click', e => { if (e.target.closest('[data-go-ct]')) { go('backup'); setGo('ct'); return; } if (e.target.closest('[data-trail-run]')) { try { navigator.vibrate?.(10); } catch (er) { } trailSimRun(e.target.closest('[data-trail-run]').dataset.trailRun === 'all'); } });
 
 /* ---------- interface : carte Réglages ---------- */
 function ctRender() {
@@ -161,32 +161,34 @@ function ctRender() {
   const ok = ctReady(), edit = !ok || box.dataset.edit === '1';
   const age = CT && CT.tokAt ? Date.now() - toTs(CT.tokAt) : null, left = age !== null ? Math.floor((CT_TOK_LIFE - age) / 864e5) : null;
   const syms = CT && CT.syms ? Object.entries(CT.syms).filter(([, s]) => s.name) : [];
+  const jet = left !== null ? Math.max(0, left) : null, row = (t, d, b) => `<div class="sr"><span><b>${t}</b><small>${d}</small></span>${b || ''}</div>`;
   box.innerHTML = `
-    ${ok ? `<div class="ct-st ${CT.lastErr ? 'bad' : 'ok'}"><b>${CT.lastErr ? '⚠️ Erreur à la dernière synchro' : '✅ Connecté · compte ' + esc(CT.acc)}</b>
-      <small>${ctBusy ? '<span class="ct-spin">◌</span> ' + esc(ctMsg) : CT.lastSync ? 'Dernière synchro ' + esc(ago(CT.lastSync)) : 'Pas encore synchronisé'}${left !== null ? ` · jeton valable encore ~${Math.max(0, left)} j${CT.rtok ? ' (renouvelé seul après 20 j)' : ''}` : ''}</small>
-      ${CT.lastErr ? `<small class="tc-bad">${esc(CT.lastErr)}</small>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement auto refusé : ${esc(CT.tokErr)}. Recolle un jeton avant ${left > 0 ? left + ' j' : 'maintenant'}.</small>` : ''}
-      ${CT.matchFrom ? `<small>📦 Positions importées à partir du ${esc(new Date(CT.matchFrom).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} · <button type="button" class="linkbtn" data-ct-cutopen2 style="margin:0;padding:0;min-height:0">modifier</button></small>` : ''}
-      <div class="actions" style="margin-top:8px"><button type="button" class="small-btn" data-ct-sync ${ctBusy ? 'disabled' : ''}>🔄 Synchroniser</button><button type="button" class="ghost small-btn" data-ct-edit>${edit ? 'Fermer' : '🔑 Modifier les accès'}</button></div></div>` : '<p class="hint" style="margin:0 0 6px">Lecture seule : l’app lit tes transactions et l’historique des prix, ne passe jamais d’ordre. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
-    ${ok && typeof ordSettingsHtml === 'function' ? ordSettingsHtml() : ''}
-    ${edit ? `<div class="grid ct-keys">
-      <div class="full"><label>Client ID <small class="hint">(Spotware → Applications → Credentials)</small></label><input id="ctCid" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CT?.cid || '')}"></div>
-      <div class="full"><label>Client Secret</label><input id="ctCsec" type="password" autocomplete="off" value="${esc(CT?.csec || '')}"></div>
-      <div class="full"><label>Access token <small class="hint">(Sandbox → Get token ; accès « Trading » pour passer des ordres depuis l’appli, « Account info » pour la lecture seule)</small></label><input id="ctTok" type="password" autocomplete="off" value="${esc(CT?.tok || '')}"></div>
-      <div class="full"><label>Refresh token <small class="hint">(même page, pour le renouvellement automatique)</small></label><input id="ctRtok" type="password" autocomplete="off" value="${esc(CT?.rtok || '')}"></div>
-      <div><label>Compte (accountId)</label><input id="ctAcc" inputmode="numeric" value="${esc(CT?.acc || '')}" placeholder="49621653"></div>
-      <div><label>Type</label><select id="ctLive"><option value="">Démo / challenge</option><option value="1" ${CT?.live ? 'selected' : ''}>Réel</option></select></div>
-      <div class="full actions"><button type="button" data-ct-save>💾 Enregistrer et synchroniser</button>${ok ? '<button type="button" class="danger small-btn" data-ct-forget>Oublier ces accès</button>' : ''}</div>
-    </div>` : ''}
-    ${ok && syms.length ? `<details class="ct-map"${Object.keys(CT.map || {}).length < syms.length ? ' open' : ''}><summary>🔤 Noms des instruments · ${syms.length}</summary><p class="hint" style="margin:4px 0 8px">Nom chez FTMO → ton nom dans le journal. Vérifie une fois : c’est ce qui relie tes positions à tes fiches.</p>
-      ${syms.map(([id, s]) => `<div class="ct-mrow"><span>${esc(s.name)}</span><b>→</b><input data-ct-map="${esc(s.name)}" value="${esc(ctInstr(s.name))}"></div>`).join('')}
-      <div class="actions"><button type="button" class="small-btn" data-ct-mapsave>✅ Valider ces noms</button></div></details>` : ''}`;
+    ${ok ? `<div class="st-age ${CT.lastErr ? 'bad' : 'ok'}"><b>${CT.lastErr ? 'Erreur à la dernière synchro' : 'Connecté, compte ' + esc(CT.acc)}</b><small>${ctBusy ? '<span class="ct-spin">◌</span> ' + esc(ctMsg) : CT.lastSync ? 'Synchronisé ' + esc(ago(CT.lastSync)) : 'Pas encore synchronisé'}</small>${CT.lastErr ? `<small>${esc(CT.lastErr)}</small>` : ''}</div>
+      <button type="button" class="hl-do" data-ct-sync ${ctBusy ? 'disabled' : ''}>Synchroniser</button>
+      ${jet !== null || CT.tokErr ? `<div class="sr col"><span><b>Clé d’accès</b><small>${jet !== null ? `valable encore ${jet} j${CT.rtok ? ', renouvelée seule après 20 j' : ''}` : ''}</small></span>${jet !== null ? `<div class="st-jet ${jet <= 5 ? 'bad' : ''}"><i style="width:${Math.min(100, Math.round(jet / 30 * 100))}%"></i></div>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement refusé : ${esc(CT.tokErr)}. Recolle une clé avant ${left > 0 ? left + ' j' : 'maintenant'}.</small>` : ''}</div>` : ''}
+      ${typeof ordSettingsHtml === 'function' ? ordSettingsHtml() : ''}
+      ${CT.matchFrom ? row('Début de ton suivi', `positions importées depuis le ${esc(new Date(CT.matchFrom).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}`, '<button type="button" class="st-m" data-ct-cutopen2>Modifier</button>') : ''}` : '<p class="st-n">Une fois branché : positions importées seules, graphique en direct et ordres depuis l’appli. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
+    ${ok && syms.length ? `<details class="ct-map"${Object.keys(CT.map || {}).length < syms.length ? ' open' : ''}><summary>Noms des instruments <span>${syms.length}</span></summary><p class="st-n">Nom chez ton courtier, puis ton nom dans le journal. C’est ce qui relie tes positions à tes fiches : vérifie une fois.</p>
+      ${syms.map(([id, s]) => `<div class="ct-mrow"><span>${esc(s.name)}</span>${hmIc('go')}<input data-ct-map="${esc(s.name)}" value="${esc(ctInstr(s.name))}" aria-label="Ton nom pour ${esc(s.name)}"></div>`).join('')}
+      <button type="button" class="hl-do" data-ct-mapsave>Valider ces noms</button></details>` : ''}
+    ${ok ? `<button type="button" class="st-lo" data-ct-edit>${edit ? 'Fermer les accès' : 'Modifier les accès'}</button>` : ''}
+    ${edit ? `<div class="st-keys">
+      <label><b>Client ID</b><small>Spotware → Applications → Credentials</small><input id="ctCid" autocomplete="off" autocapitalize="off" spellcheck="false" value="${esc(CT?.cid || '')}"></label>
+      <label><b>Client Secret</b><input id="ctCsec" type="password" autocomplete="off" value="${esc(CT?.csec || '')}"></label>
+      <label><b>Access token</b><small>Sandbox → Get token. Accès « Trading » pour passer des ordres, « Account info » pour la lecture seule</small><input id="ctTok" type="password" autocomplete="off" value="${esc(CT?.tok || '')}"></label>
+      <label><b>Refresh token</b><small>Même page : il renouvelle la clé tout seul</small><input id="ctRtok" type="password" autocomplete="off" value="${esc(CT?.rtok || '')}"></label>
+      <label><b>Compte (accountId)</b><input id="ctAcc" inputmode="numeric" value="${esc(CT?.acc || '')}" placeholder="49621653"></label>
+      <label><b>Type de compte</b><select id="ctLive"><option value="">Démo / challenge</option><option value="1" ${CT?.live ? 'selected' : ''}>Réel</option></select></label>
+      <button type="button" class="st-save" data-ct-save>Enregistrer et synchroniser</button>${ok ? '<button type="button" class="st-lo bad" data-ct-forget>Oublier ces accès</button>' : ''}
+    </div>` : ''}`;
+  if (curPage === 'backup') setSync();
 }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-ct-sync],[data-ct-edit],[data-ct-save],[data-ct-forget],[data-ct-mapsave]'); if (!b) return;
   const box = $('ctBox');
   if (b.hasAttribute('data-ct-sync')) {
     const det = b.closest('#tDetail'), tid = det && det.dataset.tid;
-    b.disabled = true; b.textContent = '⏳ Vérification…';
+    b.disabled = true; b.textContent = 'Vérification…';
     await ctSyncNow(true);
     if (tid && !$('tDetail').classList.contains('hide')) showT(tid); /* la fiche ouverte montre tout de suite le nouvel état */
     return;

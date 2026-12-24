@@ -221,8 +221,8 @@ function hmStateHtml() {
   const a = acts[0], stale = actAge() > cfgN('fresh');
   return `<div class="hs"><small>${a ? `Dernier relevé ${esc(ago(a.date))} : ${a.level}/10${stale ? ', à refaire' : ''}` : 'Comment es-tu, là, maintenant ?'}</small>
     <div class="qa-states sm hq4">
-      <button type="button" class="qs ok" data-l="3" data-u="1"><i>😌</i>Calme</button><button type="button" class="qs warn" data-l="6" data-u="5"><i>😬</i>Tendu</button>
-      <button type="button" class="qs bad" data-l="8" data-u="7"><i>🔥</i>Chaud</button><button type="button" class="qs hq-more" id="hActMore"><i>🌡️</i>Précis</button></div>${hDaySpark()}</div>`;
+      <button type="button" class="qs ok" data-l="3" data-u="1"><i class="qd"></i>Calme</button><button type="button" class="qs warn" data-l="6" data-u="5"><i class="qd"></i>Tendu</button>
+      <button type="button" class="qs bad" data-l="8" data-u="7"><i class="qd"></i>Chaud</button><button type="button" class="qs hq-more" id="hActMore"><i>${hmIc('temp')}</i>Précis</button></div>${hDaySpark()}</div>`;
 }
 
 /* ---------- à faire : une ligne par tâche ---------- */
@@ -368,8 +368,8 @@ $('home').addEventListener('click', async e => {
   if ((b = q('[data-hm-lane]'))) { ordVib(8); hmLane(b.dataset.hmLane); return; }
   if ((b = q('[data-hm-day]'))) { ordVib(8); hmDaySel = hmDaySel === b.dataset.hmDay ? '' : b.dataset.hmDay; hmSet('hWeek', hmWeekHtml()); return; }
   if ((b = q('[data-hm-bil]'))) { ordVib(8); go('journal'); showT(b.dataset.hmBil, false, 'edit', 's4'); return; }
-  if ((b = q('[data-hm-ev]'))) { const k = b.dataset.hmEv, id = b.dataset.id; if (k === 'act') go('activation'); else if (k === 't') { go('journal'); showT(id); } else { go('analyses'); showA(id); } return; }
-  if (q('#hActMore') || q('#hSpark')) { go('activation'); return; }
+  if ((b = q('[data-hm-ev]'))) { const k = b.dataset.hmEv, id = b.dataset.id; if (k === 'act') goAct('day'); else if (k === 't') { go('journal'); showT(id); } else { go('analyses'); showA(id); } return; }
+  if (q('#hActMore') || q('#hSpark')) { goAct(q('#hSpark') ? 'day' : 'now'); return; }
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
     if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis();
