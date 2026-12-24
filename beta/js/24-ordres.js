@@ -338,7 +338,7 @@ function ordState(T = OT) {
     const pl = ordNum(T.plan.lot); if (pl > 0 && lot > 0 && Math.abs(pl - lot) > 1e-9) warn.push({ t: `Lot ${ordLotTxt(lot)} ≠ fiche ${ordLotTxt(pl)}` });
     const ps = ordNum(T.plan.sl), pe = ordNum(T.plan.entry);
     const onFiche = T.lk && T.plan.lk && lkSame(T.lk.sl, T.plan.lk.sl); /* même ligne que la fiche : son prix a bougé avec elle, ce n'est pas un écart */
-    if (onFiche) { /* rien à signaler */ }
+    if (onFiche) { const a = Number(T.lk.sl.m) || 0, b = Number(T.plan.lk.sl.m) || 0; if (a !== b) warn.push({ t: `Respiration ${a ? lkMTxt(a, dg) + ' pts' : 'enlevée'}, ta fiche en prévoit ${b ? lkMTxt(b, dg) : 'zéro'}`, heavy: a > b ? 1 : 0 }); } /* même ligne : seul un stop plus large compte comme un écart */
     else if (LN && Number.isFinite(ps) && Number.isFinite(pe) && LN.slD > Math.abs(pe - ps) + 10 ** -dg / 2) warn.push({ t: `Stop plus large que la fiche (${ordFmt(Math.abs(pe - ps), dg > 1 ? 1 : dg)} pts)`, heavy: 1 });
     else if (!LN && Number.isFinite(ps) && Number.isFinite(sl) && Math.abs(ps - sl) > 10 ** -dg / 2) { const far = d * (sl - ps) < 0; warn.push({ t: `Stop ${far ? 'plus loin que' : '≠'} fiche (${ordFmt(ps, dg)})`, heavy: far ? 1 : 0 }); }
   }
@@ -358,26 +358,41 @@ function ordNewTicket(o = {}) {
 }
 /* brouillon : le ticket fermé avec ✕ se retrouve tel quel (même après redémarrage, 24 h) ; effacé à l'envoi ou par « Effacer » */
 const ORD_DRAFT_H = 24;
-const ordDraftKeyPrep = T => [T.fid || '__new', String(T.inst || '').toUpperCase(), T.plan && T.plan.dir || T.side, ...(T.plan ? [T.plan.entry, T.plan.sl, T.plan.tp, T.plan.lot, T.plan.m, ...['price', 'sl', 'tp'].map(k => ((T.plan.lk || {})[k] || {}).did || '')] : [])].join('|'); /* fiche modifiée depuis = nouveaux niveaux, jamais l'ancien stop */
+const ordDraftKeyPrep = T => [T.fid || '__new', String(T.inst || '').toUpperCase(), T.plan && T.plan.dir || T.side, ...(T.plan ? [T.plan.entry, T.plan.sl, T.plan.tp, T.plan.lot, T.plan.m, ...['price', 'sl', 'tp'].map(k => { const l = (T.plan.lk || {})[k] || {}; return (l.did || '') + (l.m > 0 ? '+' + l.m : ''); })] : [])].join('|'); /* fiche modifiée depuis = nouveaux niveaux, jamais l'ancien stop */
 function ordDraftOf(T) { const K = T.lk || {}; /* niveau accroché : sa ligne suffit, son prix bouge tout seul (pas d'écriture à chaque tick) */
   return { inst: T.inst, side: T.side, type: T.type, price: T.price, lot: T.lot, sl: K.sl ? '' : T.sl, tp: K.tp ? '' : T.tp, exit: T.exit, lk: K, ln: T.ln && { ...T.ln, ...(K.sl ? { slD: '' } : {}), ...(K.tp ? { tpD: '' } : {}) }, fid: T.fid, from: T.from, plan: T.plan, key: T.from === 'prep' ? ordDraftKeyPrep(T) : '' }; }
 const ordDraftFresh = d => d && Date.now() - toTs(d.at) < ORD_DRAFT_H * 36e5;
-let ordDraftT = 0;
+/* un brouillon PAR INSTRUMENT (24/12, sa remarque : « Ordre » sur le BTC ouvrait son brouillon DAX) : le ticket s'ouvre toujours sur l'instrument affiché, les autres brouillons attendent et c'est dit.
+   Clés de `CT.orDraft` : 'prep' (fiche), 'f:DAX', 'f:BTC'… ; 'free' = l'ancien brouillon unique, encore lu. */
+const ordUp = i => String(i || '').toUpperCase(), ordSlot = T => T.from === 'prep' ? 'prep' : 'f:' + ordUp(T.inst);
+function ordDraftGet(inst) { const D = CT.orDraft || {}, d = D['f:' + ordUp(inst)] || (D.free && ordUp(D.free.inst) === ordUp(inst) ? D.free : null); return ordDraftFresh(d) ? d : null; }
+const ordDraftAll = () => Object.entries(CT.orDraft || {}).filter(([k, d]) => k !== 'prep' && d && ordDraftFresh(d)).map(([, d]) => d).sort((a, b) => toTs(b.at) - toTs(a.at)).filter((d, i, A) => A.findIndex(x => ordUp(x.inst) === ordUp(d.inst)) === i);
+/* il y a quelque chose à garder : un niveau posé ou une ligne. Le sens seul ne fait pas un brouillon. */
+const ordDraftHas = T => !!T && T.mode !== 'plan' && !['done', 'sending'].includes(T.state) && !!(T.sl || T.tp || T.ln || (T.type === 'px' && T.price));
+let ordDraftT = 0, ordDraftGo = null;
+function ordDraftFlush() { if (!ordDraftGo) return; clearTimeout(ordDraftT); const f = ordDraftGo; ordDraftGo = null; f(); }
 function ordDraftTouch() { /* appelé à chaque calcul : n'écrit que si le contenu a changé (0,5 s après la dernière modification) */
-  const T = OT; if (!T || T.mode === 'plan' || T.state === 'done' || T.state === 'sending' || (!T.side && !T.sl && !T.tp && !(T.type === 'px' && T.price))) return; /* niveau sur ligne : T.sl / T.tp portent son prix */
+  const T = OT; if (T && T.from === 'free' && T.mode !== 'plan' && !['done', 'sending'].includes(T.state) && !ordDraftHas(T)) { if ((CT.orDraft || {})[ordSlot(T)] || (ordDraftGo && ordDraftGo.slot === ordSlot(T))) ordDraftClear(ordSlot(T)); return; } /* tout retiré à la main : plus rien à garder */
+  if (!ordDraftHas(T) && !(T && T.from === 'prep' && T.side && T.mode !== 'plan' && !['done', 'sending'].includes(T.state))) return; /* niveau sur ligne : T.sl / T.tp portent son prix */
   const d = ordDraftOf(T), sig = JSON.stringify(d); if (sig === OR.draftSig) return;
+  const slot = ordSlot(T); if (ordDraftGo && ordDraftGo.slot !== slot) ordDraftFlush(); /* autre instrument : le précédent est écrit d'abord */
   OR.draftSig = sig; clearTimeout(ordDraftT);
-  ordDraftT = setTimeout(() => { const slot = T.from === 'prep' ? 'prep' : 'free'; ctSave({ orDraft: { ...(CT.orDraft || {}), [slot]: { ...d, at: new Date().toISOString() } } }).catch(() => { }); }, 500);
+  ordDraftGo = () => { const D = Object.fromEntries(Object.entries(CT.orDraft || {}).filter(([k, x]) => ordDraftFresh(x) && !(k === 'free' && slot === 'f:' + ordUp(x.inst)))); ctSave({ orDraft: { ...D, [slot]: { ...d, at: new Date().toISOString() } } }).catch(() => { }); };
+  ordDraftGo.slot = slot; ordDraftT = setTimeout(ordDraftFlush, 500);
 }
-function ordDraftClear(slot) { clearTimeout(ordDraftT); OR.draftSig = ''; const D = { ...(CT.orDraft || {}) }; if (!D[slot]) return; delete D[slot]; ctSave({ orDraft: D }).catch(() => { }); }
+function ordDraftClear(slot) { if (ordDraftGo && ordDraftGo.slot === slot) { clearTimeout(ordDraftT); ordDraftGo = null; } OR.draftSig = ''; const D = { ...(CT.orDraft || {}) }, old = D.free && slot === 'f:' + ordUp(D.free.inst); if (!D[slot] && !old) return; delete D[slot]; if (old) delete D.free; ctSave({ orDraft: D }).catch(() => { }); }
 function ordAgo(iso) { const m = Math.round((Date.now() - toTs(iso)) / 6e4); return m < 1 ? 'à l’instant' : m < 60 ? `il y a ${m} min` : `il y a ${Math.round(m / 60)} h`; }
+function ordDraftOpen(inst) { const d = ordDraftGet(inst), T = ordNewTicket({ ...d, inst, from: 'free' }); T.restored = d.at; return T; }
 function ordOpen(o = {}) {
   if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return; }
+  ordDraftFlush();
+  const free = o.from !== 'prep' && !o.side && !o.sl && !(o.fresh === false && OT && (OT.from === 'prep' || OT.mode === 'plan' || OT.state === 'sending')), here = typeof CV !== 'undefined' && CV.on && CV.inst || '';
+  const last = !here && !o.inst && !OT ? ordDraftAll()[0] : null, want = o.inst || here || (OT && OT.from === 'free' && OT.inst) || (last && last.inst) || ''; /* l'instrument affiché décide, jamais le brouillon */
+  if (free && OT && OT.from === 'free' && want && ordUp(OT.inst) !== ordUp(want)) OT = null; /* ticket d'un autre instrument : son brouillon est gardé, on ne l'ouvre pas ici */
   if (o.fresh === false && OT) { /* ticket gardé tel quel */ }
-  else if (o.from !== 'prep' && !o.side && !o.sl && OT && OT.from === 'free' && !['done', 'sending'].includes(OT.state) && (OT.side || OT.sl || OT.tp)) OT.restored = OT.restored || new Date().toISOString(); /* rouvert : ton ticket en cours */
-  else if (o.from !== 'prep' && !o.side && !o.sl && ordDraftFresh((CT.orDraft || {}).free)) { const d = CT.orDraft.free; OT = ordNewTicket({ ...d, from: 'free' }); OT.restored = d.at; }
-  else OT = ordNewTicket(o);
-  if (OT.from === 'free' && typeof CV !== 'undefined' && CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); /* le graphique suit l'instrument du brouillon */
+  else if (o.from !== 'prep' && !o.side && !o.sl && OT && OT.from === 'free' && !['done', 'sending'].includes(OT.state) && (OT.side || OT.sl || OT.tp)) { if (ordDraftHas(OT)) OT.restored = OT.restored || (ordDraftGet(OT.inst) || {}).at || new Date().toISOString(); } /* rouvert : ton ticket en cours */
+  else if (free && want && ordDraftGet(want)) OT = ordDraftOpen(want);
+  else OT = ordNewTicket(want && !o.inst ? { ...o, inst: want } : o);
   OR.tab = o.tab || 'new'; OR.sheet = true;
   ordBuild();
   if (typeof cvFull === 'function') cvFull(false); $('orSheet').classList.add('on'); document.body.classList.add('or-on'); document.body.classList.toggle('or-plan', ordPlanOn());
@@ -389,6 +404,7 @@ function ordClose(fromPop) {
   if (!OR.sheet) return;
   if (OT && OT.state === 'sending') { toast('Envoi en cours : attends la réponse de cTrader.', true); if (fromPop) navPush({ ...(history.state || {}), ord: 1 }); return; }
   const plan = ordPlanOn(), sc = plan && OT.sc; if (plan) ordPlanWrite();
+  ordDraftFlush(); if (!plan && ordDraftHas(OT) && OT.from === 'free' && OR.tab === 'new') toast(`Brouillon ${OT.inst} gardé ${ORD_DRAFT_H} h.`);
   OR.sheet = false; OR.edit = null; OR.trp = null; if (OT) OT.pick = '';
   $('orSheet').classList.remove('on'); document.body.classList.remove('or-on'); document.body.style.setProperty('--or-h', '0px');
   if (!fromPop && history.state && history.state.ord) { ignorePop++; history.back(); }
@@ -430,7 +446,7 @@ function ordToPrep() {
     const F = ORD_PLF.t; lkWrite(F, 'price', T.ln ? { did: T.ln.did, geo: T.ln.geo } : null, T.inst); lkWrite(F, 'sl', T.lk.sl, T.inst); lkWrite(F, 'tp', T.lk.tp, T.inst); } /* les lignes suivent dans la fiche */
   if (X.S && X.lot > ordLotMin(X.S) + 1e-9) set('tLotPlan', ordRaw(X.lot, 3));
   if (T.exit.m !== 'tp') { $('tExitMode').value = T.exit.m; if (T.exit.m === 'trail') $('tTrailD').value = String(T.exit.d); else { $('tBeR').value = String(T.exit.be); $('tTrailAt').value = String(T.exit.at); } }
-  ordDraftClear('free'); OT = null;
+  ordDraftClear(ordSlot(T)); OT = null;
   go('prepare'); setPrepTab('pos'); setPTab('uts'); updatePrepareStatus(); saveDraftT();
   if (dir) toast('📋 Tes niveaux sont dans la fiche. Reste ta lecture et ta raison.');
 }
@@ -520,7 +536,8 @@ function ordRenderNew() {
   /* contexte : fiche, brouillon. Ce qu'on attend du doigt est écrit sur le graphique (cvHintTxt), le ticket ne change pas de taille. */
   const bub = [], PL = T.mode === 'plan', pk = k => T.pick === k;
   if (T.fid && !PL) bub.push(`<span class="or-bub fiche">${cvIc('doc')}Ta fiche ${esc(T.inst)}</span>`);
-  if (T.restored) bub.push(`<span class="or-bub">Brouillon ${esc(ordAgo(T.restored))}<button type="button" data-or="draftclear">${T.from === 'prep' ? 'Reprendre la fiche' : 'Effacer'}</button></span>`);
+  if (!PL && T.from === 'free' && !ordDraftHas(T)) ordDraftAll().filter(d => ordUp(d.inst) !== ordUp(T.inst)).slice(0, 2).forEach(d => bub.push(`<span class="or-bub">Brouillon ${esc(d.inst)} gardé, ${esc(ordAgo(d.at))}<button type="button" data-or-draft="${esc(d.inst)}">Y aller</button></span>`));
+  if (T.restored) bub.push(`<span class="or-bub">${T.from === 'prep' ? 'Brouillon' : `Ton brouillon ${esc(T.inst)},`} ${esc(ordAgo(T.restored))}<button type="button" data-or="draftclear">${T.from === 'prep' ? 'Reprendre la fiche' : 'Effacer'}</button></span>`);
   if (T.wait && !T.ln && T.pick === 'line') { /* l'appli attend le signal : d'abord la ligne, le reste s'affiche ensuite */
     M.innerHTML = `<div class="or-pickline">${cvIc('brk')}<b>Touche la ligne que le prix doit casser</b><small>Pas encore tracée ? Trace-la avec le crayon, elle sera prise.</small></div><div class="or-foot"><button type="button" class="or-soft" data-or="unpick">Entrer sans ligne</button></div>`; return;
   }
@@ -530,12 +547,14 @@ function ordRenderNew() {
   const instRow = insts.length > 1 ? `<div class="or-inst">${insts.map(x => `<button type="button" data-or-inst="${esc(x)}" class="${x === T.inst ? 'on' : ''}">${esc(x)}</button>`).join('')}</div>` : '';
   const sideBtn = (d, lab) => `<button type="button" class="or-side ${d > 0 ? 'buy' : 'sell'}${T.side === d ? ' on' : ''}" data-or-side="${d}"><small>${cvIc2(d)}${lab}</small><b id="orQ${d > 0 ? 'A' : 'B'}">—</b></button>`;
   /* une valeur = une capsule : − valeur + */
-  const cap = (id, ph, val, unit = '') => `<span class="or-cap"><button type="button" class="or-stp" data-stp="${id}" data-dir="-1" aria-label="${/lot|price/.test(id) ? 'Moins' : 'Plus près'}">−</button><input id="or_${id}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(val))}" placeholder="${ph}"><span class="or-unit" id="orDet_${id}">${unit}</span><button type="button" class="or-stp" data-stp="${id}" data-dir="1" aria-label="${/lot|price/.test(id) ? 'Plus' : 'Plus loin'}">+</button></span>`;
+  const cap = (id, ph, val, unit = '') => `<span class="or-cap"><button type="button" class="or-stp" data-stp="${id}" data-dir="-1" aria-label="${/lot|price|lkM/.test(id) ? 'Moins' : 'Plus près'}">−</button><input id="or_${id}" inputmode="decimal" autocomplete="off" value="${esc(ordInp(val))}" placeholder="${ph}"><span class="or-unit" id="orDet_${id}">${unit}</span><button type="button" class="or-stp" data-stp="${id}" data-dir="1" aria-label="${/lot|price|lkM/.test(id) ? 'Plus' : 'Plus loin'}">+</button></span>`;
   const steps = k => cap(k, k === 'sl' ? 'obligatoire' : k === 'tp' && !PL ? 'facultatif' : k === 'lot' ? 'lot' : 'prix', T[k]);
   /* viser : le doigt pose le niveau sur le graphique ; retoucher = annuler */
   const pin = k => `<button type="button" class="or-pin${pk(k) ? ' on' : ''}" data-or-pick="${k}" aria-label="${pk(k) ? 'Annuler' : 'Placer sur le graphique'}">${cvIc(pk(k) ? 'x' : 'aim')}</button>`;
   /* niveau accroché à une ligne : la ligne et son prix (qui bouge avec elle), plus de −/+ ; ✕ = la détacher */
-  const linked = k => { const g = T.lk[k] && lkGeo(T.lk[k], T.inst); return g ? `<span class="or-lk"><i>${lnIc(g)}</i><span><b id="orLk_${k}">—</b><small>suit ${esc((g.type === 'h' ? 'ton horizontale' : g.nm || 'ton oblique') + ' ' + (g.ut || ''))}</small></span><button type="button" class="or-unlk" data-or-unlk="${k}" aria-label="Détacher de la ligne">${cvIc('x')}</button></span>${pin(k)}` : ''; };
+  const linked = k => { const g = T.lk[k] && lkGeo(T.lk[k], T.inst); return g ? `<span class="or-lk"><i>${lnIc(g)}</i><span><b id="orLk_${k}">—</b><small id="orLkS_${k}">${esc(lkSub(T, k, g))}</small></span><button type="button" class="or-unlk" data-or-unlk="${k}" aria-label="Détacher de la ligne">${cvIc('x')}</button></span>${pin(k)}` : ''; };
+  /* stop sur une ligne : la respiration derrière elle (−/+ en points), et ce que les mèches ont déjà fait. Juste après l'avoir posé, elle reste sous le doigt pendant que le graphique attend l'objectif. */
+  const mgRow = () => T.lk.sl && lkGeo(T.lk.sl, T.inst) ? ed('sl', `<button type="button" class="or-mg" data-or="wick" id="orWick"><b>Respiration</b><small>derrière la ligne</small></button>${cap('lkM', '0', T.lk.sl.m > 0 ? String(T.lk.sl.m) : '', 'pts')}`) : '';
   /* LE TRADE SUR UNE LIGNE (24/12) : stop, entrée, objectif reliés comme sur la carte « En cours », puis le lot. Toucher une case ouvre SON réglage, un seul à la fois : le reste de l'écran reste au graphique. */
   const fo = ordFoc(T), noTp = T.exit.m !== 'tp', g0 = T.ln && (T.ln.geo || {});
   const cell = (k, lab) => `<button type="button" class="or-cell or-${k}${fo === k ? ' on' : ''}${pk(k) || (k === 'price' && T.pick === 'line') ? ' pick' : ''}" data-lv="${k}" data-or-foc="${k}" aria-expanded="${fo === k}">${k === 'lot' ? '' : '<i class="or-n"></i>'}<small class="or-cl">${lab}</small><b id="orV_${k}">—</b><small class="or-sub" id="orSub_${k}"></small></button>`;
@@ -550,11 +569,11 @@ function ordRenderNew() {
     : ex.m === 'betrail' ? `<div class="or-exp"><label>BE à ${val('be', '+' + frR(ex.be))}</label><label>Suiveur à ${val('at', '+' + frR(ex.at))}</label><small>${who}</small></div>` : '';
   const ln = T.ln || T.pick === 'line';
   /* le réglage ouvert : celui de la case touchée, jamais les autres */
-  const E = fo === 'sl' ? lv('sl', 'lnSl')
+  const E = (fo === 'tp' && T.mgNow ? mgRow() : '') + (fo === 'sl' ? lv('sl', 'lnSl') + mgRow()
     : fo === 'tp' ? (PL ? '' : `<div class="or-exit"><div class="or-seg sm">${exBtn('tp', 'Objectif fixe')}${exBtn('trail', 'Suiveur')}${exBtn('betrail', 'BE puis suiveur')}</div>${exParams}</div>`) + (noTp ? '' : lv('tp', 'lnTp'))
     : fo === 'price' ? (PL ? ed('price', linked('price') || steps('price') + pin('price')) : T.ln ? `${typeof lnTicketHtml === 'function' ? lnTicketHtml(T) : ''}${ed('price', `<span class="or-lk ent"><i>${lnIc(g0)}</i><span><b id="orLnPx">—</b><small>${esc((g0.type === 'h' ? 'horizontale' : g0.nm || 'oblique') + ' ' + (g0.ut || ''))}<span id="orLnPass"></span></small></span></span>`)}`
       : `<div class="or-seg"><button type="button" data-or-type="mkt" class="${!ln && T.type === 'mkt' ? 'on' : ''}">Au marché</button><button type="button" data-or-type="px" class="${!ln && T.type === 'px' ? 'on' : ''}">À un prix</button><button type="button" data-or-type="ln" class="${ln ? 'on' : ''}">Sur une ligne</button></div>${!ln && T.type === 'px' ? ed('price', steps('price') + pin('price')) : !ln && T.plan && Number.isFinite(ordNum(T.plan.entry)) ? `<small class="or-mkn">Ta fiche prévoyait ${esc(pxTxt(T.plan.entry))}</small>` : ''}`)
-    : fo === 'lot' && !PL ? ed('lot', `${steps('lot')}<button type="button" class="or-max" data-or="lotrisk" id="orLotRisk" aria-label="Lot au risque max"><small>max</small><b id="orLotMax">—</b></button>${plotLot}`) : '';
+    : fo === 'lot' && !PL ? ed('lot', `${steps('lot')}<button type="button" class="or-max" data-or="lotrisk" id="orLotRisk" aria-label="Lot au risque max"><small>max</small><b id="orLotMax">—</b></button>${plotLot}`) : '');
   const edit = E ? `<div class="or-edit or-e-${fo}">${E}</div>` : '';
   if (PL) { /* fiche : les mêmes trois niveaux, rien d'autre. Le lot suit le risque, la sortie est déjà choisie. */
     M.innerHTML = `${bub.length ? `<div class="or-bubs">${bub.join('')}</div>` : ''}${trade}${edit}<div class="or-foot"><div id="orSendBox"></div></div>`;
@@ -597,7 +616,8 @@ function ordCalc() {
     T.ln.autoK = false; const k = ((X.q.ask + X.q.bid) / 2 > X.ln.L) === (T.side > 0) ? 'touch' : 'break'; if (k !== T.ln.kind) { T.ln.kind = k; ordRenderNew(); return; }
   }
   const set = (id, h) => { const el = $(id); if (el && el.innerHTML !== h) el.innerHTML = h; };
-  ['price', 'sl', 'tp'].forEach(k => { if (T.lk[k]) set('orLk_' + k, ordFmt(ordNum(T[k]), dg)); });
+  ['price', 'sl', 'tp'].forEach(k => { if (T.lk[k]) { set('orLk_' + k, ordFmt(ordNum(T[k]), dg)); const g = lkGeo(T.lk[k], T.inst); if (g) set('orLkS_' + k, esc(lkSub(T, k, g))); } });
+  if ($('orWick')) { const w = lkWick(T), h = !w ? '<b>Respiration</b><small>derrière la ligne</small>' : w.v ? `<b>Respiration</b><small class="go">mèches ${esc(CV.ut)} : ${lkMTxt(w.v, dg)} pts</small>` : `<b>Respiration</b><small>aucune mèche dépassée</small>`; set('orWick', h); $('orWick').disabled = !(w && w.v); }
   set('orQA', ordFmt(X.q.ask, dg)); set('orQB', ordFmt(X.q.bid, dg));
   set('orSpread', Number.isFinite(X.q.ask) && Number.isFinite(X.q.bid) ? ordFmt(X.q.ask - X.q.bid, Math.min(dg, 1)) : '');
   set('orKind', T.ln ? '' : X.kind === 'limit' ? ' limite' : X.kind === 'stop' ? ' stop' : '');
@@ -648,6 +668,7 @@ function ordHoldHtml(X) {
   const sub = [Number.isFinite(X.risk) ? `risque ${ordMoney(X.risk).replace('+', '')}` : '', OT.exit.m !== 'tp' ? ordExitTxt(OT.exit) : Number.isFinite(X.rr) ? `vise ${frN(X.rr, 1).replace(',0', '')} R` : ''].filter(Boolean).join(', ');
   return `${sfOn(OT) ? sfDoneHtml(OT) : ''}<button type="button" class="or-hold ${X.d > 0 ? 'buy' : 'sell'}${heavy ? ' heavy' : ''}" data-hold="send" data-ms="${ms}"><span class="or-hold-fill"></span><b>${cvIc2(X.d)}${esc(lab)}</b><small>${esc(sub ? sub[0].toUpperCase() + sub.slice(1) + '. ' : '')}${heavy ? 'Maintiens 2 s' : 'Maintiens'}</small></button>`;
 }
+const lkSub = (T, k, g) => (k === 'sl' && T.lk.sl.m > 0 ? `${lkMTxt(T.lk.sl.m, ordDg(T.spec))} pts derrière ` : 'suit ') + (g.type === 'h' ? 'ton horizontale' : g.nm || 'ton oblique') + ' ' + (g.ut || '');
 function ordDoneHtml(T) {
   const r = T.res, dg = ordDg(T.spec), pend = r.kind !== 'mkt';
   const who = `<div class="or-done-l">${cvIc2(r.d)}<b>${r.d > 0 ? 'Achat' : 'Vente'} ${ordLotTxt(r.lot)} ${esc(T.inst)}</b></div>`, act = `<div class="or-done-a"><button type="button" class="or-soft go" data-or-tab="pos">Voir en cours</button><button type="button" class="or-soft" data-or="close">Fermer</button></div></div>`;
@@ -667,6 +688,7 @@ function ordInput(e) {
   if (!OT) return;
   const k = (i.id || '').replace(/^or_/, '');
   if (['price', 'sl', 'tp', 'lot'].includes(k)) { OT[k] = i.value; if (OT.state === 'err') OT.state = ''; ordPlanSide(); ordCalc(); return; }
+  if (k === 'lkM') { lkSetM(OT, ordNum(i.value)); ordCalc(); return; }
   if ((k === 'lnSl' || k === 'lnTp') && OT.ln) { OT.ln[k === 'lnSl' ? 'slD' : 'tpD'] = i.value; ordCalc(); return; }
   if (i.dataset.orEd) { OR.edit[i.dataset.orEd] = i.value; ordEditCalc(); }
 }
@@ -680,6 +702,7 @@ function ordStepField(k, dir) {
   const T = OT, S = T && T.spec; if (!S) return;
   const dg = ordDg(S), X = ordState(T);
   if (k === 'lot') { const st = ordLotStep(S), l = Math.max(0, (ordNum(T.lot) || 0) + dir * st); ordSetField('lot', String(+(Math.round(l / st) * st).toFixed(6))); return; }
+  if (k === 'lkM') { if (!T.lk.sl) return; const st = ordStep(S, X.ref), v = Math.max(0, +((Number(T.lk.sl.m) || 0) + dir * st).toFixed(6)); lkSetM(T, v); const i = $('or_lkM'); if (i) i.value = v ? ordInp(String(v)) : ''; ordPlanSide(); ordCalc(); return; }
   if (k === 'lnSl' || k === 'lnTp') { /* ligne : stop et objectif en points, indépendants */
     const f = k === 'lnSl' ? 'slD' : 'tpD', st = ordStep(S, X.ref), v = Math.max(st, +(((ordNum(T.ln[f]) || 0) + dir * st)).toFixed(6));
     T.ln[f] = ordInp(String(v)); const i = $('or_' + k); if (i) i.value = T.ln[f]; ordCalc(); return;
@@ -739,18 +762,20 @@ async function ordClick(e) {
   if (a === 'compact') { if (T) T.compact = !T.compact; $('orPanel').classList.toggle('compact', !!(T && T.compact)); return; }
   if (a === 'draftclear') {
     if (T.from === 'prep') { ordDraftClear('prep'); ordFromPrep({ lot: T.plan && T.plan.lot, noDraft: true }); toast('↺ Ticket remis aux valeurs de ta fiche.'); }
-    else { ordDraftClear('free'); OT = ordNewTicket({ inst: T.inst }); ordRender(); ordLoadSpec(); toast('🗑 Brouillon effacé.'); }
+    else { ordDraftClear(ordSlot(T)); OT = ordNewTicket({ inst: T.inst }); ordRender(); ordLoadSpec(); toast('🗑 Brouillon effacé.'); }
     ordChartDirty(); return;
   }
   if (a === 'next') { T.pick = ''; T.foc = ''; ordVib(8); ordRenderNew(); ordChartDirty(); return; }
+  if (a === 'wick') { const w = lkWick(T); if (!w || !w.v) return; lkSetM(T, w.v); ordVib(12); ordRenderNew(); ordChartDirty(); toast(`Respiration ${lkMTxt(w.v, ordDg(T.spec))} pts : au-delà de la plus longue mèche sur ${w.n} passages en ${CV.ut}.`); return; }
   if (a === 'unpick') { T.pick = ''; ordRender(); ordChartDirty(); return; }
   if (a === 'prep') { msgOut('noprep', true); ordToPrep(); return; }
   if (a === 'lotrisk') { const X = ordState(T); if (X.pv && X.cap > 0 && X.dist > 0) { const l = ordLotFor(X, X.cap); if (!(l >= ordLotMin(X.S))) { toast(`Même le lot minimum (${ordLotTxt(ordLotMin(X.S))}) dépasse ton risque max avec ce stop : rapproche le stop ou renonce.`, true); return; } ordSetField('lot', String(l)); ordVib(6); } return; }
   if (a === 'lotplan' && T.plan) { ordSetField('lot', String(ordNum(T.plan.lot))); return; }
   if (a === 'manual') { ordDraftClear('prep'); ordClose(); await saveTrade({ executed: { entry: ($('tGoEntry').value.trim() || $('tEntryPlan').value.trim()), lot: ($('tGoLot').value.trim() || $('tLotPlan').value.trim()) } }); return; }
-  if (b.dataset.orInst && !T.fid) { if (b.dataset.orInst === T.inst) return; OT = ordNewTicket({ inst: b.dataset.orInst, side: T.side, type: T.type, exit: T.exit }); ordRender(); ordLoadSpec(); if (CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); return; }
+  if (b.dataset.orDraft) { const i = b.dataset.orDraft; ordVib(8); if (CV.on && CV.inst !== i) { cvSet(i, CV.ut); return; } if (ordDraftGet(i)) { OT = ordDraftOpen(i); ordRender(); ordLoadSpec(); } return; } /* graphique ouvert : il change d'instrument et le ticket le suit */
+  if (b.dataset.orInst && !T.fid) { if (b.dataset.orInst === T.inst) return; ordDraftFlush(); OT = ordDraftGet(b.dataset.orInst) ? ordDraftOpen(b.dataset.orInst) : ordNewTicket({ inst: b.dataset.orInst, side: T.side, type: T.type === 'px' ? 'mkt' : T.type, exit: T.exit }); ordRender(); ordLoadSpec(); if (CV.on && CV.inst !== OT.inst) cvSet(OT.inst, CV.ut); return; }
   if (b.dataset.orSide) { T.side = +b.dataset.orSide; if (T.ln) T.ln.auto = false; T.state = ''; ordVib(10); if (!T.ln) ordNextStep(T); ordRenderNew(); ordChartDirty(); return; }
-  if (b.dataset.orFoc) { /* une case touchée s'ouvre, retouchée elle se ferme ; un niveau encore vide se pose tout de suite sur le graphique */
+  if (b.dataset.orFoc) { T.mgNow = false; /* une case touchée s'ouvre, retouchée elle se ferme ; un niveau encore vide se pose tout de suite sur le graphique */
     const k = b.dataset.orFoc, was = ordFoc(T) === k; T.pick = ''; T.foc = was ? '' : k;
     if (!was && (k === 'sl' || k === 'tp') && !T.ln && T.side && (k === 'sl' || T.exit.m === 'tp') && !Number.isFinite(ordNum(T[k])) && typeof CV !== 'undefined' && CV.on) T.pick = k;
     ordVib(6); ordRenderNew(); ordChartDirty(); return;
@@ -786,7 +811,7 @@ async function ordLostCheck() {
       const r = T.res, X = { kind: o && Number(o.orderType) === 3 ? 'stop' : 'limit', price: r.price, lot: r.lot, sl: r.sl, tp: r.tp, dg: ordDg(S) }, cid = (/^TP-app (\S+)/.exec(W.c) || [])[1] || '';
       try { if (!po) await ordFichePending(T, X, o, cid); else if (!ctLinkedIds().has(r.posId)) await ordFicheExecuted(T, X, { posId: r.posId, entry: r.price, lots: r.lot, sl: r.sl, tp: r.tp, symId: W.symId, sym: S.name, openTs: Number(po.tradeData.openTimestamp) || W.at, cid }); r.fiche = true; } catch (e) { r.note += ' Fiche pas encore reliée : ' + e.message; }
     }
-    T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordRenderNew(); }
+    T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); }
   else if (T) { T.state = 'err'; T.errMsg = was === 'closed' ? `Ton ordre ${W.inst} d’avant la coupure était passé, et il est déjà fermé. Rien n’a été renvoyé.` : `Ton ordre ${W.inst} d’avant la coupure était bien passé : il est dans « En cours ». Celui-ci n’est pas parti.`; ordCalc(); }
   ordVib([30, 50, 30]); toast('Ton ordre d’avant la coupure était bien passé. Rien n’a été renvoyé.'); if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500);
   return was;
@@ -839,7 +864,7 @@ async function ordSend() {
       if (T.from === 'prep' && T.fid) { await ordFichePending(T, X, o, cid); T.res.fiche = true; }
       else if (T.fid && T.fid !== '__new') await ordFichePatchPending(T.fid, X, o, cid);
       ordPilotPrepare(cid, T, X, null);
-      T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon();
+      T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon();
     }
     if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { });
   } catch (e) {
@@ -885,7 +910,7 @@ async function ordAfterFill(T, X, P, cid) {
     try { await ordFicheExecuted(T, X, { posId, entry, lots, sl, tp: T.res.tp, symId: S.id, sym: S.name, openTs: Number(po.tradeData?.openTimestamp) || Date.now(), cid }); T.res.fiche = true; }
     catch (e) { T.res.note = (T.res.note ? T.res.note + ' · ' : '') + 'Fiche non mise à jour : ' + e.message + ' (rapproche-la à la prochaine synchro).'; }
   }
-  T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordVib([30, 50, 30]); ordRenderNew();
+  T.state = 'done'; ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
   toast(`✅ ${X.d > 0 ? 'Achat' : 'Vente'} ${ordLotTxt(lots)} ${T.inst} à ${ordFmt(entry, dg)} · stop ${ordFmt(sl, dg)}`);
 }
 
@@ -1274,7 +1299,7 @@ function ordTicketLines() {
   if (!ordTicketOnChart() || OT.ln || (OT.wait && OT.pick === 'line')) return []; /* sur ligne : dessin parallèle à la ligne (lnChartDraw), rien à attraper */
   const X = ordState(OT), L = [], R = X.d && Number.isFinite(X.dist) && X.dist > 0, G = k => OT.lk[k] ? lkGeo(OT.lk[k], OT.inst) : null, gi = k => { const g = G(k); return g ? ' ' + lnIc(g) : ''; };
   if (Number.isFinite(X.ref)) L.push({ k: 'price', p: X.ref, g: G('price'), col: ORC.e, lab: X.mkt ? 'Entrée' : `Entrée${gi('price') || (X.kind === 'limit' ? ' limite' : X.kind === 'stop' ? ' stop' : '')}` });
-  if (Number.isFinite(X.sl)) L.push({ k: 'sl', p: X.sl, g: G('sl'), col: ORC.sl, lab: `SL${gi('sl')}${R && Number.isFinite(X.risk) ? ' ' + ordMoney(-X.risk) : ''}` });
+  if (Number.isFinite(X.sl)) L.push({ k: 'sl', p: X.sl, g: G('sl'), col: ORC.sl, lab: `SL${OT.lk.sl && OT.lk.sl.m > 0 ? ` ligne +${lkMTxt(OT.lk.sl.m, X.dg)}` : gi('sl')}${R && Number.isFinite(X.risk) ? ' ' + ordMoney(-X.risk) : ''}` });
   if (Number.isFinite(X.tp) && OT.exit.m === 'tp') L.push({ k: 'tp', p: X.tp, g: G('tp'), col: ORC.tp, lab: `TP${gi('tp')}${Number.isFinite(X.rr) && X.rr > 0 ? ' ' + frN(X.rr, 1).replace(',0', '') + ' R' : ''}` });
   return L;
 }
@@ -1324,7 +1349,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
     const X = ordState(OT), sl = TL.find(l => l.k === 'sl'), tp = TL.find(l => l.k === 'tp'), e = TL.find(l => l.k === 'price');
     x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
     const pl = l => l.g ? lnPx(l.g, PW) : lnPxFlat(l.p, PW), zone = (a, b2, c) => lnBand(x, pl(a), pl(b2), c);
-    if (e && sl && X.d && X.d * (e.p - sl.p) > 0) zone(e, sl, 'rgba(255,92,108,.15)');
+    if (e && sl && X.d && X.d * (e.p - sl.p) > 0) { zone(e, sl, 'rgba(255,92,108,.15)'); if (OT.lk.sl && OT.lk.sl.m > 0) lkBand(x, OT.lk.sl, OT.inst, PW); }
     if (e && tp && X.d && X.d * (tp.p - e.p) > 0) zone(e, tp, 'rgba(59,199,139,.13)');
     x.restore();
     TL.forEach(l => lines.push({ ...l, dash: !(OR.drag && OR.drag.k === l.k), w: OR.drag && OR.drag.k === l.k ? 3 : 2, grip: true }));
@@ -1377,7 +1402,7 @@ function ordChartGestures(cv) {
     let best = null;
     OR.grips.forEach(g => { if (p.x < g.x0 - 6 || p.x > g.x1 + 6 || p.y < g.y0 - 6 || p.y > g.y1 + 6) return; const dy = Math.abs((g.y0 + g.y1) / 2 - p.y); if (!best || dy < best.dy) best = { ...g, dy }; });
     if (!best) return;
-    drag = { id: e.pointerId, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p };
+    drag = { id: e.pointerId, ref: best.k === 'sl' && OT.lk.sl || null, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p };
     OR.drag = { k: best.k, range: [CV.yMap.lo, CV.yMap.hi] };
     try { cv.setPointerCapture(e.pointerId); } catch { }
     e.stopImmediatePropagation(); ordVib(10); cvDirty();
@@ -1390,16 +1415,21 @@ function ordChartGestures(cv) {
     const free = OT.mode === 'plan' || drag.k !== 'price', sn = ordMagnet(p.x, yy, free); if (!sn) return;
     /* pas de loupe (à sa demande) : le prix exact est déjà dans l'étiquette à droite */
     const was = OT.lk[drag.k] ? OT.lk[drag.k].did : '', K0 = drag.k === 'sl' ? 'price' : 'sl', to = free && sn.ln && !(OT.lk[K0] && OT.lk[K0].did === sn.ln.id) ? sn.ln : null;
+    if (drag.ref && !(to && to.id !== drag.ref.did)) { /* stop déjà sur sa ligne, tiré DERRIÈRE elle : il y reste accroché, l'écart devient sa respiration (devant elle : il s'en détache, comme avant) */
+      const raw = lkAt({ ...drag.ref, m: 0 }, OT.inst), D = OT.mode === 'plan' ? sgn2(ordNum(OT.price) - raw) : OT.side, m = to ? 0 : D * (raw - sn.p);
+      if (D && m >= 0) { const back = !OT.lk.sl; if (back) OT.lk = { ...OT.lk, sl: { ...drag.ref } }; lkSetM(OT, m); drag.mg = 1; if (back || $('or_lkM')) ordRenderNew(); else ordCalc(); cvDirty(); return; }
+    }
+    drag.mg = 0; const keepM = drag.k === 'sl' && to ? lkRefM({ lk: { sl: OT.lk.sl || drag.ref }, inst: OT.inst }, 'sl', to) : null;
     ordSetField(drag.k, ordRaw(sn.p, ordDg(OT.spec)));
-    if (to) OT.lk = { ...OT.lk, [drag.k]: lkRefOf(to) }; /* lâché sur une ligne : il la suit ; tiré ailleurs : il s'en détache */
+    if (to) OT.lk = { ...OT.lk, [drag.k]: keepM || lkRefOf(to) }; /* lâché sur une ligne : il la suit ; tiré ailleurs : il s'en détache */
     if ((to ? to.id : '') !== was) { ordVib(10); ordRenderNew(); }
     cvDirty();
   }, { capture: true });
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     e.stopImmediatePropagation();
-    const k = drag.k, moved = drag.moved; drag = null; OR.drag = null;
-    if (moved) { ordVib(12); if (OT.lk[k]) toast(`${LK_LAB[k]} sur ${lnName(lkGeo(OT.lk[k], OT.inst))} : il la suit`); }
+    const k = drag.k, moved = drag.moved, mg = drag.mg; drag = null; OR.drag = null;
+    if (moved) { ordVib(12); if (OT.lk[k]) { if (k === 'sl' && !OT.pick) { OT.foc = 'sl'; ordRenderNew(); } toast(mg && OT.lk.sl.m > 0 ? `Stop ${lkMTxt(OT.lk.sl.m, ordDg(OT.spec))} pts derrière ta ligne : il la suit` : `${LK_LAB[k]} sur ${lnName(lkGeo(OT.lk[k], OT.inst))} : il la suit`); } }
     cvDirty();
   };
   cv.addEventListener('pointerup', up, { capture: true }); cv.addEventListener('pointercancel', up, { capture: true });
@@ -1422,8 +1452,8 @@ function ordPickLine(l) {
   }
   if (!lkSet(T, k, l)) return;
   T.pick = ''; ordVib([10, 30, 14]);
-  if (T.mode === 'plan') { ordPlanSide(); T.pick = ordPlanNext(T); ordRender(); return; }
-  ordNextStep(T); ordRender(); /* pas de message : la ligne prend sa couleur et le ticket la nomme */
+  if (T.mode === 'plan') { ordPlanSide(); T.pick = ordPlanNext(T); T.mgNow = k === 'sl'; if (k === 'sl' && !T.pick) T.foc = 'sl'; ordRender(); return; }
+  ordNextStep(T); T.mgNow = k === 'sl'; if (k === 'sl' && !T.pick) T.foc = 'sl'; ordRender(); /* pas de message : la ligne prend sa couleur et le ticket la nomme */
 }
 function ordPickStart(k) {
   if (!OT) return;
@@ -1480,7 +1510,7 @@ async function ordAmendFromFiche(t, sl) {
 /* graphique : changer d'instrument emmène le ticket libre (prix remis à zéro, sens et sortie gardés) */
 function ordOnChartInst(inst) {
   if (!OR.sheet || !OT || OT.fid || OT.inst === inst || ['sending', 'done'].includes(OT.state)) return;
-  OT = ordNewTicket({ inst, side: OT.side, type: OT.type, exit: OT.exit }); ordRender(); ordLoadSpec();
+  ordDraftFlush(); OT = ordDraftGet(inst) ? ordDraftOpen(inst) : ordNewTicket({ inst, side: OT.side, type: OT.type, exit: OT.exit }); ordRender(); ordLoadSpec();
 }
 
 /* ---------- réglages ---------- */

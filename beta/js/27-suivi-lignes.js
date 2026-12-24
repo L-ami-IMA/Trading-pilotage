@@ -16,7 +16,7 @@ const folOf = x => { const cid = (/^TP-app (\S+)/.exec(ordCmt(x)) || [])[1], s =
 const folSt = id => ((CT && CT.orFol) || {})[id] || {};
 async function folSave(id, patch) { const A = { ...((CT && CT.orFol) || {}) }; A[id] = { ...(A[id] || {}), ...patch }; await ctSave({ orFol: A }); }
 const folOff = id => folSave(String(id), { slOff: 1, tpOff: 1 });
-const folLine = (k, inst) => k ? lnFind(k.did, (CV.drAll || {})[inst] || [], inst) : null; /* ligne supprimée = plus rien à suivre */
+const folLine = (k, inst) => k ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
 /* ordre en attente « à un prix » dont le stop ou l'objectif suit une ligne (les entrées sur ligne ont leur propre moteur, 25-lignes.js) */
 const folPend = () => ordVisOrds().map(o => ({ o, F: folOf(o) })).filter(x => x.F && !x.F.s.ln);
 const folNeed = () => { try { return folPend().length > 0; } catch (e) { return false; } };
@@ -157,7 +157,7 @@ function folHtml(x, posId) {
   const F = folOf(x); if (!F || (!posId && F.s.ln)) return '';
   const led = (!F.f.sl || !x.stopLoss || folLed(F.cid, 'S')) && (!F.f.tp || !(Number(x.takeProfit) > 0) || folLed(F.cid, 'T'));
   const st = posId ? folSt(posId) : {}, note = FO.note[posId || 'o' + x.orderId] || '', p = [];
-  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g) p.push(`stop <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
+  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g) p.push(`stop ${F.f.sl.m > 0 ? lkMTxt(F.f.sl.m) + ' pts derrière ' : ''}<b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
   if (F.f.tp && !st.tpOff && Number(x.takeProfit) > 0) { const g = folLine(F.f.tp, F.s.inst); if (g) p.push(`TP <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
   if (!p.length && !note) return '';
   return `<div class="or-fol">${p.length ? `<span>Suit ${p.length > 1 ? 'leurs lignes' : 'sa ligne'} : ${p.join(', ')}<small>${led ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span>${posId ? `<button type="button" class="linkbtn" data-p-act="unfol" data-pos="${posId}">arrêter</button>` : ''}` : ''}${note ? `<span class="or-bub warn">${esc(note)}</span>` : ''}</div>`;

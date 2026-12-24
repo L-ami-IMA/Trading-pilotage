@@ -2711,3 +2711,9 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .ar-l i{font-style:normal;font-size:12px}.ar-l .up i{color:#22d3ee}.ar-l .dn i{color:#a78bfa}
 .ar-l span{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .ar-l em{font-style:normal;font-size:13px;opacity:.72;white-space:nowrap}.ar-l .ko em{opacity:1;font-weight:700}
+
+/* ===== RESPIRATION DU STOP (derrière sa ligne) ===== */
+.or-mg{flex:1 1 0;min-width:0;height:46px;min-height:0;padding:0 10px 0 12px;border:0;border-radius:14px;background:var(--or-s1);color:#fff;display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:2px;text-align:left;line-height:1.15}
+.or-mg:disabled{opacity:1;background:none;padding-left:4px}
+.or-mg b{font-size:14.5px}.or-mg small{font-size:12px;color:var(--or-mu);white-space:nowrap}.or-mg small.go{color:#8fc3ff;font-weight:600}
+.or-edit .or-row:has(.or-mg) .or-cap{flex:0 0 min(54%,212px)}

@@ -15,7 +15,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **Fait le 24/12 après-midi** : LE GRAPHIQUE SOUS LE POUCE (sa demande : « Redouble d'effort sur l'interface du graphe concernant les ut, les ordres et la palette des traits. Essaie de trouver mieux ») : UT au pouce, ticket sur une ligne, palette en un champ. Paragraphe plus bas.
 - **Fait le 24/12, 13 h 30 à 15 h** : MENU ROND en plein écran, UT 4H / M10 / M2, et PLUSIEURS ORDRES EN MÊME TEMPS (sa question ; quatre défauts trouvés et corrigés). Deux paragraphes plus bas.
 - **Fait le 24/12, 15 h à 16 h** : LIGNE D'ARRÊT TOUCHÉE = les entrées qui attendent sont désarmées, appli ouverte (son « Oui »).
-- **PROCHAIN PAS** : sa réponse sur le robot v4 (la même règle, appli fermée ?) ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **Fait le 24/12, 16 h à 17 h 30** : UN BROUILLON PAR INSTRUMENT et LA RESPIRATION DU STOP derrière sa ligne (sa demande). Paragraphe plus bas.
+- **PROCHAIN PAS** : ROBOT V4, la ligne d'arrêt appli fermée : « on le fait après » (24/12, 16 h 14), le lui reproposer ; son avis sur ce ticket et cette palette (essayés ici seulement) ; son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -107,8 +108,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     (`ordChartRange`, figée pendant un glissé). Lignes du ticket = une couleur chacune (`ORC` : entrée bleue, SL rouge, TP vert,
     ordre en attente orange), attrapées UNIQUEMENT par leur étiquette colorée « ⇕ … » (`OR.grips`, marge 6 px ; à sa demande, pour manipuler le graphique sans rien bouger ; `ordChartGestures`, capturé avant les traits), SANS loupe (à sa demande : le prix est à droite), avec aimant
     (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
-    Brouillon (`CT.orDraft.free` / `.prep`, 24 h) : ✕ ne perd rien, repris à la réouverture (bandeau « Brouillon repris » :
-    Effacer, ou Revenir à la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
+    Brouillon (`CT.orDraft['f:DAX']`… un par instrument, `.prep` pour la fiche, 24 h) : ✕ ne perd rien, repris à la réouverture (« Ton brouillon DAX » :
+    Effacer, ou Reprendre la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
     Présentation : voir « GRAPHIQUE ET ORDRES » plus bas. Avertissements calculés dans `ordState` (`warn` = { t, heavy, info, act }) ; `heavy` = appui de 2 s.
     Instruments proposés seulement sans fiche et hors graphique (sur le graphique le ticket suit l'instrument, `ordOnChartInst`).
     Ticket entier sans défilement sur son Pixel (412 × 915) avec une alerte ; en mode ligne il est au plus juste.
@@ -412,6 +413,16 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Après une clôture, aucune entrée sur ligne ne part tant que le résultat n'est pas connu (`arClosed`, 20 s au plus) ; au retour dans l'appli, la synchro passe avant tout envoi (`arBefore`, en tête de `lnTick`).
     · Jamais « désarmée » sans relecture : sinon « pas confirmé » et « Réessayer maintenant ». Carte en tête de `#hWatch` (`CT.arLog`), interrupteur dans Réglages → cTrader (`CT.lineCut`, allumé).
     · LIMITE : appli ouverte. Appli fermée, le robot peut encore faire entrer ce qu'il tient. Une v4 du robot pourrait le faire (à recompiler sur son PC) : question posée le 24/12.
+  - UN BROUILLON PAR INSTRUMENT (24/12, 16 h 14 : « si j'ouvre sur BTC, je ne veux pas être redirigé sur le brouillon du Dax »). Essais : `tests/respiration.py`.
+    · Le ticket s'ouvre TOUJOURS sur l'instrument affiché (`ordOpen`, `want`), « En cours » compris ; le graphique ne change plus jamais d'instrument tout seul. Autre brouillon = une ligne « Brouillon DAX gardé, il y a 12 min · Y aller »
+      (seulement tant que le ticket est vide). Fermer = « Brouillon DAX gardé 24 h ». Un sens seul n'est plus un brouillon (`ordDraftHas`) ; tout retiré à la main = effacé. Écriture en attente faite avant de changer d'instrument (`ordDraftFlush`).
+  - LA RESPIRATION DU STOP (24/12, 16 h 14 : « cibler cette ligne mais avec une zone tampon de respiration »). Mêmes essais.
+    · Stop posé sur une horizontale, une oblique, un bord de canal ou de triangle : `lk.sl` = { did, geo, m, s }, `m` points DERRIÈRE la ligne (`s` : −1 dessous à l'achat, +1 dessus à la vente). `lkGeo` et `folLine` rendent la ligne DÉJÀ décalée (`lkShift`) :
+      prix, dessin, suivi, distance d'une entrée sur ligne et marque du robot en découlent. Le robot v3 n'a rien à apprendre. Ligne brute = `lkRaw` (la seule à écrire dans une fiche, sinon décalée deux fois).
+    · Une rangée « Respiration − 10 pts + » dans la case Stop, et tout de suite après avoir touché la ligne (`T.mgNow`). Dernière valeur retenue par instrument (`CT.lkM`), zéro tant qu'il n'a rien choisi.
+      Repère à toucher : « mèches H1 : 7 pts » (`lkWick`) = de combien les mèches ont dépassé la ligne sans la casser, 2 passages au moins, bougies affichées ; vente : spread compris.
+    · Au doigt : l'étiquette SL tirée DERRIÈRE sa ligne y reste accrochée, l'écart devient la respiration ; tirée devant, elle s'en détache comme avant. Zone hachurée sur le graphique.
+    · Fiche et analyse la gardent (tLnS / aLnS). Plus grande que dans la fiche = stop plus large = appui de 2 s. Pas réglable sur une position ouverte : Stop / TP à la main, comme avant.
   - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
     · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
     · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
@@ -450,7 +461,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
-  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
+  evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 après-midi : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -494,6 +505,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 15. UT en bas : touches à côté ? Le glissé d'une UT à l'autre lui sert-il, ou change-t-il d'UT sans le vouloir ?
 18. Menu rond : le trouve-t-il gênant près d'un trait qu'il voulait juste regarder ? Neuf UT : M10 / M2 utiles ? Le crayon lui coûte-t-il un toucher de trop ?
 19. Deux entrées sur ligne armées ensemble en démo, avec le robot, appli fermée.
+20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer

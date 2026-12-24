@@ -126,7 +126,7 @@ function rdSince(a) {
   const px = B[B.length - 1].c, N = B.filter(b => b.t >= t0), P = cvPer(ut), r = { px, st: '' };
   if (N.length) { r.hi = Math.max(...N.map(b => b.h)); r.lo = Math.min(...N.map(b => b.l)); }
   /* un niveau posé sur une ligne se compare à la ligne, pas au prix écrit ce jour-là */
-  const at = (k, ln) => { const v = num(a[k]); let g = null; try { const o = JSON.parse(a[ln] || ''); if (String(o.v) === String(a[k])) g = o.geo; } catch { } return t => { const x = g ? lnAt(g, t, a.aInstrument) : NaN; return Number.isFinite(x) ? x : v; }; };
+  const at = (k, ln) => { const v = num(a[k]); let g = null; try { const o = JSON.parse(a[ln] || ''); if (String(o.v) === String(a[k])) g = lkShift(o.geo, o); } catch { } return t => { const x = g ? lnAt(g, t, a.aInstrument) : NaN; return Number.isFinite(x) ? x : v; }; };
   const fE = at('aOppEntry', 'aLnE'), fS = at('aOppStop', 'aLnS'), fT = at('aOppTarget', 'aLnT'), now = Date.now();
   Object.assign(r, { E: fE(now), S: fS(now), T: fT(now) }); if (a.aNextKind !== 'opp' || !dir || !Number.isFinite(r.E) || !Number.isFinite(r.S)) return r;
   const first = (f, side) => N.find(b => { const v = f(b.t + P / 2); return Number.isFinite(v) && (side > 0 ? b.h >= v : b.l <= v); }), iS = first(fS, -dir), iT = Number.isFinite(r.T) ? first(fT, dir) : null;

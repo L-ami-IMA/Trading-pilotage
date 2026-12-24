@@ -124,7 +124,7 @@ function lnChartDraw(x, PW, PH) {
       /* stop et objectif : leur propre ligne s'ils y sont accrochés (trait plein), sinon parallèles à l'entrée (pointillé) */
       const s = OT.side, K = OT.lk || {}, base = lnPx(d, PW), gS = lkGeo(K.sl, inst), gT = OT.exit.m === 'tp' ? lkGeo(K.tp, inst) : null;
       const pS = gS ? lnPx(gS, PW) : X.ln.slD > 0 ? lnPxOff(base, -s * X.ln.slD) : null, pT = gT ? lnPx(gT, PW) : X.ln.tpD > 0 && OT.exit.m === 'tp' ? lnPxOff(base, s * X.ln.tpD) : null;
-      if (pS) lnBand(x, base, pS, 'rgba(255,92,108,.14)'); if (pT) lnBand(x, base, pT, 'rgba(59,199,139,.12)');
+      if (pS) lnBand(x, base, pS, 'rgba(255,92,108,.14)'); if (gS && K.sl.m > 0) lkBand(x, K.sl, inst, PW); if (pT) lnBand(x, base, pT, 'rgba(59,199,139,.12)');
       lnStroke(x, base, ORC.e, 3); if (pS) lnStroke(x, pS, ORC.sl, gS ? 3 : 1.8, gS ? null : [7, 4]); if (pT) lnStroke(x, pT, ORC.tp, gT ? 3 : 1.8, gT ? null : [7, 4]);
     }
   }
@@ -165,7 +165,12 @@ function lnReach(l, inst) {
    maintenant, et il la suit. Dans la fiche : champs cachés tLnE / tLnS / tLnT (aLn… pour l'analyse), valables tant que le prix écrit n'a pas été changé à la main. */
 const LK_LAB = { price: '➜ Entrée', sl: '⛔ Stop', tp: '🎯 Objectif' };
 const lkRefOf = l => ({ did: l.id, geo: lnCopy(l) });
-const lkGeo = (k, inst) => k ? lnGeo({ did: k.did, geo: k.geo, inst }) : null;
+/* RESPIRATION (24/12, à sa demande) : le stop vise la ligne, mais se pose `m` points DERRIÈRE elle. `s` = de quel côté (−1 dessous pour un achat, +1 dessus pour une vente).
+   La ligne lue partout (prix, dessin, suivi, marque du robot) est alors la sienne, décalée : le robot v3 n'a rien à apprendre, il reçoit la ligne déjà décalée. */
+const lkShift = (g, k) => { const o = k && k.m > 0 ? k.m * (k.s || 0) : 0; return g && o ? { ...g, a: { ...g.a, p: g.a.p + o }, b: g.b ? { ...g.b, p: g.b.p + o } : null } : g; };
+const lkRaw = (k, inst) => k ? lnGeo({ did: k.did, geo: k.geo, inst }) : null;
+const lkGeo = (k, inst) => lkShift(lkRaw(k, inst), k);
+const lkMTxt = (m, dg = 2) => ordFmt(m, m >= 10 && m % 1 === 0 ? 0 : Math.min(dg, m < 1 ? dg : 1)).replace(/,0$/, '');
 const lkMemo = new Map();
 function lkAt(k, inst, t) { /* prix de la ligne maintenant (gardé 5 s : appelé à chaque image) */
   const g = lkGeo(k, inst); if (!g) return NaN; if (g.type === 'h') return g.a.p;
@@ -178,7 +183,9 @@ const lkPts = (v, dg) => v >= 10 ? Math.round(v * 10) / 10 : ordRound(v, dg);
 /* le ticket suit ses lignes : appelé à chaque calcul */
 function lkSync(T) {
   const K = T && T.lk; if (!K) return; const dg = T.spec ? ordDg(T.spec) : 2; T.lkEnd = '';
-  for (const k of ['price', 'sl', 'tp']) { if (!K[k]) continue; const v = lkAt(K[k], T.inst); if (Number.isFinite(v)) T[k] = ordInp(ordRaw(v, dg)); else if (!T.lkEnd) T.lkEnd = k; }
+  for (const k of ['price', 'sl', 'tp']) { if (!K[k]) continue;
+    if (k === 'sl' && K.sl.m > 0) { const raw = lkAt({ ...K.sl, m: 0 }, T.inst), e = ordNum(T.price), s = T.mode === 'plan' ? (Number.isFinite(e) && Number.isFinite(raw) ? -sgn2(e - raw) : 0) : -T.side || 0; if (K.sl.s !== s) K.sl = { ...K.sl, s }; } /* derrière la ligne : côté opposé à l'entrée */
+    const v = lkAt(K[k], T.inst); if (Number.isFinite(v)) T[k] = ordInp(ordRaw(v, dg)); else if (!T.lkEnd) T.lkEnd = k; }
 }
 /* accroche un niveau du ticket à une ligne ; faux = refusé (le ticket attend toujours) */
 function lkSet(T, k, l) {
@@ -186,17 +193,34 @@ function lkSet(T, k, l) {
   if (other === l.id) { toast('C’est déjà ta ligne d’entrée : choisis-en une autre.', true); return false; }
   const g = lnReach(l, T.inst); if (!g) return false;
   if (T.ln && T.side) { const L = lnAt(lnGeo(T.ln), Date.now(), T.inst), v = lkAt(lkRefOf(g), T.inst), bad = Number.isFinite(L) && (k === 'sl' ? T.side * (L - v) <= 0 : T.side * (v - L) <= 0); if (bad) { toast(`${LK_LAB[k]} du mauvais côté de ta ligne d’entrée pour ${T.side > 0 ? 'un achat' : 'une vente'}.`, true); return false; } }
-  T.lk = { ...T.lk, [k]: lkRefOf(g) }; T.state = ''; lkSync(T); return true;
+  T.lk = { ...T.lk, [k]: lkRefM(T, k, g) }; T.state = ''; lkSync(T); return true;
+}
+const sgn2 = v => v > 0 ? 1 : v < 0 ? -1 : 0;
+/* stop posé sur une ligne : la respiration du ticket, sinon la dernière choisie sur cet instrument (rien tant qu'il n'en a pas choisi) */
+const lkRefM = (T, k, l) => { const m = k !== 'sl' ? 0 : T.lk.sl ? Number(T.lk.sl.m) || 0 : Number((CT.lkM || {})[String(T.inst).toUpperCase()]) || 0; return m > 0 ? { ...lkRefOf(l), m } : lkRefOf(l); };
+let lkMT = 0;
+function lkSetM(T, m) { /* change la respiration ; retenue pour cet instrument */
+  if (!T || !T.lk || !T.lk.sl) return; m = Number.isFinite(m) && m > 0 ? +m.toFixed(6) : 0; T.lk = { ...T.lk, sl: { ...T.lk.sl, m } }; if (T.state === 'err') T.state = '';
+  clearTimeout(lkMT); const i = String(T.inst).toUpperCase(); lkMT = setTimeout(() => { if ((CT.lkM || {})[i] !== m) ctSave({ lkM: { ...(CT.lkM || {}), [i]: m } }).catch(() => { }); }, 600);
+}
+/* de combien les mèches ont déjà dépassé cette ligne sans la casser (bougies affichées) : le repère pour choisir. Vente : l'écart achat / vente en plus, son stop se déclenche au prix acheteur. */
+function lkWick(T) {
+  if (typeof CV === 'undefined' || !CV.on || !CV.bars.length || !T.lk.sl || !T.spec || String(CV.inst).toUpperCase() !== String(T.inst).toUpperCase()) return null;
+  const g = lkRaw(T.lk.sl, T.inst); if (!g) return null; lkSync(T); const raw = lkAt({ ...T.lk.sl, m: 0 }, T.inst), d = T.mode === 'plan' ? sgn2(ordNum(T.price) - raw) : T.side; if (!d) return null;
+  const P = cvPer(CV.ut), E = lnEvents(g, CV.bars, P, T.inst), n = E.brk ? E.nR : E.n; if (E.side !== d || n < 2) return null;
+  let pen = 0; for (let i = E.brk ? E.brk.i + 1 : 0; i < CV.bars.length; i++) { const b = CV.bars[i]; if (g.type === 'h' && b.t < g.a.t - P) continue; const L = lnAt(g, b.t + P / 2, T.inst); if (Number.isFinite(L)) pen = Math.max(pen, d > 0 ? L - b.l : b.h - L); }
+  const q = ordQuote(T.spec.id), st = Math.max(10 ** -ordDg(T.spec), ordStep(T.spec, raw) / 5); /* au point près : le chiffre affiché doit être vrai */ if (d < 0 && q.ask > q.bid) pen += q.ask - q.bid;
+  return { n, pen, v: pen > 0 ? +(Math.ceil(pen / st - 1e-6) * st).toFixed(6) : 0 };
 }
 function lkOff(T, k) { if (!T.lk || !T.lk[k]) return false; lkSync(T); const K = { ...T.lk }; delete K[k]; T.lk = K; return true; }
 /* fiche et analyse : la ligne est gardée à côté du prix ; prix, instrument ou ligne changés à la main = le prix seul compte */
 function lkForm(F, k) {
-  try { const o = JSON.parse($(F.ln[k]).value || 'null'); return o && o.did && String(o.inst).toUpperCase() === String($(F.inst).value).trim().toUpperCase() && ordNum($(F[k]).value) === ordNum(o.v) ? { did: o.did, geo: o.geo } : null; } catch (e) { return null; }
+  try { const o = JSON.parse($(F.ln[k]).value || 'null'); return o && o.did && String(o.inst).toUpperCase() === String($(F.inst).value).trim().toUpperCase() && ordNum($(F[k]).value) === ordNum(o.v) ? { did: o.did, geo: o.geo, ...(o.m > 0 ? { m: o.m, s: o.s } : {}) } : null; } catch (e) { return null; }
 }
 function lkWrite(F, k, ref, inst) {
-  const el = $(F.ln[k]), g = ref && lkGeo(ref, inst), s = g ? JSON.stringify({ did: ref.did, geo: lnCopy(g), inst, v: $(F[k]).value }) : ''; if (el.value === s) return false; el.value = s; return true;
+  const el = $(F.ln[k]), g = ref && lkRaw(ref, inst), s = g ? JSON.stringify({ did: ref.did, geo: lnCopy(g), inst, v: $(F[k]).value, ...(ref.m > 0 ? { m: ref.m, s: ref.s } : {}) }) : ''; if (el.value === s) return false; el.value = s; return true;
 }
-const lkBadge = (F, k) => { const f = lkForm(F, k), g = f && lkGeo(f, String($(F.inst).value).trim()); return g ? `${lnIc(g)} ${g.ut}` : ''; };
+const lkBadge = (F, k) => { const f = lkForm(F, k), g = f && lkGeo(f, String($(F.inst).value).trim()); return g ? `${lnIc(g)} ${g.ut}${f.m > 0 ? ' +' + lkMTxt(f.m) : ''}` : ''; };
 /* ce qui part avec l'ordre : les lignes à suivre ensuite (27-suivi-lignes.js) */
 const lkFol = (K, exit, D0) => { const f = {}; if (K && K.sl) f.sl = K.sl; if (K && K.tp && (!exit || exit.m === 'tp')) f.tp = K.tp; return f.sl || f.tp ? { ...f, D0 } : undefined; };
 /* tracés à l'écran : une ligne, un prix fixe, une zone entre deux */
@@ -205,6 +229,11 @@ const lnPxFlat = (p, PW) => ({ x0: 0, y0: cvYp(p), x1: PW, y1: cvYp(p) });
 const lnPxOff = (A, off) => { const dy = cvYp(off) - cvYp(0); return { ...A, y0: A.y0 + dy, y1: A.y1 + dy }; };
 const lnYat = (A, px) => A.y0 + (A.y1 - A.y0) * (px - A.x0) / ((A.x1 - A.x0) || 1);
 function lnBand(x, A, B, col) { const a = Math.max(A.x0, B.x0, -60), b = Math.min(A.x1, B.x1, CV.w + 60); if (!(b > a)) return; x.beginPath(); x.moveTo(a, lnYat(A, a)); x.lineTo(b, lnYat(A, b)); x.lineTo(b, lnYat(B, b)); x.lineTo(a, lnYat(B, a)); x.closePath(); x.fillStyle = col; x.fill(); }
+/* entre la ligne et le stop : la respiration, hachurée */
+function lkBand(x, k, inst, PW) {
+  const g = lkRaw(k, inst), h = lkGeo(k, inst); if (!g || !h || g === h) return; const A = lnPx(g, PW), B = lnPx(h, PW); lnBand(x, A, B, 'rgba(255,92,108,.16)');
+  const a = Math.max(A.x0, 0), b = Math.min(A.x1, PW); x.save(); x.strokeStyle = 'rgba(255,140,150,.5)'; x.lineWidth = 1; x.setLineDash([]); x.beginPath(); for (let i = Math.ceil(a / 9) * 9; i < b; i += 9) { x.moveTo(i, lnYat(A, i)); x.lineTo(i, lnYat(B, i)); } x.stroke(); x.restore();
+}
 function lnStroke(x, A, col, w, dash) { x.strokeStyle = col; x.lineWidth = w; x.setLineDash(dash || []); x.beginPath(); x.moveTo(A.x0, A.y0); x.lineTo(A.x1, A.y1); x.stroke(); x.setLineDash([]); }
 
 /* ---------- barre du trait sélectionné : passages, tolérance, entrée ---------- */
@@ -323,7 +352,7 @@ async function lnArm(T, X) {
   let rob = false;
   if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
-  ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordVib([30, 50, 30]); ordRenderNew();
+  ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
   toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
   ordEnsure(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
@@ -699,7 +728,7 @@ function lnCardsHtml() {
   const doneHtml = done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
   const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
   return act.map(s => {
-    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = l => l ? `<small>${lnIc(l.geo)} suit sa ligne</small>` : '';
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = l => l ? `<small>${lnIc(l.geo)} ${l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
       <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>
