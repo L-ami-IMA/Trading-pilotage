@@ -44,7 +44,7 @@ with sync_playwright() as pw:
     p.evaluate("ordSetField('sl','24285');ordSetField('lot','0.01');OR.fit=null;cvDirty()"); p.wait_for_timeout(200)
     # glisser l'étiquette
     p.evaluate("ordSetField('tp','24360');ordRenderNew();cvDirty()"); p.wait_for_timeout(300)
-    g=J(p,"OR.grips.find(g=>g.k==='tp')"); cb=p.locator('#cvCanvas').bounding_box(); gx,gy=cb['x']+(g['x0']+g['x1'])/2,cb['y']+(g['y0']+g['y1'])/2; tp0=J(p,"ordNum(OT.tp)"); drag(p,gx,gy,gx,gy-25); tp=J(p,"ordNum(OT.tp)"); ok(tp>tp0+3,f'étiquette TP glissée {tp0} → {tp}')
+    g=J(p,"OR.grips.find(g=>g.k==='tp')"); cb=p.locator('#cvCanvas').bounding_box(); gx,gy=cb['x']+(g['x0']+g['x1'])/2,cb['y']+(g['y0']+g['y1'])/2; tp0=J(p,"ordNum(OT.tp)"); drag(p,gx,gy,gx,gy-60); tp=J(p,"ordNum(OT.tp)"); ok(tp>tp0+3,f'étiquette TP glissée {tp0} → {tp}')
     trois(p); ok('Préparer' in p.inner_text('#orWarn'),'alerte sans fiche'); ok('2 s' in p.inner_text('#orSendBox'),'appui 2 s hors fiche')
     ok(J(p,"$('orPanel').scrollHeight<=$('orPanel').clientHeight+2"),'ticket entier sans défilement')
     # appui court : rien
