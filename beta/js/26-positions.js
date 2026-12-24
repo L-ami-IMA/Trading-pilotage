@@ -298,12 +298,13 @@ function opGraph(t) {
   while (i < L.length - 1 && age / cvPer(L[i]) > (innerWidth - CV_AX) / cvBwFor(L[i]) * 0.8) i++;
   cvSet(inst, L[i]); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; cvDrChrome(); cvDirty();
 }
+function opOrderGo(id) { const t = trades.find(x => x.id === id); if (!t) return; ordVib(8); editT(t, 'go'); if ($('tId').value !== id) return; setTimeout(() => { if (!$('btnExecuted').classList.contains('off')) $('btnExecuted').click(); }, 140); }
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-graph-t]'), o = e.target.closest('[data-ord-manage]'), p = e.target.closest('[data-ord-go]');
   if (g) { e.stopPropagation(); ordVib(8); opGraph(trades.find(t => t.id === g.dataset.graphT)); return; }
   if (o) { ordOpen({ tab: 'pos', fresh: false }); return; }
   /* fiche prête : directement le ticket si tout est encore vert, sinon l'endroit qui bloque */
-  if (p) { const t = trades.find(x => x.id === p.dataset.ordGo); if (!t) return; ordVib(8); editT(t, 'go'); setTimeout(() => { if (!$('btnExecuted').classList.contains('off')) $('btnExecuted').click(); }, 140); }
+  if (p) opOrderGo(p.dataset.ordGo);
 });
 
 /* ---------- préparer AVANT le déclenchement d'une entrée armée ---------- */
@@ -319,11 +320,9 @@ function opPrepClear() { if (CT && CT.prepLn) ctSave({ prepLn: null }).catch(() 
 async function opPrepStart(sid, btn) {
   const s = opLn(sid); if (!s) return;
   if (OR.sheet) ordClose(); if (typeof chartClose === 'function' && typeof CV !== 'undefined' && CV.on) chartClose();
-  const show = () => { go('prepare'); setPrepTab('pos'); opPrepBan(); setPTab('state'); setTimeout(() => { opPrepBan(); const el = $('lnPrepBan'); if (el && el.offsetParent) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 70), behavior: 'smooth' }); }, 120); };
+  const show = () => { go('prepare'); prepShow(); opPrepBan(); setPTab('state'); setTimeout(() => { opPrepBan(); const el = $('lnPrepBan'); if (el && el.offsetParent) window.scrollTo({ top: Math.max(0, el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 120) - 70), behavior: 'smooth' }); }, 120); };
   if (opPrepCur() === s) return show();
-  const busy = !$('tId').value && ['tContext', 'tReason', 'tAnticip', 'tConfirm', 'tStop', 'tInstrument'].some(k => $(k).value.trim());
-  if (busy && !armOnce(btn)) { btn.textContent = '⚠️ Un brouillon existe : touche encore pour le remplacer'; ordVib(20); return; }
-  clearT();
+  if (!fuFree()) return; clearT(); /* l'idée en cours est gardée, plus rien à confirmer */
   const dg = ordDg(opSpec(s.symId)) || 2, g = lnGeo(s), L = g ? lnAt(g, Date.now(), s.inst) : NaN, tpD = lnTpD(s), pv = pvMap()[String(s.inst).toUpperCase()], X = s.exit || {}, set = (k, v) => { if (v !== undefined && v !== '' && v !== null) $(k).value = v; };
   set('tInstrument', s.inst); set('tDirection', s.side > 0 ? 'Achat' : 'Vente'); set('tLotPlan', ordRaw(s.lot, 3));
   if (Number.isFinite(L)) { set('tEntryPlan', ordRaw(L, dg)); set('tStop', ordRaw(L - s.side * s.slD, dg)); if (tpD > 0) set('tTarget', ordRaw(L + s.side * tpD, dg)); }

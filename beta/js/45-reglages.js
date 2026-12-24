@@ -88,7 +88,7 @@ function setSync() {
   /* la barre du pouce : seulement quand quelque chose attend */
   const show = curPage === 'backup' && D.N > 0, dk = $('setDock'), Q = (L, c, t) => L.length ? `<p class="${c}"><b>${t}</b> ${L.join(', ')}</p>` : '', v = k => `${esc(setLab(k))} ${esc(fmtSet(k, D.before[k]))} → ${esc(fmtSet(k, k in D.loose ? D.loose[k] : flatRules(n)[k]))}`;
   put($('setWhat'), Q(D.tight.map(v), 'ok', 'Tout de suite :') + Q(Object.keys(D.loose).map(v), 'wait', 'Demain :') + Q(D.free.map(k => esc(setLab(k))), '', 'Tout de suite :'));
-  dk.classList.toggle('hide', !show); document.body.classList.toggle('dock-on', show || ['prepareStickyBar', 'anaDock', 'actDock'].some(i => !$(i).classList.contains('hide'))); fitDock();
+  dk.classList.toggle('hide', !show); document.body.classList.toggle('dock-on', show || ['prepareStickyBar', 'actDock'].some(i => !$(i).classList.contains('hide'))); fitDock();
   $('gearBtn').classList.toggle('todo', D.N > 0);
 }
 function setGo(k, top) {

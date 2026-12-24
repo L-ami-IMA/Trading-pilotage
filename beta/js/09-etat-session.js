@@ -363,8 +363,8 @@ setInterval(() => { renderQA(); renderSession(); applyPending(); if (curPage ===
 
 /* --- saisie rapide --- */
 function syncSeg() {
-  fillInst('instChips', 'tInstrument'); fillInst('aInstChips', 'aInstrument');
-  [['#aInstChips', 'aInstrument'], ['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
+  fillInst('instChips', 'tInstrument');
+  [['#aListInstChips', 'aSearch']].forEach(([sel, id]) => { const c = $(id).value.trim().toUpperCase(); document.querySelectorAll(sel + ' .chip[data-v]').forEach(ch => ch.classList.toggle('on', ch.dataset.v.toUpperCase() === c)); });
   const et = $('tEntryType').value;
   document.querySelectorAll('#scnChips .scn').forEach(b => b.classList.toggle('on', (b.dataset.sc === 'anti' ? 'Anticipation' : 'Confirmation') === et));
   document.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
@@ -516,25 +516,10 @@ function lotSugHtml(inst, e, st, rk, lp, ctx) {
   }
   return rk > 0 ? '' : '<div class="lotsug">🎚 Fixe ton risque max : le lot se calcule tout seul depuis ton stop.</div>';
 }
-function renderLadderAna() {
-  if (!$('aLadder')) return;
-  const v = k => $(k).value.trim(), inst = v('aInstrument');
-  $('aPlaceBox').classList.toggle('hide', !(typeof ordOn === 'function' && ordOn()));
-  if (v('aNextKind') === 'opp') { if (!v('aOppRisk') && riskCap() > 0 && document.activeElement !== $('aOppRisk')) $('aOppRisk').value = riskCap(); lotFill('aOppLot', inst, num(v('aOppEntry')), num(v('aOppStop')), num(v('aOppRisk'))); }
-  setHtml($('aLadder'), ladderHtml({ dir: v('aOppDir'), e: num(v('aOppEntry')), s: num(v('aOppStop')), t: num(v('aOppTarget')), lot: num(v('aOppLot')), pv: pvMap()[inst.toUpperCase()], riskMax: num(v('aOppRisk')), raw: v('aOppEntry') }));
-  $('aPxGrid').classList.toggle('sell', v('aOppDir') === 'Vente');
-  const e = num(v('aOppEntry')), st = num(v('aOppStop'));
-  lnNotes('a');
-  setHtml($('aLotSug'), lotSugHtml(inst, e, st, num(v('aOppRisk')), num(v('aOppLot')), 'ana'));
-  $('aEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
-  setHtml($('aUtAlign2'), v('aOppDir') ? utAlignHtml(newUT, v('aOppDir')) : '');
-}
-['input', 'change'].forEach(ev => $('aOpp').addEventListener(ev, () => setTimeout(renderLadderAna, 0)));
-$('aOpp').addEventListener('click', e => { if (e.target.closest('.seg [data-v]')) setTimeout(renderLadderAna, 0); });
 /* TP en un geste à 1 / 1,5 / 2 / 3 R depuis l’entrée et le stop */
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-rr]'); if (!b) return;
-  const c = b.closest('[data-rrctx]').dataset.rrctx, P = c === 'pos' ? ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'] : ['aOppEntry', 'aOppStop', 'aOppTarget', 'aOppDir'];
+  const c = b.closest('[data-rrctx]').dataset.rrctx, P = ['tEntryPlan', 'tStop', 'tTarget', 'tDirection'];
   const en = num($(P[0]).value), st = num($(P[1]).value), d = $(P[3]).value === 'Achat' ? 1 : $(P[3]).value === 'Vente' ? -1 : 0;
   if (!d || !Number.isFinite(en) || !Number.isFinite(st) || en === st) { toast('Direction, entrée et stop d’abord.', true); return; }
   if (d * (en - st) <= 0) { toast('Ton stop est du mauvais côté de l’entrée.', true); return; }
@@ -542,9 +527,9 @@ document.addEventListener('click', e => {
   $(P[2]).value = +tp.toFixed(Math.min(Math.max(dec, 0), 6));
   const pr = PAIRS.find(x => x.c === c && x.k === 'target'); if (pr) pr.last = 'p';
   refreshPairs(c, true);
-  if (c === 'pos') updatePrepareStatus(); else { renderLadderAna(); markATabs(); }
+  updatePrepareStatus();
 });
-document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; const ana = b.dataset.lotctx === 'ana'; $(ana ? 'aOppLot' : 'tLotPlan').value = b.dataset.lotapply; refreshPairs(ana ? 'ana' : 'pos', true); if (ana) { renderLadderAna(); markATabs(); } else updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-lotapply]'); if (!b) return; $('tLotPlan').value = b.dataset.lotapply; refreshPairs('pos', true); updatePrepareStatus(); toast(`Lot ${b.dataset.lotapply} appliqué.`); });
 /* type d’entrée : ton historique au moment de choisir + cohérence avec le signal écrit */
 function etStats(type) {
   const ts = trades.filter(t => isClosed(t) && t.tEntryType === type);

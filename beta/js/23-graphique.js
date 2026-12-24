@@ -47,7 +47,7 @@ function cvBuild() {
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
-  phInit(); upInit();
+  phInit(); upInit(); idInit();
   cvDrInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
@@ -114,7 +114,7 @@ function chartClose(fromPop) {
   if (!CV.on) return;
   cvFull(false); CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
-  phReset(); upReset();
+  phReset(); upReset(); idReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -408,6 +408,7 @@ function cvDraw() {
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
   if (!CV.shot && typeof srLabels === 'function') srLabels(x, PW, PH);
   cvDrRender(x); cvEndMark(x, PH);
+  idDraw(x, PW, PH); wtDraw(x, PW, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = Number.isFinite(yLast) ? cvLeft() : '', up = yLast + 27 > PH;
   cvTagsFlush(x, yLast, yLast - (lf && up ? 26 : 9), yLast + (lf && !up ? 26 : 9));
@@ -533,6 +534,7 @@ function cvGestures(cv) {
     axis = false;
     if (!moved && !cut) {
       if (CV.full && !CV.cross && !dbl && !quiet) { if (start && roTap(start.x, start.y)) return; wait1(); return; } /* en grand : sur un trait, sa roue (24/12) ; dans le vide, tout revient */
+      if (!CV.cross && start && idTap(start.x, start.y)) { cvDirty(); return; } /* une de tes idées, ou ce que tu veux surveiller */
       if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { cvDirty(); return; } /* placement SL / TP / entrée du ticket */
       if (!CV.cross && start && !(dbl && CV.full) && cvDrTap(start.x, start.y)) { cvDirty(); return; }
       if (CV.cross) CV.cross = null;
@@ -1014,7 +1016,7 @@ function cvDrChrome() {
   } else {
     const lnb = $('cvLnBar'); if (lnb) lnb.classList.add('hide'); CV.lenMode = false; CV.endMode = false; CV.styOpen = false; const sp = $('cvStyle'); if (sp) sp.classList.add('hide'); }
   if (typeof srChrome === 'function') srChrome();
-  roSync(); cvHintSync();
+  idChrome(); roSync(); cvHintSync();
 }
 /* le style : ce trait seul, ou toute une UT d'un coup (sur tous les instruments). En « Toute une UT », la rangée UT choisit celle qu'on règle : on les enchaîne sans quitter le panneau. */
 const cvStyAll = d => !!CV.styAll && d.type !== 'arr';
@@ -1045,6 +1047,7 @@ function cvStyUt(u, patch) {
 function cvLeg() { if (CV.el) CV.el.querySelectorAll('.cv-uts button, .cvs-ut button').forEach(b => { const q = { ut: b.dataset.cvut || b.dataset.cvdut, type: 'h' }, i = b.querySelector('i'), ds = cvDsh(q); if (!i) return; i.style.setProperty('--u', cvCol(q)); i.style.height = Math.min(5, Math.max(2, cvWd(q))) + 'px'; i.className = !ds.length ? '' : ds[0] < 4 ? 'p' : 'd'; }); }
 /* la consigne : une phrase, en haut du graphique, seulement quand il y a quelque chose à faire */
 function cvHintTxt() {
+  if (WT.on) return wtSet(WT.on) ? '' : 'Touche une de tes lignes, ou un prix';
   const pk = typeof ordPicking === 'function' && ordPicking() ? OT.pick : '';
   if (CV.sel && CV.styOpen && !pk) return ''; /* pendant un réglage de style : rien ne cache le graphique */
   if (CV.tool) return CV.tool === 'h' ? 'Touche le niveau : il s’accroche au plus proche'

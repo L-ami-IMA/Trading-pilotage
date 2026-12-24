@@ -20,7 +20,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) rdIdl
 function rdBars(inst, ut) {
   inst = String(inst || '').trim(); if (!inst || typeof ctReady !== 'function' || !ctReady() || !CV_UT[ut]) return null;
   const k = inst.toUpperCase() + '|' + ut, X = RD.C[k] || (RD.C[k] = {}), now = Date.now();
-  if (!X.busy && !document.hidden && !(X.at && now - X.at < (X.err ? 3e4 : 6e4))) {
+  if (!X.busy && !document.hidden && !(X.at && now - X.at < (X.err ? 3e4 : curPage === 'home' && !CV.c && !OR.c && !RD.c ? 3e5 : 6e4))) {
     X.busy = true;
     (async () => {
       const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error('instrument inconnu');
@@ -31,7 +31,7 @@ function rdBars(inst, ut) {
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
-  RD.dT = setTimeout(() => { if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
+  RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k] : []; };
 
@@ -121,7 +121,7 @@ document.addEventListener('click', e => {
 
 /* ---------- depuis ton analyse : le scénario vit-il encore ? ---------- */
 function rdSince(a) {
-  const dir = sgn(a.aOppDir), t0 = toTs(a.updated || a.created), age = Date.now() - t0, ut = age < 20 * 36e5 ? 'M5' : age < 3 * 864e5 ? 'M15' : age < 11 * 864e5 ? 'H1' : 'H3', B = rdBars(a.aInstrument, ut);
+  const dir = sgn(a.aOppDir), t0 = toTs(a.lvAt || a.updated || a.created), age = Date.now() - t0, ut = age < 20 * 36e5 ? 'M5' : age < 3 * 864e5 ? 'M15' : age < 11 * 864e5 ? 'H1' : 'H3', B = rdBars(a.aInstrument, ut);
   if (!B) return null;
   const px = B[B.length - 1].c, N = B.filter(b => b.t >= t0), P = cvPer(ut), r = { px, st: '' };
   if (N.length) { r.hi = Math.max(...N.map(b => b.h)); r.lo = Math.min(...N.map(b => b.l)); }

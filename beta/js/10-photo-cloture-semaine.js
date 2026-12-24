@@ -251,8 +251,8 @@ function nextAction() {
   if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: 'Gérer', run: () => hmGo('live') };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
-  const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
-  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
+  const opp = (idLive().find(o => (o.st === 'came' || o.st === 'opp') && !o.dead) || {}).a;
+  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Idée à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
   const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
   if (trades.length + analyses.length >= 3 && bkD >= 7) return { tone: 'ok', text: `💾 ${settings.lastExport ? Math.floor(bkD) + ' jours sans sauvegarde' : 'Aucune sauvegarde encore'} : tes données ne sont que sur ce téléphone.`, btn: 'Sauvegarder en un geste', run: exportBackup };
   const rvN = rvDaily().today.length;
@@ -406,20 +406,8 @@ function renderRemind() {
   if (eb) eb.onclick = () => $('export').click();
 }
 
-var prepTab = 'pos';
-function setPrepTab(tab) {
-  prepTab = tab;
-  $('prepPos').classList.toggle('hide', tab !== 'pos');
-  $('prepAna').classList.toggle('hide', tab !== 'ana');
-  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
-  syncDock(); if (dataLoaded) { if (tab === 'ana') ppSyncA(); else ppSync(); } /* barre du pouce à jour dès l'arrivée : elle montrait un bouton bleu vide */
-  window.scrollTo(0, 0);
-  requestAnimationFrame(growAll);
-}
-$('prepTabs').onclick = e => {
-  const b = e.target.closest('[data-pt]');
-  if (b) setPrepTab(b.dataset.pt);
-};
+/* l'écran Préparer à l'écran : barre du pouce à jour, en haut */
+function prepShow() { syncDock(); if (dataLoaded) ppSync(); window.scrollTo(0, 0); requestAnimationFrame(growAll); }
 
 /* pertes consécutives du jour (les plus récentes d’abord ; un gain ou un nul casse la série) */
 function lossStreak() {

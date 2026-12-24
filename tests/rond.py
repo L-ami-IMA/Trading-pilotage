@@ -34,9 +34,9 @@ with sync_playwright() as pw:
             V="u=>{CV.ut=u;return cvDrVis().map(d=>d.id).join()}"; T('un trait 4H se voit en 4H et plus petit, jamais en D1',[p.evaluate(V,u) for u in ('D1','4H','H3','M2')]==['','q','q','q']); p.evaluate("CV.ut='4H'")
             p.evaluate("()=>{cvStyUt('4H',{col:CV_PAL[2]})}"); p.wait_for_timeout(500); p.reload(); p.wait_for_timeout(2000); p.evaluate("chartOpen()"); p.wait_for_timeout(1300); T('après redémarrage : trait et couleur 4H toujours en 4H (pas changés en H3)',p.evaluate("[cvDrList()[0].ut,settings.utSty['4H'].col===CV_PAL[2],CV.ut]")==['4H',True,'4H'],p.evaluate("[cvDrList()[0],settings.utSty,CV.ut]"))
             T('entrée sur un trait 4H : clôture H3, la plus proche que le robot connaît',p.evaluate("()=>{ordOpen({fresh:true,inst:'DAX'});OT.ln=null;lnMake(OT,cvDrList()[0]);const u=OT.ln.ut;OT=null;ordClose();return u}")=='H3'); p.wait_for_timeout(400)
-            p.evaluate("()=>{$('aInstrument').value='';}"); d=p.evaluate("phDest().slice(0,2).map(x=>x.ut)"); T('photo prise en 4H : rangée en H3',d==['H3','H3'],d); p.tap('#cvCam'); p.wait_for_timeout(500); 
+            d=p.evaluate("phDest().slice(0,1).map(x=>x.ut)"); T('photo prise en 4H : rangée en H3',d==['H3'],d); p.tap('#cvCam'); p.wait_for_timeout(500); 
             if p.locator('[data-phto="0"]').is_visible(): p.locator('[data-phto="0"]').tap(); p.wait_for_timeout(1500)
-            T('… sans plantage, et elle se rouvre en 4H',p.evaluate("newUT.H3.images.slice(-1)[0].cv.ut")=='4H')
+            T('… sans plantage, et elle se rouvre en 4H',p.evaluate("newPUT.H3.images.slice(-1)[0].cv.ut")=='4H')
             p.evaluate("()=>{CV.last5='';localStorage.cvTool='chan'}"); p.evaluate("()=>{document.querySelectorAll('.toast').forEach(x=>x.remove())}"); p.tap('[data-cvdraw]'); T('le crayon reprend le dernier outil',p.evaluate("CV.tool")=='chan'); p.tap('[data-cvtool=chan]'); T('le retoucher ne le lâche pas',p.evaluate("CV.tool")=='chan'); p.tap('[data-cvfin]'); T('Fini',p.evaluate("!CV.tool") and p.locator('.cv-ord').is_visible())
         T('aucune erreur',not e,e); ctx.close()
     b.close(); print(sum(R),'/',len(R))

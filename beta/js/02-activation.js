@@ -1,62 +1,17 @@
 /* ==========================================================================
    6. MODULE ACTIVATION
    ========================================================================== */
-/* carte d’état réutilisable (Préparer : position et analyse) */
-function stateCardHtml(kind) {
-  const a = acts[0], left = pauseLeft(), stale = actAge() > cfgN('fresh'), z = a ? stZone(a.level, a.urge) : null;
-  const word = !a ? 'Aucun relevé' : isRed(a) ? 'Chaud' : stTense(a) ? 'Tendu' : stCold(a) ? 'Froid' : 'Calme';
-  const emoji = !a ? '❔' : isRed(a) ? '🔥' : stTense(a) ? '😬' : stCold(a) ? '🧊' : '😌';
-  const fresh = cfgN('fresh'), age = actAge(), fLeft = Math.max(0, Math.round(fresh - age)), fPct = a ? Math.max(0, Math.min(100, Math.round((1 - age / fresh) * 100))) : 0;
-  const tone = left > 0 || isRed(a) ? 'bad' : !a || stale ? 'warn' : stTense(a) ? 'warn' : 'ok';
-  const freshHtml = left > 0 ? `<div class="hfresh stale"><span>⏸ Pause : encore ${left} min</span></div>` : !a ? '<div class="hfresh stale"><span>Dans quel état es-tu, là ?</span></div>'
-    : stale ? `<div class="hfresh stale"><span>⌛ Périmé (${ago(a.date)}) : refais-le.</span></div>`
-    : `<div class="hfresh"><div class="bt"><i class="b-${tone === 'bad' ? 'bad' : tone === 'warn' || fLeft <= 10 ? 'warn' : 'ok'}" style="width:${fPct}%"></i></div><span>Valable encore <b>${fLeft} min</b></span></div>`;
-  let note = '';
-  if (kind === 'a' && a && !stale && stTense(a)) note = `<div class="cf-ch ${isRed(a) ? 'bad' : 'warn'}" style="margin-top:10px">Analyse en état ${isRed(a) ? 'chaud' : 'tendu'} : tu vas voir ce que tu as envie de voir. Écris aussi ce qui invaliderait ton idée, et relis-la à froid avant d’en faire une opportunité. Elle sera marquée « faite ${isRed(a) ? 'chaud' : 'tendu'} ».</div>`;
-  else if (kind === 'a' && (!a || stale)) note = '<p class="hint" style="margin:8px 0 0">Une analyse faite tendu se relit autrement : note ton état, elle s’en souviendra.</p>';
-  const compact = kind === 'a' && a && !stale && !left && !stTense(a) && !stateCardExpanded;
-  return `<div class="scard s-${tone}${compact ? ' compact' : ''}">
-    <div class="hstate">
-      <button type="button" class="hgauge${!a || stale ? ' dim' : ''}" data-goact aria-label="Ouvrir le thermomètre">${miniGaugeSvg(a ? a.level : null, a ? a.urge : null)}</button>
-      <div class="hstate-txt">
-        <div class="hero-word" style="color:${a && !stale ? z.c : 'inherit'}">${emoji} ${esc(word)}</div>
-        ${a ? `<div class="hstate-sub"><small class="hint">${z.n.replace(/^\S+ /, '')} · envie ${a.urge}/10</small></div>` : ''}
-        ${freshHtml}
-        ${compact ? '<button type="button" class="linkbtn" data-scexp style="margin:6px 0 0">↻ Mon état a changé</button>' : ''}
-      </div>
-    </div>
-    <div class="qa-states sm hq4${!a || stale ? ' pulse-b' : ''}" style="margin-top:10px">
-      <button type="button" class="qs ok" data-l="3" data-u="1"><i class="qd"></i>Calme</button>
-      <button type="button" class="qs warn" data-l="6" data-u="5"><i class="qd"></i>Tendu</button>
-      <button type="button" class="qs bad" data-l="8" data-u="7"><i class="qd"></i>Chaud</button>
-      <button type="button" class="qs hq-more" data-goact><i>${hmIc('temp')}</i>Précis</button>
-    </div>${note}
-  </div>`;
-}
-var stateCardExpanded = false;
 function renderStateCards() {
-  [['pStateCard', 'p'], ['aStateCard', 'a']].forEach(([id, k]) => { const el = $(id); if (!el) return; const h = k === 'p' ? ppSitHtml() : stateCardExpanded || pauseLeft() > 0 ? stateCardHtml(k) : ''; if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; if (k === 'p') renderDayPlan(); } });
+  ['pStateCard'].forEach(id => { const el = $(id); if (!el) return; const h = ppSitHtml(); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; renderDayPlan(); } });
   try { pSitSync(); } catch {}
   const fz = $('pFrozen');
   if (fz) { const l = $('tActivation').value, u = $('tUrge').value; fz.innerHTML = l !== '' ? `📸 Figé dans ta fiche à l’enregistrement : activation <b>${esc(l)}/10</b> · envie <b>${esc(u || '—')}/10</b>` : '📸 Ton état sera figé dans la fiche à l’enregistrement.'; }
 }
-['pStateCard', 'aStateCard'].forEach(id => $(id).addEventListener('click', async e => {
+['pStateCard'].forEach(id => $(id).addEventListener('click', async e => {
   if (e.target.closest('[data-goact]')) { go('activation'); return; }
-  if (e.target.closest('[data-scexp]')) { stateCardExpanded = true; renderStateCards(); return; }
   const b = e.target.closest('[data-l]');
-  if (b) { await quickAct(+b.dataset.l, +b.dataset.u); stateCardExpanded = false; renderStateCards(); }
+  if (b) { await quickAct(+b.dataset.l, +b.dataset.u); renderStateCards(); }
 }));
-/* jauge compacte de l'accueil (aiguille = activation, point = envie d'agir) */
-function miniGaugeSvg(l, u) {
-  const cx = 60, cy = 58, r = 46, red = cfgN('red'), P = (v, rr = r) => { const t = Math.PI * (1 - v / 10); return [cx + rr * Math.cos(t), cy - rr * Math.sin(t)]; };
-  const arc = (a, b, col, op) => { const [x0, y0] = P(a), [x1, y1] = P(b); return `<path d="M${x0.toFixed(1)} ${y0.toFixed(1)} A${r} ${r} 0 0 1 ${x1.toFixed(1)} ${y1.toFixed(1)}" stroke="${col}" stroke-width="10" fill="none" opacity="${op}"/>`; };
-  const zones = [[0, 2.9, 'var(--blue)'], [2.9, 5.9, 'var(--green)'], [5.9, red - .1, 'var(--amber)'], [red - .1, 10, 'var(--red)']].filter(z => z[1] > z[0]);
-  let out = zones.map(([a, b, c]) => arc(a + .08, b - .08, c, .3)).join('');
-  if (l == null) return `<svg viewBox="0 0 120 74">${out}<text x="${cx}" y="${cy + 2}" text-anchor="middle" font-size="26" font-weight="700" fill="var(--muted)">?</text><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="9" fill="var(--muted)">touche-moi</text></svg>`;
-  const z = actZone(l), [nx, ny] = P(l, r - 14), [ux, uy] = P(u, r + 9);
-  out += arc(0, Math.max(.05, l), z.c, 1);
-  return `<svg viewBox="0 0 120 74">${out}<line x1="${cx}" y1="${cy}" x2="${nx.toFixed(1)}" y2="${ny.toFixed(1)}" stroke="#e6edf7" stroke-width="3" stroke-linecap="round"/><circle cx="${cx}" cy="${cy}" r="4.5" fill="#e6edf7"/><circle cx="${ux.toFixed(1)}" cy="${uy.toFixed(1)}" r="3.6" fill="#0b1220" stroke="${u >= red ? 'var(--red)' : u >= 6 ? 'var(--amber)' : '#8fb3e0'}" stroke-width="2"/><text x="${cx}" y="${cy + 15}" text-anchor="middle" font-size="13" font-weight="700" fill="${z.c}">${l}/10</text></svg>`;
-}
 /* mini-courbe du jour, touche = thermomètre complet */
 function hDaySpark() {
   const d0 = new Date(); d0.setHours(0, 0, 0, 0);
@@ -165,7 +120,7 @@ $('saveAct').onclick = async () => {
     document.querySelectorAll('#actTrig .on, #actCtx .chip').forEach(b => b.classList.remove('on'));
     renderActs(); renderQA(); renderSession(); renderHome();
     const red = isRed(entry);
-    $('actDone').innerHTML = `<div class="en-ok ${red ? 'bad' : 'ok'}"><b>${red ? `C’est noté. Pause de ${cfgN('pause')} min` : 'C’est noté'}</b>${red ? '<p>Éloigne-toi des graphiques.</p>' : ''}<div>${red ? '' : '<button type="button" class="go" onclick="go(\'prepare\');setPrepTab(\'pos\')">Préparer une position</button>'}<button type="button" onclick="go(\'home\')">Accueil</button></div></div>`;
+    $('actDone').innerHTML = `<div class="en-ok ${red ? 'bad' : 'ok'}"><b>${red ? `C’est noté. Pause de ${cfgN('pause')} min` : 'C’est noté'}</b>${red ? '<p>Éloigne-toi des graphiques.</p>' : ''}<div>${red ? '' : '<button type="button" class="go" onclick="newTrade()">Préparer</button>'}<button type="button" onclick="go(\'home\')">Accueil</button></div></div>`;
     ordVib([20, 40, 20]); openActPage(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     toast('Erreur lors de l’enregistrement : ' + err.message, true);

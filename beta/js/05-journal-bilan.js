@@ -3,6 +3,7 @@
    ========================================================================== */
 var EDT = null; /* fiche ouverte en modification : ses champs tels qu'ils étaient (saveTrade) */
 function editT(t, tab) {
+  if ($('tId').value !== t.id && !fuFree(t.id)) return; /* une idée en cours d'écriture n'est plus perdue quand tu ouvres une autre fiche */
   $('tId').value = t.id; goWait = false; lotAuto.tLotPlan = NaN; $('tTiming').checked = false; /* « le signal est là » se dit à chaque fois, jamais repris d'une autre fiche */
   TF.forEach(k => $(k).value = t[k] || ''); EDT = { id: t.id, v: Object.fromEntries(TF.map(k => [k, $(k).value])) };
   $('tActivationRange').value = t.tActivation !== '' && t.tActivation !== undefined ? t.tActivation : 5;
@@ -20,7 +21,7 @@ function editT(t, tab) {
   renderAllPUT();
   updatePrepareStatus();
   go('prepare');
-  setPrepTab('pos');
+  prepShow();
   setTimeout(() => setPTab(tab || 'levels', true), 80);
 }
 
@@ -302,7 +303,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <div class="tpanel" data-p="history" data-ts="history"><h3 class="sec-title">🕘 Historique</h3>
       <h3>Préparation initiale vs exécution</h3>
       <div id="snapBox"></div>
-      <h3>Analyses liées</h3>
+      <h3>Idée de départ</h3>
       <div id="linked"></div>
       <h3>Chronologie</h3>
       <div id="timeline" class="timeline"></div>
@@ -685,7 +686,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   $('linked').innerHTML = analyses
     .filter(a => (t.links || []).includes(a.id))
     .map(a => `<div class="item"><b>${esc(anaTitle(a))}</b><small>${esc(a.aReading)}</small></div>`)
-    .join('') || '<p class="hint">Aucune analyse liée.</p>';
+    .join('') || '<p class="hint">Aucune idée liée.</p>';
 
   const drawTimeline = () => {
     $('timeline').innerHTML = (cur().events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date))

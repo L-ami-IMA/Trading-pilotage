@@ -328,7 +328,7 @@ async function applyImgEdit(oldData, patch, extra = []) {
     if (node.data === oldData) { fix(node); if (rec) touched.add(rec); }
     for (const k in node) { const v = node[k]; if (v && typeof v === 'object') walk(v, rec, depth + 1); }
   };
-  [newUT, newPUT, newA, newT].forEach(n => walk(n, null, 0));
+  [newPUT, newT].forEach(n => walk(n, null, 0));
   for (const [store, list] of [['trades', trades], ['analyses', analyses], ['trades', skipped]]) {
     for (const rec of list) {
       const before = touched.size;
@@ -352,7 +352,7 @@ function findImgObj(data) {
     if (node.data === data && (node.orig || node.marks)) { found = node; return; }
     for (const k in node) { const v = node[k]; if (v && typeof v === 'object') walk(v, depth + 1); }
   };
-  walk([newUT, newPUT, newA, newT, trades, analyses, skipped], 0);
+  walk([newPUT, newT, trades, analyses, skipped], 0);
   return found;
 }
 async function editImg(obj, extra = []) {

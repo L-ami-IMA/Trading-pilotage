@@ -11,7 +11,6 @@ let trades = [];
 let skipped = []; /* positions préparées, pas prises : gardées à part pour ne fausser aucun compteur */
 let analyses = [];
 let acts = [];
-let newA = [];
 let newT = [];
 
 const $ = id => document.getElementById(id);
@@ -37,7 +36,8 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget','tExitMode','tTrailD','tBeR','tTrailAt',
   'tContext','tSetup','tExecution','tFractal',
-  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale','tLnE','tLnS','tLnT','tAnaOk'
+  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale','tLnE','tLnS','tLnT','tAnaOk',
+  'tKind','tWatch','tWaitWhat','tWaitUntil','tWaitScn','tName'
 ];
 
 const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppLoss','aOppGain','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario','aLnE','aLnS','aLnT'];
@@ -259,10 +259,10 @@ async function processImages(files, phase = '') {
 
 function renderUploadPreview(containerId, arr, phases) {
   const el = $(containerId);
-  if (containerId === 'aPreview' || containerId === 'tPreview') {
+  if (containerId === 'tPreview') {
     const cn0 = $(containerId + 'Count');
     if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
-    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else markPTabs(); } });
+    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: ['before', 'during', 'after'], gallery: () => galleryItems('p'), onChange: () => markPTabs() });
     return;
   }
   const cn = $(containerId + 'Count');
@@ -405,6 +405,6 @@ document.querySelectorAll('nav button').forEach(b => {
     const pg = b.dataset.page, was = curPage;
     if (pg === 'chart') { ordVib(8); chartOpen(); return; } /* plein écran par-dessus l'écran en cours : ✕ ou « retour » y ramène */
     go(pg);
-    if (pg === 'prepare' && was !== 'prepare') setPrepTab('ana');
+    if (pg === 'prepare' && was !== 'prepare') prepShow();
   };
 });

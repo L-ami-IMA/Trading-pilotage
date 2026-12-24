@@ -176,12 +176,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos';
-  if (!onA && !onT) return;
+  const onP = $('prepare').classList.contains('active'), onT = onP;
+  if (!onT) return;
   e.preventDefault();
-  const arr = onA ? newA : newT;
-  arr.push(...await processImages(files, onT ? 'before' : ''));
-  renderUploadPreview(onA ? 'aPreview' : 'tPreview', arr, onA ? null : ['before', 'during', 'after']);
+  newT.push(...await processImages(files, 'before'));
+  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
   toast(files.length + ' capture(s) collée(s).');
 });
 
@@ -195,7 +194,7 @@ addEventListener('resize', () => {
 
 let dTimer, dGoT = null;
 /* brouillon : écrit 0,6 s après la dernière frappe, ou tout de suite si l'appli passe derrière (avant le 24/12, la dernière phrase se perdait) */
-const draftFlush = () => { if (dGoT) { clearTimeout(dTimer); dGoT(); } if (dGoA) { clearTimeout(aDraftT); dGoA(); } if (typeof ordDraftFlush === 'function') ordDraftFlush(); };
+const draftFlush = () => { if (dGoT) { clearTimeout(dTimer); dGoT(); } if (typeof ordDraftFlush === 'function') ordDraftFlush(); };
 document.addEventListener('visibilitychange', () => { if (document.hidden) draftFlush(); });
 addEventListener('pagehide', () => draftFlush());
 const saveDraftT = () => {
@@ -220,7 +219,7 @@ $('prepare').addEventListener('change', saveDraftT);
 async function restoreDraft() {
   const d = await dbGet('meta', 'draftT');
   if (d && h3Mig(d)) dbPut('meta', d).catch(() => {});
-  if (!d || !((d.links || []).length || d.tInstrument || d.tContext || d.tReason || d.tStop || (d.imgsT || []).length || Object.values(d.utsN || {}).some(v => (v || []).some(r => r && (r.data || r.note))))) return;
+  if (!d || !((d.links || []).length || d.tInstrument || d.tWaitWhat || d.tContext || d.tReason || d.tStop || (d.imgsT || []).length || Object.values(d.utsN || {}).some(v => (v || []).some(r => r && (r.data || r.note))))) return;
   TF.forEach(k => $(k).value = d[k] ?? '');
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
   if (d.trendsP) UTS.forEach(([k]) => { newPUT[k].trend = d.trendsP[k] || ''; });
@@ -233,5 +232,5 @@ async function restoreDraft() {
   $('tActivationRange').value = d.tActivation || 5;
   $('tUrgeRange').value = d.tUrge || 2;
   updatePrepareStatus();
-  toast('Brouillon de position restauré (onglet Préparer).');
+  fuKind(); toast('Ton idée en cours t’attend dans Préparer.');
 }

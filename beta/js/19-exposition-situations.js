@@ -302,7 +302,7 @@ function laterHtml() {
     : `<div class="sit-later ready">⏰ <b>C’est l’heure${L.instr ? ' · ' + esc(L.instr) : ''}</b><span>Relis ta fiche à froid : si elle tient toujours, elle tiendra aussi demain.</span><button type="button" class="small-btn" data-later-open>Rouvrir ma fiche</button><button type="button" class="ghost small-btn" data-later-drop>Je laisse tomber</button></div>`;
 }
 document.addEventListener('click', async e => {
-  if (e.target.closest('[data-later-open]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); if (t) editT(t); else { go('prepare'); setPrepTab('pos'); } return; }
+  if (e.target.closest('[data-later-open]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); if (t) editT(t); else { go('prepare'); prepShow(); } return; }
   if (e.target.closest('[data-later-drop]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); try { if (t && !isExec(t)) await skipTrade(t, 'risk'); await patchSettings({ laterT: null }); } catch (err) { toast('Erreur : ' + err.message, true); return; } toast('🧘 Laissée de côté : ça compte comme une bonne décision.'); renderHome(); }
 });
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------

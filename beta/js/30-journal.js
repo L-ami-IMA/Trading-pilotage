@@ -271,10 +271,10 @@ $('tDetail').addEventListener('click', async e => {
 });
 
 /* ==========================================================================
-   Analyses : la même liste, avec la structure dessinée à la place du tracé
+   Idées (avant le 24/12 : « Analyses ») : la même liste, avec la structure dessinée à la place du tracé
    ========================================================================== */
 var aFold = false;
-const A_CAT = { opp: ['ok', 'opportunité'], wait: ['warn', 'en attente'], none: ['grey', 'sans suite'] }, aCat = a => a.aNextKind === 'opp' ? 'opp' : a.aNextKind === 'wait' ? 'wait' : 'none';
+const A_CAT = { opp: ['ok', 'niveaux'], wait: ['warn', 'attente'], none: ['grey', 'lecture'] }, aCat = a => a.aNextKind === 'opp' ? 'opp' : a.aNextKind === 'wait' ? 'wait' : 'none';
 const aSeen = u => UTS.map(([k]) => k).filter(k => (u || {})[k] && u[k].trend);
 function renderAnalyses() {
   syncSeg();
@@ -285,17 +285,17 @@ function renderAnalyses() {
   const N = { opp: 0, wait: 0, none: 0 }; base.forEach(a => N[aCat(a)]++);
   const arr = su ? base.filter(a => aCat(a) === su) : base, used = base.filter(a => posOf(a).length).length;
   $('aTop').classList.toggle('hide', !analyses.length);
-  setHtml($('aCount'), `<b>${base.length}</b> analyse${base.length > 1 ? 's' : ''}${used ? `, ${used} suivie${used > 1 ? 's' : ''} d’une position` : ''}`);
-  setHtml($('aLeg'), Object.entries(A_CAT).filter(([k]) => N[k]).map(([k, [tn, l]]) => `<button type="button" class="jl ${tn}${su === k ? ' on' : ''}" data-acat="${k}" aria-pressed="${su === k}"><i class="jd-o ${tn}"></i><b>${N[k]}</b>${l}${k === 'opp' && N[k] > 1 ? 's' : ''}</button>`).join(''));
+  setHtml($('aCount'), `<b>${base.length}</b> idée${base.length > 1 ? 's' : ''}${used ? `, ${used} suivie${used > 1 ? 's' : ''} d’une position` : ''}`);
+  setHtml($('aLeg'), Object.entries(A_CAT).filter(([k]) => N[k]).map(([k, [tn, l]]) => `<button type="button" class="jl ${tn}${su === k ? ' on' : ''}" data-acat="${k}" aria-pressed="${su === k}"><i class="jd-o ${tn}"></i><b>${N[k]}</b>${l}</button>`).join(''));
   const row = a => {
     const im = (a.images || []).find(x => x && x.data), K = aSeen(a.uts), c = aCat(a), up = K.filter(k => a.uts[k].trend === 'up').length, dn = K.filter(k => a.uts[k].trend === 'down').length, ps = posOf(a), done = ps.filter(isClosed);
     const rs = done.map(jR).filter(Number.isFinite), rated = done.filter(t => ['ok', 'partial', 'ko'].includes(t.close?.read)), ok = rated.filter(t => t.close.read === 'ok').length;
-    const say = c === 'opp' ? `${a.aOppDir === 'Vente' ? '▼ Vente' : a.aOppDir === 'Achat' ? '▲ Achat' : 'Opportunité'}${ps.length ? '' : ' à préparer'}` : c === 'wait' ? 'En attente' : 'Sans suite';
+    const say = c === 'opp' ? `${a.aOppDir === 'Vente' ? '▼ Vente' : a.aOppDir === 'Achat' ? '▲ Achat' : 'Opportunité'}${ps.length || a.end || a.rd ? '' : ' à préparer'}` : c === 'wait' ? a.hit ? 'C’est arrivé' : a.watch ? wtTxt(a.watch) : 'En attente' : 'Lecture seule', fin = [a.end ? a.end.k === 'inv' ? 'invalidée' : 'rangée' : '', a.rd ? RC_L[a.rd.r] : ''].filter(Boolean).join(', ');
     const out = ps.length ? `${plur(ps.length, 'position')}${rated.length ? `, scénario juste ${ok} fois sur ${rated.length}` : ps.length > done.length ? ', en cours' : ''}` : K.length ? (up === dn ? `${K.length} UT lues` : `${Math.max(up, dn)} UT sur ${K.length} en ${up > dn ? 'hausse' : 'baisse'}`) : '';
-    return `<div class="jw"><button type="button" class="jr an ${A_CAT[c][0]}" data-a="${a.id}">${im ? `<img src="${im.data}" alt="" loading="lazy">` : K.length ? ppUtPath(a.uts, K, 86, 48) : `<span class="jr-0">${hmIc('read')}</span>`}<span class="jr-m"><b>${esc(anaTitle(a))}<small>${jWhen(toTs(a.aDate || a.created))}</small></b><span class="jr-s">${esc(say)}</span>${out ? `<small>${out}</small>` : ''}</span>${rs.length ? `<b class="jr-r">${rR(rs.reduce((x, y) => x + y, 0))}</b>` : hmIc('go')}</button>${c === 'opp' && !ps.length ? `<div class="jq"><button type="button" class="go" data-aprep="${a.id}">Préparer cette position</button></div>` : ''}</div>`;
+    return `<div class="jw"><button type="button" class="jr an ${A_CAT[c][0]}" data-a="${a.id}">${im ? `<img src="${im.data}" alt="" loading="lazy">` : K.length ? ppUtPath(a.uts, K, 86, 48) : `<span class="jr-0">${hmIc('read')}</span>`}<span class="jr-m"><b>${a.aInstrument && !anaTitle(a).includes(a.aInstrument) ? esc(a.aInstrument) + ', ' : ''}${esc(anaTitle(a))}<small>${jWhen(toTs(a.aDate || a.created))}</small></b><span class="jr-s">${esc(say)}${fin ? `<i class="jr-f">${fin}</i>` : ''}</span>${out ? `<small>${out}</small>` : ''}</span>${rs.length ? `<b class="jr-r">${rR(rs.reduce((x, y) => x + y, 0))}</b>` : hmIc('go')}</button>${c === 'opp' && !ps.length && !a.end ? `<div class="jq"><button type="button" class="go" data-aprep="${a.id}">Préparer cette position</button></div>` : ''}</div>`;
   };
   $('aList').innerHTML = jGroups(arr, a => toTs(a.aDate || a.created)).map(d => jSec(esc(d.l), '', d.T.map(row).join(''))).join('') || (analyses.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-aclr>Tout afficher</button></div>`
-    : `<div class="je big">${jEmptyArt()}<b>Aucune analyse pour l’instant</b><span>Tout part de la lecture du marché : une analyse finit en opportunité ou en attente.</span><button type="button" class="ha-go" data-anew>${hmIc('read')}Faire ma première analyse</button></div>`);
+    : `<div class="je big">${jEmptyArt()}<b>Aucune idée pour l’instant</b><span>Tout part de la lecture du marché : une idée finit en position, ou rangée.</span><button type="button" class="ha-go" data-anew>${hmIc('read')}Commencer ma première idée</button></div>`);
 }
 $('aSearch').oninput = renderAnalyses; $('aPeriod').onchange = $('aSuiteF').onchange = renderAnalyses;
 $('aFiltBtn').onclick = () => { ordVib(8); aFold = !aFold; renderAnalyses(); };
@@ -304,7 +304,7 @@ $('aListCard').addEventListener('click', e => {
   const q = s => e.target.closest(s); let b;
   if ((b = q('[data-acat]'))) { ordVib(8); $('aSuiteF').value = $('aSuiteF').value === b.dataset.acat ? '' : b.dataset.acat; renderAnalyses(); }
   else if (q('[data-aclr]')) { ['aSearch', 'aPeriod', 'aSuiteF'].forEach(k => { $(k).value = ''; }); renderAnalyses(); }
-  else if (q('[data-anew]')) newAnalysis();
+  else if (q('[data-anew]')) newTrade();
   else if ((b = q('[data-aprep]'))) { ordVib(8); positionFromAnalysis(b.dataset.aprep); }
   else if ((b = q('[data-a]'))) showA(b.dataset.a);
 });

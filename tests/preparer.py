@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         p.evaluate("window.__prepOpenedAt=Date.now()-9e5"); print('   situations',p.evaluate("sitsNow({forEntry:true,tInstrument:'DAX'})")); p.tap('#btnExecuted'); p.wait_for_timeout(900)
         if vis(p,'.sitg'): T('sas de situation (comme avant)',True); p.locator('.sitg [data-sg=cancel]').tap(); p.wait_for_timeout(200); p.evaluate("sitGate=()=>Promise.resolve({v:'go',keys:[],q:null})"); p.tap('#btnExecuted'); p.wait_for_timeout(900)
         T('ticket ouvert et prérempli',p.evaluate("!!OR.sheet && OT && OT.fid!==undefined")); snap(p,'c5'); p.evaluate('ordClose()'); p.wait_for_timeout(300)
-        p.tap('.btn-save-pos'); p.wait_for_timeout(700); T('fiche gardée → Accueil',vis(p,'#home') and p.locator('#lane-prep.open').count()==1)
+        p.tap('.btn-save-pos'); p.wait_for_timeout(700); T('fiche gardée → Accueil',vis(p,'#home') and p.locator('#lane-idee.open').count()==1)
         n=p.evaluate("trades.find(t=>!t.tEntryActual&&!isClosed(t)).id"); p.evaluate("i=>editT(trades.find(t=>t.id===i))",n); p.wait_for_timeout(400); T('modifier : Mettre à jour visible',p.locator('.btn-save-pos').inner_text()=='Mettre à jour' and vis(p,'.btn-save-pos')); snap(p,'c6')
     print(' erreurs',e); R.append(not e); ctx.close()
     # ---- brouillon jamais effacé, vider en deux touches
@@ -61,18 +61,20 @@ with sync_playwright() as pw:
     snap(p,'r4'); print(' erreurs',e); R.append(not e); ctx.close()
     # ---- chaud : pause
     ctx,p,e=opened(b,'matin'); p.tap('[data-hm-act=prep]'); p.wait_for_timeout(300); p.tap('.hw-q .bad'); p.wait_for_timeout(900); T('pause visible',vis(p,'#pauseSas .sas')); p.evaluate('scrollTo(0,0)'); snap(p,'pause',True); print(' erreurs',e); R.append(not e); ctx.close()
-    # ---- analyse
-    ctx,p,e=opened(b,'calme'); p.tap('[data-hm-act=ana]'); p.wait_for_timeout(400); T('analyse : instrument en premier',vis(p,'#aInstChips')); p.tap('#aInstChips [data-v=DAX]')
-    for k,t in (('W1','up'),('D1','up'),('H3','range'),('H1','down'),('M15','down'),('M5','up')): p.locator(f'#prepAna [data-ut={k}] [data-trend={t}]').first.tap()
-    p.wait_for_timeout(500); p.evaluate('scrollTo(0,0)'); snap(p,'a1',True); T('Garder possible en route',vis(p,'#aSaveDock'))
-    p.tap('#apNext'); p.wait_for_timeout(400); 
-    T('scénario ouvert',vis(p,'[data-fold=aScenario] .br-in')); p.locator('[data-fold=aScenario] .br-in').first.fill('Retour sur le bas du canal'); p.wait_for_timeout(700); snap(p,'a2')
-    p.locator('[data-fold=aScenario] [data-foldnext]').tap(); p.wait_for_timeout(200); p.tap('#apNext'); p.wait_for_timeout(400); snap(p,'a3'); p.tap('.pp-k [data-v=opp]'); p.wait_for_timeout(300)
-    p.locator('.seg[data-for=aOppDir] [data-v=Achat]').tap(); p.locator('.seg[data-for=aOppType] [data-v=Anticipation]').tap(); p.fill('#aOppEntry','24200'); p.fill('#aOppStop','24160'); p.locator('[data-rrctx=ana] [data-rr="2"]').tap(); p.wait_for_timeout(700); p.evaluate('scrollTo(0,0)'); snap(p,'a3b',True)
-    T('analyse complète',p.evaluate('anaTodo.length+anaViol.length')==0); p.tap('#aSaveDock'); p.wait_for_timeout(800); T('enregistrée → Accueil, ligne ouverte',vis(p,'#lane-opp [data-prep-a]')); p.locator('#lane-opp [data-prep-a]').tap(); p.wait_for_timeout(600)
-    T('analyse → position : prix repris',p.locator('#tEntryPlan').input_value()=='24200'); p.tap('[data-ptab=uts]'); p.wait_for_timeout(300); T('analyse liée visible à l’étape Marché',vis(p,'#anaBridge .pa-l')); p.evaluate('scrollTo(0,0)'); snap(p,'a4',True)
-    p.tap('#ppClear'); p.tap('#ppClear'); p.wait_for_timeout(300); T('partir d’une analyse proposé',vis(p,'#anaBridge [data-pa-pick]')); snap(p,'a5'); print(' erreurs',e); R.append(not e); ctx.close()
-    ctx,p,e=opened(b,'plein'); p.evaluate('newTrade()'); p.wait_for_timeout(400); p.tap('#prepTabs [data-pt=ana]'); p.wait_for_timeout(400); T('onglet Analyse : le bouton du bas a un nom dès l’arrivée','Suivant' in p.inner_text('#apNext')); ctx.close()
+    # ---- une seule fiche : l'idée commence par la lecture, se garde à tout moment, puis mûrit
+    ctx,p,e=opened(b,'calme'); p.tap('[data-hm-act=prep]'); p.wait_for_timeout(400); T('idée : rien à garder tant que rien n’est choisi',not vis(p,'#ppKeep')); p.tap('#instChips [data-v=DAX]')
+    for k,t in (('W1','up'),('D1','up'),('H3','range'),('H1','down'),('M15','down'),('M5','up')): p.locator(f'[data-put={k}] [data-trend={t}]').first.tap()
+    p.wait_for_timeout(500); p.evaluate('scrollTo(0,0)'); snap(p,'a1',True); T('Garder possible en route, à côté de « Suivant »',vis(p,'#ppKeep') and vis(p,'#ppNext') and p.locator('#ppNext').bounding_box()['x']+p.locator('#ppNext').bounding_box()['width']<=412)
+    p.tap('#ppNext'); p.wait_for_timeout(400); p.evaluate("toggleFold('tAnticip',true)"); p.wait_for_timeout(200); p.locator('[data-fold=tAnticip] .br-in').first.fill('Retour sur le bas du canal'); p.wait_for_timeout(700); snap(p,'a2')
+    p.locator('[data-fold=tAnticip] [data-foldnext]').tap(); p.wait_for_timeout(200); p.evaluate('document.activeElement.blur()'); p.wait_for_timeout(300)
+    p.tap('#ppKeep'); p.wait_for_timeout(900); T('gardée → Accueil, « À finir »',vis(p,'#lane-idee.open .idc.grey') and 'À finir' in p.inner_text('#lane-idee')); T('le formulaire est vide pour la suivante',p.evaluate("!ppDirty()"))
+    p.locator('#lane-idee [data-prep-a]').tap(); p.wait_for_timeout(600); T('rouverte : tendances et scénario là, première chose qui manque affichée',p.evaluate("[newPUT.H3.trend,/bas du canal/.test($('tAnticip').value),pTab].join()")=='range,true,uts')
+    p.tap('.pp-mode [data-v="Day trading"]'); p.tap('#ppNext'); p.wait_for_timeout(300); p.tap('[data-sc=anti]'); p.tap('#ppNext'); p.wait_for_timeout(400); snap(p,'a3'); T('Trade : mes niveaux, ou j’attends',vis(p,'#fuKindBox [data-v=wait]'))
+    p.locator('.seg[data-for=tDirection] [data-v=Achat]').tap(); p.fill('#tEntryPlan','24200'); p.fill('#tStop','24160'); p.keyboard.press('Tab'); p.locator('[data-rrctx=pos] [data-rr="2"]').tap(); p.wait_for_timeout(500); p.evaluate('scrollTo(0,0)'); snap(p,'a3b',True)
+    p.tap('#ppKeep'); p.wait_for_timeout(900); T('même idée, mise à jour, pas une deuxième',p.evaluate("analyses.length")==1 and 'À préparer' in p.inner_text('#lane-idee')); p.locator('#lane-idee [data-prep-a]').tap(); p.wait_for_timeout(600)
+    T('rouverte : mode, type d’entrée, prix, rien de redemandé',p.evaluate("[$('tMode').value,$('tEntryType').value,$('tEntryPlan').value,$('tTarget').value].join()")=='Day trading,Anticipation,24200,24280'); T('elle s’ouvre là où il manque quelque chose : la raison',p.evaluate('pTab')=='read')
+    p.tap('[data-ptab=uts]'); p.wait_for_timeout(300); T('idée liée visible à l’étape Marché, sans question (gardée à l’instant)',vis(p,'#anaBridge .pa-l') and not vis(p,'#anaBridge .pa-q')); p.evaluate('scrollTo(0,0)'); snap(p,'a4',True)
+    p.tap('#ppClear'); p.tap('#ppClear'); p.wait_for_timeout(300); T('porte d’entrée : ton idée en cours',vis(p,'#anaBridge [data-pa-pick]')); snap(p,'a5'); print(' erreurs',e); R.append(not e); ctx.close()
     # ---- largeurs + exécutée intacte
     for w in (360,320,768):
         ctx,p,e=opened(b,'matin',w=w); p.evaluate('newTrade()'); p.wait_for_timeout(300)

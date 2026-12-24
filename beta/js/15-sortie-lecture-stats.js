@@ -454,7 +454,7 @@ function posReadView(t) {
   /* 9. historique */
   const linked = analyses.filter(a => (t.links || []).includes(a.id)).map(a => `<div class="item t-ok" role="button" tabindex="0" data-goa="${a.id}"><b>🔎 ${esc(anaTitle(a))}</b><small>${esc(String(a.aReading || '').slice(0, 120))}</small></div>`).join('');
   const tl = (t.events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
-  sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Analyses liées</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
+  sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Idée de départ</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
 
   const used = new Set(['sum', ...secs.map(s => s.grp)]);
   const tabs = `<div class="tabbar" id="rTabs">${GROUPS.filter(([g]) => used.has(g)).map(([g, l]) => `<button type="button" data-r="${g}">${l}</button>`).join('')}</div>`;

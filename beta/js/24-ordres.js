@@ -410,22 +410,22 @@ function ordOpen(o = {}) {
 function ordClose(fromPop) {
   if (!OR.sheet) return;
   if (OT && OT.state === 'sending') { toast('Envoi en cours : attends la réponse de cTrader.', true); if (fromPop) navPush({ ...(history.state || {}), ord: 1 }); return; }
-  const plan = ordPlanOn(), sc = plan && OT.sc; if (plan) ordPlanWrite();
+  const plan = ordPlanOn(); if (plan) ordPlanWrite();
   ordDraftFlush(); if (!plan && ordDraftHas(OT) && OT.from === 'free' && OR.tab === 'new') toast(`Brouillon ${OT.inst} gardé ${ORD_DRAFT_H} h.`);
   OR.sheet = false; OR.edit = null; OR.trp = null; if (OT) OT.pick = '';
   $('orSheet').classList.remove('on'); document.body.classList.remove('or-on'); document.body.style.setProperty('--or-h', '0px');
   if (!fromPop && history.state && history.state.ord) { ignorePop++; history.back(); }
-  if (plan) { OT = null; if (CV.on) chartClose(); setTimeout(() => sc === 'a' ? setATab('next', true) : setPTab('levels', true), 60); }
+  if (plan) { OT = null; if (CV.on) chartClose(); setTimeout(() => setPTab('levels', true), 60); }
   ordEnsure(); ordChartDirty();
 }
 /* ---------- « 📈 Placer sur le graphique » (étape Trade) : entrée, stop, objectif posés au doigt, écrits dans la fiche ----------
    Trois touches, dans l'ordre ; le sens se déduit du stop. Rien n'est envoyé : ce sont les mêmes champs que la fiche, une seule saisie. */
-const ORD_PLF = { t: { inst: 'tInstrument', dir: 'tDirection', price: 'tEntryPlan', sl: 'tStop', tp: 'tTarget', risk: 'tRisk', ln: { price: 'tLnE', sl: 'tLnS', tp: 'tLnT' }, usd: ['tLoss', 'tGain'], pair: 'pos' }, a: { inst: 'aInstrument', dir: 'aOppDir', price: 'aOppEntry', sl: 'aOppStop', tp: 'aOppTarget', risk: 'aOppRisk', ln: { price: 'aLnE', sl: 'aLnS', tp: 'aLnT' }, usd: ['aOppLoss', 'aOppGain'], pair: 'ana' } };
+const ORD_PLF = { t: { inst: 'tInstrument', dir: 'tDirection', price: 'tEntryPlan', sl: 'tStop', tp: 'tTarget', risk: 'tRisk', ln: { price: 'tLnE', sl: 'tLnS', tp: 'tLnT' }, usd: ['tLoss', 'tGain'], pair: 'pos' } };
 function ordPlanOpen(sc) {
-  const F = ORD_PLF[sc], g = k => String($(k)?.value ?? '').trim(), inst = g(F.inst), dir = g(F.dir); if (!inst) { toast('Choisis d’abord ton instrument.', true); if (sc === 'a') anaGoto('instrument'); else prepGoto('instrument'); return; }
+  const F = ORD_PLF[sc], g = k => String($(k)?.value ?? '').trim(), inst = g(F.inst), dir = g(F.dir); if (!inst) { toast('Choisis d’abord ton instrument.', true); prepGoto('instrument'); return; }
   if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return; }
   if (document.activeElement) document.activeElement.blur();
-  OT = ordNewTicket({ mode: 'plan', inst, side: dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0, type: 'px', price: ordInp(g(F.price)), sl: ordInp(g(F.sl)), tp: ordInp(g(F.tp)), lot: '', fid: '__new', exit: { m: sc === 'a' ? 'tp' : g('tExitMode') || 'tp', d: num(g('tTrailD')) || 1, be: num(g('tBeR')) || 1, at: num(g('tTrailAt')) || 2 } });
+  OT = ordNewTicket({ mode: 'plan', inst, side: dir === 'Achat' ? 1 : dir === 'Vente' ? -1 : 0, type: 'px', price: ordInp(g(F.price)), sl: ordInp(g(F.sl)), tp: ordInp(g(F.tp)), lot: '', fid: '__new', exit: { m: g('tExitMode') || 'tp', d: num(g('tTrailD')) || 1, be: num(g('tBeR')) || 1, at: num(g('tTrailAt')) || 2 } });
   ['price', 'sl', 'tp'].forEach(k => { const f = lkForm(F, k); if (f) OT.lk[k] = f; });
   OT.sc = sc; OT.pick = ordPlanNext(OT);
   chartOpen(); cvSet(inst, CV.ut); ordOpen({ fresh: false });
@@ -439,22 +439,21 @@ function ordPlanWrite() {
   if (!ch) return;
   F.usd.forEach(k => { $(k).value = ''; }); resetPairs(F.pair); /* recalculés depuis les prix */
   $(F.dir).dispatchEvent(new Event('change', { bubbles: true })); syncSeg();
-  if (T.sc === 'a') { renderLadderAna(); refreshPairs('ana', true); markATabs(); saveDraftA(); } else { updatePrepareStatus(); saveDraftT(); }
+  updatePrepareStatus(); saveDraftT();
 }
 /* ticket libre → fiche : ce que tu viens de placer n'est pas à retaper */
 function ordToPrep() {
   const T = OT, X = ordState(T), g = k => String($(k)?.value ?? '').trim(), dg = X.dg, dir = X.d > 0 ? 'Achat' : X.d < 0 ? 'Vente' : '';
   const other = !!g('tId') || (g('tInstrument') && g('tInstrument').toUpperCase() !== String(T.inst).toUpperCase()) || (dir && g('tDirection') && g('tDirection') !== dir);
-  if (other && ['tInstrument', 'tContext', 'tReason', 'tAnticip', 'tStop'].some(g) && !(OR.prepAsk && Date.now() - OR.prepAsk < 6000)) { OR.prepAsk = Date.now(); toast('Une autre fiche est en cours d’écriture. Touche encore « 📋 Préparer » pour la remplacer.', true); return; }
-  OR.prepAsk = 0; ordClose(); if (CV.on) chartClose();
-  if (other) clearT();
+  if (other && !fuFree()) return; ordClose(); if (CV.on) chartClose();
+  if (other) clearT(); /* l'autre idée est gardée */
   const set = (k, v) => { if (v) $(k).value = v; };
   set('tInstrument', T.inst); set('tDirection', dir); if (dir) { set('tEntryPlan', ordRaw(X.ref, dg)); set('tStop', ordRaw(X.sl, dg)); set('tTarget', ordRaw(X.tp, dg));
     const F = ORD_PLF.t; lkWrite(F, 'price', T.ln ? { did: T.ln.did, geo: T.ln.geo } : null, T.inst); lkWrite(F, 'sl', T.lk.sl, T.inst); lkWrite(F, 'tp', T.lk.tp, T.inst); } /* les lignes suivent dans la fiche */
   if (X.S && X.lot > ordLotMin(X.S) + 1e-9) set('tLotPlan', ordRaw(X.lot, 3));
   if (T.exit.m !== 'tp') { $('tExitMode').value = T.exit.m; if (T.exit.m === 'trail') $('tTrailD').value = String(T.exit.d); else { $('tBeR').value = String(T.exit.be); $('tTrailAt').value = String(T.exit.at); } }
   ordDraftClear(ordSlot(T)); OT = null;
-  go('prepare'); setPrepTab('pos'); setPTab('uts'); updatePrepareStatus(); saveDraftT();
+  go('prepare'); prepShow(); setPTab('uts'); updatePrepareStatus(); saveDraftT();
   if (dir) toast('📋 Tes niveaux sont dans la fiche. Reste ta lecture et ta raison.');
 }
 async function ordLoadSpec() {
@@ -498,7 +497,7 @@ function ordFromPrep(ex) {
   ordOpen({ fresh: false });
 }
 
-$('tPlace').onclick = () => ordPlanOpen('t'); $('aPlace').onclick = () => ordPlanOpen('a');
+$('tPlace').onclick = () => ordPlanOpen('t');
 
 /* ---------- écran ---------- */
 function ordBuild() {
@@ -1540,6 +1539,7 @@ function ordSettingsHtml() {
     + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot')
     + sw('spGuard', CT.spGuard !== false, 'Attendre si le spread est trop large', 'Pas d’entrée sur ligne tant qu’il dépasse le quart de ton stop')
     + flHtml()
+    + sw('cvPlan', CT.cvPlan !== false, 'Mes idées sur le graphique', 'L’entrée de chaque idée en cours, à toucher pour voir son stop et son objectif')
     + sw('autoShot', CT.autoShot !== false, 'Photos automatiques', 'Une photo du graphique à l’entrée et à la sortie de chaque position')
     + `<div class="sr col"><span><b>Robot cloud</b><small>Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne.</small></span>${ordRobotHtml() || `<small>${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
 }

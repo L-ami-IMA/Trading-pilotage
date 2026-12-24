@@ -6,7 +6,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 23 h 00** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **État au 25/12/2026, dans la nuit** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **DERNIER GROS CHANGEMENT (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
@@ -222,7 +223,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Parade du plan affichée une seule fois : dans la carte d'attention si l'obstacle arrive (`hmRuleNow`), sinon dans la ligne du plan. Bilans attendus sous 48 h = 1ʳᵉ ligne d'À faire (`bil`).
     · `hmSet(id, html)` n'écrit que si ça change (panneau ouvert et animations gardés) ; jamais de redessin pendant une saisie (`hmTyping`) ni un appui maintenu. L'ouverture des lignes est posée APRÈS le rendu (`hmLaneShow`).
       Aller à une ligne depuis ailleurs : `hmGo('live' | 'ct' | …)` ; `goHomeTo(id)` ouvre la ligne qui contient la fiche.
-  - PRÉPARER (`beta/js/29-preparer.js`, refonte du 22/12, à sa demande : même esprit que l'Accueil, Position ET Analyse). Mise en page seulement : les RÈGLES restent dans
+  - PRÉPARER (depuis le 24/12 au soir : UNE seule fiche, voir « UNE IDÉE = UN SEUL FIL » ; tout ce qui est dit plus bas du formulaire Analyse, `ap*`, `#aFormTabs`, n'existe plus) (`beta/js/29-preparer.js`, refonte du 22/12, à sa demande : même esprit que l'Accueil). Mise en page seulement : les RÈGLES restent dans
     `updatePrepareStatus` / `renderWork` / `renderConfront`. Tout en `pp*` (position) et `ap*` (analyse), style `#prepare …` en fin d'`app.css`, sans cadres imbriqués.
     · LA PISTE (`#pTabs`, `#aFormTabs`, classe `.pt`, `ppTrack`) : un segment par étape, qui se REMPLIT (`ppRatios`, `apRatios`) ; l'anneau de l'Accueil s'use, la piste se remplit : on récompense la préparation, jamais le trade.
     · Le titre = le trade en cours (`ppHead` : instrument, sens, mode, UT dans le sens, ratio, risque). LA STRUCTURE = les tendances dessinées de W1 à M5, grands mouvements puis petits (`ppUtPath`, dans `#pUtAlign` / `#aUtAlign`).
@@ -478,6 +479,24 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Favoris et valeurs du point = une table (`pvTable`), qui écrit dans `sFavs` et `sPv` (formats inchangés). La fausse phrase « ne passe jamais d'ordre » a disparu du branchement cTrader.
   - MON ÉTAT (`02-activation.js`, 24/12, à sa demande ; `en-*`, style « MON ÉTAT »). Deux colonnes réglées au doigt (ressenti, envie de cliquer ; pointillé = seuil rouge) à la place de la jauge et des deux curseurs ; trois vues (`actShow`, `goAct`) : Maintenant, Ma journée (courbe, entrées à toucher, relevés), Mes chiffres.
     Relevé, seuils, pauses, respiration : inchangés. Les phrases sont SOUS les colonnes : au-dessus, elles les faisaient bouger sous le doigt. Déclencheurs en icônes au trait (`TRIG_IC`), partout. Essais des deux écrans : `tests/reglages.py`.
+  - UNE IDÉE = UN SEUL FIL (24/12, 23 h 10, son accord : « ça passe toujours par une analyse qui finira par une position mise en place et une prise d'action ou une invalidation.
+    Même si je ne le fais pas toujours, c'est vers quoi je tend »). Essais : `tests/idees.py`.
+    · LA FICHE UNIQUE (`54-fiche-unique.js`) : le formulaire « Analyse » N'EXISTE PLUS (ni `#prepAna`, ni `#prepTabs`, ni les champs `a…`, ni `newUT` / `newA`). Un seul parcours, Marché · Scénario · Trade · Confrontation, et « Garder » à tout moment (`fuKeep`).
+      Pas finie = une idée dans `analyses` (champs AF comme avant + `a.f` = tous les champs du formulaire, sauf ce qui se répond « maintenant », `FU_NOW`). Finie = une fiche dans `trades`, reliée à son idée. Deux stockages gardés, rien à convertir.
+      `positionFromAnalysis` = rouvrir une idée, quel que soit l'endroit : question « toujours vraie ? » seulement si elle a plus d'une heure, sinon la première chose qui manque (`fuFirst`). Une idée déjà suivie d'une position n'est jamais réécrite : on en crée une autre.
+      Ouvrir autre chose garde l'idée en cours toute seule (`fuPark`, avant : perdue) ; une fiche DÉJÀ enregistrée et modifiée à la main demande un 2ᵉ toucher (`fuFree`). Ancien brouillon d'analyse : converti une fois (`fuOldDraft`).
+    · LISTE (`52-idees.js`, `idList`, `idLive`) : étapes came / prep / opp / armed / wait / draft. L'Accueil a UNE ligne, `#lane-idee` (avant : `prep`, `armed`, `opp`, `wait` ; `ID_KEY` redirige les anciens noms). Même liste en tête de Préparer (`renderBridge`).
+      « Ranger » = `a.end` { k: inv | left, at }, avec « Remettre » ; elle reste dans Journal → Idées (ancien onglet « Analyses »). Plus de 14 jours sans rien = hors de l'Accueil, sauf ce que l'appli surveille encore.
+    · SUR LE GRAPHIQUE (`idDraw`, `idTap`, `idChrome`) : étiquette à gauche + pointillé fin, couleur du sens ; stop et objectif seulement une fois touchée ; une seule étiquette par bord pour ce qui est hors de l'écran. Rien pendant un ticket, un tracé, une photo, en grand ; jamais une idée morte. Réglage `CT.cvPlan`.
+      Piège rencontré : la carte naît sous le doigt, le même toucher tombait sur « Préparer » → ses boutons sont inertes 400 ms (`ID.at`). Même garde pour le choix de l'attente.
+    · « J'ATTENDS » SURVEILLÉ (`53-attentes.js`) : étape Trade → « J'attends » (`tKind`), posé sur une ligne ou un prix : touche, clôture au-dessus, clôture au-dessous (D1 à M5). `a.watch` { k, ut, inst, did, geo, p, at, on0 }, arrivé = `a.hit` { at, p }. Le trait déplacé est suivi ; oblique = jours fermés d'abord (`fmEnsure`).
+      Appli ouverte : chaque minute si une connexion est déjà là, sinon toutes les 3 minutes. Fermée : rattrapé à l'ouverture, à la bonne heure, même après plusieurs jours (`wtBars` remonte les bougies). Prévient seulement : ne prépare rien, n'envoie rien. Tant qu'il attend, la fiche ne part pas (« ce que tu attends »).
+      PAS POSSIBLE aujourd'hui : prévenir appli fermée (le robot n'a aucun moyen de notifier le téléphone).
+    · POINT DU MATIN (`mn*`, même fichier, `#hMorn`) : après 4 h d'absence (`localStorage tp-matin…`), ce que ses lignes M15 et plus et ses idées ont vécu. Traversée, touchée et tenue, prix dessus, proche. Pas affiché journée finie. « Vu » le referme.
+    · TES LECTURES (`55-lectures.js`, Évolution → Résultats) : entrée, stop et objectif écrits avant = une lecture, prise ou pas, jugée avec les bougies (M15, puis M1 dès qu'une bougie contient deux niveaux). `x.rd` { r: ok | ko | miss | inv | none | nd, at, k, R, t0 } ; niveaux changés = nouvelle lecture, l'ancienne reste dans `x.rdOld`.
+      Comparées au hasard avec ses ratios (1 / (1 + R)) ; « trop tôt » sous 20 ; « mieux que le hasard » seulement à 1,6 écart type. JAMAIS d'argent ni de R manqué. Position sans fiche, fiche faite après coup, suiveur sans objectif : pas comptés.
+    · TA LEÇON (`cfLesson`, 35) : sous « Le graphique » dans la Confrontation, une seule, même endroit et même réaction (à défaut même endroit), un trade avec écart d'abord. Rien de pareil = rien.
+    · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -511,6 +530,8 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
   evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
   Relancé en entier le 24/12 au soir après la v5, puis après les tests de solidité : TOUT passe (garde 88, feries 30, robot4 58, ordres 103, pannes 30, calculs 13…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
+  Relancé en entier dans la nuit du 24 au 25/12 avec la fiche unique (`idees` 84, preparer 56, confrontation 98, photo 54, publication…) : TOUT passe, plus 1 600 gestes au hasard (téléphone, 360 px, sans cTrader, en Stop), aucune erreur.
+  `feries.py` échouait la nuit d'un vendredi (son faux jour férié tombait sur le week-end) : c'était l'essai, corrigé.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -531,7 +552,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 23 h 00)
+## Où on en est (25/12/2026)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
@@ -560,6 +581,9 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 19. Deux entrées sur ligne armées ensemble en démo, avec le robot, appli fermée.
 21. Entrées désarmées : la phrase sur ce que le prix a fait l'aide-t-elle à décider ? Assez visible le matin ?
 20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
+22. UNE SEULE FICHE : est-ce qu'il la trouve naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ?
+23. Idées sur le graphique : utiles, ou de trop ? « J'attends » posé sur une ligne : l'heure annoncée est-elle la bonne ?
+24. Le point du matin, demain matin ; et « Tes lectures » dans quelques semaines (20 au moins).
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
@@ -576,6 +600,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 
 **Décisions qui lui appartiennent (ne rien changer sans lui)**
 - Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
+- « Fiche faite dans la foulée » (moins de 3 min entre la fiche et l'entrée) compte depuis l'enregistrement de la FICHE, pas depuis l'idée gardée plus tôt. Avec la fiche unique, une idée mûrie depuis le matin puis finie en 2 min la déclenche. Question posée le 25/12.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Comptage des éléments : une même ligne peut compter deux fois (niveau + cassure, S/R + 3ᵉ passage) dans l'avantage. Question posée le 23/12.
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.
@@ -584,13 +609,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
 
-**Regard sur l'ensemble (24/12, 23 h, sa question : « tu améliorerais quoi ? »), PROPOSÉ, rien de commencé, rien d'accepté** — constat vérifié dans le code :
-1. Le graphique ne montre ni les analyses vivantes ni les fiches préparées (seulement tracés, ticket, ordres, positions) → y dessiner leurs niveaux, discrets, à toucher.
-2. « J'attends » (`aWaitWhat`, `aWaitUntil`) est du texte libre : l'appli demande « C'est arrivé ? » alors qu'elle sait détecter contact et cassure → attente posée sur une ligne. À faire avec le point du matin.
-3. `rdSince` sait si une analyse est morte ou partie sans lui, mais ce n'est ni gardé ni compté dans Évolution → « tes lectures : x sur y justes ». Jamais en argent manqué (règle des entrées désarmées : pas de regret).
-4. Analyse et Position redemandent les mêmes choses, et l'Accueil a quatre lignes pour une même idée (attente, opportunité, préparée, armée) → une seule fiche qui mûrit. Gros changement, à décider d'après son usage.
-5. La leçon ne revient que dans les situations à risque (`sitLesson`), jamais devant un setup pareil → la montrer dans la Confrontation.
-Question posée : quand il repère quelque chose, écrit-il une analyse d'abord, ou va-t-il droit à la fiche ou à l'ordre ?
+**Regard sur l'ensemble (24/12, 23 h)** : cinq points proposés, tous acceptés et faits dans la nuit (« UNE IDÉE = UN SEUL FIL »).
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; 
 carte « En cours » et fiche encore en emojis.

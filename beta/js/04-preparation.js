@@ -103,6 +103,7 @@ function updatePrepareStatus() {
     reqT++; if ($('tAccept').value === 'no') viol.push('réponse 5 : perte au stop refusée'); else if ($('tAccept').value !== 'yes') todo.push('réponse 5 : perte acceptée');
     need($('tHonest').value, 'honnêteté');
   }
+  if (gate && fuWait()) need(false, 'ce que tu attends');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
   else if (gate && sitsNow({}).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
@@ -167,7 +168,7 @@ function updatePrepareStatus() {
     }
   }
   const attached = [...$('tLinks').selectedOptions].map(o => o.textContent);
-  if (attached.length) lines.push(['hint', '🔗 Rattachée à l’analyse : ' + attached.join(' ; ')]);
+  if (attached.length) lines.push(['hint', '🔗 Née de l’idée : ' + attached.join(' ; ')]);
   if (!isNew) {
     const old = trades.find(x => x.id === $('tId').value);
     if (old?.stopInit && v('tStop') && old.stopInit.trim() !== v('tStop')) lines.push([stopWidened({ ...old, tStop: v('tStop') }) ? 'warn' : 'hint', `Stop ${stopWidened({ ...old, tStop: v('tStop') }) ? 'éloigné' : 'rapproché'} : ${old.stopInit} → ${v('tStop')}.`]);
@@ -256,23 +257,24 @@ function clearT() {
   [...$('tLinks').options].forEach(o => o.selected = false);
   newT = [];
   renderUploadPreview('tPreview', newT);
-  $('tHeading').textContent = 'Nouvelle position';
+  $('tHeading').textContent = 'Nouvelle idée';
   updatePrepareStatus();
 }
 
 function newTrade() {
   window.__prepOpenedAt = Date.now();
   const cur = !$('tId').value && ppDirty(); /* une fiche commencée n'est jamais effacée par « Préparer » : on la reprend (« Vider » est à côté du titre) */
-  if (cur) toast('Ta fiche en cours est reprise.'); else clearT();
+  if (cur) toast('Ton idée en cours est reprise.'); else clearT();
   go('prepare');
-  setPrepTab('pos');
+  prepShow();
   if (!cur) setPTab('state');
 }
 
 $('tFiles').onchange = async e => {
-  newT.push(...await processImages(e.target.files, 'before')); saveDraftT();
-  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
+  const first = !$('tId').value && !newT.some(x => x && x.data), draw = () => renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
+  newT.push(...await processImages(e.target.files, 'before')); saveDraftT(); draw();
   e.target.value = '';
+  if (first && newT[0]?.data && await editImg(newT[0])) { draw(); saveDraftT(); } /* première image de ton scénario : on propose tout de suite d'y tracer le chemin attendu */
 };
 
 async function saveTrade(opts = {}) {
@@ -334,6 +336,7 @@ async function saveTrade(opts = {}) {
   record.styleAl = old?.styleAl || {};
   if (old?.ct) record.ct = old.ct;
   record.updated = new Date().toISOString();
+  if (old && !isExec(old) && rcKey(idAs(old)) !== rcKey(idAs(record))) { record.lvAt = record.updated; if (old.rd) { record.rdOld = [...(old.rdOld || []), old.rd]; delete record.rd; } } /* nouveaux niveaux : nouvelle lecture (55-lectures.js) */
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
   /* ticket d'ordre : ce qui est réellement parti (stop, objectif, sortie) remplace le plan, la photographie garde la préparation */
   const ordApply = O => {

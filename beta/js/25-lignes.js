@@ -751,8 +751,8 @@ function lnCardsHtml() {
   }).join('') + doneHtml;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
-function lnHomeHtml() {
-  const A = lnList().sort((a, b) => a.exp - b.exp); if (!A.length) return '';
+function lnHomeHtml(L0) {
+  const A = L0 || lnList().sort((a, b) => a.exp - b.exp); if (!A.length) return '';
   return A.map(s => {
     const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), ob = lnName(s.geo);
     const L = (() => { try { const d = lnGeo(s); return d ? lnAt(d, Date.now(), s.inst) : NaN; } catch (e) { return NaN; } })();

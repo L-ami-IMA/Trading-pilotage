@@ -167,13 +167,13 @@ function evReadHtml(done) {
 /* ---------- 3. Résultats ---------- */
 function evResults(done, prev) {
   const L = done.filter(t => Number.isFinite(jR(t))).sort((a, b) => closeTsOf(a) - closeTsOf(b)); evSeq = L;
-  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evCDuel'), mtHtml()); return; }
+  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evCDuel'), rcHtml(ePer ? Date.now() - ePer * 864e5 : 0) + mtHtml()); return; }
   const R = L.map(jR), n = R.length, tot = evSum(L), ok = L.filter(t => jTone(t) !== 'bad'), bad = L.filter(t => jTone(t) === 'bad'), g = evSum(ok), b = evSum(bad);
   const h = bad.length ? `Tes règles : ${rR(g)}. Tes écarts : ${rR(b)}` : `${rR(tot)} en suivant tes règles`;
   const s = !bad.length ? `${plur(n, 'position')}, aucun écart.` : b < -0.2 ? `Sans tes écarts, tu serais à ${rR(g)} au lieu de ${rR(tot)}.` : b > 0.2 ? 'Tes écarts ont payé cette fois. C’est de la chance, ne compte pas dessus.' : `${rR(tot)} au total.`;
   setHtml($('evCTop'), `${evHead(h, s)}<div data-noswipe>${evLines(L)}</div><div id="evCap2" class="ec">${evLineCap()}</div>${evFacts(L, R, tot, prev)}`);
   const pl = v => done.filter(t => v.includes(t.close.plan)), sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur));
-  setHtml($('evCDuel'), mtHtml() + evSec('Ce qui paie', evDuels([
+  setHtml($('evCDuel'), rcHtml(ePer ? Date.now() - ePer * 864e5 : 0) + mtHtml() + evSec('Ce qui paie', evDuels([
     evDuel('Plan', 'Suivi', pl(['yes']), 'Pas suivi', pl(['no', 'partial']), 1), evDuel('Préparation', 'Avec fiche', done.filter(t => t.source !== 'retro'), 'Sans fiche', done.filter(t => t.source === 'retro'), 1),
     evDuel('Avantage', 'Fort', done.filter(t => t.tProba === 'high'), 'Faible', done.filter(t => ['low', 'casino'].includes(t.tProba)), 1), evDuel('Durée', 'Dans ton style', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Hors style', sd.filter(([, r]) => r.drift).map(x => x[0]), 1),
     evDuel('Entrée', 'Sur le niveau', done.filter(t => t.tEntryType === 'Anticipation'), 'Après un signal', done.filter(t => t.tEntryType === 'Confirmation')), evDuel('Fiche', 'Express', done.filter(t => t.prepMode === 'express'), 'Complète', done.filter(t => t.prepMode === 'full'))

@@ -2,8 +2,7 @@
    18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
 const SCREENS = [
-  { page: 'prepare', tab: 'ana' },
-  { page: 'prepare', tab: 'pos' },
+  { page: 'prepare' },
   { page: 'home' },
   { page: 'journal' },
   { page: 'analyses' },
@@ -13,14 +12,12 @@ const SCREENS = [
   { page: 'evolution', etab: 'mind' }
 ];
 function curScreen() {
-  if (curPage === 'prepare') return SCREENS.findIndex(x => x.page === 'prepare' && x.tab === prepTab); /* calculé, jamais en dur : la liste peut changer */
   if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
   return SCREENS.findIndex(x => x.page === curPage);
 }
 /* ce qui bouge sous le doigt : le sous-écran si on reste sur la même page, sinon la page entière */
 function swipePart(page) {
   if (page === 'evolution') return $('evolution').querySelector('.epanel.on');
-  if (page === 'prepare') return $(prepTab === 'ana' ? 'prepAna' : 'prepPos');
   return null;
 }
 function swipeTarget(n) {
@@ -30,7 +27,6 @@ function swipeTarget(n) {
 function gotoScreen(i, dir) {
   const sc = SCREENS[i], same = sc.page === curPage;
   if (!same) go(sc.page);
-  if (sc.tab) setPrepTab(sc.tab);
   if (sc.etab) setETab(sc.etab);
   const el = (same && swipePart(sc.page)) || $(sc.page);
   el.classList.remove('slide-l', 'slide-r');
@@ -111,13 +107,6 @@ document.addEventListener('touchcancel', () => { if (swDrag) resetDrag(true); sw
 /* ==========================================================================
    19. ANALYSE → OPPORTUNITÉ / ATTENTE → POSITIONS RATTACHÉES
    ========================================================================== */
-function syncNext() {
-  const k = $('aNextKind').value;
-  $('aOpp').classList.toggle('hide', k !== 'opp');
-  $('aWait').classList.toggle('hide', k !== 'wait');
-}
-$('aNextKind').addEventListener('change', syncNext);
-
 const posOf = a => trades.filter(t => (t.links || []).includes(a.id));
 function nextHtml(a) {
   const dir = a.aOppDir === 'Achat' ? '▲ Achat' : a.aOppDir === 'Vente' ? '▼ Vente' : '';
@@ -129,19 +118,19 @@ function nextHtml(a) {
       ${lad ? `<div style="margin-top:10px">${lad}</div>` : ''}
       <div class="mtiles">${[['Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'au TP', ''], ['Lot', a.aOppLot, '', ''], ['Risque max', a.aOppRisk, '', ''], ['Perte au stop', a.aOppLoss, '', 'bad'], ['Gain visé', a.aOppGain, '', 'ok']].filter(x => String(x[1] || '').trim()).map(([l, v, sub, tn]) => mtile(l, esc(v), sub, tn)).join('')}</div>
       ${richText(a.aOppCond) ? `<div class="rblock" style="margin-top:14px"><small>🔑 Condition de déclenchement</small><div class="rtext">${richText(a.aOppCond)}</div></div>` : ''}
-      <div class="actions"><button type="button" id="aToPos" class="btn-green">＋ Préparer une position depuis cette analyse</button></div>`;
+      <div class="actions"><button type="button" id="aToPos" class="btn-green">${a.rd || a.end ? 'Reprendre cette idée' : 'Préparer la position'}</button></div>${a.rd && RC_L[a.rd.r] ? `<div class="rmkt">${RC_L[a.rd.r].replace(/^./, c => c.toUpperCase())}, ${esc(wtWhen(a.rd.at))}.</div>` : ''}`;
   } else if (a.aNextKind === 'wait') {
     const co = (cls, ic, l, v) => richText(v) ? `<div class="callout ${cls}"><span>${ic}</span><div><b>${l}</b><div class="rtext" style="font-size:14.5px">${richText(v)}</div></div></div>` : '';
-    box = `<div class="callout warn" style="margin-top:0"><span>🟠</span><div><b>Attente / lecture incomplète</b></div></div>
+    box = `<div class="callout ${a.hit ? 'ok' : 'warn'}" style="margin-top:0"><span>${a.hit ? '🟢' : '🟠'}</span><div><b>${a.hit ? esc(wtHitTxt(a)) : a.watch ? 'Je surveille : ' + esc(wtTxt(a.watch)) : 'Tu attends'}</b></div></div>
       ${co('', '❓', 'Ce que j’attends / ce que je ne comprends pas', a.aWaitWhat)}
       ${co('', '⏳', 'Jusqu’où j’attends', a.aWaitUntil)}
       ${co('ok', '💡', 'Scénario qui lèverait le doute', a.aWaitScenario)}
-      <div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div>`;
+      <div class="actions"><button type="button" id="aUpd" class="${a.hit ? 'btn-green' : 'secondary'}">${a.hit ? 'Préparer maintenant' : 'Reprendre cette idée'}</button></div>`;
   } else {
-    box = `<div class="empty">Aucune suite définie : opportunité ou attente ?</div><div class="actions"><button type="button" id="aUpd" class="secondary">Mettre à jour l’analyse</button></div>`;
+    box = `<div class="empty">Une lecture, pas encore de niveaux.</div><div class="actions"><button type="button" id="aUpd" class="secondary">Reprendre cette idée</button></div>`;
   }
   const ps = posOf(a);
-  const posHtml = `<div class="rsub">Positions issues de cette analyse (${ps.length})</div>` + (ps.length ? ps.map(t => `
+  const posHtml = `<div class="rsub">Positions issues de cette idée (${ps.length})</div>` + (ps.length ? ps.map(t => `
     <div class="item ${itemCls(t)}" tabindex="0" role="button" data-pos="${t.id}">
       <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
       <small>${esc(fmtWhen(t.tDate))}</small>
@@ -150,41 +139,9 @@ function nextHtml(a) {
   const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
   return box + posHtml + upHtml;
 }
-function positionFromAnalysis(id, merge) {
-  const a = analyses.find(x => x.id === id);
-  if (!a) return;
-  if (!merge) clearT();
-  /* fusion : on ne remplace jamais ce que tu as déjà saisi */
-  const set = (k, v) => { if (v && !(merge && $(k).value.trim())) $(k).value = v; };
-  set('tInstrument', a.aInstrument); set('tDirection', a.aOppDir); set('tEntryType', a.aOppType);
-  set('tEntryPlan', a.aOppEntry); set('tStop', a.aOppStop); set('tTarget', a.aOppTarget); set('tLnE', a.aLnE); set('tLnS', a.aLnS); set('tLnT', a.aLnT);
-  set('tLotPlan', a.aOppLot); set('tRisk', a.aOppRisk); set('tLoss', a.aOppLoss); set('tGain', a.aOppGain);
-  if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
-  if (!merge) newPUT = cloneUT(null);
-  UTS.forEach(([k]) => { const x = (a.uts || {})[k]; if (merge && utHas(newPUT[k])) return; newPUT[k].images = rowsOf(x).filter(rowFilled).map(r => ({ ...r })); newPUT[k].trend = (x && x.trend) || ''; });
-  newT = merge ? [...newT, ...(a.images || []).map(i => ({ ...i, phase: 'before' }))] : (a.images || []).map(i => ({ ...i, phase: 'before' }));
-  renderUploadPreview('tPreview', newT);
-  renderAllPUT();
-  if (!$('tEntryType').value && sigReal(a.aOppCond || brParse(a.aScenario, ['cond']).cond)) $('tEntryType').value = 'Confirmation'; /* l'analyse pose une condition : tu entres après un signal */
-  /* le scénario de l'analyse arrive branche par branche ; « Je n’entre que si » devient le signal attendu */
-  const scn = brParse(a.aScenario, ['main', 'alt', 'inv', 'cond']);
-  set('tContext', a.aReading); set('tAnticip', brCompose(scn, ['main', 'alt', 'inv'], scn.extra)); set('tConfirm', a.aOppCond || scn.cond);
-  [...$('tLinks').options].forEach(o => { if (o.value === a.id) o.selected = true; else if (!merge) o.selected = false; });
-  saveDraftT();
-  go('prepare');
-  setPrepTab('pos');
-  setTimeout(() => setPTab('state', true), 80); /* étape Marché, en haut : ta situation, puis « toujours vraie ? » */
-  updatePrepareStatus();
-}
-
 /* ==========================================================================
    21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
    ========================================================================== */
-$('aInstChips').onclick = e => {
-  const b = e.target.closest('[data-v]');
-  if (b) { $('aInstrument').value = b.dataset.v; $('aInstrument').dispatchEvent(new Event('input', { bubbles: true })); syncSeg(); }
-};
-$('aInstrument').addEventListener('input', syncSeg);
 document.addEventListener('click', e => {
   const f = e.target.closest('[data-fill-to]');
   if (f) {
@@ -203,36 +160,6 @@ document.addEventListener('click', e => {
     el.setSelectionRange(el.value.length, el.value.length);
   }
 });
-var aDraftT, dGoA = null;
-const saveDraftA = () => {
-  if ($('aId').value) return;
-  clearTimeout(aDraftT);
-  aDraftT = setTimeout(dGoA = () => {
-    dGoA = null; if (!db || $('aId').value) return;
-    const d = { id: 'draftA' };
-    AF.forEach(k => d[k] = $(k).value);
-    d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => ({ ...r }))]));
-    d.imgsA = newA.map(r => ({ ...r }));
-    d.trends = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].trend]));
-    dbPut('meta', d).catch(() => {});
-  }, 600);
-};
-$('prepAna').addEventListener('input', saveDraftA);
-$('prepAna').addEventListener('change', saveDraftA);
-async function restoreDraftA() {
-  const d = await dbGet('meta', 'draftA');
-  if (d && h3Mig(d)) dbPut('meta', d).catch(() => {});
-  if (!d || !(d.aInstrument || d.aReading || d.aScenario || d.aNote || (d.imgsA || []).length || Object.values(d.uts || {}).some(v => Array.isArray(v) ? v.some(r => r && (typeof r === 'object' ? r.data || r.note : r)) : !!v))) return;
-  AF.forEach(k => $(k).value = d[k] ?? '');
-  if (d.trends) UTS.forEach(([k]) => { newUT[k].trend = d.trends[k] || ''; });
-  if (d.uts) UTS.forEach(([k]) => { const v = d.uts[k]; newUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(n => n && typeof n === 'object' ? n : { note: n || '' }); });
-  if (Array.isArray(d.imgsA)) { newA = d.imgsA; if ($('aPreview')) renderUploadPreview('aPreview', newA); }
-  renderAllUT();
-  syncNext();
-  syncSeg();
-  toast('Brouillon d’analyse restauré (Préparer › Analyse).');
-}
-
 function bindDetailSegs(root) {
   const sync = () => root.querySelectorAll('.seg[data-for]').forEach(g => [...g.children].forEach(b => b.classList.toggle('on', $(g.dataset.for).value === b.dataset.v)));
   root.querySelectorAll('.seg[data-for]').forEach(g => {
@@ -252,7 +179,7 @@ function bindDetailSegs(root) {
 /* ==========================================================================
    22. BULLES DE SECTION : Position et Analyse
    ========================================================================== */
-var pTab = 'uts', aTab = 'uts';
+var pTab = 'uts';
 /* Préparer = un parcours en étapes : une seule étape à l'écran, « Suivant » pour avancer. La situation reste au-dessus, repliable. */
 function setPTab(tab, scroll) {
   if (tab === 'go') { setPTab('test'); if (scroll) setTimeout(() => { const z = $('goZone'); if (z) z.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60); return; }
@@ -261,12 +188,6 @@ function setPTab(tab, scroll) {
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('on', b.dataset.ptab === tab));
   $('prepPos').querySelectorAll('.ppanel[data-pp]').forEach(p => p.classList.toggle('cur', p.dataset.pp === tab));
   if (typeof ppStepShown === 'function') ppStepShown('p', from, tab, scroll, sit);
-}
-function setATab(tab, scroll) {
-  const from = aTab; aTab = tab;
-  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('on', b.dataset.atab === tab));
-  $('prepAna').querySelectorAll('.apanel[data-pa]').forEach(p => p.classList.toggle('cur', p.dataset.pa === tab));
-  if (typeof ppStepShown === 'function') ppStepShown('a', from, tab, scroll);
 }
 function markPTabs() {
   const v = k => $(k).value.trim();
@@ -281,51 +202,7 @@ function markPTabs() {
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
   if (typeof ppSoon === 'function') ppSoon();
 }
-function markATabs() {
-  const v = k => $(k).value.trim();
-  refreshFolds();
-  const ok = { uts: UTS.some(([k]) => utHas(newUT[k])), scen: !!v('aScenario') || !!v('aReading'), next: !!v('aNextKind') };
-  $('aFormTabs').querySelectorAll('[data-atab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.atab]));
-  renderLadderAna();
-  anaStatus();
-}
-/* avancement de l'analyse : ce qu'il reste à faire, le prochain point, et ce qui est incohérent */
-var anaTodo = [], anaViol = [];
-function anaStatus() {
-  if (!$('aGuard')) return;
-  const v = k => $(k).value.trim(), todo = [], viol = [];
-  let tot = 0;
-  const need = (ok, l) => { tot++; if (!ok) todo.push(l); };
-  need(v('aInstrument'), 'instrument');
-  need(UTS.some(([k]) => newUT[k] && newUT[k].trend), 'tendance des UT');
-  need(v('aScenario'), 'scénario');
-  need(v('aNextKind'), 'suite : opportunité ou attente');
-  if (v('aNextKind') === 'opp') {
-    need(v('aOppDir'), 'direction'); need(v('aOppEntry'), 'entrée'); need(v('aOppStop'), 'stop'); need(v('aOppTarget'), 'objectif'); need(v('aOppRisk'), 'risque max'); need(v('aOppLot'), 'lot');
-    const d = sgn(v('aOppDir')), e = num(v('aOppEntry')), st = num(v('aOppStop')), tp = num(v('aOppTarget'));
-    if (d && Number.isFinite(e) && Number.isFinite(st) && d * (e - st) <= 0) viol.push('stop du mauvais côté');
-    if (d && Number.isFinite(e) && Number.isFinite(tp) && d * (tp - e) <= 0) viol.push('objectif du mauvais côté');
-  } else if (v('aNextKind') === 'wait') need(v('aWaitWhat'), 'ce que j’attends');
-  anaTodo = todo; anaViol = viol;
-  const g = $('aGuard');
-  g.innerHTML = ringSvg(tot - todo.length, tot, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${tot - todo.length}/${tot}` : '✓'}</b>`;
-  g.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
-  if (typeof ppSyncA === 'function') ppSyncA();
-}
-var AGOTO = { 'instrument': ['uts', 'aInstChips'], 'tendance des UT': ['uts', ''], 'scénario': ['scen', ''], 'suite : opportunité ou attente': ['next', ''], 'direction': ['next', 'aOppDir'], 'entrée': ['next', 'aOppEntry'], 'stop': ['next', 'aOppStop'], 'objectif': ['next', 'aOppTarget'], 'risque max': ['next', 'aOppRisk'], 'lot': ['next', 'aOppLot'], 'ce que j’attends': ['next', 'aWaitWhat'], 'stop du mauvais côté': ['next', 'aOppStop'], 'objectif du mauvais côté': ['next', 'aOppTarget'] };
-function anaGoto(l) {
-  const [tab, id] = AGOTO[l] || ['', ''];
-  if (tab === 'scen') { setATab('scen', true); toggleFold('aScenario', true); return; }
-  if (tab) setATab(tab, true);
-  const el = id && $(id);
-  if (el) setTimeout(() => { const tgt = el.type === 'hidden' || el.classList.contains('hide') ? (el.parentNode.querySelector(`.seg[data-for="${id}"]`) || el.parentNode) : el; tgt.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (tgt.tagName === 'INPUT' || tgt.tagName === 'TEXTAREA') tgt.focus({ preventScroll: true }); }, tab ? 350 : 0);
-  else if (!tab) window.scrollTo({ top: 0, behavior: 'smooth' });
-}
-$('aMissing').onclick = e => { const b = e.target.closest('[data-agoto]'); if (b) anaGoto(b.dataset.agoto); };
-$('aGuard').onclick = () => { const m = (anaViol.length ? anaViol : anaTodo)[0]; if (m) anaGoto(m); };
-$('aSaveDock').onclick = () => $('saveA').click();
 $('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { setPTab(b.dataset.ptab, true); if (b.dataset.ptab === 'read') openFirstFold('[data-pp="read"]'); } };
-$('aFormTabs').onclick = e => { const b = e.target.closest('[data-atab]'); if (b) { setATab(b.dataset.atab, true); if (b.dataset.atab === 'scen') openFirstFold('[data-pa="scen"]'); } };
 /* ==========================================================================
    BLOCS COMMUNS DE SAISIE (position et analyse)
    1. Scénario en branches : principal / alternative / invalidation (/ condition), stocké en lignes « Libellé : texte »
@@ -503,10 +380,8 @@ document.addEventListener('click', e => {
   toggleFold(w.dataset.fold, false); try { navigator.vibrate?.(8); } catch (er) { }
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
-foldify(['aReading', 'aScenario'], ['aScenario'], 'aFoldProg');
 /* ---------- le parcours en étapes ---------- */
 var P_STEPS = [['uts', '🔭', 'Marché'], ['read', '🧠', 'Scénario'], ['levels', '🎯', 'Trade'], ['test', '🪞', 'Confrontation']]; /* le déclenchement est à la fin de la confrontation : une seule étape pour décider */
-var A_STEPS = [['uts', '🔭', 'Lecture'], ['scen', '🧭', 'Scénario'], ['next', '➡️', 'Suite']];
 function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   root.classList.add('stepper');
   const tb = $(tabsId);
@@ -539,8 +414,6 @@ function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   const gp = root.querySelector('[data-pp="go"]'), tp = root.querySelector('[data-pp="test"]');
   if (gp && tp) { const z = document.createElement('div'); z.id = 'goZone'; gp.querySelector('h3.sec-title')?.remove(); [...gp.childNodes].forEach(n => z.appendChild(n)); tp.appendChild(z); gp.remove(); }
   stepperInit(root, 'pp', 'pTabs', 'ptab', P_STEPS, setPTab);
-  stepperInit($('prepAna'), 'pa', 'aFormTabs', 'atab', A_STEPS, setATab);
-  setATab(typeof aTab !== 'undefined' && aTab ? aTab : 'uts');
 })();
 function pSitSync() { /* la situation n'occupe de place que si elle a quelque chose à dire */
   const box = $('pSitBox'); if (!box) return; box.open = true;
@@ -548,13 +421,10 @@ function pSitSync() { /* la situation n'occupe de place que si elle a quelque ch
   box.closest('.psit-wrap')?.classList.toggle('hide', !say);
 }
 brMount('tAnticip', ['main', 'alt', 'inv'], { main: 'Ex. Rebond sur 43 700 puis retour vers 44 000.', alt: 'Ex. Cassure de 43 700 : retour vers 43 400.', inv: 'Ex. Clôture H1 sous 43 650.' });
-brMount('aScenario', ['main', 'alt', 'inv', 'cond'], { main: 'Ex. Rejet du 2 640 puis extension vers 2 668.', alt: 'Ex. Cassure du 2 640 : retour vers 2 615.', inv: 'Ex. Clôture H3 sous 2 626.', cond: 'Ex. Mèche de rejet en H1.' });
 ['input', 'change'].forEach(ev => {
   $('prepPos').addEventListener(ev, () => setTimeout(markPTabs, ev === 'change' ? 400 : 0));
-  $('prepAna').addEventListener(ev, () => setTimeout(markATabs, ev === 'change' ? 400 : 0));
 });
 /* « setPTab('state'); » : appel de démarrage, déplacé dans 99-demarrage.js */
-/* « setATab('uts'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 function scrollToPanel(el, bar) {
   if (!el || !bar) return;
   const stack = (parseFloat(getComputedStyle(bar).top) || 0) + bar.offsetHeight + 10;

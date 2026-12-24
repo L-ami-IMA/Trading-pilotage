@@ -1,9 +1,9 @@
 /* ==========================================================================
    LA PHOTO DU GRAPHIQUE (24/12, son accord : « Oui »)
    Une capture = une photo de SON graphique, avec ses traits, rangée toute seule au bon endroit. Plus de détour par la galerie du téléphone.
-   · « Photo » à la place de « Capture » (analyse, position, journal) : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
+   · « Photo » à la place de « Capture » (idée en cours, journal) : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
    · « Photo de mes UT » : d'un coup, toutes les UT où il a tracé quelque chose (phAll).
-   · Sur le graphique : l'appareil photo range dans ce qui est en cours sur cet instrument ; analyse ou position, il choisit une fois (phCam).
+   · Sur le graphique : l'appareil photo range dans l'idée en cours sur cet instrument, ou dans une position ; il choisit une fois (phCam).
    Ce qu'il voit est ce qu'il garde : même dessin (cvDraw), sur un autre canevas, sans bouton, sans proposition de « Second regard », sans compte à rebours.
    La galerie reste à côté (image d'IG…), et seule si cTrader n'est pas branché. Chaque photo garde { inst, ut, t } : « Graphique » la rouvre en vrai.
    ========================================================================== */
@@ -11,9 +11,9 @@ CV_I.cam = '<path d="M4.500 7.500h3l1.700-2.500h5.600l1.700 2.500h3A1.500 1.500 
 CV_I.img = '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="8.700" cy="9.500" r="1.700"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>';
 var PHO = { mode: null, all: null, mark: null, busy: false, pend: null, last: null, fiche: null };
 const phUp = s => String(s || '').trim().toUpperCase();
-const phInstOf = sc => String($(sc === 'a' ? 'aInstrument' : 'tInstrument')?.value || '').trim();
+const phInstOf = () => String($('tInstrument')?.value || '').trim();
 const phCan = inst => !!(phUp(inst) && ctReady());
-const phSrc = sc => sc === 'a' ? newUT : newPUT;
+const phSrc = () => newPUT;
 
 /* ---------- le dessin ---------- */
 /* S absent = exactement l'écran. Sinon { inst, ut, sym, bars, w, h, bw, frame } : une vue jamais affichée. L'état du graphique est rendu intact. */
@@ -51,7 +51,7 @@ function phMark(x, PW, PH0) {
 }
 
 /* ---------- ranger ---------- */
-/* où : { sc:'a'|'p', ut } une UT ; { sc, scen:1 } le scénario ; { t:id, ph } une position du journal. Rend de quoi annuler. */
+/* où : { sc:'p', ut } une UT de l'idée en cours ; { sc, scen:1 } le scénario ; { t:id, ph } une position du journal. Rend de quoi annuler. */
 async function phAdd(to, imgs) {
   if (!imgs.length) return null;
   if (to.t) {
@@ -61,19 +61,19 @@ async function phAdd(to, imgs) {
     await put(t0 => ({ ...t0, images: [...notes(t0.images), ...imgs], events: [...(t0.events || []), { date: new Date().toISOString(), label: n + ' capture(s) ajoutée(s)' }], updated: new Date().toISOString() }));
     return () => put(t0 => ({ ...t0, images: notes(t0.images).filter(i => !ids.has(i.id)), updated: new Date().toISOString() }));
   }
-  const { sc } = to, save = () => { if (sc === 'a') { markATabs(); saveDraftA(); } else { markPTabs(); saveDraftT(); } };
+  const { sc } = to, save = () => { markPTabs(); saveDraftT(); };
   if (to.scen) {
-    if (sc === 'p') imgs.forEach(i => { i.phase = i.phase || 'before'; }); const ids = new Set(imgs.map(i => i.id)), draw = () => { renderUploadPreview(sc === 'a' ? 'aPreview' : 'tPreview', sc === 'a' ? newA : newT, sc === 'a' ? null : ['before', 'during', 'after']); save(); };
-    (sc === 'a' ? newA : newT).push(...imgs); draw();
-    return () => { const L = sc === 'a' ? newA : newT; for (let i = L.length - 1; i >= 0; i--) if (ids.has(L[i].id)) L.splice(i, 1); draw(); };
+    imgs.forEach(i => { i.phase = i.phase || 'before'; }); const ids = new Set(imgs.map(i => i.id)), draw = () => { renderUploadPreview('tPreview', newT, ['before', 'during', 'after']); save(); };
+    newT.push(...imgs); draw();
+    return () => { const L = newT; for (let i = L.length - 1; i >= 0; i--) if (ids.has(L[i].id)) L.splice(i, 1); draw(); };
   }
-  const src = phSrc(sc), k = to.ut, was = src[k].images.map(r => ({ ...r })), draw = () => { sc === 'a' ? renderUT(k) : renderPUT(k); if (sc === 'p') applyUTFilter(); save(); };
+  const src = phSrc(sc), k = to.ut, was = src[k].images.map(r => ({ ...r })), draw = () => { renderPUT(k); applyUTFilter(); save(); };
   /* « Photo de mes UT » refaite : la nouvelle prend la place de l'ancienne et garde sa note ; une photo annotée n'est jamais remplacée */
   const old = to.auto && src[k].images.find(r => r.cv && r.cv.auto && !(r.marks || []).length);
   if (old) Object.assign(old, imgs[0], { note: old.note || '' }); else addImagesToRows(src[k].images, imgs);
   draw(); return () => { src[k].images = was; draw(); };
 }
-const phName = to => to.t ? to.name || 'ta position' : to.scen ? (to.sc === 'a' ? 'ton analyse, scénario' : 'ta position, scénario') : `${to.sc === 'a' ? 'ton analyse' : 'ta position'}, ${to.ut}`;
+const phName = to => to.t ? to.name || 'ta position' : to.scen ? 'ton idée, scénario' : `ton idée, ${to.ut}`;
 function phToast(msg, undo, redo) { /* redo : « Changer » (retire la photo et repose la question) au lieu d'« Annuler » */
   toast(msg); const t = $('toastBox').lastElementChild; if (!t || !undo) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = redo ? 'Changer' : 'Annuler';
   b.onclick = async () => { t.remove(); try { await undo(); if (redo && CV.on && !PHO.mode) redo(); else toast('Photo retirée.'); } catch (e) { toast('Pas retirée : ' + e.message, true); } }; t.insertBefore(b, t.querySelector('.t-x'));
@@ -91,8 +91,8 @@ function phOpen(to, o = {}) {
 }
 const PH_UT = { 'Scalping': 'M5', 'Day trading': 'M15', 'Swing': 'H1' };
 function phOpenScen(sc) {
-  const v = k => $(k)?.value, L = sc === 'a' ? [v('aOppEntry'), v('aOppStop'), v('aOppTarget')] : [v('tEntryPlan'), v('tStop'), v('tTarget')];
-  phOpen({ sc, scen: 1 }, { ut: sc === 'p' ? PH_UT[v('tMode')] : '', lv: [[L[0], ORC.e, 'Entrée'], [L[1], ORC.sl, 'Stop'], [L[2], ORC.tp, 'Objectif']] });
+  const v = k => $(k)?.value, L = [v('tEntryPlan'), v('tStop'), v('tTarget')];
+  phOpen({ sc, scen: 1 }, { ut: PH_UT[v('tMode')] || '', lv: [[L[0], ORC.e, 'Entrée'], [L[1], ORC.sl, 'Stop'], [L[2], ORC.tp, 'Objectif']] });
 }
 function phOpenTrade(t) {
   const ex = isExec(t), cl = isClosed(t), to = { t: t.id, ph: !ex ? 'before' : cl ? 'after' : 'during' }, t0 = ex ? execTsOf(t) : Date.now(), t1 = cl ? closeTsOf(t) : Date.now(), w = innerWidth - CV_AX;
@@ -115,19 +115,19 @@ function phBar() {
 async function phKeep() {
   const m = PHO.mode; if (!m || PHO.busy || !CV.bars.length) return; PHO.busy = true;
   try {
-    const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = utNear(im.cv.ut); [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; m.to.sc === 'a' ? renderUT(k) : renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
+    const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = utNear(im.cv.ut); [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
     const undo = await phAdd(m.to, [im]); setTimeout(() => { if (PHO.mode === m) chartClose(); phToast(`Photo rangée dans ${phName(m.to)}.`, undo); PHO.busy = false; }, 260);
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
 }
 
 /* ---------- l'appareil photo du graphique ---------- */
-/* Analyse et position sont proposées toutes les deux, commencées ou non (24/12, sa question : « d'office dans analyse. Si je veux dans position ? »), toujours dans le même ordre.
+/* Une seule fiche depuis le 24/12 au soir : la photo va dans l'idée en cours, ou en commence une ; une position ouverte ou une fiche prête restent proposées à côté.
    Il choisit une fois ; les photos suivantes du même instrument vont au même endroit jusqu'à la fermeture du graphique. « Changer » repose la question. */
 function phDest(c = CV) {
-  const I = phUp(c.inst), L = [], mine = $('tId').value;
-  [['a', 'Analyse', 'nouvelle'], ['p', 'Position', 'nouvelle']].forEach(([sc, lab, n]) => { const x = phUp(phInstOf(sc)); if (!x || x === I) L.push({ k: sc, sc, ut: utNear(c.ut), lab, sub: x ? `en cours, ${utNear(c.ut)}` : `${n}, ${utNear(c.ut)}`, neu: !x }); });
+  const I = phUp(c.inst), L = [], mine = $('tId').value, x = phUp(phInstOf());
+  if (!x || x === I) L.push({ k: 'p', sc: 'p', ut: utNear(c.ut), lab: x ? 'Ton idée en cours' : 'Nouvelle idée', sub: `${c.inst}, ${utNear(c.ut)}`, neu: !x });
   trades.filter(t => phUp(t.tInstrument) === I && isExec(t) && !isClosed(t)).slice(0, 2).forEach(t => L.push({ k: t.id, t: t.id, ph: 'during', lab: 'Position ouverte', sub: `${t.tDirection || ''} à ${pxTxt(t.tEntryActual)}`.trim(), name: 'ta position ouverte' }));
-  trades.filter(t => phUp(t.tInstrument) === I && !isExec(t) && !isClosed(t) && t.id !== mine).slice(0, 2).forEach(t => L.push({ k: t.id, t: t.id, ph: 'before', lab: 'Position préparée', sub: `entrée ${pxTxt(t.tEntryPlan)}`, name: 'ta position préparée' }));
+  trades.filter(t => phUp(t.tInstrument) === I && !isExec(t) && !isClosed(t) && t.id !== mine).slice(0, 2).forEach(t => L.push({ k: t.id, t: t.id, ph: 'before', lab: 'Fiche prête', sub: `entrée ${pxTxt(t.tEntryPlan)}`, name: 'ta fiche prête' }));
   return L;
 }
 async function phCam() {
@@ -137,14 +137,14 @@ async function phCam() {
 }
 /* range la photo ; une fiche encore vide prend l'instrument du graphique (et le rend si la photo est retirée et que rien d'autre n'a été écrit) */
 async function phPut(im, d) {
-  const el = d.neu && $(d.sc === 'a' ? 'aInstrument' : 'tInstrument'), set = v => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
+  const el = d.neu && $('tInstrument'), set = v => { el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); };
   if (el) set(im.cv.inst); const undo = await phAdd(d, [im]); PHO.last = { I: phUp(im.cv.inst), k: d.k };
-  phToast(`${d.neu ? (d.sc === 'a' ? 'Analyse' : 'Position') + ` ${im.cv.inst} commencée, photo` : 'Photo'} rangée dans ${phName(d)}.`, async () => { await undo(); PHO.last = null; if (el) { const v = el.value; el.value = ''; const vide = !(d.sc === 'a' ? apDirty() : ppDirty()); el.value = v; if (vide) set(''); } }, () => phAsk(im, phDest(im.cv)));
+  phToast(`${d.neu ? `Idée ${im.cv.inst} commencée, photo` : 'Photo'} rangée dans ${phName(d)}.`, async () => { await undo(); PHO.last = null; if (el) { const v = el.value; el.value = ''; const vide = !ppDirty(); el.value = v; if (vide) set(''); } }, () => phAsk(im, phDest(im.cv)));
 }
 function phAsk(im, L) {
   const s = $('cvPhS'); PHO.pend = { im, L }; const I = phUp(im.cv.inst);
   /* une fiche commencée sur un autre instrument n'est pas proposée : le dire, sinon on la cherche */
-  const ail = [['a', 'Ton analyse'], ['p', 'Ta position']].filter(([sc]) => phUp(phInstOf(sc)) && phUp(phInstOf(sc)) !== I).map(([sc, n]) => `${n} en cours est sur ${esc(phInstOf(sc))}.`).join(' ');
+  const cur = phInstOf(), ail = cur && phUp(cur) !== I ? `Ton idée en cours est sur ${esc(cur)}.` : '';
   s.innerHTML = `<div class="ph-t"><img src="${im.data}" alt=""><div><b>Où la ranger ?</b><small>${esc(im.name)}</small></div><button type="button" class="ph-x" data-phto="x" aria-label="Jeter la photo">${cvIc('x')}</button></div>
     ${L.map((d, i) => `<button type="button" data-phto="${i}"><b>${esc(d.lab)}</b><small>${esc(d.sub)}</small></button>`).join('')}${ail ? `<p>${ail}</p>` : ''}<button type="button" class="ph-dl" data-phto="dl"><b>Enregistrer dans le téléphone</b></button>`;
   s.classList.remove('hide');
@@ -202,7 +202,7 @@ async function phAll(sc) {
 /* le nom exact sous lequel ses traits sont rangés (« dax » et « DAX ») */
 const phKey = inst => Object.keys(CV.drAll || {}).find(k => phUp(k) === phUp(inst)) || inst;
 function phAllSync(sc) {
-  const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign'); if (!al) return; let b = $(sc + 'PhAll');
+  const al = $('pUtAlign'); if (!al) return; let b = $(sc + 'PhAll');
   if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = sc + 'PhAll'; b.className = 'ph-all'; b.onclick = () => phAll(sc); al.after(b); }
   const w = PHO.all && PHO.all.sc === sc ? PHO.all : null, can = phCan(phInstOf(sc)), L = can ? phUts(sc) : []; b.classList.toggle('hide', !w && !L.length); b.disabled = !!w; b.classList.toggle('busy', !!w);
   const again = UTS.some(([k]) => phSrc(sc)[k].images.some(r => r.cv && r.cv.auto));
@@ -217,9 +217,9 @@ function phTool(sc, k, cb, caps) {
   g.classList.toggle('hide', !can); cb.innerHTML = `${cvIc(can ? 'cam' : 'img')}${can ? 'Photo' : 'Capture'}${caps ? ` <span class="ut-n">${caps}</span>` : ''}`;
 }
 function phSync() {
-  ['a', 't'].forEach(c => { const g = $(c + 'AddGal'); if (g && !g.firstChild) g.innerHTML = cvIc('img'); });
-  ['a', 'p'].forEach(sc => {
-    const can = phCan(phInstOf(sc)), c = sc === 'a' ? 'a' : 't', l = $(c + 'AddBtn')?.querySelector('.ph-l'), g = $(c + 'AddGal'); phAllSync(sc);
+  ['t'].forEach(c => { const g = $(c + 'AddGal'); if (g && !g.firstChild) g.innerHTML = cvIc('img'); });
+  ['p'].forEach(sc => {
+    const can = phCan(phInstOf(sc)), c = 't', l = $(c + 'AddBtn')?.querySelector('.ph-l'), g = $(c + 'AddGal'); phAllSync(sc);
     if (l) l.innerHTML = `${cvIc(can ? 'cam' : 'img')}${can ? 'Photo' : 'Capture'}`; if (g) g.classList.toggle('hide', !can);
     if (PHO[sc] !== can) { PHO[sc] = can; try { utSyncAll(sc); } catch { } }
   });

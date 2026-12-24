@@ -189,6 +189,24 @@ function cfStats() {
   return `<h5>Toi, dans ce cas</h5>${T.map(r => `<div class="cs"><span>${esc(r.l)}<small>${plur(r.n, 'trade')}, ${r.win} % gagnants</small></span><i><u class="${r.r < 0 ? 'neg' : ''}" style="width:${Math.max(3, Math.round(50 * Math.abs(r.r) / m))}%"></u></i><b>${rR(r.r)}</b></div>`).join('')}`;
 }
 
+/* ---------- ta leçon devant un setup pareil (24/12, son accord) ----------
+   Une seule, tirée de TES mots : la dernière fois au même endroit avec la même réaction du prix ; à défaut, au même endroit. Un trade où une règle a cédé passe avant.
+   Rien de pareil = rien d'affiché (jamais une leçon au hasard). Avant, elle ne revenait que dans les situations à risque (sitLesson). */
+function cfLesson(F) {
+  const pl = fxPl(F).filter(k => k !== 'none'), re = fxRe(F); if (!pl.length) return null; let best = null;
+  trades.forEach(t => {
+    const x = isClosed(t) && idS(t.close && t.close.lesson); if (!x) return; const G = fxParse(t.tFx), same = G ? fxPl(G).filter(k => pl.includes(k)) : []; if (!same.length) return;
+    const r = !!re && !['att', 'comp'].includes(re) && fxRe(G) === re, P = processScore(t), sc = (r ? 4 : 0) + (!P.pending && P.n < 5 ? 2 : 0), q = { t, x, sc, pl: same[0], re: r ? re : '' };
+    if (!best || sc > best.sc || sc === best.sc && closedTs(t) > closedTs(best.t)) best = q;
+  });
+  return best;
+}
+function cfLessonHtml() {
+  const F = fxGet('t'), c = fxCalc(F, false), L = c && c.done && notExecuted() ? cfLesson(F) : null; if (!L) return '';
+  return `<div class="cf-les">${hmIc('book')}<div><small>La dernière fois, ${L.re ? `${esc(FX_NM[L.re])} sur ${esc(FX_NM[L.pl])}` : `au même endroit (${esc(FX_NM[L.pl])})`}</small><p>${hmNb(`« ${esc(L.x)} »`)}</p><button type="button" class="linkbtn" data-cf-les="${L.t.id}">Ta leçon du ${new Date(closedTs(L.t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}, ${esc(L.t.tInstrument || '')} ${idArw(sgn(L.t.tDirection))}</button></div></div>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('[data-cf-les]'); if (b) { ordVib(8); go('journal'); showT(b.dataset.cfLes); } });
+
 /* ---------- verdict : mêmes règles qu'avant ---------- */
 function setCh(id, cls, html) { const el = $(id); if (!el) return; const k = cls + '|' + html; if (el.dataset.k === k) return; el.dataset.k = k; el.className = 'cf-ch' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
 var prepLines = []; /* remarques de la fiche (updatePrepareStatus) : dites dans le miroir, au lieu de la barre du pouce */
@@ -203,8 +221,8 @@ function renderConfront() {
   const rd = [], or = [], hard = new Set(), no = (k, t) => { hard.add(k); rd.push([t, k]); }, todo = (t, go) => or.push([t, go]);
   const lk = linkedIds().map(id => analyses.find(x => x.id === id)).filter(Boolean);
   { const iss = etIssue(); if (iss) todo(iss[2], 'read'); }
-  if (lk.some(x => anaWarnings(x).some(([t]) => t === 'bad'))) todo('position contraire à ton analyse', 'uts');
-  if (lk.some(x => x.aNextKind === 'wait' && anaAns(x.id) !== 'ok')) todo('ton analyse disait d’attendre : est-ce arrivé ?', 'uts');
+  if (lk.some(x => anaWarnings(x).some(([t]) => t === 'bad'))) todo('position contraire à ton idée de départ', 'uts');
+  if (lk.some(x => x.aNextKind === 'wait' && anaAns(x.id) !== 'ok')) todo('ton idée disait d’attendre : est-ce arrivé ?', 'uts');
   /* le graphique */
   const aQ = v('tAnsQual');
   if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
@@ -253,8 +271,8 @@ function renderConfront() {
   if (ctx.length) N.push(['bad', `Il y a ${mn} min : ${esc(ctxL)}.`]);
   if (a && fresh && stTense(a)) N.push([red ? 'bad' : 'warn', `Tu es ${red ? 'chaud' : 'tendu'} (relevé ${esc(ago(a.date))}).`]);
   const sel = selfOn.map(b => b.textContent.replace(/^\S+\s/, '').toLowerCase()); if (sel.length && !negOn.length) N.push(['', `Ce qui te pousse : ${esc(sel.join(', ').replace('je suis mon plan', 'ton plan'))}.`]);
-  lk.forEach(x => { const [tn, s] = paState(x), an = anaAns(x.id); if (tn === 'bad') N.push(['bad', `Ton analyse : ${esc(s.toLowerCase())}.`]); else if (!an && isNew) N.push(['warn', 'Tu n’as pas revérifié ton analyse.']); });
-  if (!lk.length && isNew) N.push(['warn', 'Aucune analyse derrière ce trade.']);
+  lk.forEach(x => { const [tn, s] = paState(x), an = anaAns(x.id); if (tn === 'bad') N.push(['bad', `Ton idée : ${esc(s.toLowerCase())}.`]); else if (!an && isNew) N.push(['warn', 'Tu n’as pas revérifié ton idée.']); });
+  if (!lk.length && isNew && !UTS.some(([k]) => (newPUT[k] || {}).trend)) N.push(['warn', 'Aucune tendance lue avant ce trade.']); /* la lecture est dans la fiche elle-même depuis le 24/12 : plus besoin d'une analyse à part */
   if (chg.length) N.push(['warn', `Tu as changé d’avis après un refus (${esc(chg.map(k => CN[k] || k).join(', '))}). Qu’est-ce qui a changé sur le marché ?`]);
   prepLines.forEach(([k, m]) => { if (!/^Séquence à risque|^Pause/.test(m)) N.push([k, esc(m)]); });
   setHtml($('cfMirror'), `<p>Tu t’apprêtes à ${q(dirW)} ${q([v('tLotPlan').replace('.', ','), Number(num(v('tLotPlan'))) > 1 ? 'lots' : 'lot'].filter(Boolean).join(' '))} de ${q(v('tInstrument'))} ${v('tEntryType') === 'Confirmation' ? 'après ton signal' : 'sur un niveau'}. ${Number.isFinite(loss) ? `Tu risques ${q(fmM(+loss.toFixed(loss < 10 ? 2 : 0)) + ' €')}` : `Ton risque : ${q('')}`} pour ${isTrailPlan() ? `sortir en ${q(rr)}` : `viser ${q(rr)}`}.</p>${reason.length >= 15 ? `<blockquote>« ${esc(reason)} »<small>Ça tiendrait devant un trader que tu respectes ?</small></blockquote>` : ''}${N.map(([k, t]) => `<p class="cm-n ${k}">${hmNb(t)}</p>`).join('')}`);
@@ -268,7 +286,7 @@ function renderConfront() {
   setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : 'Attends ton signal, sans le forcer.'}</p></div>`
     : tone === 'red' ? `<div class="vdt bad"><i>${hmIc('stop')}</i><b>Ne prends pas ce trade</b>${L.map(row).join('')}${hard.size ? `<button type="button" class="vdt-go" data-cf-skip>Je ne la prends pas</button><small>Elle reste dans ton Journal, avec les « pas prises ».</small>` : ''}</div>`
     : L.length ? `<div class="vdt warn"><b>Avant de passer l’ordre</b>${L.map(row).join('')}</div>` : '');
-  cfSync();
+  setHtml($('cfLes'), cfLessonHtml()); cfSync();
   /* un refus vient de tomber : on montre le verdict ; sinon la carte suivante */
   const fell = hard.size > (CF.nh || 0) && Date.now() - CF.tap < 1500 && pTab === 'test'; CF.nh = hard.size;
   if (fell) { CF.jump = ''; setTimeout(() => { const z = $('workTest').getBoundingClientRect(), d = z.bottom - (bottomObstacle() - 14); if (d > 0) scrollTo({ top: scrollY + d, behavior: 'smooth' }); }, 60); }

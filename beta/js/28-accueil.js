@@ -160,9 +160,11 @@ function hmActHtml(V) {
   const bad = V.vt === 'bad', live = hmLiveN() > 0;
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
   /* le graphique est dans la barre du bas ; Stop ou pause : la suite utile est de relire */
-  return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live || planOpen ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}Préparer une position</button>`}
-    <div class="ha-g">${tile('ana', 'read', 'Analyser')}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
+  return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live || planOpen ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}${hmDraft() ? `Reprendre ${esc(hmDraft())}` : 'Nouvelle idée'}</button>`}
+    <div class="ha-g">${bad ? tile('ana', 'read', 'Analyser') : ''}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
 }
+
+const hmDraft = () => !$('tId').value && ppDirty() ? idS($('tInstrument').value) : ''; /* une idée commencée : le bouton la reprend, et le dit */
 
 /* ---------- « J'arrête pour aujourd'hui » : le choix d'arrêter, écrit d'avance ----------
    Même journée close que le protocole (settings.dayLog), marquée `vol` : anneau en Stop, toute entrée ensuite = écart (execBreaches).
@@ -227,18 +229,8 @@ function hmStateHtml() {
 
 /* ---------- à faire : une ligne par tâche ---------- */
 function hmLaneData(live) {
-  const byDate = (x, y) => toTs(y.tDate || y.created) - toTs(x.tDate || x.created), S = v => String(v ?? '').trim();
-  const armed = typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [], lnF = new Set(armed.map(s => s.fid).filter(Boolean)); /* entrée armée : sa carte est dans « Entrées armées », pas une 2ᵉ fois ici */
-  const prepd = trades.filter(t => !isClosed(t) && !S(t.tEntryActual) && !lnF.has(t.id)).sort(byDate);
-  const opps = analyses.filter(x => x.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(x.id))), waits = analyses.filter(x => x.aNextKind === 'wait');
   const XL = expoLadder(), bil = XL ? XL.pend.map(p => ({ ...p, t: trades.find(t => t.id === p.id) })).filter(p => p.t).sort((a, b) => a.left - b.left) : []; /* bilan attendu sous 48 h : au-delà, le compteur du droit repart à zéro */
-  const ctP = typeof ctPending === 'function' ? ctPending().filter(p => p.closed) : [], cq = coldQueue(), RV = rvDaily(), rvq = RV.today, OA = typeof ordAvail === 'function' && ordAvail();
-  const tItem = t => `<div class="item ${itemCls(t)}" data-open-t="${t.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="pills"><span data-stylive="${t.id}">${styleBadge(t)}</span>${statusBadge(t)}</span></div>
-      <div class="meta"><span>entrée ${esc(pxTxt(t.tEntryPlan))}</span><span>stop ${esc(pxTxt(t.tStop))}</span>${S(t.tTarget) ? `<span>TP ${esc(pxTxt(t.tTarget))}</span>` : ''}</div>${xcHtml(t)}</div>`;
-  const aItem = x => `<div class="item ${x.aNextKind === 'opp' ? 't-ok' : 't-warn'}" data-open-a="${x.id}">${x.aNextKind === 'opp' ? `<button type="button" class="small-btn aprep" data-prep-a="${x.id}">🎯 Préparer</button>` : ''}
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(anaTitle(x))}</b><span class="pills"><span class="badge ${x.aNextKind === 'opp' ? 'ok' : 'warn'}">${x.aNextKind === 'opp' ? (x.aOppDir === 'Vente' ? '▼ ' : x.aOppDir === 'Achat' ? '▲ ' : '') + esc(x.aOppDir || 'Opportunité') : 'En attente'}</span></span></div>
-      ${x.aNextKind === 'opp' ? `<div class="meta"><span>entrée ${esc(pxTxt(x.aOppEntry))}</span><span>stop ${esc(pxTxt(x.aOppStop))}</span><span>TP ${esc(pxTxt(x.aOppTarget))}</span></div>` : `<small>${esc(String(x.aWaitUntil || x.aWaitWhat || '').slice(0, 110))}</small>`}</div>`;
+  const ctP = typeof ctPending === 'function' ? ctPending().filter(p => p.closed) : [], cq = coldQueue(), RV = rvDaily(), rvq = RV.today;
   const body = (L, r, max) => L.slice(0, max).map(r).join('') + (L.length > max ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(L.length - max, 'autre')} dans le journal.</p>` : '');
   /* relecture : dose du jour, une à la fois */
   const later = RV.later ? `<div class="rvsum rv-later"><span>${rvq.length ? `+ ${RV.later} plus tard` : `✅ ${RV.doneToday} relue${RV.doneToday > 1 ? 's' : ''} aujourd’hui, ${RV.later} plus tard`}<small>${RV_PER_DAY} par jour suffisent</small></span><button type="button" class="ghost small-btn" data-rvextra>Continuer quand même</button></div>` : '';
@@ -253,12 +245,9 @@ function hmLaneData(live) {
     ['bil', 'book', bil.length > 1 ? 'Bilans à faire' : 'Bilan à faire', bil.length ? `${bil[0].t.tInstrument || '—'} ${arw(bil[0].t.tDirection)}, ${bil.every(p => bilCold(p.t)) ? `mieux à froid, dès ${new Date(Math.min(...bil.map(p => closedTs(p.t))) + BIL_COLD).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `deux questions, encore ${bil[0].left} h`}` : '', 'amber', bil.length, () => body(bil, bilCard, 3), bil.length && (bil.some(p => !bilCold(p.t)) || Object.keys(BIL).length) ? 1 : 0],
     ['ct', 'link', 'À relier à une fiche', names(ctP, p => `${p.instr} ${arw(p.dir)}`) + ' clôturée' + (ctP.length > 1 ? 's' : ''), 'blue', ctP.length, () => ctLaneHtml(), 1],
     ['da', 'loop', da.length > 1 ? 'Entrées désarmées' : 'Entrée désarmée', daN ? (da.length > 1 ? 'Ont-elles encore du sens ?' : `${da.length ? `${da[0].inst} ${da[0].side > 0 ? '▲' : '▼'} : ` : ''}encore du sens ?`) : 'À revoir demain', 'amber', da.length, () => daLaneHtml(), daN ? 1 : 0],
-    ['prep', 'target', prepd.length > 1 ? 'Positions préparées' : 'Position préparée', names(prepd, t => `${t.tInstrument || 'Sans instrument'} ${arw(t.tDirection)}${S(t.tEntryPlan) ? ' à ' + pxTxt(t.tEntryPlan) : ''}`), 'green', prepd.length, () => body(prepd, tItem, 3), 1],
-    ['armed', 'pin', armed.length > 1 ? 'Entrées armées' : 'Entrée armée', names(armed, s => `${s.inst} ${s.side > 0 ? '▲' : '▼'}`) + ' attend' + (armed.length > 1 ? 'ent' : '') + ' le prix', 'amber', armed.length, () => lnHomeHtml(), 0],
-    ['opp', 'flag', opps.length > 1 ? 'Opportunités à préparer' : 'Opportunité à préparer', names(opps, anaTitle), 'green', opps.length, () => body(opps, aItem, 3), 1],
+    idLane(),
     ['cold', 'mirror', 'Relecture à froid', 'Ce que tu as déclaré en entrant, 10 s', 'violet', cq.length, () => coldCard(cq[0]) + (cq.length > 1 ? `<p class="hint" style="margin:6px 0 0">+ ${plur(cq.length - 1, 'autre')} ensuite, une à la fois.</p>` : ''), 1],
-    ['rv', 'loop', rvq.length ? (rvq.length > 1 ? 'Sorties à relire' : 'Sortie à relire') : 'Relecture du jour faite', rvq.length ? 'Deux touches chacune' : `${RV.later} plus tard`, 'blue', rvq.length || (RV.q.length ? -1 : 0), rvB, 1],
-    ['wait', 'wait', waits.length > 1 ? 'Analyses en attente' : 'Analyse en attente', names(waits, x => String(x.aWaitUntil || x.aWaitWhat || anaTitle(x))), 'grey', waits.length, () => body(waits, aItem, 3), 0]
+    ['rv', 'loop', rvq.length ? (rvq.length > 1 ? 'Sorties à relire' : 'Sortie à relire') : 'Relecture du jour faite', rvq.length ? 'Deux touches chacune' : `${RV.later} plus tard`, 'blue', rvq.length || (RV.q.length ? -1 : 0), rvB, 1]
   ].filter(l => l[5]);
 }
 function hmTodoHtml(L) {
@@ -275,7 +264,7 @@ function hmLaneShow(k, o) {
   return el;
 }
 /* « va là » depuis n'importe quel écran : 'live' ou une ligne à faire ; faux si elle n'existe pas */
-function hmGo(k) {
+function hmGo(k) { k = ID_KEY[k] || k;
   go('home'); renderHome(); hmLane(k, true);
   const el = $('lane-' + k); if (!el) return false;
   setTimeout(() => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - (typeof kbTop === 'function' ? kbTop() : 56) - 10, behavior: 'smooth' }), 60);
@@ -304,7 +293,7 @@ function hmDayHtml(x, today) {
   const hm = ts => new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }), isT = d => d && dayOf(toTs(d)) === x.k, ev = [], nm = t => `${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}`;
   if (today) {
     acts.filter(a => isT(a.date)).forEach(a => ev.push({ k: 'act', id: '', ts: toTs(a.date), icon: isRed(a) ? '🔥' : stTense(a) ? '😬' : '😌', tone: isRed(a) ? 'bad' : stTense(a) ? 'warn' : 'ok', title: 'Relevé d’état', sub: `${a.level}/10, envie ${a.urge}/10` }));
-    analyses.filter(a => isT(a.created)).forEach(a => ev.push({ k: 'a', id: a.id, ts: toTs(a.created), icon: '🔎', tone: a.aNextKind === 'opp' ? 'ok' : a.aNextKind === 'wait' ? 'warn' : '', title: esc(anaTitle(a)), sub: a.aNextKind === 'opp' ? 'Analyse : opportunité' : a.aNextKind === 'wait' ? 'Analyse en attente' : 'Analyse' }));
+    analyses.filter(a => isT(a.created)).forEach(a => ev.push({ k: 'a', id: a.id, ts: toTs(a.created), icon: '🔎', tone: a.aNextKind === 'opp' ? 'ok' : a.aNextKind === 'wait' ? 'warn' : '', title: esc(anaTitle(a)), sub: a.aNextKind === 'opp' ? 'Idée avec ses niveaux' : a.aNextKind === 'wait' ? 'Idée en attente' : 'Lecture du marché' }));
     trades.forEach(t => {
       if (t.source !== 'retro' && isT(t.created)) ev.push({ k: 't', id: t.id, ts: toTs(t.created), icon: '🎯', tone: 'open', title: nm(t), sub: 'Fiche préparée' });
       if (isExec(t) && isT(t.tExecAt || t.tDate)) ev.push({ k: 't', id: t.id, ts: execTsOf(t), icon: '⏱', tone: 'warn', title: nm(t), sub: t.auto ? 'Entrée non préparée' : t.source === 'retro' ? 'Entrée saisie après coup' : 'Entrée' });
@@ -340,7 +329,7 @@ function navSync(V) {
 function hmHead() {
   const V = hmVerdict();
   hmSet('hDate', esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
-  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
+  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); mnDraw(V); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
   return V;
 }
 function renderHome() {
@@ -374,7 +363,7 @@ $('home').addEventListener('click', async e => {
   if (q('#hActMore') || q('#hSpark')) { goAct(q('#hSpark') ? 'day' : 'now'); return; }
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
-    if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep') newTrade(); else if (k === 'ana') newAnalysis();
+    if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep' || k === 'ana') newTrade(); /* en Stop, lire le marché reste possible : une idée n'est pas une entrée */
     else if (k === 'review') { $('jStatus').value = 'today'; renderTrades(); go('journal'); }
     else { hqOpen = !hqOpen; hmSet('hState', hmStateHtml()); hmHead(); }
   }

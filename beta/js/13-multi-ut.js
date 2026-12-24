@@ -74,28 +74,10 @@ function addImagesToRows(rows, imgs) {
   imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
 }
 function galleryItems(kind) {
-  const uts = kind === 'a' ? newUT : newPUT, extra = kind === 'a' ? newA : newT;
+  const uts = newPUT, extra = newT;
   const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
   return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
 }
-var newUT = emptyUT();
-function renderUT(k) {
-  const box = document.querySelector(`[data-utshots="${k}"]`);
-  if (!box) return;
-  const blk = document.querySelector(`.utblock[data-ut="${k}"]`);
-  renderUTRows(box, newUT[k].images, { gallery: () => galleryItems('a'), onChange: () => { saveDraftA(); markATabs(); if (blk) blk.classList.toggle('has', utHas(newUT[k])); utSync('a', k); renderUtStrip('a'); } });
-  if (blk) blk.classList.toggle('has', utHas(newUT[k]));
-  utSync('a', k);
-  renderUtStrip('a');
-}
-function renderAllUT() { UTS.forEach(([k]) => renderUT(k)); syncTrends('a'); markATabs(); }
-$('prepAna').addEventListener('click', e => {
-  const b = e.target.closest('[data-utadd]');
-  if (!b) return;
-  const k = b.dataset.utadd; if (phCan(phInstOf('a'))) phOpen({ sc: 'a', ut: k }); else phGallery({ sc: 'a', ut: k });
-});
-renderAllUT();
-
 /* ==========================================================================
    30. POSITION : unités de temps, test de travail, « C'est exécuté »
    ========================================================================== */
@@ -203,7 +185,7 @@ $('btnExecuted').onclick = async () => {
 };
 /* « renderAllPUT(); » : appel de démarrage, déplacé dans 99-demarrage.js */
 
-setTimeout(() => { try { utEnhance(); utSyncAll('p'); utSyncAll('a'); } catch (e) { console.warn(e); } }, 0);
+setTimeout(() => { try { utEnhance(); utSyncAll('p'); } catch (e) { console.warn(e); } }, 0);
 /* ==========================================================================
    31. TENDANCE PAR UT, CALCUL PRIX ↔ $ DANS L'ANALYSE
    ========================================================================== */
@@ -213,7 +195,7 @@ function biasOf(u) {
   return '';
 }
 function syncTrends(scope) {
-  const src = scope === 'a' ? newUT : newPUT;
+  const src = newPUT;
   document.querySelectorAll(`.trends[data-trends="${scope}"]`).forEach(g => {
     const cur = (src[g.dataset.ut] || {}).trend || '';
     g.querySelectorAll('[data-trend]').forEach(b => b.classList.toggle('on', b.dataset.trend === cur));
@@ -226,7 +208,7 @@ var utOpen = new Set();
 function utSync(sc, k) {
   if (!utOpen) return;
   const blk = utBlk(sc, k); if (!blk) return;
-  const rows = ((sc === 'a' ? newUT : newPUT)[k] || {}).images || [];
+  const rows = (newPUT[k] || {}).images || [];
   const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
   blk.classList.toggle('n-closed', !open);
   const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
@@ -242,7 +224,7 @@ function utSync(sc, k) {
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
 document.addEventListener('input', e => {
   const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
-  if (blk && e.target.matches('textarea')) { const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', ((sc === 'a' ? newUT : newPUT)[k].images || []).some(r => String(r.note || '').trim())); }
+  if (blk && e.target.matches('textarea')) { const sc = 'p', k = blk.dataset.put; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', (newPUT[k].images || []).some(r => String(r.note || '').trim())); }
 });
 
 /* ---------- UT en grille compacte : une ligne par UT, l'aperçu dessous, une seule UT ouverte à la fois ---------- */
@@ -254,7 +236,7 @@ function utSplitNote(txt) {
 function utEnhance() {
   document.querySelectorAll('.utblock[data-put],.utblock[data-ut]').forEach(blk => {
     if (blk.dataset.enh) return; blk.dataset.enh = '1';
-    const sc = blk.dataset.put ? 'p' : 'a', k = blk.dataset.put || blk.dataset.ut, h = blk.querySelector('.ut-h');
+    const sc = 'p', k = blk.dataset.put, h = blk.querySelector('.ut-h');
     const L = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range' };
     blk.querySelectorAll('.trends [data-trend]').forEach(b => { if (L[b.dataset.trend]) b.innerHTML = L[b.dataset.trend]; else b.classList.add('ut-unsure'); });
     const ob = document.createElement('button'); ob.type = 'button'; ob.className = 'ut-open'; ob.dataset.utopen = sc + ':' + k; ob.setAttribute('aria-label', `Captures, note et repères ${k}`); h.appendChild(ob);
@@ -264,7 +246,7 @@ function utEnhance() {
 }
 function utSumSync(sc, k) {
   const blk = utBlk(sc, k); if (!blk || !blk.dataset.enh) return;
-  const u = (sc === 'a' ? newUT : newPUT)[k] || {}, rows = u.images || [], caps = rows.filter(r => r.data), open = utOpen.has(sc + ':' + k);
+  const u = newPUT[k] || {}, rows = u.images || [], caps = rows.filter(r => r.data), open = utOpen.has(sc + ':' + k);
   const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
   const ob = blk.querySelector('.ut-open'); ob.classList.toggle('on', open); ob.classList.toggle('has', !!(caps.length || text || tags.length));
   ob.innerHTML = open ? '⌃' : caps.length || text || tags.length ? `${caps.length ? '📎' + caps.length : ''}${text ? '✍️' : ''}${!caps.length && !text && tags.length ? '🏷' : ''}` : '＋';
@@ -274,24 +256,24 @@ function utSumSync(sc, k) {
   blk.classList.toggle('ut-closed', !open);
 }
 function utToggle(sc, k) {
-  const key = sc + ':' + k, src = sc === 'a' ? newUT : newPUT, wasOpen = utOpen.has(key);
+  const key = sc + ':' + k, src = newPUT, wasOpen = utOpen.has(key);
   /* une seule UT ouverte : on referme les autres (et on nettoie leurs notes vides) */
-  [...utOpen].filter(x => x.startsWith(sc + ':') && x !== key).forEach(x => { const kk = x.split(':')[1], rows = src[kk].images; for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1); utOpen.delete(x); sc === 'a' ? renderUT(kk) : renderPUT(kk); });
+  [...utOpen].filter(x => x.startsWith(sc + ':') && x !== key).forEach(x => { const kk = x.split(':')[1], rows = src[kk].images; for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1); utOpen.delete(x); renderPUT(kk); });
   if (wasOpen) { const rows = src[k].images; for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1); utOpen.delete(key); }
   else utOpen.add(key);
-  sc === 'a' ? renderUT(k) : renderPUT(k);
+  renderPUT(k);
   if (!wasOpen) { const blk = utBlk(sc, k); setTimeout(() => { const r = blk.getBoundingClientRect(), top = (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--subtop')) || 56) + 70; if (r.top < top || r.top > innerHeight * 0.55) window.scrollBy({ top: r.top - top, behavior: 'smooth' }); }, 30); }
 }
 document.addEventListener('click', e => {
   const z = e.target.closest('[data-utz]');
-  if (z) { e.stopPropagation(); const [sc, k, i] = z.dataset.utz.split(':'), items = galleryItems(sc), row = ((sc === 'a' ? newUT : newPUT)[k].images.filter(r => r.data))[+i]; openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row))); return; }
+  if (z) { e.stopPropagation(); const [sc, k, i] = z.dataset.utz.split(':'), items = galleryItems(sc), row = (newPUT[k].images.filter(r => r.data))[+i]; openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row))); return; }
   const o = e.target.closest('[data-utopen]');
   if (o) { const [sc, k] = o.dataset.utopen.split(':'); utToggle(sc, k); return; }
   const nm = e.target.closest('.utblock .ut-name');
-  if (nm) { const blk = nm.closest('.utblock'); utToggle(blk.dataset.put ? 'p' : 'a', blk.dataset.put || blk.dataset.ut); }
+  if (nm) { const blk = nm.closest('.utblock'); utToggle('p', blk.dataset.put); }
 }, true);
 /* ---------- bandeau multi-UT : la lecture d’un coup d’œil + alignement avec la direction ---------- */
-function utBlk(sc, k) { return document.querySelector(sc === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`); }
+function utBlk(sc, k) { return document.querySelector(`.utblock[data-put="${k}"]`); }
 function utAlignHtml(src, dir) {
   const set = UTS.filter(([k]) => src[k] && src[k].trend).map(([k]) => [k, src[k].trend]);
   if (!set.length) return '<div class="ut-align none">Touche une tendance : la structure se dessine.</div>';
@@ -314,18 +296,18 @@ function utAlignHtml(src, dir) {
   return '<div class="ut-align">Aucune UT directionnelle : range ou incertitude partout. Patience, ou trade de range assumé.</div>';
 }
 function renderUtStrip(sc) {
-  const box = $(sc === 'a' ? 'aUtStrip' : 'pUtStrip'); if (!box) return;
-  const src = sc === 'a' ? newUT : newPUT, ICON = { up: '▲', down: '▼', range: '↔', unsure: '?' };
+  const box = $('pUtStrip'); if (!box) return;
+  const src = newPUT, ICON = { up: '▲', down: '▼', range: '↔', unsure: '?' };
   box.innerHTML = UTS.map(([k]) => {
     const u = src[k] || {}, n = (u.images || []).filter(r => r.data).length, notes = (u.images || []).filter(r => String(r.note || '').trim()).length;
     const blk = utBlk(sc, k), off = blk && blk.classList.contains('ut-off');
     return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
   }).join('');
   if (typeof phAllSync === 'function' && typeof CT !== 'undefined') { phAllSync(sc); phSoon(); }
-  const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign');
+  const al = $('pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
   const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */
-  if (al) al.innerHTML = seg + utAlignHtml(src, sc === 'p' ? $('tDirection').value : $('aOppDir')?.value || '');
+  if (al) al.innerHTML = seg + utAlignHtml(src, $('tDirection').value);
 }
 document.addEventListener('click', e => {
   const go = e.target.closest('[data-utgo]');
@@ -337,18 +319,18 @@ document.addEventListener('click', e => {
   }
   const nt = e.target.closest('[data-utnote]') || e.target.closest('[data-utprev]');
   if (nt) {
-    const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = (sc === 'a' ? newUT : newPUT)[k].images;
+    const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = newPUT[k].images;
     if (utOpen.has(sc + ':' + k) && nt.dataset.utnote) {
       /* deuxième appui : on replie, les notes vides disparaissent */
       for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1);
       utOpen.delete(sc + ':' + k);
-      sc === 'a' ? renderUT(k) : renderPUT(k);
+      renderPUT(k);
       return;
     }
     utOpen.add(sc + ':' + k);
     let target = rows.find(r => !r.data) || rows[rows.length - 1];
     if (!target) { target = { note: '' }; rows.push(target); }
-    sc === 'a' ? renderUT(k) : renderPUT(k);
+    renderPUT(k);
     const i = rows.indexOf(target), ta = utBlk(sc, k).querySelector(`textarea[data-i="${i}"]`);
     if (ta) { autoGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
     return;
@@ -358,13 +340,13 @@ document.addEventListener('click', e => {
   const tag = e.target.closest('[data-uttag]');
   if (tag) {
     /* repère ajouté à la dernière note (ou nouvelle note) : lecture structurée en un geste, sans clavier */
-    const [sc, k] = tag.closest('[data-uttags]').dataset.uttags.split(':'), rows = (sc === 'a' ? newUT : newPUT)[k].images;
+    const [sc, k] = tag.closest('[data-uttags]').dataset.uttags.split(':'), rows = newPUT[k].images;
     let r = rows[rows.length - 1];
     if (!r) { r = { note: '' }; rows.push(r); }
     const cur = String(r.note || '').trim(), t = tag.dataset.uttag;
     if (new RegExp('(^|· )' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( ·|$)').test(cur)) { toast(`« ${t} » est déjà noté.`); return; }
     r.note = cur ? `${cur} · ${t}` : t;
-    sc === 'a' ? (renderUT(k), markATabs()) : (renderPUT(k), markPTabs());
+    renderPUT(k); markPTabs();
     const pv = utBlk(sc, k).querySelector('.ut-prev'); pv.classList.remove('flash'); void pv.offsetWidth; pv.classList.add('flash');
     tag.classList.add('on'); setTimeout(() => tag.classList.remove('on'), 400);
   }
@@ -373,50 +355,33 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.trends [data-trend]');
   if (!b) return;
   const g = b.closest('.trends'), scope = g.dataset.trends, k = g.dataset.ut;
-  const obj = (scope === 'a' ? newUT : newPUT)[k];
+  const obj = newPUT[k];
   obj.trend = obj.trend === b.dataset.trend ? '' : b.dataset.trend;
   syncTrends(scope);
-  const blk = document.querySelector(scope === 'a' ? `.utblock[data-ut="${k}"]` : `.utblock[data-put="${k}"]`);
+  const blk = document.querySelector(`.utblock[data-put="${k}"]`);
   if (blk) blk.classList.toggle('has', utHas(obj));
-  if (scope === 'a') markATabs(); else markPTabs();
+  markPTabs();
 });
 
-CTX.ana = { entry: () => num($('aOppEntry').value), lot: () => num($('aOppLot').value), dir: () => $('aOppDir').value, inst: () => $('aInstrument').value.trim(), raw: () => $('aOppEntry').value, hintEl: () => $('aCalcHint'), after: () => markATabs() };
-const ANA_PAIRS = [
-  { c: 'ana', p: 'aOppStop', m: 'aOppLoss', k: 'stop', last: null },
-  { c: 'ana', p: 'aOppTarget', m: 'aOppGain', k: 'target', last: null }
-];
-PAIRS.push(...ANA_PAIRS);
-ANA_PAIRS.forEach(pr => {
-  const run = from => syncPairGeneric(pr.k, $(pr.p), $(pr.m), from, CTX[pr.c], false, false);
-  $(pr.p).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'p'; run('p'); } });
-  $(pr.m).addEventListener('input', e => { if (e.isTrusted) { pr.last = 'm'; run('m'); } });
-});
-['aOppEntry', 'aOppLot', 'aInstrument'].forEach(id => $(id).addEventListener('input', () => refreshPairs('ana')));
-$('aOppDir').addEventListener('change', () => { refreshPairs('ana'); renderUtStrip('a'); });
-syncTrends('a');
 syncTrends('p');
 
 function secOf(m) {
   return /réponse|raison écrite|honnêteté|justification|contradiction|avantage|faits du graphique/.test(m) ? 'test' : /relevé|pause|max positions|série|journée|ligne d’arrêt du jour atteinte/.test(m) ? 'state' : 'levels';
 }
 function fitDock() {
-  const dk = [$('prepareStickyBar'), $('anaDock'), $('actDock'), $('setDock')].find(x => !x.classList.contains('hide'));
+  const dk = [$('prepareStickyBar'), $('actDock'), $('setDock')].find(x => !x.classList.contains('hide'));
   document.documentElement.style.setProperty('--dockh', (dk ? dk.offsetHeight : 0) + 'px');
 }
 function syncDock() {
-  const pos = curPage === 'prepare' && prepTab === 'pos';
-  const ana = curPage === 'prepare' && prepTab === 'ana', act = curPage === 'activation' && actV === 'now';
+  const pos = curPage === 'prepare', act = curPage === 'activation' && actV === 'now';
   $('prepareStickyBar').classList.toggle('hide', !pos);
-  $('anaDock').classList.toggle('hide', !ana);
   $('actDock').classList.toggle('hide', !act); $('setDock').classList.add('hide'); /* 45-reglages.js : seulement si quelque chose attend */
-  document.body.classList.toggle('dock-on', pos || ana || act);
+  document.body.classList.toggle('dock-on', pos || act);
   fitDock();
 }
 new ResizeObserver(fitDock).observe($('prepareStickyBar'));
 /* le bandeau UT colle juste sous la barre d’onglets, quelle que soit sa hauteur */
-['pTabs', 'aFormTabs'].forEach(id => { const el = $(id); if (el) new ResizeObserver(() => { const h = el.offsetHeight; if (h) document.documentElement.style.setProperty('--tabh', h + 'px'); }).observe(el); });
-new ResizeObserver(fitDock).observe($('anaDock'));
+['pTabs'].forEach(id => { const el = $(id); if (el) new ResizeObserver(() => { const h = el.offsetHeight; if (h) document.documentElement.style.setProperty('--tabh', h + 'px'); }).observe(el); });
 new ResizeObserver(fitDock).observe($('actDock'));
 
 /* ---------- R prévu (TP) vs R réalisé (sortie réelle) ---------- */

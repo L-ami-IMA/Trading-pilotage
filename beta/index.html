@@ -36,6 +36,7 @@
     <div id="hProto"></div>
     <div id="hDial"></div>
     <div id="hLive"></div>
+    <div id="hMorn"></div>
     <div id="hWatch"></div>
     <div id="pauseSasH"></div>
     <div id="hPlan" data-dplan="home"></div>
@@ -85,7 +86,7 @@
 
   <!-- ANALYSES -->
   <section id="analyses" class="page">
-    <div class="jsw"><button type="button" class="" onclick="go('journal')">Positions</button><button type="button" class="on" onclick="go('analyses')">Analyses</button></div>
+    <div class="jsw"><button type="button" class="" onclick="go('journal')">Positions</button><button type="button" class="on" onclick="go('analyses')">Idées</button></div>
     <div class="card" id="aListCard">
       <select id="aSuiteF" class="hide" aria-hidden="true"><option value=""></option><option value="opp">opp</option><option value="wait">wait</option><option value="none">none</option></select>
       <div id="aTop" class="hide">
@@ -106,10 +107,9 @@
 
   <!-- PREPARER -->
   <section id="prepare" class="page">
-    <div class="xseg" id="prepTabs"><button type="button" data-pt="ana">Analyse</button><button type="button" class="on" data-pt="pos">Position</button></div>
     <div id="prepPos">
     <div class="card">
-      <div class="pp-h"><div><h2 id="tHeading">Nouvelle position</h2><div id="ppTitle" class="pp-t hide"></div><div id="ppSum" class="pp-s"></div></div>
+      <div class="pp-h"><div><h2 id="tHeading">Nouvelle idée</h2><div id="ppTitle" class="pp-t hide"></div><div id="ppSum" class="pp-s"></div></div>
         <button type="button" class="pp-x" id="dupLast" title="Reprendre instrument, direction, mode et lot de la dernière fiche">Reprendre la dernière</button>
         <button type="button" class="pp-x" id="ppClear">Vider</button><span class="hide"><span id="tStatusBadge"></span></span></div>
       <input type="hidden" id="tId">
@@ -197,20 +197,25 @@
         
         <div class="grid">
           <div class="full"><label>Type d’entrée</label><div class="chips" id="scnChips" style="margin-top:0"><button type="button" class="chip scn scn-orange" data-sc="anti">🎯 Sur le niveau<small>anticipation</small></button><button type="button" class="chip scn scn-green" data-sc="conf">✅ Après un signal<small>confirmation</small></button></div><div id="etInfo"></div></div>
-          <div class="full"><label>Contexte</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H3 en correction vers 43 700, M15 qui ralentit."></textarea></div>
+          <div class="full"><label>Contexte</label><textarea id="tContext" rows="2" placeholder="Ex. W1 et D1 haussiers, H3 en correction vers 43 700, M15 qui ralentit."></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="tContext" data-text="Tendance : ">Tendance</button><button type="button" class="chip" data-starter-to="tContext" data-text="Niveaux clés : ">Niveaux clés</button><button type="button" class="chip" data-starter-to="tContext" data-text="Structure : ">Structure</button><button type="button" class="chip" data-starter-to="tContext" data-text="Ce qui me manque : ">Ce qui me manque</button></div></div>
           <div class="full"><label>Ton scénario</label><textarea id="tAnticip" rows="2" placeholder="Ex. Rebond sur 43 700 puis retour vers le plus haut à 44 000."></textarea></div>
           <div class="full"><label>Pourquoi elle mérite ton capital</label><textarea id="tReason" rows="2" placeholder="Ex. Zone D1 testée 3 fois, tendance de fond alignée : stop court, cible à 2 R."></textarea></div>
           <div class="full"><label>Le signal exact que tu attends</label><textarea id="tConfirm" rows="2" placeholder="Ex. Clôture M5 au-dessus de la mèche de rejet."></textarea></div>
           <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution" rows="2" placeholder="Ex. Ordre limite à 43 705, pendant la séance US, avant 16 h."></textarea></div>
           <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement" rows="2" placeholder="Ex. Break even à +1 R, partiel à 1,5 R, sortie si clôture H1 sous la zone."></textarea></div>
-          <div class="full capline"><b>🖼 Mon scénario</b><button type="button" class="cap-pill" id="tAddBtn"><span class="ph-l">Capture</span><span id="tPreviewCount"></span></button><button type="button" class="cap-pill ph-g hide" id="tAddGal" data-phgal="p:" aria-label="Image de la galerie"></button></div>
+          <div class="full capline capbig"><div><b>Mon scénario</b><small>Trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="tAddBtn"><span class="ph-l">Capture</span><span id="tPreviewCount"></span></button><button type="button" class="cap-pill ph-g hide" id="tAddGal" data-phgal="p:" aria-label="Image de la galerie"></button></div>
           <div class="full" style="margin-top:-6px"><input id="tFiles" type="file" accept="image/*" multiple hidden><div id="tPreview" class="srows"></div></div>
+          <div class="full"><label>Nom <small class="hint">facultatif</small></label><input id="tName" autocomplete="off" placeholder="Ex. Retour sur le bas du canal"></div>
           <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea><textarea id="tNotes"></textarea></div>
         </div>
       </div>
 
       <div class="ppanel" data-pp="levels"><h3 class="sec-title">🎯 Lot, prix et risque</h3>
         <div class="grid">
+        <div class="full kw" id="fuKindBox"><input type="hidden" id="tKind"><div class="seg pp-k" data-for="tKind"><button type="button" data-v="">J’ai mes niveaux</button><button type="button" data-v="wait">J’attends</button></div></div>
+        <div class="full kw hide" id="fuWait"><input type="hidden" id="tWatch"><div id="fuWatch"></div>
+          <label>Ce que tu attends, ou ne comprends pas encore <small class="hint" id="fuWaitH"></small></label><textarea id="tWaitWhat" rows="2" placeholder="Ex. Une vraie réaction sur le bas du canal, ou que la nouvelle de 14 h 30 soit passée."></textarea>
+          <details class="dt" id="fuWaitMore"><summary>Plus de détails</summary><label>Jusqu’où tu attends</label><textarea id="tWaitUntil" rows="1" placeholder="Un niveau, une heure, une structure"></textarea><label>Le scénario qui lèverait le doute</label><textarea id="tWaitScn" rows="1"></textarea></details></div>
         <div class="full" id="tPlaceBox"><button type="button" class="place-btn" id="tPlace">📈 Placer sur le graphique<small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
         <div class="full"><label>Direction <small class="hint">· après ta lecture</small></label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select><div id="pUtAlign2" style="margin-top:8px"></div></div>
         <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
@@ -249,6 +254,7 @@
         <div id="fxBanner"></div>
         <div id="cfCards">
           <div data-fxh="t"></div>
+          <div id="cfLes"></div>
           <div class="cq" data-cq="head"><button type="button" class="cq-h" data-cq-t="head"></button><div class="cq-b">
             <div class="cfq"><h5 id="cfQ1"></h5><div class="seg" data-for="tAnsMiss"><button type="button" data-v="yes" data-tone="ok">Oui</button><button type="button" data-v="no" data-tone="bad">Non</button></div><div class="cf-ch" id="cfChMiss"></div></div>
             <div class="cfq" id="cfQ2"><h5>Qu’est-ce qui te pousse <b>vraiment</b> ?<small>plusieurs possibles</small></h5><div class="chips" id="tSelfP"></div><div class="cf-ch" id="cfChSelf"></div></div>
@@ -287,125 +293,12 @@
       </div>
     </div>
     </div>
-    <div id="prepAna" class="hide">
-    <div class="card">
-      <div class="pp-h"><div><h2 id="aHeading">Nouvelle analyse</h2><div id="apTitle" class="pp-t hide"></div><div id="apSum" class="pp-s"></div></div>
-        <button type="button" class="pp-x" id="apClear">Vider</button></div>
-      <input type="hidden" id="aId">
-      <div class="ahead"><div id="aStateCard" class="scard-box"></div><div>
-        <input type="hidden" id="aDate">
-        <input type="hidden" id="aBias">
-        <input type="hidden" id="aUT"><input type="hidden" id="aType" value="Multi-UT">
-      </div></div>
-      <div class="tabbar" id="aFormTabs">
-        <button type="button" data-atab="uts">🔭 UT</button>
-        <button type="button" data-atab="scen">🧭 Scénario</button>
-        <button type="button" data-atab="next">➜ Suite</button>
-      </div>
-      <div class="apanel" data-pa="uts"><h3 class="sec-title">🔭 UT</h3>
-        <div class="instcol"><label>Instrument</label><input id="aInstrument" class="hide" autocomplete="off"><div id="aInstChips" class="chips"></div></div>
-        
-        <label class="pp-l">Tendance, de la plus grande UT à la plus petite</label>
-        <div class="ut-strip-wrap"><div class="ut-strip" id="aUtStrip"></div></div><div id="aUtAlign" style="margin-bottom:6px"></div>
-        <div class="utblock" data-ut="W1">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="a" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
-          <div class="srows" data-utshots="W1"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="W1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:W1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:W1">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:W1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-        <div class="utblock" data-ut="D1">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">D1</span><small>Journalier</small></div><div class="trends" data-trends="a" data-ut="D1"><button type="button" data-trend="up" title="Haussier" aria-label="D1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="D1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="D1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="D1 incertain">?</button></div></div>
-          <div class="srows" data-utshots="D1"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="D1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:D1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:D1">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:D1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-        <div class="utblock" data-ut="H3">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">H3</span><small>3 heures</small></div><div class="trends" data-trends="a" data-ut="H3"><button type="button" data-trend="up" title="Haussier" aria-label="H3 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H3 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H3 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H3 incertain">?</button></div></div>
-          <div class="srows" data-utshots="H3"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H3">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H3">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H3">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:H3"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-        <div class="utblock" data-ut="H1">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">H1</span><small>1 heure</small></div><div class="trends" data-trends="a" data-ut="H1"><button type="button" data-trend="up" title="Haussier" aria-label="H1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="H1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="H1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="H1 incertain">?</button></div></div>
-          <div class="srows" data-utshots="H1"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="H1">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:H1">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:H1">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:H1"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-        <div class="utblock" data-ut="M15">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">M15</span><small>15 min</small></div><div class="trends" data-trends="a" data-ut="M15"><button type="button" data-trend="up" title="Haussier" aria-label="M15 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M15 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M15 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M15 incertain">?</button></div></div>
-          <div class="srows" data-utshots="M15"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M15">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M15">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M15">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:M15"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-        <div class="utblock" data-ut="M5">
-          <div class="ut-h"><div class="ut-name"><span class="ut-k">M5</span><small>5 min</small></div><div class="trends" data-trends="a" data-ut="M5"><button type="button" data-trend="up" title="Haussier" aria-label="M5 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="M5 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="M5 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="M5 incertain">?</button></div></div>
-          <div class="srows" data-utshots="M5"></div>
-          <div class="ut-prev hide"></div>
-          <div class="ut-tools"><button type="button" class="ut-tool" data-utadd="M5">📎 Capture</button><button type="button" class="ut-tool" data-utnote="a:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-uttagtog="a:M5">🏷 Repères</button></div>
-          <div class="ut-tags hide" data-uttags="a:M5"><button type="button" class="chip" data-uttag="Tendance claire">Tendance claire</button><button type="button" class="chip" data-uttag="Range">Range</button><button type="button" class="chip" data-uttag="Support">Support</button><button type="button" class="chip" data-uttag="Résistance">Résistance</button><button type="button" class="chip" data-uttag="Cassure">Cassure</button><button type="button" class="chip" data-uttag="Retest">Retest</button><button type="button" class="chip" data-uttag="Impulsion">Impulsion</button><button type="button" class="chip" data-uttag="Correction">Correction</button><button type="button" class="chip" data-uttag="Liquidité prise">Liquidité prise</button><button type="button" class="chip" data-uttag="Ralentissement">Ralentissement</button></div>
-        </div>
-      </div>
-      <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario <span class="fold-prog" id="aFoldProg"></span></h3><div class="grid">
-        <div class="full"><label>Ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
-        <div class="full"><label>Ton scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
-        <div class="full capline capbig"><div><b>🖼 Mon scénario futur</b><small>L’image principale de la fiche : trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="aAddBtn"><span class="ph-l">Capture</span><span id="aPreviewCount"></span></button><button type="button" class="cap-pill ph-g hide" id="aAddGal" data-phgal="a:" aria-label="Image de la galerie"></button></div>
-        <div class="full" style="margin-top:-6px"><input id="aFiles" type="file" accept="image/*" multiple hidden><div id="aPreview" class="srows"></div></div>
-        <div class="full hide"><textarea id="aNote"></textarea></div>
-      </div></div>
-      <div class="apanel" data-pa="next"><div class="grid">
-        <div class="full" id="aNextBox">
-          <label class="pp-l">Cette analyse mène à…</label>
-          <input type="hidden" id="aNextKind">
-          <div class="seg" data-for="aNextKind"><button type="button" data-v="opp">Une opportunité proche</button><button type="button" data-v="wait">J’attends, ou je ne comprends pas</button></div>
-          <div id="aOpp" class="hide" style="margin-top:12px">
-            <label>Direction <small class="hint">· après ta lecture</small></label>
-            <input type="hidden" id="aOppDir">
-            <div class="seg" data-for="aOppDir"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div>
-            <div id="aUtAlign2" style="margin-top:8px"></div>
-            <label style="margin-top:14px">Type d’entrée</label>
-            <input type="hidden" id="aOppType">
-            <div class="seg" data-for="aOppType"><button type="button" data-v="Anticipation">Anticipation</button><button type="button" data-v="Confirmation">Confirmation</button></div>
-            <div class="grid" style="margin-top:8px">
-              <div class="full" id="aPlaceBox"><button type="button" class="place-btn" id="aPlace">📈 Placer sur le graphique<small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
-              <div class="full" id="aLadder"></div>
-              <div class="full pxgrid" id="aPxGrid"><input type="hidden" id="aLnE"><input type="hidden" id="aLnS"><input type="hidden" id="aLnT">
-                <div class="pxrow pr-tp"><span class="pxlab">🎯 TP<small class="pxln" id="aLnTN"></small></span><input id="aOppTarget" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppGain" type="number" step="0.01" inputmode="decimal" placeholder="💲 gain"></div></div>
-                <div class="pxrow pr-e"><span class="pxlab">➜ Entrée<small class="pxln" id="aLnEN"></small></span><input id="aOppEntry" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="pxusd pxnote" id="aEntryNote"></div></div>
-                <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop<small class="pxln" id="aLnSN"></small></span><input id="aOppStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="aOppLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
-              </div>
-              <div class="full"><div class="rrq" data-rrctx="ana"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
-              <div class="full rcard"><div class="rcard-h"><label for="aOppRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="aOppRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
-                <div id="aLotSug"></div>
-                <div class="rcard-lot"><label for="aOppLot">Lot prévu</label><input id="aOppLot" type="number" step="0.01" inputmode="decimal" placeholder="0.25"></div></div>
-              <div class="full" id="aCalcHint"></div>
-              <div class="full"><label>Condition de déclenchement</label><textarea id="aOppCond" placeholder="Qu’est-ce qui doit se passer pour entrer ?"></textarea></div>
-            </div>
-          </div>
-          <div id="aWait" class="hide grid" style="margin-top:12px">
-            <div class="full"><label>Ce que j’attends / ce que je ne comprends pas</label><textarea id="aWaitWhat"></textarea></div>
-            <div class="full"><label>Jusqu’où j’attends (niveau, heure, structure)</label><textarea id="aWaitUntil"></textarea></div>
-            <div class="full"><label>Scénario qui lèverait le doute</label><textarea id="aWaitScenario"></textarea></div>
-          </div>
-        </div>
-        <div class="full"><label>Nom <small class="hint">· facultatif, l’instrument sert de titre par défaut</small></label><input id="aName" placeholder="Ex : BTC · retournement hebdomadaire" autocomplete="off"></div>
-      </div></div>
-      <div class="actions hide">
-        <button id="saveA" class="hide">Enregistrer l'analyse</button>
-        <button class="secondary" onclick="clearA()">Vider le formulaire</button>
-      </div>
-    </div>
-    </div>
   </section>
 
   <!-- POSITION DÉJÀ EXÉCUTÉE -->
   <!-- JOURNAL -->
   <section id="journal" class="page">
-    <div class="jsw"><button type="button" class="on" onclick="go('journal')">Positions</button><button type="button" class="" onclick="go('analyses')">Analyses</button></div>
+    <div class="jsw"><button type="button" class="on" onclick="go('journal')">Positions</button><button type="button" class="" onclick="go('analyses')">Idées</button></div>
     <div class="card" id="jListCard">
       <select id="jStatus" class="hide" aria-hidden="true"><option value=""></option><option value="ok">ok</option><option value="ko">ko</option><option value="bil">bil</option><option value="prep">prep</option><option value="open">open</option><option value="done">done</option><option value="today">today</option><option value="review">review</option><option value="retro">retro</option><option value="impulse">impulse</option><option value="skip">skip</option></select>
       <select id="jMode" class="hide" aria-hidden="true"><option value=""></option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select>
@@ -468,18 +361,9 @@
     <div class="pp-r">
       <button type="button" id="stickyGuardStatus" class="pd-stop ok">✅</button>
       <button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer la fiche</button>
+      <button type="button" class="pp-keep hide" id="ppKeep">Garder</button>
       <button type="button" class="pp-n" id="ppNext"></button>
       <button type="button" id="btnExecuted" class="btn-green off">⚡ J’entre maintenant</button>
-    </div>
-  </div>
-</div>
-<div id="anaDock" class="pdock pp-dock hide" data-noswipe>
-  <div class="pd-in">
-    <div id="aMissing" class="pd-miss"></div>
-    <div class="pp-r">
-      <button type="button" id="aGuard" class="pd-stop todo"></button>
-      <button type="button" id="aSaveDock" class="btn-save-pos-a">Enregistrer l’analyse</button>
-      <button type="button" class="pp-n" id="apNext"></button>
     </div>
   </div>
 </div>
@@ -571,6 +455,10 @@
 <script src="js/49-desarmees.js"></script>
 <script src="js/50-jours-fermes.js"></script>
 <script src="js/51-garde-fous.js"></script>
+<script src="js/52-idees.js"></script>
+<script src="js/53-attentes.js"></script>
+<script src="js/54-fiche-unique.js"></script>
+<script src="js/55-lectures.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

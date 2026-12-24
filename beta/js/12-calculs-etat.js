@@ -137,7 +137,6 @@ document.addEventListener('click', async e => {
   $('sPv').value = settings.pv;
   renderPvTable();
   refreshPairs('pos');
-  refreshPairs('ana');
   updatePrepareStatus();
   toast(`Valeur du point enregistrée pour ${inst}.`);
 });

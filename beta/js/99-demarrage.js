@@ -1,7 +1,6 @@
 /* Démarrage : appels qui utilisent des fonctions réparties dans les autres fichiers.
    Ils tournaient au fil du fichier unique ; ici, tout est chargé avant eux. */
 setPTab('state');
-setATab('uts');
 renderAllPUT();
 fxSync('t');
 
@@ -9,17 +8,17 @@ fxSync('t');
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('sessionBar').classList.add('hide');
   setStack();
-  $('aDate').value = now();
   $('tDate').value = now();
   updatePrepareStatus();
   try {
     db = await openDB();
     await loadSettings();
     await refresh();
+    mnSeen(); if (mnOpen()) renderHome(); /* le point du matin, dès l'ouverture */
     await ensureSnapshots();
     await migrateEntry();
     await restoreDraft();
-    await restoreDraftA();
+    await fuOldDraft();
     styleTick();
     askPersist();
     ctInit().catch(() => {});

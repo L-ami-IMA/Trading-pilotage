@@ -236,7 +236,7 @@ $('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol :
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 
-['t', 'a'].forEach(k => { const sc = k === 't' ? 'p' : 'a'; $(k + 'AddBtn').onclick = () => phCan(phInstOf(sc)) ? phOpenScen(sc) : $(k + 'Files').click(); });
+$('tAddBtn').onclick = () => phCan(phInstOf()) ? phOpenScen('p') : $('tFiles').click();
 
 /* ==========================================================================
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)
