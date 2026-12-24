@@ -72,6 +72,7 @@ with sync_playwright() as pw:
     T('analyse complète',p.evaluate('anaTodo.length+anaViol.length')==0); p.tap('#aSaveDock'); p.wait_for_timeout(800); T('enregistrée → Accueil, ligne ouverte',vis(p,'#lane-opp [data-prep-a]')); p.locator('#lane-opp [data-prep-a]').tap(); p.wait_for_timeout(600)
     T('analyse → position : prix repris',p.locator('#tEntryPlan').input_value()=='24200'); p.tap('[data-ptab=uts]'); p.wait_for_timeout(300); T('analyse liée visible à l’étape Marché',vis(p,'#anaBridge .pa-l')); p.evaluate('scrollTo(0,0)'); snap(p,'a4',True)
     p.tap('#ppClear'); p.tap('#ppClear'); p.wait_for_timeout(300); T('partir d’une analyse proposé',vis(p,'#anaBridge [data-pa-pick]')); snap(p,'a5'); print(' erreurs',e); R.append(not e); ctx.close()
+    ctx,p,e=opened(b,'plein'); p.evaluate('newTrade()'); p.wait_for_timeout(400); p.tap('#prepTabs [data-pt=ana]'); p.wait_for_timeout(400); T('onglet Analyse : le bouton du bas a un nom dès l’arrivée','Suivant' in p.inner_text('#apNext')); ctx.close()
     # ---- largeurs + exécutée intacte
     for w in (360,320,768):
         ctx,p,e=opened(b,'matin',w=w); p.evaluate('newTrade()'); p.wait_for_timeout(300)

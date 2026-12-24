@@ -412,7 +412,7 @@ function setPrepTab(tab) {
   $('prepPos').classList.toggle('hide', tab !== 'pos');
   $('prepAna').classList.toggle('hide', tab !== 'ana');
   document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
-  syncDock();
+  syncDock(); if (dataLoaded) { if (tab === 'ana') ppSyncA(); else ppSync(); } /* barre du pouce à jour dès l'arrivée : elle montrait un bouton bleu vide */
   window.scrollTo(0, 0);
   requestAnimationFrame(growAll);
 }

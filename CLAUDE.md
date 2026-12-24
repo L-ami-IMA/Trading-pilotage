@@ -6,7 +6,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 22 h 45** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **État au 24/12/2026, 23 h 00** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
@@ -531,7 +531,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 22 h 45)
+## Où on en est (24/12/2026, 23 h 00)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
@@ -583,6 +583,14 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 **Feuille de route comportement : les 7 points sont faits (23/12), dans la bêta.** À regarder avec lui après deux ou trois semaines d'usage :
 quelles phrases le font renoncer, si un signe d'agitation se détache (20 positions relevées au moins), si les trois touches l'agacent ou l'aident.
 Principes : pas de culpabilisation après une faute, choc seulement avant d'entrer ; jamais de blocage de la réalité ; l'appli n'est pas un soin.
+
+**Regard sur l'ensemble (24/12, 23 h, sa question : « tu améliorerais quoi ? »), PROPOSÉ, rien de commencé, rien d'accepté** — constat vérifié dans le code :
+1. Le graphique ne montre ni les analyses vivantes ni les fiches préparées (seulement tracés, ticket, ordres, positions) → y dessiner leurs niveaux, discrets, à toucher.
+2. « J'attends » (`aWaitWhat`, `aWaitUntil`) est du texte libre : l'appli demande « C'est arrivé ? » alors qu'elle sait détecter contact et cassure → attente posée sur une ligne. À faire avec le point du matin.
+3. `rdSince` sait si une analyse est morte ou partie sans lui, mais ce n'est ni gardé ni compté dans Évolution → « tes lectures : x sur y justes ». Jamais en argent manqué (règle des entrées désarmées : pas de regret).
+4. Analyse et Position redemandent les mêmes choses, et l'Accueil a quatre lignes pour une même idée (attente, opportunité, préparée, armée) → une seule fiche qui mûrit. Gros changement, à décider d'après son usage.
+5. La leçon ne revient que dans les situations à risque (`sitLesson`), jamais devant un setup pareil → la montrer dans la Confrontation.
+Question posée : quand il repère quelque chose, écrit-il une analyse d'abord, ou va-t-il droit à la fiche ou à l'ordre ?
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; 
 carte « En cours » et fiche encore en emojis.
