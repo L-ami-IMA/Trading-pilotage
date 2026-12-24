@@ -33,10 +33,10 @@ function cvBuild() {
   if (CV.el) return;
   const el = document.createElement('div');
   el.id = 'cv'; el.className = 'cv';
-  /* en-tête sur UNE ligne : ✕ · instrument (point = en direct) · les six UT, toutes visibles.
-     En bas, sous le pouce : les outils de tracé, ce qui est en cours, et l'ordre. Rien ne couvre les bougies. */
-  el.innerHTML = `<div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i></i></button>`).join('')}</div></div>
-    <div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
+  /* tout est en bas, sous le pouce (24/12, sa demande) : ✕ · instrument (point = en direct) · les six UT, puis les outils de tracé, ce qui est en cours et l'ordre.
+     La ligne des UT n'est jamais recouverte : les réglages d'un trait remplacent les outils (#cvSelZ), le reste s'ouvre au-dessus d'elle (#cvSelU). */
+  el.innerHTML = `<div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
+    <div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i></i></button>`).join('')}</div><div class="cv-selz cv-selu" id="cvSelU"></div></div>
     <div class="cv-dock" id="cvDock"><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button></div></div>
     <div class="cv-selz" id="cvSelZ"></div>`;
   document.body.appendChild(el);
@@ -417,6 +417,7 @@ function cvDraw() {
     x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
     cvOhlc(x, B[Math.min(i, n - 1)], dg);
   }
+  phDots(x, y);
   if (CV.shot) return; /* photo : rien d'autre que le dessin */
   phMark(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync();
 }
@@ -655,7 +656,7 @@ async function cvDrLoad() {
   cvDirty();
 }
 function cvDrSave() { if (CV.drAll) dbPut('meta', { id: 'cvDraws', byInst: CV.drAll }).catch(() => toast('Trait non enregistré (stockage).', true)); }
-const cvDrList = () => (CV.drAll && CV.drAll[CV.inst]) || [];
+const cvDrList = () => { const L = (CV.drAll && CV.drAll[CV.inst]) || []; return CV.shotT ? L.filter(d => !d.at || Date.parse(d.at) <= CV.shotT) : L; }; /* photo d'un moment passé : seulement les traits qui existaient */
 /* tes traits d'une UT se voient sur cette UT et les plus petites, jamais sur les plus grandes (sa demande du 23/12, 18 h 45).
    Exception : un trait dont dépend un ordre (armé, ou stop / objectif qui le suit, ou choisi dans le ticket) reste visible partout. */
 function cvBound() {
@@ -1092,7 +1093,7 @@ function cvDrInit() {
   const tb = document.createElement('div'); tb.className = 'cv-tools'; tb.id = 'cvTools';
   tb.innerHTML = `<button type="button" data-cvtool="h" aria-label="Tracer une horizontale">${CV_ICO.h}</button><button type="button" data-cvtool="seg" aria-label="Tracer une oblique">${CV_ICO.seg}</button><button type="button" data-cvtool="chan" aria-label="Tracer un canal">${CV_ICO.chan}</button><button type="button" data-cvtool="tri" aria-label="Tracer un triangle">${CV_ICO.tri}</button><button type="button" data-cvtool="arr" aria-label="Dessiner une flèche">${CV_ICO.arr}</button>`;
   tb.insertAdjacentHTML('afterbegin', `<button type="button" class="cv-pen" data-cvpen aria-label="Outils de tracé">${cvIc('pen')}</button>`); /* ticket ouvert : un seul bouton, il déplie les outils */
-  $('cvDock').prepend(tb); const zone = $('cvSelZ');
+  $('cvDock').prepend(tb); const zone = $('cvSelZ'), above = $('cvSelU');
   const sb = document.createElement('div'); sb.className = 'cv-selbar hide'; sb.id = 'cvSelBar';
   const act = (k, ic, lab, x = '') => `<button type="button" data-cvact="${k}"${x}><b>${cvIc(ic)}</b><small>${lab}</small></button>`;
   sb.innerHTML = act('end', 'ends', 'Bouts') + `<div class="cv-size"><div><button type="button" data-cvact="w-" aria-label="Flèche plus fine">−</button><button type="button" data-cvact="w+" aria-label="Flèche plus grosse">+</button></div><small>Taille</small></div>`
@@ -1106,7 +1107,7 @@ function cvDrInit() {
     <div class="cvs-row"><span>Épaisseur</span><div class="cvs-seg">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-cvw="${w}"><i style="height:${[0, 1.5, 2.5, 4.5, 6, 8][w]}px"></i></button>`).join('')}</div></div>
     <div class="cvs-row"><span>Trait</span><div class="cvs-seg"><button type="button" data-cvdash="0" aria-label="Plein"><i></i></button><button type="button" data-cvdash="1" aria-label="Tirets"><i class="dash"></i></button><button type="button" data-cvdash="p" aria-label="Points"><i class="dot"></i></button></div></div>
     <div class="cvs-row hide" id="cvsFill"><span>Intérieur</span><div class="cvs-seg"><button type="button" data-cvfill="0" aria-label="Vide"><em class="cvs-z"></em></button><button type="button" data-cvfill="1" aria-label="Rempli"><em class="cvs-z on"></em></button></div></div>`;
-  zone.appendChild(sp);
+  above.appendChild(sp);
   sp.addEventListener('click', e => {
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;
     const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]'), nu = e.target.closest('[data-cvnu]'), sc = e.target.closest('[data-cvall]'), all = cvStyAll(d);
@@ -1126,7 +1127,7 @@ function cvDrInit() {
   /* barre « trading » des lignes (horizontale, oblique) : passages numérotés, tolérance de contact, entrée sur la ligne */
   const lb = document.createElement('div'); lb.className = 'cv-lnbar hide'; lb.id = 'cvLnBar';
   lb.innerHTML = `<button type="button" data-cvact="pass"><b class="num">1 2 3</b><small>Passages</small></button><div class="cv-size cv-tol hide"><div><button type="button" data-cvact="tol-" aria-label="Contact plus serré">−</button><button type="button" data-cvact="tol+" aria-label="Contact plus large">+</button></div><small>±</small></div><button type="button" data-cvact="lnent" class="go">${cvIc('bolt')}<small>Entrer sur cette ligne</small></button>`;
-  zone.appendChild(lb); zone.appendChild(sb);
+  above.appendChild(lb); zone.appendChild(sb);
   lb.addEventListener('click', e => {
     const b = e.target.closest('[data-cvact]'); if (!b) return;
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d || typeof lnSelAct !== 'function') return;

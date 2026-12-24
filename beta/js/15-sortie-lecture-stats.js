@@ -345,7 +345,7 @@ function posReadView(t) {
   const fd = fmtDate(t.tExecAt || t.tDate || t.created), when = `${esc(fd.charAt(0).toUpperCase() + fd.slice(1))}${t.tExecAt && closed && t.closedAt ? ` → ${tm(t.closedAt)}` : ''}`;
   /* clôturée : le tracé de la position, un mot, puis les 5 règles ; la couleur dit la règle, jamais le gain (30-journal.js) */
   const V = posVerdict(t), ruler = closed ? '' : posRuler(t), story = storyHtml(t), jt = closed ? jTone(t) : 'live', dq = decisionScore(t);
-  const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph);
+  const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph && !apOf(im));
   const ba = baCompare(shotsOf('before')[0], shotsOf('after')[0], gal, ['Avant', 'Après']);
   const hero = `<section class="rsec rsec-bare" data-r="sum">${ogCardHtml(t)}<div class="rhero jh ${jt}">
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
@@ -444,8 +444,8 @@ function posReadView(t) {
   sec('psy', 'notes', 'Notes et leçon', les);
 
   /* 8. captures */
-  const shots = ['before', 'during', 'after', ''].map(ph => {
-    const l = imgs.filter(im => (['before', 'during', 'after'].includes(im.phase) ? im.phase : '') === ph);
+  const shots = apPairHtml(imgs, gal) + ['before', 'during', 'after', ''].map(ph => {
+    const l = imgs.filter(im => !apOf(im) && (['before', 'during', 'after'].includes(im.phase) ? im.phase : '') === ph);
     const h = galHtml(l, gal, () => ph ? PH[ph] : 'Capture');
     return h ? `<div class="rsub">${ph ? PH[ph] : 'Non classées'} · ${l.filter(x => x.data).length}</div>${h}` : '';
   }).join('');

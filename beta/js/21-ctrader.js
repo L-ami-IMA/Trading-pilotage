@@ -258,7 +258,7 @@ async function ctSync(manual) {
     ctMsg = ''; const hm = ctHuman(e); await ctSave({ lastErr: hm });
     if (manual || e.tok) toast('cTrader : ' + hm, true);
     return false;
-  } finally { ctBusy = false; ctRender(); renderAll(); ogDraw($('tDetail').dataset.tid); }
+  } finally { ctBusy = false; ctRender(); renderAll(); ogDraw($('tDetail').dataset.tid); apSoon(); }
 }
 /* erreurs cTrader traduites : ce qui se passe et quoi faire (au lieu du message brut du serveur) */
 function ctHuman(e) {

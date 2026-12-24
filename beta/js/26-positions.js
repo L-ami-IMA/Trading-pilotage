@@ -147,6 +147,7 @@ async function opRun(inSync) {
   OP.sig = sig;
   if (sync && !inSync && typeof ctSyncNow === 'function') ctSyncNow(false).catch(() => { });
   if (wait) opSoon(wait);
+  apSoon();
   ordEnsure();
 }
 const opSig = () => opAsk().map(p => p.id).join() + '|' + trades.filter(t => isExec(t) && !isClosed(t)).map(t => t.id + t.tStop).join();

@@ -6,11 +6,11 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 10 h** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
+- **État au 24/12/2026, midi** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
   Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
 - **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (réglables à la main depuis le 24/12), mise et droit d'exposition, début de l'historique, graphique seul en grand,
   vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
-- **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE (points 1, 2, 3 acceptés par lui : « Oui »). Point 4, photo automatique à l'entrée et à la sortie : SEULEMENT une fois qu'il aura essayé les trois premiers.
+- **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE, les 4 points (« Super. Fait le point numéro 4, je l'aime beaucoup »), et LA BARRE DES UT EN BAS (sa demande : « plus proche du pouce »).
 - **PROCHAIN PAS** : son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
@@ -68,7 +68,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Les ordres passent par `24-ordres.js` (lignes E/SL/TP dessinées par `ordChartDraw`).
     Bougie en cours : l'historique ne la donne pas ; abonnement « bougie en direct » (2135/2136, période de l'UT, H1 pour H3)
     → chaque événement 2131 porte `trendbar` avec ses vrais O/H/B/C (`cvLiveBar`). Repli : construction tick par tick (`tk`).
-    En-tête sur UNE ligne (20/12, à sa demande) : ✕ · instrument repliable (choix ou toucher le graphique referme la liste) · les six UT.
+    TOUT EST EN BAS (24/12, sa demande : « cette ligne soit en bas, plus proche du pouce ») : ligne `.cv-top` = ✕ · instrument repliable (la liste s'ouvre vers le HAUT) · les six UT ; dessous `#cvDock` = outils, « en cours », Ordre. Les bougies vont jusqu'en haut.
+      La ligne des UT n'est JAMAIS recouverte et ne bouge pas : trait choisi = `#cvSelZ` remplace les outils ; style, « Entrer sur cette ligne » et « Second regard » s'ouvrent au-dessus d'elle (`#cvSelU`). Ticket ouvert : elle est au bas du graphique. Essais : `tests/auto.py`.
     Glissé vertical dès l'ouverture : un geste nettement vertical (> 12 px) fige l'échelle auto (`CV.ym`) puis la déplace ; « Auto » / double toucher = retour auto.
     GRAPHIQUE SEUL (23/12, 22 h, sa demande : « quand je clique une fois, ça l'affiche en grand sans rien autour », un autre toucher ramène UT et outils) : `cvFull`, `CV.full`. Toucher dans le VIDE seulement (sur un trait = ses réglages).
       En grand : tout se cache sauf bougies, tracés, échelles et « Prix figé » ; un toucher ramène tout et n'attrape jamais un trait. Décidé après 240 ms (un 2ᵉ toucher = retour au présent, sans changer de vue). Fermer le réticule, arrêter l'élan, refermer la liste = seulement ça.
@@ -251,7 +252,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).
   - GRAPHIQUE ET ORDRES (refonte du 22/12, à sa demande : même esprit ; ordres et sécurités INCHANGÉS, seul l'affichage change). Style « GRAPHIQUE » et « ORDRES » d'`app.css`, icônes au trait `CV_I` / `cvIc(k)`.
     · Rien ne couvre les bougies : outils de tracé, « en cours » (`#cvPos`, R en direct) et « Ordre » dans la barre du pouce `#cvDock` ; un trait touché la remplace par ses réglages (`#cvSelZ`). Ticket ouvert : les outils se replient en un crayon.
-    · En-tête : six UT toutes visibles (plus de bande à défiler). Consigne = une phrase sur le graphique (`cvHintTxt`), à la couleur du niveau attendu ; le ticket ne change pas de taille quand on vise.
+    · Six UT toutes visibles (plus de bande à défiler), en bas depuis le 24/12. Consigne = une phrase sur le graphique (`cvHintTxt`), à la couleur du niveau attendu ; le ticket ne change pas de taille quand on vise.
     · Étiquettes de l'échelle rassemblées (`cvTag`) puis rangées dans l'ordre des prix (`cvTagsFlush`) ; compte à rebours de clôture sous le dernier prix (`cvLeft`). O H B C seulement au réticule. Trait effacé → « Remettre ».
     · LE RAIL (`#orTrade`) : objectif, entrée, stop reliés, dans l'ordre du graphique, point blanc = prix actuel (`ordNowDot`). Remplace la règle horizontale. Avertissements en lignes, les plus graves d'abord, aucun caché.
     · Sens = cyan ▲ / violet ▼ partout (comme les fiches) : le vert et le rouge restent à l'objectif et au stop. R en blanc, gain ou perte dit par la barre. Clôturer = bouton neutre.
@@ -371,6 +372,12 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse, trait « Ta photo ».
       Toute nouvelle galerie doit recopier `cv` dans ses éléments. Essais : `tests/photo.py`.
     · Piège rencontré : `var PH` existait déjà (`12-calculs-etat.js`), le second effaçait le premier sans erreur → `node tests/noms.js` vérifie qu'aucun nom partagé n'est déclaré deux fois. À lancer après tout nouveau fichier.
+  - LA PHOTO AUTOMATIQUE (`beta/js/44-photo-auto.js`, 24/12, à sa demande). Chaque position reliée à cTrader reçoit une photo à l'entrée (« pendant ») et une à la sortie (« après »), refaites avec les bougies jusqu'à la minute exacte (`apBars`, bougie du moment en M1).
+    · Aucun prix d'après le moment, aucun trait tracé après (`CV.shotT` filtre `cvDrList`). Limite : un trait DÉPLACÉ depuis est à sa place d'aujourd'hui ; faite plus de 10 min après = « refaite » dans le nom.
+    · Entrée : UT du mode, sinon celle du graphique. Sortie : la plus petite UT où tout le trade tient. `t.shots` = { in, out } : une photo effacée ne revient jamais. Rien avant `CT.apFrom` (2 jours avant l'arrivée de la fonction), 14 jours au plus.
+    · Lancée après `opRun` et `ctSync` (`apSoon`), jamais pendant un appui maintenu, un glissé ou une synchro (`apWait`). Refus = 3 essais par ouverture. Réglages → cTrader : `CT.autoShot`. « Séparer » une fiche : ses photos automatiques partent, refaites pour la position.
+    · Fiche en lecture : « À l'entrée » et « À la sortie » côte à côte en tête des captures (`apPairHtml`), hors de la comparaison avant / après, qui reste pour ses propres captures. Essais : `tests/auto.py`.
+    · Défaut trouvé au passage : les changements d'UT n'étaient jamais comptés dans l'agitation (`AG.ut`, mauvais nom de bouton depuis le début) → corrigé ; les relevés d'avant le 24/12 disent 0 à tort.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -402,7 +409,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
-  evolution 35, ordres 100, editeur 53, photo 56, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à 10 h : tout passe.
+  evolution 35, ordres 100, editeur 53, photo 56, auto 44, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à midi : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -441,6 +448,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 11. Graphique seul en grand : le quart de seconde d'attente le gêne-t-il ?
 12. Couleurs des UT réglées à la main : manque-t-il un réglage ? Ses choix faits, lui proposer d'en faire le départ. Son canal W1 reste-t-il bien en place en D1 ?
 13. Photos : « Photo » dans une UT, « Photo de mes UT », l'appareil photo du graphique, puis « Graphique » depuis une image. Se rangent-elles là où il les attend ?
+14. Photo automatique : ouvrir puis fermer une petite position en démo ; les deux photos sont-elles dans la fiche, avec la bonne UT ?
+15. UT en bas : touches à côté (M5 est juste au-dessus d'« Ordre ») ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.

@@ -97,7 +97,7 @@ function lnEvents(d, bars, P, inst, closedOnly) {
 function lnChartDraw(x, PW, PH) {
   if (typeof CV === 'undefined' || !CV.on || !CV.yMap || !CV.bars.length) return;
   const inst = CV.inst, P = cvPer(CV.ut), list = cvDrList();
-  const armed = Object.values((CT && CT.orLines) || {}).filter(s => lnActive(s) && String(s.inst).toUpperCase() === String(inst).toUpperCase());
+  const armed = Object.values((CT && CT.orLines) || {}).filter(s => !CV.shotT && lnActive(s) && String(s.inst).toUpperCase() === String(inst).toUpperCase());
   const tk = OR.sheet && OT && OT.ln && String(OT.inst).toUpperCase() === String(inst).toUpperCase() ? OT.ln : null;
   const show = cvDrVis().flatMap(d => cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();

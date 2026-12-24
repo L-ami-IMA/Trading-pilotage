@@ -1315,7 +1315,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
     if (obl) { x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); lnStroke(x, lnPx(L.g, PW), L.col, L.w ? L.w + 1.2 : 3); x.restore(); }
     if (L.p < m.lo || L.p > m.hi) { /* hors de l'écran : une étiquette au bord, flèche vers le niveau */
       const up = L.p > m.hi, k = up ? 'u' : 'd', n = edge[k] = (edge[k] || 0) + 1; /* plusieurs niveaux du même côté : empilés */
-      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFmt(L.p, dg)}`, tw = x.measureText(s0).width + 12, xx = up && OR.sheet ? 54 : 6, /* à gauche : l'échelle et les étiquettes des lignes sont à droite */ yo = up ? 12 + (n - 1) * 20 : PH - 12 - (n - 1) * 20;
+      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFmt(L.p, dg)}`, tw = x.measureText(s0).width + 12, xx = up && OR.sheet ? 54 : 6, /* à gauche : l'échelle et les étiquettes des lignes sont à droite */ yo = up ? (CV.shot ? 58 : 12) + (n - 1) * 20 : PH - 12 - (n - 1) * 20;
       x.fillStyle = '#111c2de6'; cvRR(x, xx, yo - 9, tw, 18, 6); x.fill();
       x.fillStyle = L.col; x.textAlign = 'left'; x.fillText(s0, xx + 6, yo);
       return;
@@ -1467,6 +1467,7 @@ function ordSettingsHtml() {
     <label class="chk-big"><input type="checkbox" data-ord-set="ordOn" ${on ? 'checked' : ''}><span>Passer mes ordres depuis l’appli (ticket, positions, pilote de sortie)</span></label>
     ${CT.live ? `<label class="chk-big"><input type="checkbox" data-ord-set="ordLive" ${CT.ordLive ? 'checked' : ''}><span>⚠️ Autoriser les ordres sur ce compte RÉEL</span></label>` : ''}
     ${perm}</div>
+    <div class="ct-ord"><b>📷 Photos automatiques</b><label class="chk-big"><input type="checkbox" data-ord-set="autoShot" ${CT.autoShot !== false ? 'checked' : ''}><span>Garder une photo du graphique à l’entrée et à la sortie de chaque position</span></label></div>
     <div class="ct-ord"><b>☁️ Robot cloud (appli fermée)</b>${ordRobotHtml() || `<small class="hint">${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne. Installation : une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
 }
 document.addEventListener('change', async e => {

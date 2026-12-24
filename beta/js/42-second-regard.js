@@ -321,7 +321,7 @@ async function srCheck() {
 /* une seule fois, à la création du graphique */
 function srInit() {
   const b = document.createElement('button'); b.type = 'button'; b.id = 'srBtn'; b.className = 'cv-sr'; $('cvWrap').appendChild(b); b.addEventListener('click', srLook);
-  const s = document.createElement('div'); s.id = 'cvSrBar'; s.className = 'cv-srbar hide'; $('cvSelZ').appendChild(s);
+  const s = document.createElement('div'); s.id = 'cvSrBar'; s.className = 'cv-srbar hide'; $('cvSelU').appendChild(s);
   s.addEventListener('click', e => { const q = e.target.closest('[data-sr]'); if (!q) return; if (q.dataset.sr === 'ck') { navigator.vibrate?.(6); srSheet(); } else srAct(q.dataset.sr); });
 }
 /* graphique fermé : la prochaine fois, tu regardes d'abord seul */

@@ -142,7 +142,8 @@ function ogCardHtml(t) {
 async function ogSplit(t) {
   const p = opById(t.ct.posId); if (!p) throw new Error('position introuvable chez cTrader, synchronise d’abord');
   const nowIso = new Date().toISOString(), sf = t.snapshot?.fields || {}, u = { ...t };
-  ['ct', 'ord', 'execBreach', 'hot', 'cold', 'latAuto', 'film', 'closeWhy', 'sits', 'sitQ', 'ag', 'stopLog', 'stopInit', 'stopLn', 'tpLn', 'tMoments', 'tUrges', 'tLiveState', 'adds'].forEach(k => delete u[k]);
+  ['ct', 'ord', 'execBreach', 'hot', 'cold', 'latAuto', 'film', 'closeWhy', 'sits', 'sitQ', 'ag', 'stopLog', 'stopInit', 'stopLn', 'tpLn', 'tMoments', 'tUrges', 'tLiveState', 'adds', 'shots'].forEach(k => delete u[k]);
+  u.images = (t.images || []).filter(im => !apOf(im)); /* les photos automatiques appartiennent à la position, pas à la fiche : elles sont refaites pour elle */
   Object.assign(u, { tEntryActual: '', tLotActual: '', tExecAt: '', tExitActual: '', tExitAt: '', closedAt: '', closedApprox: false, tEntryFirst: '', tLotFirst: '', tAdds: '', tPart: '', tLatent: '', tPeak: '', tSecure: '', tLatNow: '', tSelfG: [], close: {}, exitm: {}, updated: nowIso });
   ['tStop', 'tTarget', 'tLotPlan', 'tEntryPlan', 'tDirection'].forEach(k => { if (String(sf[k] ?? '').trim()) u[k] = sf[k]; });
   u.events = [...(t.events || []), { date: nowIso, label: `Séparée de la position cTrader ${p.id} : ce n’était pas ce trade` }];

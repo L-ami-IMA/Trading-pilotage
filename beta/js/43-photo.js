@@ -18,16 +18,16 @@ const phSrc = sc => sc === 'a' ? newUT : newPUT;
 /* ---------- le dessin ---------- */
 /* S absent = exactement l'écran. Sinon { inst, ut, sym, bars, w, h, bw, frame } : une vue jamais affichée. L'état du graphique est rendu intact. */
 function phShot(S) {
-  const K = ['on', 'inst', 'ut', 'sym', 'bars', 'more', 'loading', 'live', 'last', 'off', 'bw', 'ym', 'yAuto', 'yMap', 'cross', 'sel', 'selEdge', 'ed', 'pendA', 'triS', 'tool', 'w', 'h', 'dpr', 'cv', 'ctx', 'tagQ', 'fut', 'pastC', 'vel', 'names', 'endMode', 'lenMode'], was = {}, wasO = {};
+  const K = ['on', 'inst', 'ut', 'sym', 'bars', 'more', 'loading', 'live', 'last', 'off', 'bw', 'ym', 'yAuto', 'yMap', 'cross', 'sel', 'selEdge', 'ed', 'pendA', 'triS', 'tool', 'w', 'h', 'dpr', 'cv', 'ctx', 'tagQ', 'fut', 'pastC', 'vel', 'names', 'endMode', 'lenMode', 'shotT', 'shotLv', 'shotDots'], was = {}, wasO = {};
   K.forEach(k => { was[k] = CV[k]; }); ['sheet', 'posFit', 'fit', 'pickFit', 'grips', 'drag'].forEach(k => { wasO[k] = OR[k]; });
   const w = S ? S.w : CV.w, h = S ? S.h : CV.h, dpr = Math.min(2, 1400 / Math.max(w, h)), cv = document.createElement('canvas'); cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
-  const now = Date.now(), inst = S ? S.inst : CV.inst, ut = S ? S.ut : CV.ut; let data;
+  const now = S && S.at || Date.now(), inst = S ? S.inst : CV.inst, ut = S ? S.ut : CV.ut; let data;
   try {
-    Object.assign(CV, S ? { inst, ut, sym: S.sym, bars: S.bars, bw: S.bw, off: 0, ym: null, last: S.bars[S.bars.length - 1].c } : {}, { on: true, w, h, dpr, cv, ctx: cv.getContext('2d'), cross: null, sel: null, selEdge: null, ed: null, pendA: null, triS: null, tool: null, vel: 0, live: false, loading: true, more: true });
+    Object.assign(CV, S ? { inst, ut, sym: S.sym, bars: S.bars, bw: S.bw, off: 0, ym: null, last: S.at ? NaN : S.bars[S.bars.length - 1].c, shotT: S.at || 0, shotLv: S.lv || null, shotDots: S.dots || null } : {}, { on: true, w, h, dpr, cv, ctx: cv.getContext('2d'), cross: null, sel: null, selEdge: null, ed: null, pendA: null, triS: null, tool: null, vel: 0, live: false, loading: true, more: true });
     CV.shot = S ? 2 : 1; OR.sheet = null; OR.drag = null; if (S) OR.posFit = null;
     if (S && S.frame) S.frame(); cvDraw();
     const x = CV.ctx; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.setLineDash([]); x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = CV_COL.bg;
-    [[`${inst}  ${ut}`, 'bold 15px', '#edf4fc', 16], [phWhen(now), '600 12px', '#9dafc5', 34]].forEach(([t, f, c, y]) => { x.font = f + ' system-ui,sans-serif'; x.strokeText(t, 8, y); x.fillStyle = c; x.fillText(t, 8, y); });
+    [[`${inst}  ${ut}`, 'bold 15px', '#edf4fc', 16], [`${S && S.sub || ''}${phWhen(now)}`, '600 12px', '#9dafc5', 34]].forEach(([t, f, c, y]) => { x.font = f + ' system-ui,sans-serif'; x.strokeText(t, 8, y); x.fillStyle = c; x.fillText(t, 8, y); });
     data = cv.toDataURL('image/jpeg', .85);
   } finally { CV.shot = false; Object.assign(CV, was); Object.assign(OR, wasO); }
   if (CV.on) cvDirty();
@@ -35,9 +35,14 @@ function phShot(S) {
 }
 const phWhen = t => { const d = new Date(t); return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 /* niveaux de la fiche, dessinés pendant la photo d'un scénario ou d'une position (jamais en double avec une position ouverte, déjà dessinée) */
-const phLines = () => PHO.mode && PHO.mode.lv && phUp(PHO.mode.inst) === phUp(CV.inst) ? PHO.mode.lv : [];
+const phLines = () => CV.shotLv ? CV.shotLv : PHO.mode && PHO.mode.lv && phUp(PHO.mode.inst) === phUp(CV.inst) ? PHO.mode.lv : [];
 /* photo d'un scénario ou d'une autre position, ou de toutes les UT : les lignes de la position ouverte du moment n'ont rien à y faire */
 const phSolo = () => CV.shot === 2 || !!(PHO.mode && PHO.mode.lv.length);
+/* entrée et sortie posées sur leur bougie (photos automatiques) */
+function phDots(x, y) {
+  if (!CV.shotDots) return; const PW = cvPW(), H = cvPH();
+  CV.shotDots.forEach(d => { const xx = cvX(cvIdxT(d.t)), yy = y(d.p); if (!(xx > 4 && xx < PW - 4 && yy > 4 && yy < H - 4)) return; x.save(); x.fillStyle = d.col; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); if (d.d) { x.moveTo(xx, yy); x.lineTo(xx - 8, yy + d.d * 14); x.lineTo(xx + 8, yy + d.d * 14); x.closePath(); } else x.arc(xx, yy, 6, 0, 7); x.fill(); x.stroke(); x.restore(); });
+}
 /* trait vertical « ta photo » quand on rouvre le graphique depuis une image */
 function phMark(x, PW, PH0) {
   const m = PHO.mark; if (!m || CV.shot || phUp(m.inst) !== phUp(CV.inst) || !CV.bars.length) return; const xx = Math.round(cvX(cvIdxT(m.t))) + .5; if (xx < 0 || xx > PW) return;
@@ -153,7 +158,7 @@ async function phTo(k) {
 }
 function phInit() {
   const c = document.createElement('button'); c.type = 'button'; c.id = 'cvCam'; c.className = 'cv-cam'; c.setAttribute('aria-label', 'Photo du graphique'); c.innerHTML = cvIc('cam'); $('cvWrap').appendChild(c); c.addEventListener('click', phCam);
-  const b = document.createElement('div'); b.id = 'cvPhB'; b.className = 'cv-phb'; CV.el.insertBefore(b, $('cvDock')); b.addEventListener('click', e => { if (e.target.closest('[data-phg]') && PHO.mode) phGallery({ ...PHO.mode.to }); });
+  const b = document.createElement('div'); b.id = 'cvPhB'; b.className = 'cv-phb'; CV.el.insertBefore(b, CV.el.querySelector('.cv-top')); b.addEventListener('click', e => { if (e.target.closest('[data-phg]') && PHO.mode) phGallery({ ...PHO.mode.to }); });
   const k = document.createElement('button'); k.type = 'button'; k.id = 'cvKeep'; k.className = 'cv-keep'; k.innerHTML = `${cvIc('cam')}<b>Garder</b>`; CV.el.querySelector('.cv-go').appendChild(k); k.addEventListener('click', phKeep);
   const s = document.createElement('div'); s.id = 'cvPhS'; s.className = 'cv-phs hide'; CV.el.appendChild(s); s.addEventListener('click', e => { const q = e.target.closest('[data-phto]'); if (q) phTo(q.dataset.phto); });
 }

@@ -69,7 +69,7 @@ const agAdd = k => { const L = AG[k]; L.push(Date.now()); if (L.length > 80) L.s
 { /* changements d'unité de temps et retouches du ticket */
   document.addEventListener('click', e => {
     const b = e.target.closest('button'); if (!b) return;
-    if (b.closest('.cv-top') && b.dataset.ut) agAdd('ut');
+    if (b.dataset.cvut) agAdd('ut'); /* avant le 24/12 : mauvais nom de bouton, aucun changement d'UT n'était compté */
     if (b.closest('.or-panel') && (b.dataset.orSide || b.dataset.orMax || b.dataset.or === 'lotrisk')) agAdd('tk');
   }, true);
   document.addEventListener('pointerdown', e => { const s = e.target.closest('.or-panel .or-stp'); if (s && /lot|sl|lnSl/.test(s.dataset.stp || '')) agAdd('tk'); }, true);
