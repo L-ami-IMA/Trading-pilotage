@@ -6,12 +6,13 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 20 h 56** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **État au 24/12/2026, 22 h 45** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
   RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
 - **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
+- **TESTS COMPLETS DU 24/12 AU SOIR** (sa demande : « du plus important au moins important ») : 18 défauts reproduits puis corrigés dans la bêta, voir « PANNES ET SOLIDITÉ ». Rien n'est sur la version en service, qui en a la plupart.
 - **Décidé avec lui, à faire ensuite, dans l'ordre** : 1. la clé cTrader (la bêta ne la renouvelle jamais, ~30 jours de vie : prévenir avant ou renouveler), un rappel la veille de l'arrêt du robot sur l'Accueil, des sauvegardes automatiques si Android le permet ; 2. le point du matin (lignes touchées ou cassées pendant la nuit, proches du prix, analyses mortes) ; 3. le bilan prérempli par les faits.
   Écarté pour l'instant : le stop de secours (positions ouvertes sans stop directement dans cTrader) ; question posée deux fois, pas de réponse : s'en sert-il encore ?
 - **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
@@ -453,6 +454,23 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · `gfMarks` ne retire que les marques posées par CET appareil (`CT.gfMk`). `gfSettle` : « armée » n'est dit qu'une fois le lien et l'heure reçus par le robot, sinon il est prévenu.
     · Clôture par l'heure ou le filet : reste « à la main » dans les statistiques, avec la vraie raison écrite (`gfClosed`). À revoir s'il s'en sert souvent.
     · Robot v4 encore en place : rien de tout ça appli fermée, et le ticket le dit (« Seulement appli ouverte »).
+  - PANNES ET SOLIDITÉ (24/12 au soir). Essais : `tests/pannes.py` (un cas par défaut, numérotés) et `tests/calculs.py`. Chaque défaut a été reproduit sur l'ancien code avant d'être corrigé.
+    · PRISE MORTE (tunnel, ascenseur) : `ctClient` note la dernière réponse (`seen`) ; 12 s de silence = une question (`alive`, 2124), pas de réponse = fermée puis rouverte (`watch`, connexions du graphique et des ordres).
+      Juste avant tout ordre ou clôture : `c.fresh()`. Avant, un ordre écrit dans une prise morte partait au retour du réseau, à un autre prix (reproduit : 24 501 au lieu de 24 310), et le prix restait affiché comme vivant.
+    · Réseau coupé pendant l'ouverture du compte : pris pour un jeton expiré, l'appli ne réessayait plus jamais. `x.tok` seulement si cTrader l'a dit.
+    · UNE SEULE FENÊTRE (`WIN`, `01-base.js`, `localStorage`) : la dernière ouverte garde la main ; celle qui revient se recharge, celle restée visible s'arrête et le dit. `WIN.off` = plus d'écriture ni d'ordre. Avant, une fenêtre restée derrière réécrivait ses vieilles données.
+    · BASE FERMÉE PAR LE TÉLÉPHONE : `dbSafe` rouvre et refait. Mémoire pleine : dit en français. Brouillons écrits quand l'appli passe derrière (`draftFlush`).
+    · CHANGER DE COMPTE (`ctSwitch`, `CT_PER`, `CT.byAcc`) : tout ce qui appartient à un compte est rangé avec lui (entrées armées, filet, numéros d'instruments, brouillons, ordres autorisés en réel) et retrouvé au retour.
+      Toute nouvelle clé de `CT` liée à un compte est à ajouter à `CT_PER`. Fiches d'un autre compte : `ctOther`.
+    · FICHE OUVERTE PENDANT QUE CTRADER LA CHANGE : champ pas touché = la valeur la plus récente gagne (`lateFill`, `emLate` au Journal ; `EDT` dans Préparer). Avant, enregistrer remettait « en cours » une position fermée, ou effaçait l'exécution.
+      Pendant une synchro, toujours relire la fiche avant d'écrire (`ctNow`).
+    · Robot : nouveau plan seulement si l'ancien est vraiment retiré (`lnReplan`) ; prix attendu 4 s avant de confier une entrée (`ordParkSend`) ; « Arrêter le suiveur » arrête aussi le plan du robot (`ordPlanStop`), sinon il le relançait ;
+      suiveur dès l'entrée renvoyé à chaque recalage de l'ordre (d'après la règle « champ absent = effacé », vraie pour les positions ; pas vérifié sur un ordre du vrai cTrader) ; stop retiré dans cTrader = le pilote le repose (`ordSlOf`) ; une entrée déjà refermée ne repart jamais (`In` dans le C#).
+    · Saisie : `num` lit « 24 310,5 » (avant : 24) ; prix à moins de 40 % ou plus de 250 % du marché = « faute de frappe ? » (`ordFar`) ; lot jamais arrondi vers le haut.
+    · VITESSE : `tIx` range les positions une fois par changement (`dataRev`, augmenté aussi par `upsert`). Un redessin complet passait de 0,6 s à 100 fiches à 8 s à 400 (ordinateur) ; maintenant 0,06 et 0,15 s. Mêmes réponses, vérifié contre l'ancien calcul.
+      Ne jamais relire `trades` en entier dans une fonction appelée pour chaque position.
+    · Fiche abîmée (`recFix`) : remise d'aplomb en mémoire ; avant, une seule vidait l'Accueil.
+    · Limite connue : une fiche DÉJÀ enregistrée qu'on modifie dans Préparer n'a pas de brouillon ; si le téléphone ferme l'appli avant « Enregistrer », la modification est perdue.
   - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
     · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
     · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
@@ -492,7 +510,9 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
   evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
-  Relancé en entier le 24/12 au soir après la v5 et les jours fermés : TOUT passe (garde 88, feries 30, robot4 58, ordres 103…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
+  Relancé en entier le 24/12 au soir après la v5, puis après les tests de solidité : TOUT passe (garde 88, feries 30, robot4 58, ordres 103, pannes 30, calculs 13…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
+- `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
+- Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
   Comparer à l'ancien code : `git worktree add /tmp/avant/trading-pilotage HEAD` (le dossier doit garder ce nom), puis `git worktree remove --force`.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
@@ -511,7 +531,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 20 h 56)
+## Où on en est (24/12/2026, 22 h 45)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 

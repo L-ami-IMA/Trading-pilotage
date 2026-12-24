@@ -128,12 +128,46 @@ function openDB() {
         }
       });
     };
-    reqOpen.onsuccess = () => resolve(reqOpen.result);
+    reqOpen.onsuccess = () => { const d = reqOpen.result; d.onversionchange = () => d.close(); resolve(d); };
     reqOpen.onerror = () => reject(reqOpen.error);
   });
 }
 
+/* une seule fenêtre à la fois (icône de l'écran d'accueil et onglet Chrome partagent la même base) : la dernière ouverte garde la main.
+   Avant (24/12), une fenêtre restée derrière revenait avec ses vieilles données : elle les réécrivait, et pouvait reposer une entrée déjà faite. */
+var WIN = { id: Math.random().toString(36).slice(2), k: 'tp-fenetre' + (IS_BETA ? '-beta' : ''), off: false };
+const winLost = () => { try { const o = localStorage.getItem(WIN.k); return !!o && o !== WIN.id; } catch { return false; } };
+const winTake = () => { try { localStorage.setItem(WIN.k, WIN.id); } catch { } };
+function winSync(back) { /* back : cette fenêtre revient devant → elle relit tout ; restée visible à côté de l'autre → elle s'arrête et le dit */
+  if (!winLost()) return; WIN.off = true; if (document.hidden) return;
+  if (back) { location.reload(); return; }
+  if ($('winOff')) return; const el = document.createElement('div'); el.id = 'winOff'; el.className = 'win-off'; el.setAttribute('role', 'alertdialog');
+  el.innerHTML = '<div><b>L’appli est ouverte dans une autre fenêtre</b><span>Une seule fonctionne à la fois, pour ne mélanger ni tes ordres ni tes fiches.</span><button type="button">Continuer ici</button></div>';
+  el.querySelector('button').onclick = () => location.reload(); document.body.appendChild(el);
+}
+winTake();
+addEventListener('storage', e => { if (e.key === WIN.k) winSync(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) winSync(true); });
+addEventListener('pageshow', e => { if (e.persisted) winSync(true); });
+
+/* base fermée par le téléphone (longue veille, mémoire basse) : rouverte, puis l'opération est refaite. Avant (24/12), plus rien ne s'enregistrait jusqu'au redémarrage.
+   Mémoire pleine : dit clairement, même quand l'écriture est silencieuse (brouillon, traits, réglages cTrader). */
+const dbGone = e => /InvalidState|is closing|connection.*(lost|closed)/i.test(`${e && e.name} ${e && e.message}`);
+let dbRe = null, dbFullAt = 0;
+function dbAgain() { return dbRe || (dbRe = openDB().then(d => { db = d; return d; }).finally(() => { dbRe = null; })); }
+function dbSafe(job) {
+  if (!db) return job();
+  return job().catch(e => { if (!dbGone(e)) throw e; return dbAgain().then(job); }).catch(e => {
+    if (!/Quota|no space|full disk/i.test(`${e && e.name} ${e && e.message}`)) throw e;
+    if (Date.now() - dbFullAt > 6e4) { dbFullAt = Date.now(); toast('Mémoire du téléphone pleine : ça ne s’enregistre plus. Libère de la place, puis fais une sauvegarde (Réglages).', true); }
+    throw new Error('mémoire du téléphone pleine');
+  });
+}
 function dbOp(storeName, mode, fn) {
+  if (WIN.off && mode === 'readwrite') return Promise.reject(new Error('l’appli est ouverte dans une autre fenêtre'));
+  return dbSafe(() => dbOp1(storeName, mode, fn));
+}
+function dbOp1(storeName, mode, fn) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, mode);
     const r = fn(tx.objectStore(storeName));
@@ -161,12 +195,21 @@ function h3Mig(o) {
   for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === 'object') ch = h3Mig(v) || ch; else { const n = fix(v); if (n !== v) { o[k] = n; ch = true; } } }
   return ch;
 }
+/* fiche abîmée (vieille sauvegarde, écriture coupée) : remise d'aplomb en mémoire. Avant (24/12), une seule suffisait à vider l'Accueil. */
+function recFix(t) {
+  ['images', 'links', 'events', 'tSelf', 'tSelfG', 'stopLog', 'addsLog', 'execBreach', 'tMoments', 'styMoments'].forEach(k => { if (t[k] === undefined) return; t[k] = Array.isArray(t[k]) ? t[k].filter(x => x !== null && x !== undefined) : []; });
+  ['close', 'exitm'].forEach(k => { if (t[k] === null || (t[k] !== undefined && typeof t[k] !== 'object')) t[k] = {}; }); if (t.close && t.close.pnl === null) t.close.pnl = '';
+  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
+  if (t.snapshot && typeof t.snapshot.fields !== 'object') delete t.snapshot; /* photographie vide : refaite au démarrage */
+  TF.forEach(k => { if (t[k] === null) t[k] = ''; else if (typeof t[k] === 'number') t[k] = String(t[k]); });
+  return t;
+}
 async function refresh() {
-  const allT = await dbAll('trades');
+  const allT = (await dbAll('trades')).map(recFix);
   for (const t of allT) if (h3Mig(t)) await dbPut('trades', t).catch(() => {});
   trades = allT.filter(t => !t.skip);
   skipped = allT.filter(t => t.skip);
-  analyses = await dbAll('analyses');
+  analyses = (await dbAll('analyses')).map(recFix);
   for (const a of analyses) if (h3Mig(a)) await dbPut('analyses', a).catch(() => {});
   const metaActs = await dbGet('meta', 'acts');
   acts = (metaActs?.items || []).slice().sort((a, b) => toTs(b.date) - toTs(a.date)); /* le plus récent d'abord, même après un import */

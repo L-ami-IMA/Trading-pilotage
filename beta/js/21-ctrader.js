@@ -20,16 +20,22 @@ const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
 const ctLost = m => { const e = new Error(m); e.lost = true; return e; };
 /* ---------- client WebSocket JSON ---------- */
 function ctClient(live) {
-  let ws, hb, seq = 0; const slow = [];
+  let ws, hb, wd, seq = 0, seen = 0, probe = null, over = false; const slow = [];
   const wait = new Map();
+  const down = () => { if (over) return; over = true; clearInterval(hb); clearInterval(wd); wait.forEach(w => w.rej(ctLost('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
   const api = {
+    /* tunnel, ascenseur, changement de réseau : la prise a l'air ouverte mais plus rien ne passe. Le prix restait affiché comme vivant, et un ordre écrit dedans
+       pouvait partir tout seul au retour du réseau, à un autre prix (24/12). On demande donc une réponse : rien en `ms` = prise morte, fermée, puis rouverte. */
+    alive: ms => probe || (probe = api.send(2124, { ctidTraderAccountId: Number(CT.acc) }, ms).then(() => { }, e => { if (!e.lost) return; const w = ws; down(); try { w.onclose = w.onmessage = null; w.close(); } catch {} throw new Error('Le réseau ne répond plus. Rien n’est parti : réessaie quand le prix bouge à nouveau.'); }).finally(() => { probe = null; })),
+    fresh: () => Date.now() - seen < 3000 ? Promise.resolve() : api.alive(4000),
+    watch: () => { clearInterval(wd); wd = setInterval(() => { const q = Date.now() - seen; if (!document.hidden && !probe && q > (wait.size ? 27000 : 12000)) api.alive(8000).catch(() => {}); }, 3000); },
     open: () => new Promise((res, rej) => {
       ws = new WebSocket(live ? CT_HOST_LIVE : CT_HOST);
       const to = setTimeout(() => { rej(new Error('Serveur cTrader injoignable (réseau ?).')); api.close(); }, 15000);
-      ws.onopen = () => { clearTimeout(to); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
+      ws.onopen = () => { clearTimeout(to); seen = Date.now(); hb = setInterval(() => { try { ws.send(JSON.stringify({ payloadType: CT_PT.HEARTBEAT, payload: {} })); } catch {} }, 10000); res(); };
       ws.onerror = () => { clearTimeout(to); rej(new Error('Connexion au serveur cTrader impossible.')); };
-      ws.onclose = () => { clearInterval(hb); wait.forEach(w => w.rej(ctLost('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
-      ws.onmessage = ev => {
+      ws.onclose = down;
+      ws.onmessage = ev => { seen = Date.now();
         let m; try { m = JSON.parse(ev.data); } catch { return; }
         const w = m.clientMsgId && wait.get(m.clientMsgId);
         if (!w) { if (api.onEvent) try { api.onEvent(m); } catch {} return; } /* messages spontanés du serveur (prix en direct) */
@@ -46,9 +52,23 @@ function ctClient(live) {
       if (pt !== CT_PT.BARS && pt !== CT_PT.DEALS) return go(); /* un ordre n'attend jamais */
       const t = Date.now(), at = Math.max(t, slow.length < 5 ? 0 : slow[slow.length - 5] + 1050); slow.push(at); if (slow.length > 9) slow.shift(); at > t ? setTimeout(go, at - t) : go(); /* historique : cTrader refuse au-delà de 5 demandes par seconde et par connexion */
     }),
-    close: () => { try { clearInterval(hb); ws && ws.close(); } catch {} }
+    close: () => { try { clearInterval(hb); clearInterval(wd); ws && ws.close(); } catch {} }
   };
   return api;
+}
+/* ---------- changer de compte (démo → challenge → compte financé) ----------
+   Tout ce qui appartient à un compte est rangé avec lui et retrouvé si tu y reviens. Avant (24/12), les entrées armées, le filet et les numéros
+   d'instruments passaient sur le nouveau compte : un ordre aurait pu partir au mauvais endroit. */
+const CT_PER = ['deals', 'syms', 'lastSync', 'matchFrom', 'orLines', 'orPil', 'orFol', 'orFolM', 'orTrl', 'orSent', 'orSeen', 'orSpec', 'orLost', 'orDuo', 'orHx', 'orDraft', 'cvSyms', 'cvOff', 'gfMk', 'gfLog', 'flLog', 'arLog', 'filet', 'robotSeen', 'ordPerm', 'ordLive', 'prepLn', 'apFrom'];
+const ctOther = t => !!(t.ct && (t.ct.acc ? String(t.ct.acc) !== String(CT.acc) : CT.accAt && !(toTs(t.ct.at) > CT.accAt)));
+function ctSwitch(acc) { /* → ce qu'il faut écrire en plus dans CT quand le numéro de compte change */
+  const old = String((CT && CT.acc) || ''); if (!old || old === String(acc)) return null;
+  const by = { ...(CT.byAcc || {}) }, keep = by[String(acc)] || {}; by[old] = Object.fromEntries(CT_PER.filter(k => CT[k] !== undefined).map(k => [k, CT[k]])); delete by[String(acc)];
+  return { ...Object.fromEntries(CT_PER.map(k => [k, keep[k]])), byAcc: by, accAt: Date.now() };
+}
+function ctFreshStart() { /* autre compte ou autre jeton : les connexions ouvertes sont encore à l'ancien */
+  ordDisconnect(); OR.spec = {}; OR.pos = {}; OR.ord = {}; OR.trader = null; OR.retry = 0; OR.err = ''; OP.at = 0; OP.exCache = null; ordClose(); OT = null; LN.bars = {}; RD.C = {}; rdIdle(0); ctPosC = null;
+  if (CV.on) chartClose(); else cvDisconnect(); CV.sym = null; CV.bars = []; ordEnsure();
 }
 async function ctSession() {
   const c = ctClient(!!CT.live);
@@ -64,13 +84,16 @@ async function ctSession() {
     } catch (e) { await ctSave({ tokErr: e.message || 'renouvellement refusé' }); }
   }
   try { await c.send(CT_PT.ACC_AUTH, { ctidTraderAccountId: Number(CT.acc), accessToken: CT.tok }); }
-  catch (e) { c.close(); const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ton jeton d’accès est expiré ou invalide : régénère-le dans le Sandbox Spotware et colle-le dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
+  catch (e) { c.close(); if (!e.code || /MAINTENANCE|ROUTE|TIMEOUT|SERVER/i.test(e.code)) throw e; /* réseau coupé pile à ce moment, ou cTrader en maintenance : ce n'est pas ton jeton, l'appli réessaie seule (avant le 24/12 elle s'arrêtait là) */
+    const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ton jeton d’accès est expiré ou invalide : régénère-le dans le Sandbox Spotware et colle-le dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
   return c;
 }
 
 /* ---------- transactions → positions ---------- */
 const ctMoney = (v, md) => (Number(v) || 0) / 10 ** (Number.isFinite(Number(md)) ? Number(md) : 2);
 const ctSide = s => s === 1 || s === 'BUY' ? 'Achat' : 'Vente';
+/* synchro : la fiche peut avoir changé pendant qu'on attendait les bougies (bilan rempli, note ajoutée) → toujours la relire avant d'écrire */
+const ctNow = t => trades.find(x => x.id === t.id) || t;
 const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].includes(d.dealStatus);
 var ctPosC = null; /* recalculé seulement quand les transactions, les noms ou les tailles de lot changent */
 function ctPositions() {
@@ -163,7 +186,7 @@ function ctHowApply(t, p) {
   t.exitm = r ? emStamp({ ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: new Date().toISOString(), ...(r.sure ? { sure: true } : {}) } })
     : { ...(t.exitm || {}), howAsk: !!p.partial || !trailOf(t) }; /* partiel ou ambigu : question posée ; suiveur : la synchro avec bougies s'en charge */
 }
-function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
+function ctSummary(p) { return { nDeals: p.nDeals, closedLots: p.closedLots, posId: p.id, acc: String(CT.acc), sym: p.symName, symId: p.symId, lots: p.lots, net: Math.round(p.net * 100) / 100, gross: Math.round(p.gross * 100) / 100, comm: Math.round(p.comm * 100) / 100, swap: Math.round(p.swap * 100) / 100, openTs: p.openTs, closeTs: p.closeTs, adds: p.adds, partial: p.partial, at: new Date().toISOString() }; }
 
 /* applique une position cTrader à une fiche : remplit les vides, corrige les écarts acceptés */
 function ctApplyPatch(t0, p, accept = [], follow = false) {
@@ -276,8 +299,8 @@ function ctHuman(e) {
 async function ctFollowLinked() {
   const P = Object.fromEntries(ctPositions().map(p => [p.id, p]));
   let n = 0;
-  for (const t of trades.filter(t => t.ct && t.ct.posId)) {
-    const p = P[String(t.ct.posId)]; if (!p) continue;
+  for (const t0 of trades.filter(t => t.ct && t.ct.posId)) {
+    const t = ctNow(t0), p = P[String(t.ct.posId)]; if (!p) continue;
     if (p.closed && !isClosed(t)) { const u = ctApplyPatch(t, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
     else if (p.nDeals !== (t.ct.nDeals || 0)) { const u = { ...t, ct: ctSummary(p) }; await dbPut('trades', u); upsert(trades, u); }
   }
@@ -317,9 +340,10 @@ function autoHowOf(t, lvl) {
 async function ctAutoHowScan(c) {
   const now = Date.now(), todo = trades.filter(t => isClosed(t) && !t.exitm?.how && !t.exitm?.howAsk && Number.isFinite(num(t.tExitActual)) && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5).slice(0, 15);
   let n = 0;
-  for (const t of todo) {
-    let lvl = NaN;
+  for (const t0 of todo) {
+    let lvl = NaN, t = t0;
     if (trailOf(t) && c) { try { const I = trailInputs(t); if (I) { const bars = await trailBars(c, t, I); if (bars && bars.length) lvl = planStopAt(I, I.plan, bars, toTs(t.tExitAt || t.closedAt)); } } catch { } }
+    t = ctNow(t0); if (!trades.includes(t) || t.exitm?.how) continue; /* répondu ou supprimée entre-temps */
     const r = autoHowOf(t, lvl), nowI = new Date().toISOString();
     const u = r ? { ...t, exitm: { ...(t.exitm || {}), how: r.v, howAuto: { v: r.v, why: r.why, at: nowI, off: !!r.off, ...(r.sure ? { sure: true } : {}) } }, events: [...(t.events || []), { date: nowI, label: `🤖 Clôture détectée : ${emHowLabel(r.v)} (${r.why})` }] }
       : { ...t, exitm: { ...(t.exitm || {}), howAsk: true } }; /* ambigu : on te le demandera, sans réessayer à chaque synchro */
@@ -340,9 +364,9 @@ async function ctTrailCmpScan(c) {
   const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (['manual', 'tp'].includes(t.exitm?.how) || t.exitm?.howAuto?.off) && !t.exitm?.trailCmp?.final
     && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
   let n = 0;
-  for (const t of todo) {
+  for (const t0 of todo) {
     try {
-      const I = trailInputs(t), bars = await trailBars(c, t, I); if (!bars || !bars.length) continue;
+      const I = trailInputs(t0), bars = await trailBars(c, t0, I); if (!bars || !bars.length) continue; const t = ctNow(t0); if (!trades.includes(t)) continue;
       const o = {}, sim = trailSimOne(I, bars, 'plan', I.capTs, o), real = rReal(t), end = Math.min(I.capTs, I.t0 + TRAIL_H * 36e5);
       const final = o.done || now >= end;
       const u = { ...t, exitm: { ...t.exitm, trailCmp: { sim, real, diff: real - sim, final, at: new Date().toISOString() } } };
@@ -383,9 +407,10 @@ async function ctAfterScan(c) {
     const x = toTs(t.tExitAt || t.closedAt); return Number.isFinite(x) && now - x > 20 * 6e4 && now - x < 30 * 864e5 && ctSymOf(t);
   }).slice(0, 12);
   let n = 0;
-  for (const t of todo) {
+  for (const t0 of todo) {
     try {
-      const r = await ctAfterOne(c, t), nowI = new Date().toISOString(), x0 = toTs(t.tExitAt || t.closedAt);
+      const r = await ctAfterOne(c, t0), t = ctNow(t0), k0 = afterKeyOf(t.exitm?.how), v0 = t.exitm && t.exitm[k0]; if (!trades.includes(t) || k0 !== afterKeyOf(t0.exitm.how) || (v0 && v0 !== 'wait' && !t.exitm.afterAuto)) continue; /* tu as répondu pendant qu'on cherchait : ta réponse reste */
+      const nowI = new Date().toISOString(), x0 = toTs(t.tExitAt || t.closedAt);
       const watch = { at: nowI, until: new Date(x0 + 24 * 36e5).toISOString(), why: r ? r.why : 'Il manque l’entrée, le stop initial ou le TP dans la fiche : complète-la pour lancer le suivi.', bad: !r };
       if (!r || (r.v === 'wait' && t.exitm[afterKeyOf(t.exitm.how)] === 'wait' && !r.final)) { const u0 = { ...t, exitm: { ...t.exitm, watch } }; await dbPut('trades', u0); upsert(trades, u0); continue; }
       const k = afterKeyOf(t.exitm.how), u = { ...t, exitm: { ...t.exitm, [k]: r.v, watch, afterAuto: { k, v: r.v, at: new Date().toISOString(), why: r.why, final: r.final } }, events: [...(t.events || []), { date: new Date().toISOString(), label: `🤖 Après coup détecté : ${(RV_AFTER[k][1].find(o => o[0] === r.v) || [, r.v])[1]} · ${r.why}` }] };
@@ -435,7 +460,7 @@ function ctWatchCore(t) {
   return `<div class="ctw ${tone}"><div><b>${title}</b><span>${esc(sub)}</span></div>${btn ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
 function ctSymOf(t) {
-  if (t.ct && t.ct.symId) return t.ct.symId;
+  if (t.ct && t.ct.symId && !ctOther(t)) return t.ct.symId; /* d'un autre compte : son numéro d'instrument n'y veut rien dire, on repart du nom */
   const want = String(t.tInstrument || '').trim().toUpperCase(); if (!want || !CT || !CT.syms) return null;
   const hit = Object.entries(CT.syms).find(([, s]) => ctInstr(s.name).toUpperCase() === want);
   return hit ? Number(hit[0]) : null;

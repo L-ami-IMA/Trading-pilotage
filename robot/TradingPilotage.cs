@@ -341,7 +341,7 @@ namespace cAlgo.Robots
             Subscribe(o.SymbolName); // prix en direct de ce symbole
             var s = o.Symbol;
             if (!(s.Bid > 0) || !(s.Ask > 0)) return;
-            if (HasPos(Cid(o.Comment))) { Cancel(o, "déjà entré (position ouverte)"); return; }
+            if (In(Cid(o.Comment))) { Cancel(o, "déjà entré"); return; } // position ouverte, ou déjà refermée : jamais deux entrées pour un plan
             if (PartnerIn(Cid(o.Comment))) return; // l'autre des deux est partie : celle-ci n'entre plus, même si son retrait a échoué
             long now = Ms(Server.Time);
             L.Shut = Shut(o.SymbolName, L, now);

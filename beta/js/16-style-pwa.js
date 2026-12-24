@@ -153,9 +153,10 @@ async function styleTick() {
     try { navigator.vibrate?.(lvl === 'over' ? [200, 100, 200] : 150); } catch {}
     if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { const title = lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', nopt = { body: msg, tag: 'sty-' + t.id + lvl, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200] };
       try { const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; if (reg) await reg.showNotification(title, nopt); else new Notification(title, nopt); } catch {} }
-    t.styleAl = { ...al, [lvl]: new Date().toISOString() };
-    if (lvl === 'over') t.events = [...(t.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
-    try { await dbPut('trades', t); } catch {}
+    const t1 = trades.find(x => x.id === t.id); if (!t1) continue; /* relue : elle a pu changer pendant la notification */
+    t1.styleAl = { ...(t1.styleAl || {}), [lvl]: new Date().toISOString() };
+    if (lvl === 'over') t1.events = [...(t1.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
+    try { await dbPut('trades', t1); } catch {}
   }
   if (typeof drawStyleFn === 'function' && !$('tDetail').classList.contains('hide')) drawStyleFn();
   document.querySelectorAll('[data-stylive]').forEach(el => { const t = trades.find(x => x.id === el.dataset.stylive); if (t) el.outerHTML = `<span data-stylive="${t.id}">${styleBadge(t)}</span>`; });

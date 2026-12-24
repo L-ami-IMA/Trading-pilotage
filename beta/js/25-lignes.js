@@ -515,7 +515,7 @@ async function lnLimit(s, d, L, px, tol) {
     if (lvOk && Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
     const c = await ordC(), o = OR.ord[s.orderId];
     const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId), volume: Number(o.tradeData.volume), limitPrice: price, stopLoss: sl, expirationTimestamp: exp };
-    if (tp) req.takeProfit = tp;
+    if (tp) req.takeProfit = tp; if (o.trailingStopLoss || (s.exit && s.exit.m === 'trail' && s.exit.d === 1)) req.trailingStopLoss = true; /* un champ absent est effacé : le suiveur prévu dès l'entrée disparaissait au premier recalage */
     try { const r = await c.send(OR_PT.AMEND_ORD, req, 15000); ordExec(r); await lnSave(s, { ordPx: price, gtd: exp, msg: '' }); }
     catch (e) { if (!ordNothing(e)) throw e; }
     return;
@@ -553,7 +553,7 @@ function lnGuard(s) { if (LN.off[s.sid] || !lnActive((CT.orLines || {})[s.sid]))
 function lnGo(s, job) { const w = job.catch(() => { }).then(() => { if (LN.go[s.sid] === w) delete LN.go[s.sid]; }); LN.go[s.sid] = w; return job; }
 /* envoi noté AVANT de partir (n° à nous) : si la réponse se perd, lnResolve retrouve l'ordre au lieu d'en envoyer un 2ᵉ ; refus net = on efface la note */
 async function lnSend(s, cid, k, req) {
-  const c = await ordC(), was = { state: s.state, cid: s.cid || '' }; lnGuard(s);
+  const c = await ordC(), was = { state: s.state, cid: s.cid || '' }; await c.fresh(); lnGuard(s);
   await lnSave(s, { cid, sendAt: Date.now(), sendK: k, orderId: '', ...(k === 'mkt' ? { state: 'placed', msg: 'Envoi au marché…' } : {}) });
   try { lnGuard(s); const r = await lnGo(s, c.send(OR_PT.NEW, req, 20000)); ordExec(r); return r; }
   catch (e) { if (e.lost) { if (OR.c === c) ordDisconnect(); setTimeout(() => lnTick().catch(() => { }), 2500); } else await lnSave(s, { ...was, sendAt: 0 }); throw e; }
@@ -712,10 +712,9 @@ async function lnRobotObserve(s) {
 }
 /* nouveau plan pour le robot : l'ancien ordre doit être VRAIMENT retiré d'abord (retrait refusé = il vient peut-être de se remplir → jamais de 2ᵉ ordre) */
 async function lnReplan(s, patch) {
-  const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId) }, 15000);
-  ordExec(r); delete OR.ord[s.orderId];
+  await lnCancelOrder(s); /* refusé = l'erreur remonte, rien d'autre ne part (avant le 24/12 : un 2ᵉ plan partait quand même) */
   if (lnPosOf(s.cid)) return s;
-  return lnRobotPlace(await lnSave(s, { ...patch, orderId: '', cid: '' }));
+  return lnRobotPlace(await lnSave(s, { ...patch, robot: false, orderId: '', cid: '' })); /* plus chez le robot tant que le nouveau plan n'est pas posé : si l'envoi échoue, l'entrée reste armée */
 }
 async function lnRobotTakeBack(s) {
   await lnCancelOrder(s); await ordReconcile();

@@ -1,9 +1,10 @@
 /* ==========================================================================
    9. JOURNAL & BILAN POST-TRADE
    ========================================================================== */
+var EDT = null; /* fiche ouverte en modification : ses champs tels qu'ils étaient (saveTrade) */
 function editT(t, tab) {
   $('tId').value = t.id; goWait = false; lotAuto.tLotPlan = NaN; $('tTiming').checked = false; /* « le signal est là » se dit à chaque fois, jamais repris d'une autre fiche */
-  TF.forEach(k => $(k).value = t[k] || '');
+  TF.forEach(k => $(k).value = t[k] || ''); EDT = { id: t.id, v: Object.fromEntries(TF.map(k => [k, $(k).value])) };
   $('tActivationRange').value = t.tActivation !== '' && t.tActivation !== undefined ? t.tActivation : 5;
   $('tUrgeRange').value = t.tUrge !== '' && t.tUrge !== undefined ? t.tUrge : 2;
   $('tNoMiss').checked = Boolean(t.noMiss);
@@ -352,8 +353,16 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   const cur = () => trades.find(x => x.id === id) || t;
   const withNotes = list => (list || []).map((im, i) => { const el = d.querySelector(`[data-img-note="${i}"]`); return el ? { ...im, note: el.value } : im; });
 
+  /* champs restés tels qu'à l'ouverture alors que la fiche a changé entre-temps (clôture importée, stop suivi) : la valeur la plus récente gagne.
+     Avant (24/12), enregistrer une fiche ouverte pendant la clôture remettait la position « en cours ». */
+  const lateFill = t0 => {
+    [['cEntry', 'tEntryActual'], ['cExit', 'tExitActual'], ['cLot', 'tLotActual'], ['cStopF', 'tStop'], ['cTargetF', 'tTarget'], ['cAdds', 'tAdds'], ['cPeak', 'tPeak'], ['cLatent', 'tLatent'], ['cSecure', 'tSecure']].forEach(([i, k]) => { const a = String(t[k] ?? '').trim(), b = String(t0[k] ?? '').trim(); if ($(i) && a !== b && $(i).value.trim() === a) $(i).value = b; });
+    [['cExecAt', 'tExecAt'], ['cExitAt', 'tExitAt']].forEach(([i, k]) => { const a = toLocalInput(t[k]) || '', b = toLocalInput(t0[k]) || ''; if ($(i) && a !== b && $(i).value === a) $(i).value = b; });
+    ['pnl', 'plan'].forEach(k => { const i = { pnl: 'cPnl', plan: 'cPlan' }[k], a = String(t.close?.[k] ?? ''), b = String(t0.close?.[k] ?? ''); if (a !== b && $(i).value.trim() === a) $(i).value = b; });
+  };
+  const emLate = t0 => { const S = EMS.c && EMS.c.st, A = t.exitm || {}, B = t0.exitm || {}; if (!S) return B; const o = { ...B }; new Set([...Object.keys(S), ...Object.keys(A)]).forEach(k => { if (JSON.stringify(S[k]) !== JSON.stringify(A[k])) o[k] = S[k]; }); return o; };
   const saveBilan = async () => {
-    const t0 = cur();
+    const t0 = cur(); lateFill(t0);
     const noteText = $('cNote').value.trim();
     if (opLinked(cur())) { $('cStopF').value = cur().tStop || ''; $('cTargetF').value = cur().tTarget || ''; } /* stop et objectif viennent de cTrader : une fiche ouverte depuis un moment ne les ramène pas en arrière */
     const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
@@ -425,7 +434,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         deviation: $('cDeviation').value,
         lesson: $('cLesson').value
       },
-      exitm: emStamp({ ...((EMS.c && EMS.c.st) || t0.exitm || {}) }, t0.exitm || {}),
+      exitm: emStamp(emLate(t0), t0.exitm || {}),
       images: withNotes(t0.images),
       events: [...(t0.events || []), ...execEvents, ...(EMS.c && EMS.c.st.how && EMS.c.st.how !== (t0.exitm || {}).how ? [{ date: nowIso, label: 'Clôture : ' + emHowLabel(EMS.c.st.how) }] : []), { date: nowIso, label: noteText || (isExec(t0) && $('cPnl').value.trim() === '' ? 'Gestion mise à jour' : 'Bilan mis à jour') }],
       updated: new Date().toISOString()

@@ -439,8 +439,8 @@ function validateBackup(d) {
   if (!Array.isArray(a)) throw new Error('Fichier invalide : relevés illisibles.');
 }
 function dbRestore(data) {
-  dataRev++;
-  return new Promise((resolve, reject) => {
+  dataRev++; if (WIN.off) return Promise.reject(new Error('l’appli est ouverte dans une autre fenêtre'));
+  return dbSafe(() => new Promise((resolve, reject) => {
     const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error || new Error('Écriture impossible'));
@@ -453,5 +453,5 @@ function dbRestore(data) {
     M.put({ id: 'acts', items: data.acts || data.activations || [] });
     if (data.settings) M.put({ ...data.settings, id: 'settings' });
     if (data.drawings && typeof data.drawings === 'object') { M.put({ id: 'cvDraws', byInst: data.drawings }); if (typeof CV !== 'undefined') CV.drAll = null; }
-  });
+  }));
 }

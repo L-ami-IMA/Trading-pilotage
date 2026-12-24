@@ -267,15 +267,12 @@ function riskContext(atTs, excludeId) {
     const ts = toTs(a.date), hit = (a.triggers || []).filter(x => TRIG_RISK.includes(x));
     if (hit.length && ts <= atTs && atTs - ts <= win) out.push({ k: 'act', ts, label: hit.join(' + ').toLowerCase() });
   });
-  trades.forEach(t => {
-    if (t.id === excludeId || !isClosed(t)) return;
-    const ts = closedTs(t);
-    if (ts > atTs || atTs - ts > win) return;
-    const gave = ['gave', 'lost'].includes(t.tSecure);
+  const C = tIx().C, recent = []; for (let i = ixTo(C, atTs, true) - 1; i >= 0 && atTs - C[i].ts <= win; i--) if (C[i].t.id !== excludeId) recent.push(C[i].t); /* clôturées dans la fenêtre, la plus récente d'abord */
+  recent.forEach(t => {
+    const ts = closedTs(t), gave = ['gave', 'lost'].includes(t.tSecure);
     if (Number(t.close.pnl) < 0 || gave) out.push({ k: 'trade', ts, label: gave ? 'profit rendu au marché' : 'perte' });
   });
   /* euphorie : au moins 2 gains d’affilée clôturés dans la fenêtre (le plus récent d’abord) */
-  const recent = trades.filter(t => t.id !== excludeId && isClosed(t) && closedTs(t) <= atTs && atTs - closedTs(t) <= win).sort((a, b) => closedTs(b) - closedTs(a));
   let w = 0;
   for (const t of recent) { if (Number(t.close.pnl) > 0) w++; else break; }
   if (w >= 2) out.push({ k: 'trade', ts: closedTs(recent[0]), label: `${w} gains d’affilée (euphorie)` });

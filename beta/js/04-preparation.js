@@ -4,7 +4,12 @@
 bindSliderPair('tActivationRange', 'tActivation');
 bindSliderPair('tUrgeRange', 'tUrge');
 
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+/* « 24 310,5 » comme l'appli l'affiche, « 24.310,50 » ou « 24310.5 » : le même nombre. Avant (24/12), l'espace coupait tout : 24 310 valait 24, donc risque et lot faux. */
+const num = v => {
+  let s = String(v ?? '').trim().replace(/(\d)[\s\u00a0\u202f'’](?=\d{3}(?!\d))/g, '$1');
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '') : s.replace(/,/g, '');
+  const n = parseFloat(s.replace(',', '.')); return Number.isFinite(n) ? n : NaN;
+};
 /* Question 5 : la perte acceptée se tape en chiffres (reconnecte le cortex préfrontal), elle ne se coche pas. */
 function expectedLosses() {
   const v = k => $(k).value.trim(), out = [];
@@ -238,7 +243,7 @@ function clearT() {
   $('tGoEntry').value = '';
   $('tGoLot').value = '';
   if (typeof opPrepClear === 'function') { opPrepClear(); const b = $('lnPrepBan'); if (b) b.innerHTML = ''; }
-  clearTimeout(dTimer);
+  clearTimeout(dTimer); dGoT = null;
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
   TF.forEach(k => $(k).value = '');
@@ -288,7 +293,8 @@ async function saveTrade(opts = {}) {
   /* repartir de la position existante : une modification de la fiche ne doit rien effacer de ce qui a été noté ailleurs
      (envies, état en direct, gestion de la sortie, gain latent, relecture à froid…) */
   const record = { ...(old || {}), id };
-  TF.forEach(k => record[k] = $(k).value);
+  /* champ pas touché alors que la fiche a changé entre-temps (son ordre vient d'être rempli) : la valeur récente reste. Avant (24/12), l'exécution s'effaçait. */
+  TF.forEach(k => { const v = $(k).value; record[k] = old && EDT && EDT.id === id && EDT.v[k] === v && String(old[k] ?? '') !== v ? old[k] : v; });
   if (!(old && isExec(old)) && record.tEntryType === 'Anticipation' && !sigReal(record.tConfirm)) record.tConfirm = ''; /* sur un niveau : pas de signal à attendre */
   record.noMiss = $('tNoMiss').checked;
   record.quality = $('tQuality').checked;

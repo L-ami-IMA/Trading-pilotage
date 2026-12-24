@@ -203,12 +203,12 @@ document.addEventListener('click', e => {
     el.setSelectionRange(el.value.length, el.value.length);
   }
 });
-var aDraftT;
+var aDraftT, dGoA = null;
 const saveDraftA = () => {
   if ($('aId').value) return;
   clearTimeout(aDraftT);
-  aDraftT = setTimeout(() => {
-    if (!db) return;
+  aDraftT = setTimeout(dGoA = () => {
+    dGoA = null; if (!db || $('aId').value) return;
     const d = { id: 'draftA' };
     AF.forEach(k => d[k] = $(k).value);
     d.uts = Object.fromEntries(UTS.map(([k]) => [k, newUT[k].images.map(r => ({ ...r }))]));

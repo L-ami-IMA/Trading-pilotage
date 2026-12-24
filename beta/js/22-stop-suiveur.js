@@ -203,9 +203,10 @@ document.addEventListener('click', async e => {
   if (b.hasAttribute('data-ct-save')) {
     const v = id => ($(id) ? $(id).value.trim() : '');
     if (!v('ctCid') || !v('ctCsec') || !v('ctTok') || !v('ctAcc')) { toast('Il faut le Client ID, le Client Secret, l’access token et le compte.', true); return; }
-    const tokChanged = !CT || CT.tok !== v('ctTok');
-    await ctSave({ cid: v('ctCid'), csec: v('ctCsec'), tok: v('ctTok'), rtok: v('ctRtok'), acc: v('ctAcc'), live: v('ctLive') === '1', ...(tokChanged ? { tokAt: new Date().toISOString(), tokErr: '' } : {}) });
-    box.dataset.edit = ''; ctRender();
+    const tokChanged = !CT || CT.tok !== v('ctTok'), sw = ctSwitch(v('ctAcc')), left = sw ? lnList().length : 0, net = sw ? flAmt() : 0;
+    ordDraftFlush(); await ctSave({ ...(sw || {}), cid: v('ctCid'), csec: v('ctCsec'), tok: v('ctTok'), rtok: v('ctRtok'), acc: v('ctAcc'), live: v('ctLive') === '1', ...(tokChanged ? { tokAt: new Date().toISOString(), tokErr: '' } : {}) });
+    box.dataset.edit = ''; ctFreshStart(); ctRender();
+    if (sw) { renderAll(); toast(`Compte ${v('ctAcc') || CT.acc} branché.${left ? ` ${left > 1 ? 'Tes ' + left + ' entrées armées restent' : 'Ton entrée armée reste'} sur l’ancien : l’appli ne les surveille plus.` : ''} ${net && !flAmt() ? 'Ton filet est éteint sur ce compte : choisis son montant dans Réglages.' : ''}`.trim(), left > 0 || !!net); }
     ctSync(true);
   }
 });

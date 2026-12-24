@@ -129,7 +129,7 @@ async function cvConnect() {
   try {
     const c = await ctSession();
     if (gen !== CV.gen || !CV.on) { c.close(); return; }
-    CV.c = c; CV.retry = 0;
+    CV.c = c; CV.retry = 0; c.watch();
     c.onEvent = m => { if (m.payloadType === CV_PT.SPOT && m.payload && CV.sym && Number(m.payload.symbolId) === CV.sym.id) cvSpot(m.payload); };
     c.onClose = () => { if (CV.c !== c) return; CV.c = null; CV.live = false; cvChrome(); if (CV.on && !document.hidden) cvRetryLater(); };
     CV.connecting = false;

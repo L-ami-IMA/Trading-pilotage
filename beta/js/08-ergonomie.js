@@ -4,7 +4,7 @@
 /* ==========================================================================
    13. ERGONOMIE : retour liste, helpers, coller une capture, brouillon auto
    ========================================================================== */
-function upsert(arr, rec) { const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
+function upsert(arr, rec) { dataRev++; /* ce qui est calculé sur les fiches se recalcule */ const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
 let ignorePop = 0, curPage = 'home';
 function navPush(st) { try { history.pushState(st, ''); } catch {} }
 /* ---------- Bilan guidé : la question en cours en avant, les réponses repliées, le verdict qui se construit en direct ---------- */
@@ -193,12 +193,16 @@ addEventListener('resize', () => {
   rz = setTimeout(() => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
 });
 
-let dTimer;
+let dTimer, dGoT = null;
+/* brouillon : écrit 0,6 s après la dernière frappe, ou tout de suite si l'appli passe derrière (avant le 24/12, la dernière phrase se perdait) */
+const draftFlush = () => { if (dGoT) { clearTimeout(dTimer); dGoT(); } if (dGoA) { clearTimeout(aDraftT); dGoA(); } if (typeof ordDraftFlush === 'function') ordDraftFlush(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) draftFlush(); });
+addEventListener('pagehide', () => draftFlush());
 const saveDraftT = () => {
   if ($('tId').value) return;
   clearTimeout(dTimer);
-  dTimer = setTimeout(() => {
-    if (!db) return;
+  dTimer = setTimeout(dGoT = () => {
+    dGoT = null; if (!db || $('tId').value) return;
     const d = { id: 'draftT' };
     TF.forEach(k => d[k] = $(k).value);
     ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);

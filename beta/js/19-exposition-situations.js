@@ -11,7 +11,7 @@ function expoLadder() {
   const base = num(settings.acctBase); if (!(base > 0)) return null;
   const start = toTs(settings.expoStart) || Date.now();
   const L = trades.filter(t => isClosed(t) && execTsOf(t) >= start).sort((a, b) => execTsOf(a) - execTsOf(b));
-  const own = cfg0('riskDef'), key = start + '|' + own + '|' + (settings.pv || '') + '|' + base + '|' + L.map(t => t.id + (t.updated || '')).join(',');
+  const own = cfg0('riskDef'), key = start + '|' + own + '|' + (settings.pv || '') + '|' + base + '|' + L.map(t => t.id + (t.updated || '')).join(',') + '|' + Math.floor(Date.now() / 6e5); /* les 48 h du bilan passent aussi appli ouverte */
   if (_expoC && _expoC.key === key) return _expoC.v;
   let lvl = 0, rs = []; const hist = [], small = new Set();
   const isSmall = t => { const r = riskAtEntry(t) || 0, ref = own > 0 ? Math.min(own, EXPO_T[lvl] * base / 100) : EXPO_T[lvl] * base / 100; return !(r >= (EXPO_MIN - EXPO_TOL) * ref); }; /* risque inconnu : ne prouve rien non plus */
@@ -158,31 +158,45 @@ var SIT_Q = {
 const riskAtEntry = t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }); return r !== null && r > 0 ? r : num(t.tRisk) || NaN; };
 const isWinT = t => { const r = rReal(t); return Number.isFinite(r) ? r > 0.02 : Number(t.close?.pnl) > 0; };
 const isLossT = t => { const r = rReal(t); return (Number.isFinite(r) ? r < -0.02 : Number(t.close?.pnl) < 0) || ['gave', 'lost'].includes(t.tSecure); };
+/* tes positions rangées une fois par ordre d'heure, puis réutilisées. Avant (24/12), chaque position relisait toutes les autres : 1 s d'attente à 100 fiches, 8 s à 400 (ordinateur). */
+let _tIx = null;
+function tIx() {
+  const key = dataRev + '|' + trades.length + '|' + (settings.pv || ''); if (_tIx && _tIx.key === key && _tIx.src === trades && _tIx.set === settings) return _tIx;
+  const lazy = (o, k, f) => Object.defineProperty(o, k, { get() { const v = f(); Object.defineProperty(o, k, { value: v }); return v; }, configurable: true });
+  const C = trades.filter(isClosed).map(t => { const o = { t, ts: closedTs(t) }; lazy(o, 'loss', () => isLossT(t)); lazy(o, 'win', () => isWinT(t)); return o; }).sort((a, b) => a.ts - b.ts);
+  const X = trades.filter(isExec).map(t => { const ts = execTsOf(t), d = new Date(ts), o = { t, ts, h: d.getHours() + d.getMinutes() / 60 }; lazy(o, 'day', () => dayOf(ts)); lazy(o, 'risk', () => riskAtEntry(t)); return o; }).sort((a, b) => a.ts - b.ts);
+  /* heures habituelles : bornes 10 % et 90 % des positions d'avant, pour chaque position */
+  const hs = [], H = [null]; for (const x of X) { let a = 0, b = hs.length; while (a < b) { const m = (a + b) >> 1; if (hs[m] <= x.h) a = m + 1; else b = m; } hs.splice(a, 0, x.h); H.push(hs.length >= 15 ? [hs[Math.floor(hs.length * 0.1)], hs[Math.ceil(hs.length * 0.9) - 1]] : null); }
+  return (_tIx = { key, src: trades, set: settings, C, X, H, pos: new Map(X.map((x, i) => [x.t.id, i])), sits: new Map() });
+}
+const ixTo = (L, ts, inc) => { let a = 0, b = L.length; while (a < b) { const m = (a + b) >> 1; if (inc ? L[m].ts <= ts : L[m].ts < ts) a = m + 1; else b = m; } return a; }; /* combien sont avant ts (inc : à ts compris) */
 /* situations au moment at ; o = { retro, risk, createdTs, excludeId } */
 function sitsAt(at, o = {}) {
-  const out = [], ex = o.excludeId;
-  const closedB = trades.filter(t => t.id !== ex && isClosed(t) && closedTs(t) <= at).sort((a, b) => closedTs(b) - closedTs(a));
+  const out = [], ex = o.excludeId, I = tIx(), nC = ixTo(I.C, at, true), nX = ixTo(I.X, at, false), day = dayOf(at);
+  const last = []; for (let i = nC - 1; i >= 0 && at - I.C[i].ts <= 3 * 864e5; i--) if (I.C[i].t.id !== ex) last.push(I.C[i]); /* clôturées dans les 3 jours, la plus récente d'abord */
+  const same = []; for (let i = nX - 1; i >= 0 && at - I.X[i].ts < 26 * 36e5; i--) if (I.X[i].t.id !== ex && I.X[i].day === day) same.push(I.X[i]); /* prises avant, le même jour */
   if (o.pol) out.push('pol');
   if (o.now && o.risk > 0) { try { const X = expoLadder(); if (X && o.risk > X.eur * 1.05) out.push('overright'); } catch {} }
-  if (closedB.some(t => at - closedTs(t) <= 60 * 6e4 && isLossT(t))) out.push('loss');
+  if (last.some(x => at - x.ts <= 60 * 6e4 && x.loss)) out.push('loss');
   { const G = Object.values(settings.gageLog || {}).find(g => toTs(g.at) <= at && at < toTs(g.until)); if (G) out.push('gage'); }
-  { const P = dayPlan(dayOf(at)); if (P) { const ins = String(o.instr || '').trim().toUpperCase(), n = trades.filter(t => t.id !== ex && isExec(t) && execTsOf(t) < at && dayOf(execTsOf(t)) === dayOf(at)).length;
+  { const P = dayPlan(day); if (P) { const ins = String(o.instr || '').trim().toUpperCase(), n = same.length;
       if ((ins && P.instr.length && !P.instr.includes(ins)) || (o.instr !== undefined && n >= P.maxPos)) out.push('offplan'); } }
-  { const L = closedB.filter(t => at - closedTs(t) <= 3 * 864e5).slice(0, 2); if (L.length === 2 && L.every(isWinT)) out.push('gains'); }
+  { const L = last.slice(0, 2); if (L.length === 2 && L.every(x => x.win)) out.push('gains'); }
   if (o.retro) out.push('noprep');
-  { const prev = trades.filter(t => t.id !== ex && isExec(t) && execTsOf(t) < at && execTsOf(t) >= at - 30 * 864e5).map(riskAtEntry).filter(v => v > 0).sort((a, b) => a - b);
-    if (o.risk > 0 && prev.length >= 8) { const m = prev.length, med = m % 2 ? prev[(m - 1) / 2] : (prev[m / 2 - 1] + prev[m / 2]) / 2; if (o.risk > med * 1.3) out.push('big'); } }
-  if (trades.some(t => t.id !== ex && isExec(t) && execTsOf(t) < at && dayOf(execTsOf(t)) === dayOf(at))) out.push('nth');
+  if (o.risk > 0) { const prev = I.X.slice(ixTo(I.X, at - 30 * 864e5, false), nX).filter(x => x.t.id !== ex).map(x => x.risk).filter(v => v > 0).sort((a, b) => a - b);
+    if (prev.length >= 8) { const m = prev.length, med = m % 2 ? prev[(m - 1) / 2] : (prev[m / 2 - 1] + prev[m / 2]) / 2; if (o.risk > med * 1.3) out.push('big'); } }
+  if (same.length) out.push('nth');
   if (!o.retro && o.createdTs && at - o.createdTs >= 0 && at - o.createdTs < 3 * 6e4) out.push('rush');
-  { const hs = trades.filter(t => t.id !== ex && isExec(t) && execTsOf(t) < at).map(t => { const d = new Date(execTsOf(t)); return d.getHours() + d.getMinutes() / 60; }).sort((a, b) => a - b);
-    if (hs.length >= 15) { const lo = hs[Math.floor(hs.length * 0.1)], hi = hs[Math.ceil(hs.length * 0.9) - 1], d = new Date(at), h = d.getHours() + d.getMinutes() / 60; if (h < lo - 0.5 || h > hi + 0.5) out.push('late'); } }
+  { let B = I.H[nX]; if (ex && I.pos.get(ex) < nX) { const hs = I.X.slice(0, nX).filter(x => x.t.id !== ex).map(x => x.h).sort((a, b) => a - b); B = hs.length >= 15 ? [hs[Math.floor(hs.length * 0.1)], hs[Math.ceil(hs.length * 0.9) - 1]] : null; }
+    if (B) { const [lo, hi] = B, d = new Date(at), h = d.getHours() + d.getMinutes() / 60; if (h < lo - 0.5 || h > hi + 0.5) out.push('late'); } }
   return SIT_ORDER.filter(k => out.includes(k));
 }
 /* situations d'une position : figées à l'entrée si connues, sinon recalculées */
 function sitsOfTrade(t) {
   if (!isExec(t)) return [];
   if (Array.isArray(t.sits)) return t.sits;
-  return sitsAt(execTsOf(t), { retro: t.source === 'retro', risk: riskAtEntry(t), createdTs: t.source === 'retro' ? 0 : toTs(t.created), excludeId: t.id, instr: t.tInstrument || '' });
+  const M = tIx().sits; if (M.has(t)) return M.get(t);
+  const S = sitsAt(execTsOf(t), { retro: t.source === 'retro', risk: riskAtEntry(t), createdTs: t.source === 'retro' ? 0 : toTs(t.created), excludeId: t.id, instr: t.tInstrument || '' }); M.set(t, S); return S;
 }
 /* maintenant, pour une position sur le point d'être prise (c = position candidate) */
 function sitsNow(c = {}) {

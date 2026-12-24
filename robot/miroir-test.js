@@ -242,7 +242,7 @@
   function LineStep(o, fols) {
     const L = ParseLine(o.Comment); if (!L) { Say('p' + o.Id, 'plan illisible #' + o.Id); return; }
     const s = sym(); if (!(s.Bid > 0)) return;
-    if (HasPos(Cid(o.Comment))) { Cancel(o, 'déjà entré'); return; }
+    if (In(Cid(o.Comment))) { Cancel(o, 'déjà entré'); return; }
     if (V5 && PartnerIn(Cid(o.Comment))) return;
     const nw = now(); L.Shut = Shut(L, nw); if (nw > L.Exp) { Cancel(o, '⌛ expirée'); return; }
     const parked = Parked(o, s), Ln = LineAt(L, nw);

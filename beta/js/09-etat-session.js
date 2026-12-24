@@ -10,9 +10,11 @@ const cfg0 = k => Number(settings[k]) || 0;
 const actAge = () => acts.length ? (Date.now() - toTs(acts[0].date)) / 60000 : Infinity;
 const isRed = a => !!a && (a.level >= cfgN('red') || a.urge >= cfgN('red'));
 const pauseLeft = () => isRed(acts[0]) ? Math.max(0, Math.ceil(cfgN('pause') - actAge())) : 0;
+let _pvC = null; /* relu seulement quand le réglage change : appelé des milliers de fois par écran */
 function pvMap() {
-  const m = {};
-  String(settings.pv || '').split(/[\n;]+/).forEach(l => { const [k, v] = l.split('='); const n = num(v); if (k && Number.isFinite(n)) m[k.trim().toUpperCase()] = n; });
+  const src = String(settings.pv || ''); if (_pvC && _pvC.src === src) return _pvC.m;
+  const m = {}; _pvC = { src, m };
+  src.split(/[\n;]+/).forEach(l => { const [k, v] = l.split('='); const n = num(v); if (k && Number.isFinite(n)) m[k.trim().toUpperCase()] = n; });
   return m;
 }
 
@@ -57,7 +59,7 @@ function renderPvAudit() { const b = $('pvAudit'); if (b) b.innerHTML = pvAuditH
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-pvfix]'); if (!b) return;
   if (!armOnce(b)) { b.textContent = 'Touche encore pour corriger'; return; }
-  const [k, v] = b.dataset.pvfix.split('='), m = pvMap(); m[k] = Number(v);
+  const [k, v] = b.dataset.pvfix.split('='), m = { ...pvMap() }; m[k] = Number(v);
   const txt = Object.entries(m).map(([a, c]) => `${a}=${c}`).join('\n');
   try { await patchSettings({ pv: txt }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
   $('sPv').value = txt; renderPvTable(); renderPvAudit(); updatePrepareStatus(); setSync();

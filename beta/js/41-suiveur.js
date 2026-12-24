@@ -87,7 +87,7 @@ async function trApply() {
 }
 async function trOff(id) {
   const C = trCtx(id); if (!C || OR.busy[id]) return; OR.busy[id] = 'trail'; OR.trp = null; ordRenderPos();
-  try { await ordAmendPos(id, { sl: C.cur, trail: false }); if (OR.pos[id] && OR.pos[id].trailingStopLoss) throw new Error('cTrader n’a pas confirmé : le suiveur tourne encore.'); await trPut(id, null); await trNote(id, 0, `🪜 Suiveur arrêté, stop laissé à ${ordFmt(C.cur, C.dg)}`, { trailMan: null }); ordVib(15); toast(`Suiveur arrêté. Ton stop reste à ${ordFmt(C.cur, C.dg)}.`); }
+  try { await ordPlanStop(id); /* sinon le robot, ou le pilote, relançait le suiveur au prix suivant (24/12) */ await ordAmendPos(id, { sl: C.cur, trail: false }); if (OR.pos[id] && OR.pos[id].trailingStopLoss) throw new Error('cTrader n’a pas confirmé : le suiveur tourne encore.'); await trPut(id, null); await trNote(id, 0, `🪜 Suiveur arrêté, stop laissé à ${ordFmt(C.cur, C.dg)}`, { trailMan: null }); ordVib(15); toast(`Suiveur arrêté. Ton stop reste à ${ordFmt(C.cur, C.dg)}.`); }
   catch (e) { toast(ordHuman(e), true); }
   finally { delete OR.busy[id]; ordRenderPos(); }
 }

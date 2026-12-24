@@ -19,7 +19,7 @@ function clearA() {
   renderAllUT();
   resetPairs('ana');
   setATab('uts');
-  clearTimeout(aDraftT);
+  clearTimeout(aDraftT); dGoA = null;
   if (db) dbDel('meta', 'draftA').catch(() => {});
   $('aDate').value = now();
   syncNext();

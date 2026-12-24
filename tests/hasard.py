@@ -1,15 +1,15 @@
 """Doigt au hasard : des centaines de touchers sur tous les écrans, saisies absurdes, retours. Cherche erreurs, « NaN », « undefined », débordements, id en double.
-Usage : python3 tests/hasard.py [graine] [cas,cas] [gestes]   (environ 1 min 30 par cas ; pas dans tout.py)"""
+Usage : python3 tests/hasard.py [graine] [cas,cas] [gestes] [largeur x hauteur]   (environ 1 min 30 par cas ; pas dans tout.py)"""
 import random
 from base import *
-A=sys.argv[1:]+['1','plein,live','300'][len(sys.argv)-1:]; seed=int(A[0]); cas=A[1].split(','); N=int(A[2])
+A=sys.argv[1:]+['1','plein,live','300','412x915'][len(sys.argv)-1:]; seed=int(A[0]); cas=A[1].split(','); N=int(A[2]); LW,LH=map(int,A[3].split('x'))
 PICK="""r=>{const vis=e=>{const b=e.getBoundingClientRect(),s=getComputedStyle(e);if(b.width<4||b.height<4||s.visibility==='hidden'||s.display==='none'||e.disabled)return false;const x=b.left+b.width/2,y=b.top+b.height/2;if(x<0||x>innerWidth||y<0||y>innerHeight)return false;const t=document.elementFromPoint(x,y);return t&&(e.contains(t)||t.contains(e))};
  const all=[...document.querySelectorAll('button,summary,[role=button],select,input,textarea,.chip,[data-open],label')].filter(vis);if(!all.length)return null;const e=all[Math.floor(r*all.length)],b=e.getBoundingClientRect();return {x:b.left+b.width/2,y:b.top+b.height/2,tag:e.tagName,type:e.type||'',mode:e.inputMode||'',cls:e.className&&e.className.baseVal===undefined?String(e.className).slice(0,40):'',id:e.id,t:(e.innerText||e.getAttribute('aria-label')||'').replace(/\\s+/g,' ').slice(0,40),d:JSON.stringify(e.dataset).slice(0,80)}}"""
 CHK="""()=>{const o=[],w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let n;while(n=w.nextNode()){const s=n.data;if(!/\\b(undefined|NaN|null|Infinity|\\[object)/.test(s))continue;const p=n.parentElement;if(!p||/SCRIPT|STYLE/.test(p.tagName)||!p.getClientRects().length)continue;o.push(s.trim().slice(0,100))}if(document.documentElement.scrollWidth>innerWidth+1)o.push('DEBORDE '+document.documentElement.scrollWidth);const d={};document.querySelectorAll('[id]').forEach(e=>d[e.id]=(d[e.id]||0)+1);for(const k in d)if(d[k]>1)o.push('ID DOUBLE '+k);return o}"""
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for sc in cas:
-        rnd=random.Random(f'{seed}{sc}'); ctx,p,e=opened(b,sc,extra="\naddEventListener('unhandledrejection',e=>console.error('REJET '+(e.reason&&e.reason.stack||e.reason)));")
+        rnd=random.Random(f'{seed}{sc}'); ctx,p,e=opened(b,sc,LW,LH,extra="\naddEventListener('unhandledrejection',e=>console.error('REJET '+(e.reason&&e.reason.stack||e.reason)));")
         p.on('dialog',lambda d:d.accept()); hist=[]; seen=set(); ne=0
         for i in range(N):
             if i%40==0:
@@ -34,7 +34,8 @@ with sync_playwright() as pw:
                     for m in p.evaluate(CHK):
                         if m not in seen: seen.add(m); print(sc,'TEXTE',m,'| après',hist[-4:]); p.screenshot(path=f'{sc}-{len(seen)}.png')
             except Exception as x: print(sc,'ACTION',str(x)[:160],hist[-2:]); 
-            if p.url.count('127.0.0.1')==0: print('parti',p.url); break
+            if p.url.count('127.0.0.1')==0: # « retour » depuis l'écran de départ : on quitte l'appli, comme sur le téléphone ; on la rouvre
+                p.goto(f'http://127.0.0.1:{PORT}/beta/'); p.wait_for_timeout(1500); hist.append('rouverte')
             for m in e[ne:]:
                 k=m[:160]
                 if k not in seen: seen.add(k); print(sc,'ERREUR',m[:500],'\n    après',hist[-5:])
