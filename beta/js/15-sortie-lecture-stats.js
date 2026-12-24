@@ -238,7 +238,7 @@ function posRuler(t, o = {}) {
   if (!(c.rp > 0) || !c.d) return '';
   const closed = isClosed(t), M = [];
   const add = (r, o) => { if (Number.isFinite(r)) M.push({ r, ...o }); };
-  add(-1, { k: 'stop', l: 'Stop', s: '−1R' });
+  add(-1, { k: 'stop', l: 'Stop', s: '−1\u00a0R' });
   add(0, { k: 'entry', l: 'Entrée', s: '0' });
   if (Number.isFinite(c.rTP)) add(c.rTP, { k: 'tp', l: 'TP', s: fmtR(c.rTP).replace(' R', 'R') });
   const s1 = c.R(num(t.tStop));
@@ -274,7 +274,7 @@ function posRuler(t, o = {}) {
   }
   /* trois graduations courtes sous la barre : stop, entrée, objectif (l'entrée s'efface si elle colle au stop) */
   const tick = (r, t, anc) => `<text x="${x(r).toFixed(1)}" y="${Y + 26}" text-anchor="${anc}" fill="#9dafc5" font-size="11">${t}</text>`;
-  g += tick(-1, '−1R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
+  g += tick(-1, '−1\u00a0R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
   const svg = `<svg class="rruler" viewBox="0 0 ${W} ${Y + 32}" role="img" aria-label="Parcours de la position en R" font-family="system-ui,sans-serif">${g}</svg>`;
   const extra = ['part', 'peak', 'stop2'].map(k => M.find(m => m.k === k)).filter(Boolean);
   /* l'histoire, dans l'ordre où elle s'est passée */
@@ -286,11 +286,11 @@ function posRuler(t, o = {}) {
   return `<div class="rstory-w">${svg}<div class="rl-leg">${story.map(chip).join('<span class="rs-ar">›</span>')}</div><div class="rl-plan">Plan : ${plan.map(chip).join('')}</div></div>`;
 }
 /* R court et lisible : « 0 », « −1R », « +0.86R », « +1.5R » */
-function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t.replace(/R$/, ' R'); }
+function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t; }
 function rS(v) {
   if (!Number.isFinite(v)) return '—';
   if (Math.abs(v) < 0.005) return '0';
-  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'R';
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + '\u00a0R';
 }
 function prideBar(t) {
   const pr = t.close?.pride || {};

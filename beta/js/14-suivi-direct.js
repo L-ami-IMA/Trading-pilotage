@@ -126,7 +126,7 @@ document.addEventListener('input', e => {
 function liveCardHtml(t, psy, compact, psyOpen) {
   const LK = typeof opLinked === 'function' && opLinked(t); /* ouverte chez cTrader : les gestes agissent là-bas, jamais une simple note qui ferait croire à une sortie */
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
-  const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(v || '—')}</b></span>`;
+  const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(pxTxt(v))}</b></span>`;
   return `<div class="lv-card${compact ? ' compact' : ''} lvs-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>

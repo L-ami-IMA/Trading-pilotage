@@ -59,9 +59,9 @@ function jTrace(t, big) {
   if (!big) return `<svg class="jt" viewBox="0 0 ${W} ${H}" aria-hidden="true">${g}</svg>`;
   /* grand format : les mots à côté des points, sans légende à déchiffrer */
   const close = (a, b) => Math.abs(Y(a) - Y(b)) < 14; let t2 = '';
-  if (Number.isFinite(tp) && hi > 0) t2 += lab(tp, 'TP', rS(tp).replace('R', ''));
+  if (Number.isFinite(tp) && hi > 0) t2 += lab(tp, 'TP', rS(tp).replace(/\s?R/, ''));
   if (scale) t2 += lab(-1, 'Stop', '−1');
-  pts.forEach(([v, k], i) => { if (k !== 'pk' && k !== 'part') return; t2 += `<circle cx="${f(X(i))}" cy="${f(Y(v))}" r="4" class="k"/><text x="${f(X(i) + (k === 'pk' ? 0 : 9))}" y="${f(Y(v) + (k === 'pk' ? -11 : 14))}" text-anchor="${k === 'pk' ? 'middle' : 'start'}">${k === 'pk' ? 'plus haut' : 'partiel'} <tspan>${rS(v).replace('R', '')}</tspan></text>`; });
+  pts.forEach(([v, k], i) => { if (k !== 'pk' && k !== 'part') return; t2 += `<circle cx="${f(X(i))}" cy="${f(Y(v))}" r="4" class="k"/><text x="${f(X(i) + (k === 'pk' ? 0 : 9))}" y="${f(Y(v) + (k === 'pk' ? -11 : 14))}" text-anchor="${k === 'pk' ? 'middle' : 'start'}">${k === 'pk' ? 'plus haut' : 'partiel'} <tspan>${rS(v).replace(/\s?R/, '')}</tspan></text>`; });
   if (Number.isFinite(s1) && Math.abs(s1 + 1) > 0.02 && !close(s1, -1) && !close(s1, ex) && s1 < cl(hi) + 0.01 && s1 > lo - 0.01) t2 += `<line x1="${f(x1 - 34)}" x2="${f(x1 + 12)}" y1="${f(Y(s1))}" y2="${f(Y(s1))}" class="s2"/><text x="${f(x1 - 11)}" y="${f(Y(s1) + 15)}" text-anchor="middle">stop final</text>`;
   const hm = v => v ? new Date(v).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const a = hm(t.tExecAt), z = closed ? hm(t.tExitAt || t.closedAt) : ''; /* heures, sous l'entrée et sous la sortie */
@@ -100,7 +100,7 @@ function jCapHtml(L) {
 
 /* ---------- la mise ----------
    À R égal, 0,01 lot et 0,1 lot ne se vivent pas pareil (sa remarque du 23/12). La liste montre le lot sous le résultat ; la fiche le compare à ce que son droit permettait CE JOUR-LÀ. */
-const jLot = t => { const v = num(String(t.tLotActual ?? '').trim() || t.tLotFirst); return v > 0 ? `${String(+v.toFixed(3)).replace('.', ',')} lot` : ''; };
+const jLot = t => { const v = num(String(t.tLotActual ?? '').trim() || t.tLotFirst); return v > 0 ? `${String(+v.toFixed(3)).replace('.', ',')} lot${v >= 2 ? 's' : ''}` : ''; };
 const jEur = v => v < 10 ? frN(v, 2) + ' €' : Math.round(v) + ' €';
 function jMise(t) {
   const lot = jLot(t), r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }), X = expoLadder(), at = execTsOf(t);
@@ -124,7 +124,7 @@ function jRow(t, rv) {
 }
 /* préparée, pas encore prise : ses niveaux et ses gestes */
 function jPrepRow(t) {
-  const px = v => String(v || '').trim() || '—';
+  const px = pxTxt;
   return `<div class="jw"><button type="button" class="jr prep" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">entrée ${esc(px(t.tEntryPlan))}, stop ${esc(px(t.tStop))}</span></span>${hmIc('go')}</button>${xcHtml(t, true)}</div>`;
 }
 const jSec = (h, r, body) => `<section class="js"><h3><span>${h}</span>${r}</h3><div class="js-l">${body}</div></section>`;
@@ -192,7 +192,7 @@ const skipL = k => String((SKIP_R.find(r => r[0] === k) || ['', 'Autre raison'])
 function renderSkipped() {
   const arr = skipped.filter(jMatch).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at)), by = SKIP_R.map(([k]) => [skipL(k), arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]).sort((a, b) => b[1] - a[1]), mx = by.length ? by[0][1] : 1;
   $('tList').innerHTML = arr.length ? (arr.length > 1 ? jSec('Pourquoi tu renonces', '', `<div class="jz">${by.map(([l, n]) => `<div><span>${esc(l)}</span><i><u style="width:${Math.round(100 * n / mx)}%"></u></i><b>${n}</b></div>`).join('')}</div>`) : '')
-    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(t.tEntryPlan || '—')}, stop ${esc(t.tStop || '—')}${S2(t.tTarget) ? `, objectif ${esc(t.tTarget)}` : ''}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join(''))
+    + jSec('Pas prises', `<b>${arr.length}</b>`, arr.map(t => `<div class="jw"><div class="jr prep">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">${esc(skipL(t.skip.reason))}</span><small>${esc(fmtWhen(t.skip.at || t.tDate))}, entrée ${esc(pxTxt(t.tEntryPlan))}, stop ${esc(pxTxt(t.tStop))}${S2(t.tTarget) ? `, objectif ${esc(pxTxt(t.tTarget))}` : ''}${S2(t.skip.note) ? `<br>${esc(t.skip.note)}` : ''}</small></span></div><div class="jq"><button type="button" data-unskip="${t.id}">Remettre en préparée</button></div></div>`).join(''))
     : `<div class="je"><b>Aucune position abandonnée</b><span>Quand une fiche ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</span></div>`;
 }
 

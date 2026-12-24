@@ -210,8 +210,8 @@ function opWarn(T, risk) {
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
     const worst = B.loss + B.eur + B.waitEur + (Number.isFinite(risk) ? risk : 0);
-    if (B.loss >= B.lim) out.push({ t: `Perte max du jour atteinte (${eur(B.lim)})`, heavy: 1 });
-    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta limite du jour ${eur(B.lim)}`, heavy: 1 });
+    if (B.loss >= B.lim) out.push({ t: `Ligne d’arrêt du jour atteinte (−${eur(B.lim)})`, heavy: 1 });
+    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta ligne d’arrêt −${eur(B.lim)}`, heavy: 1 });
   }
   return out;
 }
@@ -223,7 +223,8 @@ function opFreshHtml() {
   if (typeof ctReady !== 'function' || !ctReady() || OR.c || !OP.at || Date.now() - OP.at < 3 * 6e4) return '';
   return `<div class="ctl-h"><small>📶 Pas en direct · état cTrader ${esc(ago(new Date(OP.at).toISOString()))}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`;
 }
-const opPx = v => { const n = num(v); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { maximumFractionDigits: 5 }) : ''; };
+const opPx = v => { const n = num(v); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { minimumFractionDigits: Math.min(5, (String(v).trim().split(/[.,]/)[1] || '').length), maximumFractionDigits: 5 }) : ''; };
+const pxTxt = v => opPx(v) || String(v ?? '').trim() || '—'; /* un prix s'écrit pareil sur tous les écrans : 24 280 */
 function opRow(o) {
   return `<button type="button" class="ln-home op-row ${o.cls}" ${o.attr}><span class="lh-ic">${o.d > 0 ? '<span class="dir-buy">▲</span>' : '<span class="dir-sell">▼</span>'}</span>
     <span class="lh-t"><b>${esc(o.inst)} ${o.d > 0 ? 'achat' : 'vente'} · ${esc(String(o.lot).replace('.', ','))} lot${num(o.lot) >= 2 ? 's' : ''}</b><span class="op-px">➜ ${esc(o.e)} <i>⛔ ${esc(o.s || 'aucun stop vu')}</i> ${o.badge}</span><small>depuis ${esc(fmtDur((Date.now() - o.ts) / 6e4))} · ${o.sub}</small></span><span class="lh-go">›</span></button>`;

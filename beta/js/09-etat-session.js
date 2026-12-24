@@ -436,7 +436,7 @@ function renderRiskChips() {
   const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
   $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (≤ ${cap}, fixé à froid) :` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
-    return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta limite du jour"' : ''}>${x}</button>`;
+    return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta ligne d’arrêt"' : ''}>${x}</button>`;
   }).join('');
 }
 $('riskChips').onclick = e => {

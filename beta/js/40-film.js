@@ -110,7 +110,7 @@ function fmGeo(I, rec) {
 }
 function fmSvg(t, I, rec) {
   const T0 = 16;
-  const { G, F } = rec, g = fmGeo(I, rec), { W, H, L, X1, xa, xb, Y, X, at } = g, f = v => v.toFixed(1), rk = v => I.R > 0 ? rS(I.d * (v - I.e) / I.R).replace('R', ' R') : '';
+  const { G, F } = rec, g = fmGeo(I, rec), { W, H, L, X1, xa, xb, Y, X, at } = g, f = v => v.toFixed(1), rk = v => I.R > 0 ? rS(I.d * (v - I.e) / I.R) : '';
   const band = i => G[i].length < 2 ? '' : `<path class="b b${i}" d="M${G[i].map((q, k) => `${f(X(i, k))} ${f(Y(q[2]))}`).join('L')}L${[...G[i]].map((q, k) => [q, k]).reverse().map(([q, k]) => `${f(X(i, k))} ${f(Y(q[1]))}`).join('L')}Z"/>`;
   const P = [G[0].map((q, k) => [X(0, k), q[3]]), G[1].map((q, k) => [X(1, k), q[3]]), G[2].map((q, k) => [X(2, k), q[3]])]; if (P[0].length) P[0].push([xa, I.e]); P[1] = [[xa, I.e], ...P[1].slice(0, P[1].length > 2 ? -1 : undefined), [xb, I.x]]; if (P[2].length) P[2].unshift([xb, I.x]);
   const path = (A, c) => A.length > 1 ? `<path class="${c}" d="${A.map((q, j) => `${j ? 'L' : 'M'}${f(q[0])} ${f(Y(q[1]))}`).join('')}"/>` : '';

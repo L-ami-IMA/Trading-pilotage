@@ -273,6 +273,12 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Entrée sur ligne : l'envoi est noté avant de partir (`lnSend` : cid, `sendAt`, `sendK`). Ordre absent ou sans réponse → `lnResolve` (position, ordre, puis transactions `lnDealOf`) AVANT de reposer.
       Avant : ligne remplie appli fermée, sans robot = un 2ᵉ ordre partait à la réouverture. Annulation refusée → l'entrée reste affichée armée (`lnCancelOrder` remonte l'erreur). Pas de prix = pas d'ordre.
     · Relecture ratée à la connexion → on referme et on réessaie (avant : « connecté » sans connaître les positions). Connexion refusée → la prise est fermée (`ctSession`).
+    · DEBUG COMPLET DU 24/12 (sa demande : « Fait un full debug »), défauts reproduits avant d'être corrigés, puis essais ajoutés dans `fiabilite.py` :
+      PRIX OUBLIÉS À LA COUPURE (`OR.px = {}` partout où la connexion tombe) : au retour, un prix d'avant faisait partir une entrée sur ligne AU MARCHÉ loin de la ligne (essai : ligne 24 300, vrai prix 24 400). Sans prix neuf, rien ne se décide.
+      ORDRE SANS RÉPONSE (`CT.orLost`, gardé appli fermée, 24 h ; `ordLostCheck`) : avant tout nouvel envoi, cTrader est relu ; retrouvé = rien n'est renvoyé, injoignable = rien ne part. Avant : maintenir une 2ᵉ fois ouvrait une 2ᵉ position.
+      RATTRAPAGE DU PILOTE : fiche du pilote et position relues après le chargement des bougies, un seul des deux à la fois (`OR.busy['pil' + id]`). Avant : il pouvait éteindre le suiveur que cTrader venait de démarrer.
+      Les deux derniers sont ENCORE dans la version en service, comme le vieux prix dans le ticket.
+      Mêmes mots, mêmes nombres partout : `pxTxt` (24 280), « 2 lots », « +0,78 R », « ligne d'arrêt » (plus « perte max » ni « limite du jour » pour la même chose). Outil : `tests/hasard.py`.
   - COMPORTEMENT (`beta/js/36-envie.js` et `37-apprendre.js`, 23/12, à sa demande). Règle : ajouter une question, un miroir ou une sortie, JAMAIS une attente ni un refus ; seules les phrases s'effacent, jamais une limite ou une sécurité.
     · Ordre SANS fiche (`sfOn`) : trois touches avant le bouton d'envoi (`sfAskHtml` : où, que fait le prix, ce qui te pousse), rendues à la place du bouton par `ordHoldHtml` ; `ordSend` les exige aussi. Sur une ligne, l'appli sait déjà
       où et quoi : une seule question (`sfKnown`). Réponses dans `orSent[cid].sf` ou `orLines[sid].sf`, reportées dans la fiche créée seule (`sfToRec` : `t.sf`, `tFx`, `tSelf`). « Laisser passer » ferme le ticket et lance une envie.
@@ -309,7 +315,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     INTÉRIEUR VIDE au départ (`cvFill`), aussi pour les canaux et biseaux proposés par « Second regard » (teintés seulement une fois touchés) : les remplissages superposés faisaient le fouillis. Essais : `couleurs.py`.
     Nom de l'UT au bout droit VISIBLE de chaque trait, un seul par canal ou triangle (`cvNames`), liseré noir, sans se chevaucher. Avant : au point de départ d'une oblique, souvent hors de l'écran, donc aucun nom.
     Prix des traits sur l'échelle : fond sombre et chiffres teintés (`cvTagC`) ; les pavés pleins restent au dernier prix et aux ordres. 
-    Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
+    Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu, `'p'` = points. Autre trait touché = le panneau passe à SON UT ; Style rouvert = « Ce trait » d'abord. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
   - SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). À L'ESSAI. Son avis : zones « pas mal en fait », canaux « je trouve ça bien », biseaux demandés par lui. Règles à garder :
     · QUAND : bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`). Bougies fermées, proposition figée au toucher.
     · ZONES (`srFind` → `srPick`) : 1 200 bougies (`srDeep` charge l'historique), 4 contacts au moins ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT.
@@ -385,7 +391,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
-  Le 23/12 au soir, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 21, suiveur 32, origine 30, regard 99, mise 14, couleurs 39, historique 11, plein 84, film 46, memoire 30,
+  Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
   evolution 35, ordres 100, editeur 53, robot, publication ; `node tests/zones.js` 24.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).

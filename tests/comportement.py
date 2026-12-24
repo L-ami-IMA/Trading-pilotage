@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     # --- entrée sur une ligne : l'appli sait déjà où
     ctx,p,e=opened(b,'calme'); T('sur ligne : une seule question',p.evaluate("sfNext({fid:'',mode:'',ln:{geo:{type:'h'},kind:'touch'}})")=='me'); T('fiche ou mode plan : aucune question',p.evaluate("sfNext({fid:'x'})+sfNext({fid:'',mode:'plan'})")==''); ctx.close()
     # --- clôture
-    ctx,p,e=opened(b,'live'); T('le plan est au-dessus des boutons',vis(p,'#hLive .op-plan') and '24360' in p.inner_text('#hLive .op-plan'))
+    ctx,p,e=opened(b,'live'); T('le plan est au-dessus des boutons',vis(p,'#hLive .op-plan') and '24360' in ''.join(p.inner_text('#hLive .op-plan').split()))
     y=p.locator('#hLive [data-hold=pclose]').bounding_box(); p.mouse.move(y['x']+40,y['y']+20); p.mouse.down(); p.wait_for_timeout(450); y2=p.locator('#hLive [data-hold=pclose]').bounding_box(); snap(p,'cloture-appui') if False else p.screenshot(path='co-cloture-appui.png'); T('rien ne bouge sous le doigt',abs(y['y']-y2['y'])<2,(y,y2)); p.mouse.up(); p.wait_for_timeout(400); T('relâché trop tôt : encore ouverte',p.evaluate("Object.keys(__FK.pos).length")==1 and not vis(p,'.cwq'))
     hold(p,'#hLive [data-hold=pclose]',1100); p.wait_for_timeout(900); T('fermée du premier coup, puis une question',p.evaluate("Object.keys(__FK.pos).length")==0 and vis(p,'.cwq')); snap(p,'cloture-question')
     p.tap('[data-cw=fear]'); p.wait_for_timeout(3500); t=p.evaluate("trades.find(t=>t.id==='live1')"); T('réponse gardée après la synchro',(t.get('closeWhy') or {}).get('k')=='fear' and t['closedAt'],t.get('closeWhy')); T('aucune erreur',not e,e); ctx.close()

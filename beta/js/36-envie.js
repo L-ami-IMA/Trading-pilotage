@@ -158,7 +158,7 @@ const CW = [['plan', 'C’était prévu'], ['mkt', 'Le marché a changé'], ['fe
 function cwPlan(t) {
   if (!t || t.source === 'retro') return '';
   const inv = planInvalidation(t).replace(/^invalidation\s*:\s*/i, '').trim(), X = exitPlanOf(t), tp = String(tp0Of(t) || t.tTarget || '').trim();
-  return inv ? `Tu avais écrit : « ${inv.length > 110 ? inv.slice(0, 108) + '…' : inv} »` : X.mode !== 'tp' ? `Ta sortie prévue : ${X.how}` : tp ? `Ta sortie prévue : ${tp}, ou ton stop` : '';
+  return inv ? `Tu avais écrit : « ${inv.length > 110 ? inv.slice(0, 108) + '…' : inv} »` : X.mode !== 'tp' ? `Ta sortie prévue : ${X.how}` : tp ? `Ta sortie prévue : ${pxTxt(tp)}, ou ton stop` : '';
 }
 const cwPlanHtml = t => { const s = cwPlan(t); return s ? `<p class="op-plan">${hmNb(esc(s))}</p>` : ''; };
 /* après la clôture confirmée par cTrader, seulement entre le stop et l'objectif */

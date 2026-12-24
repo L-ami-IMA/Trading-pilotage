@@ -59,7 +59,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
   const ea = num(f.tEntryPlan), er = num(t.tEntryFirst || t.tEntryActual);
   const slip = Number.isFinite(ea) && Number.isFinite(er) ? (Math.abs(er - ea) < 1e-9 ? ' · entrée pile au prix prévu' : ` · écart d’entrée ${+(er - ea).toFixed(5)} (${frN(((er - ea) / ea * 100), 2)} %)`) : '';
-  const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
+  const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${toTs(sn.takenAt) ? ` (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : ''}` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
   const lotOver = lotOverPlan(t, f.tLotPlan);
   const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
@@ -68,7 +68,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
-    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
+    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}` : ''}</small></div>` +
     (compact ? '' : posRuler(t) ? `<div class="mg-ruler" style="margin-top:10px">${posRuler(t)}</div>` : '') +
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
     (execInfo || slip ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
@@ -236,7 +236,7 @@ function statusBadgeCore(t) {
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };

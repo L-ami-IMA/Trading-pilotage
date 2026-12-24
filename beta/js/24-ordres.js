@@ -46,7 +46,7 @@ async function ordConnect() {
     if (gen !== OR.gen) { c.close(); return; }
     OR.c = c; OR.retry = 0; OR.subs = new Set();
     c.onEvent = ordEvent;
-    c.onClose = () => { if (OR.c !== c) return; OR.c = null; OR.subs = new Set(); ordRenderSoft(); if (ordNeed()) ordRetryLater(); };
+    c.onClose = () => { if (OR.c !== c) return; OR.c = null; OR.subs = new Set(); OR.px = {}; ordRenderSoft(); if (ordNeed()) ordRetryLater(); };
     OR.connecting = false;
     await ordReconcile();
     try { const T = await c.send(OR_PT.TRADER, { ctidTraderAccountId: Number(CT.acc) }, 10000); OR.trader = T.trader || null; } catch { }
@@ -55,13 +55,14 @@ async function ordConnect() {
     ordPilotCatchUp().catch(() => { });
   } catch (e) {
     if (gen !== OR.gen) return; /* une autre connexion a pris la suite */
-    if (c && OR.c === c) { OR.c = null; OR.subs = new Set(); c.close(); } /* ouverte mais positions illisibles : on repart de zéro, jamais « connecté » à l'aveugle */
+    if (c && OR.c === c) { OR.c = null; OR.subs = new Set(); OR.px = {}; c.close(); } /* ouverte mais positions illisibles : on repart de zéro, jamais « connecté » à l'aveugle */
     OR.connecting = false; OR.err = ctHuman(e); ordRenderSoft();
     if (ordNeed() && !e.tok) ordRetryLater();
   }
 }
 function ordRetryLater() { const d = Math.min(30000, 3000 * 2 ** OR.retry++); setTimeout(() => { if (!OR.c && ordNeed()) ordConnect(); }, d); }
-function ordDisconnect() { OR.gen++; const c = OR.c; OR.c = null; OR.connecting = false; OR.subs = new Set(); if (c) setTimeout(() => c.close(), 200); }
+/* coupure = prix oubliés (24/12) : au retour, un prix d'avant faisait partir une entrée sur ligne au marché, loin de la ligne. Sans prix neuf, rien ne se décide. */
+function ordDisconnect() { OR.gen++; const c = OR.c; OR.c = null; OR.connecting = false; OR.subs = new Set(); OR.px = {}; if (c) setTimeout(() => c.close(), 200); }
 async function ordC() { /* une connexion prête, ou une erreur claire */
   if (!ordOn()) throw new Error('Connecte d’abord ton compte : Réglages → cTrader.');
   if (OR.c) return OR.c;
@@ -750,10 +751,33 @@ async function ordClick(e) {
 }
 
 /* ---------- envoi ---------- */
+/* ordre resté sans réponse (`CT.orLost`, gardé même appli fermée) : avant tout nouvel envoi, on demande à cTrader s'il était passé.
+   Injoignable = rien ne part. Avant (24/12) : maintenir une 2ᵉ fois ouvrait une 2ᵉ position. */
+async function ordLostCheck() {
+  const W = CT.orLost; if (!W) return ''; if (Date.now() - W.at > 864e5) { await ctSave({ orLost: null }); return ''; }
+  await ordC(); await ordReconcile();
+  const po = Object.values(OR.pos).find(x => ordCmt(x) === W.c), o = Object.values(OR.ord).find(x => ordCmt(x) === W.c); let was = po ? 'pos' : o ? 'ord' : '';
+  if (!was && await lnDealOf({ symId: W.symId, lot: W.lot, side: W.d, armT: W.at, orderId: '' }, W.at)) was = 'closed';
+  await ctSave({ orLost: null }); if (!was) return '';
+  const T = OT, S = OR.spec[W.symId] || {}, same = T && T.inst === W.inst && T.side === W.d;
+  if (was !== 'closed' && same) { const x = po || o; T.res = { kind: po ? 'mkt' : 'limit', d: W.d, lot: Number(x.tradeData.volume) / (S.lotSize || 100), price: Number(x.price || x.limitPrice || x.stopPrice), sl: Number(x.stopLoss), tp: Number(x.takeProfit) > 0 ? Number(x.takeProfit) : NaN, posId: po ? String(po.positionId) : '', orderId: o ? String(o.orderId) : '', note: 'Il était bien passé avant la coupure. Rien n’a été renvoyé.', fiche: false };
+    if (T.from === 'prep' && W.fid && W.fid === T.fid) { /* même fiche : elle est reliée maintenant, comme après un envoi normal */
+      const r = T.res, X = { kind: o && Number(o.orderType) === 3 ? 'stop' : 'limit', price: r.price, lot: r.lot, sl: r.sl, tp: r.tp, dg: ordDg(S) }, cid = (/^TP-app (\S+)/.exec(W.c) || [])[1] || '';
+      try { if (!po) await ordFichePending(T, X, o, cid); else if (!ctLinkedIds().has(r.posId)) await ordFicheExecuted(T, X, { posId: r.posId, entry: r.price, lots: r.lot, sl: r.sl, tp: r.tp, symId: W.symId, sym: S.name, openTs: Number(po.tradeData.openTimestamp) || W.at, cid }); r.fiche = true; } catch (e) { r.note += ' Fiche pas encore reliée : ' + e.message; }
+    }
+    T.state = 'done'; ordDraftClear(T.from === 'prep' ? 'prep' : 'free'); ordRenderNew(); }
+  else if (T) { T.state = 'err'; T.errMsg = was === 'closed' ? `Ton ordre ${W.inst} d’avant la coupure était passé, et il est déjà fermé. Rien n’a été renvoyé.` : `Ton ordre ${W.inst} d’avant la coupure était bien passé : il est dans « En cours ». Celui-ci n’est pas parti.`; ordCalc(); }
+  ordVib([30, 50, 30]); toast('Ton ordre d’avant la coupure était bien passé. Rien n’a été renvoyé.'); if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500);
+  return was;
+}
 async function ordSend() {
   const T = OT; if (!T || T.state === 'sending') return;
   const X = ordState(T); if (X.miss.length) { toast(X.miss[0], true); return; }
   if (sfNext(T)) { toast(SF_Q[sfNext(T)], true); return; }
+  if (CT.orLost) { T.state = 'sending'; T.errMsg = ''; ordCalc();
+    try { if (await ordLostCheck()) return; T.state = ''; }
+    catch (e) { T.state = 'err'; T.errMsg = 'Ton ordre précédent est resté sans réponse et cTrader est injoignable. Rien ne part tant que je ne sais pas s’il est passé.'; ordCalc(); toast(T.errMsg, true); return; }
+    if (OT !== T) return; if (ordState(T).miss.length) { ordCalc(); toast(ordState(T).miss[0], true); return; } }
   const sf = sfPack(T), ag = agSnap(T.t0); if (sf) msgOut('noprep', false);
   if (T.ln) { T.ag = ag; T.state = 'sending'; ordCalc(); try { await lnArm(T, X); } catch (e) { T.state = 'err'; T.errMsg = ordHuman(e); ordCalc(); toast(T.errMsg, true); } return; } /* sur ligne : on arme, l'ordre part quand la ligne le dit */
   T.state = 'sending'; T.errMsg = ''; ordCalc();
@@ -798,8 +822,8 @@ async function ordSend() {
     }
     if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { });
   } catch (e) {
-    T.state = 'err';
-    T.errMsg = e.timeout ? 'Pas de confirmation de cTrader. Regarde l’onglet « En cours » avant de renvoyer : l’ordre est peut-être passé.' : ordHuman(e);
+    T.state = 'err'; if (e.timeout || e.lost) await ctSave({ orLost: { c: comment, at: Date.now(), symId: S.id, inst: T.inst, d, lot: X.lot, fid: T.fid || '' } }).catch(() => { });
+    T.errMsg = e.timeout ? 'Pas de confirmation de cTrader. L’ordre est peut-être passé : si tu renvoies, je vérifie d’abord.' : ordHuman(e);
     ordVib([60, 40, 60]); ordCalc(); toast(T.errMsg, true);
   }
 }
@@ -990,7 +1014,7 @@ async function ordPosAct(a, posId, b) {
   if (a === 'unfol') { await folOff(posId); folSoon(50); toast('Le stop et l’objectif restent où ils sont : ils ne suivent plus la ligne.'); ordRenderPos(); return; }
   if (a === 'be') {
     const sl = ordBE(e, d, dg), trail = !!po.trailingStopLoss, lab = '🔒 Break even posé chez cTrader';
-    if (a === 'be' && Number.isFinite(px) && d * (px - e) <= 0) { toast('Le prix est sous ton entrée : un break even te sortirait tout de suite.', true); return; }
+    if (a === 'be' && Number.isFinite(px) && d * (px - e) <= 0) { toast('Tu n’es pas encore en gain : un break even te sortirait tout de suite.', true); return; }
     if (a === 'be' && Number(po.stopLoss) > 0 && d * (Number(po.stopLoss) - sl) >= -(10 ** -dg) / 2) { toast('Ton stop protège déjà au moins le break even.'); return; }
     OR.busy[posId] = a; ordRenderPos();
     try { await ordAmendPos(posId, { sl, trail }); ordVib(15); toast(lab + '.'); const t = ordFicheOf(posId); if (t) await ordFicheStop(t, sl, lab, 'gestion'); }
@@ -1179,8 +1203,8 @@ async function ordPilotTick(symId) {
 /* appli rouverte : ce que ton plan aurait déjà fait, d'après le meilleur prix atteint depuis l'entrée (bougies M1) */
 async function ordPilotCatchUp() {
   const L = ordPilotList(); if (!L.length || !OR.c) return;
-  for (const [id, p] of L) {
-    const po = OR.pos[id]; if (!po) continue;
+  for (const [id, p0] of L) {
+    let p = p0, po = OR.pos[id]; if (!po) continue;
     const t0 = Number(po.tradeData?.openTimestamp) || 0, now = Date.now(); if (!t0) continue;
     const bars = [];
     try {
@@ -1189,6 +1213,9 @@ async function ordPilotCatchUp() {
         (br.trendbar || []).forEach(b => { const lo = Number(b.low) / 1e5; bars.push({ ts: b.utcTimestampInMinutes * 6e4, lo, hi: lo + Number(b.deltaHigh || 0) / 1e5 }); });
       }
     } catch { continue; }
+    for (let i = 0; i < 12 && !(ordQuote(p.sym).bid > 0); i++) await new Promise(r => setTimeout(r, 250)); /* le prix de maintenant, pas celui d'avant la coupure */
+    p = (CT.orPil || {})[id]; po = OR.pos[id]; /* relus après l'attente : le pilote, cTrader ou toi avez pu bouger le stop entre-temps */
+    if (!p || p.step >= 2 || !po || po.trailingStopLoss || OR.busy[id] || OR.busy['pil' + id]) continue;
     const d = p.dir, R = Math.abs(p.e - p.sl0); if (!(R > 0)) continue;
     let best = p.e; bars.filter(b => b.ts >= t0) /* minutes complètes après l’entrée : la minute d’entrée peut contenir des prix d’avant */.forEach(b => { const f = d > 0 ? b.hi : b.lo; if (d * (f - best) > 0) best = f; });
     const gB = d * (best - p.e) / R, cur = Number(po.stopLoss), S = OR.spec[p.sym] || {}, dg = ordDg(S), tick = 10 ** -dg;
@@ -1196,10 +1223,13 @@ async function ordPilotCatchUp() {
     if (p.m === 'betrail' && gB >= p.be) { const be = ordBE(p.e, d, dg); if (d * (be - want) > 0) want = be; step = Math.max(step, 1); }
     if (gB >= ordPilAct(p)) { const s = best - d * ordPilDist(p) * R; if (d * (s - want) > 0) want = s; }
     want = ordRound(want, dg);
+    OR.busy['pil' + id] = 1; /* le pilote « à chaque prix » attend la fin du rattrapage */
+    try {
     if (step !== p.step) await ordPilotSave(id, { step });
     if (d * (want - cur) <= tick / 2) continue;
     const q = ordQuote(p.sym), px = d > 0 ? q.bid : q.ask;
-    if (Number.isFinite(px) && d * (px - want) <= 0) {
+    if (!Number.isFinite(px)) continue; /* pas de prix : le pilote reprendra au premier */
+    if (d * (px - want) <= 0) {
       await ordPilotSave(id, { alert: `Ton plan aurait dû te sortir : stop prévu ${ordFmt(want, dg)}, le prix est à ${ordFmt(px, dg)}. À toi de décider (Clôturer tout).` });
       toast('🤖 Pendant ton absence, ton plan de sortie aurait dû te sortir : regarde « En cours ».', true); continue;
     }
@@ -1208,6 +1238,7 @@ async function ordPilotCatchUp() {
       const lab = `🤖 Pilote (rattrapage) : stop remonté à ${ordFmt(want, dg)} d’après le meilleur prix atteint`;
       toast(lab); const t = ordFicheOf(id); if (t) await ordFicheStop(t, want, lab, 'gestion');
     } catch (e) { await ordPilotSave(id, { alert: 'Rattrapage impossible : ' + ordHuman(e) }); }
+    } finally { delete OR.busy['pil' + id]; }
   }
   ordRenderSoft();
 }

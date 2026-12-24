@@ -1001,6 +1001,7 @@ function cvDrChrome() {
 /* le style : ce trait seul, ou toute une UT d'un coup (sur tous les instruments). En « Toute une UT », la rangée UT choisit celle qu'on règle : on les enchaîne sans quitter le panneau. */
 const cvStyAll = d => !!CV.styAll && d.type !== 'arr';
 function cvStySync(sp, d) {
+  if (CV.styId !== d.id) { CV.styId = d.id; CV.styU = d.ut; } /* autre trait touché : on règle SON UT, jamais celle d'avant */
   const all = cvStyAll(d), u = all ? CV.styU || (CV.styU = d.ut) : d.ut, S = cvS(u), q = all ? { ut: u, type: 'h' } : d, c = cvCol(q), nu = cvNuOf(c), own = all ? S : d;
   $('cvsScope').classList.toggle('hide', d.type === 'arr'); sp.querySelectorAll('[data-cvall]').forEach(b => b.classList.toggle('on', (b.dataset.cvall === '1') === all)); sp.querySelector('[data-cvall="1"]').textContent = all ? `Tous mes traits ${u}` : 'Toute une UT';
   sp.querySelectorAll('[data-cvdut]').forEach(b => b.classList.toggle('on', b.dataset.cvdut === u));
@@ -1132,7 +1133,7 @@ function cvDrInit() {
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;
     const k = b.dataset.cvact;
     if (k === 'del') { if (!d.lock) { cvDrSet(L.filter(q => q.id !== d.id)); CV.sel = null; CV.undo = { inst: CV.inst, d }; navigator.vibrate?.(12); cvDrChrome(); cvDirty(); cvUndoToast(); } return; }
-    if (k === 'sty') { CV.styOpen = !CV.styOpen; cvDrChrome(); return; }
+    if (k === 'sty') { CV.styOpen = !CV.styOpen; CV.styAll = false; CV.styU = d.ut; cvDrChrome(); return; }
     if (k === 'lock') { if (d.lock) delete d.lock; else d.lock = true; cvDrSet(L); toast(d.lock ? 'Trait verrouillé : il ne bougera plus.' : 'Trait libéré : tu peux le déplacer.'); navigator.vibrate?.(d.lock ? [10, 40, 10] : 8); cvDrChrome(); cvDirty(); return; }
     if (k === 'w-' || k === 'w+') {
       d.w = Math.max(1, Math.min(CV_WMAX, (d.w || 2) + (k === 'w+' ? 1 : -1))); cvDrSet(L);
