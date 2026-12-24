@@ -35,6 +35,7 @@ async function folTick() {
     if (!CV.drAll) await cvDrLoad();
     /* positions fermées : leur état ne sert plus */
     { const A = (CT.orFol || {}), dead = Object.keys(A).filter(id => !OR.pos[id]); if (dead.length) { const N = { ...A }; dead.forEach(id => delete N[id]); await ctSave({ orFol: N }); } }
+    for (const F of [...P.map(folOf), ...O.map(x => x.F)]) await fmFor(F.s.inst, folLine(F.f.sl, F.s.inst), folLine(F.f.tp, F.s.inst)); /* jours fermés d'abord : un stop monté trop haut ne redescend jamais */
     try { await folMarks(); } catch (e) { FO.mkErr = ordHuman(e); }
     for (const po of P) { try { await folPos(po); } catch (e) { FO.note[po.positionId] = ordHuman(e); } }
     for (const { o, F } of O) { try { await folOrd(o, F); } catch (e) { if (!ordNothing(e)) FO.note['o' + o.orderId] = ordHuman(e); } }

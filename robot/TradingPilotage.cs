@@ -1,8 +1,7 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 4
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 5
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
-//    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop,
-//       jamais de clôture d'office).
+//    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
 //    3. Stop et objectif posés sur une ligne (version 3) : ils suivent LEUR ligne, avant et après l'entrée. Le stop ne
 //       recule jamais ; l'objectif suit dans les deux sens. L'appli pose pour chacun un petit ordre garé « TP-suit … »
@@ -10,9 +9,17 @@
 //    4. Ligne d'arrêt du jour (version 4) : l'appli la garde dans un petit ordre garé « TP-ligne … ». Dès que la perte ENCAISSÉE
 //       du jour l'atteint, je retire les entrées de l'appli qui attendent encore. Jamais une position ouverte, jamais un ordre
 //       posé ailleurs que dans l'appli. Je laisse une trace « TP-coupe … » : l'appli la lit et te montre ce qui est parti.
-//    5. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    5. Garde-fous (version 5), chacun demandé par toi dans l'appli :
+//       a. « Une seule des deux » (TP-duo) : deux entrées liées, la première qui part retire l'autre.
+//       b. Garde-spread : pas d'entrée sur ligne tant que l'écart achat / vente dépasse le quart de ton stop.
+//       c. Sortie à l'heure (TP-heure) : la position est fermée à l'heure décidée AVANT l'entrée.
+//       d. Filet (TP-regle) : perte encaissée du jour + perte des positions ouvertes ≥ ton montant = tout est fermé, une fois par jour.
+//       c et d sont les SEULS cas où je ferme une position.
+//    6. Jours fermés (version 5) : une oblique ne compte pas les heures où le marché n'a pas coté (aucune bougie H1), comme le graphique.
+//    7. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
+//  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
 //  « Arrêter le pilote » dans l'appli pose un petit ordre garé « TP-stop <position> » : je laisse alors cette position.
 //  Aucun réglage : le plan de chaque ordre est écrit par l'appli dans son commentaire.
 //  Une seule instance suffit, sur n'importe quel symbole et n'importe quelle UT : elle surveille tout le compte.
@@ -29,15 +36,20 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "4";
+        const string Ver = "5";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v4"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v5"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
         const string CapTag = "TP-ligne ";
         const string CutTag = "TP-coupe ";
+        const string DuoTag = "TP-duo ";
+        const string HourTag = "TP-heure ";
+        const string RuleTag = "TP-regle ";
+        const string NetTag = "TP-filet ";
+        const double SpreadPct = 25; // garde-spread : part du stop, en %, si l'appli n'a rien dit d'autre
         const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
         const long Minute = 60000L, Hour = 3600000L, Day = 86400000L, Week = 7 * 86400000L;
@@ -60,19 +72,32 @@ namespace cAlgo.Robots
         readonly Dictionary<int, double> _lastTp = new Dictionary<int, double>();
         string _hitKey = "";
         long _hitAt;
+        readonly Dictionary<string, List<long[]>> _shut = new Dictionary<string, List<long[]>>();
+        readonly Dictionary<string, DateTime> _shutAt = new Dictionary<string, DateTime>();
+        readonly Dictionary<int, DateTime> _clWait = new Dictionary<int, DateTime>();
+        readonly Dictionary<int, int> _clFails = new Dictionary<int, int>();
+        readonly HashSet<int> _wide = new HashSet<int>();
+        readonly HashSet<string> _past = new HashSet<string>();
+        int _pastN = -1;
+        readonly HashSet<int> _netIds = new HashSet<int>();
+        long _netDay = -1;
+        int _netSec;
+        string _netKey = "";
+        double _netSum;
 
         // ------------------------------------------------------------------ démarrage / arrêt / horloge
         protected override void OnStart()
         {
             Print("🤖 Trading-pilotage robot v{0} démarré · compte {1} · {2} position(s), {3} ordre(s) en attente",
                 Ver, Account.Number, Positions.Count(), PendingOrders.Count());
-            Positions.Opened += a => Subscribe(a.Position.SymbolName);
+            Positions.Opened += a => { Subscribe(a.Position.SymbolName); SafeDuo(); }; // la première des deux est partie : l'autre s'en va tout de suite
             Positions.Closed += a => SafeCut(); // une clôture vient peut-être de toucher la ligne d'arrêt : avant toute nouvelle entrée
             foreach (var p in Positions.ToList())
                 if (IsApp(p.Comment)) Subscribe(p.SymbolName);
             try { CatchUp(); } catch (Exception e) { Print("⚠️ Rattrapage : " + e.Message); }
             Heartbeat();
             SafeCut();
+            SafeDuo();
             try { Lines(); } catch (Exception e) { Print("⚠️ Lignes : " + e.Message); }
             Timer.Start(TimeSpan.FromSeconds(1));
         }
@@ -80,8 +105,12 @@ namespace cAlgo.Robots
         protected override void OnTimer()
         {
             _sec++;
+            SafeNet();
             SafeCut();
+            SafeDuo();
+            SafeHours();
             SafePilot(null);
+            try { SpreadGuard(); } catch (Exception e) { Say("spr", "⚠️ Garde-spread : " + e.Message); }
             if (_sec % 15 == 0)
             {
                 try { Lines(); } catch (Exception e) { Say("lines", "⚠️ Lignes : " + e.Message); }
@@ -287,6 +316,7 @@ namespace cAlgo.Robots
             public string W, ExitTxt; public double[] Ws; // horaires : minutes depuis dimanche 00:00 UTC
             public char Kind; public int MinN; public string Ut; public long ArmT, Exp; public double Tol; public int Side;
             public double Lot, SlD, TpD; public bool Native;
+            public List<long[]> Shut; // heures cotées où le marché était en fait fermé
         }
         class Bar1 { public long T; public double H, L, C; }
         class Ev { public int N, NR; public bool Brk, Armed; }
@@ -312,7 +342,9 @@ namespace cAlgo.Robots
             var s = o.Symbol;
             if (!(s.Bid > 0) || !(s.Ask > 0)) return;
             if (HasPos(Cid(o.Comment))) { Cancel(o, "déjà entré (position ouverte)"); return; }
+            if (PartnerIn(Cid(o.Comment))) return; // l'autre des deux est partie : celle-ci n'entre plus, même si son retrait a échoué
             long now = Ms(Server.Time);
+            L.Shut = Shut(o.SymbolName, L, now);
             if (now > L.Exp) { Cancel(o, "⌛ entrée sur ligne expirée"); return; }
             bool parked = Parked(o, s);
             double Ln = LineAt(L, now);
@@ -336,7 +368,8 @@ namespace cAlgo.Robots
                 if (hit == null) { if (!parked) Park(o, L, s); return; } // pas encore de cassure clôturée
                 if (L.Kind == 'b')
                 {
-                    if (hit.T + P < now - Math.Max(P, 5 * Minute)) { Cancel(o, "💥 cassure passée pendant mon arrêt : pas d'entrée en retard"); return; }
+                    if (hit.T + P < now - Math.Max(P, 5 * Minute)) { Cancel(o, "💥 cassure passée (mon arrêt, ou spread trop large) : pas d'entrée en retard"); return; }
+                    if (Wide(o, L, s)) return; // je réessaie tant que la cassure est fraîche
                     Market(o, L, s, "💥 Cassure clôturée en " + L.Ut);
                     return;
                 }
@@ -367,6 +400,7 @@ namespace cAlgo.Robots
             bool obl = L.Seg && Math.Abs(L.Slope) > 1e-12;
             long now = Ms(Server.Time);
             long exp = obl ? Math.Min(L.Exp, now + Gtd) : L.Exp;
+            if (Wide(o, L, s)) { if (!parked) Park(o, L, s); return; }
             if (sd * (px - price) <= 0)
             {
                 // le prix est déjà sur la ligne (ou au-delà) : une limite serait refusée
@@ -467,6 +501,45 @@ namespace cAlgo.Robots
         {
             if (t1 < t0) return -OpenMs(t1, t0, L);
             if (t1 == t0) return 0;
+            double tot = Sched(t0, t1, L);
+            if (L.Shut != null)
+                foreach (var x in L.Shut)
+                    if (x[0] < t1 && x[1] > t0) tot -= Sched(Math.Max(x[0], t0), Math.Min(x[1], t1), L);
+            return tot;
+        }
+
+        // jours fermés (fériés, séances écourtées) : le marché aurait dû coter et aucune bougie H1 n'existe
+        List<long[]> Shut(string sym, Line L, long now)
+        {
+            if (!L.Seg || Math.Abs(L.Slope) < 1e-12) return null;
+            string key = sym + "|" + L.W + "|" + L.ArmT.ToString(Inv);
+            DateTime t;
+            List<long[]> r;
+            if (_shutAt.TryGetValue(key, out t) && Server.Time < t && _shut.TryGetValue(key, out r)) return r;
+            r = new List<long[]>();
+            string bk = sym + "|H1";
+            Bars b;
+            if (!_bars.TryGetValue(bk, out b)) { b = MarketData.GetBars(TimeFrame.Hour, sym); _bars[bk] = b; }
+            long from = Math.Min(L.ArmT, now) - 45 * Day;
+            int guard = 0;
+            while (guard++ < 30 && b.Count > 0 && Ms(b.OpenTimes[0]) > from && b.LoadMoreHistory() > 0) { }
+            for (int i = 0; i < b.Count; i++)
+            {
+                long a = Ms(b.OpenTimes[i]) + Hour, e = i + 1 < b.Count ? Ms(b.OpenTimes[i + 1]) : now; // après la dernière : fermé jusqu'à maintenant
+                long min = i + 1 < b.Count ? Hour : 2 * Hour; // une heure cotée sans bougie = fermé ; en ce moment, 2 h pour en être sûr
+                if (e <= from || e - a < min) continue;
+                if (Sched(a, e, L) >= min) r.Add(new long[] { a, e });
+            }
+            if (_shut.Count > 200) { _shut.Clear(); _shutAt.Clear(); }
+            _shut[key] = r;
+            _shutAt[key] = Server.Time.AddSeconds(30);
+            return r;
+        }
+
+        // les horaires habituels seuls
+        double Sched(long t0, long t1, Line L)
+        {
+            if (t1 <= t0) return 0;
             if (L.W == "c") return t1 - t0;
             double tot = 0;
             if (L.Ws != null && L.Ws.Length >= 2)
@@ -686,6 +759,7 @@ namespace cAlgo.Robots
                 var f = ParseFol(o.Comment);
                 if (f == null) { Say("fp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : ligne à suivre illisible, je n'y touche pas"); continue; }
                 f.O = o;
+                f.L.Shut = Shut(o.SymbolName, f.L, Ms(Server.Time));
                 string k = Cid(o.Comment) + "|" + o.Comment.Split(' ')[2].Substring(0, 1);
                 Fol old;
                 if (!h.TryGetValue(k, out old) || old.O.Id < o.Id) h[k] = f;
@@ -967,6 +1041,232 @@ namespace cAlgo.Robots
             string s = "";
             while (v > 0) { int d = (int)(v % 36); s = (char)(d < 10 ? '0' + d : 'a' + d - 10) + s; v /= 36; }
             return s;
+        }
+
+        // ------------------------------------------------------------------ 5. garde-fous
+        static string[] Words(string c) { return c.Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries); }
+
+        // cette entrée est partie : position ouverte, ou déjà refermée
+        bool In(string cid)
+        {
+            if (string.IsNullOrEmpty(cid)) return false;
+            if (HasPos(cid)) return true;
+            int n = History.Count();
+            if (n != _pastN)
+            {
+                _pastN = n;
+                foreach (var h in History) if (IsApp(h.Comment)) _past.Add(Cid(h.Comment));
+            }
+            return _past.Contains(cid);
+        }
+
+        // --- a. « une seule des deux » :  TP-duo <cid> <cid>
+        bool PartnerIn(string cid)
+        {
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(DuoTag)) continue;
+                var w = Words(o.Comment);
+                if (w.Length < 3) continue;
+                if ((w[1] == cid && In(w[2])) || (w[2] == cid && In(w[1]))) return true;
+            }
+            return false;
+        }
+
+        void SafeDuo()
+        {
+            try { Duo(); } catch (Exception e) { Say("duo", "⚠️ Une seule des deux : " + e.Message); }
+        }
+
+        void Duo()
+        {
+            foreach (var m in PendingOrders.Where(o => o.Comment != null && o.Comment.StartsWith(DuoTag)).ToList())
+            {
+                var w = Words(m.Comment);
+                if (w.Length < 3) continue;
+                bool a = In(w[1]), b = In(w[2]);
+                var A = PendingOrders.Where(o => IsApp(o.Comment) && Cid(o.Comment) == w[1]).ToList();
+                var B = PendingOrders.Where(o => IsApp(o.Comment) && Cid(o.Comment) == w[2]).ToList();
+                if (a || b)
+                {
+                    var rest = new List<PendingOrder>();
+                    if (a) rest.AddRange(B);
+                    if (b) rest.AddRange(A);
+                    foreach (var o in rest)
+                    {
+                        DateTime t;
+                        if (_ordWait.TryGetValue(o.Id, out t) && Server.Time < t) continue;
+                        var r = CancelPendingOrder(o);
+                        if (r.IsSuccessful) Print("🔀 {0} #{1} retiré : l'autre des deux est parti", o.SymbolName, o.Id);
+                        else Fail(o, "l'autre des deux est parti, mais retrait refusé : " + r.Error);
+                    }
+                    if (rest.Count == 0) CancelPendingOrder(m); // plus rien à retirer : le lien ne sert plus
+                    continue;
+                }
+                Orphan(m, A.Count > 0 && B.Count > 0); // l'une a été annulée ou a expiré : l'autre reste, sans lien
+            }
+        }
+
+        // marque dont l'ordre ou la position n'existe plus : retirée après 1 min
+        void Orphan(PendingOrder m, bool alive)
+        {
+            DateTime t;
+            if (alive) { _orphan.Remove(m.Id); return; }
+            if (!_orphan.TryGetValue(m.Id, out t)) { _orphan[m.Id] = Server.Time; return; }
+            if ((Server.Time - t).TotalSeconds >= OrphanSec) { CancelPendingOrder(m); _orphan.Remove(m.Id); }
+        }
+
+        // --- b. garde-spread : l'écart achat / vente comparé au stop ; une fois trop large, il doit redescendre nettement (70 % du seuil)
+        bool Wide(PendingOrder o, Line L, Symbol s)
+        {
+            double pct = SpreadPct;
+            var R = ReadRule();
+            if (R != null) pct = R.Spr;
+            double sp = s.Ask - s.Bid;
+            if (!(pct > 0) || !(sp > 0) || !(L.SlD > 0)) { _wide.Remove(o.Id); return false; }
+            double lim = (_wide.Contains(o.Id) ? 0.7 : 1) * pct / 100 * L.SlD;
+            if (sp <= lim) { if (_wide.Remove(o.Id)) Say("sp" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : spread revenu à la normale"); return false; }
+            _wide.Add(o.Id);
+            Say("sp" + o.Id, "↔️ " + o.SymbolName + " #" + o.Id + " : spread trop large pour ton stop, j'attends");
+            return true;
+        }
+
+        // chaque seconde : un ordre déjà posé sur la ligne est retiré du prix dès que le spread s'écarte
+        void SpreadGuard()
+        {
+            foreach (var o in PendingOrders.ToList())
+            {
+                if (!IsApp(o.Comment) || LineTok(o.Comment) == null) continue;
+                var s = o.Symbol;
+                if (!(s.Bid > 0) || !(s.Ask > 0) || Parked(o, s)) continue;
+                DateTime t;
+                if (_ordWait.TryGetValue(o.Id, out t) && Server.Time < t) continue;
+                var L = ParseLine(o.Comment);
+                if (L != null && Wide(o, L, s)) Park(o, L, s);
+            }
+        }
+
+        // --- c. sortie à l'heure :  TP-heure <cid> <=heure exacte | +minutes après l'entrée> (b36)
+        void SafeHours()
+        {
+            try { Hours(); } catch (Exception e) { Say("hr", "⚠️ Sortie à l'heure : " + e.Message); }
+        }
+
+        void Hours()
+        {
+            long now = Ms(Server.Time);
+            foreach (var m in PendingOrders.Where(o => o.Comment != null && o.Comment.StartsWith(HourTag)).ToList())
+            {
+                var w = Words(m.Comment);
+                long v;
+                if (w.Length < 3 || w[2].Length < 2 || !B36(w[2].Substring(1), out v) || v <= 0) { Say("hp" + m.Id, "⚠️ #" + m.Id + " : heure de sortie illisible, je n'y touche pas"); continue; }
+                bool abs = w[2][0] == '=', live = false;
+                foreach (var p in Positions.ToList())
+                {
+                    if (!IsApp(p.Comment) || Cid(p.Comment) != w[1]) continue;
+                    live = true;
+                    long due = abs ? v * Minute : Ms(p.EntryTime) + v * Minute;
+                    if (now >= due) Close(p, "⏰ Heure de sortie prévue");
+                }
+                foreach (var o in PendingOrders.ToList())
+                {
+                    if (!IsApp(o.Comment) || Cid(o.Comment) != w[1]) continue;
+                    live = true;
+                    if (abs && now >= v * Minute && !(_ordWait.ContainsKey(o.Id) && Server.Time < _ordWait[o.Id])) Cancel(o, "⏰ l'heure de sortie prévue est passée : plus d'entrée");
+                }
+                Orphan(m, live);
+            }
+        }
+
+        bool Close(Position p, string why)
+        {
+            DateTime t;
+            if (_clWait.TryGetValue(p.Id, out t) && Server.Time < t) return false;
+            var r = ClosePosition(p);
+            if (r.IsSuccessful) { Print("{0} : {1} #{2} fermée", why, p.SymbolName, p.Id); return true; }
+            int n; _clFails.TryGetValue(p.Id, out n); n++; _clFails[p.Id] = n;
+            _clWait[p.Id] = Server.Time.AddSeconds(Math.Min(300, 5 * Math.Pow(2, n - 1))); // 5 s, 10 s, 20 s… 5 min max (marché fermé : dès qu'il rouvre)
+            Say("cl" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : fermeture refusée (" + r.Error + "), je réessaie");
+            return false;
+        }
+
+        // --- d. filet :  TP-regle <montant>/<minuit chez toi, min b36>/<garde-spread en % du stop>
+        //        trace :  TP-filet <heure, min b36> <perte totale> <position b36> …   (reste jusqu'au lendemain : une seule fois par jour)
+        class Rule { public double Net, Spr; public long Day0; public int Id; }
+
+        Rule ReadRule()
+        {
+            Rule best = null;
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(RuleTag)) continue;
+                var f = o.Comment.Substring(RuleTag.Length).Trim().Split('/');
+                long d0;
+                if (f.Length < 3 || !B36(f[1], out d0)) continue;
+                var c = new Rule { Net = N(f[0]), Spr = N(f[2]), Day0 = d0, Id = o.Id };
+                if (double.IsNaN(c.Net) || double.IsNaN(c.Spr)) continue;
+                if (best == null || c.Id > best.Id) best = c;
+            }
+            return best;
+        }
+
+        void SafeNet()
+        {
+            try { Net(); } catch (Exception e) { Say("net", "⚠️ Filet : " + e.Message); }
+        }
+
+        void Net()
+        {
+            var R = ReadRule();
+            if (R == null) { _netSec = 0; return; }
+            long now = Ms(Server.Time), k = Flr(now / Minute - R.Day0, 1440), start = (R.Day0 + k * 1440) * Minute;
+            bool done = _netDay == start;
+            var ids = new HashSet<int>(done ? _netIds : new HashSet<int>());
+            foreach (var o in PendingOrders.ToList())
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(NetTag)) continue;
+                var w = Words(o.Comment);
+                long at, id;
+                if (w.Length < 2 || !B36(w[1], out at)) continue;
+                var mine = new List<int>();
+                for (int i = 3; i < w.Length; i++) if (B36(w[i], out id)) mine.Add((int)id);
+                if (at * Minute >= start) { done = true; foreach (var x in mine) ids.Add(x); }
+                else if (Positions.Any(q => mine.Contains(q.Id))) foreach (var x in mine) ids.Add(x); // pas encore toutes fermées hier : je finis
+                else CancelPendingOrder(o);
+            }
+            foreach (var p in Positions.Where(q => ids.Contains(q.Id)).ToList()) Close(p, "🛟 Filet");
+            if (done || !(R.Net > 0) || !Positions.Any()) { _netSec = 0; return; }
+            string key = History.Count() + "|" + start;
+            if (key != _netKey)
+            {
+                _netKey = key; _netSum = 0;
+                foreach (var h in History) { long t = Ms(h.ClosingTime); if (t >= start && t <= now) _netSum += h.NetProfit; }
+            }
+            double tot = _netSum + Positions.Sum(q => q.NetProfit);
+            if (tot > -R.Net + 1e-6) { _netSec = 0; return; }
+            if (++_netSec < 3) return; // 3 secondes de suite : pas sur un prix d'un instant
+            _netSec = 0;
+            var all = Positions.ToList();
+            _netDay = start; _netIds.Clear();
+            foreach (var p in all) _netIds.Add(p.Id);
+            NetTrace(now, tot, all.Select(q => To36(q.Id)).ToList());
+            Print("🛟 FILET : perte totale du jour {0} (limite {1}). Je ferme les {2} position(s) du compte.", F(tot), F(R.Net), all.Count);
+            foreach (var p in all) Close(p, "🛟 Filet");
+        }
+
+        void NetTrace(long now, double tot, List<string> ids)
+        {
+            string head = NetTag + To36(now / Minute) + " " + Math.Round(-tot).ToString(Inv);
+            while (ids.Count > 0)
+            {
+                string t = head;
+                while (ids.Count > 0 && t.Length + 1 + ids[0].Length <= 100) { t += " " + ids[0]; ids.RemoveAt(0); }
+                if (t == head || !(Symbol.Bid > 0)) return;
+                double px = Math.Round(Symbol.Bid * 0.5, Symbol.Digits);
+                var r = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, "TP-filet", Math.Round(px * 0.98, Symbol.Digits), null,
+                    ProtectionType.Absolute, Server.Time.AddDays(30), t);
+                if (!r.IsSuccessful) { Say("ntr", "⚠️ Trace du filet non posée (" + r.Error + ") : je ferme quand même"); return; }
+            }
         }
 
         // ------------------------------------------------------------------ outils

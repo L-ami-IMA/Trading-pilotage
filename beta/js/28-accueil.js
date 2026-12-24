@@ -131,7 +131,7 @@ function hmInfoHtml(d, mp, per, stop, used, lost) {
 /* l'obstacle écrit ce matin est justement en train d'arriver : sa parade passe dans la carte d'attention (et plus dans la ligne du plan) */
 const hmRuleNow = sk => { const P = dayPlan(); return !!P && ((P.obst === 'revenge' && sk[0] === 'loss') || (P.obst === 'gains' && sk[0] === 'gains')); };
 function hmWatchHtml(V) {
-  const out = [arCardHtml(), nvHomeHtml(), gageBannerHtml(), laterHtml()];
+  const out = [arCardHtml(), gfCardHtml(), nvHomeHtml(), gageBannerHtml(), laterHtml()];
   if (V.vol) { out.push(hmStoppedHtml()); return out.join(''); }
   if (V.vt === 'bad') {
     if (!V.over && !V.G && !(V.pause > 0)) out.push(`<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>C’est fini pour aujourd’hui</b></div><p>${hmNb(esc(V.n.text))}</p></div>`);

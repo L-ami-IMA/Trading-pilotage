@@ -8,9 +8,17 @@ Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
   sans jamais reculer, l'objectif suit la sienne, avant et après l'entrée.
 - **Ligne d'arrêt du jour** (depuis la v4) : dès que ta perte encaissée du jour l'atteint, il retire les entrées de l'appli qui attendent
   encore. Jamais une position ouverte, jamais un ordre posé ailleurs que dans l'appli.
+- **Garde-fous** (depuis la v5), chacun décidé par toi dans l'appli :
+  - *Une seule des deux* : deux entrées liées en sens contraire, la première qui part retire l'autre ;
+  - *Garde-spread* : pas d'entrée sur ligne tant que le spread dépasse le quart de ton stop ;
+  - *Sortie à l'heure* : la position est fermée à l'heure décidée avant l'entrée ;
+  - *Filet* : pertes du jour + positions ouvertes au montant choisi → il ferme **toutes** les positions du compte, même celles
+    prises dans cTrader, une fois par jour. Éteint tant que tu n'as pas mis de montant (Réglages → cTrader).
+- **Jours fériés** (depuis la v5) : une oblique saute les heures où le marché n'a pas coté, comme sur ton graphique.
 
 Il n'a **aucun réglage** : l'appli écrit le plan de chaque ordre dans son commentaire (`TP-app … x=… L=…`).
-Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot surveille tout le compte.
+Il ne touche **qu'aux ordres et positions envoyés par l'appli** (seule exception : le filet, qui protège tout le compte). Un seul robot surveille tout le compte.
+Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sortie et le filet.
 
 ## Installation (une fois, sur un PC Windows)
 
@@ -26,7 +34,7 @@ Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot 
    En cas d'erreur rouge : photo de l'écran → à Claude.
 5. **Add instance** : compte = ton compte **démo / challenge FTMO**, symbole `GER40.cash` (peu importe lequel),
    UT peu importe. Démarre-la **dans le cloud** (icône nuage, **Start cBot**). Pas en local : en local, il s'arrête avec le PC.
-6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v4 démarré` puis `💓 Battement posé`.
+6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v5 démarré` puis `💓 Battement posé`.
    Dans tes ordres apparaît un **achat limite à moitié prix, volume minimum, « TP-robot »** : c'est normal,
    **ne le supprime pas** (c'est lui qui dit à l'appli que le robot tourne ; il ne peut pas être exécuté).
 7. Sur le téléphone, dans l'appli **bêta** : ⚡ Ordre → 📡 En cours → `☁️ Robot en marche`.
@@ -38,8 +46,8 @@ Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot 
 1. Arrête l'exécution cloud (carré gris).
 2. Ouvre `TradingPilotage.cs` dans cTrader → `Ctrl+A`, colle le nouveau code (bouton **Copy raw file** sur GitHub), `Ctrl+S`,
    **Construire** (`Ctrl+B`) → « Construction de l'algorithme réussie ».
-3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v4` (ou plus).
-   Dans l'appli : Ordre → En cours → « Robot en marche… ta ligne d'arrêt comprise », sans « Mise à jour à faire ».
+3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v5` (ou plus).
+   Dans l'appli : Ordre → En cours → « Robot en marche… ta ligne d'arrêt et tes garde-fous compris », sans « Mise à jour à faire ».
 4. Refais l'export `.algo` (avec code source) : l'ancien fichier est périmé.
 
 ## Ensuite, sans PC
@@ -69,6 +77,8 @@ Il ne touche **qu'aux ordres et positions envoyés par l'appli**. Un seul robot 
   surveillé par l'appli seule (elle le dit).
 - FTMO autorise les robots mais limite à 2 000 requêtes par jour : le robot en fait environ 150 (battement)
   + quelques recalages par heure et par oblique.
-- Limites : jours fériés non gérés ; au changement d'heure, le prix d'une oblique tracée avant peut différer
+- Garde-fous : l'appli pose de petits ordres garés `TP-duo`, `TP-heure`, `TP-regle` ; le robot laisse `TP-filet` jusqu'au lendemain. **Ne les supprime pas.**
+- Marché fermé à l'heure de sortie : la position est fermée à la réouverture.
+- Limites : si le prix touche deux entrées liées dans la même seconde, les deux peuvent partir ; au changement d'heure, le prix d'une oblique tracée avant peut différer
   légèrement de celui de l'appli.
 - Seuls les ordres envoyés par une version de l'appli qui écrit le plan (la bêta, pour l'instant) sont pris en charge.

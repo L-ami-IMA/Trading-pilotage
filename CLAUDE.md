@@ -6,15 +6,18 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 18 h 33** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
-- **ROBOT V4 INSTALLÉ (24/12, vers 18 h 20).** Compilé et lancé dans le cloud par lui, sur son PC. Confirmé par lui à 18 h 29 dans l'appli (Ordre → En cours) : « Robot en marche… ta ligne d'arrêt comprise ». Journal du robot pas vu.
-  cTrader l'arrête seul au bout de 7 jours : vers le 31/12, à relancer depuis cTrader Mobile → Algo. Export `.algo` de la v4 : fait (dit par lui à 18 h 33).
-- **PROCHAIN PAS : L'ESSAI C, EN DÉMO, marché bien ouvert (horaires réduits pendant les fêtes).** Ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → le robot doit retirer les deux. PAS ENCORE FAIT : la coupure n'a jamais tourné en vrai,
-  il ne doit pas compter dessus d'ici là. Faisable depuis son téléphone, le guider étape par étape. Une correction du C# demande le PC (accès temporaire) ; la reporter dans `robot/miroir-test.js`.
+- **État au 24/12/2026, 20 h 56** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
+  Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
+- **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
+  RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
+- **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
+- **Décidé avec lui, à faire ensuite, dans l'ordre** : 1. la clé cTrader (la bêta ne la renouvelle jamais, ~30 jours de vie : prévenir avant ou renouveler), un rappel la veille de l'arrêt du robot sur l'Accueil, des sauvegardes automatiques si Android le permet ; 2. le point du matin (lignes touchées ou cassées pendant la nuit, proches du prix, analyses mortes) ; 3. le bilan prérempli par les faits.
+  Écarté pour l'instant : le stop de secours (positions ouvertes sans stop directement dans cTrader) ; question posée deux fois, pas de réponse : s'en sert-il encore ?
 - **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
 - **Fait le 24/12**, dans l'ordre ; chaque sujet a son paragraphe dans « Structure » :
   photo du graphique et photo automatique · barre des UT en bas · Mon état et Réglages refaits · graphique sous le pouce (UT à glisser, ticket sur une ligne, palette en un champ) · menu rond en plein écran, UT 4H / M10 / M2 ·
-  plusieurs ordres en même temps (quatre défauts corrigés) · ligne d'arrêt touchée = les entrées qui attendent sont désarmées · un brouillon par instrument · respiration du stop derrière sa ligne · robot v4 · historique des entrées désarmées et reprise le lendemain.
+  plusieurs ordres en même temps (quatre défauts corrigés) · ligne d'arrêt touchée = les entrées qui attendent sont désarmées · un brouillon par instrument · respiration du stop derrière sa ligne · robot v4 · historique des entrées désarmées et reprise le lendemain · jours fermés · garde-fous (une seule des deux, spread, sortie à l'heure, filet) et robot v5.
 - **Fait les 22 et 23/12** : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises, second regard, traits par UT, mise et droit d'exposition.
 - **Confirmé par lui** : la lecture de la vraie sortie (23/12, 14 h 46), le biseau D1 de « Second regard » (24/12, 0 h 29), l'export `.algo` de la v4 (24/12, 18 h 33).
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
@@ -82,7 +85,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
     Le futur ne compte que les heures cotées (`cvFut`/`cvOpen`) : horaires cTrader du symbole (`schedule`, `scheduleTimeZone`, gardés dans
     CT.cvSyms avec `sv:1`) → week-end et pauses sautés (DAX : vendredi soir → lundi 1ʳᵉ cotation). Sans horaires : fermé ven 21:00 → dim 22:00 UTC,
-    sauf si l'historique a des bougies le samedi (BTC). Jours fériés non gérés.
+    sauf si l'historique a des bougies le samedi (BTC). Jours fériés : voir JOURS FERMÉS.
     Traits magnétiques (horizontale, oblique) : meta `cvDraws` { byInst }, inclus dans la sauvegarde JSON (`drawings`).
     Points en temps + prix, donc visibles sur toutes les UT ; couleur = UT de tracé, sauf couleur choisie (`col`).
     Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
@@ -406,7 +409,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       JUMELLES (même prix, même lot) : la transaction de l'une notait l'autre déclenchée (`lnDealOf` vérifie le commentaire de l'ordre, 2181). CONFIÉE AU ROBOT, RÉPONSE PERDUE : robot ET appli entraient, DEUX positions (`s.pk` noté avant l'envoi, `lnParkFind`).
     · Historique : 5 demandes par seconde au plus et par connexion (`ctClient`, file glissante) ; un ordre n'attend jamais.
     · LIMITES : FTMO 2 000 demandes par jour et 200 ordres à la fois. Mesuré au miroir : une oblique posée = environ 190 par jour (520 si elle est très pentue, 40 pts/h), le battement 144. Cinq obliques posées en même temps : large. Clôtures du robot : M5, M15, H1, H3.
-      Pas de « l'un annule l'autre » (achat et vente armés = les deux peuvent partir). Le max du jour prévient à l'ARMEMENT, il ne désarme rien ensuite. La ligne d'arrêt, si (paragraphe suivant).
+      « Une seule des deux » : voir GARDE-FOUS. Le max du jour prévient à l'ARMEMENT, il ne désarme rien ensuite. La ligne d'arrêt, si (paragraphe suivant).
   - LIGNE D'ARRÊT TOUCHÉE = CE QUI ATTENDAIT EST DÉSARMÉ (`beta/js/48-ligne-arret.js`, 24/12, 15 h 07, son accord : « Oui »). Essais : `tests/ligne.py`.
     · Touchée = perte RÉALISÉE du jour (`arHitAt`, même somme que `dayStats`), jamais une perte encore ouverte. Partent : entrées sur ligne et ordres de l'appli armés AVANT ce moment (robot compris).
       Restent : positions ouvertes, ce qu'il réarme ensuite exprès (appui de 2 s), ordres posés hors de l'appli (dits sur la carte), battement et marques du robot. Ne marque pas la journée arrêtée, ne bloque rien.
@@ -435,6 +438,21 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Repère à toucher : « mèches H1 : 7 pts » (`lkWick`) = de combien les mèches ont dépassé la ligne sans la casser, 2 passages au moins, bougies affichées ; vente : spread compris.
     · Au doigt : l'étiquette SL tirée DERRIÈRE sa ligne y reste accrochée, l'écart devient la respiration ; tirée devant, elle s'en détache comme avant. Zone hachurée sur le graphique.
     · Fiche et analyse la gardent (tLnS / aLnS). Plus grande que dans la fiche = stop plus large = appui de 2 s. Pas réglable sur une position ouverte : Stop / TP à la main, comme avant.
+  - JOURS FERMÉS (`beta/js/50-jours-fermes.js`, 24/12 au soir). Essais : `tests/feries.py`.
+    · Le défaut : le graphique saute un jour férié (pas de bougies), `lnOpenMs` le comptait. Reproduit, puis corrigé : `lnOpenMs` = `lnSchedMs` (horaires habituels) − `fmOff` (heures cotées où rien n'existe).
+    · Passé : les bougies disent la vérité (`fmLearn`, branché dans `cvFetch` ; trou de 1 h cotée, 4 h en D1). En ce moment : aucune bougie depuis 2 h = fermé jusqu'à maintenant (`FJ.tail`). Avenir : fériés annoncés par cTrader (`holiday` du symbole, `fmHol`), une bougie les contredit.
+    · Avant toute décision sur une oblique : `fmFor` (H1 récentes, D1 depuis son départ). Réseau coupé = erreur, rien ne part. Le stop qui suit une ligne aussi (il ne redescend jamais, donc jamais d'erreur vers le haut).
+    · Le robot v5 fait le même calcul avec ses bougies H1 (`Shut`, `Sched`). Limite : un trait posé en D1 compte un jour écourté comme entier à l'écran, pas dans l'ordre (quelques heures × pente).
+    · Encore dans la version en service pour le dessin des traits anciens ; elle n'a pas d'entrée sur ligne.
+  - GARDE-FOUS ET ROBOT V5 (`beta/js/51-garde-fous.js`, 24/12 au soir, son accord : « Ok pour la 2, 3, 4 et 5 »). Essais : `tests/garde.py`.
+    · UNE SEULE DES DEUX (son mot validé) : case dans le ticket, seulement si une entrée attend en sens contraire sur le même instrument ; décochée au départ (deux rebonds de range = deux trades, il l'a fait remarquer). `CT.orDuo`, clés « s:<sid> » / « c:<cid> ». Marque `TP-duo <cid> <cid>`.
+    · GARDE-SPREAD : entrée sur ligne seulement si l'écart ≤ 25 % du stop, reprise sous 70 % de ce seuil. Un ordre déjà posé est regaré. Réglage `CT.spGuard`.
+    · SORTIE À L'HEURE : dans la case Objectif (Non, 1 h, 4 h, dix minutes avant la fin de séance, une heure). `CT.orHx`, marque `TP-heure <cid> <=min|+min>`. L'enlever = deux touches, écrit dans la fiche. Marché fermé = à la réouverture. Robot en marche : l'appli ne ferme elle-même qu'après 90 s de retard.
+    · FILET : Réglages → cTrader, ÉTEINT au départ (montant à choisir par lui, jamais sous la ligne d'arrêt). Robot SEULEMENT. Ferme TOUT le compte, une fois par jour, après 3 s de suite. Marque `TP-regle <montant>/<minuit>/<spread %>`, trace `TP-filet <heure> <perte> <positions>` gardée jusqu'au lendemain.
+      Ce sont les deux seuls cas où le robot ferme une position (avant la v5 : jamais).
+    · `gfMarks` ne retire que les marques posées par CET appareil (`CT.gfMk`). `gfSettle` : « armée » n'est dit qu'une fois le lien et l'heure reçus par le robot, sinon il est prévenu.
+    · Clôture par l'heure ou le filet : reste « à la main » dans les statistiques, avec la vraie raison écrite (`gfClosed`). À revoir s'il s'en sert souvent.
+    · Robot v4 encore en place : rien de tout ça appli fermée, et le ticket le dit (« Seulement appli ouverte »).
   - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
     · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
     · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
@@ -474,7 +492,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
   evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
-  Depuis (ligne d'arrêt, respiration, robot v4) : tout ce qui touche aux ordres, à l'Accueil, au Journal et aux Réglages repassé ; PAS relancés après la v4 : plan, preparer, confrontation, regard, mise, couleurs, historique, plein, film, evolution, editeur, photo, rond.
+  Relancé en entier le 24/12 au soir après la v5 et les jours fermés : TOUT passe (garde 88, feries 30, robot4 58, ordres 103…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
   Comparer à l'ancien code : `git worktree add /tmp/avant/trading-pilotage HEAD` (le dossier doit garder ce nom), puis `git worktree remove --force`.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
@@ -493,7 +511,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 18 h 33)
+## Où on en est (24/12/2026, 20 h 56)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
@@ -524,8 +542,8 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : robot v4 installé et export `.algo` refait le 24/12 ; plus rien à faire dessus, sauf si l'essai C montre un défaut du C#. Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
-**Essai C (téléphone, démo), à faire** : ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées.
+**À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**Essais C à F (téléphone, démo), à faire** : en tête de ce fichier. Puis lui demander le montant de son filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
 
 **Avant de publier la bêta (seulement avec son accord)**
 - Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.

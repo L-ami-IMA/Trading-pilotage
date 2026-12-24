@@ -196,6 +196,7 @@ async function cvFetch(c, sym, ut, toTs, n) {
   const span = Math.min(toTs, pMs * cnt * 3 + 5 * 864e5);
   const r = await c.send(CT_PT.BARS, { ctidTraderAccountId: Number(CT.acc), symbolId: sym.id, period: per, fromTimestamp: Math.max(0, Math.floor(toTs - span)), toTimestamp: Math.floor(toTs), count: cnt });
   let B = (r.trendbar || []).map(cvBar).filter(b => Number.isFinite(b.t) && Number.isFinite(b.l)).sort((a, b) => a.t - b.t);
+  fmLearn(sym.id, B, pMs, toTs); /* jours fermés : les trous disent la vérité */
   if (h3) { B = cvAgg(B, cvPer('H3')); if (B.length > 1) B.shift(); /* la plus ancienne tranche peut être incomplète */ }
   return B;
 }
@@ -226,7 +227,7 @@ async function cvLoad(resub) {
     }
     if (gen !== CV.gen || ut !== CV.ut) return;
     await cvLiveSub(c, sym, ut);
-    CV.live = true; CV.err = '';
+    CV.live = true; CV.err = ''; fmChart();
   } catch (e) {
     CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
     if (!CV.bars.length) cvMsg(`⚠️ ${esc(CV.err)}<br><button type="button" class="small-btn" data-cvretry>Réessayer</button>`);
@@ -700,13 +701,13 @@ function cvOpen(t, P) { /* la tranche [t, t+P) a-t-elle au moins un moment de co
   const S = CV.sym && CV.sym.sched;
   if (S) {
     const ws = (((Math.floor((t + cvTzOff(CV.sym.tz, t)) / 1000) + 4 * 86400) % 604800) + 604800) % 604800, we = ws + P / 1000;
-    return S.some(([a, b]) => (a < we && b > ws) || (a + 604800 < we && b + 604800 > ws));
+    return S.some(([a, b]) => (a < we && b > ws) || (a + 604800 < we && b + 604800 > ws)) && !fmShut(t, P);
   }
   if (CV.bars.w24 == null) CV.bars.w24 = CV.bars.some(b => new Date(b.t).getUTCDay() === 6);
   if (CV.bars.w24) return true;
   const e = t + P - 1, d0 = new Date(t), d1 = new Date(e);
   const shut = d => { const w = d.getUTCDay(), h = d.getUTCHours(); return w === 6 || (w === 5 && h >= 21) || (w === 0 && h < 22); };
-  return !(shut(d0) && shut(d1) && (e - t) < 2 * 864e5);
+  return !(shut(d0) && shut(d1) && (e - t) < 2 * 864e5) && !fmShut(t, P);
 }
 function cvFut(j) { /* heure de la j-ième tranche à venir (0 = dernière bougie) */
   const B = CV.bars, n = B.length, P = cvPer(CV.ut), L = B[n - 1].t, key = CV.inst + CV.ut + L + (CV.sym ? CV.sym.id : '');

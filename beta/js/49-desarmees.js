@@ -7,7 +7,7 @@
      Avec une fiche, on repasse par la fiche. Le jour où la ligne est touchée (ou la journée arrêtée), le raccourci n'est pas proposé.
    ========================================================================== */
 const DA_MAX = 80, DA_DAYS = 7;
-const DA_BY = { line: 'ligne d’arrêt touchée', robot: 'ligne d’arrêt touchée, par le robot', day: 'journée arrêtée', me: 'par toi' };
+const DA_BY = { line: 'ligne d’arrêt touchée', robot: 'ligne d’arrêt touchée, par le robot', day: 'journée arrêtée', me: 'par toi', duo: 'l’autre des deux est partie', hx: 'heure de sortie passée' };
 const daList = () => (settings && settings.disarmed) || [];
 const daCut = () => { try { return arHitAt() > 0 || !!(settings.dayLog || {})[todayKey()]; } catch { return false; } };
 /* garder ce qui vient d'être retiré ; une même entrée n'est jamais notée deux fois */
@@ -48,14 +48,14 @@ const daNm = e => `${esc(e.inst)} <span class="${e.side > 0 ? 'dir-buy">▲ acha
 const daHow = e => e.kind === 'px' ? `à ${pxTxt(+Number(e.px).toFixed(5))}` : `${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[e.kind]}, ${e.geo.type === 'h' ? 'horizontale' : e.geo.nm || 'oblique'} ${e.geo.ut || ''}`;
 const daWhen = t => { const k = dayOf(t), h = 'à ' + daClk(t); return k === todayKey() ? `aujourd’hui ${h}` : k === dayOf(Date.now() - 864e5) ? `hier ${h}` : `${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${h}`; };
 /* à revoir : retirées sans toi, depuis 7 jours au plus, pas encore décidées */
-const daTodo = () => daList().filter(e => !e.r && e.by !== 'me' && Date.now() - e.at < DA_DAYS * 864e5 && !(e.fid && trades.some(t => t.id === e.fid && isExec(t))));
+const daTodo = () => daList().filter(e => !e.r && !['me', 'duo', 'hx'].includes(e.by) && Date.now() - e.at < DA_DAYS * 864e5 && !(e.fid && trades.some(t => t.id === e.fid && isExec(t))));
 function daCard(e, hist) {
   const cut = daCut(), X = daState(e), ok = X.st === 'ok' && !cut, open = !e.r && Date.now() - e.at < 14 * 864e5;
   const res = e.r === 're' ? `Réarmée ${daWhen(e.rAt)}` : e.r === 'no' ? 'Laissée' : '';
   return `<div class="da ${res ? 'done' : X.st}" data-da="${esc(e.id)}"><div class="da-h"><b>${daNm(e)}</b><span>${ordLotTxt(e.lot)} lot${e.lot >= 2 ? 's' : ''}</span></div>
     <small>${esc(daHow(e))}. Désarmée ${esc(daWhen(e.hit && e.by !== 'me' && e.by !== 'day' ? e.hit : e.at))}, ${DA_BY[e.by] || ''}.</small>
     ${res ? `<p class="da-r">${esc(res)}</p>` : open ? `<p class="da-s"><i></i>${esc(X.t)}</p>${cut && X.st === 'ok' ? '<p class="da-n">Pour aujourd’hui c’est fini. Tu pourras la reprendre demain.</p>' : ''}
-    <div class="da-b">${ok ? '<button type="button" class="go" data-da-go>Revoir et réarmer</button>' : '<button type="button" data-da-see>Voir le graphique</button>'}${hist && e.by === 'me' ? '' : '<button type="button" class="no" data-da-no>Laisser</button>'}</div>` : ''}</div>`;
+    <div class="da-b">${ok ? '<button type="button" class="go" data-da-go>Revoir et réarmer</button>' : '<button type="button" data-da-see>Voir le graphique</button>'}${hist && ['me', 'duo', 'hx'].includes(e.by) ? '' : '<button type="button" class="no" data-da-no>Laisser</button>'}</div>` : ''}</div>`;
 }
 const daLaneHtml = () => { const rk = e => ({ ok: 0, '?': 1, past: 2, dead: 3 })[daState(e).st], L = daTodo().map(e => [rk(e), e]).sort((a, b) => a[0] - b[0]).map(x => x[1]); /* celles qui tiennent encore d'abord */ return L.slice(0, 4).map(e => daCard(e)).join('') + (L.length > 4 ? `<p class="hint" style="margin:8px 2px 0">+ ${plur(L.length - 4, 'autre')} dans le journal.</p>` : '') + '<button type="button" class="linkbtn" data-da-all>Toutes les entrées désarmées</button>'; };
 const daHistHtml = f => { const L = daList().filter(e => !f || f(e)); return L.length ? jSec('Entrées désarmées', `<b>${L.length}</b>`, `<div class="da-l">${L.slice(0, 30).map(e => daCard(e, 1)).join('')}</div>`) : ''; };

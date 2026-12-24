@@ -119,6 +119,7 @@ async function ogAdopt() {
 /* comment elle s'est fermée, quand cTrader l'a dit */
 function ogHow(t) {
   const M = t.ct && ogOf(t.ct.posId), x = num(t.tExitActual), e = num(t.tEntryActual), d = sgn(t.tDirection); if (!M || !M.by || !d || !Number.isFinite(x) || !Number.isFinite(e)) return null;
+  if (M.by === 'hand') { const g = gfClosed(t); if (g) return { v: 'manual', why: 'cTrader : ' + g, sure: true }; }
   if (M.by === 'hand') return { v: 'manual', why: 'cTrader : fermée par un ordre de clôture, pas par un niveau', sure: true };
   if (M.by === 'out') return { v: 'sl', why: 'cTrader : fermée d’office par le courtier', sure: true };
   if (M.tp > 0 && (!(M.sl > 0) || Math.abs(x - M.tp) < Math.abs(x - M.sl))) return { v: 'tp', why: 'cTrader : ton objectif a été touché', sure: true };

@@ -27,9 +27,11 @@ function lnSym(inst) {
   return k[inst] || Object.values(k).find(s => s && String(ctInstr(s.name)).toUpperCase() === u) || null;
 }
 const ln24 = inst => /BTC|ETH|CRYPTO|XBT/i.test(String(inst || ''));
-/* millisecondes de cotation entre t0 et t1 (signé) */
-function lnOpenMs(t0, t1, inst) {
-  if (t1 < t0) return -lnOpenMs(t1, t0, inst);
+/* millisecondes de cotation entre t0 et t1 (signé), jours fermés enlevés (50-jours-fermes.js) */
+function lnOpenMs(t0, t1, inst) { return t1 < t0 ? -lnOpenMs(t1, t0, inst) : t1 === t0 ? 0 : lnSchedMs(t0, t1, inst) - fmOff(t0, t1, inst); }
+/* les horaires habituels seuls */
+function lnSchedMs(t0, t1, inst) {
+  if (t1 < t0) return -lnSchedMs(t1, t0, inst);
   if (t1 === t0) return 0;
   const sym = lnSym(inst), S = sym && sym.sched, W = 7 * 864e5;
   if (!S && ln24(inst)) return t1 - t0;
@@ -221,6 +223,8 @@ function lkWrite(F, k, ref, inst) {
   const el = $(F.ln[k]), g = ref && lkRaw(ref, inst), s = g ? JSON.stringify({ did: ref.did, geo: lnCopy(g), inst, v: $(F[k]).value, ...(ref.m > 0 ? { m: ref.m, s: ref.s } : {}) }) : ''; if (el.value === s) return false; el.value = s; return true;
 }
 const lkBadge = (F, k) => { const f = lkForm(F, k), g = f && lkGeo(f, String($(F.inst).value).trim()); return g ? `${lnIc(g)} ${g.ut}${f.m > 0 ? ' +' + lkMTxt(f.m) : ''}` : ''; };
+/* les lignes du stop et de l'objectif (s.lk) */
+const lkGeos = s => s.lk ? [lkGeo(s.lk.sl, s.inst), lkGeo(s.lk.tp, s.inst)] : [];
 /* ce qui part avec l'ordre : les lignes à suivre ensuite (27-suivi-lignes.js) */
 const lkFol = (K, exit, D0) => { const f = {}; if (K && K.sl) f.sl = K.sl; if (K && K.tp && (!exit || exit.m === 'tp')) f.tp = K.tp; return f.sl || f.tp ? { ...f, D0 } : undefined; };
 /* tracés à l'écran : une ligne, un prix fixe, une zone entre deux */
@@ -299,6 +303,7 @@ function lnTicket(T) {
     if (T.ln.kind !== 'touch' && -beyond < -tol) warn.push({ t: 'Prix déjà de l’autre côté : la cassure attendue est passée ?', heavy: 1 });
   }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
+  if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
   if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
   if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
@@ -337,6 +342,7 @@ function lnPassTxt(T) {
 /* ---------- armement ---------- */
 const lnActive = s => s && ['wait', 'placed', 'broken'].includes(s.state);
 async function lnArm(T, X) {
+  { const a = X.ref; await fmFor(T.inst, lnGeo(T.ln), ...lkGeos({ lk: T.lk, inst: T.inst })); X = ordState(T); if (X.miss.length) throw new Error(X.miss[0]); if (Math.abs(X.ref - a) > Math.max(lnTol(lnGeo(T.ln)), X.ln.slD / 4)) throw new Error(`Un jour fermé vient d’être pris en compte : ta ligne est à ${ordFmt(X.ref, X.dg)}, pas à ${ordFmt(a, X.dg)}. Vérifie, puis maintiens à nouveau.`); }
   const d = lnGeo(T.ln), now = Date.now(), sid = 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5);
   const s = {
     sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
@@ -348,14 +354,15 @@ async function lnArm(T, X) {
     await saveTrade({ ordered: { kind: 'line', status: 'armed', cid: sid, orderId: '', price: ordRaw(X.ref, X.dg), lot: ordRaw(X.lot, 3), stop: ordRaw(X.ref - X.d * X.ln.slD, X.dg), target: T.exit.m === 'tp' && X.ln.tpD > 0 ? ordRaw(X.ref + X.d * X.ln.tpD, X.dg) : '', exit: T.exit, at: s.at, ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid } } });
     s.fid = (trades.find(t => t.ctOrd && t.ctOrd.cid === sid) || {}).id || '';
   } else if (s.fid) await lnFiche(s, `🎯 Entrée sur ligne armée : ${LN_KIND[s.kind]} ${lnMinTxt(s.minN)}`, { status: 'armed', cid: sid, kind: 'line' });
+  await duoSave(T, 's:' + sid); await hxSave(T, 's:' + sid);
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
   let rob = false;
   if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
-  daRearmed(T);
+  daRearmed(T); await gfSettle(T);
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
   toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
-  ordEnsure(); setTimeout(() => lnTick().catch(() => { }), 300);
+  ordEnsure(); gfSoon(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'onglet */
   return Object.fromEntries(Object.entries((CT && CT.orLines) || {}).filter(([, s]) => lnActive(s) || Date.now() - toTs(s.end || s.at) < 3 * 864e5));
@@ -388,6 +395,7 @@ async function lnTick() {
     if (typeof cvDrLoad === 'function') await cvDrLoad();
     if (!await arBefore()) return; /* ligne d'arrêt du jour d'abord (48-ligne-arret.js) */
     await ordC(); if (OR.rec !== OR.gen) return; /* positions et ordres pas encore relus : on n'agit pas à l'aveugle */
+    await duoTick(); /* « une seule des deux » : la vraie raison d'abord */
     for (const s1 of lnList()) {
       let s0 = (CT.orLines || {})[s1.sid]; if (!lnActive(s0) || LN.off[s1.sid]) continue; /* remplie ou désarmée pendant qu'on s'occupait des autres */
       try {
@@ -410,6 +418,7 @@ async function lnStep(s) {
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
   if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: lnCopy(d) }); /* ligne déplacée : l'entrée suit */
+  await fmFor(s.inst, d, ...lkGeos(s)); /* jours fermés d'abord : ils décalent une oblique */
   const L = lnAt(d, now, s.inst);
   if (!Number.isFinite(L)) { /* hors de la longueur de la ligne : finie (elle existait à l'armement) ou pas encore commencée */
     if (Number.isFinite(lnAt(d, s.armT, s.inst))) return lnStop(s, 'expired', 'La ligne s’arrête ici');
@@ -427,7 +436,8 @@ async function lnStep(s) {
     const hit = closed.find(b => clo(b) > tol);
     if (!hit) return lnSave(s, { msg: '' });
     if (s.kind === 'break') {
-      if (hit.t + P < now - Math.max(P, 5 * 6e4)) return lnStop(s, 'expired', '💥 Cassure passée pendant que l’appli était fermée : pas d’entrée en retard');
+      if (hit.t + P < now - Math.max(P, 5 * 6e4)) return lnStop(s, 'expired', '💥 Cassure passée (appli fermée, ou spread trop large) : pas d’entrée en retard');
+      { const sp = spWide(s.sid, s.symId, s.slD); if (sp) return lnSave(s, { msg: spMsg(sp) }); }
       return lnMarket(s, d, hit);
     }
     await lnFiche(s, `💥 Cassure clôturée en ${s.ut} : j’attends le retour sur la ligne`);
@@ -498,7 +508,8 @@ async function lnLkFollow(s, L, step) {
 async function lnLimit(s, d, L, px, tol) {
   const S = await ordSpecById(s.symId), dg = ordDg(S), sd = s.side, now = Date.now(), tick = 10 ** -dg;
   const tpD = lnTpD(s), price = ordRound(L, dg), sl = ordRound(price - sd * s.slD, dg), tp = tpD > 0 ? ordRound(price + sd * tpD, dg) : undefined;
-  const obl = lnOblique(d), exp = obl ? Math.min(s.exp, now + LN_GTD) : s.exp;
+  const obl = lnOblique(d), exp = obl ? Math.min(s.exp, now + LN_GTD) : s.exp, wide = spWide(s.sid, s.symId, s.slD);
+  if (wide) { if (s.orderId && OR.ord[s.orderId]) { await lnCancelOrder(s); s = await lnSave(s, { orderId: '', cid: '', state: s.kind === 'retest' ? 'broken' : 'wait' }); } return lnSave(s, { msg: spMsg(wide) }); }
   if (s.orderId && OR.ord[s.orderId]) {
     const lvOk = Math.abs(sl - Number(OR.ord[s.orderId].stopLoss)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx) && (!tp || Math.abs(tp - Number(OR.ord[s.orderId].takeProfit)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx));
     if (lvOk && Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
@@ -647,6 +658,7 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
 }
 const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= 100) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
+  await fmFor(s.inst, lnGeo(s), ...lkGeos(s));
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
@@ -718,6 +730,7 @@ async function lnRobotTakeBack(s) {
 /* phrase d'état, courte (étiquette du graphique) ou complète (onglet En cours) */
 function lnStateTxt(s, short) {
   if (s.robot && s.state === 'placed') return short ? '☁️ ordre posé' : `☁️ Ordre posé par le robot à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il le fait suivre la ligne' : ''}`;
+  if (s.robot && s.state === 'wait' && !short) { const sp = spWide(s.sid, s.symId, s.slD); if (sp) return '☁️ ' + spMsg(sp); }
   if (s.robot && s.state === 'wait' && !short) return '☁️ Le robot attend ton scénario : ' + (s.kind === 'touch' ? lnMinTxt(s.minN) : `clôture ${s.ut} ${s.side > 0 ? 'au-dessus' : 'en dessous'} de la ligne${s.kind === 'retest' ? ', puis retour' : ''}`);
   if (s.state === 'placed') return short ? 'ordre posé' : (s.orderId ? `Ordre posé à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il suit la ligne' : ''}` : 'Envoi…');
   if (s.state === 'broken') return short ? 'retour attendu' : `Cassure vue · j’attends le retour sur la ligne (clôture ${s.ut})`;
@@ -734,7 +747,7 @@ function lnCardsHtml() {
     const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = l => l ? `<small>${lnIc(l.geo)} ${l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
-      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>
+      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${gfCard('s:' + s.sid)}
       <div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
   }).join('') + doneHtml;
 }
@@ -748,7 +761,7 @@ function lnHomeHtml() {
       <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
       <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="dir-buy">▲ achat</span>' : '<span class="dir-sell">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
         <small>${esc(ob)}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
-        <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small></span>
+        <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small>${gfHome('s:' + s.sid)}</span>
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;
   }).join('');
 }
