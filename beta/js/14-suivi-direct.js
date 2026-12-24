@@ -236,7 +236,7 @@ $('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol :
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 
-['t', 'a'].forEach(k => { $(k + 'AddBtn').onclick = () => $(k + 'Files').click(); });
+['t', 'a'].forEach(k => { const sc = k === 't' ? 'p' : 'a'; $(k + 'AddBtn').onclick = () => phCan(phInstOf(sc)) ? phOpenScen(sc) : $(k + 'Files').click(); });
 
 /* ==========================================================================
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)
@@ -284,7 +284,7 @@ function utReadBlocks(uts, gal) {
   const u = uts || {}, LBL = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range', unsure: '? Incertain' };
   return UTS.filter(([k]) => u[k] && (u[k].trend || rowsOf(u[k]).some(rowFilled))).map(([k, l]) => {
     const rows = rowsOf(u[k]).filter(rowFilled), tr = u[k].trend || '', caps = rows.filter(r => r.data);
-    const idx = caps.map(r => { gal.push({ data: r.data, name: r.name, note: r.note, label: `${l} · ${k}` }); return gal.length - 1; });
+    const idx = caps.map(r => { gal.push({ data: r.data, name: r.name, note: r.note, cv: r.cv, label: `${l} · ${k}` }); return gal.length - 1; });
     const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
     const pill = tr ? `<span class="utr-t t-${tr}">${LBL[tr] || ''}</span>` : '<span class="utr-t">—</span>';
     const prev = `${caps.length ? `<span class="ut-sth">${idx.slice(0, 3).map(i => `<img src="${gal[i].data}" alt="" loading="lazy" data-gz="${i}">`).join('')}${caps.length > 3 ? `<i>+${caps.length - 3}</i>` : ''}</span>` : ''}<span class="ut-stx">${text ? `<em>« ${esc(text.length > 60 ? text.slice(0, 60) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
@@ -298,7 +298,7 @@ function galHtml(list, gal, label) {
   const imgs = (list || []).filter(x => x && x.data);
   if (!imgs.length) return '';
   return `<div class="gal">${imgs.map(im => {
-    gal.push({ data: im.data, name: im.name, note: im.note, label: label(im) });
+    gal.push({ data: im.data, name: im.name, note: im.note, cv: im.cv, label: label(im) });
     return `<figure data-gz="${gal.length - 1}"><img src="${im.data}" alt="" loading="lazy">${String(im.note || '').trim() ? `<figcaption>${esc(im.note)}</figcaption>` : ''}</figure>`;
   }).join('')}</div>`;
 }

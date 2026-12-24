@@ -77,7 +77,7 @@ with sync_playwright() as pw:
     # refus cTrader
     p.click('[data-or-tab=new]'); p.wait_for_timeout(300); p.evaluate("__FK.reject=true;OT.side=1;OT.type='mkt';OT.sl='24285';OT.lot='1';OT.tp='24360';ordRenderNew()"); p.wait_for_timeout(200); hold(p,'[data-hold=send]',2200); p.wait_for_timeout(400); ok(p.locator('.or-err').is_visible(),'refus affiché'); p.screenshot(path='o-err.png'); p.evaluate("__FK.reject=false")
     # --- entrée sur ligne
-    p.evaluate("ordClose()"); p.wait_for_timeout(400); p.evaluate("demoLines()"); p.wait_for_timeout(300)
+    p.evaluate("ordClose()"); p.wait_for_timeout(400); p.evaluate("demoLines()"); p.evaluate("()=>{const m=CV.yMap;cvDrList()[0].a.p=m.lo+(m.hi-m.lo)*.9;cvDirty()}"); p.wait_for_timeout(300) # toujours dans l'écran, quelle que soit l'heure
     x,y=xy(p,J(p,"cvDrList()[0].a.p"),200); tap(p,x,y); ok(p.locator('[data-cvact=lnent]').is_visible(),'ligne touchée : entrer dessus'); p.click('[data-cvact=lnent]'); p.wait_for_timeout(600); ok(J(p,"!!OT.ln"),'mode ligne'); p.evaluate("CV.sel=null;cvDrChrome()")
     p.click('[data-ln=kind][data-v=break]'); ok(J(p,"OT.ln.kind")=='break','cassure'); p.click('[data-ln=kind][data-v=touch]'); p.click('[data-ln=exp][data-v="4"]'); ok(J(p,"OT.ln.exp")==4,'valable 4 h'); p.click('.ln-kind .bk'); ok(J(p,"!OT.ln")and p.locator('[data-or-type=mkt]').is_visible(),'‹ revient aux choix')
     p.click('[data-or-type=ln]'); p.wait_for_timeout(300); ok(J(p,"OT.pick")=='line' and 'ligne' in p.inner_text('#cvHint'),'attend une ligne'); p.click('[data-or-type=mkt]'); ok(J(p,"OT.pick")=='','au marché annule l’attente')

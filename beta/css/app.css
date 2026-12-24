@@ -2526,3 +2526,25 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 /* un toucher sur le graphique : il prend tout l'écran ; un autre : tout revient (`cvFull`) */
 .cv.full>:is(.cv-top,.cv-dock,.cv-selz),.cv.full :is(.cv-sr,.cv-auto,.cv-hint,.cv-ipop){display:none}
 .cv.back>:is(.cv-top,.cv-dock,.cv-selz),.cv.back .cv-sr{pointer-events:none}
+
+/* ---------- LA PHOTO DU GRAPHIQUE (24/12) ---------- */
+.cv-cam{position:absolute;right:74px;bottom:30px;z-index:2;width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:99px;background:#1b2b42e6;color:#dbe7f5;display:grid;place-items:center}
+.cv-cam .ci{width:23px;height:23px}.cv-cam:active{background:#2f81e0;color:#fff}.cv-cam:disabled{opacity:.4}
+.cv:has(.cv-selbar:not(.hide)) .cv-cam{bottom:88px}.cv.ph .cv-cam,.cv.ph .cv-sr,.cv.ph [data-cvact=lnent],body.or-on .cv-cam,.cv.full .cv-cam,.cv.full>.cv-phb{display:none}.cv.back .cv-cam,.cv.back .cv-phb,.cv.back .cv-keep{pointer-events:none}
+.cv-phb{display:none}.cv.ph .cv-phb{display:flex;align-items:center;gap:10px;padding:8px 8px 2px 14px;color:#b7c6da;font-size:15px}
+.cv-phb span{flex:1;min-width:0}.cv-phb b{color:#fff}.cv-phb button{flex:none;display:flex;align-items:center;gap:7px;min-height:44px;padding:0 14px 0 11px;border:0;border-radius:14px;background:var(--or-s1);color:#cfe0f5;font-size:14px;font-weight:700}
+.cv-keep{display:none}.cv.ph .cv-ord,.cv.ph .cv-pos{display:none!important}.cv.ph .cv-go{flex:1}
+.cv.ph .cv-keep{flex:1 1 0;min-width:0;height:50px;padding:0 8px;border:0;border-radius:17px;background:#edf4fc;color:#0b1420;font-size:17px;display:flex;align-items:center;justify-content:center;gap:9px}
+.cv-keep .ci{width:22px;height:22px}.cv-keep:active{background:#fff;transform:scale(.98)}.cv-keep:disabled{opacity:.4}
+.ph-flash{position:absolute;inset:0;z-index:9;background:#fff;pointer-events:none;animation:phf .36s ease-out both}body>.ph-flash{position:fixed;z-index:9500}@keyframes phf{0%{opacity:.75}100%{opacity:0}}
+@media(prefers-reduced-motion:reduce){.ph-flash{animation-duration:.01s}}
+.cv-phs{position:absolute;left:8px;right:8px;bottom:8px;z-index:12;display:grid;gap:8px;padding:12px;border-radius:22px;background:#111c2d;box-shadow:0 -10px 40px #000c}
+.cv-phs>button{min-height:56px;padding:8px 16px;border:0;border-radius:16px;background:#1d3a5f;color:#fff;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.cv-phs>button b{font-size:16px}.cv-phs>button small{font-size:14px;color:#b7cbe4;text-align:right}.cv-phs>button:active{background:#2f81e0}.cv-phs>.ph-dl{min-height:48px;background:#18263a;color:#cfe0f5}
+.ph-t{display:flex;align-items:center;gap:12px}.ph-t img{width:52px;height:68px;object-fit:cover;border-radius:10px}.ph-t div{flex:1;min-width:0;display:grid;gap:3px}.ph-t b{font-size:17px;color:#fff}.ph-t small{font-size:13.5px;color:#a9bad0}.ph-x{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:14px;background:#18263a;color:#cfe0f5;display:grid;place-items:center}
+.ph-all{width:100%;min-height:52px;margin:10px 0;padding:0 16px;border:0;border-radius:16px;background:#1d3a5f;color:#fff;display:flex;align-items:center;gap:10px;font-size:15.5px}
+.ph-all .ci{width:22px;height:22px;flex:none}.ph-all b{flex:1;text-align:left}.ph-all small{font-size:13.5px;color:#b7cbe4;white-space:pre}.ph-all:active{background:#2f81e0}.ph-all.busy .ci{animation:srn2 .8s ease infinite alternate}@keyframes srn2{to{opacity:.35}}
+#prepare .ut-tool .ci,.ph-l .ci,.ph-b .ci{width:18px;height:18px;vertical-align:-4px;margin-right:6px}#prepare .ut-tool.ph-g{flex:0 0 46px;padding:0}#prepare .ut-tool.ph-g .ci{margin:0}
+.capline .cap-pill{flex:none;white-space:nowrap}.capline #aAddBtn,.capline #tAddBtn{margin-left:auto}.capline .ph-g{padding:8px 13px!important}.capline .ph-g .ci{width:20px;height:20px;vertical-align:-5px}
+.ph-b{display:inline-flex;align-items:center}
+.lb-top{position:fixed;top:12px;right:12px;z-index:62;display:flex;gap:8px}.lb-top .lb-edit{position:static}.lb-chart{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 16px 0 12px;border:0;border-radius:15px;background:#1a2a40;color:#eaf1fa;font-size:15px;font-weight:700}.lb-chart .ci{width:20px;height:20px}

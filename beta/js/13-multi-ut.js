@@ -92,15 +92,7 @@ function renderAllUT() { UTS.forEach(([k]) => renderUT(k)); syncTrends('a'); mar
 $('prepAna').addEventListener('click', e => {
   const b = e.target.closest('[data-utadd]');
   if (!b) return;
-  const k = b.dataset.utadd;
-  pickFiles(async files => {
-    const imgs = await processImages(files, '');
-    if (!imgs.length) return;
-    addImagesToRows(newUT[k].images, imgs);
-    utOpen.add('a:' + k);
-    renderUT(k);
-    markATabs(); saveDraftA();
-  });
+  const k = b.dataset.utadd; if (phCan(phInstOf('a'))) phOpen({ sc: 'a', ut: k }); else phGallery({ sc: 'a', ut: k });
 });
 renderAllUT();
 
@@ -141,15 +133,7 @@ $('tMode').addEventListener('change', applyUTFilter);
 $('prepPos').addEventListener('click', e => {
   const b = e.target.closest('[data-putadd]');
   if (!b) return;
-  const k = b.dataset.putadd;
-  pickFiles(async files => {
-    const imgs = await processImages(files, '');
-    if (!imgs.length) return;
-    addImagesToRows(newPUT[k].images, imgs);
-    utOpen.add('p:' + k);
-    renderPUT(k);
-    markPTabs(); saveDraftT();
-  });
+  const k = b.dataset.putadd; if (phCan(phInstOf('p'))) phOpen({ sc: 'p', ut: k }); else phGallery({ sc: 'p', ut: k });
 });
 $('tSelfP').innerHTML = selfChips([], true);
 $('tTiming').addEventListener('change', updatePrepareStatus);
@@ -248,7 +232,7 @@ function utSync(sc, k) {
   const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
   nb.classList.toggle('on', open); nb.classList.toggle('has-note', !!notes.length);
   nb.innerHTML = open ? '✍️ Replier' : '✍️ Note';
-  cb.innerHTML = caps ? `📎 Capture <span class="ut-n">${caps}</span>` : '📎 Capture';
+  phTool(sc, k, cb, caps);
   const txt = notes.join(' · ').replace(/\s+/g, ' ');
   pv.classList.toggle('hide', open || !txt);
   pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';
@@ -337,6 +321,7 @@ function renderUtStrip(sc) {
     const blk = utBlk(sc, k), off = blk && blk.classList.contains('ut-off');
     return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
   }).join('');
+  if (typeof phAllSync === 'function' && typeof CT !== 'undefined') { phAllSync(sc); phSoon(); }
   const al = $(sc === 'a' ? 'aUtAlign' : 'pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
   const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */

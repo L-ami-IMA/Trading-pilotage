@@ -222,7 +222,7 @@
           <div class="full"><label>Le signal exact que tu attends</label><textarea id="tConfirm" rows="2" placeholder="Ex. Clôture M5 au-dessus de la mèche de rejet."></textarea></div>
           <div class="full"><label>Endroit et moment d’entrée</label><textarea id="tExecution" rows="2" placeholder="Ex. Ordre limite à 43 705, pendant la séance US, avant 16 h."></textarea></div>
           <div class="full"><label>Gestion et sortie anticipée</label><textarea id="tManagement" rows="2" placeholder="Ex. Break even à +1 R, partiel à 1,5 R, sortie si clôture H1 sous la zone."></textarea></div>
-          <div class="full capline"><b>🖼 Mon scénario</b><button type="button" class="cap-pill" id="tAddBtn">📎 Capture<span id="tPreviewCount"></span></button></div>
+          <div class="full capline"><b>🖼 Mon scénario</b><button type="button" class="cap-pill" id="tAddBtn"><span class="ph-l">Capture</span><span id="tPreviewCount"></span></button><button type="button" class="cap-pill ph-g hide" id="tAddGal" data-phgal="p:" aria-label="Image de la galerie"></button></div>
           <div class="full" style="margin-top:-6px"><input id="tFiles" type="file" accept="image/*" multiple hidden><div id="tPreview" class="srows"></div></div>
           <div class="full hide"><input id="tUT1"><input id="tUT2"><input id="tUT3"><textarea id="tSetup"></textarea><textarea id="tFractal"></textarea><textarea id="tNotes"></textarea></div>
         </div>
@@ -372,7 +372,7 @@
       <div class="apanel" data-pa="scen"><h3 class="sec-title">🧭 Synthèse et scénario <span class="fold-prog" id="aFoldProg"></span></h3><div class="grid">
         <div class="full"><label>Ce que disent les UT ensemble</label><textarea id="aReading" placeholder="Structure globale, tendance ou range, niveaux majeurs…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aReading" data-text="Tendance : ">Tendance :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Niveaux clés : ">Niveaux clés :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Structure : ">Structure :</button><button type="button" class="chip" data-starter-to="aReading" data-text="Ce qui me manque : ">Ce qui me manque :</button></div></div>
         <div class="full"><label>Ton scénario</label><textarea id="aScenario" placeholder="Ce que tu anticipes, ce qui confirme ou invalide…"></textarea><div class="chips" style="margin-top:6px"><button type="button" class="chip" data-starter-to="aScenario" data-text="Scénario principal : ">Scénario principal :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Alternative : ">Alternative :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Invalidation : ">Invalidation :</button><button type="button" class="chip" data-starter-to="aScenario" data-text="Je n’entre que si : ">Je n’entre que si :</button></div></div>
-        <div class="full capline capbig"><div><b>🖼 Mon scénario futur</b><small>L’image principale de la fiche : trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="aAddBtn">📎 Capture<span id="aPreviewCount"></span></button></div>
+        <div class="full capline capbig"><div><b>🖼 Mon scénario futur</b><small>L’image principale de la fiche : trace le chemin que tu attends.</small></div><button type="button" class="cap-pill" id="aAddBtn"><span class="ph-l">Capture</span><span id="aPreviewCount"></span></button><button type="button" class="cap-pill ph-g hide" id="aAddGal" data-phgal="a:" aria-label="Image de la galerie"></button></div>
         <div class="full" style="margin-top:-6px"><input id="aFiles" type="file" accept="image/*" multiple hidden><div id="aPreview" class="srows"></div></div>
         <div class="full hide"><textarea id="aNote"></textarea></div>
       </div></div>
@@ -643,6 +643,7 @@
 <script src="js/40-film.js"></script>
 <script src="js/41-suiveur.js"></script>
 <script src="js/42-second-regard.js"></script>
+<script src="js/43-photo.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

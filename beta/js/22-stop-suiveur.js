@@ -288,7 +288,7 @@ function ctLaneHtml() {
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 async function ctInit() {
-  await ctLoad(); ctRender(); if (typeof opPeek === 'function') opPeek();
+  await ctLoad(); ctRender(); cvDrLoad().then(phSync, phSync); if (typeof opPeek === 'function') opPeek();
   /* la connexion cTrader se charge en parallèle du premier affichage : on redessine TOUT une fois qu'elle est là (sinon un écran peut te croire déconnecté) */
   if (ctReady()) { renderAll(); if (!$('tDetail').classList.contains('hide') && $('tDetail').dataset.tid) showT($('tDetail').dataset.tid); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
 }

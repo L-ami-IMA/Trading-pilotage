@@ -43,6 +43,7 @@ function cvBuild() {
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
+  phInit();
   cvDrInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
@@ -79,6 +80,7 @@ function cvChrome() {
   const ip = $('cvInst'); ip.classList.toggle('hide', !CV.instOpen || !many);
   ip.innerHTML = L.map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('');
   CV.el.querySelectorAll('[data-cvut]').forEach(b => b.classList.toggle('on', b.dataset.cvut === CV.ut));
+  phBar();
 }
 function cvMsg(html) { const m = $('cvMsg'); if (!m) return; if (html) cvFull(false); m.innerHTML = html || ''; m.classList.toggle('hide', !html); }
 
@@ -105,6 +107,7 @@ function chartClose(fromPop) {
   if (!CV.on) return;
   cvFull(false); CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
+  phReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -347,7 +350,7 @@ function cvDraw() {
   if (typeof OR !== 'undefined' && OR.drag && OR.drag.range) [lo, hi] = OR.drag.range; /* niveau tenu au doigt : échelle vraiment figée (la marge ajoutée faisait sauter l'écran à la prise) */
   CV.yAuto = { lo, hi };
   if (CV.ym) { lo = CV.ym.mid - CV.ym.span / 2; hi = CV.ym.mid + CV.ym.span / 2; } /* échelle réglée à la main (pincé vertical) */
-  const ab = $('cvAuto'); if (ab && ab.classList.contains('hide') === !!CV.ym) ab.classList.toggle('hide', !CV.ym);
+  const ab = $('cvAuto'); if (!CV.shot && ab && ab.classList.contains('hide') === !!CV.ym) ab.classList.toggle('hide', !CV.ym);
   const y = v => 8 + (hi - v) / (hi - lo) * (PH - 16);
   CV.yMap = { lo, hi };
   /* grille et prix */
@@ -374,7 +377,7 @@ function cvDraw() {
     x.strokeStyle = CV_COL.grid; x.beginPath(); x.moveTo(Math.round(xx) + 0.5, 0); x.lineTo(Math.round(xx) + 0.5, PH); x.stroke();
     x.fillStyle = CV_COL.axis; x.fillText(cvTimeLbl(t, prevT), xx, PH + 5);
   }
-  cvDrZones(x, PW, PH); if (typeof srBands === 'function') srBands(x, PW, PH);
+  cvDrZones(x, PW, PH); if (!CV.shot && typeof srBands === 'function') srBands(x, PW, PH);
   /* bougies */
   const bw = Math.max(1, Math.min(CV.bw * 0.72, CV.bw - 1));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
@@ -393,7 +396,7 @@ function cvDraw() {
   /* dernier prix : sa ligne passe sous tes niveaux, son étiquette au-dessus */
   const colL = B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down;
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
-  if (typeof srLabels === 'function') srLabels(x, PW, PH);
+  if (!CV.shot && typeof srLabels === 'function') srLabels(x, PW, PH);
   cvDrRender(x); cvEndMark(x, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = Number.isFinite(yLast) ? cvLeft() : '', up = yLast + 27 > PH;
@@ -414,7 +417,8 @@ function cvDraw() {
     x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
     cvOhlc(x, B[Math.min(i, n - 1)], dg);
   }
-  cvLoupe(x); cvHintSync(); cvPosSync();
+  if (CV.shot) return; /* photo : rien d'autre que le dessin */
+  phMark(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync();
 }
 /* rectangle arrondi (étiquettes, poignées) */
 function cvRR(x, l, t, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(l, t, w, h, r); else x.rect(l, t, w, h); }
@@ -454,7 +458,7 @@ function cvOhlc(x, b, dg) {
 /* ---------- gestes ---------- */
 function cvGestures(cv) {
   const P = new Map(); let pinch = null, lp = null, moved = false, lastX = 0, lastY = 0, lastT = 0, start = null, axis = false, zoomed = false, tapW = null, dbl = false, quiet = false;
-  const wait1 = ax => { clearTimeout(tapW); tapW = setTimeout(() => { tapW = null; if (ax || !CV.on || CV.tool || (typeof OR !== 'undefined' && OR.sheet)) return; navigator.vibrate?.(6); cvFull(!CV.full); }, 240); }; /* on attend un éventuel 2ᵉ toucher (retour au présent) */
+  const wait1 = ax => { clearTimeout(tapW); tapW = setTimeout(() => { tapW = null; if (ax || !CV.on || CV.tool || PHO.mode || (typeof OR !== 'undefined' && OR.sheet)) return; navigator.vibrate?.(6); cvFull(!CV.full); }, 240); }; /* on attend un éventuel 2ᵉ toucher (retour au présent) */
   const PHs = () => Math.max(1, cvPH() - 16);
   const ymNow = () => CV.ym ? { ...CV.ym } : CV.yAuto ? { mid: (CV.yAuto.lo + CV.yAuto.hi) / 2, span: CV.yAuto.hi - CV.yAuto.lo } : null;
   const spanOk = v => Math.max(10 ** -cvDig() * 4, Math.min(1e9, v));

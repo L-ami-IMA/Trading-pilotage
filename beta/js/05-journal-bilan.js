@@ -214,7 +214,7 @@ function showT(id, fromPop, mode, tab0) {
       </div>
     </div>
     <div class="tpanel" data-p="shots" data-ts="s1"><h3 class="sec-title">📎 Captures<span id="tImgsCount"></span></h3>
-      <div class="row" style="margin:-4px 0 8px;justify-content:flex-end"><button type="button" id="addTI" class="secondary small-btn">📎 Ajouter une capture</button></div>
+      <div class="row" style="margin:-4px 0 8px;justify-content:flex-end">${phCan(t.tInstrument) ? `<button type="button" id="addTP" class="secondary small-btn ph-b">${cvIc('cam')}Photo du graphique</button>` : ''}<button type="button" id="addTI" class="secondary small-btn ph-b">${cvIc('img')}${phCan(t.tInstrument) ? 'Galerie' : 'Ajouter une capture'}</button></div>
       <div class="grid" id="tImgs"></div>
     </div>
     <div class="xnav" data-ts="s1"><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s2" class="xnext">Suivant : ② Gestion en cours ›</button></div>
@@ -648,21 +648,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     markTabs();
   };
 
-  $('addTI').onclick = () => pickFiles(async files => {
-    const imgs = await processImages(files, !String(cur().tEntryActual || '').trim() ? 'before' : isClosed(cur()) ? 'after' : 'during');
-    if (!imgs.length) return;
-    const t0 = cur();
-    const updated = {
-      ...t0,
-      images: [...withNotes(t0.images), ...imgs],
-      events: [...(t0.events || []), { date: new Date().toISOString(), label: imgs.length + ' capture(s) ajoutée(s)' }],
-      updated: new Date().toISOString()
-    };
-    await dbPut('trades', updated);
-    upsert(trades, updated);
-    drawImgs();
-    toast(imgs.length + ' capture(s) ajoutée(s).');
-  });
+  PHO.fiche = { id: t.id, notes: L => $('tImgs') ? withNotes(L) : L || [], draw: () => { if ($('tImgs')) drawImgs(); } };
+  $('addTI').onclick = () => phGallery({ t: t.id, ph: !isExec(cur()) ? 'before' : isClosed(cur()) ? 'after' : 'during' });
+  if ($('addTP')) $('addTP').onclick = () => phOpenTrade(cur());
 
   $('deleteT').onclick = () => {
     $('tDeleteConfirm').innerHTML = `

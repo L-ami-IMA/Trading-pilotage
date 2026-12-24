@@ -128,7 +128,7 @@ function showA(id, fromPop) {
   ].map(([k, l]) => { const h = (k === 'aScenario' && scenarioFork(a[k])) || richText(a[k]); return h ? `<div class="rblock"><small>${l.replace(/^\S+\s/, '')}</small><div class="rtext">${h}</div></div>` : ''; }).join('');
   const fut = (a.images || []).filter(x => x && x.data);
   let heroImg = '';
-  if (fut.length) { gal.push({ data: fut[0].data, name: fut[0].name, note: fut[0].note, label: 'Scénario futur' }); heroImg = `<img class="rh-img" src="${fut[0].data}" alt="Mon scénario futur" data-gz="${gal.length - 1}">${String(fut[0].note || '').trim() ? `<small class="hint" style="display:block;margin-top:6px">${esc(fut[0].note)}</small>` : ''}`; }
+  if (fut.length) { gal.push({ data: fut[0].data, name: fut[0].name, note: fut[0].note, cv: fut[0].cv, label: 'Scénario futur' }); heroImg = `<img class="rh-img" src="${fut[0].data}" alt="Mon scénario futur" data-gz="${gal.length - 1}">${String(fut[0].note || '').trim() ? `<small class="hint" style="display:block;margin-top:6px">${esc(fut[0].note)}</small>` : ''}`; }
   const futHtml = galHtml(fut.slice(1), gal, () => 'Scénario futur');
   const utHtml = utReadBlocks(a.uts, gal);
   d.innerHTML = `

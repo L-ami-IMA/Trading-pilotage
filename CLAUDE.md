@@ -6,11 +6,12 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, minuit** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
+- **État au 24/12/2026, 10 h** : tout est sur GitHub, dans `beta/` seulement. La version en service date du 20/12.
   Fait les 22 et 23/12 dans la bêta : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises.
 - **Dernier travail (23/12, de l'après-midi à minuit) : LE GRAPHIQUE.** Second regard (zones, canaux, biseaux), traits visibles selon l'UT, couleurs des UT (réglables à la main depuis le 24/12), mise et droit d'exposition, début de l'historique, graphique seul en grand,
   vieux traits dessinés au bon endroit, « Second regard » qui dit pourquoi il se tait. Chaque sujet a son paragraphe plus bas.
-- **PROCHAIN PAS** : il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
+- **Fait le 24/12 au matin** : LA PHOTO DU GRAPHIQUE (points 1, 2, 3 acceptés par lui : « Oui »). Point 4, photo automatique à l'entrée et à la sortie : SEULEMENT une fois qu'il aura essayé les trois premiers.
+- **PROCHAIN PAS** : son avis sur les photos ; il règle ses couleurs lui-même (Style → « Toute une UT ») ; arrive-t-il à ce qu'il veut ? Puis un petit ordre en démo avec le nouveau ticket (« Où on en est », point 1). Confirmé par lui le 24/12 à 0 h 29 : le biseau D1 proposé par « Second regard » est le bon ; export `.algo` du robot fait.
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -361,6 +362,14 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · `CT.orTrl[posId]` = { D, from, at } ou { wait, D } ; fiche : `t.trailMan`. Jamais « en marche » sans l'avoir vu dans la position. Un suiveur ne s'écarte jamais ; « Arrêter » laisse le stop en place. Remplace le pilote et le suivi de ligne du stop.
     · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
     · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi.
+  - LA PHOTO DU GRAPHIQUE (`beta/js/43-photo.js`, 24/12, son accord). Une capture = une photo de SON graphique, rangée toute seule.
+    · « Photo » remplace « Capture » si cTrader est branché et l'instrument choisi (`phCan`) : UT et scénario de l'analyse et de la position, fiche du Journal. `phOpen` ouvre le graphique en mode photo (`PHO.mode`) : « Garder » à la place d'« Ordre »,
+      une ligne dit où elle ira ; changer d'UT change la case. Scénario et position : entrée / stop / objectif (/ sortie) dessinés, et les lignes d'une AUTRE position ouverte cachées (`phSolo`). Galerie toujours à côté ; seule sinon, comme avant.
+    · « Photo de mes UT » (`phAll`) : toutes les UT où il a tracé (à défaut, celles dont il a donné la tendance), sans ouvrir le graphique. Bougie en cours refaite avec les H1 / M5. Refaire = remplace les siennes, note gardée ; une photo annotée n'est jamais remplacée.
+    · Appareil photo sur le graphique (`phCam`) : un seul endroit possible = rangée tout de suite ; plusieurs = il choisit ; aucun = commencer une analyse, ou enregistrer dans le téléphone. Toujours « Annuler » ensuite.
+    · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse, trait « Ta photo ».
+      Toute nouvelle galerie doit recopier `cv` dans ses éléments. Essais : `tests/photo.py`.
+    · Piège rencontré : `var PH` existait déjà (`12-calculs-etat.js`), le second effaçait le premier sans erreur → `node tests/noms.js` vérifie qu'aucun nom partagé n'est déclaré deux fois. À lancer après tout nouveau fichier.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -392,7 +401,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
-  evolution 35, ordres 100, editeur 53, robot, publication ; `node tests/zones.js` 24.
+  evolution 35, ordres 100, editeur 53, photo 49, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à 10 h : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.
@@ -430,6 +439,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 10. Second regard : son biseau en D1 est bon (confirmé le 24/12) ; après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? » sur ses vraies bougies.
 11. Graphique seul en grand : le quart de seconde d'attente le gêne-t-il ?
 12. Couleurs des UT réglées à la main : manque-t-il un réglage ? Ses choix faits, lui proposer d'en faire le départ. Son canal W1 reste-t-il bien en place en D1 ?
+13. Photos : « Photo » dans une UT, « Photo de mes UT », l'appareil photo du graphique, puis « Graphique » depuis une image. Se rangent-elles là où il les attend ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v3 (LISEZMOI « Mettre à jour le robot » : recopier le code, compiler, relancer
 l'instance, refaire l'export). Sa capture du 23/12 à 10 h 55 montre « Robot en marche » sans « Mise à jour à faire » : la v3 tourne sans doute déjà (à confirmer avec lui). Export `.algo` fait (dit par lui le 24/12 ; pas vérifié qu'il date d'après la v3). Instance cloud AUDCAD h1. Essai A (horizontale) réussi.

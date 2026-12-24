@@ -248,7 +248,7 @@ function openLightbox(arg, start = 0) {
   lb.className = 'lb';
   const draw = () => {
     const it = items[i];
-    lb.innerHTML = `<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}Annoter</button>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="lb-close">Fermer</button>`;
+    lb.innerHTML = `<div class="lb-top">${phOpenable(it) ? `<button type="button" class="lb-chart" data-lbchart>${cvIc('chart')}Graphique</button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}Annoter</button></div>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="lb-close">Fermer</button>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -262,6 +262,7 @@ function openLightbox(arg, start = 0) {
     const n = e.target.closest('[data-d]');
     if (n) { step(Number(n.dataset.d)); return; }
     if (e.target.closest('[data-lbedit]')) { const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
+    if (e.target.closest('[data-lbchart]')) { const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
     if (e.target.tagName !== 'IMG') close();
   };
   lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
