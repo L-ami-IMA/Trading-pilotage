@@ -6,9 +6,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 24/12/2026, 18 h 32** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **État au 24/12/2026, 18 h 33** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
 - **ROBOT V4 INSTALLÉ (24/12, vers 18 h 20).** Compilé et lancé dans le cloud par lui, sur son PC. Confirmé par lui à 18 h 29 dans l'appli (Ordre → En cours) : « Robot en marche… ta ligne d'arrêt comprise ». Journal du robot pas vu.
-  cTrader l'arrête seul au bout de 7 jours : vers le 31/12, à relancer depuis cTrader Mobile → Algo. Export `.algo` de la v4 : il a dit le faire tout de suite, pas encore confirmé.
+  cTrader l'arrête seul au bout de 7 jours : vers le 31/12, à relancer depuis cTrader Mobile → Algo. Export `.algo` de la v4 : fait (dit par lui à 18 h 33).
 - **PROCHAIN PAS : L'ESSAI C, EN DÉMO, marché bien ouvert (horaires réduits pendant les fêtes).** Ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → le robot doit retirer les deux. PAS ENCORE FAIT : la coupure n'a jamais tourné en vrai,
   il ne doit pas compter dessus d'ici là. Faisable depuis son téléphone, le guider étape par étape. Une correction du C# demande le PC (accès temporaire) ; la reporter dans `robot/miroir-test.js`.
 - **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
@@ -16,7 +16,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   photo du graphique et photo automatique · barre des UT en bas · Mon état et Réglages refaits · graphique sous le pouce (UT à glisser, ticket sur une ligne, palette en un champ) · menu rond en plein écran, UT 4H / M10 / M2 ·
   plusieurs ordres en même temps (quatre défauts corrigés) · ligne d'arrêt touchée = les entrées qui attendent sont désarmées · un brouillon par instrument · respiration du stop derrière sa ligne · robot v4 · historique des entrées désarmées et reprise le lendemain.
 - **Fait les 22 et 23/12** : tous les écrans principaux refaits dans le même esprit, audit de fiabilité, comportement (7 points), bonne fiche et vraie sortie, film, suiveur à la main, informations perdues remises, second regard, traits par UT, mise et droit d'exposition.
-- **Confirmé par lui** : la lecture de la vraie sortie (23/12, 14 h 46), le biseau D1 de « Second regard » (24/12, 0 h 29), l'export `.algo` d'avant la v4 (à refaire après la mise à jour).
+- **Confirmé par lui** : la lecture de la vraie sortie (23/12, 14 h 46), le biseau D1 de « Second regard » (24/12, 0 h 29), l'export `.algo` de la v4 (24/12, 18 h 33).
 - **Avec lui** : tout en français, tutoiement, phrases courtes et sans jargon. Il lit sur son téléphone. Il veut du concret : ce qui change,
   ce qui n'a pas été testé, une seule question à la fois. Montrer les nouveaux écrans en image (avant / après), surtout pour les ordres.
 - **Manière de faire qui marche** : captures de l'écran actuel → défauts vus → refaire → lancer `tests/` → captures → `beta/` → mettre ce fichier à jour.
@@ -493,7 +493,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 - `git push` répond « This repository moved » (nouvelle adresse : L-ami-IMA/Trading-pilotage, T majuscule) : normal, l'envoi passe.
 - L'adresse GitHub Pages n'est pas joignable d'ici : la mise en ligne réelle se vérifie sur son téléphone.
 
-## Où on en est (24/12/2026, 18 h 32)
+## Où on en est (24/12/2026, 18 h 33)
 
 **En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
 
@@ -524,7 +524,7 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 20. Respiration : la bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? Tirer l'étiquette du stop derrière la ligne : naturel, ou veut-il qu'elle se détache ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : robot v4 installé le 24/12 ; reste l'export `.algo` de la v4 à confirmer (celui d'avant contient la v3). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : robot v4 installé et export `.algo` refait le 24/12 ; plus rien à faire dessus, sauf si l'essai C montre un défaut du C#. Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
 **Essai C (téléphone, démo), à faire** : ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées.
 
 **Avant de publier la bêta (seulement avec son accord)**
