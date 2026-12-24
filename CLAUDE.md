@@ -366,7 +366,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · « Photo » remplace « Capture » si cTrader est branché et l'instrument choisi (`phCan`) : UT et scénario de l'analyse et de la position, fiche du Journal. `phOpen` ouvre le graphique en mode photo (`PHO.mode`) : « Garder » à la place d'« Ordre »,
       une ligne dit où elle ira ; changer d'UT change la case. Scénario et position : entrée / stop / objectif (/ sortie) dessinés, et les lignes d'une AUTRE position ouverte cachées (`phSolo`). Galerie toujours à côté ; seule sinon, comme avant.
     · « Photo de mes UT » (`phAll`) : toutes les UT où il a tracé (à défaut, celles dont il a donné la tendance), sans ouvrir le graphique. Bougie en cours refaite avec les H1 / M5. Refaire = remplace les siennes, note gardée ; une photo annotée n'est jamais remplacée.
-    · Appareil photo sur le graphique (`phCam`) : un seul endroit possible = rangée tout de suite ; plusieurs = il choisit ; aucun = commencer une analyse, ou enregistrer dans le téléphone. Toujours « Annuler » ensuite.
+    · Appareil photo sur le graphique (`phCam`) : demande « Où la ranger ? », Analyse ET Position toujours proposées, commencées ou non (24/12, 10 h, sa question : « d'office dans analyse, si je veux dans position ? »), plus les positions ouvertes ou préparées.
+      Il choisit une fois : les suivantes du même instrument vont au même endroit jusqu'à la fermeture du graphique (`PHO.last`). « Changer » dans le message retire la photo et repose la question. Fiche vide = elle prend l'instrument ; fiche sur un autre instrument = pas proposée, et c'est dit.
     · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse, trait « Ta photo ».
       Toute nouvelle galerie doit recopier `cv` dans ses éléments. Essais : `tests/photo.py`.
     · Piège rencontré : `var PH` existait déjà (`12-calculs-etat.js`), le second effaçait le premier sans erreur → `node tests/noms.js` vérifie qu'aucun nom partagé n'est déclaré deux fois. À lancer après tout nouveau fichier.
@@ -401,7 +402,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 84, film 46, memoire 30,
-  evolution 35, ordres 100, editeur 53, photo 49, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à 10 h : tout passe.
+  evolution 35, ordres 100, editeur 53, photo 56, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 à 10 h : tout passe.
 - Un essai qui échoue seulement à certaines heures : les prix inventés dépendent de l'heure. Le relancer sur un ancien commit (`git worktree`) avant d'accuser le dernier changement, puis fixer les prix avec `__FK.path` (fait le 23/12 à minuit dans `fiabilite.py`).
   Après minuit, `base.py` se place en fin d'après-midi (`FUSEAU`).
 - Tout est inventé (faux cTrader `faux-ctrader.js`, fiches de `donnees.js`), en français, 412 × 915 au doigt ; aussi 360, 320, 768 et le paysage. Images dans `/tmp/essais`, jamais dans le dépôt.

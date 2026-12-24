@@ -2538,9 +2538,10 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .cv-keep .ci{width:22px;height:22px}.cv-keep:active{background:#fff;transform:scale(.98)}.cv-keep:disabled{opacity:.4}
 .ph-flash{position:absolute;inset:0;z-index:9;background:#fff;pointer-events:none;animation:phf .36s ease-out both}body>.ph-flash{position:fixed;z-index:9500}@keyframes phf{0%{opacity:.75}100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.ph-flash{animation-duration:.01s}}
-.cv-phs{position:absolute;left:8px;right:8px;bottom:8px;z-index:12;display:grid;gap:8px;padding:12px;border-radius:22px;background:#111c2d;box-shadow:0 -10px 40px #000c}
+.cv-phs{position:absolute;left:0;right:0;bottom:0;z-index:12;display:grid;gap:8px;padding:14px 12px calc(12px + env(safe-area-inset-bottom));border-radius:22px 22px 0 0;background:#111c2d;box-shadow:0 -10px 40px #000c}
 .cv-phs>button{min-height:56px;padding:8px 16px;border:0;border-radius:16px;background:#1d3a5f;color:#fff;text-align:left;display:flex;align-items:center;justify-content:space-between;gap:12px}
 .cv-phs>button b{font-size:16px}.cv-phs>button small{font-size:14px;color:#b7cbe4;text-align:right}.cv-phs>button:active{background:#2f81e0}.cv-phs>.ph-dl{min-height:48px;background:#18263a;color:#cfe0f5}
+.cv-phs p{margin:0 4px;font-size:14px;color:#a9bad0}
 .ph-t{display:flex;align-items:center;gap:12px}.ph-t img{width:52px;height:68px;object-fit:cover;border-radius:10px}.ph-t div{flex:1;min-width:0;display:grid;gap:3px}.ph-t b{font-size:17px;color:#fff}.ph-t small{font-size:13.5px;color:#a9bad0}.ph-x{width:44px;height:44px;min-height:0;padding:0;border:0;border-radius:14px;background:#18263a;color:#cfe0f5;display:grid;place-items:center}
 .ph-all{width:100%;min-height:52px;margin:10px 0;padding:0 16px;border:0;border-radius:16px;background:#1d3a5f;color:#fff;display:flex;align-items:center;gap:10px;font-size:15.5px}
 .ph-all .ci{width:22px;height:22px;flex:none}.ph-all b{flex:1;text-align:left}.ph-all small{font-size:13.5px;color:#b7cbe4;white-space:pre}.ph-all:active{background:#2f81e0}.ph-all.busy .ci{animation:srn2 .8s ease infinite alternate}@keyframes srn2{to{opacity:.35}}
