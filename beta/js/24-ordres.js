@@ -931,6 +931,7 @@ const ordFicheOf = posId => trades.find(t => t.ct && String(t.ct.posId) === Stri
 function ordOnClosed(posId) {
   const P = { ...(CT.orPil || {}) }; if (P[posId]) { delete P[posId]; ctSave({ orPil: P }).catch(() => { }); }
   setTimeout(() => { if (typeof ctSyncNow === 'function') ctSyncNow(false); }, 2500); /* la clôture arrive dans ta fiche par la synchro (faits cTrader) */
+  arClosed(posId).catch(() => { });
 }
 /* stop bougé chez cTrader (suiveur natif, pilote, toi) : la fiche suit, sans noyer le journal (1 fois / min) */
 function ordStopMoved(posId, po) {
@@ -997,10 +998,10 @@ async function ordClosePos(posId, half) {
   } catch (e) { toast(ordHuman(e), true); ordVib([60, 40, 60]); }
   finally { delete OR.busy[posId]; draw(); }
 }
-async function ordCancel(orderId) {
+async function ordCancel(orderId, auto) { /* auto : c'est l'appli qui annule ; l'erreur remonte au lieu d'un message */
   OR.busy['o' + orderId] = 1; ordRenderPos();
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; toast('✕ Ordre en attente annulé.'); }
-  catch (e) { toast(ordHuman(e), true); }
+  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (!auto) toast('✕ Ordre en attente annulé.'); }
+  catch (e) { if (auto) throw e; toast(ordHuman(e), true); }
   finally { delete OR.busy['o' + orderId]; ordRenderPos(); }
 }
 /* 1 R d'une position : stop initial de sa fiche, sinon du pilote, sinon inconnu */
@@ -1489,6 +1490,7 @@ function ordSettingsHtml() {
   const perm = CT.ordPerm === 'ro' ? '<em class="tc-bad">Clé en lecture seule : refais-la avec l’accès « Trading ».</em>' : CT.ordPerm === 'ok' ? '<em class="tc-ok">Droit de trading vérifié.</em>' : 'Droit de trading pas encore vérifié (au 1er ordre).';
   return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
     + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
+    + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli ouverte')
     + sw('autoShot', CT.autoShot !== false, 'Photos automatiques', 'Une photo du graphique à l’entrée et à la sortie de chaque position')
     + `<div class="sr col"><span><b>Robot cloud</b><small>Il fait, appli fermée, ce que l’appli fait ouverte : break even, suiveur, entrée sur ligne.</small></span>${ordRobotHtml() || `<small>${CT.robotSeen ? 'Connexion à cTrader…' : 'Pas encore installé. Une fois sur un PC (fichier robot/LISEZMOI.md du dépôt), puis tout se pilote depuis cTrader sur ton téléphone.'}</small>`}</div>`;
 }

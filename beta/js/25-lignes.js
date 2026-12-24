@@ -356,6 +356,7 @@ async function lnTick() {
   LN.busy = true;
   try {
     if (typeof cvDrLoad === 'function') await cvDrLoad();
+    if (!await arBefore()) return; /* ligne d'arrêt du jour d'abord (48-ligne-arret.js) */
     await ordC(); if (OR.rec !== OR.gen) return; /* positions et ordres pas encore relus : on n'agit pas à l'aveugle */
     for (const s1 of lnList()) {
       let s0 = (CT.orLines || {})[s1.sid]; if (!lnActive(s0) || LN.off[s1.sid]) continue; /* remplie ou désarmée pendant qu'on s'occupait des autres */
@@ -547,7 +548,7 @@ function lnOrderGone(o) {
   if (lnActive(mine)) lnSave(mine, { orderId: '', cid: '' }).then(() => lnTick()).catch(() => { }); /* expiration de sécurité : on repose si le scénario tient */
   return true;
 }
-async function lnDisarm(sid) {
+async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi') {
   let s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s) || LN.off[sid]) return;
   LN.off[sid] = 1; /* à partir d'ici plus aucun envoi pour elle, même si la surveillance est en plein tour */
   const gone = async () => { const po = lnPosOf(s.cid) || lnPosOf(s.rcid) || lnPosOf(s.pk); if (po) { await lnFilled(s, String(po.positionId)); throw new Error('elle vient de se déclencher.'); } };
@@ -559,7 +560,7 @@ async function lnDisarm(sid) {
       if (!OR.ord[s.orderId]) { const o = Object.values(OR.ord).find(x => [s.cid, s.pk].some(k => k && (ordCmt(x) + ' ').startsWith('TP-app ' + k + ' '))); if (o) s = await lnSave(s, { orderId: String(o.orderId) }); }
       if (OR.ord[s.orderId]) { await lnCancelOrder(s); await ordReconcile(); await gone(); if (OR.ord[s.orderId]) throw new Error('cTrader n’a pas retiré l’ordre.'); }
     }
-    await lnStop(s, 'expired', 'Entrée sur ligne désarmée par toi');
+    await lnStop(s, 'expired', why);
   } finally { delete LN.off[sid]; }
 }
 /* ---------- robot cloud : ordre garé porteur du plan, observation, reprise ---------- */
