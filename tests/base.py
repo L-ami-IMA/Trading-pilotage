@@ -28,3 +28,5 @@ def opened(b,sc,w=412,h=915,extra='',root='beta/'):
     return ctx,p,errs
 # ticket sans fiche : les trois touches (essayées pour de vrai dans comportement.py) sont remplies d'avance ailleurs
 def trois(p): p.evaluate("()=>{if(typeof OT!=='undefined'&&OT&&sfNext(OT)){OT.sf={pl:'hz',re:'rej',me:'chart'};ordCalc()}}"); p.wait_for_timeout(60)
+def fld(p,col,rang): # palette : toucher la case (colonne, rang) du champ de couleurs
+    q=p.locator('#cvsFld').bounding_box(); n=p.evaluate("c=>document.querySelectorAll('#cvsFld span')[c].children.length",col); p.touchscreen.tap(q['x']+q['width']*(col+.5)/12,q['y']+q['height']*(rang+.5)/n); p.wait_for_timeout(80)

@@ -231,7 +231,7 @@ function lnBind(T, d) {
   if (fresh && !T.plan && T.side && Number.isFinite(L)) { /* stop et objectif déjà placés à un prix : ils restent là, comptés depuis la ligne */
     const dg = T.spec ? ordDg(T.spec) : 2, D = T.side * (L - ordNum(T.sl)), G = T.side * (ordNum(T.tp) - L); if (D > 0) T.ln.slD = String(lkPts(D, dg)); if (G > 0) T.ln.tpD = String(lkPts(G, dg)); else if (D > 0) T.ln.tpD = String(2 * lkPts(D, dg));
   }
-  T.pick = ''; T.state = ''; T.typeAuto = false;
+  T.pick = ''; T.foc = 'price'; T.state = ''; T.typeAuto = false; /* comment entrer et jusqu'à quand : sous les yeux tout de suite */
   ordRender(); ordChartDirty(); ordVib(12);
   toast(`📏 Entrée sur ${lnName(d)} ${d.ut} : choisis contact, cassure ou retour.`);
 }
@@ -248,7 +248,7 @@ function lnMake(T, d) {
 }
 /* sens logique : au contact on achète un support (prix au-dessus), sur cassure on vend la cassure d'un support */
 function lnAutoSide(T, L, mid) { const above = mid > L; T.side = T.ln.kind === 'touch' ? (above ? 1 : -1) : (above ? -1 : 1); }
-function lnUnbind(T) { T.ln = null; T.type = 'mkt'; ordRender(); ordChartDirty(); }
+function lnUnbind(T) { T.ln = null; T.type = 'mkt'; T.foc = 'price'; ordRender(); ordChartDirty(); }
 /* état du ticket en mode ligne (appelé par ordState) */
 function lnTicket(T) {
   const d = lnGeo(T.ln), now = Date.now(), L = d ? lnAt(d, now, T.inst) : NaN, K = T.lk || {}, dg = T.spec ? ordDg(T.spec) : 2;

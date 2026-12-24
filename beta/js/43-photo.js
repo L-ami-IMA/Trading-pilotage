@@ -159,7 +159,7 @@ async function phTo(k) {
 function phInit() {
   const c = document.createElement('button'); c.type = 'button'; c.id = 'cvCam'; c.className = 'cv-cam'; c.setAttribute('aria-label', 'Photo du graphique'); c.innerHTML = cvIc('cam'); $('cvWrap').appendChild(c); c.addEventListener('click', phCam);
   const b = document.createElement('div'); b.id = 'cvPhB'; b.className = 'cv-phb'; CV.el.insertBefore(b, CV.el.querySelector('.cv-top')); b.addEventListener('click', e => { if (e.target.closest('[data-phg]') && PHO.mode) phGallery({ ...PHO.mode.to }); });
-  const k = document.createElement('button'); k.type = 'button'; k.id = 'cvKeep'; k.className = 'cv-keep'; k.innerHTML = `${cvIc('cam')}<b>Garder</b>`; CV.el.querySelector('.cv-go').appendChild(k); k.addEventListener('click', phKeep);
+  const k = document.createElement('button'); k.type = 'button'; k.id = 'cvKeep'; k.className = 'cv-keep'; k.innerHTML = `${cvIc('cam')}<b>Garder</b>`; CV.el.querySelector('.cv-go:not(.cv-trc)').appendChild(k); k.addEventListener('click', phKeep);
   const s = document.createElement('div'); s.id = 'cvPhS'; s.className = 'cv-phs hide'; CV.el.appendChild(s); s.addEventListener('click', e => { const q = e.target.closest('[data-phto]'); if (q) phTo(q.dataset.phto); });
 }
 function phReset() { PHO.mode = null; PHO.mark = null; PHO.last = null; phAskEnd(); if (CV.el) phBar(); }

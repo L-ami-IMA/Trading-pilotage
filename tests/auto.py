@@ -41,7 +41,7 @@ with sync_playwright() as pw:
     # 4. la barre des UT en bas
     for w,h in ((412,915),(320,568),(915,412)):
         ctx,p,e=opened(b,'calme',w,h); p.evaluate("localStorage.cvTips=9"); p.evaluate(DR); p.evaluate("()=>{chartOpen();cvSet('DAX','H1')}"); p.wait_for_timeout(1300); B=lambda s:p.locator(s).bounding_box()
-        c,u,d=B('#cvCanvas'),B('.cv-top'),B('#cvDock'); T(f'{w} px : bougies, puis UT, puis outils et ordre',c['y']==0 and c['y']+c['height']<=u['y']+1 and u['y']+u['height']<=d['y']+1 and abs(d['y']+d['height']-h)<2,(c,u,d)); y=B('.cv-uts')['y']
+        c,u,d=B('#cvCanvas'),B('.cv-top'),B('#cvDock'); T(f'{w} px : bougies, puis UT, puis outils et ordre',c['y']==0 and c['y']+c['height']<=u['y']+1 and (u['y']+u['height']<=d['y']+1 if h>w else abs(u['y']-d['y'])<2 and u['x']+u['width']<=d['x']+1) and abs(d['y']+d['height']-h)<2,(c,u,d)); y=B('.cv-uts')['y']
         T(f'{w} px : touches d’au moins 40 px de haut',min(B(f'[data-cvut={k}]')['height'] for k in ('W1','M5'))>=40 and B('.cv-x')['height']>=40)
         p.evaluate("()=>{CV.sel='h';cvDrChrome()}"); p.wait_for_timeout(200); q=B('.cv-uts'); p.touchscreen.tap(q['x']+q['width']*.75,q['y']+20); p.wait_for_timeout(700); T(f'{w} px : trait choisi, l’UT se change toujours, au même endroit',p.evaluate("CV.ut")=='M15' and q['y']==y,(p.evaluate("CV.ut"),q['y'],y))
         p.evaluate("()=>{CV.sel=null;cvDrChrome()}"); p.tap('#cvIb'); p.wait_for_timeout(200); q=B('#cvInst'); T(f'{w} px : la liste des instruments s’ouvre vers le haut',q['y']>=0 and q['y']+q['height']<=B('.cv-top')['y']+1,q); p.tap('[data-cvinst=BTC]'); p.wait_for_timeout(300); T(f'{w} px : instrument changé',p.evaluate("CV.inst")=='BTC'); T('aucune erreur',not e,e); ctx.close()

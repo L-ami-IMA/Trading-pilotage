@@ -1594,17 +1594,23 @@ body.cv-lock .beta-flag{display:none}
 .cv-lnbar .cv-size{flex:0 0 84px}
 .cv-lnbar>button.go{flex:1 1 0;flex-direction:row;gap:7px;background:#2f81e0;color:#fff}.cv-lnbar>button.go small{font-size:14.5px;font-weight:700;line-height:1.15}.cv-lnbar>button.go .ci{fill:currentColor}
 .cv:has(.cv-lnbar:not(.hide)) .cv-auto{bottom:96px}
-.cv-style{display:flex;flex-direction:column;gap:9px;max-height:56vh;overflow-y:auto;overscroll-behavior:contain;padding:6px 6px 8px}
-.cvs-row{display:flex;align-items:center;gap:10px}.cvs-row.hide{display:none}.cvs-row>span{flex:0 0 64px;font-size:12.5px;color:var(--or-mu)}
-.cvs-cols{display:flex;flex-wrap:wrap;gap:9px}
-.cvs-cols button{width:32px;height:32px;min-height:0;padding:0;border-radius:50%;border:0}
-.cvs-cols button.auto{width:auto;min-width:50px;border-radius:15px;padding:0 9px;font-size:11.5px;font-weight:800;color:#0b1220}
-.cvs-cols button.on{box-shadow:0 0 0 2px var(--or-bg),0 0 0 4px #fff}
-.cvs-seg{display:flex;gap:3px;flex:1;padding:3px;border-radius:12px;background:var(--or-s1)}.cvs-seg button{flex:1;height:34px;min-height:0;border:0;border-radius:9px;background:none;display:flex;align-items:center;justify-content:center;padding:0 10px}
-.cvs-seg button.on{background:#28415f}
-.cvs-sc button{color:#b7c6da;font-size:14px;font-weight:700;padding:0 4px}.cvs-sc button.on{color:#fff}.cvs-nu{flex:1;gap:7px;flex-wrap:nowrap}.cvs-nu button{flex:1 1 0;width:auto;border-radius:10px;height:32px}
-.cvs-seg i{display:block;width:100%;height:2px;border-radius:2px}
-.cvs-z{display:block;width:100%;height:18px;border-top:2px solid #a9b0ba;border-bottom:2px solid #a9b0ba}.cvs-z.on{background:#9ea8b855}
+.cv-style,.cv-uts{-webkit-user-select:none;user-select:none}
+.cv-style{position:relative;display:flex;flex-direction:column;gap:8px;padding:4px 2px 2px}
+.cvs-row{display:flex;align-items:stretch;gap:8px}
+.cvs-row .auto{flex:0 0 52px;min-height:0;padding:0;border:0;border-radius:13px;font-size:12.5px;font-weight:800}.cvs-row .auto.on{box-shadow:0 0 0 2px var(--or-bg),0 0 0 4px #fff}
+/* le champ : gauche → droite la couleur, haut → bas la nuance */
+.cvs-fld{flex:1;min-width:0;height:92px;display:flex;border-radius:13px;overflow:hidden;touch-action:none;cursor:crosshair}
+.cvs-fld span{flex:1 1 0;min-width:0;display:flex;flex-direction:column}.cvs-fld i{flex:1 1 0;position:relative;pointer-events:none}
+.cvs-fld i.on::after,.cvs-fld i.hov::after{content:'';position:absolute;inset:1px;border:2px solid #fff;border-radius:5px;box-shadow:0 0 0 1px #0009,inset 0 0 0 1px #0009}.cvs-fld:has(.hov) i.on:not(.hov)::after{opacity:.35}
+.cvs-lp{position:absolute;z-index:3;width:50px;height:50px;margin-left:-25px;border-radius:50% 50% 50% 8px;border-radius:50%;border:3px solid #fff;box-shadow:0 4px 16px #000c;pointer-events:none}.cvs-lp.hide{display:none}
+.cvs-seg{display:flex;gap:2px;padding:3px;border-radius:13px;background:var(--or-s1)}.cvs-seg.hide{display:none}
+.cvs-seg button{flex:1 1 0;min-width:0;height:36px;min-height:0;border:0;border-radius:10px;background:none;display:flex;align-items:center;justify-content:center;padding:0 5px}
+.cvs-seg button.on{background:#28415f}.cvs-w{flex:5 1 0}.cvs-d{flex:3.4 1 0}.cvs-f{flex:2 1 0}
+.cvs-seg i{display:block;width:100%;height:2px;border-radius:9px}
+.cvs-sc{flex:0 0 auto}.cvs-sc button{flex:0 0 auto;padding:0 9px;color:#b7c6da;font-size:13.5px;font-weight:700;white-space:nowrap}.cvs-sc button.on{color:#fff}.cvs-who .cvs-ut{flex:1 1 0;min-width:0}
+.cvs-z{display:block;width:100%;height:16px;border-top:2px solid #a9b0ba;border-bottom:2px solid #a9b0ba}.cvs-z.on{background:#9ea8b855}
+/* palette ouverte : le graphique se range au-dessus, le trait qu'on règle reste sous les yeux */
+.cv:has(.cv-style:not(.hide)) .cv-wrap{margin-bottom:calc(var(--pal,190px) + 10px)}
 @media(max-width:379px){.cv-tools button{width:34px}.cv-top{gap:4px;padding:6px 5px 0}.cv-dock{padding:6px 5px 8px;gap:5px}.cv-uts button{font-size:12.5px}.cv-x{width:34px}.cv-ib{padding:0 5px 0 8px;gap:4px}.cv-ord{font-size:14.5px;gap:3px}.cv-selbar button small{font-size:9.5px}.cv-lnbar>button.go small{font-size:13px}}
 @media(max-width:339px){.cv-tools button{width:30px}.cv-tools svg{width:20px;height:20px}.cv-pos{padding:0 6px}.cv-ord .ci{display:none}}
 
@@ -1671,20 +1677,31 @@ body.cv-lock .or-panel{max-height:62vh}
 .or-seg button small{font-weight:600;font-size:12px;opacity:.9}
 .or-seg button.on{background:#28486f;color:#fff}
 .or-seg.sm{margin:0}.or-seg.sm button{min-height:32px;font-size:13px}
-/* LE TRADE : objectif, entrée, stop reliés par un rail */
-.or-trade{position:relative;display:flex;flex-direction:column;gap:5px;margin-bottom:5px}
 .or-row{position:relative;display:grid;grid-template-columns:92px 1fr;align-items:center;gap:6px;min-height:44px}
-.or-row.slim{min-height:30px}
-.or-trade .or-row{grid-template-columns:18px 86px 1fr}
-.or-n{--c:var(--or-e);position:relative;z-index:1;justify-self:center;width:12px;height:12px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--or-bg)}
-.or-row.or-sl .or-n{--c:var(--or-sl)}.or-row.or-tp .or-n{--c:var(--or-tp)}
-.or-trade .or-row::before,.or-trade .or-row::after{content:'';position:absolute;left:7px;width:4px;background:none}
-.or-trade .or-row::before{top:-3px;bottom:50%}.or-trade .or-row::after{top:50%;bottom:-3px}
-.or-trade.up .or-tp::after,.or-trade.up .or-price::before,.or-trade.dn .or-tp::before,.or-trade.dn .or-price::after{background:var(--or-tp)}
-.or-trade.up .or-price::after,.or-trade.up .or-sl::before,.or-trade.dn .or-price::before,.or-trade.dn .or-sl::after{background:var(--or-sl)}
-/* sortie au suiveur : pas de plafond, le rail reste ouvert */
-.or-trade.run.up .or-price::before{top:-3px;background:repeating-linear-gradient(0deg,var(--or-tp) 0 4px,transparent 4px 7px)}.or-trade.run.dn .or-price::after{bottom:-3px;background:repeating-linear-gradient(var(--or-tp) 0 4px,transparent 4px 7px)}
-.or-now{position:absolute;left:9px;width:16px;height:16px;margin:-8px 0 0 -8px;border-radius:50%;background:#fff;border:4px solid var(--or-bg);box-shadow:0 0 0 2px #fff;z-index:2;transform:scale(.8);transition:top .25s;pointer-events:none}.or-now.hide{display:none}
+/* LE TRADE SUR UNE LIGNE : stop (rouge) → entrée (bleu) → objectif (vert), comme la barre d'une position ouverte ; puis le lot */
+.or-trade{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,.86fr);margin:0 0 6px}.or-trade.or3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.or-panel .or-cell{--c:var(--or-e);position:relative;min-width:0;min-height:76px;padding:20px 2px 6px;border:0;border-radius:14px;background:none;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1px;line-height:1.18;transition:background .14s}
+.or-panel .or-cell.or-sl{--c:var(--or-sl)}.or-panel .or-cell.or-tp{--c:var(--or-tp)}.or-panel .or-cell.or-lot{--c:#cfe0f3}
+.or-cell::before,.or-cell::after{content:'';position:absolute;top:8px;height:4px}
+.or-cell::before{left:0;right:50%}.or-cell::after{left:50%;right:0}
+.or-cell.or-sl::after,.or-cell.or-price::before{background:var(--or-sl)}.or-cell.or-price::after,.or-cell.or-tp::before{background:var(--or-tp)}
+.or-trade.run .or-cell.or-price::after,.or-trade.run .or-cell.or-tp::before{background:repeating-linear-gradient(90deg,var(--or-tp) 0 5px,transparent 5px 9px)}
+.or-n{position:absolute;z-index:1;left:50%;top:4px;width:12px;height:12px;margin-left:-6px;border-radius:50%;background:var(--c);box-shadow:0 0 0 3px var(--or-bg)}
+.or-cl{font-size:12.5px;font-weight:600;color:color-mix(in srgb,var(--c) 62%,#fff);white-space:nowrap}
+.or-cell b{max-width:100%;font-size:16.5px;font-weight:750;font-variant-numeric:tabular-nums;letter-spacing:-.2px;white-space:nowrap}
+.or-cell .or-sub{min-height:14px;display:block}
+.or-panel .or-cell.on{background:color-mix(in srgb,var(--c) 17%,var(--or-s1))}.or-cell.on .or-n{box-shadow:0 0 0 3px #0c1522}
+.or-cell.pick .or-n{animation:orWait 1s ease-in-out infinite}@keyframes orWait{50%{transform:scale(1.55)}}
+.or-cell.or-lot{margin-left:5px}.or-li{font-style:normal;font-size:14px;margin-right:4px;color:var(--c)}
+.or-now{position:absolute;top:2px;width:16px;height:16px;margin:0 0 0 -8px;border-radius:50%;background:#fff;border:4px solid var(--or-bg);box-shadow:0 0 0 2px #fff;z-index:2;transform:scale(.8);transition:left .25s;pointer-events:none}.or-now.hide{display:none}
+/* le réglage ouvert, un seul à la fois */
+.or-edit .or-row:has(.ent){min-height:0}.or-edit .or-lk.ent{height:34px;box-shadow:none;background:none;justify-content:center;gap:7px;padding:0}.or-edit .or-lk.ent>span{flex:0 1 auto;flex-direction:row;align-items:baseline;gap:7px}.or-edit .or-lk.ent b{font-size:14.5px}.or-edit .or-lk.ent small{font-size:13px}
+.or-edit{display:flex;flex-direction:column;gap:6px;margin:0 0 6px}.or-edit .or-row{grid-template-columns:1fr;min-height:46px}.or-edit .or-seg,.or-edit .ln-opts,.or-edit .ln-kind{margin:0}
+.or-edit .or-cap,.or-edit .or-lk,.or-edit .or-pin,.or-edit .or-max{height:46px}.or-panel .or-edit .or-cap input,.or-edit .or-stp{height:46px}.or-edit .or-stp{flex-basis:54px;font-size:24px}.or-edit .or-pin{flex-basis:54px;width:54px}.or-edit .or-max{flex-basis:62px;width:62px}
+.or-edit .or-exp{margin:0 0 2px}.or-edit .or-unit:empty{display:none}.or-edit .or-unit{margin:0 4px;font-weight:600}
+.or-panel .or-edit .or-tiny{flex:0 0 auto;margin:0;height:46px;padding:0 10px;border-radius:14px}
+.or-mkn{text-align:center;font-size:13px;color:var(--or-mu)}
+.or-panel .or-next{width:100%;min-height:50px;border:0;border-radius:17px;background:#28486f;color:#fff;font-size:15.5px;font-weight:700}
 .or-lab{min-width:0;line-height:1.2}.or-lab b{display:block;font-size:14.5px;font-weight:700}
 .or-sub{display:block;font-size:11.5px;color:var(--or-mu);white-space:nowrap}.or-sub:empty{display:none}.or-sub b{display:inline;font-size:11.5px;color:#dbe7f5}
 .or-mk{flex:1;font-size:14px;color:var(--or-mu);text-align:center}.or-mk small{font-size:12px}
@@ -1703,7 +1720,6 @@ body.cv-lock .or-panel{max-height:62vh}
 .or-row .or-pin.on{background:currentColor}.or-pin.on .ci{color:#04101f;stroke-width:2.4}
 .or-row.pick .or-cap{box-shadow:inset 0 0 0 2px var(--or-e)}.or-row.or-sl.pick .or-cap{box-shadow:inset 0 0 0 2px var(--or-sl)}.or-row.or-tp.pick .or-cap{box-shadow:inset 0 0 0 2px var(--or-tp)}
 .or-max{color:#cfe4ff;align-content:center;line-height:1.15;background:#17304f}.or-max small{font-size:10.5px;color:#9fc3ee}.or-max b{font-size:13px}.or-max:disabled{opacity:.4}
-.or-row.or-lot{grid-template-columns:18px 86px 1fr;margin-bottom:8px}.or-row.or-lot .or-lab{grid-column:2}
 .or-tiny{display:block;margin-top:1px;min-height:22px;padding:0 8px;border-radius:99px;border:0;background:#17304f;color:#b9d8ff;font-size:11.5px;font-weight:700}
 /* niveau posé sur une ligne tracée */
 .or-lk{flex:1;min-width:0;height:42px;display:flex;align-items:center;gap:9px;padding:0 2px 0 12px;border-radius:14px;background:var(--or-s1);box-shadow:inset 3px 0 0 var(--or-e)}
@@ -1827,8 +1843,8 @@ body.or-on .cv-wrap:has(.cv-hint:not(.hide)) .cv-hint{max-width:calc(100% - 120p
 .or-robot span{display:flex;flex-direction:column;line-height:1.35}.or-robot small{font-size:12px;opacity:.85}
 .or-robot.ok{color:#bff0d8}.or-robot.ok .ci{color:var(--or-tp)}.or-robot.bad{background:#2f220c;color:#ffd99a}
 .ct-ord .or-robot{margin:6px 0 0}
-@media(max-width:379px){.or-trade .or-row,.or-row.or-lot{grid-template-columns:18px 84px 1fr;gap:4px}.or-stp{flex-basis:32px}.or-pin,.or-max{flex-basis:40px;width:40px}.or-seg button{font-size:13px;padding:0 3px}.or-seg.sm button{font-size:12px}.ln-opts{gap:5px}.ln-opts button{font-size:11.5px}.or-hold b{font-size:15px}.or-hold small{font-size:11.5px}.or-tile small{font-size:11px}}
-@media(prefers-reduced-motion:reduce){.or-now,.or-pr .r-now{transition:none}.or-done-ic,.or-hold.fired{animation:none}}
+@media(max-width:379px){.or-stp{flex-basis:32px}.or-edit .or-stp{flex-basis:46px}.or-edit .or-pin{flex-basis:48px;width:48px}.or-cell b{font-size:15px}.or-cell.or-lot{margin-left:2px}.or-pin,.or-max{flex-basis:40px;width:40px}.or-seg button{font-size:13px;padding:0 3px}.or-seg.sm button{font-size:12px}.ln-opts{gap:5px}.ln-opts button{font-size:11.5px}.or-hold b{font-size:15px}.or-hold small{font-size:11.5px}.or-tile small{font-size:11px}}
+@media(prefers-reduced-motion:reduce){.or-cell.pick .or-n{animation:none}.or-now,.or-pr .r-now{transition:none}.or-done-ic,.or-hold.fired{animation:none}}
 
 /* entrées armées (Accueil, Journal) */
 .ln-home{display:flex;align-items:center;gap:10px;width:100%;text-align:left;margin:6px 0 0;padding:10px 12px;border-radius:12px;border:1px solid #6b4f1c;background:#211a0d;color:inherit;font:inherit}
@@ -2627,3 +2643,38 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 #actDock,#setDock{padding-bottom:14px}
 @media(max-width:700px){#actDock,#setDock{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .qs i.qd{display:block;width:18px;height:18px;margin:3px auto;border-radius:50%;background:var(--green)}.qs.warn i.qd{background:var(--amber)}.qs.bad i.qd{background:var(--red)}.qs i .hm-ic{width:24px;height:24px}
+
+/* ==========================================================================
+   LES UT ET LES OUTILS SOUS LE POUCE (46-ut-palette.js, 24/12)
+   ========================================================================== */
+.cv-uts{touch-action:none}
+.cv-uts button i{transition:opacity .2s}.cv-uts button.none i{opacity:.16}
+.cv-uts button.hov{background:#3d6496;color:#fff}
+.cv-utb{position:absolute;bottom:10px;z-index:6;transform:translateX(-50%);padding:9px 18px;border-radius:18px;background:#2f81e0;color:#fff;font-size:27px;font-weight:800;letter-spacing:-.3px;white-space:nowrap;pointer-events:none;box-shadow:0 6px 22px #000c}
+.cv-utb.out{background:#22344c;color:#dbe7f5;font-size:16px}.cv-utb.hide{display:none}
+.cv-smp{display:block;width:30px;border-radius:9px;background:var(--u)}.cv-smp.d{background:repeating-linear-gradient(90deg,var(--u) 0 9px,transparent 9px 14px)}.cv-smp.p{background:repeating-linear-gradient(90deg,var(--u) 0 3px,transparent 3px 7px)}
+/* un outil en main : « Ordre » laisse la place, on finit d'abord de tracer */
+.cv-trc{display:none}.cv.trc .cv-trc{display:flex}.cv.trc .cv-trc~.cv-go{display:none}
+.cv-many,.cv-fin{height:50px;min-height:0;padding:0 12px;border:0;border-radius:17px;background:var(--or-s1);color:#c9d6e6;font-size:14.5px;font-weight:700;display:flex;align-items:center;justify-content:center;gap:7px}
+.cv-many{flex:1 1 auto;min-width:0}.cv-many .ci{width:19px;height:19px;flex:none}.cv-many b{font-weight:700}.cv-many.on{background:var(--or-e);color:#04101f}.cv-fin{flex:0 0 auto;color:#fff;background:#28486f}
+body.or-on .cv.trc .cv-trc,.cv.ph .cv-trc{display:none!important}
+@media(max-width:379px){.cvs-row{gap:6px}.cvs-row .auto{flex-basis:44px}.cvs-sc button{padding:0 6px;font-size:12.5px}.cvs-seg.cvs-ut button{font-size:12px}.cv-many,.cv-fin{padding:0 9px;font-size:13.5px}.cv-many .ci{display:none}}
+@media(max-width:350px){.cvs-who{flex-wrap:wrap}.cvs-who .cvs-ut{flex-basis:100%}.cvs-sc{flex:1}.cvs-sc button{flex:1}}
+/* téléphone couché : une seule rangée de commandes, le ticket se range à droite et les bougies gardent toute la hauteur */
+@media(orientation:landscape) and (max-height:500px){
+  .sfq-g .fxsvg{display:none}.or-panel .sfq-g button{min-height:42px}
+  .cv.on{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .cv>.cv-phb{grid-column:1/-1;grid-row:1}.cv-wrap{grid-column:1/-1;grid-row:2}.cv-top{grid-column:1;grid-row:3;padding:5px 4px 6px 8px}.cv-dock{grid-column:2;grid-row:3;padding:5px 8px 6px 4px}
+  .cv-selz:not(.cv-selu){left:52.4%;bottom:env(safe-area-inset-bottom);padding:4px 6px}.cv-selu{border-radius:0 20px 0 0}
+  .cv:has(.cv-style:not(.hide)) .cv-wrap{margin-bottom:0}
+  body.cv-lock.or-on .or-panel{left:auto;right:0;width:392px;max-width:none;height:100dvh;max-height:none;margin:0;border-radius:20px 0 0 20px}
+  body.or-on .cv.on{bottom:0;right:392px;grid-template-columns:minmax(0,1fr)}body.or-on .cv-top{grid-column:1}
+  body.or-on .cv-selz:not(.cv-selu){left:0;right:0}
+}
+/* un trait choisi ou un outil en main : l'appareil photo ne couvre plus le bout du trait */
+.cv:is(.trc,:has(.cv-selbar:not(.hide))) .cv-cam{display:none}
+@media(max-width:379px){.or-sides.slim .or-spread{display:none}.or-sides.slim .or-side{gap:5px;padding:4px 3px}.or-sides.slim .or-side small{font-size:12.5px;white-space:nowrap}.or-sides.slim .or-side b{font-size:14.5px;letter-spacing:-.4px}.or-sides.slim .or-tri{margin-right:4px}}
+@media(max-width:339px){.or-sides.slim .or-side:not(.on) b{display:none}.or-cell .or-sub{font-size:10.5px}}
+/* petit écran : pendant que le doigt vise, toute la place va au graphique (la consigne y est écrite, les alertes reviennent juste après) */
+@media(max-height:760px){body.cv-lock .or-panel:has(.sfq,.sfd){max-height:75dvh}}
+@media(max-height:760px) and (orientation:portrait){body.cv-lock .or-panel:has(.or-cell.pick) :is(.or-warns,.or-hold.off){display:none}}

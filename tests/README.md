@@ -7,6 +7,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
   `onglets` (barre d'onglets, position prise ailleurs), `fiabilite` (réseau coupé, appli fermée, refus : jamais deux ordres), `suiveur` (stop suiveur activé à la main), `plein` (graphique seul, en grand), `robot` (entrée confiée au robot), `publication` (version en service générée dans une copie, sans rien publier).
 - `reglages.py` : Réglages (rien de perdu, plus strict / plus souple, instruments, cTrader) et Mon état.
 - `auto.py` : photos automatiques à l'entrée et à la sortie, barre des UT en bas.
+- `pouce.py` : glisser d’une UT à l’autre, même endroit dans le passé, palette au doigt, enchaîner les traits, ticket sur une ligne.
 - `photo.py` : photo du graphique (analyse, position, journal, toutes les UT). `node tests/noms.js` : aucun nom déclaré dans deux fichiers.
 - `hasard.py [graine] [cas,cas] [gestes]` : doigt au hasard sur tous les écrans, cherche erreurs, « NaN » et débordements (à lancer après un gros changement, pas dans `tout.py`).
 - `disparus.py` : ce que les refontes ont enlevé par rapport à la version en service (liste à vérifier à l'écran, ce n'est pas un essai).

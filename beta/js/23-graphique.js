@@ -37,19 +37,21 @@ function cvBuild() {
      La ligne des UT n'est jamais recouverte : les réglages d'un trait remplacent les outils (#cvSelZ), le reste s'ouvre au-dessus d'elle (#cvSelU). */
   el.innerHTML = `<div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-top"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i></i></button>`).join('')}</div><div class="cv-selz cv-selu" id="cvSelU"></div></div>
-    <div class="cv-dock" id="cvDock"><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button></div></div>
+    <div class="cv-dock" id="cvDock"><div class="cv-go cv-trc"><button type="button" class="cv-many" data-cvmany aria-pressed="false">${cvIc('dup')}<b>Enchaîner</b></button><button type="button" class="cv-fin" data-cvfin>Fini</button></div><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button></div></div>
     <div class="cv-selz" id="cvSelZ"></div>`;
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
-  phInit();
+  phInit(); upInit();
   cvDrInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
   el.addEventListener('click', e => {
     if (e.target.closest('[data-cvx]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) ordClose(); else chartClose(); return; }
     if (e.target.closest('[data-cvord]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) return; if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
+    if (e.target.closest('[data-cvmany]')) { CV.many = !CV.many; navigator.vibrate?.(8); cvDrChrome(); return; } /* l'outil reste en main : plusieurs traits de suite */
+    if (e.target.closest('[data-cvfin]')) { CV.tool = null; CV.many = false; CV.pendA = null; CV.triS = null; navigator.vibrate?.(8); cvDrChrome(); cvDirty(); return; }
     if (e.target.closest('[data-cvpos]')) { ordOpen({ tab: 'pos', fresh: false }); return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
@@ -107,7 +109,7 @@ function chartClose(fromPop) {
   if (!CV.on) return;
   cvFull(false); CV.on = false; CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
-  phReset();
+  phReset(); upReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -224,6 +226,7 @@ async function cvLoad(resub) {
     CV.err = typeof ctHuman === 'function' ? ctHuman(e) : e.message;
     if (!CV.bars.length) cvMsg(`⚠️ ${esc(CV.err)}<br><button type="button" class="small-btn" data-cvretry>Réessayer</button>`);
   } finally { CV.loading = false; cvChrome(); cvDirty(); if (typeof srChrome === 'function') srChrome(); }
+  upPlace();
 }
 async function cvMore() {
   const c = CV.c; if (!c || CV.loading || !CV.more || !CV.bars.length || !CV.sym) return;
@@ -248,8 +251,9 @@ function cvEndMark(x, PH) {
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
+  upLeave();
   if (ut !== CV.ut) CV.bw = cvBwFor(ut);
-  CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null; CV.sel = null; CV.pendA = null; CV.triS = null; CV.tool = null; cvDrChrome();
+  CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null; CV.sel = null; CV.pendA = null; CV.triS = null; CV.tool = null; CV.many = false; CV.more = true; CV.endWhy = ''; upEnter(); cvDrChrome();
   if (typeof ordOnChartInst === 'function') ordOnChartInst(inst); /* le ticket libre suit l'instrument affiché */
   ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
   cvChrome(); cvDirty();
@@ -569,7 +573,6 @@ const cvDsh = d => d.dash !== undefined ? cvDshOf(d.dash) : d.type === 'arr' ? [
 const cvFill = d => d.fill !== undefined ? !!d.fill : !!cvS(d.ut).fill; /* intérieur VIDE au départ : plusieurs figures remplies l'une sur l'autre = fouillis (24/12) */
 /* nuances d'une teinte, de la plus sombre à la plus claire ; le gris a les siennes. Une couleur choisie retrouve sa teinte et sa nuance par `CV_NU`. */
 const cvNus = b => b === CV_GREY[0] ? CV_GREY.slice().reverse() : [.6, .45, .3, .15, 0].map(k => cvMix(b, '#000000', k));
-let CV_NU = null; const cvNuOf = c => { if (!CV_NU) { CV_NU = {}; for (const b of [...CV_PAL, CV_GREY[0], ...Object.values(CV_DCOL)]) cvNus(b).forEach((q, i) => { CV_NU[q] ||= [b, i]; }); } return CV_NU[c]; };
 function cvUsSet(u, patch) { const all = { ...cvUs() }; if (patch) all[u] = { ...all[u], ...patch }; else delete all[u]; cvUsPut(all); }
 function cvUsPut(all) { CV.us = all; patchSettings(() => ({ utSty: all })).then(() => { if (CV.us === all) CV.us = null; }).catch(() => toast('Style non enregistré (stockage).', true)); }
 const cvLabC = d => cvMix(cvCol(d), '#ffffff', .28); /* le nom de l'UT sur son trait : un peu éclairci pour se lire */
@@ -968,9 +971,10 @@ function cvDrTap(px, py) {
 
 /* barre d'outils et consigne */
 function cvDrChrome() {
-  const tb = $('cvTools'); if (!tb) return; cvLeg();
+  const tb = $('cvTools'); if (!tb) return; cvLeg(); upDots();
   document.querySelectorAll('.cv-tools').forEach(t => t.classList.toggle('open', !!CV.toolsOpen || !!CV.tool));
   tb.querySelectorAll('[data-cvtool]').forEach(b => b.classList.toggle('on', b.dataset.cvtool === CV.tool));
+  CV.el.classList.toggle('trc', !!CV.tool); { const m = CV.el.querySelector('.cv-many'); m.classList.toggle('on', !!CV.many); m.setAttribute('aria-pressed', !!CV.many); }
   const d = CV.sel && cvDrList().find(x => x.id === CV.sel), sb = $('cvSelBar');
   $('cvDel').classList.toggle('hide', !d || !!d.lock);
   sb.classList.toggle('hide', !d);
@@ -983,7 +987,7 @@ function cvDrChrome() {
     const sz = sb.querySelector('.cv-size'); sz.classList.toggle('hide', !arr);
     sz.querySelector('small').textContent = `Taille ${d.w || 2}`;
     sz.querySelector('[data-cvact="w-"]').disabled = (d.w || 2) <= 1; sz.querySelector('[data-cvact="w+"]').disabled = (d.w || 2) >= CV_WMAX;
-    sb.querySelector('[data-cvact="sty"]').classList.toggle('on', !!CV.styOpen);
+    { const b = sb.querySelector('[data-cvact="sty"]'), g = cvDsh(d), k = cvCol(d); b.classList.toggle('on', !!CV.styOpen); b.querySelector('b').innerHTML = `<i class="cv-smp${!g.length ? '' : g[0] < 4 ? ' p' : ' d'}" style="--u:${k};height:${Math.min(7, Math.max(2.5, cvWd(d)))}px"></i>`; } /* le bouton montre le trait tel qu'il est */
     const sp = $('cvStyle'); sp.classList.toggle('hide', !CV.styOpen);
     cvStySync(sp, d);
     sb.querySelector('[data-cvact="len"]').classList.toggle('hide', !seg || lk);
@@ -1007,13 +1011,12 @@ function cvDrChrome() {
 const cvStyAll = d => !!CV.styAll && d.type !== 'arr';
 function cvStySync(sp, d) {
   if (CV.styId !== d.id) { CV.styId = d.id; CV.styU = d.ut; } /* autre trait touché : on règle SON UT, jamais celle d'avant */
-  const all = cvStyAll(d), u = all ? CV.styU || (CV.styU = d.ut) : d.ut, S = cvS(u), q = all ? { ut: u, type: 'h' } : d, c = cvCol(q), nu = cvNuOf(c), own = all ? S : d;
-  $('cvsScope').classList.toggle('hide', d.type === 'arr'); sp.querySelectorAll('[data-cvall]').forEach(b => b.classList.toggle('on', (b.dataset.cvall === '1') === all)); sp.querySelector('[data-cvall="1"]').textContent = all ? `Tous mes traits ${u}` : 'Toute une UT';
+  const all = cvStyAll(d), u = all ? CV.styU || (CV.styU = d.ut) : d.ut, S = cvS(u), q = all ? { ut: u, type: 'h' } : d, c = cvCol(q), own = all ? S : d;
+  $('cvsScope').classList.toggle('hide', d.type === 'arr'); sp.querySelectorAll('[data-cvall]').forEach(b => b.classList.toggle('on', (b.dataset.cvall === '1') === all)); sp.querySelector('[data-cvall="1"]').textContent = `Tous mes ${all ? u : d.ut}`;
   sp.querySelectorAll('[data-cvdut]').forEach(b => b.classList.toggle('on', b.dataset.cvdut === u));
-  const auto = !own.col && !own.w && own.dash === undefined, step = own.col && nu && nu[0] !== CV_GREY[0] ? nu[1] : CV.nu ?? 2; if (own.col && nu && nu[0] !== CV_GREY[0]) CV.nu = nu[1];
-  sp.querySelectorAll('[data-cvcol]').forEach(b => { const k = b.dataset.cvcol; if (!k) { b.classList.toggle('on', auto); return; } b.style.background = k === CV_GREY[0] ? CV_GREY[2] : cvNus(k)[step]; b.classList.toggle('on', !!own.col && !!nu && nu[0] === k); });
-  const au = sp.querySelector('.auto'), ac = all ? CV_DCOL[u] : cvCol({ ut: d.ut }); au.style.background = ac; au.style.color = parseInt(ac.slice(3, 5), 16) > 125 ? '#0b1420' : '#ffffff';
-  const N = nu ? cvNus(nu[0]) : [c]; $('cvsNu').innerHTML = N.map(v => `<button type="button" data-cvnu="${v}" class="${v === c ? 'on' : ''}" style="background:${v}" aria-label="Nuance"></button>`).join('');
+  const auto = !own.col && !own.w && own.dash === undefined;
+  sp.querySelectorAll('[data-cvpx]').forEach(x => x.classList.toggle('on', x.dataset.cvpx === c));
+  const au = sp.querySelector('.auto'), ac = all ? CV_DCOL[u] : cvCol({ ut: d.ut }); au.classList.toggle('on', auto); au.style.background = ac; au.style.color = parseInt(ac.slice(3, 5), 16) > 125 ? '#0b1420' : '#ffffff';
   const w = cvWd(q), near = [1, 2, 3, 4, 5].reduce((a, k) => Math.abs(CV_W[k] - w) < Math.abs(CV_W[a] - w) ? k : a, 1), ds = cvDsh(q), dk = !ds.length ? '0' : ds[0] < 4 ? 'p' : '1';
   sp.querySelectorAll('[data-cvw]').forEach(b => b.classList.toggle('on', Number(b.dataset.cvw) === near));
   sp.querySelectorAll('[data-cvdash]').forEach(b => b.classList.toggle('on', b.dataset.cvdash === dk));
@@ -1083,7 +1086,8 @@ function cvDrDone(d) {
   if (d.type === 'chan' && flat(d.a, d.b) || d.type === 'tri' && flat(...(d.c ? [d.c, d.d] : [d.a, d.b]))) { toast('Trop court ou vertical : trace ce bord dans la longueur.', true); return; }
   if (d.type === 'tri' && !d.c) { CV.triS = d; navigator.vibrate?.(12); return; }
   CV.triS = null; cvNorm(d); cvDrSet([...cvDrList(), d]);
-  CV.sel = d.id; CV.selEdge = 0; CV.tool = null; CV.endMode = false; navigator.vibrate?.(15);
+  const pk = typeof ordPicking === 'function' && ordPicking();
+  if (CV.many && !pk) CV.sel = null; else { CV.sel = d.id; CV.selEdge = 0; CV.tool = null; CV.many = false; } CV.endMode = false; navigator.vibrate?.(15);
   if (typeof ordLineDrawn === 'function') ordLineDrawn(d);
 }
 function cvUndoToast() { toast('Trait effacé.'); const t = $('toastBox').lastElementChild; if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Remettre'; b.onclick = cvUndoDel; t.insertBefore(b, t.querySelector('.t-x')); }
@@ -1099,25 +1103,29 @@ function cvDrInit() {
   sb.innerHTML = act('end', 'ends', 'Bouts') + `<div class="cv-size"><div><button type="button" data-cvact="w-" aria-label="Flèche plus fine">−</button><button type="button" data-cvact="w+" aria-label="Flèche plus grosse">+</button></div><small>Taille</small></div>`
     + act('len', 'len', 'Allonger') + act('inf', 'inf', 'Infini') + act('dup', 'dup', 'Copier') + act('inv', 'inv', 'Inverser') + act('sty', 'sty', 'Style') + act('lock', 'unlock', 'Verrou') + act('del', 'del', 'Effacer', ' id="cvDel" class="del"');
   const sp = document.createElement('div'); sp.className = 'cv-style hide'; sp.id = 'cvStyle';
-  const sw = c => `<button type="button" data-cvcol="${c}" style="background:${c}" aria-label="Couleur ${c}"></button>`;
-  sp.innerHTML = `<div class="cvs-row" id="cvsScope"><span>Régler</span><div class="cvs-seg cvs-sc"><button type="button" data-cvall="0">Ce trait</button><button type="button" data-cvall="1">Toute une UT</button></div></div>
-    <div class="cvs-row"><span>UT</span><div class="cvs-seg cvs-ut">${CV_UTS.map(u => `<button type="button" data-cvdut="${u}">${u}<i></i></button>`).join('')}</div></div>
-    <div class="cvs-row"><span>Couleur</span><div class="cvs-cols"><button type="button" data-cvcol="" class="auto" title="Revenir au réglage de départ">Auto</button>${[...CV_PAL, CV_GREY[0]].map(sw).join('')}</div></div>
-    <div class="cvs-row"><span>Nuance</span><div class="cvs-cols cvs-nu" id="cvsNu"></div></div>
-    <div class="cvs-row"><span>Épaisseur</span><div class="cvs-seg">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-cvw="${w}"><i style="height:${[0, 1.5, 2.5, 4.5, 6, 8][w]}px"></i></button>`).join('')}</div></div>
-    <div class="cvs-row"><span>Trait</span><div class="cvs-seg"><button type="button" data-cvdash="0" aria-label="Plein"><i></i></button><button type="button" data-cvdash="1" aria-label="Tirets"><i class="dash"></i></button><button type="button" data-cvdash="p" aria-label="Points"><i class="dot"></i></button></div></div>
-    <div class="cvs-row hide" id="cvsFill"><span>Intérieur</span><div class="cvs-seg"><button type="button" data-cvfill="0" aria-label="Vide"><em class="cvs-z"></em></button><button type="button" data-cvfill="1" aria-label="Rempli"><em class="cvs-z on"></em></button></div></div>`;
+  /* LA PALETTE (24/12) : trois rangées au lieu de sept. Le champ = couleur et nuance d'un seul geste ; le graphique se range au-dessus, le trait reste sous les yeux. */
+  sp.innerHTML = `<div class="cvs-row cvs-c"><button type="button" data-cvcol="" class="auto" aria-label="Revenir au réglage de départ">Auto</button>${upField()}</div>
+    <div class="cvs-row"><div class="cvs-seg cvs-w">${[1, 2, 3, 4, 5].map(w => `<button type="button" data-cvw="${w}" aria-label="Épaisseur ${w}"><i style="height:${[0, 1.5, 2.5, 4.5, 6, 8][w]}px"></i></button>`).join('')}</div><div class="cvs-seg cvs-d"><button type="button" data-cvdash="0" aria-label="Plein"><i></i></button><button type="button" data-cvdash="1" aria-label="Tirets"><i class="dash"></i></button><button type="button" data-cvdash="p" aria-label="Points"><i class="dot"></i></button></div><div class="cvs-seg cvs-f hide" id="cvsFill"><button type="button" data-cvfill="0" aria-label="Intérieur vide"><em class="cvs-z"></em></button><button type="button" data-cvfill="1" aria-label="Intérieur rempli"><em class="cvs-z on"></em></button></div></div>
+    <div class="cvs-row cvs-who"><div class="cvs-seg cvs-sc" id="cvsScope"><button type="button" data-cvall="0">Ce trait</button><button type="button" data-cvall="1">Toute une UT</button></div><div class="cvs-seg cvs-ut">${CV_UTS.map(u => `<button type="button" data-cvdut="${u}">${u}<i></i></button>`).join('')}</div></div>`;
   above.appendChild(sp);
+  new ResizeObserver(() => CV.el.style.setProperty('--pal', sp.offsetHeight + 'px')).observe(sp); /* le graphique se range au-dessus de la palette */
+  upFieldInit(sp, (c, fini) => {
+    const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return; const all = cvStyAll(d);
+    if (!CV.palO) CV.palO = { col: d.col, us: CV.us };
+    if (!fini) { if (all) CV.us = { ...cvUs(), [CV.styU]: { ...cvS(CV.styU), col: c } }; else d.col = c; cvStySync(sp, d); cvLeg(); cvDirty(); return; }
+    const o = CV.palO; CV.palO = null; if (all) { CV.us = o.us; cvStyUt(CV.styU, { col: c }); } else { d.col = c; cvDrSet(L); if (d.type === 'arr' && CT) ctSave({ cvArrStyle: { col: d.col, w: d.w, dash: d.dash } }).catch(() => {}); }
+    navigator.vibrate?.(8); cvDrChrome(); cvDirty();
+  });
   sp.addEventListener('click', e => {
     const L = cvDrList(), d = L.find(x => x.id === CV.sel); if (!d) return;
-    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]'), nu = e.target.closest('[data-cvnu]'), sc = e.target.closest('[data-cvall]'), all = cvStyAll(d);
+    const c = e.target.closest('[data-cvcol]'), w = e.target.closest('[data-cvw]'), ds = e.target.closest('[data-cvdash]'), fl = e.target.closest('[data-cvfill]'), ut = e.target.closest('[data-cvdut]'), sc = e.target.closest('[data-cvall]'), all = cvStyAll(d);
     if (sc) { CV.styAll = sc.dataset.cvall === '1'; CV.styU = d.ut; navigator.vibrate?.(6); cvDrChrome(); return; }
     if (ut && all) { CV.styU = ut.dataset.cvdut; navigator.vibrate?.(6); cvDrChrome(); return; }
     if (ut) { /* changer l'UT d'un trait : il se voit sur celle-ci et les plus petites */
       const u = ut.dataset.cvdut; if (u === d.ut) return; if (cvBound().has(d.id) && !d.tol && typeof lnTol === 'function') d.tol = lnTol(d); /* un ordre en dépend : sa tolérance ne change pas */
       d.ut = u; cvDrSet(L); navigator.vibrate?.(8); toast(`Visible en ${u}${u === 'M5' ? '' : ' et sur les UT plus petites'}.`); if (!cvDrVis().includes(d)) CV.sel = null; cvDrChrome(); cvDirty(); return;
     }
-    const base = c && c.dataset.cvcol, P = c ? base ? { col: cvNus(base)[base === CV_GREY[0] ? 3 : CV.nu ?? 2] } : null : nu ? { col: nu.dataset.cvnu } : w ? { w: Number(w.dataset.cvw) } : ds ? { dash: ds.dataset.cvdash === 'p' ? 'p' : ds.dataset.cvdash === '1' } : fl ? { fill: fl.dataset.cvfill === '1' } : 0;
+    const P = c ? null : w ? { w: Number(w.dataset.cvw) } : ds ? { dash: ds.dataset.cvdash === 'p' ? 'p' : ds.dataset.cvdash === '1' } : fl ? { fill: fl.dataset.cvfill === '1' } : 0;
     if (P === 0) return;
     if (all) { cvStyUt(CV.styU, P); navigator.vibrate?.(6); cvDrChrome(); cvDirty(); return; }
     if (P) Object.assign(d, P); else for (const k of ['col', 'w', 'dash', 'fill']) delete d[k];
@@ -1163,7 +1171,7 @@ function cvDrInit() {
   });
   tb.addEventListener('click', e => {
     const t = e.target.closest('[data-cvtool]');
-    if (t) { CV.tool = CV.tool === t.dataset.cvtool ? null : t.dataset.cvtool; CV.pendA = null; CV.triS = null; CV.sel = null; CV.cross = null; navigator.vibrate?.(6); cvDrChrome(); cvDirty(); return; }
+    if (t) { CV.tool = CV.tool === t.dataset.cvtool ? null : t.dataset.cvtool; if (!CV.tool) CV.many = false; CV.pendA = null; CV.triS = null; CV.sel = null; CV.cross = null; navigator.vibrate?.(6); cvDrChrome(); cvDirty(); return; }
     if (e.target.closest('[data-cvpen]')) { CV.toolsOpen = !CV.toolsOpen; if (!CV.toolsOpen) { CV.tool = null; CV.pendA = null; CV.triS = null; } navigator.vibrate?.(6); cvDrChrome(); cvDirty(); }
   });
   /* gestes de tracé : capturés avant la navigation, seulement quand un outil est actif ou qu'on attrape un trait sélectionné */
