@@ -117,7 +117,10 @@ async function xtShow() {
 function xtPill(el) {
   if (!CV.xf || !CV.on) { el.classList.remove('xt-pill'); return false; } const w = enWhen(CV.xf), h = `<b>Bougies du fichier</b>${/^aujourd/.test(w) ? 'jusqu’à ' + w.replace(/^aujourd’hui à /, '') : /^hier/.test(w) ? 'jusqu’à ' + w.replace(' à ', ', ') : 'jusqu’au ' + w}`; if (el.innerHTML !== h) el.innerHTML = h; el.classList.add('xt-pill'); el.classList.remove('hide'); return true;
 }
-const xtPop = () => `<div class="xt-pop"><small>Tes tracés</small><button type="button" data-xt="out">${cvIc('up')}Envoyer</button><button type="button" data-xt="in">${cvIc('down')}Recevoir</button></div>`;
+/* sous la main sans gêner (25/12, son retour : « ça gêne le switch des indices ») : UNE ligne repliée, en HAUT de la liste. Elle se déplie vers le haut : les instruments, eux, ne bougent jamais.
+   Sans cTrader, « Envoyer » est déjà le gros bouton : il ne reste que « Recevoir ». */
+const xtPop = () => { const o = !!CV.xtO, b = (k, ic, t) => `<button type="button" data-xt="${k}">${cvIc(ic)}${t}</button>`; if (!ctReady()) return `<div class="xt-pop">${b('in', 'down', 'Recevoir')}</div>`;
+  return `<div class="xt-pop${o ? ' o' : ''}">${o ? b('out', 'up', 'Envoyer') + b('in', 'down', 'Recevoir') : ''}<button type="button" class="xt-f" data-xtf aria-expanded="${o}">Tes tracés${cvIc('chev')}</button></div>`; };
 
 /* ---------- 5. les deux feuilles ---------- */
 const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
@@ -208,6 +211,7 @@ async function xtUndo() {
   } catch (e) { XT.st = 'done'; toast('Pas annulé : ' + e.message, true); }
 }
 document.addEventListener('click', e => {
+  if (e.target.closest('[data-xtf]')) { ordVib(6); CV.xtO = !CV.xtO; cvChrome(); return; }
   const b = e.target.closest('[data-xt]'); if (!b) return; const k = b.dataset.xt;
   if (k === 'x') { if (XT.st !== 'busy') nxClose(); return; }
   if (k === 'out') { ordVib(8); xtOut(); return; }

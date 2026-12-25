@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     ok(p.locator('[data-cvut]').count()==9,'9 UT'); 
     vis=J(p,"[...document.querySelectorAll('[data-cvut]')].every(b=>{const r=b.getBoundingClientRect();return r.left>=0&&r.right<=innerWidth&&r.width>=30})"); ok(vis,'UT toutes visibles')
     p.click('[data-cvut=M15]'); p.wait_for_timeout(700); ok(J(p,"CV.ut")=='M15','UT change'); p.click('[data-cvut=H1]'); p.wait_for_timeout(700)
-    p.click('#cvIb'); ok(p.locator('#cvInst button').count()==3,'instruments'); p.click('[data-cvinst=DJ]'); p.wait_for_timeout(700); ok(J(p,"CV.inst")=='DJ' and p.locator('#cvInst').get_attribute('class').find('hide')>0,'instrument choisi'); p.click('#cvIb'); p.click('[data-cvinst=DAX]'); p.wait_for_timeout(800)
+    p.click('#cvIb'); ok(p.locator('#cvInst [data-cvinst]').count()==3,'instruments'); p.click('[data-cvinst=DJ]'); p.wait_for_timeout(700); ok(J(p,"CV.inst")=='DJ' and p.locator('#cvInst').get_attribute('class').find('hide')>0,'instrument choisi'); p.click('#cvIb'); p.click('[data-cvinst=DAX]'); p.wait_for_timeout(800)
     left=J(p,"cvLeft()"); ok(':' in left,'compte à rebours '+left)
     outil(p,'seg'); ok(p.locator('#cvHint').is_visible() and 'Glisse' in p.inner_text('#cvHint'),'consigne tracé')
     bx=p.locator('#cvCanvas').bounding_box(); drag(p,bx['x']+80,bx['y']+500,bx['x']+260,bx['y']+350)

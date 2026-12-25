@@ -85,7 +85,7 @@ function cvChrome() {
   $('cvIb').innerHTML = `<i class="cv-st ${stK}" title="${stT}"></i><b>${esc(CV.inst || '—')}</b>${cvIc('chev')}`;
   $('cvIb').classList.toggle('on', !!CV.instOpen); $('cvIb').disabled = false; CV.el.classList.toggle('xf', !!CV.xf); CV.el.classList.toggle('xn', !ctReady() && !CV.xf); /* xf : bougies d'un fichier, pas d'ordre possible */
   const ip = $('cvInst'); ip.classList.toggle('hide', !CV.instOpen);
-  ip.innerHTML = L.map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join('') + xtPop();
+  if (!CV.instOpen) CV.xtO = false; const xo = ip.dataset.o; ip.innerHTML = xtPop() + L.map(x => `<button type="button" data-cvinst="${esc(x)}" class="${x === CV.inst ? 'on' : ''}">${esc(x)}</button>`).join(''); ip.dataset.o = CV.instOpen ? 1 : ''; if (CV.instOpen && !xo) ip.scrollTop = 1e4; /* trop long pour l'écran : le bas d'abord, sous le pouce */
   CV.el.querySelectorAll('[data-cvut]').forEach(b => b.classList.toggle('on', b.dataset.cvut === CV.ut));
   phBar();
 }
