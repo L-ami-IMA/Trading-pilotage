@@ -10,13 +10,13 @@ const exSpec = o => OR.spec[Number(o.tradeData.symbolId)] || {}, exPv = i => pvM
 function exOrd(o) { const S = exSpec(o), pv = exPv(S.inst), sl = Number(o.stopLoss), e = Number(o.limitPrice || o.stopPrice); return sl > 0 && e > 0 && pv && S.lotSize ? Math.max(0, ordSide(o.tradeData.tradeSide) * (e - sl)) * Number(o.tradeData.volume) / S.lotSize * pv : NaN; }
 function exLn(s) { const pv = exPv(s.inst), v = ordNum(s.slD) * s.lot * pv; return pv && v > 0 ? v : NaN; }
 /* exposition prévue d'une entrée d'après sa clé de lien (« s: » ligne, « c: » ordre) */
-function exKey(k) { if (k[0] === 's') { const s = lnList().find(x => 's:' + x.sid === k); return s ? exLn(s) : NaN; } const o = ordListOrds().find(x => 'c:' + gfCid(x) === k); return o ? exOrd(o) : NaN; }
+function exKey(k) { if (k[0] === 's') { const s = lnList().find(x => 's:' + x.sid === k); return s ? exLn(s) : NaN; } const o = ordListOrds().find(x => 'c:' + gfCid(x) === k), l = o ? null : lnList().find(x => 'c:' + x.cid === k); return o ? exOrd(o) : l ? exLn(l) : NaN; }
 const exSum = A => A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
 function exNow() {
   const M = trades.filter(t => isExec(t) && !isClosed(t)).map(mlOfT), ask = opAsk(), lim = dayStopLine();
   const part = exSum(M.map(m => m.t && m.t.ct && Number(m.t.ct.closedLots) > 0 ? Math.max(0, -Number(m.t.ct.net)) : 0)), loss = Math.max(0, -dayStats().pnl) + part; /* moitié déjà fermée en perte : perdue, même si le reste est encore ouvert */
   const gone = duoAll().flatMap(p => { const a = exKey(p.a), b = exKey(p.b); return a > 0 && b > 0 ? [a < b ? p.a : p.b] : []; }); /* « une seule des deux » : seule la plus lourde compte */
-  const eur = exSum(M.map(m => m.risk)) + exSum(ask.map(opRisk)), W = [...ordListOrds().map(o => gone.includes('c:' + gfCid(o)) ? 0 : exOrd(o)), ...lnList().map(s => gone.includes('s:' + s.sid) ? 0 : exLn(s))], wait = exSum(W);
+  const eur = exSum(M.map(m => m.risk)) + exSum(ask.map(opRisk)), W = [...ordListOrds().map(o => gone.includes('c:' + gfCid(o)) ? 0 : exOrd(o)), ...lnList().map(s => gone.includes('s:' + s.sid) || gone.includes('c:' + s.cid) ? 0 : exLn(s))], wait = exSum(W);
   return { lim, loss, eur, wait, n: M.length + ask.length, nw: W.length, unk: M.filter(m => !(m.sl > 0) || (!Number.isFinite(m.risk) && exOpen(m))).length + ask.filter(p => !Number.isFinite(opRisk(p))).length + W.filter(v => !Number.isFinite(v)).length, free: Math.max(0, lim - loss - eur) };
 }
 const exOpen = m => m.d * (m.sl - m.e) < 0; /* le stop est encore du côté de la perte */
@@ -56,8 +56,8 @@ function exWaitLine(v, nosl) {
 /* ---------- « Graph » d'un ordre ou d'une entrée armée ---------- */
 function exGraph(k) {
   let inst = '', ut = CV.ut, v = [];
-  if (k[0] === 'o') { const o = OR.ord[k.slice(1)]; if (!o) { toast('Cet ordre n’est plus en attente.'); return; } inst = exSpec(o).inst; v = [o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].map(Number); }
-  else { const s = (CT.orLines || {})[k.slice(1)]; if (!s) return; inst = s.inst; let p = NaN; try { const d = lnGeo(s); if (d) p = lnAt(d, Date.now(), inst); } catch { } const u = s.geo && s.geo.ut; if (CV_UTS.includes(u) && cvPer(ut) > cvPer(u)) ut = u; /* un trait ne se voit pas sur une UT plus grande que la sienne */ v = [p, p - s.side * ordNum(s.slD), lnTpD(s) > 0 ? p + s.side * lnTpD(s) : NaN]; }
+  if (k[0] === 'o') { const o = OR.ord[k.slice(1)]; if (!o) { toast('Cet ordre n’attend plus.'); return; } inst = exSpec(o).inst; v = [o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].map(Number); }
+  else { const rv = k[0] === 'r' && rsGet(k.slice(1)), s = rv ? (rv.kind === 'px' ? null : { ...rv.ln, slD: rv.ln.slD0 }) : (CT.orLines || {})[k.slice(1)]; if (rv && !s) { inst = rv.inst; v = [rv.px, rv.sl, rv.tp]; } else if (!s) return; if (s) { inst = s.inst; let p = NaN; try { const d = lnGeo(s); if (d) p = lnAt(d, Date.now(), inst); } catch { } const u = s.geo && s.geo.ut; if (CV_UTS.includes(u) && cvPer(ut) > cvPer(u)) ut = u; /* un trait ne se voit pas sur une UT plus grande que la sienne */ v = [p, p - s.side * ordNum(s.slD), lnTpD(s) > 0 ? p + s.side * lnTpD(s) : NaN]; } }
   if (!inst) { toast('Instrument inconnu.', true); return; }
   if (OR.sheet) ordClose(); ML.s = k; if (!CV.on) chartOpen(); if (CV.inst !== inst || CV.ut !== ut) cvSet(inst, ut);
   CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; OR.posFit = { inst: String(inst).toUpperCase(), v: v.filter(x => x > 0) }; cvPosSync.at = 0; cvDrChrome(); cvDirty();

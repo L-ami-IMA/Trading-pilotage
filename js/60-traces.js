@@ -8,7 +8,7 @@
    Le fichier est en .txt : Android refuse de partager un .json. Il ne contient ni trade, ni clé, ni compte.
    ========================================================================== */
 const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {}, mem: {} };
-const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr'];
+const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr', 'txt'];
 const xtUp = v => String(v || '').trim().toUpperCase(), xtN = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const xtCan = o => Array.isArray(o) ? o.map(xtCan) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, xtCan(o[k])])) : o, xtJ = d => JSON.stringify(xtCan(d));
 const xtTs = (d, up) => Number((up || {})[d.id]) || toTs(d.at) || 0;
@@ -20,10 +20,11 @@ function xtTrait(d) {
   for (const [k, v] of Object.entries(d)) {
     if (!/^\w{1,10}$/.test(k)) continue;
     if (['a', 'b', 'c', 'd'].includes(k)) { const p = xtPt(v); if (!p) return null; o[k] = p; }
+    else if (k === 's') { if (d.type === 'txt') o.s = ntClean(v); }
     else if (k === 'col') { if (/^#[0-9a-f]{6}$/i.test(v)) o.col = v; }
     else if (typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && v.length <= 40 && !/[<>"'&]/.test(v))) o[k] = v;
   }
-  if (!o.a || (o.type !== 'h' && !o.b) || (o.type === 'tri' && (!o.c || !o.d)) || (o.type === 'chan' && !Number.isFinite(o.dp))) return null; if (o.w !== undefined) o.w = Math.max(1, Math.min(CV_WMAX, Math.round(Number(o.w)) || 2)); return o;
+  if (!o.a || (o.type !== 'h' && o.type !== 'txt' && !o.b) || (o.type === 'txt' && !o.s) || (o.type === 'tri' && (!o.c || !o.d)) || (o.type === 'chan' && !Number.isFinite(o.dp))) return null; if (o.w !== undefined) o.w = Math.max(1, Math.min(CV_WMAX, Math.round(Number(o.w)) || 2)); return o;
 }
 const xtSty = s => { const o = {}; for (const [u, x] of Object.entries(s || {})) { if (!CV_UT[u] || !x) continue; const y = {}; if (/^#[0-9a-f]{6}$/i.test(x.col || '')) y.col = x.col; if (Number.isFinite(x.w)) y.w = Math.max(1, Math.min(CV_WMAX, Math.round(x.w))); if (typeof x.dash === 'boolean' || x.dash === 'p') y.dash = x.dash; if (typeof x.fill === 'boolean') y.fill = x.fill; if (Object.keys(y).length) o[u] = y; } return o; };
 function xtRead(txt) {
@@ -131,10 +132,10 @@ const xtPop = () => { const o = !!CV.xtO, b = (k, ic, t) => `<button type="butto
   return `<div class="xt-pop${o ? ' o' : ''}">${o ? b('out', 'up', 'Envoyer') + b('in', 'down', 'Recevoir') : ''}<button type="button" class="xt-f" data-xtf aria-expanded="${o}">Tes tracés${cvIc('chev')}</button></div>`; };
 
 /* ---------- 5. les deux feuilles ---------- */
-const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
+const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
 /* le dessin d'un instrument : le prix en gris, ce qui change en couleur, ce qui part en pointillé. Une bougie = un pas (pas de trou le week-end) */
 function xtMini(inst, L, hot, gone, f, sty) {
-  const All = [...L, ...gone].filter(d => d.type !== 'arr'), n = {}, W = 330, H = 96; All.filter(d => !hot || hot.has(d.id) || gone.includes(d)).forEach(d => { n[d.ut] = (n[d.ut] || 0) + 1; }); if (!All.length) return '';
+  const All = [...L, ...gone].filter(d => !ntFree(d)), n = {}, W = 330, H = 96; All.filter(d => !hot || hot.has(d.id) || gone.includes(d)).forEach(d => { n[d.ut] = (n[d.ut] || 0) + 1; }); if (!All.length) return '';
   const u = Object.keys(n).sort((x, y) => n[y] - n[x])[0] || 'H1', B = f && (f.ut[u] || f.ut.D1 || f.ut.H1), E = All.map(d => [d, cvEdges(d, inst)]), pts = E.flatMap(([, x]) => x.flatMap(e => e.type === 'h' ? [] : [e.a.t, e.b.t]));
   const C = B ? B.slice(-160).map(x => [x[0] * 6e4, x[4]]) : null, now = Date.now(), T = C ? C.map(x => x[0]) : (a => Array.from({ length: 50 }, (_, k) => a + (Math.max(now, ...pts) - a) * k / 49))(Math.min(now - 5 * 864e5, ...pts)), N = T.length - 1, st = (T[N] - T[0]) / N;
   const ix = t => { if (t >= T[N]) return N + (t - T[N]) / st; if (t <= T[0]) return (t - T[0]) / st; let a = 0, b = N; while (b - a > 1) { const m = (a + b) >> 1; if (T[m] <= t) a = m; else b = m; } return a + (t - T[a]) / (T[b] - T[a]); }, X1 = N * 1.1;

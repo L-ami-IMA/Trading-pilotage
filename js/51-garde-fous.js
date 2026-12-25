@@ -10,7 +10,7 @@
    ========================================================================== */
 const GF = { wide: {}, busy: false, t: 0, at: {}, hxc: {}, ask: {} }, GF_SP = 25;
 const ordRobot5 = () => (ordRobot() || {}).v >= 5;
-const gfIsMark = o => /^TP-(duo|heure|regle|filet) /.test(ordCmt(o));
+const gfIsMark = o => /^TP-(duo|heure|regle|filet|place) /.test(ordCmt(o));
 const gfMks = tag => Object.values(OR.ord).filter(o => ordCmt(o).startsWith(tag + ' '));
 const gfClk = t => `${dayOf(t) === todayKey() ? '' : dayOf(t) === dayOf(Date.now() + 864e5) ? 'demain ' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'long' }) + ' '}à ${daClk(t)}`;
 /* ---------- une entrée ou une position, par sa clé ---------- */
@@ -23,6 +23,7 @@ const gfSent = k => (CT.orSent || {})[k.slice(2)] || null;
 const gfLive = k => { const s = gfLine(k); return s ? lnActive(s) : !!gfOrd(k) || (k[0] === 'c' && !!gfSent(k) && Date.now() - toTs(gfSent(k).at) < 3e4); };
 const gfCid = x => (/^TP-app (\S+)/.exec(ordCmt(x)) || [])[1] || '';
 function gfWho(k) { /* [sens, prix] d'une entrée qui attend */
+  if (k[0] === 'r') { const r = rsGet(k.slice(2)); return r ? [r.side, rsPx(r)] : [0, NaN]; }
   const s = gfLine(k), o = s ? null : gfOrd(k), q = s ? null : gfSent(k); let px = NaN; if (s) { try { px = lnAt(lnGeo(s), Date.now(), s.inst); } catch { } }
   else px = o ? Number(o.limitPrice || o.stopPrice) : Number(q && q.px); return [s ? s.side : o ? ordSide(o.tradeData.tradeSide) : q ? q.d : 0, px];
 }
@@ -33,13 +34,14 @@ const duoAll = () => (CT && CT.orDuo) || [];
 /* ce qui attend déjà dans l'autre sens, sur le même instrument */
 function duoOpp(T) {
   if (!T || !T.side || T.mode === 'plan' || (!T.ln && T.type !== 'px') || !OR.c || OR.rec !== OR.gen) return []; const i = ordUp(T.inst);
-  return [...lnList().filter(s => ordUp(s.inst) === i && s.side === -T.side).map(s => 's:' + s.sid), ...ordListOrds().filter(o => gfCid(o) && ordUp((OR.spec[Number(o.tradeData.symbolId)] || {}).inst) === i && ordSide(o.tradeData.tradeSide) === -T.side).map(o => 'c:' + gfCid(o))];
+  return [...lnList().filter(s => ordUp(s.inst) === i && s.side === -T.side).map(s => 's:' + s.sid), ...ordListOrds().filter(o => gfCid(o) && ordUp((OR.spec[Number(o.tradeData.symbolId)] || {}).inst) === i && ordSide(o.tradeData.tradeSide) === -T.side).map(o => 'c:' + gfCid(o)), ...rsList().filter(r => ordUp(r.inst) === i && r.side === -T.side).map(r => 'r:' + r.id)]; /* en réserve aussi (25/12, son accord) */
 }
 function duoHtml(T) {
   const L = duoOpp(T); if (!L.length) return ''; const me = T.side > 0 ? 'cet achat' : 'cette vente', n = L.length, them = n === 1 ? `${gfNm(L[0])} est retiré${T.side > 0 ? 'e' : ''}` : `${T.side > 0 ? `tes ${n} ventes` : `tes ${n} achats`} qui attendent sont retiré${T.side > 0 ? 'e' : ''}s`;
   return `<label class="gf-duo"><input type="checkbox" data-gf="duo" ${T.duo ? 'checked' : ''}><i></i><span><b>Une seule des deux</b><small>Si ${me} part, ${them}. Et inversement.${ordRobot5() ? '' : ' Seulement appli ouverte.'}</small></span></label>`;
 }
-async function duoSave(T, k) { const L = T.duo ? duoOpp(T).filter(x => x !== k) : []; if (L.length) await ctSave({ orDuo: [...duoAll(), ...L.map(b => ({ a: k, b, inst: T.inst, at: Date.now() }))].slice(-40) }); }
+async function duoSave(T, k) { const L = T.duo ? duoOpp(T).filter(x => x !== k) : []; const rv = L.filter(x => x[0] === 'r'), Lv = L.filter(x => x[0] !== 'r'); for (const x of rv) { const r = rsGet(x.slice(2)); if (r) await rsSave(r.id, { duo: [...new Set([...(r.duo || []), k])] }); } /* l'autre est en réserve : le lien l'attend là-bas */
+  if (Lv.length) await ctSave({ orDuo: [...duoAll(), ...Lv.map(b => ({ a: k, b, inst: T.inst, at: Date.now() }))].slice(-40) }); }
 /* cette entrée est partie : ouverte, ou déjà refermée */
 async function gfIn(k) {
   const s = gfLine(k); if ((s && s.state === 'filled') || gfPos(k)) return true; if (gfOrd(k)) return false;
@@ -55,7 +57,7 @@ async function duoTick() {
       if (Date.now() - P.at < 4000 && !(gfLive(P.a) && gfLive(P.b)) && !gfPos(P.a) && !gfPos(P.b)) continue; /* en train de partir */
       const ia = await gfIn(P.a), ib = await gfIn(P.b); let keep = !ia && !ib && gfLive(P.a) && gfLive(P.b);
       for (const [me, it, on] of [[P.a, P.b, ia], [P.b, P.a, ib]]) {
-        if (!on || (it === P.a ? ia : ib) || !(gfLive(it) || gfOrd(it))) continue; const nm = gfNm(it, 0), d = gfWho(me)[0], why = `${d > 0 ? 'ton achat est parti' : 'ta vente est partie'}`, s = gfLine(it);
+        if (!on || (it === P.a ? ia : ib) || !(gfLive(it) || gfOrd(it))) continue; const nm = gfNm(it, 0), d = gfWho(me)[0], why = `${d > 0 ? 'ton achat est parti' : 'ta vente est partie'}`, s = gfLine(it) || lnList().find(x => gfCids(it).includes(x.cid));
         try {
           if (s) await lnDisarm(s.sid, `Retirée : ${why}`, 'duo', Date.now()); else { const o = gfOrd(it); if (o) await ordCancel(String(o.orderId), true, 'duo', Date.now()); }
           await ctSave({ gfLog: [{ at: Date.now(), t: `${P.inst} : ${nm.toLowerCase()} ${/^A/.test(nm) ? 'retiré' : 'retirée'}, ${why}.` }, ...((CT.gfLog || []).filter(x => dayOf(x.at) === todayKey()))].slice(0, 6) }); ordVib([30, 60, 30]); toast(`${nm} ${/^A/.test(nm) ? 'retiré' : 'retirée'} : ${why}.`);
@@ -208,7 +210,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-gf-hx],[data-gf-hxoff],[data-gf-unduo],[data-gf-fl],[data-gf-seen]'); if (!b || b.disabled) return; const D = b.dataset;
   if (D.gfHx && OT) { hxPick(OT, D.gfHx); ordVib(8); ordRenderNew(); return; }
   if (D.gfHxoff) return hxOff(D.gfHxoff);
-  if (D.gfUnduo) { const k = D.gfUnduo; await ctSave({ orDuo: duoAll().filter(p => p.a !== k && p.b !== k) }); ordVib(8); toast('Elles ne sont plus liées : les deux peuvent partir.'); ordRenderPos(); gfSoon(50); return; }
+  if (D.gfUnduo) { const k = D.gfUnduo; await rsUnlink(k); await ctSave({ orDuo: duoAll().filter(p => p.a !== k && p.b !== k) }); ordVib(8); toast('Elles ne sont plus liées : les deux peuvent partir.'); ordRenderPos(); gfSoon(50); return; }
   if (D.gfFl) { const v = D.gfFl === 'off' ? 0 : num(document.querySelector('[data-gf=fl]')?.value); if (D.gfFl === 'set' && !(v > 0)) { toast('Écris un montant.', true); return; } return flSet(v || 0); }
   if ('gfSeen' in D) { await ctSave({ gfLog: (CT.gfLog || []).map(x => ({ ...x, seen: 1 })) }); renderHome(); }
 });

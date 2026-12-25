@@ -15,15 +15,16 @@ const idAs = x => !idIsT(x) ? x : { id: x.id, aInstrument: x.tInstrument, aNextK
 const idTaken = () => { if (ID.tk && ID.tkV === dataRev) return ID.tk; ID.tkV = dataRev; return ID.tk = new Set([...trades, ...skipped].flatMap(t => t.links || [])); };
 /* étape : [mot, couleur, rang dans la liste, avancée sur 3] ; bleu = à toi, orange = on attend le prix */
 const ID_ST = {
-  came: ['C’est arrivé', 'blue', 0, 1], prep: ['Prête', 'blue', 1, 2], opp: ['À préparer', 'blue', 2, 1], armed: ['Ordre posé', 'amber', 3, 3], wait: ['J’attends', 'amber', 4, 1], draft: ['À finir', 'grey', 5, 1]
+  came: ['C’est arrivé', 'blue', 0, 1], prep: ['Prête', 'blue', 1, 2], opp: ['À préparer', 'blue', 2, 1], armed: ['Ordre posé', 'amber', 3, 3], res: ['En réserve', 'amber', 3.5, 2], wait: ['J’attends', 'amber', 4, 1], draft: ['À finir', 'grey', 5, 1]
 };
-const ID_OLD = 14 * 864e5, idKeep = (o, now) => ['armed', 'prep', 'came'].includes(o.st) || !!(o.a && o.st === 'wait' && o.a.watch) || now - o.ts < ID_OLD; /* ce que l'appli surveille encore reste visible, même vieux */
+const ID_OLD = 14 * 864e5, idKeep = (o, now) => ['armed', 'res', 'prep', 'came'].includes(o.st) || !!(o.a && o.st === 'wait' && o.a.watch) || now - o.ts < ID_OLD; /* ce que l'appli surveille encore reste visible, même vieux */
 function idList() {
   const out = [], A = typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [], byF = new Map(A.filter(s => s.fid).map(s => [s.fid, s])), tk = idTaken();
-  trades.forEach(t => { if (isClosed(t) || idS(t.tEntryActual)) return; const s = byF.get(t.id), p = !s && typeof ordPendOf === 'function' && ordPendOf(t); out.push({ id: t.id, t, s, st: s || p ? 'armed' : 'prep', inst: idS(t.tInstrument), dir: sgn(t.tDirection), ts: toTs(t.updated || t.created) }); });
+  trades.forEach(t => { if (isClosed(t) || idS(t.tEntryActual)) return; const s = byF.get(t.id), r = !s && rsOfFid(t.id), p = r || (!s && typeof ordPendOf === 'function' && ordPendOf(t)); out.push({ id: t.id, t, s, ...(r ? { r } : {}), st: p && p !== true ? 'res' : s || p ? 'armed' : 'prep', inst: idS(t.tInstrument), dir: sgn(t.tDirection), ts: toTs(t.updated || t.created) }); });
   A.forEach(s => { if (s.fid && trades.some(t => t.id === s.fid)) return; out.push({ id: s.sid, s, st: 'armed', inst: idS(s.inst), dir: s.side, ts: toTs(s.at) }); });
   const own = new Set(trades.filter(t => ordPendOf(t)).map(t => String(t.ctOrd.orderId || '')));
   ordListOrds().forEach(o => { if (own.has(String(o.orderId))) return; const S = OR.spec[Number(o.tradeData.symbolId)] || {}; out.push({ id: 'o' + o.orderId, o, st: 'armed', inst: idS(S.inst || ctInstr(S.name || '')), dir: ordSide(o.tradeData.tradeSide), ts: Number(o.tradeData.openTimestamp) || Date.now() }); }); /* ordre à un prix, sans fiche : avant, visible seulement dans Ordre → En cours */
+  rsList().forEach(r => { if (r.fid && trades.some(t => t.id === r.fid)) return; out.push({ id: r.id, r, st: 'res', inst: idS(r.inst), dir: r.side, ts: r.at }); }); /* en réserve, sans fiche */
   analyses.forEach(a => { if (a.end || tk.has(a.id)) return; const k = a.aNextKind; out.push({ id: a.id, a, st: k === 'wait' ? (a.hit ? 'came' : 'wait') : k === 'opp' ? 'opp' : 'draft', inst: idS(a.aInstrument), dir: k === 'opp' ? sgn(a.aOppDir) : 0, ts: paTs(a) }); });
   return out;
 }
@@ -32,14 +33,14 @@ function idSay(o) {
   if (o.st === 'came') return ['blue', wtHitTxt(o.a)];
   if (o.st === 'wait') { const w = o.a.watch, x = w ? wtTxt(w) : idS(o.a.aWaitUntil || o.a.aWaitWhat); return ['warn', x || 'Tu avais choisi d’attendre']; }
   if (o.st === 'draft') return ['', 'Lecture gardée, pas encore de trade'];
-  if (o.st === 'armed') return ['', ''];
+  if (o.st === 'armed' || o.st === 'res') return ['', ''];
   const p = paState(idAs(o.a || o.t)); return [p[0], p[1]];
 }
 const idDead = o => (o.st === 'opp' || o.st === 'prep') && idSay(o)[0] === 'bad';
 /* celles qu'on montre : ni trop vieilles, ni enterrées ; les mortes en dernier */
 function idLive() {
   const now = Date.now(), L = idList(), V = L.filter(o => idKeep(o, now));
-  V.forEach(o => { o.dead = idDead(o); }); V.sort((x, y) => x.dead - y.dead || ID_ST[x.st][2] - ID_ST[y.st][2] || y.ts - x.ts); V.old = L.length - V.length; return V;
+  V.forEach(o => { o.dead = idDead(o); }); V.sort((x, y) => x.dead - y.dead || ID_ST[x.st][2] - ID_ST[y.st][2] || (x.r && y.r ? x.r.rank - y.r.rank : 0) || y.ts - x.ts); V.old = L.length - V.length; return V;
 }
 const idArw = d => d > 0 ? '▲' : d < 0 ? '▼' : '';
 const idName = o => { if (o.a) return idS(o.a.aName) || idS(brParse(o.a.aScenario, ['main', 'alt', 'inv', 'cond']).main) || idS(o.a.aReading).split('\n')[0].replace(/^[^:\n]{1,30}:\s*/, ''); return o.t ? idS(o.t.tName) || idS(brParse(o.t.tAnticip, ['main', 'alt', 'inv', 'cond']).main) : ''; };
@@ -52,20 +53,20 @@ function idCard(o) {
   const graph = OA || typeof ctReady === 'function' && ctReady() ? `<button type="button" class="g" data-id-graph="${o.id}" aria-label="Voir sur le graphique">${cvIc('chart')}</button>` : '';
   let act = '';
   if (o.a) act = `<div class="id-a"><button type="button" class="go" data-prep-a="${o.id}">${o.st === 'opp' ? 'Préparer' : o.st === 'came' ? 'Préparer maintenant' : 'Continuer'}</button>${graph}<button type="button" class="x" data-id-end="${o.id}">Ranger</button></div>`;
-  else if (o.t) act = o.st === 'armed' && o.s ? '' : xcHtml(o.t);
+  else if (o.t) act = (o.st === 'armed' && o.s) || o.r ? '' : xcHtml(o.t);
   return `<div class="idc ${o.dead ? 'dead' : c}" ${o.a ? `data-open-a="${o.id}"` : o.t ? `data-open-t="${o.id}"` : ''}>
-    <div class="id-h"><b>${esc(o.inst || 'Sans instrument')} ${o.dir ? `<span class="${o.dir > 0 ? 'dir-buy' : 'dir-sell'}">${idArw(o.dir)} ${o.dir > 0 ? 'Achat' : 'Vente'}</span>` : ''}</b>${o.t && o.st !== 'armed' ? `<span data-stylive="${o.id}">${styleBadge(o.t)}</span>` : ''}<em>${o.dead ? 'Dépassée' : o.st === 'armed' ? (o.s ? 'Armée' : 'En attente') : w}</em></div>${track}
+    <div class="id-h"><b>${esc(o.inst || 'Sans instrument')} ${o.dir ? `<span class="${o.dir > 0 ? 'dir-buy' : 'dir-sell'}">${idArw(o.dir)} ${o.dir > 0 ? 'Achat' : 'Vente'}</span>` : ''}</b>${o.t && o.st !== 'armed' && o.st !== 'res' ? `<span data-stylive="${o.id}">${styleBadge(o.t)}</span>` : ''}<em>${o.dead ? 'Dépassée' : o.st === 'armed' ? (o.s ? 'Attend ta ligne' : 'Attend un prix') : w}</em></div>${track}
     ${nm ? `<p class="n">${esc(nm.slice(0, 90))}</p>` : ''}${sy[1] ? `<p class="s ${sy[0]}">${hmNb(esc(sy[1]))}</p>` : ''}
-    ${lv && lv.some(idS) ? `<div class="id-l"><span><small>entrée</small>${esc(pxTxt(lv[0]) || '—')}</span><span><small>stop</small>${esc(pxTxt(lv[1]) || '—')}</span>${idS(lv[2]) ? `<span><small>objectif</small>${esc(pxTxt(lv[2]))}</span>` : ''}${o.t && !o.s ? graph : ''}</div>` : ''}
-    ${o.s ? lnHomeHtml([o.s]) : ''}${o.o ? mlOrdRow(o.o, 'j') : ''}${act}</div>`;
+    ${lv && lv.some(idS) ? `<div class="id-l"><span><small>entrée</small>${esc(pxTxt(lv[0]) || '—')}</span><span><small>stop</small>${esc(pxTxt(lv[1]) || '—')}</span>${idS(lv[2]) ? `<span><small>objectif</small>${esc(pxTxt(lv[2]))}</span>` : ''}${o.t && !o.s && !o.r ? graph : ''}</div>` : ''}
+    ${o.s ? lnHomeHtml([o.s]) : ''}${o.o ? mlOrdRow(o.o, 'j') : ''}${o.r ? rsRow(o.r, 'j') : ''}${act}</div>`;
 }
 function idLaneHtml(L) { return L.slice(0, 4).map(idCard).join('') + (L.length > 4 || L.old ? `<p class="hint" style="margin:8px 2px 0">${[L.length > 4 ? `+ ${plur(L.length - 4, 'autre')} dans le Journal` : '', L.old ? `${plur(L.old, 'plus ancienne', 'plus anciennes')} dans Journal, Idées` : ''].filter(Boolean).join(', ')}.</p>` : ''); }
 /* la ligne elle-même : [clé, icône, titre, aperçu, ton, nombre, contenu, demande un geste maintenant ?] */
 function idLane() {
-  const L = idLive(), alive = L.filter(o => !o.dead), n = k => alive.filter(o => o.st === k).length, C = alive.find(o => o.st === 'came'), P = alive.find(o => o.st === 'prep');
+  const L = idLive(), alive = L.filter(o => !o.dead), n = k => alive.filter(o => o.st === k).length, C = alive.find(o => o.st === 'came'), P = alive.find(o => o.st === 'prep'), H = alive.find(o => o.r && rsHot(o.r));
   const one = o => `${o.inst || '—'} ${idArw(o.dir)}`.trim();
-  const sub = C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${n('armed') > 1 ? n('armed') + ' attendent' : 'Une attend'} le prix, rien à faire` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
-  return ['idee', 'target', L.length > 1 ? 'Tes idées' : 'Ton idée', sub, C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), n('came') + n('prep') + n('opp') ? 1 : 0];
+  const sub = H ? `${one(H)} en réserve : à toi de répondre` : C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${n('armed') > 1 ? n('armed') + ' attendent' : 'Une attend'} le prix, rien à faire` : n('res') ? `${n('res') > 1 ? n('res') + ' en réserve' : 'Une en réserve'}, rien à faire` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
+  return ['idee', 'target', L.length > 1 ? 'Tes idées' : 'Ton idée', sub, H || C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), H || n('came') + n('prep') + n('opp') ? 1 : 0];
 }
 /* les bougies viennent d'arriver : l'Accueil se met à jour, sans refermer ce qu'il est en train de remplir */
 function idRefresh() { if (!$('hTodo').querySelector('.xc-panel:not(.hide)')) renderHome(); }
@@ -103,7 +104,7 @@ const idOn = () => CV.on && !WT.on && !CV.shot && !CV.full && !CV.tool && !OR.sh
 function idHere() { /* gardé quelques secondes : le dessin passe ici à chaque image */
   const k = [CV.inst, dataRev, RD.v, Math.floor(Date.now() / 4000), typeof lnList === 'function' ? lnList().length : 0].join('|'); if (ID.hK === k) return ID.hL; ID.hK = k;
   const I = idS(CV.inst).toUpperCase();
-  return ID.hL = idList().filter(o => o.st !== 'armed' && o.st !== 'draft' && o.inst.toUpperCase() === I && idKeep(o, Date.now()) && !idDead(o)).map(o => {
+  return ID.hL = idList().filter(o => o.st !== 'armed' && o.st !== 'res' && o.st !== 'draft' && o.inst.toUpperCase() === I && idKeep(o, Date.now()) && !idDead(o)).map(o => {
     const now = Date.now();
     if (o.a && o.a.aNextKind === 'wait') { const w = o.a.watch; return w ? { ...o, w: true, E: wtAt(w, now), ln: !!w.geo && w.geo.type !== 'p' } : null; }
     const x = idAs(o.a || o.t), f = (v, k) => { let g = null; try { const q = JSON.parse(x[k] || ''); if (String(q.v) === String(v)) g = { did: q.did, geo: q.geo, m: q.m, s: q.s }; } catch { } const p = g ? lkAt(g, CV.inst) : NaN; return [Number.isFinite(p) ? p : ordNum(v), !!g]; };
@@ -121,18 +122,18 @@ function idDraw(x, PW, PH) {
     band(sel.S, 'rgba(255,92,108,.09)'); ln(sel.S, ORC.sl, [6, 5], 1.4); if (Number.isFinite(sel.T)) { band(sel.T, 'rgba(59,199,139,.08)'); ln(sel.T, ORC.tp, [6, 5], 1.4); }
   }
   L.forEach(o => { if (!o.ln && o.E > m.lo && o.E < m.hi) ln(o.E, idCol(o), o === sel ? [6, 4] : [2, 6], o === sel ? 1.6 : 1, o === sel ? 1 : .6); });
-  x.font = '700 11.5px system-ui,sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
+  x.font = '600 10.5px system-ui,sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
   const sr = $('srBtn'), srW = sr && sr.offsetWidth ? sr.offsetLeft + sr.offsetWidth : 0, srT = srW ? sr.offsetTop : 1e9; /* « Second regard » occupe le coin : l'étiquette se pose à côté, jamais dessous */
   const boxes = []; let up = 0, dn = 0;
   L.slice().sort((a, b) => (b === sel) - (a === sel)).forEach(o => {
     const out = o.E <= m.lo ? -1 : o.E >= m.hi ? 1 : 0; if (out > 0 ? up++ : out < 0 ? dn++ : 0) return; /* hors de l'écran : une seule étiquette par côté */
-    const t = `${out > 0 ? '↑ ' : out < 0 ? '↓ ' : ''}${o.w ? '' : idArw(o.dir) + ' '}${o.w ? 'J’attends' : o.st === 'prep' ? 'Prête' : 'Idée'}${out ? ' ' + rdNum(o.E, o.E) : ''}`, w = Math.ceil(x.measureText(t).width) + 16, h = 22, col = idCol(o);
-    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 11; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; }
-    for (let i = 0; i < 6 && boxes.some(b => bx < b.x + b.w + 4 && bx + w + 4 > b.x && by < b.y + b.h + 3 && by + h + 3 > b.y); i++) by += 25;
-    x.fillStyle = o === sel ? col : '#0d1826f2'; cvRR(x, bx, by, w, h, 8); x.fill(); x.strokeStyle = col; x.lineWidth = 1.2; x.stroke(); x.fillStyle = o === sel ? '#06121d' : col; x.fillText(t, bx + 8, by + 11.5);
+    const t = `${out > 0 ? '↑ ' : out < 0 ? '↓ ' : ''}${o.w ? '' : idArw(o.dir) + ' '}${o.w ? 'J’attends' : o.st === 'prep' ? 'Prête' : 'Idée'}${out ? ' ' + rdNum(o.E, o.E) : ''}`, w = Math.ceil(x.measureText(t).width) + 14, h = 19, col = idCol(o);
+    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 9; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; }
+    for (let i = 0; i < 6 && boxes.some(b => bx < b.x + b.w + 4 && bx + w + 4 > b.x && by < b.y + b.h + 3 && by + h + 3 > b.y); i++) by += 22;
+    x.fillStyle = o === sel ? col : '#0d1826f2'; cvRR(x, bx, by, w, h, 8); x.fill(); x.strokeStyle = col; x.lineWidth = 1.2; x.stroke(); x.fillStyle = o === sel ? '#06121d' : col; x.fillText(t, bx + 7, by + 10);
     boxes.push({ x: bx, y: by, w, h }); ID.hits.push({ id: o.id, x: bx, y: by, w, h, out });
   });
-  const tag = (v, c) => { if (Number.isFinite(v) && v > m.lo && v < m.hi) { const q = cvTagC(c); cvTag(x, cvFmt(v, cvDig()), y(v), q[0], q[1]); } };
+  const tag = (v, c) => { if (Number.isFinite(v) && v > m.lo && v < m.hi) { const q = cvTagC(c); cvTag(x, cvFit(v), y(v), q[0], q[1]); } };
   if (sel) { tag(sel.E, idCol(sel)); if (!sel.w) { tag(sel.S, ORC.sl); tag(sel.T, ORC.tp); } }
   x.restore();
 }

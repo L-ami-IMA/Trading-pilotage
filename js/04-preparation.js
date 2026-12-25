@@ -353,7 +353,7 @@ async function saveTrade(opts = {}) {
     const O = opts.ordered; ordApply(O);
     record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: O.status || 'pending', ...(O.ln ? { ln: O.ln } : {}) };
     record.ord = { app: true, cid: O.cid, at: O.at, kind: O.kind };
-    record.events.push({ date: record.updated, label: O.kind === 'line'
+    record.events.push({ date: record.updated, label: O.kind === 'res' ? 'Mise en réserve : pas assez de place sous ta ligne d’arrêt. Elle s’armera seule quand la place reviendra' : O.kind === 'line'
       ? `🎯 Entrée sur ligne armée depuis l’appli : ${({ touch: 'au contact', break: 'cassure clôturée ' + O.ln.ut, retest: 'cassure puis retour ' + O.ln.ut })[O.ln.kind]}${O.ln.kind === 'touch' && O.ln.minN ? ` (${O.ln.minN}ᵉ passage)` : ''} · lot ${O.lot}`
       : `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
   }
@@ -385,7 +385,7 @@ async function saveTrade(opts = {}) {
     if (pl && pl.armed) { await opPrepLinked(pl.armed, record.id); clearT(); renderAll(); toast(pl.diff.length ? `🎯 Fiche reliée. Attention, c’est l’ordre armé qui partira : ${pl.diff.join(', ')}.` : '🎯 Fiche reliée à ton entrée armée : au déclenchement, la position comptera préparée.', pl.diff.length > 0); goHomeTo(record.id); return; }
     if (opts.skip) { await skipTrade(record, opts.skip); clearT(); fwPassed('Rangée dans « Pas prises »'); goHomeTo(''); return; }
     if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
-    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'line' ? '🎯 Entrée sur ligne armée : ta fiche passera en exécutée au déclenchement.' : '⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
+    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'res' ? 'En réserve : elle s’armera seule dès qu’il y a la place.' : opts.ordered.kind === 'line' ? '🎯 Elle attend ta ligne : ta fiche passera en exécutée au déclenchement.' : 'Ordre posé, il attend son prix : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();

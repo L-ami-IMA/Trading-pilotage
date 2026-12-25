@@ -126,7 +126,7 @@ const MN_UT = ['W1', 'D1', '4H', 'H3', 'H1', 'M15'];
 function mnData(from) {
   const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = []; let wait = false, any = false;
   for (const inst of I) {
-    const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !(o.st === 'armed')); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && d.type !== 'arr'); if (!Lz.length && !ids.length) continue; any = true;
+    const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !['armed', 'res'].includes(o.st)); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && !ntFree(d)); if (!Lz.length && !ids.length) continue; any = true;
     const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { if (!((RD.C[inst.toUpperCase() + '|' + ut] || {}).err)) wait = true; continue; }
     const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
     const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];

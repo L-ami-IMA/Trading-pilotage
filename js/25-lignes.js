@@ -131,7 +131,7 @@ function lnChartDraw(x, PW, PH) {
     }
   }
   /* lignes armées : étiquette au bout droit */
-  x.textAlign = 'left'; x.font = 'bold 11px system-ui,sans-serif';
+  x.textAlign = 'left'; x.font = '600 10px system-ui,sans-serif';
   for (const s of armed) {
     if (!tk && !CV.shot && ML.s === 'l' + s.sid) { const d = lnGeo(s, list); if (d) { /* « Graph » d'une entrée armée : SON stop et SON objectif, comme dans le ticket */
       const K = s.lk || {}, base = lnPx(d, PW), gS = K.sl && lkGeo(K.sl, inst), gT = K.tp && lkGeo(K.tp, inst), tp = lnTpD(s), pS = gS ? lnPx(gS, PW) : ordNum(s.slD) > 0 ? lnPxOff(base, -s.side * s.slD) : null, pT = gT ? lnPx(gT, PW) : tp > 0 ? lnPxOff(base, s.side * tp) : null;
@@ -140,7 +140,7 @@ function lnChartDraw(x, PW, PH) {
       nm(pS, ORC.sl, 'SL'); nm(pT, ORC.tp, 'TP');
     } }
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
-    const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Armé : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
+    const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Attend : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
     const x0 = 8;
     x.fillStyle = '#111c2df2'; cvRR(x, x0, yy - 23, tw, 19, 6); x.fill();
     x.fillStyle = '#cfe4ff'; x.fillText(lab, x0 + 6, yy - 13);
@@ -347,8 +347,8 @@ function lnPassTxt(T) {
 
 /* ---------- armement ---------- */
 const lnActive = s => s && ['wait', 'placed', 'broken'].includes(s.state);
-async function lnArm(T, X) {
-  { const a = X.ref; await fmFor(T.inst, lnGeo(T.ln), ...lkGeos({ lk: T.lk, inst: T.inst })); X = ordState(T); if (X.miss.length) throw new Error(X.miss[0]); if (Math.abs(X.ref - a) > Math.max(lnTol(lnGeo(T.ln)), X.ln.slD / 4)) throw new Error(`Un jour fermé vient d’être pris en compte : ta ligne est à ${ordFmt(X.ref, X.dg)}, pas à ${ordFmt(a, X.dg)}. Vérifie, puis maintiens à nouveau.`); }
+/* l'entrée telle qu'elle sera surveillée (aussi gardée telle quelle en réserve, 64) */
+function lnRec(T, X) {
   const d = lnGeo(T.ln), now = Date.now(), sid = 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5);
   const s = {
     sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
@@ -356,22 +356,28 @@ async function lnArm(T, X) {
     ...(sfPack(T) ? { sf: sfPack(T) } : {}), ag: T.ag, exp: now + T.ln.exp * 36e5, side: X.d, lot: X.lot, slD: X.ln.slD, tpD: T.exit.m === 'tp' && X.ln.tpD > 0 ? X.ln.tpD : 0, exit: T.exit, fid: T.fid && T.fid !== '__new' ? T.fid : '',
     lk: lkFol(T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
   };
+  return s;
+}
+async function lnArm(T, X) {
+  { const a = X.ref; await fmFor(T.inst, lnGeo(T.ln), ...lkGeos({ lk: T.lk, inst: T.inst })); X = ordState(T); if (X.miss.length) throw new Error(X.miss[0]); if (Math.abs(X.ref - a) > Math.max(lnTol(lnGeo(T.ln)), X.ln.slD / 4)) throw new Error(`Un jour fermé vient d’être pris en compte : ta ligne est à ${ordFmt(X.ref, X.dg)}, pas à ${ordFmt(a, X.dg)}. Vérifie, puis maintiens à nouveau.`); }
+  const s = lnRec(T, X), sid = s.sid, fits = rsFits(T, X);
   if (T.from === 'prep' && T.fid) {
     await saveTrade({ ordered: { kind: 'line', status: 'armed', cid: sid, orderId: '', price: ordRaw(X.ref, X.dg), lot: ordRaw(X.lot, 3), stop: ordRaw(X.ref - X.d * X.ln.slD, X.dg), target: T.exit.m === 'tp' && X.ln.tpD > 0 ? ordRaw(X.ref + X.d * X.ln.tpD, X.dg) : '', exit: T.exit, at: s.at, ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid } } });
     s.fid = (trades.find(t => t.ctOrd && t.ctOrd.cid === sid) || {}).id || '';
   } else if (s.fid) await lnFiche(s, `🎯 Entrée sur ligne armée : ${LN_KIND[s.kind]} ${lnMinTxt(s.minN)}`, { status: 'armed', cid: sid, kind: 'line' });
   await duoSave(T, 's:' + sid); await hxSave(T, 's:' + sid);
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
+  if (fits) await rsTrack(T, X, { sid, fid: s.fid }).catch(() => { });
   let rob = false;
   if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
   daRearmed(T); await gfSettle(T);
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
-  toast(`🎯 Entrée armée : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
+  toast(`🎯 Elle attend ta ligne : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
   ordEnsure(); gfSoon(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'onglet */
-  return Object.fromEntries(Object.entries((CT && CT.orLines) || {}).filter(([, s]) => lnActive(s) || Date.now() - toTs(s.end || s.at) < 3 * 864e5));
+  return Object.fromEntries(Object.entries((CT && CT.orLines) || {}).filter(([, s]) => lnActive(s) || s.state === 'held' || Date.now() - toTs(s.end || s.at) < 3 * 864e5));
 }
 async function lnSave(s, patch) {
   const A = { ...((CT && CT.orLines) || {}) }, cur = A[s.sid]; if (!cur) return s;
@@ -662,7 +668,7 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
   const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0];
   return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}/${f(lnTpD(s) || 0)}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
-const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= 100) return c; } return ''; }; /* précision réduite seulement si nécessaire */
+const lnPlanFit = (s, cid, max = 100) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= max) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
   await fmFor(s.inst, lnGeo(s), ...lkGeos(s));
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
@@ -744,7 +750,7 @@ function lnStateTxt(s, short) {
 }
 const lnCardsHtml = () => lnList().sort((a, b) => toTs(b.at) - toTs(a.at)).map(lnCardHtml).join('') + lnDoneHtml();
 function lnDoneHtml() {
-  const done = Object.values((CT && CT.orLines) || {}).filter(s => !lnActive(s)).sort((a, b) => toTs(b.at) - toTs(a.at)).slice(0, 3);
+  const done = Object.values((CT && CT.orLines) || {}).filter(s => !lnActive(s) && s.state !== 'held').sort((a, b) => toTs(b.at) - toTs(a.at)).slice(0, 3);
   /* terminées : une ligne chacune (les 3 dernières), pour savoir ce qui s'est passé sans encombrer */
   return done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
 }
@@ -774,7 +780,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-ln-o
 /* rafraîchit Accueil / Journal quand une entrée change d'état (seulement si ce qu'on y montre a changé) */
 let LN_VSIG = '';
 function lnViewsRefresh() {
-  const sig = lnList().map(s => s.sid + s.state + (s.ordPx || '') + (s.robot ? 1 : 0) + (s.fid || '')).join('|') + '/' + ordListOrds().map(o => [o.orderId, o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].join(':')).sort().join('|'); if (sig === LN_VSIG) return; LN_VSIG = sig;
+  const sig = lnList().map(s => s.sid + s.state + (s.ordPx || '') + (s.robot ? 1 : 0) + (s.fid || '')).join('|') + '/' + ordListOrds().map(o => [o.orderId, o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].join(':')).sort().join('|') + '/' + rsSig(); if (sig === LN_VSIG) return; LN_VSIG = sig;
   try { if (curPage === 'home' && typeof renderHome === 'function') renderHome(); if (curPage === 'journal' && typeof renderTrades === 'function' && !$('jListCard').classList.contains('hide')) renderTrades(); } catch (e) { }
 }
 setInterval(() => { lnTick().catch(() => { }); }, 15000);
