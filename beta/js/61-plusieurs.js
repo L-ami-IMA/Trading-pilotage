@@ -25,9 +25,9 @@ function mlSort(A) {
 function mlSay(m) {
   if (m.pos && OR.busy[m.pos]) return ['w', 'Envoi…'];
   if (!(m.sl > 0)) return ['bad', m.pos ? 'Sans stop' : 'Stop inconnu'];
-  const g = m.d * (m.sl - m.e); if (Math.abs(g) <= Math.max(Math.abs(m.e) * 1e-9, 10 ** -m.dg / 2)) return ['ok', 'Break even'];
-  if (g > 0) return ['ok', m.R > 0 ? `Protégé +${frN(g / m.R, 1).replace(',0', '')} R` : 'Stop protégé'];
-  return m.risk > 0 ? ['', expTxt(m.risk)] : ['w', 'Risque inconnu'];
+  const g = m.d * (m.sl - m.e); if (Math.abs(g) <= Math.max(Math.abs(m.e) * 1e-9, 10 ** -m.dg / 2)) return ['ok', 'Break even', exPc(0)];
+  if (g > 0) return ['ok', m.R > 0 ? `Protégé +${frN(g / m.R, 1).replace(',0', '')} R` : 'Stop protégé', exPc(0)];
+  return m.risk > 0 ? ['', opEur(m.risk), exPc(m.risk)] : ['w', 'Risque inconnu'];
 }
 /* carte repliée : ce qui réclame une décision, ou change la suite, reste écrit sur la ligne */
 const mlDuo = k => { const L = duoOf(k).filter(gfLive); return L.length ? `<span class="ml-n">Une seule des deux, avec ${L.map(x => gfNm(x)).join(' et ')}</span>` : ''; };
@@ -39,9 +39,9 @@ const mlNow = m => { const p = m.d * (m.px - m.e); return !Number.isFinite(p) ? 
 const mlLots = v => Number.isFinite(v) ? `${ordLotTxt(v)} lot${v >= 2 ? 's' : ''}` : '';
 const mlBtn = (w, k, lab, inner, note = '', cls = '') => w === 'j' ? `<button type="button" class="ml-r go ${cls}" data-mlj="${esc(k)}" aria-label="${esc(lab)}. Toucher pour voir">${inner}${cvIc('chev')}${note}</button>` : `<button type="button" class="ml-r ${cls}" data-ml="${w}" data-mlk="${esc(k)}" aria-expanded="false" aria-label="${esc(lab)}. Toucher pour ouvrir">${inner}${cvIc('chev')}${note}</button>`;
 function mlRow(w, m) {
-  const [c, s] = mlSay(m), min = (Date.now() - m.at) / 6e4;
-  return mlBtn(w, m.key, `${m.inst}, ${m.d > 0 ? 'achat' : 'vente'}, ${s}`, `<span class="ml-w"><b>${cvIc2(m.d)}${esc(m.inst)}</b><small>${mlLots(m.lots)}${m.t || !m.pos ? `<i>${min >= 0 && m.at ? ', ' + esc(fmtDur(min)) : ''}</i>` : ', <em>sans fiche</em>'}</small></span>
-    <span class="ml-b" data-mlb="${esc(m.key)}">${ordPosBar(m.d, m.e, m.sl, m.tp, m.px)}</span><span class="ml-v"><b data-mlv="${esc(m.key)}">${mlNow(m)}</b><small class="${c}">${s}</small></span>`, mlNote(m) + (w === 'j' ? mlFrom(m.t) : ''));
+  const [c, s, pc] = mlSay(m), min = (Date.now() - m.at) / 6e4;
+  return mlBtn(w, m.key, `${m.inst}, ${m.d > 0 ? 'achat' : 'vente'}, ${s}${pc ? `, ${pc} ${EX_L}` : ''}`, `<span class="ml-w"><b>${cvIc2(m.d)}${esc(m.inst)}</b><small>${mlLots(m.lots)}${m.t || !m.pos ? `<i>${min >= 0 && m.at ? ', ' + esc(fmtDur(min)) : ''}</i>` : ', <em>sans fiche</em>'}</small></span>
+    <span class="ml-b" data-mlb="${esc(m.key)}">${ordPosBar(m.d, m.e, m.sl, m.tp, m.px)}</span><span class="ml-v"><b data-mlv="${esc(m.key)}">${mlNow(m)}</b><small class="${c}">${s}${pc ? `<i>, ${pc}</i>` : ''}</small></span>`, mlNote(m) + (w === 'j' ? mlFrom(m.t) : ''));
 }
 /* carte ouverte : elle prend la place de sa ligne ; son titre ou la flèche la replie */
 const mlOpen = (w, k, card) => `<div class="ml-o" data-mlo="${w}" data-mlk="${esc(k)}">${card}<button type="button" class="ml-x" data-ml="${w}" data-mlk="${esc(k)}" aria-expanded="true" aria-label="Replier">${cvIc('chev')}</button></div>`;
@@ -67,45 +67,45 @@ function mlHome(live, psy) {
 const mlSum = (A, end) => { const v = A.filter(Number.isFinite).reduce((a, b) => a + b, 0); return v > 0 ? end(v) : ''; };
 /* écart entre l'ordre et le prix du moment */
 const mlDist = o => { const S = OR.spec[Number(o.tradeData.symbolId)] || {}, q = ordQuote(S.id), px = ordSide(o.tradeData.tradeSide) > 0 ? q.ask : q.bid, v = Math.abs(px - Number(o.limitPrice || o.stopPrice)); return Number.isFinite(v) ? `<b>${ordFmt(v, v >= 10 ? 0 : Math.min(ordDg(S), 1))} pts</b><small>du prix</small>` : ''; };
+const mlAway = o => { const m = mlDist(o).match(/<b>(.*?)<\/b>/); return m ? 'à ' + m[1] : '—'; }; /* « à 81 pts » du prix */
 function mlOrdRow(o, w = 's') {
   const id = String(o.orderId), S = OR.spec[Number(o.tradeData.symbolId)] || {}, d = ordSide(o.tradeData.tradeSide), lots = S.lotSize ? Number(o.tradeData.volume) / S.lotSize : NaN, inst = S.inst || ctInstr(S.name || '');
   const kind = o.orderType === 2 || o.orderType === 'LIMIT' ? 'limit' : 'stop', nosl = !(Number(o.stopLoss) > 0);
-  return mlBtn(w, 'o' + id, `Ordre ${inst} en attente`, `<span class="ml-w"><b>${cvIc2(d)}${esc(inst)}</b><small>${mlLots(lots)}</small></span><span class="ml-m"><b>${ordFmt(Number(o.limitPrice || o.stopPrice), ordDg(S))}</b><small>${OR.busy['o' + id] ? 'envoi…' : nosl ? '<em class="bad">sans stop</em>' : 'ordre ' + ordKindShort(kind)}</small></span><span class="ml-v" data-odist="${id}">${mlDist(o) || '—'}</span>`, gfCid(o) ? mlDuo('c:' + gfCid(o)) : '', 'pend');
+  return mlBtn(w, 'o' + id, `Ordre ${inst} en attente`, `<span class="ml-w"><b>${cvIc2(d)}${esc(inst)}</b><small>${mlLots(lots)}</small></span><span class="ml-m"><b>${ordFmt(Number(o.limitPrice || o.stopPrice), ordDg(S))}</b><small>${OR.busy['o' + id] ? 'envoi…' : 'ordre ' + ordKindShort(kind)}</small></span><span class="ml-v"><b data-odr="${id}">${mlAway(o)}</b><small>${nosl ? '<em class="bad">sans stop</em>' : exMini(exOrd(o)) || '<em>risque inconnu</em>'}</small></span>`, gfCid(o) ? mlDuo('c:' + gfCid(o)) : '', 'pend');
 }
 function mlLnRow(s, w = 's') {
   const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5));
-  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(s.lot)}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
+  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(s.lot)}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? `reste ${h} h` : 'bientôt fini'}</b><small>${exMini(exLn(s)) || '<em>risque inconnu</em>'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
 }
 function mlSheet(P, O, LN) { /* '' = une seule chose en cours : les cartes d'avant suffisent */
   if (P.length + O.length + LN.length < 2) return '';
   const f = OR.edit ? String(OR.edit.pos) : OR.trp ? String(OR.trp.pos) : ''; if (f) ML.s = f; /* un réglage en cours garde sa carte ouverte */
-  const pv = pvMap(), M = mlSort(P.map(po => mlOfPo(po))), op = (k, row, card) => ML.s === k ? mlOpen('s', k, card()) : row();
-  const wO = O.map(o => { const S = OR.spec[Number(o.tradeData.symbolId)] || {}; return Math.abs(Number(o.limitPrice || o.stopPrice) - Number(o.stopLoss || NaN)) * Number(o.tradeData.volume) / S.lotSize * pv[String(S.inst || '').toUpperCase()]; });
-  const wL = LN.map(s => ordNum(s.slD) * s.lot * pv[String(s.inst || '').toUpperCase()]), wait = v => `${opEur(v)} de plus si tout part`;
+  const M = mlSort(P.map(po => mlOfPo(po))), op = (k, row, card) => ML.s === k ? mlOpen('s', k, card()) : row();
+  const wO = O.map(exOrd), wL = LN.map(exLn), wait = v => exWith(v, `${opEur(v)} de plus`);
   /* graphique ouvert : ce qui est sur CE graphique d'abord, le reste dessous */
   const I = CV.on ? String(CV.inst || '').toUpperCase() : '', me = i => String(i || '').toUpperCase() === I, here = M.filter(m => me(m.inst)), away = M.filter(m => !me(m.inst)), cut = here.length > 0 && away.length > 0;
   if (I) { const z = o => me((OR.spec[Number(o.tradeData.symbolId)] || {}).inst) ? 0 : 1; O = O.slice().sort((a, b) => z(a) - z(b)); LN = LN.slice().sort((a, b) => (me(a.inst) ? 0 : 1) - (me(b.inst) ? 0 : 1)); }
-  const part = (A, l) => A.length ? mlHead(A.length, l, [mlSum(A.map(m => m.risk), v => expTxt(v)), mlNoSl(A)].filter(Boolean).join(', ')) + A.map(m => op(m.key, () => mlRow('s', m), () => ordPosCard(OR.pos[m.key]))).join('') : '', pl = A => A.length > 1 ? 'positions' : 'position';
+  const part = (A, l) => A.length ? mlHead(A.length, l, [cut && A.length > 1 && mlSum(A.map(m => m.risk), v => exWith(v, expTxt(v))), mlNoSl(A)].filter(Boolean).join(', ')) + A.map(m => op(m.key, () => mlRow('s', m), () => ordPosCard(OR.pos[m.key]))).join('') : '', pl = A => A.length > 1 ? 'positions' : 'position';
   return `<div class="ml">${cut ? part(here, `${pl(here)} ${esc(here[0].inst)}`) + part(away, 'sur d’autres marchés') : part(M, pl(M))}
-    ${O.length ? mlHead(O.length, O.length > 1 ? 'ordres en attente' : 'ordre en attente', mlSum(wO, wait)) + O.map(o => op('o' + o.orderId, () => mlOrdRow(o), () => ordOrdCard(o))).join('') : ''}
-    ${LN.length ? mlHead(LN.length, LN.length > 1 ? 'entrées sur une ligne' : 'entrée sur une ligne', mlSum(wL, wait)) + LN.map(s => op('l' + s.sid, () => mlLnRow(s), () => lnCardHtml(s))).join('') : ''}</div>`;
+    ${O.length ? mlHead(O.length, O.length > 1 ? 'ordres en attente' : 'ordre en attente', O.length > 1 && mlSum(wO, wait)) + O.map(o => op('o' + o.orderId, () => mlOrdRow(o), () => ordOrdCard(o))).join('') : ''}
+    ${LN.length ? mlHead(LN.length, LN.length > 1 ? 'entrées sur une ligne' : 'entrée sur une ligne', LN.length > 1 && mlSum(wL, wait)) + LN.map(s => op('l' + s.sid, () => mlLnRow(s), () => lnCardHtml(s))).join('') : ''}</div>`;
 }
 
 /* un ordre ou une entrée précise, dans Ordre → En cours, sa carte ouverte */
-function mlShow(k) { ML.s = k; ordOpen({ fresh: false, tab: 'pos' }); setTimeout(mlSee, 80); }
+function mlShow(k) { ML.s = k; ML.at = Date.now(); ordOpen({ fresh: false, tab: 'pos' }); setTimeout(mlSee, 80); }
 
 /* Journal, tout en haut : ce qui est ouvert, ce qui attend un prix, ce qui attend une ligne. Une liste à la fois, les nombres toujours visibles.
    Avant (25/12, sa question) : les entrées armées étaient plus bas, sous la frise, et un ordre à un prix passé sans fiche n'apparaissait nulle part. */
 let mlJ = 'p';
 function mlJournal() { /* { h: ce qui s'affiche, ids: fiches déjà montrées par leur ordre } */
   const st = $('jStatus').value, asks = ['', 'today', 'open'].includes(st) && !jQ() && !jM(), wait = ['', 'open', 'today', 'prep'].includes(st) && !jM(), me = i => !jQ() || String(i || '').toLowerCase().includes(jQ());
-  const A = asks ? opAsk() : [], M = mlSort(trades.filter(t => isExec(t) && !isClosed(t) && jMatch(t) && passStatus(t, st)).map(mlOfT)), pv = pvMap(), sp = o => OR.spec[Number(o.tradeData.symbolId)] || {};
+  const A = asks ? opAsk() : [], M = mlSort(trades.filter(t => isExec(t) && !isClosed(t) && jMatch(t) && passStatus(t, st)).map(mlOfT)), sp = exSpec;
   const O = wait ? ordListOrds().filter(o => me(sp(o).inst)) : [], L = wait ? lnList().filter(s => me(s.inst)).sort((a, b) => a.exp - b.exp) : [];
-  const fo = o => trades.find(t => ordPendOf(t) && String(t.ctOrd.orderId || '') === String(o.orderId)), fic = t => t ? `<button type="button" class="op-prep" data-t="${t.id}">Voir ma fiche</button>` : '', g = (a, b) => b ? `<div class="ml-g">${a}${b}</div>` : a, plus = v => `${opEur(v)} de plus si tout part`;
+  const fo = o => trades.find(t => ordPendOf(t) && String(t.ctOrd.orderId || '') === String(o.orderId)), fic = t => t ? `<button type="button" class="op-prep" data-t="${t.id}">Voir ma fiche</button>` : '', g = (a, b) => b ? `<div class="ml-g">${a}${b}</div>` : a, plus = v => exWith(v, `${opEur(v)} de plus si tout part`) + (exPc(v) ? ' ' + EX_L : '');
   const S = [
-    ['p', 'En cours', A.length + M.length, [mlSum(M.map(m => m.risk), v => expTxt(v)), mlNoSl(M)].filter(Boolean).join(', '), () => `${opFreshHtml()}${A.length ? `<div class="js-l">${opAskRows(A)}</div>` : ''}${M.map(m => mlRow('j', m)).join('')}`],
-    ['o', 'En attente', O.length, mlSum(O.map(o => Math.abs(Number(o.limitPrice || o.stopPrice) - Number(o.stopLoss || NaN)) * Number(o.tradeData.volume) / sp(o).lotSize * pv[String(sp(o).inst || '').toUpperCase()]), plus), () => O.map(o => g(mlOrdRow(o, 'j'), fic(fo(o)))).join('')],
-    ['l', 'Armées', L.length, mlSum(L.map(s => ordNum(s.slD) * s.lot * pv[String(s.inst || '').toUpperCase()]), plus), () => L.map(s => g(mlLnRow(s, 'j'), s.fid ? fic(trades.find(t => t.id === s.fid)) : opPrepBtn(s))).join('')]
+    ['p', 'En cours', A.length + M.length, [mlSum(M.map(m => m.risk), v => exWith(v, expTxt(v)) + (exPc(v) ? ' ' + EX_L : '')), mlNoSl(M)].filter(Boolean).join(', '), () => `${opFreshHtml()}${A.length ? `<div class="js-l">${opAskRows(A)}</div>` : ''}${M.map(m => mlRow('j', m)).join('')}`],
+    ['o', 'En attente', O.length, mlSum(O.map(exOrd), plus), () => O.map(o => g(mlOrdRow(o, 'j'), fic(fo(o)))).join('')],
+    ['l', 'Armées', L.length, mlSum(L.map(exLn), plus), () => L.map(s => g(mlLnRow(s, 'j'), s.fid ? fic(trades.find(t => t.id === s.fid)) : opPrepBtn(s))).join('')]
   ].filter(x => x[2]), ids = new Set([...O.map(fo).filter(Boolean).map(t => t.id), ...L.map(s => s.fid).filter(Boolean)]);
   if (!S.length) return { h: '', ids }; const on = S.find(x => x[0] === mlJ) || S[0];
   const head = S.length > 1 ? `<div class="ml-tabs" role="tablist">${S.map(x => `<button type="button" role="tab" class="${x === on ? 'on' : ''} ${x[0]}" aria-selected="${x === on}" data-mljt="${x[0]}"><b>${x[2]}</b>${x[1]}</button>`).join('')}</div><p class="ml-sum">${[{ p: '', o: 'Attendent leur prix', l: 'Attendent leur ligne' }[on[0]], on[3]].filter(Boolean).join(', ')}</p>` : mlHead(on[2], { p: 'en cours', o: 'en attente d’un prix', l: on[2] > 1 ? 'armées sur une ligne' : 'armée sur une ligne' }[on[0]], on[3]);
@@ -119,11 +119,11 @@ function mlLive() {
     const h = ordPosBar(m.d, m.e, m.sl, m.tp, m.px), v = el.parentElement.querySelector('[data-mlv]'), n = mlNow(m);
     if (el.__h !== h) { el.__h = h; el.innerHTML = h; } if (v && v.textContent !== n) v.textContent = n;
   });
-  document.querySelectorAll('[data-mlj] [data-odist]').forEach(el => { if (!el.offsetParent) return; const o = OR.ord[el.dataset.odist], h = o && mlDist(o); if (h && el.innerHTML !== h) el.innerHTML = h; });
+  document.querySelectorAll('[data-odr],[data-odist]').forEach(el => { if (!el.offsetParent) return; const r = el.dataset.odr, o = OR.ord[r || el.dataset.odist], h = o && (r ? mlAway(o) : mlDist(o)); if (h && h !== '—' && el.__h !== h) { el.__h = h; el.innerHTML = h; } }); /* partout où il est affiché : avant, seulement au premier endroit trouvé */
 }
 /* ouvrir ou replier : ce que tu touches reste sous ton doigt */
 function mlTog(w, k, el) {
-  if (OR.hold || Date.now() - (OR.tapAt || 0) < 450) return; const y = el.getBoundingClientRect().top, open = ML[w] !== k; ordVib(8);
+  if (OR.hold || Date.now() - (OR.tapAt || 0) < 450 || (w === 's' && Date.now() - (ML.at || 0) < 500)) return; /* la feuille vient de s'ouvrir sous le doigt : un double toucher ne referme pas la carte */ const y = el.getBoundingClientRect().top, open = ML[w] !== k; ordVib(8);
   if (w === 's') { if (OR.edit || OR.trp) { OR.edit = null; OR.trp = null; } } ML[w] = open ? k : '';
   if (document.activeElement && document.activeElement.tagName === 'INPUT') document.activeElement.blur();
   if (w === 'h') renderHome(); else { ordRenderPos(); mlFit(ML.s); }

@@ -97,13 +97,12 @@ function hmRingMove() {
   if (was.length === now.length) svg.querySelectorAll('.hr-s').forEach((x, i) => { if (was[i] !== now[i]) x.classList.add('chg'); });
 }
 function hmDialHtml(V) {
-  const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), lost = Math.max(0, -d.pnl), used = dayLoss(d), live = hmLiveN() > 0, left = mp ? Math.max(0, mp - d.n) : 0;
+  const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), E = exNow(), lost = E.loss, used = E.loss + E.eur, live = hmLiveN() > 0, left = mp ? Math.max(0, mp - d.n) : 0;
   const sub = V.vol ? 'Par choix, jusqu’à demain' : V.pause > 0 ? `Pause : ${V.pause} min` : V.vt === 'bad' ? 'Plus d’entrée aujourd’hui' : !mp ? (d.n ? `${plur(d.n, 'position')} aujourd’hui` : 'Aucune position') : !left ? 'Plus de position' : d.n ? `Encore ${left} position${left > 1 ? 's' : ''}` : `${plur(left, 'position')} max`;
   const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} € par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} €` : ''].filter(Boolean).join(', ');
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
   const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
-  const eu = v => v < 10 ? frN(v, 2) : Math.round(v); /* petites mises : les centimes comptent aussi (23/12 : sa perte du jour ne s'affichait pas sous 0,50 €) */
-  const use = stop && used > 0.004 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${lost > 0.004 ? Math.max(1.5, Math.min(100, 100 * lost / stop)).toFixed(1) : 0}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.004 ? `<b class="l">${eu(lost)} € ${lost < 2 ? 'perdu' : 'perdus'} aujourd’hui</b>` : '', d.exposed > 0.004 ? `<b class="p">${d.expEst ? '≈ ' : ''}${eu(d.exposed)} € ${d.exposed < 2 ? 'exposé' : 'exposés'}</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
+  const use = exGauge(E, V.vt === 'bad' || !!V.vol); /* petites mises : les centimes comptent aussi */
   return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
       ${live ? '' : st('l', per ? Math.round(per) + ' €' : '—', 'max par trade')}

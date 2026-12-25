@@ -206,7 +206,7 @@ const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* peti
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))} sur ${eur(B.lim)}` : '') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
@@ -297,7 +297,7 @@ function opOrderGo(id) { const t = trades.find(x => x.id === id); if (!t) return
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-graph-t]'), o = e.target.closest('[data-ord-manage]'), p = e.target.closest('[data-ord-go]');
   if (g) { e.stopPropagation(); ordVib(8); opGraph(trades.find(t => t.id === g.dataset.graphT)); return; }
-  if (o) { ordOpen({ tab: 'pos', fresh: false }); return; }
+  if (o) { const t = trades.find(x => x.id === o.dataset.ordManage), s = t && lnList().find(x => x.fid === t.id); if (s) mlShow('l' + s.sid); else if (t && t.ctOrd && t.ctOrd.orderId) mlShow('o' + t.ctOrd.orderId); else ordOpen({ tab: 'pos', fresh: false }); return; } /* sa carte, pas la liste entière */
   /* fiche prête : directement le ticket si tout est encore vert, sinon l'endroit qui bloque */
   if (p) opOrderGo(p.dataset.ordGo);
 });

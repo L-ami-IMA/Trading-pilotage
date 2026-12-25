@@ -558,6 +558,12 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · LE MOT « JEU » EST BANNI (« On ne joue pas ici ») : « 11 € exposés » (`expTxt`), partout, phrases comprises.
     · STOP SUR UNE OBLIQUE QUI L'ÉLOIGNERAIT (`lkFixe`) : achat et ligne qui descend, vente et ligne qui monte → « Stop fixe : ta ligne descend, il ne la suivra pas », au lieu de « suit ». Seul le texte était faux.
     · Corrigé au passage : le prix d'un instrument découvert à une relecture n'était pas demandé (`ordSubNeeded` après `ordReconcile`, et son argument `also` était perdu).
+  - EXPOSITION EN % (`62-exposition.js`, `ex*`, 25/12, 15 h 07, sa demande : « un pourcentage de la position vis à vis de mon expo max… si elle devient BE, le pourcentage tombe à 0 »). Essais : `tests/exposition.py`.
+    · 100 % = sa ligne d'arrêt du jour (`dayStopLine`), pas son max par trade : lecture de Claude, dite à lui le 25/12, à changer s'il pensait à l'autre. Exposé = lot ENCORE ouvert × distance entrée → stop du moment ; break even ou protégée = 0 %.
+      Disponible = ligne d'arrêt − pertes du jour − exposé (`exNow`). Clôturée sans perte = tout revient ; en perte = la perte reste comptée ; un gain n'agrandit jamais la ligne.
+    · Jauge (`exGauge`) sur l'Accueil et en tête d'Ordre → En cours : perdu, exposé, hachuré = ce qui attend, vide = disponible. « Une seule des deux » : la plus lourde seulement. Sans stop ou valeur du point inconnue = dit, jamais compté zéro en silence. Sans ligne d'arrêt : montants seuls.
+      Journée finie (Stop ou arrêtée) : « disponibles » ne s'affiche pas, ce serait une invitation. AFFICHAGE SEULEMENT : aucune règle d'envoi ne lit ce fichier ; ce qui prévient reste `opWarn`.
+    · Carte d'un ordre en attente et d'une entrée armée : montant de plus, part, ce qu'il resterait, « Graph » (`exGraph`, clés `o<ordre>` / `l<sid>` : ses trois niveaux à l'écran ; ceux d'une entrée armée sont dessinés par `lnChartDraw`), « Ma fiche ». « Gérer l'ordre » d'une fiche ouvre SA carte.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -618,7 +624,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**Rien en attente dans la bêta.** Publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En attente dans la bêta (pas publié, question posée le 25/12)** : l'exposition en %, ce qu'il reste disponible, « Graph » sur un ordre en attente ou une entrée armée.
+**En service** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Sa clé** : la vraie appli a la même clé cTrader que la bêta depuis le 25/12 ; il ne passe plus d'ordre depuis la bêta. Un ordre BTC démo est parti de la vraie appli.
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
