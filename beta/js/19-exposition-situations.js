@@ -123,7 +123,7 @@ var SIT_DEF = {
   gains: ['🚀', 'Après une série de gains', 'tes 2 dernières positions étaient gagnantes'],
   nth: ['🔢', '2ᵉ position du jour ou plus', 'tu as déjà pris position aujourd’hui'],
   noprep: ['⚡', 'Entrée sans fiche', 'aucune préparation écrite avant d’entrer'],
-  rush: ['⏱', 'Fiche faite dans la foulée', 'moins de 3 min entre la fiche et l’entrée'],
+  rush: ['⏱', 'Fiche faite dans la foulée', 'moins de 3 min entre l’idée et l’entrée'],
   big: ['⚖️', 'Risque au-dessus de ton habitude', 'plus de 1,3 × ton risque médian'],
   late: ['🌙', 'Heure inhabituelle', 'en dehors de tes heures habituelles']
 };
@@ -191,17 +191,26 @@ function sitsAt(at, o = {}) {
     if (B) { const [lo, hi] = B, d = new Date(at), h = d.getHours() + d.getMinutes() / 60; if (h < lo - 0.5 || h > hi + 0.5) out.push('late'); } }
   return SIT_ORDER.filter(k => out.includes(k));
 }
+/* « faite dans la foulée » : le compte part du moment où l'idée a été gardée (son accord, 25/12), pas de la fiche finie plus tard.
+   L'idée reliée la plus ancienne, sur le même instrument ; sans idée, la fiche elle-même, comme avant. base = 0 : heure inconnue, rien n'est dit. */
+let _anaT = null;
+function ideaTs(links, instr) {
+  if (!links || !links.length) return 0; if (!_anaT || _anaT.src !== analyses || _anaT.rev !== dataRev) _anaT = { src: analyses, rev: dataRev, m: new Map(analyses.map(a => [a.id, a])) };
+  const I = String(instr || '').trim().toUpperCase(), L = links.map(id => _anaT.m.get(id)).filter(a => a && (!I || !a.aInstrument || String(a.aInstrument).trim().toUpperCase() === I)).map(a => toTs(a.created || a.aDate)).filter(x => x > 0);
+  return L.length ? Math.min(...L) : 0;
+}
+const thinkTs = (base, links, instr) => { const i = base ? ideaTs(links, instr) : 0; return i ? Math.min(base, i) : base; };
 /* situations d'une position : figées à l'entrée si connues, sinon recalculées */
 function sitsOfTrade(t) {
   if (!isExec(t)) return [];
   if (Array.isArray(t.sits)) return t.sits;
   const M = tIx().sits; if (M.has(t)) return M.get(t);
-  const S = sitsAt(execTsOf(t), { retro: t.source === 'retro', risk: riskAtEntry(t), createdTs: t.source === 'retro' ? 0 : toTs(t.created), excludeId: t.id, instr: t.tInstrument || '' }); M.set(t, S); return S;
+  const S = sitsAt(execTsOf(t), { retro: t.source === 'retro', risk: riskAtEntry(t), createdTs: t.source === 'retro' ? 0 : thinkTs(toTs(t.created), t.links, t.tInstrument), excludeId: t.id, instr: t.tInstrument || '' }); M.set(t, S); return S;
 }
 /* maintenant, pour une position sur le point d'être prise (c = position candidate) */
 function sitsNow(c = {}) {
   const lot = num(c.tLotActual || c.tLotPlan), risk = riskReal({ ...c, tLotActual: c.tLotActual || c.tLotPlan, tEntryActual: c.tEntryActual || c.tEntryPlan }) || num(c.tRisk) || 0;
-  return sitsAt(Date.now(), { retro: !!c.retro, risk, createdTs: c.forEntry ? (c.created ? toTs(c.created) : (window.__prepOpenedAt || 0)) : 0, excludeId: c.id, instr: c.forEntry || c.tInstrument ? (c.tInstrument || '') : undefined, pol: fxPolN(c.tFx) > 0, now: true });
+  return sitsAt(Date.now(), { retro: !!c.retro, risk, createdTs: c.forEntry ? thinkTs(c.created ? toTs(c.created) : (window.__prepOpenedAt || 0), c.links, c.tInstrument) : 0, excludeId: c.id, instr: c.forEntry || c.tInstrument ? (c.tInstrument || '') : undefined, pol: fxPolN(c.tFx) > 0, now: true });
 }
 /* ton passé dans cette situation (au moins 5 positions) */
 function sitMirror(k) {

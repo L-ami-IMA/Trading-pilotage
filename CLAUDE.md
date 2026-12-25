@@ -497,6 +497,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · TES LECTURES (`55-lectures.js`, Évolution → Résultats) : entrée, stop et objectif écrits avant = une lecture, prise ou pas, jugée avec les bougies (M15, puis M1 dès qu'une bougie contient deux niveaux). `x.rd` { r: ok | ko | miss | inv | none | nd, at, k, R, t0 } ; niveaux changés = nouvelle lecture, l'ancienne reste dans `x.rdOld`.
       Comparées au hasard avec ses ratios (1 / (1 + R)) ; « trop tôt » sous 20 ; « mieux que le hasard » seulement à 1,6 écart type. JAMAIS d'argent ni de R manqué. Position sans fiche, fiche faite après coup, suiveur sans objectif : pas comptés.
     · TA LEÇON (`cfLesson`, 35) : sous « Le graphique » dans la Confrontation, une seule, même endroit et même réaction (à défaut même endroit), un trade avec écart d'abord. Rien de pareil = rien.
+    · « FAITE DANS LA FOULÉE » (moins de 3 min avant l'entrée) : le compte part du moment où l'IDÉE a été gardée, pas de la fiche finie (son « Oui », 25/12, 3 h 01 ; `thinkTs`, `ideaTs` dans 19). Même instrument seulement, la plus ancienne des idées reliées ;
+      sans idée, la fiche elle-même, comme avant. Les situations déjà figées dans une fiche (`t.sits`) ne changent pas.
     · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
   - ENTRETIEN (`56-entretien.js`, 25/12, à sa demande). Règle : l'appli s'en occupe, elle ne parle que si elle a besoin de lui. Essais : `tests/entretien.py`.
     · CLÉ (`ke*`) : 30 jours. Renouvelée seule après 20 jours (`keTick`, connexion à part, jamais pendant un ordre), bêta comprise. Renouveler ANNULE l'ancienne clé et coupe les sessions ouvertes (confirmé par le forum cTrader) : les autres connexions sont refermées, elles se rouvrent.
@@ -548,8 +550,8 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
   Le 24/12 à 2 h, tout passe : accueil, plan 41, preparer 53, confrontation 98, comportement 79, journal 35, arret 26, onglets 36, fiabilite 26, suiveur 32, origine 30, regard 99, mise 14, couleurs 41, historique 11, plein 90, film 46, memoire 30,
   evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
   Relancé en entier le 24/12 au soir après la v5, puis après les tests de solidité : TOUT passe (garde 88, feries 30, robot4 58, ordres 103, pannes 30, calculs 13…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
-  Relancé en entier dans la nuit du 24 au 25/12 avec la fiche unique (`idees` 84, preparer 56, confrontation 98, photo 54, publication…) : TOUT passe, plus 1 600 gestes au hasard (téléphone, 360 px, sans cTrader, en Stop), aucune erreur.
-  Le 25/12 vers 3 h, après l'entretien, le bilan et les mots (`entretien` 88, `paroles` 67) : toute la série repassée, tout passe. `preparer.py` peut échouer quand trois séries tournent en même temps : le relancer seul.
+  Relancé en entier dans la nuit du 24 au 25/12 avec la fiche unique (`idees` 91 depuis le 25/12, preparer 56, confrontation 98, photo 54, publication…) : TOUT passe, plus 1 600 gestes au hasard (téléphone, 360 px, sans cTrader, en Stop), aucune erreur.
+  Le 25/12 vers 3 h, après l'entretien, le bilan et les mots (`entretien` 88, `paroles` 67) : toute la série repassée, tout passe. `preparer.py` peut échouer quand deux ou trois séries tournent en même temps : le relancer seul.
   `feries.py` échouait la nuit d'un vendredi (son faux jour férié tombait sur le week-end) : c'était l'essai, corrigé.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
@@ -622,7 +624,6 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 
 **Décisions qui lui appartiennent (ne rien changer sans lui)**
 - Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
-- « Fiche faite dans la foulée » (moins de 3 min entre la fiche et l'entrée) compte depuis l'enregistrement de la FICHE, pas depuis l'idée gardée plus tôt. Avec la fiche unique, une idée mûrie depuis le matin puis finie en 2 min la déclenche. Question posée le 25/12.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Comptage des éléments : une même ligne peut compter deux fois (niveau + cassure, S/R + 3ᵉ passage) dans l'avantage. Question posée le 23/12.
 - Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, pas de retour négatif ; à remettre s'il le demande.

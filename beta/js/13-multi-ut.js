@@ -176,7 +176,7 @@ $('btnExecuted').onclick = async () => {
     const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });
     if (pre.ack && !armOnce($('btnExecuted'))) { toast(`À vérifier : ${pre.notes.join(' ; ')}. Corrige si tu peux. ${typeof ordAvail === 'function' && ordAvail() ? 'Touche à nouveau pour ouvrir le ticket quand même.' : 'Déjà entré ? Touche à nouveau pour enregistrer quand même.'}`, true); return; } }
   { const old = trades.find(x => x.id === $('tId').value), g0 = k => String($(k)?.value ?? '').trim();
-    const g = await sitGate({ id: $('tId').value || '__new', created: old?.created, tInstrument: g0('tInstrument'), tDirection: g0('tDirection'), tStop: g0('tStop'), tFx: g0('tFx'), tEntryActual: entry, tLotActual: lot, tLotPlan: g0('tLotPlan'), tRisk: g0('tRisk') });
+    const g = await sitGate({ id: $('tId').value || '__new', created: old?.created, links: linkedIds(), tInstrument: g0('tInstrument'), tDirection: g0('tDirection'), tStop: g0('tStop'), tFx: g0('tFx'), tEntryActual: entry, tLotActual: lot, tLotPlan: g0('tLotPlan'), tRisk: g0('tRisk') });
     if (g.v === 'cancel') return;
     if (g.v === 'skip') { await saveTrade({ skip: 'risk', sit: g }); return; }
     window.__sitG = g; }
