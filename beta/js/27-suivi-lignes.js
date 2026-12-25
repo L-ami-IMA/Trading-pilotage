@@ -155,13 +155,14 @@ async function folOrd(o, F) {
   const s = (CT.orSent || {})[F.cid]; if (s) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...s, sl, ...(tp > 0 ? { tp } : {}) } } }); /* stop de départ = celui de l'ordre au moment où il se remplit */
 }
 /* ligne de la carte « En cours » : ce qui suit quoi, et comment l'arrêter */
+const lkFixe = (g, d) => !!(d && g && g.type === 'seg' && g.a && g.b && g.b.t !== g.a.t && d * (g.b.p - g.a.p) * (g.b.t > g.a.t ? 1 : -1) < 0); /* achat et ligne qui descend, vente et ligne qui monte */
 function folHtml(x, posId) {
   const F = folOf(x); if (!F || (!posId && F.s.ln)) return '';
   const led = (!F.f.sl || !x.stopLoss || folLed(F.cid, 'S')) && (!F.f.tp || !(Number(x.takeProfit) > 0) || folLed(F.cid, 'T'));
-  const st = posId ? folSt(posId) : {}, note = FO.note[posId || 'o' + x.orderId] || '', p = [];
-  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g) p.push(`stop ${F.f.sl.m > 0 ? lkMTxt(F.f.sl.m) + ' pts derrière ' : ''}<b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
+  const st = posId ? folSt(posId) : {}, note = FO.note[posId || 'o' + x.orderId] || '', p = [], d = ordSide(x.tradeData.tradeSide); let fix = '';
+  if (F.f.sl && !st.slOff && !x.trailingStopLoss) { const g = folLine(F.f.sl, F.s.inst); if (g && lkFixe(g, d)) fix = `<span>Stop fixe : ta ligne ${d > 0 ? 'descend' : 'monte'}, il ne la suivra pas</span>`; else if (g) p.push(`stop ${F.f.sl.m > 0 ? lkMTxt(F.f.sl.m) + ' pts derrière ' : ''}<b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
   if (F.f.tp && !st.tpOff && Number(x.takeProfit) > 0) { const g = folLine(F.f.tp, F.s.inst); if (g) p.push(`TP <b>${lnIc(g)} ${esc(g.nm || (g.type === 'h' ? 'horizontale' : 'oblique'))} ${esc(g.ut)}</b>`); }
-  if (!p.length && !note) return '';
-  return `<div class="or-fol">${p.length ? `<span>Suit ${p.length > 1 ? 'leurs lignes' : 'sa ligne'} : ${p.join(', ')}<small>${led ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span>${posId ? `<button type="button" class="linkbtn" data-p-act="unfol" data-pos="${posId}">arrêter</button>` : ''}` : ''}${note ? `<span class="or-bub warn">${esc(note)}</span>` : ''}</div>`;
+  if (!p.length && !note && !fix) return '';
+  return `<div class="or-fol${fix && p.length ? ' two' : ''}">${fix}${p.length ? `<span>Suit ${p.length > 1 ? 'leurs lignes' : 'sa ligne'} : ${p.join(', ')}<small>${led ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span>${posId ? `<button type="button" class="linkbtn" data-p-act="unfol" data-pos="${posId}">arrêter</button>` : ''}` : ''}${note ? `<span class="or-bub warn">${esc(note)}</span>` : ''}</div>`;
 }
 setInterval(() => { folTick().catch(() => { }); }, 15000);

@@ -206,7 +206,7 @@ const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* peti
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
@@ -262,6 +262,7 @@ function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres v
   const w = 500 - (Date.now() - opTickAt); if (w > 0) { if (!opTickT) opTickT = setTimeout(() => { opTickT = 0; opLiveTick(); }, w); return; }
   opTickAt = Date.now();
   document.querySelectorAll('[data-lvr]').forEach(el => { if (!el.offsetParent) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
+  mlLive();
 }
 function opCloseIn(t) {
   const id = String(t.ct.posId), po = OR.pos[id], S = opSpec(Number(t.ct.symId)), b = OR.busy[id];

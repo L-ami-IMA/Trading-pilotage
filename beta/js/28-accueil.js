@@ -103,7 +103,7 @@ function hmDialHtml(V) {
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
   const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
   const eu = v => v < 10 ? frN(v, 2) : Math.round(v); /* petites mises : les centimes comptent aussi (23/12 : sa perte du jour ne s'affichait pas sous 0,50 €) */
-  const use = stop && used > 0.004 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${lost > 0.004 ? Math.max(1.5, Math.min(100, 100 * lost / stop)).toFixed(1) : 0}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.004 ? `<b class="l">${eu(lost)} € ${lost < 2 ? 'perdu' : 'perdus'} aujourd’hui</b>` : '', d.exposed > 0.004 ? `<b class="p">${d.expEst ? '≈ ' : ''}${eu(d.exposed)} € en jeu</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
+  const use = stop && used > 0.004 ? `<div class="hd-use" aria-hidden="true"><i class="l" style="width:${lost > 0.004 ? Math.max(1.5, Math.min(100, 100 * lost / stop)).toFixed(1) : 0}%"></i><i class="p" style="width:${Math.min(100 - Math.min(100, 100 * lost / stop), 100 * d.exposed / stop).toFixed(1)}%"></i></div><p class="hd-ut">${[lost > 0.004 ? `<b class="l">${eu(lost)} € ${lost < 2 ? 'perdu' : 'perdus'} aujourd’hui</b>` : '', d.exposed > 0.004 ? `<b class="p">${d.expEst ? '≈ ' : ''}${eu(d.exposed)} € ${d.exposed < 2 ? 'exposé' : 'exposés'}</b>` : ''].filter(Boolean).join(' et ')}</p>` : '';
   return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
       ${live ? '' : st('l', per ? Math.round(per) + ' €' : '—', 'max par trade')}
@@ -272,14 +272,14 @@ function hmGo(k) { k = ID_KEY[k] || k;
   return true;
 }
 /* ouvre la ligne qui contient cette fiche (goHomeTo la fait ensuite défiler et clignoter) */
-function hmOpenFor(id) { const el = id && $('hTodo').querySelector(`[data-open-t="${id}"],[data-open-a="${id}"],[data-cold="${id}"],[data-rv="${id}"]`), l = el && el.closest('.hl'); if (l) hmLane(l.id.slice(5), true); }
+function hmOpenFor(id) { if (id && ML.h !== id && hmLiveL().some(t => t.id === id)) { ML.h = id; renderHome(); } const el = id && $('hTodo').querySelector(`[data-open-t="${id}"],[data-open-a="${id}"],[data-cold="${id}"],[data-rv="${id}"]`), l = el && el.closest('.hl'); if (l) hmLane(l.id.slice(5), true); }
 
 /* ---------- ta progression : le droit qui se gagne, la semaine tenue ---------- */
 function hmProgHtml() {
   const X = expoLadder(); if (!X) return '';
   if (!X.next) return `<div class="hg"><div class="hg-h"><b>Palier maximum : ${fpct(X.pct)}</b></div></div>`;
   return `<button type="button" class="hg" data-exi aria-label="${X.streak} trades propres sur ${EXPO_N}. Toucher pour les règles"><span class="hg-h"><b>${X.streak}<small> sur ${EXPO_N} trades propres</small></b><span>${fpct(X.pct)}<em>${hmIc('go')}</em><strong>${fpct(X.next)}</strong></span></span>
-    <span class="hg-b">${Array.from({ length: EXPO_N / 5 }, (_, g) => `<span>${[0, 1, 2, 3, 4].map(i => `<i class="${g * 5 + i < X.streak ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</span>${X.nSmall ? `<span class="hg-n">${plur(X.nSmall, 'petite mise', 'petites mises')} sans effet : il faut ${jEur(X.min)} en jeu pour compter</span>` : ''}</button>`;
+    <span class="hg-b">${Array.from({ length: EXPO_N / 5 }, (_, g) => `<span>${[0, 1, 2, 3, 4].map(i => `<i class="${g * 5 + i < X.streak ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</span>${X.nSmall ? `<span class="hg-n">${plur(X.nSmall, 'petite mise', 'petites mises')} sans effet : il faut ${jEur(X.min)} exposés pour compter</span>` : ''}</button>`;
 }
 const HM_WD = { ok: ['tenu', '<path d="m6.500 12.500 3.700 3.700 7.500-8.500"/>'], bad: ['écart', '<path d="m7.500 7.500 9 9M16.500 7.500l-9 9"/>'], wait: ['en cours', '<path d="M12 7v5.500l3.500 2"/>'], rest: ['repos', '<path d="M8 12h8"/>'] };
 function hmWeekHtml() {
@@ -342,7 +342,7 @@ function renderHome() {
   hmSet('hState', hmStateHtml());
   { const h = pauseSasHtml(), el = $('pauseSasH'); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } } renderRelDetail();
   const live = hmLiveL(), asks = typeof opAsk === 'function' ? opAsk() : [], psy = new Set([...$('hLive').querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
-  hmSet('hLive', live.length || asks.length ? `<div id="lane-live">${opFreshHtml()}${asks.length ? opAskHtml() : ''}${live.slice(0, 6).map(t => liveCardHtml(t, true, false, psy.has(t.id))).join('')}</div>` : '');
+  hmSet('hLive', live.length || asks.length ? `<div id="lane-live">${opFreshHtml()}${asks.length ? opAskHtml() : ''}${mlHome(live, psy)}</div>` : '');
   hmDef = {}; hmSet('hTodo', hmTodoHtml(hmLaneData(live))); Object.keys(hmDef).forEach(k => hmLaneShow(k, hmLanes[k] ?? (hmDef[k] || (k === 'rv' && rvOpen))));
   hmSet('hProg', hmProgHtml()); hmSet('hWeek', hmWeekHtml());
   hmSet('hAlert', hmCapHtml()); renderRemind();

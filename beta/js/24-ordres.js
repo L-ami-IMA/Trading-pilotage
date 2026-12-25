@@ -91,6 +91,7 @@ async function ordReconcile() {
   if (ch) await ctSave({ orPil: P });
   if (typeof opSeen === 'function') opSeen();
   OR.rec = OR.gen; /* OR.pos / OR.ord sont à jour pour cette connexion */
+  ordSubNeeded().catch(() => { }); /* position ouverte ailleurs sur un nouvel instrument : son prix aussi */
   await arTrace().catch(() => { }); /* retirés par le robot (ligne d'arrêt) : leur vraie raison d'abord */
   /* ordre annulé ou expiré pendant que l'appli était fermée : la fiche redevient libre (sinon elle resterait « ordre en attente » pour toujours).
      Rempli = une position ou une transaction porte son n° : la synchro s'en charge. */
@@ -194,8 +195,8 @@ async function ordSpecFor(inst) {
 }
 async function ordSubNeeded(also) {
   const c = OR.c; if (!c) return;
-  const want = new Set([...(also ? [Number(also)] : []), ...Object.values(OR.pos), ...Object.values(OR.ord)].map(x => Number(x.tradeData?.symbolId)).filter(Boolean));
-  if (OT && OT.spec) want.add(OT.spec.id);
+  const want = new Set([...Object.values(OR.pos), ...Object.values(OR.ord)].map(x => Number(x.tradeData?.symbolId)).filter(Boolean));
+  if (also) want.add(Number(also)); if (OT && OT.spec) want.add(OT.spec.id); /* « also » était perdu en route (25/12) */
   if (typeof lnList === 'function') lnList().forEach(s => want.add(Number(s.symId)));
   const add = [...want].filter(id => !OR.subs.has(id));
   if (!add.length) return;
@@ -679,7 +680,8 @@ function ordHoldHtml(X) {
   const sub = [Number.isFinite(X.risk) ? `risque ${ordMoney(X.risk).replace('+', '')}` : '', OT.exit.m !== 'tp' ? ordExitTxt(OT.exit) : Number.isFinite(X.rr) ? `vise ${frN(X.rr, 1).replace(',0', '')} R` : ''].filter(Boolean).join(', ');
   return `${sfOn(OT) ? sfDoneHtml(OT) : ''}<button type="button" class="or-hold ${X.d > 0 ? 'buy' : 'sell'}${heavy ? ' heavy' : ''}" data-hold="send" data-ms="${ms}"><span class="or-hold-fill"></span><b>${cvIc2(X.d)}${esc(lab)}</b><small>${esc(sub ? sub[0].toUpperCase() + sub.slice(1) + '. ' : '')}${heavy ? 'Maintiens 2 s' : 'Maintiens'}</small></button>`;
 }
-const lkSub = (T, k, g) => (k === 'sl' && T.lk.sl.m > 0 ? `${lkMTxt(T.lk.sl.m, ordDg(T.spec))} pts derrière ` : 'suit ') + (g.type === 'h' ? 'ton horizontale' : g.nm || 'ton oblique') + ' ' + (g.ut || '');
+/* un stop n'avance jamais en arrière : sur une oblique qui l'éloignerait, il reste où il est. Le dire, au lieu de « suit » (25/12, sa remarque) */
+const lkSub = (T, k, g) => k === 'sl' && lkFixe(g, T.side) ? `${T.lk.sl.m > 0 ? `${lkMTxt(T.lk.sl.m, ordDg(T.spec))} pts derrière, fixe` : 'Fixe'} : ${g.nm || 'ton oblique'} ${g.ut || ''} ${T.side > 0 ? 'descend' : 'monte'}` : (k === 'sl' && T.lk.sl.m > 0 ? `${lkMTxt(T.lk.sl.m, ordDg(T.spec))} pts derrière ` : 'suit ') + (g.type === 'h' ? 'ton horizontale' : g.nm || 'ton oblique') + ' ' + (g.ut || '');
 function ordDoneHtml(T) {
   const r = T.res, dg = ordDg(T.spec), pend = r.kind !== 'mkt';
   const who = `<div class="or-done-l">${cvIc2(r.d)}<b>${r.d > 0 ? 'Achat' : 'Vente'} ${ordLotTxt(r.lot)} ${esc(T.inst)}</b></div>`, act = `<div class="or-done-a"><button type="button" class="or-soft go" data-or-tab="pos">Voir en cours</button><button type="button" class="or-soft" data-or="close">Fermer</button></div></div>`;
@@ -1135,11 +1137,11 @@ function ordRenderPos() {
   if (OR.hold && M.contains(OR.hold.el)) { OR.posDirty = true; return; } /* pas de redessin sous le doigt */
   if (M.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { ordLivePos(); return; }
   const P = Object.values(OR.pos).sort((a, b) => Number(b.tradeData.openTimestamp) - Number(a.tradeData.openTimestamp)), O = ordListOrds();
-  const LH = typeof lnCardsHtml === 'function' ? lnCardsHtml() : '';
+  const LN = lnList().sort((a, b) => toTs(b.at) - toTs(a.at)), LH = lnCardsHtml(), many = mlSheet(P, O, LN);
   const RB = ordRobotHtml();
   if (!OR.c && !P.length && !O.length && !LH) { M.innerHTML = `<div class="or-empty">${OR.err ? esc(OR.err) : 'Connexion à cTrader…'}</div>`; return; }
   if (!P.length && !O.length && !LH) { M.innerHTML = RB + '<div class="or-empty"><b>Rien en cours</b><small>Pas de position, pas de risque : c’est aussi une position.</small></div>'; return; }
-  M.innerHTML = RB + LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join('');
+  M.innerHTML = RB + (many ? many + lnDoneHtml() : LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join(''));
   ordLivePos(); if (OR.edit) ordEditCalc(); if (OR.trp) trCalc();
 }
 function ordPosCard(po) {
@@ -1206,9 +1208,11 @@ function ordLivePos() {
     const id = String(o.orderId), S = OR.spec[Number(o.tradeData.symbolId)] || {}, d = ordSide(o.tradeData.tradeSide), q = ordQuote(S.id), px = d > 0 ? q.ask : q.bid, lv = Number(o.limitPrice || o.stopPrice);
     const el = document.querySelector(`[data-odist="${id}"]`); if (el && Number.isFinite(px)) { const v = Math.abs(px - lv); el.innerHTML = `<b>${ordFmt(v, v >= 10 ? 0 : Math.min(ordDg(S), 1))} pts</b><small>du prix</small>`; }
   });
+  mlLive();
 }
 /* règle d'une position : SL ← entrée → TP, point = prix actuel */
-function ordPosRule(d, e, sl, tp, px, dg = 2, trail) {
+/* la barre seule, sans les prix : lignes de « plusieurs en cours » (61). Prix pas encore reçu : pas de curseur */
+function ordPosBar(d, e, sl, tp, px) {
   const v = [e, px, sl > 0 ? sl : NaN, tp > 0 ? tp : NaN].filter(Number.isFinite).map(x => d * x);
   let lo = Math.min(...v), hi = Math.max(...v); if (hi - lo < 1e-9) hi = lo + 1;
   const P = x => (d * x - lo) / (hi - lo) * 100, at = x => P(x).toFixed(1) + '%';
@@ -1217,12 +1221,16 @@ function ordPosRule(d, e, sl, tp, px, dg = 2, trail) {
   let h = '';
   if (sl > 0) h += seg(sl, e, lock ? 'r-lock' : 'r-sl');
   if (tp > 0) h += seg(e, tp, 'r-tp');
-  h += seg(e, px, 'r-run ' + (up ? 'w' : 'l'));
-  h += `<u style="left:${at(e)}"></u>${lock && sl > 0 && Math.abs(P(sl) - P(e)) > 2 ? `<u class="s" style="left:${at(sl)}"></u>` : ''}<b class="r-now" style="left:${at(px)}"></b>`;
+  const on = Number.isFinite(px); if (on) h += seg(e, px, 'r-run ' + (up ? 'w' : 'l'));
+  h += `<u style="left:${at(e)}"></u>${lock && sl > 0 && Math.abs(P(sl) - P(e)) > 2 ? `<u class="s" style="left:${at(sl)}"></u>` : ''}${on ? `<b class="r-now" style="left:${at(px)}"></b>` : ''}`;
+  return `<div class="or-pr">${h}</div>`;
+}
+function ordPosRule(d, e, sl, tp, px, dg = 2, trail) {
+  const lock = sl > 0 && d * (sl - e) >= 0;
   /* les prix sous la règle, dans son ordre : stop, entrée, objectif */
   const L = [sl > 0 ? [sl, 'sl' + (lock ? ' safe' : ''), trail ? 'suiveur' : lock ? 'stop protégé' : 'stop'] : [NaN, 'sl', 'stop'], [e, 'e', 'entrée'], tp > 0 ? [tp, 'tp', 'objectif'] : null].filter(Boolean);
   if (lock && sl > 0 && d * (sl - e) > 0) L.sort((a, b) => d * (a[0] - b[0])); /* stop passé devant l'entrée : les prix se lisent dans l'ordre de la barre */
-  return `<div class="or-pr">${h}</div><div class="or-facts">${L.map(([p, c, l]) => `<span class="${c}"><small>${l}</small><b>${Number.isFinite(p) ? ordFmt(p, dg) : 'aucun !'}</b></span>`).join('')}</div>`;
+  return `${ordPosBar(d, e, sl, tp, px)}<div class="or-facts">${L.map(([p, c, l]) => `<span class="${c}"><small>${l}</small><b>${Number.isFinite(p) ? ordFmt(p, dg) : 'aucun !'}</b></span>`).join('')}</div>`;
 }
 
 /* ---------- pilote de sortie ---------- */

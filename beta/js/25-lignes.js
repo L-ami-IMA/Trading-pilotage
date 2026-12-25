@@ -736,19 +736,19 @@ function lnStateTxt(s, short) {
   if (s.state === 'wait') return s.kind === 'touch' ? (short ? (s.minN ? `${s.minN}ᵉ passage` : 'contact') : (s.msg || lnMinTxt(s.minN))) : (short ? `cassure ${s.ut}` : `J’attends une clôture ${s.ut} ${s.side > 0 ? 'au-dessus' : 'en dessous'} de la ligne`);
   return s.msg || s.state;
 }
-function lnCardsHtml() {
-  const A = Object.values((CT && CT.orLines) || {}).sort((a, b) => toTs(b.at) - toTs(a.at)); if (!A.length) return '';
-  const act = A.filter(lnActive), done = A.filter(s => !lnActive(s)).slice(0, 3);
+const lnCardsHtml = () => lnList().sort((a, b) => toTs(b.at) - toTs(a.at)).map(lnCardHtml).join('') + lnDoneHtml();
+function lnDoneHtml() {
+  const done = Object.values((CT && CT.orLines) || {}).filter(s => !lnActive(s)).sort((a, b) => toTs(b.at) - toTs(a.at)).slice(0, 3);
   /* terminées : une ligne chacune (les 3 dernières), pour savoir ce qui s'est passé sans encombrer */
-  const doneHtml = done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
-  const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
-  return act.map(s => {
-    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = l => l ? `<small>${lnIc(l.geo)} ${l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
+  return done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
+}
+function lnCardHtml(s) {
+    const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = (l, st) => l ? `<small>${lnIc(l.geo)} ${st && lkFixe(l.geo, s.side) ? 'fixe une fois en position' : l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
-      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${gfCard('s:' + s.sid)}
+      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${gfCard('s:' + s.sid)}
       <div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
-  }).join('') + doneHtml;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
 function lnHomeHtml(L0) {
