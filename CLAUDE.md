@@ -536,7 +536,7 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · QUI GAGNE : trait par trait, le changement le plus récent (`xtPlan`, `xtMerge`). Heures dans meta `cvDraws` : `up` { id: ms }, `del` { id: [ms, instrument] } (180 jours), posées par `cvDrMark` à chaque `cvDrSave` en comparant à la dernière photo. JAMAIS dans le trait lui-même : les ordres et le robot comparent les traits.
       Toute écriture directe de `cvDraws` doit garder `up` et `del` ({ ...rec, byInst }), puis `CV.drAll = null` et `cvDrLoad()`. La sauvegarde complète les porte (`drawMeta`). Sans heure (traits d'avant le 25/12) = leur date de création ; à égalité, celui d'ici reste.
     · SÉCURITÉ : un trait dont dépend une entrée armée, un stop ou un objectif ne bouge jamais par un fichier (`xtBound`, tous instruments ; cTrader injoignable = dans le doute, ceux des ordres de moins de 30 jours). Contenu du fichier filtré (`xtRead`, `xtTrait`).
-    · SANS cTRADER : bougies du fichier (neuf UT, `XT_N`, page après page dans `xtBars` ; environ 3 Mo par instrument, 34 demandes, gardées 10 min dans `XT.mem`) gardées dans meta `xtf` (liste) et `xtf-<instrument>`, hors sauvegarde. `xtShow` remplit `CV.bars`, `CV.xf` = leur heure. Horaires et jours fermés viennent avec (`xtSym`, `xtOff`), JAMAIS rangés dans `CT.cvSyms` (numéros d'un autre compte) :
+    · SANS cTRADER : bougies du fichier (neuf UT, `XT_N`, page après page dans `xtBars` ; environ 5 Mo par instrument, une cinquantaine de demandes, gardées 10 min dans `XT.mem`) gardées dans meta `xtf` (liste) et `xtf-<instrument>`, hors sauvegarde. `xtShow` remplit `CV.bars`, `CV.xf` = leur heure. Horaires et jours fermés viennent avec (`xtSym`, `xtOff`), JAMAIS rangés dans `CT.cvSyms` (numéros d'un autre compte) :
       mêmes prix de ligne sur les deux appareils. Branché à cTrader, ces bougies sont ignorées.
     · DÉFAUT CORRIGÉ : lecture des traits ratée une fois = `CV.drAll` vide, et le trait suivant effaçait tous les autres. Maintenant `null`, rien n'est réécrit, nouvel essai après 3 s ; le suivi d'une ligne attend au lieu de la croire effacée.
     · Pas fait : ouvrir le fichier directement dans l'appli depuis le partage Android (demande un ajout au manifeste) ; synchro automatique.
@@ -599,8 +599,9 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**Rien en attente dans la bêta.** Publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
-  Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 15 000 et H3 5 000 (2 ans et demi), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
+**Dans la bêta, PAS ENCORE publié** : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
+**Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
+  Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
 **En service (racine, `trading-v6`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… La racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
 
