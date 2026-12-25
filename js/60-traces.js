@@ -7,8 +7,8 @@
    · SANS cTRADER : le graphique s'ouvre sur les bougies du fichier (`CV.xf` = leur heure). On trace pareil ; « Envoyer » remplace « Ordre ».
    Le fichier est en .txt : Android refuse de partager un .json. Il ne contient ni trade, ni clé, ni compte.
    ========================================================================== */
-const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {} };
-const XT_APP = 'trading-traces', XT_N = { W1: 400, D1: 700, '4H': 700, H3: 500, H1: 900, M15: 900, M10: 700, M5: 900, M2: 700 }, XT_T = ['h', 'seg', 'chan', 'tri', 'arr'];
+const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {}, mem: {} };
+const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 15000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr'];
 const xtUp = v => String(v || '').trim().toUpperCase(), xtN = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const xtCan = o => Array.isArray(o) ? o.map(xtCan) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, xtCan(o[k])])) : o, xtJ = d => JSON.stringify(xtCan(d));
 const xtTs = (d, up) => Number((up || {})[d.id]) || toTs(d.at) || 0;
@@ -79,16 +79,24 @@ async function xtBound() {
 
 /* ---------- 3. les bougies qui partent avec ---------- */
 async function xtBars(inst, tick) {
+  const mk = CT.acc + '|' + inst, m = XT.mem[mk]; if (m && Date.now() - m.at < 6e5) { tick(CV_UTS.length); return m; } /* renvoyé dans les 10 min : rien à redemander */
   const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error(`${inst} inconnu chez ton broker`); const o = { at: Date.now(), sym: { digits: sym.digits, sched: sym.sched, tz: sym.tz }, off: {}, ut: {} };
-  for (const u of CV_UTS) {
-    for (const n of [XT_N[u], 300]) { try { const B = await cvFetch(c, sym, u, Date.now() + 6e4, n); if (B.length > 1) { o.ut[u] = B.map(b => [Math.round(b.t / 6e4), +b.o.toFixed(5), +b.h.toFixed(5), +b.l.toFixed(5), +b.c.toFixed(5)]); break; } } catch (e) { if (e.lost || !e.code) throw e; } }
-    tick();
+  /* page après page, comme le graphique qu'on fait défiler (25/12, sa question : « pourquoi aussi peu d'historique ? », 4H s'arrêtait au 14 juillet). H3 = les H1 déjà là, regroupées */
+  const pack = B => B.map(b => [Math.round(b.t / 6e4), +b.o.toFixed(5), +b.h.toFixed(5), +b.l.toFixed(5), +b.c.toFixed(5)]), H = {};
+  for (const u of CV_UTS.filter(x => x !== 'H3')) {
+    let A = [], n = Math.min(XT_PG, XT_N[u]), part = 0; const f = n / XT_N[u];
+    for (let g = 0; g < 60 && A.length < XT_N[u]; g++) {
+      let old = []; for (const m of n > 300 ? [n, 300] : [n]) { try { const to = A.length ? A[0].t - 1 : Date.now() + 6e4; old = (await cvFetch(c, sym, u, to, m)).filter(b => b.t <= to); } catch (e) { if (e.lost || !e.code) throw e; old = []; } if (old.length) { n = m; break; } }
+      if (!old.length) break; A = old.concat(A); const q = Math.min(f, 1 - part); part += q; tick(q);
+    }
+    H[u] = A; if (A.length > 1) o.ut[u] = pack(A); tick(1 - part);
   }
-  if (!Object.keys(o.ut).length) throw new Error(`pas de bougies pour ${inst}`); const r = fmRec(sym.id); o.off = { iv: r.iv || [], cov: r.cov || [], covD: r.covD || [], hol: r.hol || [] }; return o;
+  const h3 = cvAgg(H.H1, cvPer('H3')); if (h3.length > 2) o.ut.H3 = pack(h3.slice(1)); tick(1); /* la première tranche peut être incomplète */
+  if (!Object.keys(o.ut).length) throw new Error(`pas de bougies pour ${inst}`); const r = fmRec(sym.id); o.off = { iv: r.iv || [], cov: r.cov || [], covD: r.covD || [], hol: r.hol || [] }; XT.mem = { ...XT.mem, [mk]: o }; return o;
 }
 async function xtPrep(L) {
   const me = XT.prep = { n: 0, N: L.length * CV_UTS.length, B: {}, err: '', done: false };
-  try { if (ctReady()) for (const i of L) { me.B[i] = await xtBars(i, () => { if (!document.querySelector('.xt-sh')) throw new Error('feuille fermée'); me.n++; if (XT.prep === me) xtTick(); }); } else for (const i of L) { const f = await xtFile(i); if (f) me.B[i] = f; } }
+  try { if (ctReady()) for (const i of L) { me.B[i] = await xtBars(i, (q = 1) => { if (!document.querySelector('.xt-sh')) throw new Error('feuille fermée'); me.n += q; if (XT.prep === me) xtTick(); }); } else for (const i of L) { const f = await xtFile(i); if (f) me.B[i] = f; } }
   catch (e) { me.err = e.message || 'cTrader ne répond pas'; }
   finally { if (ctReady()) rdIdle(2e4); me.done = true; if (XT.prep === me) xtDraw(); }
 }
