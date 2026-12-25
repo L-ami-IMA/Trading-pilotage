@@ -613,12 +613,12 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En attente dans la bêta, PAS publié** : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe » (25/12 après-midi, voir PLUSIEURS POSITIONS ET ORDRES). Question de publier posée deux fois ; son « Ok, et au niveau du graphique… » du 25/12, 13 h 08 n'a pas été pris pour un accord.
+**Rien en attente dans la bêta.** Publié le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Sa clé** : la vraie appli a la même clé cTrader que la bêta depuis le 25/12 ; il ne passe plus d'ordre depuis la bêta. Un ordre BTC démo est parti de la vraie appli.
-**Dernière publication** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
+**Publication d'avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v7`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v7, racine et `beta/` étaient identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v8`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v8, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
 
 **À essayer par lui** (en démo pour les ordres)

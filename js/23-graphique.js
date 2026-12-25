@@ -57,7 +57,7 @@ function cvBuild() {
     if (e.target.closest('[data-cvdraw]')) { cvToolSet(CV.last5 || cvTool0()); return; }
     if (e.target.closest('[data-cvmany]')) { CV.many = !CV.many; navigator.vibrate?.(8); cvDrChrome(); return; } /* l'outil reste en main : plusieurs traits de suite */
     if (e.target.closest('[data-cvfin]')) { CV.tool = null; CV.many = false; CV.pendA = null; CV.triS = null; navigator.vibrate?.(8); cvDrChrome(); cvDirty(); return; }
-    if (e.target.closest('[data-cvpos]')) { ordOpen({ tab: 'pos', fresh: false }); return; }
+    if (e.target.closest('[data-cvpos]')) { ordOpen({ tab: 'pos', fresh: false }); mlSee(); return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
     const i = e.target.closest('[data-cvinst]'); if (i) { CV.instOpen = false; if (i.dataset.cvinst !== CV.inst) cvSet(i.dataset.cvinst, CV.ut); else cvChrome(); return; }
@@ -534,7 +534,7 @@ function cvGestures(cv) {
     axis = false;
     if (!moved && !cut) {
       if (CV.full && !CV.cross && !dbl && !quiet) { if (start && roTap(start.x, start.y)) return; wait1(); return; } /* en grand : sur un trait, sa roue (24/12) ; dans le vide, tout revient */
-      if (!CV.cross && start && idTap(start.x, start.y)) { cvDirty(); return; } /* une de tes idées, ou ce que tu veux surveiller */
+      if (!CV.cross && start && (mlTap(start.x, start.y) || idTap(start.x, start.y))) { cvDirty(); return; } /* une de tes idées, ou ce que tu veux surveiller */
       if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { cvDirty(); return; } /* placement SL / TP / entrée du ticket */
       if (!CV.cross && start && !(dbl && CV.full) && cvDrTap(start.x, start.y)) { cvDirty(); return; }
       if (CV.cross) CV.cross = null;
@@ -1091,7 +1091,7 @@ function cvPosSync() {
   const P = Object.values(OR.pos || {}), w = (typeof ordListOrds === 'function' ? ordListOrds().length : 0) + (typeof lnList === 'function' ? lnList().length : 0), n = P.length + w;
   let v = '';
   if (P.length === 1) { const po = P[0], S = OR.spec[Number(po.tradeData.symbolId)] || {}, d = ordSide(po.tradeData.tradeSide), q = ordQuote(S.id), px = d > 0 ? q.bid : q.ask, R = ordPosR(String(po.positionId), po), r = d * (px - Number(po.price)) / R; if (Number.isFinite(r)) v = `${r >= 0 ? '+' : '−'}${frN(Math.abs(r), 1)} R`; }
-  const h = n ? `<b>${v || n}</b><small>${P.length ? 'en cours' : 'en attente'}</small>` : '';
+  const sel = !OR.sheet && mlPick(), h = sel ? `<b>${sel[0]}</b><small>${sel[1]}</small>` : n ? `<b>${v || n}</b><small>${P.length ? 'en cours' : 'en attente'}</small>` : ''; /* une position choisie sur le graphique : le bouton ouvre SA carte */
   if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; b.classList.toggle('hide', !n); b.classList.toggle('w', !P.length); }
 }
 /* trait en cours de tracé, de A à B, selon l'outil (triangle : 2ᵉ côté si le 1ᵉʳ est déjà posé) */

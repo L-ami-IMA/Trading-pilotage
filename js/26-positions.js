@@ -206,7 +206,7 @@ const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* peti
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${B.est || B.unk ? '≥ ' : ''}${eur(B.eur)} en jeu`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
   if (B.lim) {
@@ -262,6 +262,7 @@ function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres v
   const w = 500 - (Date.now() - opTickAt); if (w > 0) { if (!opTickT) opTickT = setTimeout(() => { opTickT = 0; opLiveTick(); }, w); return; }
   opTickAt = Date.now();
   document.querySelectorAll('[data-lvr]').forEach(el => { if (!el.offsetParent) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
+  mlLive();
 }
 function opCloseIn(t) {
   const id = String(t.ct.posId), po = OR.pos[id], S = opSpec(Number(t.ct.symId)), b = OR.busy[id];
@@ -291,7 +292,7 @@ function opGraph(t) {
   const inst = String(t.tInstrument || '').trim(); if (!inst) { toast('Instrument manquant dans la fiche.', true); return; }
   if (OR.sheet) ordClose();
   const po = t.ct && OR.pos[String(t.ct.posId)], pend = !isExec(t) && t.ctOrd, V = (po ? [po.price, po.stopLoss, po.takeProfit] : [pend ? t.ctOrd.price : t.tEntryActual || t.tEntryPlan, t.tStop, t.tTarget]).map(ordNum).filter(v => v > 0);
-  OR.posFit = { inst: inst.toUpperCase(), v: V };
+  OR.posFit = { inst: inst.toUpperCase(), v: V }; ML.s = po ? String(t.ct.posId) : pend && t.ctOrd.orderId ? 'o' + t.ctOrd.orderId : ''; /* plusieurs sur cet instrument : c'est elle qui est montrée */
   chartOpen();
   const age = isExec(t) ? Date.now() - execTsOf(t) : 0, L = CV_UT6.slice().reverse(); /* M5 → W1 */
   let i = Math.max(0, L.indexOf(CV.ut));

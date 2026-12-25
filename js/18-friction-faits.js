@@ -431,7 +431,7 @@ document.addEventListener('click', e => {
 /* ce qui a cassé, en mots (Journal, Accueil) */
 var PROC_BROKE = ['Pas préparée', 'Stop éloigné', 'Lot plus gros que prévu', 'Renfort hors règle', 'Plan non respecté'];
 
-/* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
+/* ---------- Ton exposition : combien tu exposes (en % du capital de départ), et si ça paie ---------- */
 function expoHtml(done) {
   const base = num(settings.acctBase); if (!(base > 0)) return '<div class="esub">📏 Ton exposition</div><p class="hint">Renseigne ton capital de départ dans Réglages pour voir ton exposition en % du compte.</p>';
   const L0 = done.map(t => ({ t, e: 100 * riskAtEntry(t) / base, r: rReal(t), p: Number(t.close?.pnl) })).filter(x => x.e > 0 && Number.isFinite(x.r)).sort((a, b) => a.e - b.e);

@@ -58,7 +58,7 @@ function sfToRec(rec, sf, nowIso) {
 /* ---------- 2. « J'ai envie » ---------- */
 const NV_MIN = 10, NV_MAX = 300;
 const NV_K = [['back', 'Me refaire', 'Une perte se referme toute seule quand tu n’en ajoutes pas une autre.', 'loop'], ['miss', 'Ça part sans moi', 'Ce mouvement ne te doit rien. Il y en aura un autre, avec une fiche.', 'go'], ['bored', 'Je m’ennuie', 'Attendre fait partie du travail. Ferme le graphique, il ne bougera pas plus vite.', 'wait'],
-  ['more', 'En gagner plus', 'Ce que tu as gagné est à toi tant que tu ne le remets pas en jeu.', 'coin'], ['prove', 'Prouver que j’ai raison', 'Le marché ne sait pas que tu existes. Tu n’as rien à lui prouver.', 'flag'], ['dunno', 'Je ne sais pas', 'Pas besoin de savoir. Regarde seulement si elle monte ou si elle descend.', 'mind']];
+  ['more', 'En gagner plus', 'Ce que tu as gagné est à toi tant que tu ne l’exposes pas de nouveau.', 'coin'], ['prove', 'Prouver que j’ai raison', 'Le marché ne sait pas que tu existes. Tu n’as rien à lui prouver.', 'flag'], ['dunno', 'Je ne sais pas', 'Pas besoin de savoir. Regarde seulement si elle monte ou si elle descend.', 'mind']];
 const nvAll = () => settings.envies || [], nvL = k => (NV_K.find(x => x[0] === k) || NV_K[5]);
 const nvCur = () => { const e = nvAll().at(-1); return e && !e.r && Date.now() - toTs(e.at) < 12 * 36e5 ? e : null; }; /* sans réponse après 12 h : inconnue, ni passée ni ratée */
 const nvLeft = e => Math.max(0, toTs(e.until) - Date.now());
