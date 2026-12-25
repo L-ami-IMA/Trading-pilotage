@@ -54,7 +54,7 @@ function setDrawHtml(n) {
 }
 function setSums(n) {
   const L = [], add = (k, ic, tn, t, s) => L.push([k, ic, tn, t, s]), Z = v => num(v) > 0, sty = (m, x) => x.dmax ? `${m} ${x.dmax}` : `${m} libre`, G = n.gage, gn = ['stop', 'adds', 'loss'].filter(k => G[k]).length;
-  const fav = String(n.favs || '').split(',').map(x => x.trim()).filter(Boolean), pv = pvParse(n.pv), miss = fav.filter(x => !(num(pv[x.toUpperCase()]) > 0)), bad = pvAudit().some(a => a.bad), sy = hmSync(), d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null;
+  const fav = String(n.favs || '').split(',').map(x => x.trim()).filter(Boolean), pv = pvParse(n.pv), miss = fav.filter(x => !(num(pv[x.toUpperCase()]) > 0)), bad = pvAudit().some(a => a.bad), sy = hmSync(), d = bkAge();
   add('lim', 'ring', '', 'Limites du jour', [Z(n.maxPos) ? plur(Math.round(num(n.maxPos)), 'position') : 'positions libres', Z(n.loss) ? '−' + setEur(num(n.loss)) : 'perte libre', Z(n.streak) ? `stop après ${plur(Math.round(num(n.streak)), 'perte')}` : 'pas de stop sur série'].join(', '));
   add('risk', 'coin', '', 'Risque', Z(n.riskDef) ? `${setEur(num(n.riskDef))} par trade` : 'pas fixé');
   add('etat', 'temp', '', 'État et pauses', `rouge dès ${num(n.red) || DEF.red}, pause ${num(n.pause) || DEF.pause} min`);
@@ -79,7 +79,7 @@ function setSync() {
     put(h, `<span class="hl-i">${hmIc(ic)}</span><span class="hl-t"><b>${t}</b><small>${s}</small></span>${hmIc('down')}`);
   });
   put($('setDraw'), setDrawHtml(n));
-  const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null, bt = d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok', sy = hmSync();
+  const d = bkAge(), bt = d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok', sy = hmSync();
   put($('setBk'), `<i class="${bt}"></i>${d === null ? 'Jamais sauvegardé' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}`);
   put($('setCtS'), `<i class="${sy ? sy[0] : 'warn'}"></i>${sy ? esc(sy[1]) : 'cTrader pas branché'}`); put($('setCt').querySelector('b'), sy ? 'Synchroniser' : 'Brancher');
   const st = $('setGage'); st.classList.toggle('off', !n.gage.on);

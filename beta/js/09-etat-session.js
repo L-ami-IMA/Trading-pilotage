@@ -101,8 +101,8 @@ async function askPersist() {
 }
 function renderSettingsExtras() {
   renderPvAudit(); if (!setDirty()) renderPvTable();
-  const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : null;
-  if ($('bkAge')) $('bkAge').innerHTML = `<div class="st-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}"><b>${d === null ? 'Aucune sauvegarde encore' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}</b><small>${d === null ? 'Tes données ne sont que sur ce téléphone. ' : d >= 7 ? 'Une par semaine suffit. ' : ''}${storeSafe === true ? 'Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.' : storeSafe === false ? 'Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’appli sur l’écran d’accueil et sauvegarde chaque semaine.' : ''}</small></div>`;
+  const d = bkAge();
+  if ($('bkAge')) $('bkAge').innerHTML = `<div class="st-age ${d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok'}"><b>${d === null ? 'Aucune sauvegarde encore' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}</b><small>${d === null ? 'Tes données ne sont que sur ce téléphone. ' : d >= 7 ? 'Une par semaine suffit. ' : ''}${storeSafe === true ? 'Stockage protégé : le navigateur ne l’effacera pas pour faire de la place.' : storeSafe === false ? 'Stockage non protégé : Chrome peut l’effacer si le téléphone manque de place. Installe l’appli sur l’écran d’accueil et sauvegarde chaque semaine.' : ''}</small></div>${bkHtml()}`;
   setSync();
 }
 
@@ -176,7 +176,7 @@ function pauseSasHtml() {
     <div class="sas-breath"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${Rr}" class="sb-bg"/><circle cx="60" cy="60" r="${Rr}" class="sb-fg" stroke-dasharray="${(C * pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
       <div class="sb-core"></div><div class="sb-num"><b>${left}</b><small>min</small></div></div>
     <div class="sb-cue"><span class="in">Inspire…</span><span class="out">Expire…</span></div>
-    <div class="sas-h"><b>${lp >= ll ? 'Pause après état chaud' : 'Pause après une perte'}</b><small>Pas de graphique. Ton seul travail : redescendre.</small></div>
+    <div class="sas-h"><b>${lp >= ll ? 'Pause après état chaud' : 'Pause après une perte'}</b><small>${hmNb(esc(fwTxt(fwPick('pause', (acts[0] || {}).date + '|' + (lp >= ll)))))}</small></div>
     ${cost}
   </div>`;
 }

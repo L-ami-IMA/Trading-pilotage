@@ -13,6 +13,11 @@
    /* pannes voulues : lose = l'ordre passe mais la réponse se perd (réseau coupé) ; noClose = clôture sans réponse ni effet ; badAuth / badRec = n refus avant que ça marche */
    if(m.payloadType===2100&&S.badAuth>0){S.badAuth--;return setTimeout(()=>this.out(2142,{errorCode:'CH_SERVER_MAINTENANCE',description:'maintenance'},m.clientMsgId),S.delay);}
    if(m.payloadType===2102&&S.cutAcc>0){S.cutAcc--;return setTimeout(()=>this.close(),S.delay);} /* cutAcc : réseau coupé pendant l'ouverture du compte */
+   /* clé cTrader : tokOk / rtokOk = les seules acceptées ; renouveler annule l'ancienne et coupe les autres sessions ; refKo = refus, refLose = réponse perdue */
+   if(m.payloadType===2102&&S.tokOk&&p.accessToken!==S.tokOk)return setTimeout(()=>this.out(2142,{errorCode:'CH_ACCESS_TOKEN_INVALID',description:'Invalid access token'},m.clientMsgId),S.delay);
+   if(m.payloadType===2173){S.nRef=(S.nRef||0)+1;if(S.refLose){S.refLose=false;return this.close();}if(S.refKo||p.refreshToken!==S.rtokOk)return setTimeout(()=>this.out(2142,{errorCode:'CH_ACCESS_TOKEN_INVALID',description:'Invalid refresh token'},m.clientMsgId),S.delay);
+    S.tokOk='tok'+S.nRef;S.rtokOk='ref'+S.nRef;S.socks.filter(x=>x!==this&&x.acc).forEach(x=>{x.out(2147,{ctidTraderAccountIds:[1]});x.dead2=true;});return r({accessToken:S.tokOk,refreshToken:S.rtokOk,expiresIn:2628000,tokenType:'bearer'});}
+   if(m.payloadType===2102)this.acc=true;if(this.dead2&&m.payloadType!==51)return setTimeout(()=>this.out(2142,{errorCode:'INVALID_REQUEST',description:'Trading account is not authorized'},m.clientMsgId),S.delay);
    if(m.payloadType===2124&&S.badRec>0){S.badRec--;return setTimeout(()=>this.out(2142,{errorCode:'X',description:'timeout'},m.clientMsgId),S.delay);}
    if(m.payloadType===2111&&S.noClose)return setTimeout(()=>this.out(2132,{errorCode:'MARKET_CLOSED',description:'Market closed',positionId:p.positionId}),S.delay);
    if(m.payloadType===2106&&S.lose){S.lose=false;const o=this.out;this.out=()=>{};this.dead=true;setTimeout(()=>this.close(),S.delay*8);}

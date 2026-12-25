@@ -161,9 +161,8 @@ const xcHandler = async e => {
       await dbPut('trades', rec);
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
-      toast(DISC_SKIP.includes(reason)
-        ? `🧘 Bien joué. Ne pas entrer quand ${{ signal: 'le signal ne vient pas', state: 'ton état n’est pas bon', limit: 'ta limite est atteinte', invalid: 'le scénario ne tient plus' }[reason]}, c’est le métier. ${patienceCount() > 1 ? patienceCount() + ' fiches non prises' : patienceCount() + ' fiche non prise'} par discipline ce mois-ci.`
-        : `Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
+      if (DISC_SKIP.includes(reason)) fwPassed({ signal: 'Le signal n’est pas venu', state: 'Ton état n’était pas bon', limit: 'Ta limite était atteinte', invalid: 'Le scénario ne tenait plus' }[reason] || 'Rangée dans « Pas prises »');
+      else toast(`Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;
   }
@@ -173,7 +172,7 @@ const xcHandler = async e => {
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     const sg = isExec(t0) ? { v: 'go', keys: [], q: null } : await sitGate({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (sg.v === 'cancel') return;
-    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); toast('🧘 Bonne décision : classée « pas prise · situation à risque ».'); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
+    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); fwPassed('Rangée dans « Pas prises »'); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
     if (!execGate(br, ok)) return;
     const bp = breachPatch(br, nowIso), spx = sitPatch(sg, nowIso);
     updated = { ...t0, sits: spx.sits, ...(spx.sitQ ? { sitQ: spx.sitQ } : {}), tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), ...(typeof spx !== 'undefined' ? spx.ev : []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
@@ -253,8 +252,7 @@ function nextAction() {
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
   const opp = (idLive().find(o => (o.st === 'came' || o.st === 'opp') && !o.dead) || {}).a;
   if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Idée à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
-  const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
-  if (trades.length + analyses.length >= 3 && bkD >= 7) return { tone: 'ok', text: `💾 ${settings.lastExport ? Math.floor(bkD) + ' jours sans sauvegarde' : 'Aucune sauvegarde encore'} : tes données ne sont que sur ce téléphone.`, btn: 'Sauvegarder en un geste', run: exportBackup };
+  { const D = bkDue(); if (trades.length + analyses.length >= 3 && D.due) return { tone: 'ok', text: `💾 ${D.txt}.`, btn: 'Sauvegarder en un geste', run: exportBackup }; }
   const rvN = rvDaily().today.length;
   if (rvN) return { tone: 'ok', text: `🔍 ${plur(rvN, 'sortie')} à relire aujourd’hui : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => { rvOpen = true; renderHome(); setTimeout(() => ($('hTodo').querySelector('[data-rv]') || $('hTodo')).scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } };
   { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + (sk.length - 1) + ' autre(s)' : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
@@ -392,8 +390,10 @@ function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)
     items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, regarde où en est ta règle.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
-  if (trades.length + analyses.length && days(settings.lastExport) >= 7)
-    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${settings.lastExport ? 'Dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'Aucun export'} · données sur cet appareil uniquement</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
+  const bd = bkDue(), bs = bkSt();
+  if (BK.dir && bs.perm && bs.perm !== 'granted' && bd.fil >= 3) items.push('<div class="todo-row"><span><b>💾 Ta copie du jour</b><small>Ton téléphone redemande ton accord pour écrire dans ton dossier</small></span><button type="button" class="small-btn" data-bk="ok">Autoriser</button></div>');
+  else if (trades.length + analyses.length && bd.due)
+    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${bd.txt}</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');
   box.className = 'tl-list' + (items.length ? '' : ' hide');
   box.style.marginTop = '10px';

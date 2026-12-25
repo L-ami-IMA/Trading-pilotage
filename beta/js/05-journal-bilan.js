@@ -592,7 +592,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     const sg = isExec(t0) ? { v: 'go', keys: [], q: null } : await sitGate({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (sg.v === 'cancel') return;
-    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); closeDetail($('tDetail')); toast('🧘 Bonne décision : classée « pas prise · situation à risque ».'); goHomeTo(''); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
+    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); closeDetail($('tDetail')); fwPassed('Rangée dans « Pas prises »'); goHomeTo(''); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
     if (!execGate(br, $('execNow'))) return;
     const bp = breachPatch(br, nowIso), spx = sitPatch(sg, nowIso);
     const updated = { ...t0, sits: spx.sits, ...(spx.sitQ ? { sitQ: spx.sitQ } : {}), tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), ...(typeof spx !== 'undefined' ? spx.ev : []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };

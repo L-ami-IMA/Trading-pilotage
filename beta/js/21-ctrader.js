@@ -59,7 +59,7 @@ function ctClient(live) {
 /* ---------- changer de compte (démo → challenge → compte financé) ----------
    Tout ce qui appartient à un compte est rangé avec lui et retrouvé si tu y reviens. Avant (24/12), les entrées armées, le filet et les numéros
    d'instruments passaient sur le nouveau compte : un ordre aurait pu partir au mauvais endroit. */
-const CT_PER = ['deals', 'syms', 'lastSync', 'matchFrom', 'orLines', 'orPil', 'orFol', 'orFolM', 'orTrl', 'orSent', 'orSeen', 'orSpec', 'orLost', 'orDuo', 'orHx', 'orDraft', 'cvSyms', 'cvOff', 'gfMk', 'gfLog', 'flLog', 'arLog', 'filet', 'robotSeen', 'ordPerm', 'ordLive', 'prepLn', 'apFrom'];
+const CT_PER = ['deals', 'syms', 'lastSync', 'matchFrom', 'orLines', 'orPil', 'orFol', 'orFolM', 'orTrl', 'orSent', 'orSeen', 'orSpec', 'orLost', 'orDuo', 'orHx', 'orDraft', 'cvSyms', 'cvOff', 'gfMk', 'gfLog', 'flLog', 'arLog', 'filet', 'robotSeen', 'rb', 'ordPerm', 'ordLive', 'prepLn', 'apFrom'];
 const ctOther = t => !!(t.ct && (t.ct.acc ? String(t.ct.acc) !== String(CT.acc) : CT.accAt && !(toTs(t.ct.at) > CT.accAt)));
 function ctSwitch(acc) { /* → ce qu'il faut écrire en plus dans CT quand le numéro de compte change */
   const old = String((CT && CT.acc) || ''); if (!old || old === String(acc)) return null;
@@ -75,17 +75,11 @@ async function ctSession() {
   await c.open();
   try { await c.send(CT_PT.APP_AUTH, { clientId: CT.cid, clientSecret: CT.csec }); }
   catch (e) { c.close(); throw e; } /* sinon chaque nouvel essai laisserait une connexion ouverte */
-  /* jeton renouvelé seul après 20 jours, par le serveur cTrader lui-même */
-  /* en bêta, jamais de renouvellement du jeton : il invaliderait celui de la vraie appli */
-  if (!IS_BETA && CT.rtok && Date.now() - toTs(CT.tokAt || 0) > 20 * 864e5) {
-    try {
-      const r = await c.send(CT_PT.REFRESH, { refreshToken: CT.rtok });
-      if (r.accessToken) await ctSave({ tok: r.accessToken, rtok: r.refreshToken || CT.rtok, tokAt: new Date().toISOString(), tokErr: '' });
-    } catch (e) { await ctSave({ tokErr: e.message || 'renouvellement refusé' }); }
-  }
-  try { await c.send(CT_PT.ACC_AUTH, { ctidTraderAccountId: Number(CT.acc), accessToken: CT.tok }); }
-  catch (e) { c.close(); if (!e.code || /MAINTENANCE|ROUTE|TIMEOUT|SERVER/i.test(e.code)) throw e; /* réseau coupé pile à ce moment, ou cTrader en maintenance : ce n'est pas ton jeton, l'appli réessaie seule (avant le 24/12 elle s'arrêtait là) */
-    const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ton jeton d’accès est expiré ou invalide : régénère-le dans le Sandbox Spotware et colle-le dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
+  /* le renouvellement de la clé, à froid et jamais ici : 56-entretien.js. Refusée à l'ouverture : l'autre version l'a peut-être déjà renouvelée, sinon on le fait. */
+  const auth = () => c.send(CT_PT.ACC_AUTH, { ctidTraderAccountId: Number(CT.acc), accessToken: CT.tok }), used = CT.tok;
+  try { try { await auth(); } catch (e) { if (!keIsTok(e) || !await keHeal(c, used)) throw e; await auth(); } KE.dead = false; }
+  catch (e) { c.close(); if (keIsTok(e)) KE.dead = true; if (!e.code || /MAINTENANCE|ROUTE|TIMEOUT|SERVER/i.test(e.code)) throw e; /* réseau coupé pile à ce moment, ou cTrader en maintenance : ce n'est pas ton jeton, l'appli réessaie seule (avant le 24/12 elle s'arrêtait là) */
+    const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ta clé cTrader est finie : refais-la sur la page Spotware et colle-la dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
   return c;
 }
 

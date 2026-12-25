@@ -383,7 +383,7 @@ async function saveTrade(opts = {}) {
     await dbPut('trades', record);
     upsert(trades, record);
     if (pl && pl.armed) { await opPrepLinked(pl.armed, record.id); clearT(); renderAll(); toast(pl.diff.length ? `🎯 Fiche reliée. Attention, c’est l’ordre armé qui partira : ${pl.diff.join(', ')}.` : '🎯 Fiche reliée à ton entrée armée : au déclenchement, la position comptera préparée.', pl.diff.length > 0); goHomeTo(record.id); return; }
-    if (opts.skip) { await skipTrade(record, opts.skip); clearT(); toast('🧘 Bonne décision : classée « pas prise · situation à risque ». Elle compte comme un jour tenu.'); goHomeTo(''); return; }
+    if (opts.skip) { await skipTrade(record, opts.skip); clearT(); fwPassed('Rangée dans « Pas prises »'); goHomeTo(''); return; }
     if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
     if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'line' ? '🎯 Entrée sur ligne armée : ta fiche passera en exécutée au déclenchement.' : '⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
     clearT();

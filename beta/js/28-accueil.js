@@ -134,7 +134,7 @@ function hmWatchHtml(V) {
   const out = [arCardHtml(), gfCardHtml(), nvHomeHtml(), gageBannerHtml(), laterHtml()];
   if (V.vol) { out.push(hmStoppedHtml()); return out.join(''); }
   if (V.vt === 'bad') {
-    if (!V.over && !V.G && !(V.pause > 0)) out.push(`<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>C’est fini pour aujourd’hui</b></div><p>${hmNb(esc(V.n.text))}</p></div>`);
+    if (!V.over && !V.G && !(V.pause > 0)) out.push(`<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>C’est fini pour aujourd’hui</b></div><p>${hmNb(esc(V.n.text))}</p>${fwEndLine()}</div>`);
     return out.join('');
   }
   if (!V.sk.length) { if (V.n.tone === 'warn' && !hmLiveN()) out.push(`<div class="hw"><div class="hw-t">${hmIc('alert')}<b>Prudence</b></div><p>${hmNb(esc(V.n.text))}</p></div>`); return out.join(''); }
@@ -181,7 +181,7 @@ function hmStopHtml(live) {
 }
 function hmStoppedHtml() {
   const L = settings.dayLog[todayKey()], n = hmWaiting().length;
-  return `<div class="hw vol"><div class="hw-t">${hmIc('moon')}<b>Arrêtée à ${new Date(L.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div><p>${hmNb('C’est toi qui as choisi la fin de ta journée. La prochaine entrée, c’est demain.')}</p>
+  return `<div class="hw vol"><div class="hw-t">${hmIc('moon')}<b>Arrêtée à ${new Date(L.at).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}</b></div><p>${hmNb(esc(fwTxt(fwPick('stop', todayKey()))))} La prochaine entrée, c’est demain.</p>
     ${L.ordKo || n ? `<p class="hw-r">${n ? `${n > 1 ? `${n} entrées attendent` : '1 entrée attend'} encore chez cTrader.` : 'Ordres en attente pas vérifiés : cTrader ne répondait pas.'}</p><button type="button" class="hw-b" data-hm-stop="clean">${n ? 'Annuler' : 'Vérifier maintenant'}</button>` : ''}</div>`;
 }
 /* ce qui attend vraiment chez cTrader, relu maintenant ; une erreur si on ne peut pas le savoir */
@@ -242,6 +242,7 @@ function hmLaneData(live) {
   const da = daTodo(), daN = !daCut();
   return [
     ['og', 'link', og.length > 1 ? 'Fiches à vérifier' : 'Fiche à vérifier', names(og, t => `${t.tInstrument || '—'} ${arw(t.tDirection)}`) + ', reliée à la mauvaise position ?', 'amber', og.length, () => body(og, ogCardHtml, 3), 1],
+    keLane(), rbLane(),
     ['bil', 'book', bil.length > 1 ? 'Bilans à faire' : 'Bilan à faire', bil.length ? `${bil[0].t.tInstrument || '—'} ${arw(bil[0].t.tDirection)}, ${bil.every(p => bilCold(p.t)) ? `mieux à froid, dès ${new Date(Math.min(...bil.map(p => closedTs(p.t))) + BIL_COLD).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}` : `deux questions, encore ${bil[0].left} h`}` : '', 'amber', bil.length, () => body(bil, bilCard, 3), bil.length && (bil.some(p => !bilCold(p.t)) || Object.keys(BIL).length) ? 1 : 0],
     ['ct', 'link', 'À relier à une fiche', names(ctP, p => `${p.instr} ${arw(p.dir)}`) + ' clôturée' + (ctP.length > 1 ? 's' : ''), 'blue', ctP.length, () => ctLaneHtml(), 1],
     ['da', 'loop', da.length > 1 ? 'Entrées désarmées' : 'Entrée désarmée', daN ? (da.length > 1 ? 'Ont-elles encore du sens ?' : `${da.length ? `${da[0].inst} ${da[0].side > 0 ? '▲' : '▼'} : ` : ''}encore du sens ?`) : 'À revoir demain', 'amber', da.length, () => daLaneHtml(), daN ? 1 : 0],
@@ -329,7 +330,7 @@ function navSync(V) {
 function hmHead() {
   const V = hmVerdict();
   hmSet('hDate', esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
-  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); mnDraw(V); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
+  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWord', fwHome(V)); mnDraw(V); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
   return V;
 }
 function renderHome() {

@@ -7,14 +7,15 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 ## Pour reprendre (à lire d'abord)
 
 - **État au 25/12/2026, dans la nuit** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
-- **DERNIER GROS CHANGEMENT (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
+- **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
   RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
 - **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
 - **TESTS COMPLETS DU 24/12 AU SOIR** (sa demande : « du plus important au moins important ») : 18 défauts reproduits puis corrigés dans la bêta, voir « PANNES ET SOLIDITÉ ». Rien n'est sur la version en service, qui en a la plupart.
-- **Décidé avec lui, à faire ensuite, dans l'ordre** : 1. la clé cTrader (la bêta ne la renouvelle jamais, ~30 jours de vie : prévenir avant ou renouveler), un rappel la veille de l'arrêt du robot sur l'Accueil, des sauvegardes automatiques si Android le permet ; 2. le point du matin (lignes touchées ou cassées pendant la nuit, proches du prix, analyses mortes) ; 3. le bilan prérempli par les faits.
+- **FAIT DANS LA NUIT DU 25/12 (sa demande de 1 h 31 : « Fait le si tu ne l'as pas fait » + « des messages positifs, de courage… rajoute-en »)** : clé cTrader, rappel du robot, sauvegardes automatiques, bilan prérempli, 323 phrases. Voir « ENTRETIEN », « BILAN PRÉREMPLI » et « LES MOTS ». Essayé ici seulement.
+  À vérifier sur son téléphone : le choix du dossier (Android peut refuser), la vraie heure de départ du robot (lue sur l'ordre « TP-robot »), un vrai renouvellement de clé.
   Écarté pour l'instant : le stop de secours (positions ouvertes sans stop directement dans cTrader) ; question posée deux fois, pas de réponse : s'en sert-il encore ?
 - **Ensuite** : ses retours sur ce qu'il a reçu le 24/12, essayé ici seulement (liste « À essayer par lui »). Le plus utile : un petit ordre en démo avec le nouveau ticket, point 1. Il règle lui-même les couleurs des UT. Publier la bêta : seulement s'il le demande.
 - **Fait le 24/12**, dans l'ordre ; chaque sujet a son paragraphe dans « Structure » :
@@ -497,11 +498,28 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Comparées au hasard avec ses ratios (1 / (1 + R)) ; « trop tôt » sous 20 ; « mieux que le hasard » seulement à 1,6 écart type. JAMAIS d'argent ni de R manqué. Position sans fiche, fiche faite après coup, suiveur sans objectif : pas comptés.
     · TA LEÇON (`cfLesson`, 35) : sous « Le graphique » dans la Confrontation, une seule, même endroit et même réaction (à défaut même endroit), un trade avec écart d'abord. Rien de pareil = rien.
     · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
+  - ENTRETIEN (`56-entretien.js`, 25/12, à sa demande). Règle : l'appli s'en occupe, elle ne parle que si elle a besoin de lui. Essais : `tests/entretien.py`.
+    · CLÉ (`ke*`) : 30 jours. Renouvelée seule après 20 jours (`keTick`, connexion à part, jamais pendant un ordre), bêta comprise. Renouveler ANNULE l'ancienne clé et coupe les sessions ouvertes (confirmé par le forum cTrader) : les autres connexions sont refermées, elles se rouvrent.
+      Même clé dans l'autre version de l'appli (même téléphone, sa base est LUE, jamais créée : `keOther`) : rien ne part seul, ligne « Ta clé cTrader », un toucher la renouvelle et la donne aux deux (`keGive`, trois champs seulement). Renouvelée là-bas : reprise ici (`keHeal`).
+      Refusée une fois (`CT.keBad`) = jamais redemandée ; réponse perdue = on peut redemander. Sans refresh token : prévenu 7 jours avant. Même clé collée sur le PC : le renouvellement du téléphone la casse là-bas (une clé par appareil).
+    · ROBOT (`rb*`, `CT.rb` = { id, v, from, seen, gone, mute }) : heure de départ = `openTimestamp` de l'ordre « TP-robot », que le robot garde et prolonge ; même numéro d'ordre = l'heure la plus ancienne vue. Ligne « Relance ton robot » 26 h avant, lien Google Agenda (`rbCal`), « C'est fait, vérifie ». Compte réel : pas de limite. Rien à changer dans le C#.
+    · COPIES (`bk*`, base à part `tradingCopies[Beta]`) : une par jour (7 jours, puis 4 semaines), images écrites une seule fois ; appli vide = jamais copiée ; copie « avant » à chaque restauration. Réglages → Sauvegarde → « Revenir en arrière » (`restoreAsk`, la même que pour un fichier).
+      Dossier (`showDirectoryPicker`, Chrome Android 132 et plus) : un fichier NEUF par jour, relu, 7 gardés. Rappel de sauvegarde : 7 jours, ou 30 si un fichier s'écrit seul (`bkDue`). Une sauvegarde de l'autre version est signalée avant de remplacer.
+  - BILAN PRÉREMPLI (`57-bilan-faits.js`, 25/12). `bfFacts(t)` = entrée, lot, stop, renforts, sortie, lecture ; `v` = la réponse proposée, éclairée « selon les faits », JAMAIS enregistrée sans son toucher. Dans la carte de l'Accueil et en tête du bilan de la fiche. `bfLes` : trois leçons tirées de cette position, toujours une action.
+    La lecture (`close.read`) est remplie avec le bilan (`readBy: 'faits'`) si elle était vide : objectif avant stop = juste, stop puis objectif = juste trop tôt, stop = pas confirmée ; modifiable dans « Aller plus loin ».
+  - LES MOTS (`58-paroles.js`, 25/12 : « Pas du banal et basic, du impactant… pour ne pas que ce soit les mêmes qui reviennent »). Essais : `tests/paroles.py` (nombre, doublons, longueur, banalités interdites, rotation, moments).
+    · À CHAUD on désamorce, À FROID on encourage. Jamais un encouragement qui pousse à prendre un trade, jamais d'argent ni de nombre de trades, jamais une phrase fausse. Sous la phrase, UNE preuve tirée de ses positions (`fwProofs`), ou rien. Au plus un mot par écran.
+    · Force (`FW`) : `storm` (3 pertes propres d'affilée), `back` (lendemain d'une journée dure), `ret`, `empty`, `week`, `up` → carte sous l'anneau (`#hWord`, `fwMoment`), seulement avant la première position du jour et sans situation à risque ; `pass` (tout renoncement, `fwPassed`), `clean` / `held` / `honest` (bilan fait) → en bas quelques secondes (`fwShow`) ;
+      `holdL` / `holdW` sur la carte d'une position ouverte (jamais si une règle est cassée dessus) ; `go` / `goBack` au feu vert ; `stop`, `end`, `broke`, `pause`. « Je n'y crois plus » dans « J'ai envie » (`drop`, `settings.drops`) : phrase, faits vrais, et à la 3ᵉ fois en deux semaines, une vraie coupure et en parler à quelqu'un.
+    · Désamorçage : 11 par situation (`MSG_PLUS` s'ajoute à la FIN de `MSG_X` : les numéros gardent leurs chiffres), 7 par envie (`NV_PLUS`), et pendant un appui de 2 s hors règles une phrase en haut (`HOT`), sans rien bouger ni retarder.
+    · Rotation : `fwPick(k, ref)` = même moment, même phrase ; sinon jamais vue d'abord. `msgPick` : jamais les quatre dernières, puis plus souvent celles après lesquelles il a renoncé. Mémoire dans `localStorage tp-mots…`.
+    · Il décide : toucher une carte = « Elle me parle » / « Plus celle-là » ; les siennes dans Évolution → Mental → « Tes phrases » (`settings.words` = { ban, keep, own }).
+    · Nouvelle phrase : courte, concrète, vraie dans TOUS les cas où elle peut sortir (heure, jour, gain ou perte), pas de « ce soir » ni « ce matin ».
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
 - `IS_BETA` (dans `01-base.js`) : vrai sous `/beta/`. La bêta a sa propre base (`tradingPilotageBeta`),
-  son propre canal de réglages et ne renouvelle jamais le jeton cTrader.
+  son propre canal de réglages. Elle renouvelle sa clé cTrader elle-même depuis le 25/12 (voir ENTRETIEN).
 - `sw.js` (racine, généré) : ignore `/beta/` et ne supprime que ses propres caches (`trading-v*`).
 
 ## Règles de l'utilisateur
@@ -531,6 +549,7 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
   evolution 35, ordres 103, editeur 53, photo 56, auto 44, pouce 61, rond 83, multi 17, ligne 24, respiration 45, robot4 58, reglages 92, robot, publication ; `node tests/zones.js` 24 ; `node tests/noms.js`. Relancé en entier le 24/12 en début d'après-midi : tout passe.
   Relancé en entier le 24/12 au soir après la v5, puis après les tests de solidité : TOUT passe (garde 88, feries 30, robot4 58, ordres 103, pannes 30, calculs 13…). Le C# n'est toujours pas compilé ici : seul son miroir est essayé.
   Relancé en entier dans la nuit du 24 au 25/12 avec la fiche unique (`idees` 84, preparer 56, confrontation 98, photo 54, publication…) : TOUT passe, plus 1 600 gestes au hasard (téléphone, 360 px, sans cTrader, en Stop), aucune erreur.
+  Le 25/12 vers 3 h, après l'entretien, le bilan et les mots (`entretien` 88, `paroles` 67) : toute la série repassée, tout passe. `preparer.py` peut échouer quand trois séries tournent en même temps : le relancer seul.
   `feries.py` échouait la nuit d'un vendredi (son faux jour férié tombait sur le week-end) : c'était l'essai, corrigé.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
@@ -584,6 +603,9 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 22. UNE SEULE FICHE : est-ce qu'il la trouve naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ?
 23. Idées sur le graphique : utiles, ou de trop ? « J'attends » posé sur une ligne : l'heure annoncée est-elle la bonne ?
 24. Le point du matin, demain matin ; et « Tes lectures » dans quelques semaines (20 au moins).
+25. Réglages → Sauvegarde → « Choisir » : Android accepte-t-il le dossier ? Le lendemain, un fichier de plus dedans ?
+26. Les phrases : lesquelles tombent juste, lesquelles sonnent faux ou l'agacent ? En a-t-il écrit ? Trop, pas assez ?
+27. Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.

@@ -54,7 +54,7 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
 
 - Le robot est synchronisé avec ton cTrader ID : il apparaît dans **cTrader Mobile → Algo**.
 - Sur un compte démo / FTMO, cTrader **l'arrête tout seul au bout de 7 jours** (1 robot cloud à la fois).
-  L'appli affiche alors `☁️ Robot arrêté` : cTrader Mobile → Algo → TradingPilotage → **Start**.
+  L'appli te prévient la veille, sur l'Accueil, et peut mettre le rappel dans ton agenda. Une fois arrêté, elle affiche `☁️ Robot arrêté` : cTrader Mobile → Algo → TradingPilotage → **Start**.
 - Robot arrêté : rien n'est perdu. L'appli reprend la surveillance quand elle est ouverte, et le robot fait un
   rattrapage du pilote à son redémarrage (meilleur prix atteint depuis l'entrée).
 

@@ -232,7 +232,7 @@ function sitLesson(keys) {
 /* bloc « ton passé » : situations, chiffres, ta leçon */
 function sitBlockHtml(keys, opts = {}) {
   if (!keys.length) return '';
-  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k), i = opts.ask && !sitQuiet(k) ? msgPick(k, m ? 1 : 0) : m ? 'm' : 0; return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${sitQuiet(k) ? esc(SIT_DEF[k][2]) : i === 'm' ? m : esc(msgOpts(k)[i])}</span></div>`; }).join('');
+  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k), i = opts.ask && !sitQuiet(k) ? msgPick(k, m ? 1 : 0) : m ? 'm' : 0; return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${sitQuiet(k) ? esc(SIT_DEF[k][2]) : i === 'm' ? m : esc(msgTxt(k, i))}</span></div>`; }).join('');
   const les = opts.lesson === false ? null : sitLesson(keys), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), nm = String(settings.firstName || '').trim();
   return `<div class="sit-box ${keys.length >= 2 ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
 }
@@ -303,7 +303,7 @@ function laterHtml() {
 }
 document.addEventListener('click', async e => {
   if (e.target.closest('[data-later-open]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); if (t) editT(t); else { go('prepare'); prepShow(); } return; }
-  if (e.target.closest('[data-later-drop]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); try { if (t && !isExec(t)) await skipTrade(t, 'risk'); await patchSettings({ laterT: null }); } catch (err) { toast('Erreur : ' + err.message, true); return; } toast('🧘 Laissée de côté : ça compte comme une bonne décision.'); renderHome(); }
+  if (e.target.closest('[data-later-drop]')) { const L = settings.laterT, t = L && trades.find(x => x.id === L.id); try { if (t && !isExec(t)) await skipTrade(t, 'risk'); await patchSettings({ laterT: null }); } catch (err) { toast('Erreur : ' + err.message, true); return; } fwPassed('Laissée de côté'); renderHome(); }
 });
 /* ---------- Relecture à froid : ce que tu as déclaré à chaud, revu le lendemain ----------
    Les déclarations flatteuses faites en entrant (préparé, calme, patient, maîtrise, plan, forte proba, franc) sont figées (t.hot).
@@ -458,7 +458,7 @@ function renderProto() {
       ? shock('proto-v', ['Une règle a sauté. Ce n’est pas un verdict sur toi : c’est le signe que ton état a pris la main. Le danger maintenant, c’est le trade suivant, celui qui servirait à te refaire.', 'Ce qui compte maintenant, ce n’est plus ce trade : c’est de ne pas en ajouter un deuxième. Plateforme fermée, trois lignes écrites, et la journée devient une leçon.', 'Tu viens d’enregistrer un écart honnêtement : c’est déjà reprendre le contrôle. La suite logique, c’est plus aucun ordre aujourd’hui.'])
       : shock('proto-l', ['Ta limite est atteinte : elle a fait son travail. À partir d’ici, un trade de plus servirait à te refaire, même s’il a l’air propre.', 'Une journée de perte fait partie du métier. Ce qui la transformerait en problème, c’est de continuer.']);
     box.innerHTML = `<div class="proto${protoOpen ? '' : ' pfold'}">
-      <h3>🧭 Fin de journée : reprendre la main</h3><div class="why"><small>Pourquoi Stop :</small>${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>
+      <h3>🧭 Fin de journée : reprendre la main</h3><div class="why"><small>Pourquoi Stop :</small>${info.map(x => `<span class="badge ${x[0] === 'viol' ? 'bad' : 'warn'}">${esc(x[2])}</span>`).join('')}</div>${fwEndLine()}
       <button type="button" class="pf-sum" data-protoopen>3 lignes à écrire, puis tu clos ta journée <b>›</b></button>
       <div class="shock">${esc(msg)}</div>
       ${open ? `<p class="hint" style="margin:0 0 8px">${plur(open, 'position')} encore ${open > 1 ? 'ouvertes' : 'ouverte'} : elles gardent leur stop et leur TP. Tu ne touches qu’à la protection (break even, stop en gain).</p>` : ''}

@@ -67,11 +67,11 @@ const nvWent = e => trades.find(t => isExec(t) && t.source === 'retro' && execTs
 const nvR = e => e.r === 'pass' && nvWent(e) ? 'went' : e.r || (nvWent(e) ? 'went' : '');
 async function nvSave(fn) { await patchSettings(b => { const L = fn([...(b.envies || [])]); return { envies: L.slice(-NV_MAX) }; }); }
 /* sa parade : celle écrite ce matin si elle répond à cette envie, sinon celle de sa règle en cours, sinon la phrase de l'envie */
-function nvParade(k) {
+function nvParade(k, e) {
   const P = dayPlan(), map = { back: 'revenge', more: 'gains', bored: 'bored', miss: 'early' };
   if (P && P.obst === map[k]) { const O = OBST.find(o => o[0] === P.obst); return { t: P.parade || (O && O[2]) || '', by: 'écrit ce matin' }; }
   const c = settings.commit; if (c && c.text && ['seq', 'prep', 'limits'].includes(c.rule)) return { t: c.text, by: 'ton engagement' };
-  return { t: nvL(k)[2], by: '' };
+  return { t: e ? nvWord(e) : nvL(k)[2], by: '' };
 }
 /* la vague : elle monte, elle redescend, le point avance tout seul */
 function nvWaveHtml(e) {
@@ -79,13 +79,13 @@ function nvWaveHtml(e) {
   return `<svg class="nv-w" viewBox="0 0 320 116" aria-hidden="true"><path class="g" d="${d(pt)}L312 110L8 110Z"/><path class="b" d="${d(pt)}"/><path class="f" d="${d([...pt.filter(i => i < p), p])}"/><circle cx="${X(p).toFixed(1)}" cy="${Y(p).toFixed(1)}" r="8"/></svg>`;
 }
 const nvClock = ms => { const s = Math.ceil(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
-let nvT = 0, nvKey = '';
+let nvT = 0, nvKey = '', nvDrop = 0; /* nvDrop : « je n'y crois plus » ouvert (58-paroles.js) */
 function nvOpen(k) {
-  if (document.querySelector('.nvs')) return;
+  if (document.querySelector('.nvs')) return; document.querySelectorAll('.fwo').forEach(x => x.remove());
   const el = document.createElement('div'); el.className = 'nxs nvs'; el.setAttribute('data-noswipe', '');
   el.innerHTML = '<div class="nx-scrim" data-nv="x"></div><div class="nx-p" role="dialog" aria-modal="true" aria-label="J’ai envie de trader"></div>';
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on')); navPush({ ...(history.state || { page: curPage }), nx: 1 });
-  nvKey = ''; if (k && !nvCur()) nvStart(k); else nvDraw();
+  nvKey = ''; nvDrop = 0; if (k && !nvCur()) nvStart(k); else nvDraw();
   clearInterval(nvT); nvT = setInterval(nvTick, 1000);
 }
 function nvClose(fromPop) {
@@ -95,13 +95,14 @@ function nvClose(fromPop) {
 }
 function nvDraw() {
   const box = document.querySelector('.nvs .nx-p'); if (!box) return;
-  const e = nvCur(), went = e && nvWent(e), over = e && !nvLeft(e), st = !e ? 'ask' : went ? 'went' : over ? 'end' : 'run';
+  const e = nvCur(), went = e && nvWent(e), over = e && !nvLeft(e), st = !e ? nvDrop ? 'drop' + nvDrop : 'ask' : went ? 'went' : over ? 'end' : 'run';
   const x = '<button type="button" class="or-x" data-nv="x" aria-label="Fermer">' + cvIc('x') + '</button>', head = t => `<div class="nx-h"><b>${t}</b>${x}</div>`, key = st + (e ? e.at + e.until : '');
   if (key === nvKey) return; nvKey = key;
-  if (!e) box.innerHTML = `${head('Qu’est-ce qui t’appelle ?')}<div class="nv-g">${NV_K.map(([k, l, , ic]) => `<button type="button" data-nv="k" data-v="${k}">${hmIc(ic)}<b>${l}</b></button>`).join('')}</div>`;
+  if (!e && nvDrop) box.innerHTML = head('Je n’y crois plus') + nvDropHtml(nvDrop);
+  else if (!e) box.innerHTML = `${head('Qu’est-ce qui t’appelle ?')}<div class="nv-g">${NV_K.map(([k, l, , ic]) => `<button type="button" data-nv="k" data-v="${k}">${hmIc(ic)}<b>${l}</b></button>`).join('')}</div><button type="button" class="nv-d" data-nv="drop">Je n’y crois plus</button>`;
   else if (went) box.innerHTML = `${head('Tu y es allé')}<p>C’est noté, sans plus. La position est ouverte : maintenant, c’est ton stop qui travaille.</p><button type="button" class="nx-go" data-nv="r" data-v="went">Compris</button>`;
   else {
-    const P = nvParade(e.k);
+    const P = nvParade(e.k, e);
     box.innerHTML = `${head(over ? 'Et maintenant ?' : esc(nvL(e.k)[1]))}${nvWaveHtml(e)}${over ? '' : `<div class="nv-c" id="nvC">${nvClock(nvLeft(e))}</div>`}<p class="nv-p">${hmNb(esc(P.t))}${P.by ? `<small>${P.by}</small>` : ''}</p>
       <button type="button" class="nx-go" data-nv="r" data-v="pass">C’est passé</button><div class="nv-b">${over ? '<button type="button" data-nv="r" data-v="more">Encore là</button><button type="button" data-nv="r" data-v="went">J’y suis allé</button>' : '<button type="button" data-nv="x">Je pose le téléphone</button>'}</div>`;
   }
@@ -125,7 +126,7 @@ async function nvReply(v) {
   } catch (err) { toast('Erreur : ' + err.message, true); return; }
   if (v === 'more') { nvKey = ''; nvDraw(); return; }
   nvClose();
-  if (v === 'pass') { const n = nvStat(30).pass; ordVib([20, 40, 20]); toast(n > 1 ? `Passée. ${n} envies laissées passer en 30 jours.` : 'Passée. Tu l’as eue, elle ne t’a pas eu.'); }
+  if (v === 'pass') fwPassed('Envie passée');
   else toast('Noté.');
   renderEvolution();
 }
@@ -143,7 +144,7 @@ function nvHomeHtml() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-nv]'); if (!b) return;
   const a = b.dataset.nv; e.preventDefault(); if (a !== 'x') ordVib(8);
-  if (a === 'open') nvOpen(); else if (a === 'x') nvClose(); else if (a === 'k') { b.classList.add('on'); nvStart(b.dataset.v); } else if (a === 'r') nvReply(b.dataset.v);
+  if (a === 'open') nvOpen(); else if (a === 'drop') { nvDrop = Date.now(); nvDraw(); patchSettings(x => ({ drops: [...(x.drops || []), new Date().toISOString()].slice(-60) })).catch(() => { }); } else if (a === 'x') nvClose(); else if (a === 'k') { b.classList.add('on'); nvStart(b.dataset.v); } else if (a === 'r') nvReply(b.dataset.v);
 });
 /* Évolution, onglet Mental : ce qui t'appelle, et ce que tu en fais */
 function nvEvoHtml(days) {

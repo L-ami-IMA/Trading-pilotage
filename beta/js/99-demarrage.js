@@ -14,7 +14,7 @@ fxSync('t');
     db = await openDB();
     await loadSettings();
     await refresh();
-    mnSeen(); if (mnOpen()) renderHome(); /* le point du matin, dès l'ouverture */
+    fwOpen(); mnSeen(); if (mnOpen()) renderHome(); /* le point du matin, dès l'ouverture */
     await ensureSnapshots();
     await migrateEntry();
     await restoreDraft();
@@ -22,6 +22,7 @@ fxSync('t');
     styleTick();
     askPersist();
     ctInit().catch(() => {});
+    enInit();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }

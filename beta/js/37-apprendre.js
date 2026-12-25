@@ -43,13 +43,15 @@ const msgOpts = k => [SIT_SHOCK[k], ...(MSG_X[k] || [])].filter(Boolean), MSG_ON
 const msgSt = id => (settings.msgs || {})[id] || [0, 0];
 function msgPick(k, more = 0) {
   const c = MSG_ON[k]; if (c && Date.now() - c.at < 30 * 6e4 && (c.i !== 'm' || more)) return c.i; /* la même phrase pendant une demi-heure */
-  let L = msgOpts(k).map((_, i) => i); if (more) L.push('m');
+  let L = [...msgOpts(k).map((_, i) => i), ...fwOwn('calm').map(x => 'o' + x.id)]; if (more) L.push('m'); /* les siennes aussi (58-paroles.js) */
   const S = L.map(i => [i, ...msgSt(k + ':' + i)]), best = Math.max(0, ...S.map(x => x[1] >= 4 ? x[2] / x[1] : 0)); if (best > 0) { const ok = S.filter(x => !(x[1] >= 4 && !x[2])); if (ok.length) L = ok.map(x => x[0]); }
-  const m = Math.min(...L.map(i => msgSt(k + ':' + i)[0])), F = L.filter(i => msgSt(k + ':' + i)[0] === m), i = F[Math.floor(Date.now() / 18e5) % F.length];
-  MSG_ON[k] = { i, at: Date.now() }; return i;
+  /* jamais les quatre dernières lues ; d'abord celles qu'il n'a pas encore vues au moment de décider ; ensuite, celles après lesquelles il a renoncé reviennent plus souvent */
+  const last = msgLast(k).slice(0, Math.max(0, Math.min(4, L.length - 2))), N = L.filter(i => !last.includes(String(i))); if (N.length) L = N;
+  const nw = L.filter(i => !msgSt(k + ':' + i)[0]), W = (nw.length ? nw : L).map(i => { const [n, ok] = msgSt(k + ':' + i); return [i, nw.length ? 1 : ((ok + 1) / (n + 2)) ** 2]; }); let r = Math.random() * W.reduce((a, x) => a + x[1], 0), i = W[0][0]; for (const [x, w] of W) { i = x; if ((r -= w) <= 0) break; }
+  msgSeen(k, i); MSG_ON[k] = { i, at: Date.now() }; return i;
 }
 /* la phrase d'une situation ; règle acquise = le fait, rien de plus */
-function sitSay(k) { return sitQuiet(k) ? evCap(SIT_DEF[k][2]) + '.' : msgOpts(k)[msgPick(k)] || SIT_DEF[k][2]; }
+function sitSay(k) { return sitQuiet(k) ? evCap(SIT_DEF[k][2]) + '.' : msgTxt(k, msgPick(k)) || SIT_DEF[k][2]; }
 const msgFor = k => sitQuiet(k) ? '' : sitSay(k);
 /* ce qu'il a fait juste après l'avoir lue : seulement là où il y a une vraie décision (fenêtre d'entrée, ticket sans fiche) */
 function msgOut(k, gaveUp) {
@@ -58,7 +60,7 @@ function msgOut(k, gaveUp) {
   patchSettings(b => { const M = { ...(b.msgs || {}) }; ids.forEach(i => { const o = M[i] || [0, 0]; M[i] = [o[0] + 1, o[1] + (gaveUp ? 1 : 0)]; }); return { msgs: M }; }).catch(() => { });
 }
 function msgEvoHtml() {
-  const L = Object.entries(settings.msgs || {}).map(([id, [n, ok]]) => { const [k, i] = id.split(':'); return { k, n, ok, t: i === 'm' ? 'Tes propres chiffres' : msgOpts(k)[+i] || '' }; }).filter(x => x.t && x.n && SIT_DEF[x.k]), n = L.reduce((a, x) => a + x.n, 0), ok = L.reduce((a, x) => a + x.ok, 0);
+  const L = Object.entries(settings.msgs || {}).map(([id, [n, ok]]) => { const [k, i] = id.split(':'); return { k, n, ok, t: i === 'm' ? 'Tes propres chiffres' : msgTxt(k, i) }; }).filter(x => x.t && x.n && SIT_DEF[x.k]), n = L.reduce((a, x) => a + x.n, 0), ok = L.reduce((a, x) => a + x.ok, 0);
   if (n < 5) return { n, ok, html: '' };
   return { n, ok, html: `<div class="mg">${L.sort((a, b) => b.ok / b.n - a.ok / a.n || b.n - a.n).slice(0, 6).map(x => `<div><p>${hmNb(esc(x.t))}</p><small>${esc(SIT_DEF[x.k][1])}</small><b class="${x.ok ? 'ok' : ''}">${x.ok} <span>sur ${x.n}</span></b></div>`).join('')}</div><p class="en">Une phrase sans effet après 4 fois se tait, dès qu’une autre a servi.</p>` };
 }
@@ -109,12 +111,11 @@ function mtHtml() {
 /* ---------- bilan : deux questions, à froid ---------- */
 var BIL = {}, bilOpen = ''; /* réponse 1 donnée, en attente de la 2 ; perdue si on quitte : rien n'est à moitié écrit */
 const BIL_COLD = 60 * 6e4, bilCold = t => Math.max(0, closedTs(t) + BIL_COLD - Date.now());
-const bilWhy = t => t.closeWhy ? `<p class="bl-y">En fermant, tu as dit : « ${esc(cwL(t.closeWhy.k).toLowerCase())} »</p>` : '';
 function bilCard(p) {
-  const t = p.t, v = BIL[t.id], r = jR(t);
-  return `<div class="item bl" data-bil="${t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || '—')} ${dirHtml(t)}</b><small>${Number.isFinite(r) ? rR(r) + ', ' : ''}encore ${p.left} h</small></div>${bilWhy(t)}
-    ${!v ? `<h5>Tu as suivi ton plan ?</h5><div class="bl-g"><button type="button" data-bl="yes">Oui</button><button type="button" data-bl="partial">En partie</button><button type="button" data-bl="no">Non</button></div>`
-    : `<h5>Une chose à retenir ?</h5><textarea rows="2" data-bl-t placeholder="${v === 'yes' ? 'Ce que tu refais la prochaine fois' : 'Ce qui t’en a éloigné'}"></textarea><div class="bl-g two"><button type="button" data-bl="none">Rien à noter</button><button type="button" class="go" data-bl="save">Garder</button></div>`}
+  const t = p.t, v = BIL[t.id], r = jR(t), F = bfFacts(t), les = v ? bfLes(F, v) : [], a = (k, l) => `<button type="button" data-bl="${k}" class="${F.v === k ? 'sug' : ''}">${l}${F.v === k ? '<small>selon les faits</small>' : ''}</button>`;
+  return `<div class="item bl" data-bil="${t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || '—')} ${dirHtml(t)}</b><small>${Number.isFinite(r) ? rR(r) + ', ' : ''}encore ${p.left} h</small></div>
+    ${!v ? `${bfHtml(F)}<h5>Tu as suivi ton plan ?</h5><div class="bl-g">${a('yes', 'Oui')}${a('partial', 'En partie')}${a('no', 'Non')}</div>`
+    : `<h5>Une chose à retenir ?</h5>${les.length ? `<div class="bf-l">${les.map(x => `<button type="button" data-bf>${hmNb(esc(x))}</button>`).join('')}</div>` : ''}<textarea rows="2" data-bl-t placeholder="${les.length ? 'Ou avec tes mots' : v === 'yes' ? 'Ce que tu refais la prochaine fois' : 'Ce qui t’en a éloigné'}"></textarea><div class="bl-g two"><button type="button" data-bl="none">Rien à noter</button><button type="button" class="go" data-bl="save">Garder</button></div>`}
     <button type="button" class="linkbtn" data-hm-bil="${t.id}">Aller plus loin</button></div>`;
 }
 document.addEventListener('click', async e => {
@@ -122,10 +123,11 @@ document.addEventListener('click', async e => {
   const id = c.dataset.bil, k = b.dataset.bl, t = trades.find(x => x.id === id); if (!t) return; ordVib(8);
   if (['yes', 'partial', 'no'].includes(k)) { BIL[id] = k; b.classList.add('on'); setTimeout(() => renderHome(), 120); return; }
   c.classList.add('busy'); document.activeElement?.blur();
-  const les = k === 'save' ? c.querySelector('[data-bl-t]').value.trim() : '', v = BIL[id], at = new Date().toISOString();
-  const rec = { ...t, close: { ...t.close, plan: v, ...(les ? { lesson: les } : {}) }, events: [...(t.events || []), { date: at, label: `Bilan : plan ${{ yes: 'respecté', partial: 'respecté en partie', no: 'non respecté' }[v]}` }], updated: at };
+  const les = k === 'save' ? c.querySelector('[data-bl-t]').value.trim() : '', v = BIL[id], at = new Date().toISOString(), F = bfFacts(t);
+  const rec = { ...t, close: { ...t.close, plan: v, ...(les ? { lesson: les } : {}), ...(F.read && !(t.close || {}).read ? { read: F.read, readBy: 'faits' } : {}) }, events: [...(t.events || []), { date: at, label: `Bilan : plan ${{ yes: 'respecté', partial: 'respecté en partie', no: 'non respecté' }[v]}` }], updated: at };
   try { await dbPut('trades', rec); } catch (err) { c.classList.remove('busy'); toast('Erreur : ' + err.message, true); return; }
-  upsert(trades, rec); delete BIL[id]; ordVib(12); hmDirty = false; renderAll(); toast(jTone(rec) === 'ok' ? 'Bilan fait. Règles tenues.' : 'Bilan fait.');
+  upsert(trades, rec); delete BIL[id]; ordVib(12); hmDirty = false; renderAll();
+  { const ok = jTone(rec) === 'ok'; fwShow(ok ? isLossT(rec) ? 'clean' : 'held' : 'honest', ok ? 'Bilan fait, règles tenues' : 'Bilan fait'); }
 });
 /* fiche : les deux questions d'abord, tout le reste dans un pli */
 function bilanShort(d, t) {
@@ -134,6 +136,6 @@ function bilanShort(d, t) {
   more.innerHTML = '<summary><b>Aller plus loin</b><small>Fierté, lecture, notes. Facultatif.</small></summary><div id="bLive" class="blive"></div><div class="tpanel bl-x"><div class="grid"></div></div>';
   const x = more.querySelector('.grid'); [...g.children].forEach(c => { if (c !== F('cPlan')) x.appendChild(c); });
   if (les) { les.querySelector('label').textContent = 'Une chose à retenir'; g.appendChild(les); }
-  if (t.closeWhy) g.insertAdjacentHTML('afterbegin', `<div class="full">${bilWhy(t)}</div>`);
+  { const F = bfFacts(t); g.insertAdjacentHTML('afterbegin', `<div class="full">${bfHtml(F)}</div>`); if (F.v && !(t.close || {}).plan) { const b = d.querySelector(`.seg[data-for="cPlan"] [data-v="${F.v}"]`); if (b) { b.classList.add('sug'); b.insertAdjacentHTML('beforeend', '<small>selon les faits</small>'); } } }
   P.after(more); more.append(V, N);
 }

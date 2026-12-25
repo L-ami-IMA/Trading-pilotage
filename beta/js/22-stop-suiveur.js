@@ -159,13 +159,13 @@ function ctRender() {
   if (typeof hmSyncDraw === 'function') hmSyncDraw(); /* pastille cTrader de l'Accueil */
   const box = $('ctBox'); if (!box) return;
   const ok = ctReady(), edit = !ok || box.dataset.edit === '1';
-  const age = CT && CT.tokAt ? Date.now() - toTs(CT.tokAt) : null, left = age !== null ? Math.floor((CT_TOK_LIFE - age) / 864e5) : null;
+  const left = keLeft(), ks = keState();
   const syms = CT && CT.syms ? Object.entries(CT.syms).filter(([, s]) => s.name) : [];
   const jet = left !== null ? Math.max(0, left) : null, row = (t, d, b) => `<div class="sr"><span><b>${t}</b><small>${d}</small></span>${b || ''}</div>`;
   box.innerHTML = `
     ${ok ? `<div class="st-age ${CT.lastErr ? 'bad' : 'ok'}"><b>${CT.lastErr ? 'Erreur à la dernière synchro' : 'Connecté, compte ' + esc(CT.acc)}</b><small>${ctBusy ? '<span class="ct-spin">◌</span> ' + esc(ctMsg) : CT.lastSync ? 'Synchronisé ' + esc(ago(CT.lastSync)) : 'Pas encore synchronisé'}</small>${CT.lastErr ? `<small>${esc(CT.lastErr)}</small>` : ''}</div>
       <button type="button" class="hl-do" data-ct-sync ${ctBusy ? 'disabled' : ''}>Synchroniser</button>
-      ${jet !== null || CT.tokErr ? `<div class="sr col"><span><b>Clé d’accès</b><small>${jet !== null ? `valable encore ${jet} j${CT.rtok ? ', renouvelée seule après 20 j' : ''}` : ''}</small></span>${jet !== null ? `<div class="st-jet ${jet <= 5 ? 'bad' : ''}"><i style="width:${Math.min(100, Math.round(jet / 30 * 100))}%"></i></div>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement refusé : ${esc(CT.tokErr)}. Recolle une clé avant ${left > 0 ? left + ' j' : 'maintenant'}.</small>` : ''}</div>` : ''}
+      ${jet !== null || CT.tokErr ? `<div class="sr col"><span><b>Clé d’accès</b><small>${jet !== null ? `${jet ? `Valable encore ${jet} j` : 'Finie'}${ks && ks.k === 'both' ? '. La même que dans l’autre version de l’appli' : CT.rtok && CT.keBad !== CT.rtok ? '. L’appli la renouvelle seule' : '. Sans « refresh token », elle ne se renouvelle pas'}` : ''}</small></span>${jet !== null ? `<div class="st-jet ${jet <= 5 ? 'bad' : ''}"><i style="width:${Math.min(100, Math.round(jet / 30 * 100))}%"></i></div>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement refusé : ${esc(CT.tokErr)}. Colle une clé neuve ${left > 0 ? `d’ici ${left} j` : 'maintenant'}.</small>` : ks && ks.k === 'both' ? '<button type="button" class="hl-do" data-ke="renew">Renouveler pour les deux</button>' : ''}</div>` : ''}
       ${typeof ordSettingsHtml === 'function' ? ordSettingsHtml() : ''}
       ${CT.matchFrom ? row('Début de ton suivi', `positions importées depuis le ${esc(new Date(CT.matchFrom).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}`, '<button type="button" class="st-m" data-ct-cutopen2>Modifier</button>') : ''}` : '<p class="st-n">Une fois branché : positions importées seules, graphique en direct et ordres depuis l’appli. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
     ${ok && syms.length ? `<details class="ct-map"${Object.keys(CT.map || {}).length < syms.length ? ' open' : ''}><summary>Noms des instruments <span>${syms.length}</span></summary><p class="st-n">Nom chez ton courtier, puis ton nom dans le journal. C’est ce qui relie tes positions à tes fiches : vérifie une fois.</p>
@@ -204,7 +204,7 @@ document.addEventListener('click', async e => {
     const v = id => ($(id) ? $(id).value.trim() : '');
     if (!v('ctCid') || !v('ctCsec') || !v('ctTok') || !v('ctAcc')) { toast('Il faut le Client ID, le Client Secret, l’access token et le compte.', true); return; }
     const tokChanged = !CT || CT.tok !== v('ctTok'), sw = ctSwitch(v('ctAcc')), left = sw ? lnList().length : 0, net = sw ? flAmt() : 0;
-    ordDraftFlush(); await ctSave({ ...(sw || {}), cid: v('ctCid'), csec: v('ctCsec'), tok: v('ctTok'), rtok: v('ctRtok'), acc: v('ctAcc'), live: v('ctLive') === '1', ...(tokChanged ? { tokAt: new Date().toISOString(), tokErr: '' } : {}) });
+    ordDraftFlush(); await ctSave({ ...(sw || {}), cid: v('ctCid'), csec: v('ctCsec'), tok: v('ctTok'), rtok: v('ctRtok'), acc: v('ctAcc'), live: v('ctLive') === '1', ...(tokChanged ? { tokAt: new Date().toISOString(), tokErr: '', tokLife: 0 } : {}), ...(!CT || CT.rtok !== v('ctRtok') || tokChanged ? { keBad: '' } : {}) }); KE.dead = false; keOther();
     box.dataset.edit = ''; ctFreshStart(); ctRender();
     if (sw) { renderAll(); toast(`Compte ${v('ctAcc') || CT.acc} branché.${left ? ` ${left > 1 ? 'Tes ' + left + ' entrées armées restent' : 'Ton entrée armée reste'} sur l’ancien : l’appli ne les surveille plus.` : ''} ${net && !flAmt() ? 'Ton filet est éteint sur ce compte : choisis son montant dans Réglages.' : ''}`.trim(), left > 0 || !!net); }
     ctSync(true);
