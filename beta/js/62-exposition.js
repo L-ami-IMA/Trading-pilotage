@@ -56,8 +56,8 @@ function exWaitLine(v, nosl) {
 /* ---------- « Graph » d'un ordre ou d'une entrée armée ---------- */
 function exGraph(k) {
   let inst = '', ut = CV.ut, v = [];
-  if (k[0] === 'o') { const o = OR.ord[k.slice(1)]; if (!o) { toast('Cet ordre n’est plus en attente.'); return; } inst = exSpec(o).inst; v = [o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].map(Number); }
-  else { const s = (CT.orLines || {})[k.slice(1)]; if (!s) return; inst = s.inst; let p = NaN; try { const d = lnGeo(s); if (d) p = lnAt(d, Date.now(), inst); } catch { } const u = s.geo && s.geo.ut; if (CV_UTS.includes(u) && cvPer(ut) > cvPer(u)) ut = u; /* un trait ne se voit pas sur une UT plus grande que la sienne */ v = [p, p - s.side * ordNum(s.slD), lnTpD(s) > 0 ? p + s.side * lnTpD(s) : NaN]; }
+  if (k[0] === 'o') { const o = OR.ord[k.slice(1)]; if (!o) { toast('Cet ordre n’attend plus.'); return; } inst = exSpec(o).inst; v = [o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].map(Number); }
+  else { const rv = k[0] === 'r' && rsGet(k.slice(1)), s = rv ? (rv.kind === 'px' ? null : { ...rv.ln, slD: rv.ln.slD0 }) : (CT.orLines || {})[k.slice(1)]; if (rv && !s) { inst = rv.inst; v = [rv.px, rv.sl, rv.tp]; } else if (!s) return; if (s) { inst = s.inst; let p = NaN; try { const d = lnGeo(s); if (d) p = lnAt(d, Date.now(), inst); } catch { } const u = s.geo && s.geo.ut; if (CV_UTS.includes(u) && cvPer(ut) > cvPer(u)) ut = u; /* un trait ne se voit pas sur une UT plus grande que la sienne */ v = [p, p - s.side * ordNum(s.slD), lnTpD(s) > 0 ? p + s.side * lnTpD(s) : NaN]; } }
   if (!inst) { toast('Instrument inconnu.', true); return; }
   if (OR.sheet) ordClose(); ML.s = k; if (!CV.on) chartOpen(); if (CV.inst !== inst || CV.ut !== ut) cvSet(inst, ut);
   CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; OR.posFit = { inst: String(inst).toUpperCase(), v: v.filter(x => x > 0) }; cvPosSync.at = 0; cvDrChrome(); cvDirty();

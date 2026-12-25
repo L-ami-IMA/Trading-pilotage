@@ -174,7 +174,7 @@ function hmStopHtml(live) {
   if (!hmStop) return `<button type="button" class="ha-s" data-hm-stop="ask">${hmIc('moon')}J’arrête pour aujourd’hui</button>`;
   const n = (hmStop.wait || []).length, chk = !hmStop.wait;
   return `<div class="ha-q" role="group" aria-label="Arrêter la journée"><b>Plus aucune entrée avant demain ?</b>
-    <p>Toute position prise d’ici minuit comptera comme un écart.${live ? ' Ce qui est déjà ouvert garde son stop et son objectif.' : ''}</p>
+    <p>Toute position prise d’ici minuit comptera comme un écart.${live ? ' Ce qui est déjà ouvert garde son stop et son objectif.' : ''}${rsList().length ? ' Ta réserve reste en pause.' : ''}</p>
     ${chk ? '<p class="w">Je regarde si des ordres attendent encore…</p>' : n ? `<p class="w"><b>${n > 1 ? `${n} entrées attendent` : '1 entrée attend'} encore le prix.</b> ${n > 1 ? 'Elles seront annulées' : 'Elle sera annulée'}.</p>` : hmStop.ko ? '<p class="w">cTrader ne répond pas : je ne peux pas voir tes ordres en attente.</p>' : ''}
     <div><button type="button" data-hm-stop="no">Pas encore</button><button type="button" class="go" data-hm-stop="yes" ${chk || hmStop.busy ? 'disabled' : ''}>${hmStop.busy ? 'Un instant…' : n ? `Annuler et arrêter` : 'J’arrête'}</button></div></div>`;
 }

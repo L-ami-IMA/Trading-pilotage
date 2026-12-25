@@ -32,7 +32,7 @@ const ordMoney = v => Number.isFinite(v) ? (v < 0 ? '−' : v > 0 ? '+' : '') + 
 const ordVib = p => { try { navigator.vibrate?.(p); } catch { } };
 
 /* ---------- connexion ---------- */
-function ordNeed() { return ordOn() && !document.hidden && (OR.sheet || ordPilotList().length > 0 || (typeof lnList === 'function' && lnList().length > 0) || (typeof CV !== 'undefined' && CV.on) || (typeof opNeed === 'function' && opNeed()) || (typeof folNeed === 'function' && folNeed())); } /* graphique ouvert : tes positions et ordres y sont dessinés */
+function ordNeed() { return ordOn() && !document.hidden && (OR.sheet || ordPilotList().length > 0 || (typeof lnList === 'function' && lnList().length > 0) || (typeof rsList === 'function' && rsList().length > 0) || (typeof CV !== 'undefined' && CV.on) || (typeof opNeed === 'function' && opNeed()) || (typeof folNeed === 'function' && folNeed())); } /* graphique ouvert : tes positions et ordres y sont dessinés */
 function ordEnsure() {
   if (ordNeed()) { clearTimeout(OR.offT); OR.offT = 0; if (!OR.c && !OR.connecting) ordConnect(); return; }
   if (OR.c && !OR.offT) OR.offT = setTimeout(() => { OR.offT = 0; if (!ordNeed()) ordDisconnect(); }, 20000); /* évite d'ouvrir/fermer en boucle */
@@ -103,7 +103,7 @@ async function ordReconcile() {
   ordRobotNote();
 }
 /* fiche dont l'ordre attend chez cTrader */
-const ordPendOf = t => !!(t && t.ctOrd && ['pending', 'armed'].includes(t.ctOrd.status) && !isExec(t) && (t.ctOrd.kind !== 'line' || typeof lnList !== 'function' || lnList().some(s => s.fid === t.id)));
+const ordPendOf = t => !!(t && t.ctOrd && t.ctOrd.status === 'reserve' && !isExec(t) && rsOfFid(t.id)) || !!(t && t.ctOrd && ['pending', 'armed'].includes(t.ctOrd.status) && !isExec(t) && (t.ctOrd.kind !== 'line' || typeof lnList !== 'function' || lnList().some(s => s.fid === t.id)));
 const ordPlanOn = () => !!(OR.sheet && OT && OT.mode === 'plan');
 const ordIsPending = o => o && !o.closingOrder && [2, 3, 6, 'LIMIT', 'STOP', 'STOP_LIMIT'].includes(o.orderType) && [1, 'ORDER_STATUS_ACCEPTED', undefined].includes(o.orderStatus);
 
@@ -197,7 +197,7 @@ async function ordSubNeeded(also) {
   const c = OR.c; if (!c) return;
   const want = new Set([...Object.values(OR.pos), ...Object.values(OR.ord)].map(x => Number(x.tradeData?.symbolId)).filter(Boolean));
   if (also) want.add(Number(also)); if (OT && OT.spec) want.add(OT.spec.id); /* « also » était perdu en route (25/12) */
-  if (typeof lnList === 'function') lnList().forEach(s => want.add(Number(s.symId)));
+  if (typeof lnList === 'function') lnList().forEach(s => want.add(Number(s.symId))); if (typeof rsList === 'function') rsList().forEach(r => want.add(Number(r.symId)));
   const add = [...want].filter(id => !OR.subs.has(id));
   if (!add.length) return;
   add.forEach(id => OR.subs.add(id));
@@ -339,7 +339,7 @@ function ordState(T = OT) {
   if (LN) LN.warn.forEach(w => warn.push(w));
   if (d && typeof opWarn === 'function') { try { warn.push(...opWarn(T, risk)); } catch (e) { } } /* l'ensemble : positions ouvertes, entrées en attente, limites du jour */
   if (!T.fid) warn.push({ t: 'Sans fiche : compté non préparé', heavy: 1, act: 'prep', al: 'Préparer' });
-  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ordPendOf(ft)) warn.push({ t: 'Ordre déjà en attente pour cette fiche', heavy: 1 }); }
+  { const ft = T.fid && trades.find(x => x.id === T.fid); if (ordPendOf(ft)) warn.push({ t: 'Cette fiche a déjà une entrée qui attend', heavy: 1 }); }
   if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push({ t: 'Pas d’objectif' });
   if (d && T.mode !== 'plan') hxState(T, miss, warn);
   if (T.lkEnd && !(T.lkEnd === 'tp' && T.exit.m !== 'tp')) warn.push({ t: `La ligne ${({ price: 'd’entrée', sl: 'du stop', tp: 'de l’objectif' })[T.lkEnd]} s’arrête avant maintenant : dernier prix gardé` });
@@ -522,7 +522,7 @@ function ordRenderSoft() { if (OR.sheet) { if (OR.tab === 'pos') ordRenderPos();
 function ordHeadSync() {
   const st = $('orConn'); if (!st) return;
   st.className = 'or-acct' + (CT && CT.live ? ' live' : '') + (OR.c ? ' ok' : OR.err ? ' bad' : ''); st.title = OR.c ? 'En direct' : OR.err ? 'Hors ligne' : 'Connexion…';
-  const n = Object.keys(OR.pos).length + ordListOrds().length + (typeof lnList === 'function' ? lnList().length : 0), tb = $('orTabPos'); if (tb) tb.innerHTML = `En cours${n ? ` <b>${n}</b>` : ''}`;
+  const n = Object.keys(OR.pos).length + ordListOrds().length + (typeof lnList === 'function' ? lnList().length : 0) + rsList().length, tb = $('orTabPos'); if (tb) tb.innerHTML = `En cours${n ? ` <b>${n}</b>` : ''}`;
 }
 function ordRender() {
   if (!OR.sheet) return;
@@ -675,6 +675,7 @@ function ordHoldHtml(X) {
   if (X.miss.length) return `<button type="button" class="or-hold off" disabled><b>${esc(X.miss[0])}</b></button>`;
   if (OT.pick || (ordFoc(OT) && sfNext(OT))) return `<button type="button" class="or-next" data-or="next">${OT.pick === 'tp' && !Number.isFinite(X.tp) ? 'Continuer sans objectif' : 'Continuer'}</button>`; /* un réglage est ouvert : d'abord le finir */
   if (sfNext(OT)) return sfAskHtml(OT); /* sans fiche : trois touches d'abord (36-envie.js) */
+  const RZ = rsTk(OT, X); if (RZ) return rsHoldHtml(OT, X, RZ); /* plus assez de place : en réserve d'abord, « quand même » reste possible (64) */
   const heavy = X.warn.some(w => w.heavy); /* hors de tes règles ou de ta fiche : appui long */
   const L = OT.ln, ms = heavy ? 2000 : 800, lab = L ? `Armer ${X.d > 0 ? 'l’achat' : 'la vente'} ${ordLotTxt(X.lot)} ${OT.inst} ${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[L.kind]}` : `${X.d > 0 ? 'Acheter' : 'Vendre'} ${ordLotTxt(X.lot)} ${OT.inst} ${X.kind === 'mkt' ? 'au marché' : `à ${ordFmt(X.price, X.dg)}`}`;
   const sub = [Number.isFinite(X.risk) ? `risque ${ordMoney(X.risk).replace('+', '')}` : '', OT.exit.m !== 'tp' ? ordExitTxt(OT.exit) : Number.isFinite(X.rr) ? `vise ${frN(X.rr, 1).replace(',0', '')} R` : ''].filter(Boolean).join(', ');
@@ -686,11 +687,12 @@ function ordDoneHtml(T) {
   const r = T.res, dg = ordDg(T.spec), pend = r.kind !== 'mkt';
   const who = `<div class="or-done-l">${cvIc2(r.d)}<b>${r.d > 0 ? 'Achat' : 'Vente'} ${ordLotTxt(r.lot)} ${esc(T.inst)}</b></div>`, act = `<div class="or-done-a"><button type="button" class="or-soft go" data-or-tab="pos">Voir en cours</button><button type="button" class="or-soft" data-or="close">Fermer</button></div></div>`;
   const facts = a => `<div class="or-facts">${a.filter(Boolean).map(([l, v, c]) => `<span class="${c || ''}"><small>${l}</small><b>${v}</b></span>`).join('')}</div>`;
-  if (r.kind === 'line') return `<div class="or-done pend"><i class="or-done-ic">${cvIc('wait')}</i><h3>Entrée armée</h3>${who}
+  if (r.kind === 'res') return rsDoneHtml(T, who, facts, act);
+  if (r.kind === 'line') return `<div class="or-done pend"><i class="or-done-ic">${cvIc('wait')}</i><h3>Elle attend ta ligne</h3>${who}
     ${facts([['entre', ({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[r.ln.kind]], [r.ln.kind === 'touch' ? 'passage' : 'clôture', r.ln.kind === 'touch' ? (r.ln.minN ? r.ln.minN + 'ᵉ' : 'prochain') : r.ln.ut], ['valable', (h => (LN_EXP.find(e => e[0] === h) || [0, h + ' h'])[1])(Math.round((r.ln.exp - Date.now()) / 36e5))]])}
     <p>${ordRobotAlive() ? 'Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}${r.fiche ? ' Ta fiche passera en exécutée au déclenchement.' : ''}</p>${act}`;
   const fiche = r.fiche ? (pend ? 'Ta fiche passera en exécutée au déclenchement.' : 'Ta fiche est exécutée et reliée.') : !T.fid ? (pend ? 'Sans fiche : elle comptera non préparée.' : 'Comptée non préparée, visible sur l’Accueil et le Journal.') : '';
-  return `<div class="or-done ${pend ? 'pend' : 'ok'}"><i class="or-done-ic">${cvIc(pend ? 'wait' : 'ok')}</i><h3>${pend ? 'Ordre posé chez cTrader' : 'Position ouverte'}</h3>${who}
+  return `<div class="or-done ${pend ? 'pend' : 'ok'}"><i class="or-done-ic">${cvIc(pend ? 'wait' : 'ok')}</i><h3>${pend ? 'Elle attend son prix' : 'Position ouverte'}</h3>${who}
     ${facts([[pend ? 'attend' : 'entrée', ordFmt(r.price, dg), 'e'], ['stop', ordFmt(r.sl, dg), 'sl'], Number.isFinite(r.tp) ? ['objectif', ordFmt(r.tp, dg), 'tp'] : ['sortie', esc(ordExitTxt(T.exit)), 'tp']])}
     ${r.note ? `<p class="warn">${esc(r.note)}</p>` : ''}${fiche ? `<p>${fiche}</p>` : ''}${act}`;
 }
@@ -757,6 +759,8 @@ function ordAfterHold() { if (OR.homeDirty) { OR.homeDirty = false; renderAll();
 function ordHoldFire(h) {
   const a = h.dataset.hold;
   if (a === 'send') return ordSend();
+  if (a === 'reserve') return rsPut();
+  if (a === 'rsoff') return rsOff(h.dataset.rid);
   if (a === 'pclose' || a === 'phalf') return ordClosePos(h.dataset.pos, a === 'phalf');
   if (a === 'ocancel') return ordCancel(h.dataset.ord);
   if (a === 'lnoff') return lnDisarm(h.dataset.sid).catch(e => toast('Pas désarmée : ' + ordHuman(e), true)).then(() => ordRenderPos());
@@ -840,7 +844,7 @@ async function ordSend() {
   const sf = sfPack(T), ag = agSnap(T.t0); if (sf) msgOut('noprep', false);
   if (T.ln) { T.ag = ag; T.state = 'sending'; ordCalc(); try { await lnArm(T, X); } catch (e) { T.state = 'err'; T.errMsg = ordHuman(e); ordCalc(); toast(T.errMsg, true); } return; } /* sur ligne : on arme, l'ordre part quand la ligne le dit */
   T.state = 'sending'; T.errMsg = ''; ordCalc();
-  const S = X.S, dg = X.dg, acc = Number(CT.acc), vol = ordVol(X.lot, S), d = X.d;
+  const fits = !X.mkt && rsFits(T, X), S = X.S, dg = X.dg, acc = Number(CT.acc), vol = ordVol(X.lot, S), d = X.d;
   const fol = lkFol(T.lk, T.exit, X.dist), cid = fol ? 'q' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6) : 'tp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), /* court si une ligne est à suivre : sa marque pour le robot tient en 100 caractères */ comment = 'TP-app ' + cid + ordExitTok(T.exit, Math.abs((X.mkt ? X.ref : X.price) - X.sl)); /* le robot lit le plan de sortie */
   const trailOpen = T.exit.m === 'trail' && T.exit.d === 1; /* suiveur 1 R : natif cTrader dès l'entrée */
   const req = { ctidTraderAccountId: acc, symbolId: S.id, tradeSide: d > 0 ? 1 : 2, volume: vol, label: 'Trading-pilotage', comment, clientOrderId: cid };
@@ -878,8 +882,9 @@ async function ordSend() {
       T.res = { kind: X.kind, d, lot: X.lot, price: X.price, sl: X.sl, tp: T.exit.m === 'tp' ? X.tp : NaN, orderId: String(o.orderId || ''), fiche: false };
       if (T.from === 'prep' && T.fid) { await ordFichePending(T, X, o, cid); T.res.fiche = true; }
       else if (T.fid && T.fid !== '__new') await ordFichePatchPending(T.fid, X, o, cid);
+      if (fits) await rsTrack(T, X, { cid, fid: (trades.find(t => t.ctOrd && t.ctOrd.cid === cid) || {}).id || '' }).catch(() => { });
       ordPilotPrepare(cid, T, X, null); await gfSettle(T).catch(() => { });
-      T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); toast('⏳ Ordre en attente posé chez cTrader.'); folSoon(); gfSoon(); daRearmed(T);
+      T.state = 'done'; ordDraftClear(ordSlot(T)); ordRenderNew(); toast('Ordre posé chez cTrader : il attend son prix.'); folSoon(); gfSoon(); daRearmed(T);
     }
     if (CT.ordPerm !== 'ok') ctSave({ ordPerm: 'ok' }).catch(() => { });
   } catch (e) {
@@ -948,14 +953,14 @@ function ordPendingFilled(o, po) {
   const oid = String(o.orderId), t = trades.find(x => x.ctOrd && String(x.ctOrd.orderId) === oid && !(x.ct && x.ct.posId));
   const sent = Object.entries(CT.orSent || {}).find(([k]) => k === o.clientOrderId);
   if (po && po.positionId && sent) ordPilotPrepare(o.clientOrderId, null, null, { posId: String(po.positionId), entry: Number(po.price), sl: Number(po.stopLoss) });
-  if (OR.sheet && OT && OT.res && OT.res.orderId === oid) { toast('🔔 Ton ordre en attente vient d’être exécuté.'); ordVib([30, 50, 30]); }
+  if (OR.sheet && OT && OT.res && OT.res.orderId === oid) { toast('🔔 Ton ordre vient d’être exécuté.'); ordVib([30, 50, 30]); }
   if (t) setTimeout(() => { if (typeof ctSyncNow === 'function') ctSyncNow(false); }, 2500);
 }
 async function ordPendingGone(o, ty) {
   if (typeof lnOrderGone === 'function' && lnOrderGone(o)) return; /* ordre sur ligne : l'appli le repose si le scénario tient */
   const oid = String(o.orderId), t = trades.find(x => x.ctOrd && String(x.ctOrd.orderId) === oid && x.ctOrd.status === 'pending');
   if (!t) return;
-  const nowIso = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: ty }, events: [...(t.events || []), { date: nowIso, label: ty === 'expired' ? '⌛ Ordre en attente expiré chez cTrader' : '✕ Ordre en attente annulé chez cTrader' }], updated: nowIso };
+  const nowIso = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: ty }, events: [...(t.events || []), { date: nowIso, label: ty === 'expired' ? '⌛ Ordre expiré chez cTrader' : '✕ Ordre annulé chez cTrader' }], updated: nowIso };
   await dbPut('trades', u); upsert(trades, u); renderAll();
 }
 /* synchro : une fiche dont l'ordre (en attente) a été rempli se relie seule à sa position */
@@ -1040,7 +1045,7 @@ async function ordClosePos(posId, half) {
 }
 async function ordCancel(orderId, auto, by = 'me', hit = 0) { /* auto : c'est l'appli qui annule ; l'erreur remonte au lieu d'un message */
   OR.busy['o' + orderId] = 1; ordRenderPos(); const was = OR.ord[orderId], rec = was && arMine(was) ? daOfOrd(was, by, hit) : null;
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (rec) await daKeep(rec).catch(() => { }); if (!auto) toast('✕ Ordre en attente annulé.'); }
+  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (rec) await daKeep(rec).catch(() => { }); if (!auto) toast('Ordre annulé.'); }
   catch (e) { if (auto) throw e; toast(ordHuman(e), true); }
   finally { delete OR.busy['o' + orderId]; ordRenderPos(); }
 }
@@ -1138,11 +1143,11 @@ function ordRenderPos() {
   if (OR.hold && M.contains(OR.hold.el)) { OR.posDirty = true; return; } /* pas de redessin sous le doigt */
   if (M.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') { ordLivePos(); return; }
   const P = Object.values(OR.pos).sort((a, b) => Number(b.tradeData.openTimestamp) - Number(a.tradeData.openTimestamp)), O = ordListOrds();
-  const LN = lnList().sort((a, b) => toTs(b.at) - toTs(a.at)), LH = lnCardsHtml(), many = mlSheet(P, O, LN);
+  const LN = lnList().sort((a, b) => toTs(b.at) - toTs(a.at)), LH = lnCardsHtml(), RV = rsList(), many = mlSheet(P, O, LN, RV);
   const RB = ordRobotHtml();
-  if (!OR.c && !P.length && !O.length && !LH) { M.innerHTML = `<div class="or-empty">${OR.err ? esc(OR.err) : 'Connexion à cTrader…'}</div>`; return; }
-  if (!P.length && !O.length && !LH) { M.innerHTML = RB + '<div class="or-empty"><b>Rien en cours</b><small>Pas de position, pas de risque : c’est aussi une position.</small></div>'; return; }
-  M.innerHTML = RB + exGauge() + (many ? many + lnDoneHtml() : LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join(''));
+  if (!OR.c && !P.length && !O.length && !LH && !RV.length) { M.innerHTML = `<div class="or-empty">${OR.err ? esc(OR.err) : 'Connexion à cTrader…'}</div>`; return; }
+  if (!P.length && !O.length && !LH && !RV.length) { M.innerHTML = RB + '<div class="or-empty"><b>Rien en cours</b><small>Pas de position, pas de risque : c’est aussi une position.</small></div>'; return; }
+  M.innerHTML = RB + exGauge() + (many ? many + lnDoneHtml() : LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join('') + RV.map(rsCard).join(''));
   ordLivePos(); if (OR.edit) ordEditCalc(); if (OR.trp) trCalc();
 }
 function ordPosCard(po) {
@@ -1369,9 +1374,10 @@ function ordChartDraw(x, y, PW, PH, dg) {
   if (!phSolo() && !many) ordVisOrds().forEach(o => {
     const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(o.tradeData.tradeSide);
-    lines.push({ p: Number(o.limitPrice || o.stopPrice), col: ORC.pend, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(Number(o.tradeData.volume) / S.lotSize)} en attente`, dash: true });
+    lines.push({ p: Number(o.limitPrice || o.stopPrice), col: ORC.pend, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(Number(o.tradeData.volume) / S.lotSize)} attend`, dash: true });
     if (OR.posFit) { if (Number(o.stopLoss) > 0) lines.push({ p: Number(o.stopLoss), col: ORC.sl, lab: 'SL', dash: true, w: 1 }); if (Number(o.takeProfit) > 0) lines.push({ p: Number(o.takeProfit), col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } /* « Graph » d'un ordre en attente */
   });
+  if (!phSolo()) rsLines(lines);
   lines.push(...phLines());
   /* ticket : zones de risque (rouge) et d'objectif (vert), lignes épaisses avec poignée ⇕ */
   const TL = ordTicketLines();
@@ -1555,6 +1561,7 @@ function ordSettingsHtml() {
   return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
     + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
     + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot')
+    + sw('resOn', CT.resOn !== false, 'Réserve', 'Plus assez de place sous ta ligne d’arrêt : l’entrée est gardée ici, sans rien poser chez cTrader, et s’arme seule quand la place revient')
     + sw('spGuard', CT.spGuard !== false, 'Attendre si le spread est trop large', 'Pas d’entrée sur ligne tant qu’il dépasse le quart de ton stop')
     + flHtml()
     + sw('cvPlan', CT.cvPlan !== false, 'Mes idées sur le graphique', 'L’entrée de chaque idée en cours, à toucher pour voir son stop et son objectif')

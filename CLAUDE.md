@@ -577,6 +577,15 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Toucher encore = réécrire ; glisser le texte ou le rond ; quitter le graphique garde ce qui est écrit ; texte vidé = note effacée avec « Remettre ».
     · PAS une ligne (`cvEdges` = []) : ni passage, ni ordre, ni robot, ni élément. `ntFree(d)` = flèche ou note, à exclure partout où l'on veut des lignes. Texte jamais mis en HTML ; un fichier reçu est filtré (`ntClean`).
     · Clavier : `mousedown` empêché sur le graphique, sinon la fin du même toucher le refermait ; case posée au-dessus du clavier par `visualViewport`. Pas essayé avec un vrai clavier Android.
+  - LA RÉSERVE (`64-reserve.js`, `rs*`, 25/12, 17 h 38 et 17 h 50, sa demande : « des positions qui s'arment seules si les précédentes sont clôturées au BE ou avec profit… si de l'exposition est dispo, sinon tout est en pause »). Essais : `tests/reserve.py` (6 min).
+    · Plus assez de place (ligne d'arrêt − pertes du jour − exposé − ce qui attend déjà) → le ticket propose « Mettre en réserve » : rien n'est posé chez cTrader. La place revient (BE, stop en gain, clôture, même après une petite perte : son choix) → elle s'arme SEULE, une à la fois, et c'est dit.
+      Une autre position prend la place → la dernière armée retourne en réserve, retrait relu chez cTrader. Seulement ce que CETTE appli a armé quand ça tenait (`rsFits`, `rsTrack`) : jamais une entrée forcée (« Poser quand même », 2 s, gardé), ni un ordre posé ailleurs.
+    · `CT.orRes` (dans `CT_PER`) : st `res` / `go` / `armed` / `in`. Ligne = armée en une seule écriture avec `orLines` ; ordre = noté avant de partir, retrouvé par son commentaire (`rsSettle`). `bk` = retrait en cours, elle revient même si l'appli se ferme au milieu.
+    · Ne s'arme JAMAIS si : place inconnue (sans stop, valeur du point, position pas encore comptée `rsBlind`), journée finie ou arrêtée, pause après perte ou état chaud, gage, nombre de positions du jour atteint, prix déjà passé ou ligne cassée (`rsPast`, « La revoir » rouvre le ticket), mise la veille (« Toujours valable » d'abord, décision de Claude, dite).
+      ATTENTION : 3 positions à son risque plein = toute la ligne d'arrêt ET son maximum du jour. La réserve sert donc surtout avec des positions plus petites, ou s'il augmente son nombre de positions (à lui de décider ; ses règles ne sont pas contournées).
+    · Appli OUVERTE seulement. Robot v5 : ne connaît pas la réserve ; rien ne lui est confié tant qu'elle n'est pas armée. Une v6 le ferait appli fermée (dit, pas demandé). Au marché : pas de réserve.
+    · Plusieurs : dans l'ordre choisi (« En premier »), la première qui tient ; une entrée armée garde sa place. Dépassement toléré avant de reculer : 2 % de la ligne d'arrêt. Interrupteur : Réglages → cTrader (`CT.resOn`).
+    · MOTS, partout (il a demandé deux fois la différence entre « en attente » et « armé ») : « Attend un prix », « Attend ta ligne », « En réserve ». Ne plus écrire « En attente » ni « Armée » comme état.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -637,7 +646,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En attente dans la bêta (pas publié, question posée le 25/12 au soir)** : graphique plus fin, notes écrites.
+**En attente dans la bêta (pas publié, question posée le 25/12 au soir)** : graphique plus fin, notes écrites, la réserve et les nouveaux mots (« Attend un prix », « Attend ta ligne », « En réserve »).
 **En service** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -678,6 +687,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
 28. Reprendre de la bêta : rien en double sur le graphique ?
 29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 30. Plusieurs positions : la ligne en dit-elle assez sans l'ouvrir ? Retrouve-t-il vite la bonne quand deux sont sur le même instrument ?
+31. Réserve, en démo : une petite position, une entrée trop grosse en réserve, la position à break even → s'arme-t-elle ? Le nombre de positions du jour la bloque-t-il trop souvent ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : rien, sauf l'export `.algo` de la v5 s'il n'est pas fait. Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.

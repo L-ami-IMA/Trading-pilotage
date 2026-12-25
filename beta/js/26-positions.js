@@ -163,7 +163,7 @@ async function opSyncRead(c) {
   OP.exCache = null; await opRun(true);
 }
 /* connexion gardée tant qu'une position est ouverte (appli visible) ; coup d'œil à chaque ouverture ou retour */
-const opNeed = () => Date.now() < OP.until || trades.some(t => t.ct && t.ct.posId && isExec(t) && !isClosed(t)) || Object.keys(OR.pos).length > 0 || ordListOrds().length > 0; /* un ordre qui attend : son déclenchement doit se voir aussi */
+const opNeed = () => Date.now() < OP.until || trades.some(t => t.ct && t.ct.posId && isExec(t) && !isClosed(t)) || Object.keys(OR.pos).length > 0 || ordListOrds().length > 0 || rsList().length > 0; /* un ordre qui attend : son déclenchement doit se voir aussi */
 function opPeek() { if (typeof ordOn !== 'function' || !ordOn() || document.hidden) return; OP.until = Date.now() + 2e4; ordEnsure(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) opPeek(); });
 
@@ -205,14 +205,14 @@ function opBook(fid) {
 const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* petits risques au centime : 0,5 € et non 1 € */
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
-  if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Entrée déjà armée sur ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} en attente, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))} sur ${eur(B.lim)}` : '') });
+  if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Une entrée attend déjà ta ligne : ce serait un 2ᵉ ordre', heavy: 1 });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} qui ${B.wait > 1 ? 'attendent' : 'attend'}, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))} sur ${eur(B.lim)}` : '') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
-  if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1 });
+  if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1, room: 1 });
   if (B.lim) {
     const worst = B.loss + B.eur + B.waitEur + (Number.isFinite(risk) ? risk : 0);
     if (B.loss >= B.lim) out.push({ t: `Ligne d’arrêt du jour atteinte (−${eur(B.lim)})`, heavy: 1 });
-    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta ligne d’arrêt −${eur(B.lim)}`, heavy: 1 });
+    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta ligne d’arrêt −${eur(B.lim)}`, heavy: 1, room: 1 });
   }
   return out;
 }
@@ -297,7 +297,7 @@ function opOrderGo(id) { const t = trades.find(x => x.id === id); if (!t) return
 document.addEventListener('click', e => {
   const g = e.target.closest('[data-graph-t]'), o = e.target.closest('[data-ord-manage]'), p = e.target.closest('[data-ord-go]');
   if (g) { e.stopPropagation(); ordVib(8); opGraph(trades.find(t => t.id === g.dataset.graphT)); return; }
-  if (o) { const t = trades.find(x => x.id === o.dataset.ordManage), s = t && lnList().find(x => x.fid === t.id); if (s) mlShow('l' + s.sid); else if (t && t.ctOrd && t.ctOrd.orderId) mlShow('o' + t.ctOrd.orderId); else ordOpen({ tab: 'pos', fresh: false }); return; } /* sa carte, pas la liste entière */
+  if (o) { const t = trades.find(x => x.id === o.dataset.ordManage), s = t && lnList().find(x => x.fid === t.id); const rv = t && rsOfFid(t.id); if (rv) mlShow('r' + rv.id); else if (s) mlShow('l' + s.sid); else if (t && t.ctOrd && t.ctOrd.orderId) mlShow('o' + t.ctOrd.orderId); else ordOpen({ tab: 'pos', fresh: false }); return; } /* sa carte, pas la liste entière */
   /* fiche prête : directement le ticket si tout est encore vert, sinon l'endroit qui bloque */
   if (p) opOrderGo(p.dataset.ordGo);
 });
