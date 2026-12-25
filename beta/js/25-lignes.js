@@ -131,7 +131,7 @@ function lnChartDraw(x, PW, PH) {
     }
   }
   /* lignes armées : étiquette au bout droit */
-  x.textAlign = 'left'; x.font = 'bold 11px system-ui,sans-serif';
+  x.textAlign = 'left'; x.font = '600 10px system-ui,sans-serif';
   for (const s of armed) {
     if (!tk && !CV.shot && ML.s === 'l' + s.sid) { const d = lnGeo(s, list); if (d) { /* « Graph » d'une entrée armée : SON stop et SON objectif, comme dans le ticket */
       const K = s.lk || {}, base = lnPx(d, PW), gS = K.sl && lkGeo(K.sl, inst), gT = K.tp && lkGeo(K.tp, inst), tp = lnTpD(s), pS = gS ? lnPx(gS, PW) : ordNum(s.slD) > 0 ? lnPxOff(base, -s.side * s.slD) : null, pT = gT ? lnPx(gT, PW) : tp > 0 ? lnPxOff(base, s.side * tp) : null;

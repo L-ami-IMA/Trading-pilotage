@@ -1351,7 +1351,7 @@ function ordChartRange() {
 }
 function ordArrow(x, y, PW, PH, po, d) { /* moment de l'entrée : une flèche sur sa bougie */
   const ts = Number(po.tradeData.openTimestamp), ex = ts > 0 && CV.bars.length && ts >= CV.bars[0].t ? cvX(cvIdxT(ts)) : NaN, ey = y(Number(po.price));
-  if (ex > 6 && ex < PW - 6 && ey > 10 && ey < PH - 10) { x.save(); x.fillStyle = ORC.e; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 8, ey + d * 14); x.lineTo(ex + 8, ey + d * 14); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+  if (ex > 6 && ex < PW - 6 && ey > 10 && ey < PH - 10) { x.save(); x.fillStyle = ORC.e; x.strokeStyle = '#fff'; x.lineWidth = 1; x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 5.5, ey + d * 10); x.lineTo(ex + 5.5, ey + d * 10); x.closePath(); x.fill(); x.stroke(); x.restore(); }
 }
 function ordChartDraw(x, y, PW, PH, dg) {
   if (typeof CV === 'undefined' || !CV.on) return;
@@ -1385,7 +1385,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
     TL.forEach(l => lines.push({ ...l, dash: !(OR.drag && OR.drag.k === l.k), w: OR.drag && OR.drag.k === l.k ? 3 : 2, grip: true }));
   }
   const m = CV.yMap; OR.grips = []; if (!m) return;
-  x.save(); x.font = 'bold 11.5px system-ui,sans-serif'; x.textBaseline = 'middle';
+  x.save(); x.font = '600 10.5px system-ui,sans-serif'; x.textBaseline = 'middle';
   const edge = {}, put = [], far = { u: [], d: [] }; /* put : étiquettes déjà posées, jamais l'une sur l'autre ; far : positions hors de l'écran, comptées au bord */
   lines.forEach(L => {
     if (!Number.isFinite(L.p)) return;
@@ -1395,23 +1395,23 @@ function ordChartDraw(x, y, PW, PH, dg) {
     if (obl) { x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); lnStroke(x, lnPx(L.g, PW), L.col, L.w ? L.w + 1.2 : 3); x.restore(); }
     if (L.p < m.lo || L.p > m.hi) { /* hors de l'écran : une étiquette au bord, flèche vers le niveau */
       const up = L.p > m.hi, k = up ? 'u' : 'd', n = edge[k] = (edge[k] || 0) + 1; /* plusieurs niveaux du même côté : empilés */
-      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFmt(L.p, dg)}`, tw = x.measureText(s0).width + 12, xx = up && OR.sheet ? 54 : 6, /* à gauche : l'échelle et les étiquettes des lignes sont à droite */ yo = up ? (CV.shot ? 58 : 12) + (n - 1) * 20 : PH - 12 - (n - 1) * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42); /* au-dessus du bouton « Second regard », jamais dessous */
+      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFit(L.p)}`, tw = x.measureText(s0).width + 12, xx = up && OR.sheet ? 54 : 6, /* à gauche : l'échelle et les étiquettes des lignes sont à droite */ yo = up ? (CV.shot ? 58 : 12) + (n - 1) * 20 : PH - 12 - (n - 1) * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42); /* au-dessus du bouton « Second regard », jamais dessous */
       x.fillStyle = '#111c2de6'; cvRR(x, xx, yo - 9, tw, 18, 6); x.fill();
       x.fillStyle = L.col; x.textAlign = 'left'; x.fillText(s0, xx + 6, yo);
       return;
     }
     const yy = Math.round(y(L.p)) + 0.5;
-    x.strokeStyle = L.col; x.lineWidth = L.w || 1.5; x.setLineDash(L.dash ? [6, 5] : []); x.globalAlpha = L.a || 1;
+    x.strokeStyle = L.col; x.lineWidth = L.w || 1.2; x.setLineDash(L.dash ? [6, 5] : []); x.globalAlpha = L.a || 1;
     if (!obl) { x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); } x.setLineDash([]); x.globalAlpha = 1;
-    const lab = L.grip ? '⇕ ' + L.lab : L.lab, tw = x.measureText(lab).width + (L.grip ? 16 : 12), h = L.grip ? 26 : 18;
+    const lab = L.grip ? '⇕ ' + L.lab : L.lab, tw = x.measureText(lab).width + (L.grip ? 16 : 10), h = L.grip ? 26 : 16;
     let xx = PW - tw - 6;
     /* deux étiquettes trop proches en hauteur : la suivante se range à gauche, chacune reste attrapable */
     if (L.grip) OR.grips.forEach(g => { if (Math.abs((g.y0 + g.y1) / 2 - yy) < h + 2 && xx + tw > g.x0 - 4) xx = g.x0 - 4 - tw; });
-    else { for (let i = 0; i < 8 && put.some(b => Math.abs(b.y - yy) < 19 && xx < b.x1 + 4 && xx + tw > b.x0 - 4); i++) xx = Math.min(...put.filter(b => Math.abs(b.y - yy) < 19).map(b => b.x0)) - 4 - tw; put.push({ x0: xx, x1: xx + tw, y: yy }); if (L.mk) ML.hits.push({ k: L.mk, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); }
+    else { for (let i = 0; i < 8 && put.some(b => Math.abs(b.y - yy) < 17 && xx < b.x1 + 4 && xx + tw > b.x0 - 4); i++) xx = Math.min(...put.filter(b => Math.abs(b.y - yy) < 17).map(b => b.x0)) - 4 - tw; put.push({ x0: xx, x1: xx + tw, y: yy }); if (L.mk) ML.hits.push({ k: L.mk, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); }
     const on = L.grip || L.on; x.fillStyle = on ? L.col : '#111c2df2'; cvRR(x, xx, yy - h / 2, tw, h, L.grip ? 9 : 6); x.fill();
     x.fillStyle = on ? '#05080f' : L.txt || L.col; x.textAlign = 'left'; x.fillText(lab, xx + 6, yy);
     if (L.grip) OR.grips.push({ k: L.k, p: L.p, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); /* seule l'étiquette s'attrape (à sa demande) */
-    if (typeof cvTag === 'function') cvTag(x, cvFmt(L.p, dg), yy, L.col, '#05080f');
+    if (typeof cvTag === 'function') cvTag(x, cvFit(L.p), yy, L.col, '#05080f');
   });
   mlEdges(x, far, edge, PH);
   x.restore();

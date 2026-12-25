@@ -121,18 +121,18 @@ function idDraw(x, PW, PH) {
     band(sel.S, 'rgba(255,92,108,.09)'); ln(sel.S, ORC.sl, [6, 5], 1.4); if (Number.isFinite(sel.T)) { band(sel.T, 'rgba(59,199,139,.08)'); ln(sel.T, ORC.tp, [6, 5], 1.4); }
   }
   L.forEach(o => { if (!o.ln && o.E > m.lo && o.E < m.hi) ln(o.E, idCol(o), o === sel ? [6, 4] : [2, 6], o === sel ? 1.6 : 1, o === sel ? 1 : .6); });
-  x.font = '700 11.5px system-ui,sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
+  x.font = '600 10.5px system-ui,sans-serif'; x.textBaseline = 'middle'; x.textAlign = 'left';
   const sr = $('srBtn'), srW = sr && sr.offsetWidth ? sr.offsetLeft + sr.offsetWidth : 0, srT = srW ? sr.offsetTop : 1e9; /* « Second regard » occupe le coin : l'étiquette se pose à côté, jamais dessous */
   const boxes = []; let up = 0, dn = 0;
   L.slice().sort((a, b) => (b === sel) - (a === sel)).forEach(o => {
     const out = o.E <= m.lo ? -1 : o.E >= m.hi ? 1 : 0; if (out > 0 ? up++ : out < 0 ? dn++ : 0) return; /* hors de l'écran : une seule étiquette par côté */
-    const t = `${out > 0 ? '↑ ' : out < 0 ? '↓ ' : ''}${o.w ? '' : idArw(o.dir) + ' '}${o.w ? 'J’attends' : o.st === 'prep' ? 'Prête' : 'Idée'}${out ? ' ' + rdNum(o.E, o.E) : ''}`, w = Math.ceil(x.measureText(t).width) + 16, h = 22, col = idCol(o);
-    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 11; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; }
-    for (let i = 0; i < 6 && boxes.some(b => bx < b.x + b.w + 4 && bx + w + 4 > b.x && by < b.y + b.h + 3 && by + h + 3 > b.y); i++) by += 25;
-    x.fillStyle = o === sel ? col : '#0d1826f2'; cvRR(x, bx, by, w, h, 8); x.fill(); x.strokeStyle = col; x.lineWidth = 1.2; x.stroke(); x.fillStyle = o === sel ? '#06121d' : col; x.fillText(t, bx + 8, by + 11.5);
+    const t = `${out > 0 ? '↑ ' : out < 0 ? '↓ ' : ''}${o.w ? '' : idArw(o.dir) + ' '}${o.w ? 'J’attends' : o.st === 'prep' ? 'Prête' : 'Idée'}${out ? ' ' + rdNum(o.E, o.E) : ''}`, w = Math.ceil(x.measureText(t).width) + 14, h = 19, col = idCol(o);
+    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 9; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; }
+    for (let i = 0; i < 6 && boxes.some(b => bx < b.x + b.w + 4 && bx + w + 4 > b.x && by < b.y + b.h + 3 && by + h + 3 > b.y); i++) by += 22;
+    x.fillStyle = o === sel ? col : '#0d1826f2'; cvRR(x, bx, by, w, h, 8); x.fill(); x.strokeStyle = col; x.lineWidth = 1.2; x.stroke(); x.fillStyle = o === sel ? '#06121d' : col; x.fillText(t, bx + 7, by + 10);
     boxes.push({ x: bx, y: by, w, h }); ID.hits.push({ id: o.id, x: bx, y: by, w, h, out });
   });
-  const tag = (v, c) => { if (Number.isFinite(v) && v > m.lo && v < m.hi) { const q = cvTagC(c); cvTag(x, cvFmt(v, cvDig()), y(v), q[0], q[1]); } };
+  const tag = (v, c) => { if (Number.isFinite(v) && v > m.lo && v < m.hi) { const q = cvTagC(c); cvTag(x, cvFit(v), y(v), q[0], q[1]); } };
   if (sel) { tag(sel.E, idCol(sel)); if (!sel.w) { tag(sel.S, ORC.sl); tag(sel.T, ORC.tp); } }
   x.restore();
 }

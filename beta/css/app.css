@@ -2848,3 +2848,20 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .ex-l{margin:0;font-size:13px;line-height:1.35;color:var(--or-mu)}.ex-l b{color:#fff;font-weight:700}.ex-l.ok b{color:#7de3b5}.ex-l.o b{color:var(--or-pd)}.lv-card .ex-l{margin:4px 0 8px}.ml-v small i{font-style:normal}
 .or-closes .ex-g{display:flex;align-items:center;justify-content:center;gap:7px;flex:1 1 0;min-height:48px;margin:0;border:0;border-radius:15px;background:var(--or-s2);color:#fff;font-size:14.5px;font-weight:650}.ex-g .ci{width:19px;height:19px;color:#8fc3ff}@media(min-width:380px){.ml-r.pend:not(.idc *){grid-template-columns:minmax(0,84px) minmax(0,1fr) 106px 16px}}.or-closes:has(.ex-g)>:last-child:nth-child(odd){grid-column:1/-1}.ex-g:active{filter:brightness(1.25)}
 @media(max-width:379px){.ml-r:not(.pend){grid-template-columns:minmax(0,88px) minmax(0,1fr) 92px 14px}.ml-v small.ok i{display:none}}
+
+/* ---------- GRAPHIQUE PLUS FIN (25/12, « c'est trop gros ») : les bougies gagnent la place, les touches gardent 40 px ---------- */
+.cv-uts{height:44px;padding:2px 3px}.cv-uts button{font-size:13px;font-weight:650}
+.cv-dock{padding:5px 8px 7px}:is(.cv-base .cv-x,.cv-base .cv-ib,.cv-draw,.cv-ord,.cv-pos,.cv-many,.cv-fin,.cv-xs,.cv-keep){height:44px}.cv.ph .cv-keep{height:46px}
+.cv-base .cv-x{width:40px}.cv-draw{width:44px}.cv-draw .ci{width:21px;height:21px}.cv-base .cv-ib{font-size:14px}.cv-ord{font-size:15px}.cv-pos b{font-size:14px}
+.cv-tools{height:44px;padding:2px}.cv-tools button{width:37px;height:40px}.cv-tools svg{width:21px;height:21px}.cv-many .ci{display:none}.cv-many{font-size:13px;padding:0 6px}.cv-fin{font-size:14px}
+.cv-sr{min-height:30px;padding:0 11px 0 7px;font-size:11.5px;font-weight:650;gap:5px;bottom:26px;background:#0b1420c8;border-color:#5f7590}.cv-sr .ci{width:16px;height:16px}
+.cv-cam{right:60px;bottom:26px;width:34px;height:34px;background:#1b2b42c4}.cv-cam .ci{width:18px;height:18px}
+.cv-sr::after,.cv-cam::after{content:"";position:absolute;inset:-6px}
+@media(max-width:379px){.cv-uts button{font-size:12px}.cv-tools button{width:31px}.cv-draw{width:40px}.cv-base .cv-x{width:34px}.cv-many{font-size:12px;padding:0 4px}.cv-fin{font-size:13px;padding:0 8px}}
+@media(max-width:339px){.cv-uts button{font-size:11px}.cv-tools button{width:27px}.cv-draw{width:38px}}
+/* ---------- NOTES ÉCRITES ---------- */
+.cv-nt{position:absolute;left:0;right:0;bottom:0;z-index:14;display:grid;gap:8px;padding:10px 10px calc(10px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#111c2d;box-shadow:0 -8px 30px #000b}.cv-nt.hide{display:none}
+.nt-w{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -10px;padding:0 10px}.nt-w::-webkit-scrollbar{display:none}.nt-w button{flex:none;min-height:40px;padding:0 12px;border:0;border-radius:99px;background:#1c2d45;color:#c9d9ec;font-size:13.5px;font-weight:600}.nt-w button:active{background:#2f81e0;color:#fff}
+.cv-nt textarea{width:100%;min-height:62px;margin:0;padding:9px 12px;border:1px solid #2e4361;border-radius:14px;background:#0b1420;color:#edf4fc;font-size:16px;line-height:1.35;resize:none}.cv-nt textarea:focus{outline:none;border-color:#4b9af5}
+.nt-b{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}.nt-b button{min-height:46px;border:0;border-radius:15px;background:#1c2d45;color:#c9d9ec;font-size:15px;font-weight:700}.nt-b .go{background:#2f81e0;color:#fff}
+.cv.nt :is(.cv-sr,.cv-cam,.cv-hint,.cv-auto){display:none}.cv-style.nt :is(.cvs-w,.cvs-d){display:none}

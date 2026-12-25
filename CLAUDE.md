@@ -566,6 +566,17 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Jauge (`exGauge`) sur l'Accueil et en tête d'Ordre → En cours : perdu, exposé, hachuré = ce qui attend, vide = disponible. « Une seule des deux » : la plus lourde seulement. Sans stop ou valeur du point inconnue = dit, jamais compté zéro en silence. Sans ligne d'arrêt : montants seuls.
       Journée finie (Stop ou arrêtée) : « disponibles » ne s'affiche pas, ce serait une invitation. AFFICHAGE SEULEMENT : aucune règle d'envoi ne lit ce fichier ; ce qui prévient reste `opWarn`.
     · Carte d'un ordre en attente et d'une entrée armée : montant de plus, part, ce qu'il resterait, « Graph » (`exGraph`, clés `o<ordre>` / `l<sid>` : ses trois niveaux à l'écran ; ceux d'une entrée armée sont dessinés par `lnChartDraw`), « Ma fiche ». « Gérer l'ordre » d'une fiche ouvre SA carte.
+  - GRAPHIQUE PLUS FIN (25/12, 16 h 43, sa demande : « le code couleur, la grosseur… lisible au maximum. Pour l'instant c'est trop gros »). SES couleurs d'UT n'ont pas été touchées (interdit d'en proposer).
+    · Traits affinés d'un tiers environ (`CV_UTW`, `CV_W` : un choix d'épaisseur déjà fait garde son rang, en plus fin), noms d'UT 10 px et jamais sous l'appareil photo, échelle 54 px au lieu de 66 (`CV_AX`), textes 10 px, axes plus discrets,
+      bougies un ton plus calmes (`cUp` / `cDown`) que le dernier prix (`up` / `down`), étiquettes et flèche d'entrée plus petites. Les étiquettes `⇕` à tirer gardent 26 px.
+    · Décimales selon le zoom (`cvDec`) ; niveau d'ordre exact sans zéros inutiles (`cvFit`). Le prix exact reste dans le ticket et la carte. Prix de la grille masqué sous une étiquette (`gl`).
+    · Boutons du bas 44 px au lieu de 50, « Second regard » et appareil photo réduits mais touchables plus large (`::after`).
+  - NOTES ÉCRITES (`63-notes.js`, `nt*`, même message : « marquer une annotation en texte pour que j'explique et que je le vois sur le graphe »). Essais : `tests/notes.py`.
+    · Sixième outil du crayon. `type: 'txt'` dans `cvDraws` : `a` = l'endroit (aimanté), `s` = le texte (240 signes), `ox` / `oy` = place du texte en pixels par rapport à l'endroit, choisie une fois (`ntPlace` : le moins de bougies et de traits cachés), puis à lui.
+    · Sur SON UT : texte entier (4 lignes, tout une fois touchée) ; UT plus petites : une bulle, un toucher la lit ; plus grandes : rien (sa règle des traits). Toutes les UT, pas seulement W1 à H1.
+    · Toucher encore = réécrire ; glisser le texte ou le rond ; quitter le graphique garde ce qui est écrit ; texte vidé = note effacée avec « Remettre ».
+    · PAS une ligne (`cvEdges` = []) : ni passage, ni ordre, ni robot, ni élément. `ntFree(d)` = flèche ou note, à exclure partout où l'on veut des lignes. Texte jamais mis en HTML ; un fichier reçu est filtré (`ntClean`).
+    · Clavier : `mousedown` empêché sur le graphique, sinon la fin du même toucher le refermait ; case posée au-dessus du clavier par `visualViewport`. Pas essayé avec un vrai clavier Android.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -626,7 +637,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**Rien en attente dans la bêta.** Publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En attente dans la bêta (pas publié, question posée le 25/12 au soir)** : graphique plus fin, notes écrites.
+**En service** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Sa clé** : la vraie appli a la même clé cTrader que la bêta depuis le 25/12 ; il ne passe plus d'ordre depuis la bêta. Un ordre BTC démo est parti de la vraie appli.
