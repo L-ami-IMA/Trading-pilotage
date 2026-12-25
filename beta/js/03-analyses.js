@@ -38,7 +38,7 @@ function showA(id, fromPop) {
   window.scrollTo(0, 0);
   const gal = [];
   const nPos = posOf(a).length;
-  const suite = a.end ? `<span class="badge">${a.end.k === 'inv' ? 'Invalidée' : 'Rangée'}</span>` : a.hit ? '<span class="badge ok">C’est arrivé</span>' : a.aNextKind === 'opp' ? '<span class="badge ok">Opportunité</span>' : a.aNextKind === 'wait' ? '<span class="badge warn">En attente</span>' : '<span class="badge">Sans suite</span>';
+  const suite = a.end ? `<span class="badge">${a.end.k === 'inv' ? 'Invalidée' : a.end.k === 'beta' ? 'Déjà tradée dans la bêta' : 'Rangée'}</span>` : a.hit ? '<span class="badge ok">C’est arrivé</span>' : a.aNextKind === 'opp' ? '<span class="badge ok">Opportunité</span>' : a.aNextKind === 'wait' ? '<span class="badge warn">En attente</span>' : '<span class="badge">Sans suite</span>';
   const readHtml = [
     ['aReading', '🔭 Synthèse : ce que disent les UT ensemble'],
     ['aScenario', '🧭 Scénario principal, alternative, invalidation'],

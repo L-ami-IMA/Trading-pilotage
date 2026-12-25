@@ -8,7 +8,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
-  Les fiches, traits, couleurs et phrases faits dans la bêta y sont RESTÉS (deux bases séparées). Question posée le 25/12 : les reprendre dans l'appli ? Ne rien faire sans sa réponse.
+  REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Pas encore essayé sur son téléphone.
+  Ses trades et phrases faits dans la bêta y restent. Les trades : pas demandés.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
@@ -524,6 +525,11 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Règle : `cidMine(cid)` = armé ici ; ce qui vient d'ailleurs et vit encore (`cidLive`) ne se touche pas. Trace inconnue ici = laissée 2 jours à celle qui l'attend. Comme `gfMarks` (`CT.gfMk`).
     · Limites : si les deux ont armé quelque chose, la dernière ouverte donne SA ligne d'arrêt au robot ; « J'arrête pour aujourd'hui » ne voit pas les entrées que l'autre a confiées au robot ; une position prise dans l'une est « sans fiche » dans l'autre.
       Conseil donné : n'en utiliser qu'une pour trader.
+  - REPRENDRE DE LA BÊTA (`59-reprise.js`, `bt*`, 25/12, à sa demande : « enregistrer séparément l'analyse graphique des trades »). Essais : `tests/reprise.py` (deux vraies bases côte à côte, version en service générée dans /tmp).
+    · Réglages → Sauvegarde et appli, version en service seulement (`#btRow` vide dans la bêta). Trois lignes à cocher : traits, idées et leurs photos, couleurs d'UT. Jamais une position ni une fiche préparée.
+    · AJOUTE ce qui manque : même numéro ou même trait au même endroit = celui d'ici reste. Couleurs = seule chose qui remplace, décochée si des couleurs sont réglées ici. Traits et idées en UNE écriture (tout ou rien), copie « Avant ta reprise de la bêta », « Annuler la reprise ».
+    · Idée suivie d'un trade là-bas = `end.k: 'beta'`, « déjà tradée » : ni à préparer, ni comptée dans « Tes lectures » (`rcGone`). Repris puis effacé ici = plus reproposé (meta `repris`). Instrument absent du graphique : ajouté aux favoris avec sa valeur du point s'il reste de la place (6), sinon dit.
+  - À CORRIGER (vu en relisant le 25/12, pas reproduit) : `cvDrLoad` met `CV.drAll = {}` si la lecture des traits échoue ; le trait suivant écraserait alors tous les autres (`cvDrSave`). La reprise relit la base elle-même, elle n'est pas concernée.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -581,7 +587,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service (racine, `trading-v3`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… La racine et `beta/` sont identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v4`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… La racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son PC.
 
 **À essayer par lui** (en démo pour les ordres)
@@ -611,6 +617,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son P
 25. Réglages → Sauvegarde → « Choisir » : Android accepte-t-il le dossier ? Le lendemain, un fichier de plus dedans ?
 26. Les phrases : lesquelles tombent juste, lesquelles sonnent faux ou l'agacent ? En a-t-il écrit ? Trop, pas assez ?
 27. Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
+28. Reprendre de la bêta : trouve-t-elle sa bêta, le bon nombre de traits et d'idées ? Rien en double sur le graphique ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.

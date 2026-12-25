@@ -12,6 +12,7 @@
 const RC_L = { ok: 'lecture juste', ko: 'lecture fausse', miss: 'partie sans toi', inv: 'cassée avant ton entrée', none: 'sans suite', nd: '' };
 var RC = { at: {}, busy: false, t: 0 };
 const RC_MAX = 14 * 864e5, RC_IN = 30 * 864e5, RC_N = 20;
+const rcGone = a => !!a.end && a.end.k === 'beta'; /* reprise de la bêta, son trade est resté là-bas : sa lecture y est comptée */
 const rcKey = a => [a.aOppDir, a.aOppEntry, a.aOppStop, a.aOppTarget].map(idS).join('|');
 /* une fiche ou une analyse → la lecture à juger, ou rien (niveaux incomplets, suiveur sans objectif, position d'avant) */
 function rcOf(x) {
@@ -23,7 +24,7 @@ function rcOf(x) {
   return { x, isT, inst: idS(a.aInstrument), d, t0, in0: ex, took: !!ex, R: Math.abs(T - E) / Math.abs(E - S), k: rcKey(a) + (ex ? '|x' : ''), fE: f(a.aOppEntry, 'aLnE'), fS: f(a.aOppStop, 'aLnS'), fT: f(a.aOppTarget, 'aLnT') };
 }
 /* toutes les lectures : une idée = une seule fois (la fiche compte, pas son analyse d'origine) */
-function rcAll() { const tk = idTaken(); return [...trades, ...skipped, ...analyses.filter(a => !tk.has(a.id))].map(rcOf).filter(Boolean); }
+function rcAll() { const tk = idTaken(); return [...trades, ...skipped, ...analyses.filter(a => !tk.has(a.id) && !rcGone(a))].map(rcOf).filter(Boolean); }
 /* une série de bougies ; s.in = heure de l'entrée si déjà touchée. { r, at } fini, { amb } à regarder de plus près, null = pas fini */
 function rcEval(q, B, P, s, last) {
   for (const b of B) {
@@ -68,7 +69,7 @@ setTimeout(rcScan, 12000); setInterval(rcScan, 10 * 6e4);
 
 /* ---------- Évolution → Résultats ---------- */
 function rcStats(from) {
-  const L = []; [...trades, ...skipped, ...analyses.filter(a => !idTaken().has(a.id))].forEach(x => { (x.rdOld || []).concat(x.rd ? [x.rd] : []).forEach(r => { if (r.at >= from) L.push({ x, r, took: !!r.x }); }); });
+  const L = []; [...trades, ...skipped, ...analyses.filter(a => !idTaken().has(a.id) && !rcGone(a))].forEach(x => { (x.rdOld || []).concat(x.rd ? [x.rd] : []).forEach(r => { if (r.at >= from) L.push({ x, r, took: !!r.x }); }); });
   const J = L.filter(q => q.r.r === 'ok' || q.r.r === 'ko'), ok = J.filter(q => q.r.r === 'ok').length, luck = J.reduce((s, q) => s + 1 / (1 + q.r.R), 0), v = J.reduce((s, q) => { const p = 1 / (1 + q.r.R); return s + p * (1 - p); }, 0);
   return { L, J, ok, n: J.length, luck, gap: ok - luck, sd: Math.sqrt(v), of: k => L.filter(q => q.r.r === k) };
 }
