@@ -8,7 +8,7 @@
    Le fichier est en .txt : Android refuse de partager un .json. Il ne contient ni trade, ni clé, ni compte.
    ========================================================================== */
 const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {}, mem: {} };
-const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 15000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr'];
+const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr'];
 const xtUp = v => String(v || '').trim().toUpperCase(), xtN = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const xtCan = o => Array.isArray(o) ? o.map(xtCan) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, xtCan(o[k])])) : o, xtJ = d => JSON.stringify(xtCan(d));
 const xtTs = (d, up) => Number((up || {})[d.id]) || toTs(d.at) || 0;
