@@ -12,8 +12,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   REPUBLIÉE le 25/12 à 10 h 13 (`trading-v5`, son « Oui ») avec « Tes tracés d'un appareil à l'autre » et sa ligne repliée. Essayé ici seulement : ni son téléphone ni sa tablette.
   Ses trades et phrases faits dans la bêta y restent. Les trades : pas demandés.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
-- **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
-  Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
+- **ROBOT V5 INSTALLÉ LE 25/12 vers 10 h 36** : compilé du premier coup (photo : « Construction de l'algorithme réussie », 1 312 lignes), relancé dans le cloud (démo, AUDCAD h1) ; l'appli dit « garde-fous compris » sur son téléphone. Toute mention plus bas de « v5 pas installée » ou « jamais compilée » date d'AVANT.
+  Export `.algo` de la v5 : pas encore confirmé. Les garde-fous n'ont pas encore agi en vrai. cTrader l'arrête vers le 1er janvier.
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
   RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
 - **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
@@ -601,7 +601,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 **Rien en attente dans la bêta** : tout est publié (`trading-v5`, 25/12, 10 h 13).
 **En service (racine, `trading-v5`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… La racine et `beta/` sont identiques (au manifeste et au « β » près).
-Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son PC.
+Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
 
 **À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -634,7 +634,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son P
 29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : rien, sauf l'export `.algo` de la v5 s'il n'est pas fait. Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
 **Essais C à F (téléphone, démo), à faire** : en tête de ce fichier. Puis lui demander le montant de son filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
 
 **À chaque publication (seulement avec son accord)**
