@@ -133,6 +133,12 @@ function lnChartDraw(x, PW, PH) {
   /* lignes armées : étiquette au bout droit */
   x.textAlign = 'left'; x.font = 'bold 11px system-ui,sans-serif';
   for (const s of armed) {
+    if (!tk && !CV.shot && ML.s === 'l' + s.sid) { const d = lnGeo(s, list); if (d) { /* « Graph » d'une entrée armée : SON stop et SON objectif, comme dans le ticket */
+      const K = s.lk || {}, base = lnPx(d, PW), gS = K.sl && lkGeo(K.sl, inst), gT = K.tp && lkGeo(K.tp, inst), tp = lnTpD(s), pS = gS ? lnPx(gS, PW) : ordNum(s.slD) > 0 ? lnPxOff(base, -s.side * s.slD) : null, pT = gT ? lnPx(gT, PW) : tp > 0 ? lnPxOff(base, s.side * tp) : null;
+      if (pS) lnBand(x, base, pS, 'rgba(255,92,108,.12)'); if (pT) lnBand(x, base, pT, 'rgba(59,199,139,.10)'); lnStroke(x, base, ORC.pend, 2.4);
+      const nm = (q, c, t) => { if (!q) return; lnStroke(x, q, c, 1.8, [7, 4]); const v = lnAt(t === 'SL' && gS ? gS : t === 'TP' && gT ? gT : d, cvTIdx(cvIdx(PW - 8)), inst) + (t === 'SL' && !gS ? -s.side * s.slD : t === 'TP' && !gT ? s.side * tp : 0); if (!Number.isFinite(v)) return; const w = x.measureText(t).width + 12, yy = cvYp(v); x.fillStyle = '#111c2df2'; cvRR(x, PW - w - 6, yy - 9, w, 18, 6); x.fill(); x.fillStyle = c; x.fillText(t, PW - w, yy + .5); };
+      nm(pS, ORC.sl, 'SL'); nm(pT, ORC.tp, 'TP');
+    } }
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
     const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Armé : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
     const x0 = 8;
@@ -747,8 +753,8 @@ function lnCardHtml(s) {
     const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = (l, st) => l ? `<small>${lnIc(l.geo)} ${st && lkFixe(l.geo, s.side) ? 'fixe une fois en position' : l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
-      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${gfCard('s:' + s.sid)}
-      <div class="or-closes">${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
+      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${exWaitLine(exLn(s), !(ordNum(s.slD) > 0))}${gfCard('s:' + s.sid)}
+      <div class="or-closes">${exGraphBtn('l' + s.sid)}${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
 function lnHomeHtml(L0) {
@@ -760,7 +766,7 @@ function lnHomeHtml(L0) {
       <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
       <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="dir-buy">▲ achat</span>' : '<span class="dir-sell">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
         <small>${esc(ob)}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
-        <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small>${gfHome('s:' + s.sid)}</span>
+        <small>${exMini(exLn(s)) ? `<b>${exMini(exLn(s))}</b> · ` : ''}${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small>${gfHome('s:' + s.sid)}</span>
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;
   }).join('');
 }

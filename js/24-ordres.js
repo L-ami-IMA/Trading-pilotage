@@ -1142,7 +1142,7 @@ function ordRenderPos() {
   const RB = ordRobotHtml();
   if (!OR.c && !P.length && !O.length && !LH) { M.innerHTML = `<div class="or-empty">${OR.err ? esc(OR.err) : 'Connexion à cTrader…'}</div>`; return; }
   if (!P.length && !O.length && !LH) { M.innerHTML = RB + '<div class="or-empty"><b>Rien en cours</b><small>Pas de position, pas de risque : c’est aussi une position.</small></div>'; return; }
-  M.innerHTML = RB + (many ? many + lnDoneHtml() : LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join(''));
+  M.innerHTML = RB + exGauge() + (many ? many + lnDoneHtml() : LH + P.map(ordPosCard).join('') + O.map(ordOrdCard).join(''));
   ordLivePos(); if (OR.edit) ordEditCalc(); if (OR.trp) trCalc();
 }
 function ordPosCard(po) {
@@ -1165,7 +1165,7 @@ function ordPosCard(po) {
   const tile = (a, ic, lab, on) => `<button type="button" class="or-tile${on ? ' on' : ''}" data-p-act="${a}" data-pos="${id}">${cvIc(ic)}<small>${lab}</small></button>`;
   return `<div class="or-pos ${d > 0 ? 'buy' : 'sell'}${lock ? ' safe' : ''}" data-opos="${id}">
     <div class="or-pos-h"><span class="or-who">${cvIc2(d)}<b>${esc(inst)}</b><small>${ordLotTxt(lots)} lot${lots >= 2 ? 's' : ''}</small></span><span class="or-pl" data-pl="${id}">—</span></div>
-    <div class="or-prule" data-rule="${id}"></div>
+    <div class="or-prule" data-rule="${id}"></div>${exPosLine(mlOfPo(po))}
     ${t ? (t.auto ? '<small class="or-note">Non préparée : fiche créée seule</small>' : '') : '<small class="or-note warn">Sans fiche : réponds sur l’Accueil</small>'}
     ${plan}
     ${OR.trp && OR.trp.pos === id ? '' : trLine(id)}
@@ -1183,11 +1183,12 @@ function ordOrdCard(o) {
   const id = String(o.orderId), S = OR.spec[Number(o.tradeData.symbolId)] || { digits: 2, name: '' }, dg = ordDg(S), d = ordSide(o.tradeData.tradeSide), lots = S.lotSize ? Number(o.tradeData.volume) / S.lotSize : NaN;
   const px = Number(o.limitPrice || o.stopPrice), kind = o.orderType === 2 || o.orderType === 'LIMIT' ? 'limit' : 'stop', t = trades.find(x => x.ctOrd && String(x.ctOrd.orderId) === id);
   const sl = Number(o.stopLoss), tp = Number(o.takeProfit);
-  return `<div class="or-pos pend" data-oord="${id}"><div class="or-pos-h"><span class="or-who">${cvIc2(d)}<b>${esc(S.inst || ctInstr(S.name))}</b><small>${ordLotTxt(lots)} lot${lots >= 2 ? 's' : ''}, ordre ${ordKindShort(kind)}</small></span><span class="or-pl" data-odist="${id}">—</span></div>
+  return `<div class="or-pos pend" data-oord="${id}"><div class="or-pos-h"><span class="or-who">${cvIc2(d)}<b>${esc(S.inst || ctInstr(S.name))}</b><small>${ordLotTxt(lots)} lot${lots >= 2 ? 's' : ''}, ordre ${ordKindShort(kind)}</small></span><span class="or-pl" data-odist="${id}">${mlDist(o) || '—'}</span></div>
     <div class="or-facts"><span class="pd"><small>entrée</small><b>${ordFmt(px, dg)}</b></span><span class="sl"><small>stop</small><b>${sl > 0 ? ordFmt(sl, dg) : 'aucun'}</b></span><span class="tp"><small>objectif</small><b>${tp > 0 ? ordFmt(tp, dg) : 'aucun'}</b></span></div>
+    ${exWaitLine(exOrd(o), !(sl > 0))}
     ${t ? '<small class="or-note">Ta fiche passera en exécutée au déclenchement</small>' : ''}
     ${typeof folHtml === 'function' ? folHtml(o, '') : ''}${gfCid(o) ? gfCard('c:' + gfCid(o)) : ''}
-    ${OR.busy['o' + id] ? '<div class="or-sending">Envoi à cTrader…</div>' : `<div class="or-closes"><button type="button" class="or-hold sm" data-hold="ocancel" data-ord="${id}" data-ms="700"><span class="or-hold-fill"></span><b>Annuler l’ordre</b><small>maintiens</small></button></div>`}</div>`;
+    ${OR.busy['o' + id] ? '<div class="or-sending">Envoi à cTrader…</div>' : `<div class="or-closes">${exGraphBtn('o' + id)}${t ? `<button type="button" class="or-soft ex-g" data-ex-fiche="${t.id}">Ma fiche</button>` : ''}<button type="button" class="or-hold sm" data-hold="ocancel" data-ord="${id}" data-ms="700"><span class="or-hold-fill"></span><b>Annuler l’ordre</b><small>maintiens</small></button></div>`}</div>`;
 }
 /* chiffres en direct des cartes (sans redessiner : un champ en cours de saisie reste intact) */
 function ordLivePos() {
@@ -1204,10 +1205,6 @@ function ordLivePos() {
     }
     const ru = document.querySelector(`[data-rule="${id}"]`);
     if (ru && Number.isFinite(px)) ru.innerHTML = ordPosRule(d, e, Number(po.stopLoss), Number(po.takeProfit), px, ordDg(S), !!po.trailingStopLoss);
-  });
-  ordVisOrds().forEach(o => {
-    const id = String(o.orderId), S = OR.spec[Number(o.tradeData.symbolId)] || {}, d = ordSide(o.tradeData.tradeSide), q = ordQuote(S.id), px = d > 0 ? q.ask : q.bid, lv = Number(o.limitPrice || o.stopPrice);
-    const el = document.querySelector(`[data-odist="${id}"]`); if (el && Number.isFinite(px)) { const v = Math.abs(px - lv); el.innerHTML = `<b>${ordFmt(v, v >= 10 ? 0 : Math.min(ordDg(S), 1))} pts</b><small>du prix</small>`; }
   });
   mlLive();
 }
