@@ -6,7 +6,9 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
-- **État au 25/12/2026, dans la nuit** : tout est sur GitHub, dans `beta/` et `robot/` seulement. Rien en suspens dans le code. La version en service (racine) date du 20/12.
+- **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
+  Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
+  Les fiches, traits, couleurs et phrases faits dans la bêta y sont RESTÉS (deux bases séparées). Question posée le 25/12 : les reprendre dans l'appli ? Ne rien faire sans sa réponse.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
   Le C# de la v5 n'a JAMAIS été compilé (celui de la v4 l'a été par lui du premier coup) : photo d'erreur rouge = à corriger en priorité, puis reporter dans `robot/miroir-test.js`. Réussi quand Ordre → En cours dit « ta ligne d'arrêt et tes garde-fous compris ».
@@ -517,6 +519,11 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Rotation : `fwPick(k, ref)` = même moment, même phrase ; sinon jamais vue d'abord. `msgPick` : jamais les quatre dernières, puis plus souvent celles après lesquelles il a renoncé. Mémoire dans `localStorage tp-mots…`.
     · Il décide : toucher une carte = « Elle me parle » / « Plus celle-là » ; les siennes dans Évolution → Mental → « Tes phrases » (`settings.words` = { ban, keep, own }).
     · Nouvelle phrase : courte, concrète, vraie dans TOUS les cas où elle peut sortir (heure, jour, gain ou perte), pas de « ce soir » ni « ce matin ».
+  - DEUX VERSIONS (OU DEUX APPAREILS) SUR LE MÊME COMPTE (25/12, avant la publication). Essais : `tests/deux.py`.
+    · Défaut reproduit : la version qui n'avait rien armé retirait au bout d'une minute ce que l'autre avait laissé au robot (ligne d'arrêt « TP-ligne », suivi « TP-suit », trace « TP-coupe »). Le robot n'avait alors plus de ligne d'arrêt.
+    · Règle : `cidMine(cid)` = armé ici ; ce qui vient d'ailleurs et vit encore (`cidLive`) ne se touche pas. Trace inconnue ici = laissée 2 jours à celle qui l'attend. Comme `gfMarks` (`CT.gfMk`).
+    · Limites : si les deux ont armé quelque chose, la dernière ouverte donne SA ligne d'arrêt au robot ; « J'arrête pour aujourd'hui » ne voit pas les entrées que l'autre a confiées au robot ; une position prise dans l'une est « sans fiche » dans l'autre.
+      Conseil donné : n'en utiliser qu'une pour trader.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -541,9 +548,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
 
 Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
-Avant une publication : simuler la mise à jour sur place (ancienne version servie, données écrites par elle, fichiers remplacés
-au même endroit, deux rechargements) → mêmes fiches (aucune modifiée), mêmes écrans Accueil/Préparer/Journal/Évolution,
-ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version générée a été vérifié, PAS cette mise à jour sur place.)
+Avant une publication : `python3 tests/miseajour.py` (4 min), AVANT `outils/publier-beta.py`. L'ancienne version (HEAD) tourne, écrit fiches, traits, réglages et brouillons, puis ses fichiers sont remplacés au même endroit :
+mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour en arrière. Son serveur répond comme GitHub Pages (ETag, 10 min de cache) : `http.server` compare les dates et mélange ancien et nouveau code.
 
 **Essais automatiques : dossier `tests/` (22/12, son accord ; mode d'emploi dans `tests/README.md`)**. Ne pas les refaire : les lancer, les compléter.
 - `python3 tests/tout.py` = tout (plus de 20 min : à lancer par groupes, la commande est limitée à 10 min) ; `python3 tests/tout.py ordres editeur` = seulement ceux-là.
@@ -575,13 +581,10 @@ ouverture hors ligne, aucune erreur. (Le 22/12, seul le chargement de la version
 
 ## Où on en est (25/12/2026)
 
-**En service (racine, `trading-v2`)** = bêta du 20/12 : graphique, traits, ordres, pilote, première console.
+**En service (racine, `trading-v3`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… La racine et `beta/` sont identiques (au manifeste et au « β » près).
+Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son PC.
 
-**Dans la bêta et `robot/`, pas encore publié (attend son accord)** : tout le reste, notamment entrée sur ligne et passages, stop / TP en points,
-robot cloud, entrées armées sur Accueil et Journal, positions sans fiche visibles et comptées, allègement (une seule saisie), canaux / triangles,
-niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouveaux écrans du 22/12, les onglets, la fiabilité des ordres, le départ depuis une analyse et la confrontation, tout le volet comportement, le plan du jour, la bonne fiche et la vraie sortie d'une position, le film d'une position, le suiveur à la main, la mise, tout le travail du 23/12 sur le graphique, et tout le 24/12 (liste en tête de ce fichier).
-
-**À essayer par lui, dans la bêta**
+**À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
 2. L'éditeur de captures au doigt : loupe, mots tout prêts, geste « retour ».
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
@@ -613,14 +616,10 @@ niveaux accrochés aux lignes, « J'arrête pour aujourd'hui », tous les nouvea
 **À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
 **Essais C à F (téléphone, démo), à faire** : en tête de ce fichier. Puis lui demander le montant de son filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
 
-**Avant de publier la bêta (seulement avec son accord)**
-- Conseil donné : l'utiliser d'abord quelques jours. Puis simuler la mise à jour sur place, puis `python3 outils/publier-beta.py`.
+**À chaque publication (seulement avec son accord)**
+- Simuler la mise à jour sur place (`tests/miseajour.py`), puis `python3 outils/publier-beta.py`, deux commits : la bêta, puis « Publication ».
 - Les fiches de la bêta et celles de la vraie appli sont dans deux bases séparées : publier ne transporte PAS les fiches faites dans la bêta,
   et restaurer une sauvegarde JSON REMPLACE tout (jamais celle de la bêta dans la vraie appli : elle effacerait ses vraies fiches). Lui en parler avant.
-- Autre défaut de la version en service, corrigé dans la bêta : réseau coupé pendant l'envoi = « Réessaie » alors que l'ordre est peut-être passé (risque de doublon).
-- Autres défauts de la version en service, corrigés dans la bêta : suiveur envoyé en un toucher à la distance du moment, vieux traits dessinés penchés.
-- La publication corrige un vrai défaut de la version en service : volumes cTrader en centièmes de lot côté DAX (0,01 lot = volume 1),
-  `ctPositions` avec une tolérance de 1 croyait une position de 0,01 lot clôturée → plantage de la synchro (`js/21-ctrader.js`).
 
 **Décisions qui lui appartiennent (ne rien changer sans lui)**
 - Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
