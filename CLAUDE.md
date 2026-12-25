@@ -14,8 +14,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **ROBOT V5 INSTALLÉ LE 25/12 vers 10 h 36** : compilé du premier coup (photo : « Construction de l'algorithme réussie », 1 312 lignes), relancé dans le cloud (démo, AUDCAD h1) ; l'appli dit « garde-fous compris » sur son téléphone. Toute mention plus bas de « v5 pas installée » ou « jamais compilée » date d'AVANT.
   Export `.algo` de la v5 : pas encore confirmé. Les garde-fous n'ont pas encore agi en vrai. cTrader l'arrête vers le 1er janvier.
-- **ROBOT V6 COMPILÉ LE 25/12 vers 21 h 15** (photo : « Construction de l'algorithme réussie », 1 627 lignes, cTrader 5.10.37), export `.algo` fait (dit par lui). L'instance cloud AUDCAD h1 tourne sur la photo, mais rien n'y dit si elle a été relancée APRÈS la compilation :
-  à confirmer par l'appli (« ta réserve compris » = v6 ; « Mise à jour à faire » = encore la v5). Toute mention plus bas de « v6 jamais compilée » date d'AVANT. La réserve n'a pas encore tourné en vrai.
+- **ROBOT V6 COMPILÉ LE 25/12 vers 21 h 15** (photo : « Construction de l'algorithme réussie », 1 627 lignes, cTrader 5.10.37), export `.algo` fait (dit par lui). RELANCÉ DANS LE CLOUD ET CONFIRMÉ PAR LUI à 21 h 17 : l'appli affiche « ta réserve compris ». Il s'arrête seul vers le 1er janvier.
+  Toute mention plus bas de « v6 jamais compilée » date d'AVANT. La réserve n'a pas encore tourné en vrai.
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
   RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
 - **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
@@ -662,7 +662,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée seulement avec le robot v6, PAS encore installé) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En service** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée avec le robot v6, installé le même soir) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -671,7 +671,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
 **En service (racine, `trading-v11`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v11, racine et `beta/` sont identiques (au manifeste et au « β » près).
-Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : compilée par lui le 25/12 à 21 h 15, relance dans le cloud à confirmer (voir en tête).
+Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -707,7 +707,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. L
 31. Réserve, en démo : une petite position, une entrée trop grosse en réserve, la position à break even → s'arme-t-elle ? Le nombre de positions du jour la bloque-t-il trop souvent ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : rien, si l'instance cloud a bien été relancée avec la v6 (export `.algo` de la v6 fait). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : rien (v6 en marche, export `.algo` fait). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
 **Essais C à F (téléphone, démo), à faire** : en tête de ce fichier. Puis lui demander le montant de son filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
 
 **À chaque publication (seulement avec son accord)**
