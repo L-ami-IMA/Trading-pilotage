@@ -362,13 +362,16 @@ function posReadView(t) {
 
   /* 1. prise de position */
   const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
-  const lotP = sf.tLotPlan || t.tLotPlan;
+  const lotP = sf.tLotPlan || t.tLotPlan, RT = t.source === 'retro', lt = v => esc(String(v || '—').replace('.', ','));
+  /* perte au stop, gain visé : écrits dans la fiche, sinon calculés (lot, distance, valeur du point) ; jamais « — » quand l'appli sait */
+  const pvt = pvMap()[String(t.tInstrument || '').trim().toUpperCase()], e0 = num((!RT && sf.tEntryPlan) || t.tEntryFirst || t.tEntryActual || t.tEntryPlan), lq = num((!RT && lotP) || t.tLotFirst || t.tLotActual), amt = (own, lvl) => { const w = num(own), d = Math.abs(num(lvl) - e0) * lq * pvt; return w > 0 ? opEur(w) : d > 0 ? opEur(d) : '—'; };
+  const lossT = amt(sf.tLoss || t.tLoss, stop0(t) || t.tStop), gainT = amt(sf.tGain || t.tGain, tp0Of(t)), rkP = num(sf.tRisk || t.tRisk);
   const lad = posLadder(t);
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
   sec('plan', 'exec', 'Prise de position',
     (tags.trim() ? `<div class="rh-meta" style="margin:0 0 12px">${tags}</div>` : '') +
-    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '', r > 0 ? 'ok' : r < 0 ? 'bad' : '')}${mtile('Lot', `${esc(lotP || '—')} → ${esc(t.tLotActual || '—')}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', esc(sf.tRisk || t.tRisk || '—'))}${mtile('Perte au stop', esc(sf.tLoss || t.tLoss || '—'))}${mtile('Gain visé', esc(sf.tGain || t.tGain || '—'))}</div>` +
-    (t.snapshot ? `<div class="rsub">Prévu → réel</div>${planVsRealHtml(t)}` : '') +
+    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '')}${RT ? `${mtile('Perte au stop', lossT, t.auto && !t.stopInit ? 'dernier stop vu' : 'à l’entrée')}${mtile('Gain visé', gainT, 'si TP touché')}${mtile('Lot', lt(t.tLotActual))}` : `${mtile('Lot', `${lt(lotP)} → ${lt(t.tLotActual)}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', rkP > 0 ? opEur(rkP) : '—')}${mtile('Perte au stop', lossT)}${mtile('Gain visé', gainT)}`}</div>` +
+    (t.snapshot ? `<div class="rsub">${RT ? `Tes niveaux, de l’entrée ${closed ? 'à la fin' : 'à maintenant'}` : 'Prévu → réel'}</div>${planVsRealHtml(t)}` : '') +
     (lad ? `<details class="dt rlad"><summary>Échelle des prix</summary><div class="ladwrap">${lad}</div></details>` : '') +
     (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
     t.tExecAt ? 'exécutée ' + tm(t.tExecAt) : '');

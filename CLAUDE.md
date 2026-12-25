@@ -13,6 +13,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
+- **EN ATTENTE DANS LA BÊTA (25/12, 23 h 32, pas publié, question posée)** : les chiffres « Prévu → réel » de la fiche, invisibles. Voir « NIVEAUX DE LA FICHE ».
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
   REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
@@ -621,6 +622,11 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Carte « En cours » : Stop, Entrée, Objectif, Lot en quatre cases, dans l'ordre de la barre ; mêmes boutons, mêmes gestes, mêmes sécurités.
     · Corrigé au passage : à 320 px, la fiche en gestion dépassait de 14 px.
     · Pas touchés : graphique et ticket (déjà au trait).
+  - NIVEAUX DE LA FICHE (25/12, 23 h 32, sa capture : « ça ne s'inscrit pas »). Affichage seulement, aucune donnée perdue ni changée. Essais : `tests/visuel.py`.
+    · DÉFAUT : dans « Prévu → réel », les chiffres étaient dans des cases de classe `cv`, le nom du graphique plein écran (`.cv{display:none}`) : cachés sur TOUTES les fiches depuis l'arrivée du graphique. Maintenant `cvl`. **Encore dans la version en service (v12).**
+      Piège à retenir : une classe courte (`cv`, `en`, `pl`, `lb`, `sl`…) est déjà prise ailleurs ; vérifier dans `app.css` avant d'en créer une. Aucun autre texte caché de cette façon (tous les écrans passés en revue).
+    · Prise sans fiche (`source: 'retro'`) : plus jamais « conformes au plan » (`levelsHtml`) ; niveaux de l'entrée, puis de la fin s'ils ont bougé ; « pas vu » si le stop de départ n'a pas été lu. Perte au stop et gain visé calculés quand ils ne sont pas écrits.
+    · R réalisé en blanc ; jusqu'à −1,1 R au stop = « prix un peu glissé », et plus « perte au-delà du stop initial ».
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -693,7 +699,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v12`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v12, racine et `beta/` sont identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v12`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v12, racine et `beta/` étaient identiques (au manifeste et au « β » près) ; la bêta a depuis la correction des niveaux de la fiche.
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)

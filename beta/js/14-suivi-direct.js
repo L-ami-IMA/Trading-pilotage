@@ -352,7 +352,7 @@ function ladderSvg(levels, opts = {}) {
     (x.dot ? `<circle cx="${(X1 + X2) / 2}" cy="${x.y.toFixed(1)}" r="5" fill="${x.c}" stroke="#0b1626" stroke-width="2"/>` : '') +
     `<path d="M${X1 - 6} ${x.ly.toFixed(1)} L${X1} ${x.y.toFixed(1)} M${X2} ${x.y.toFixed(1)} L${X2 + 6} ${x.ly.toFixed(1)}" stroke="${x.c}" opacity=".55" fill="none"/>` +
     `<text x="${X1 - 10}" y="${(x.ly + 4).toFixed(1)}" text-anchor="end" fill="${x.c}" font-size="12" font-weight="${x.strong ? 700 : 500}">${esc(x.label)}</text>` +
-    `<text x="${X2 + 10}" y="${(x.ly + 4).toFixed(1)}" fill="#edf4fc" font-size="12" font-weight="600">${esc(x.raw ?? x.px)}</text>`).join('');
+    `<text x="${X2 + 10}" y="${(x.ly + 4).toFixed(1)}" fill="#edf4fc" font-size="12" font-weight="600">${esc(pxTxt(x.raw ?? x.px))}</text>`).join('');
   return `<svg class="ladder" viewBox="0 0 ${W} ${H}" role="img" aria-label="Échelle de prix" font-family="system-ui,sans-serif">${zone(opts.entry, opts.tp, '#3bc78b')}${zone(opts.entry, opts.stop, '#e6535b')}${lines}</svg>`;
 }
 function posLadder(t) {
@@ -373,25 +373,35 @@ function posLadder(t) {
   add(pxAfterLabel(em.how === 'tp' ? 'T' : em.how === 'sl' ? 'S' : 'M', t.tDirection, true), em.how === 'tp' ? em.pxT : em.how === 'sl' ? em.pxS : em.pxM, '#9dafc5', { dash: 1 });
   return ladderSvg(L, { entry: num(e1 || e0), tp: num(tp0), stop: num(s0) });
 }
+/* « cvl » et jamais « cv » : « cv » est le graphique plein écran, caché quand il est fermé ; il cachait aussi ces chiffres (sa capture du 25/12, 23 h 30) */
+/* prise sans fiche : aucun plan écrit avant, donc jamais « conforme » ; on montre ses niveaux de départ et ce qu'ils sont devenus */
+function levelsHtml(t) {
+  const s = v => String(v ?? '').trim(), e = s(t.tEntryFirst || t.tEntryActual), a = t.auto && !s(t.stopInit) ? '' : s(stop0(t)), b = s(t.tStop), g0 = s(tp0Of(t)), g1 = s(t.tTarget), end = isClosed(t) ? 'À la fin' : 'Maintenant', same = (x, y) => num(x) === num(y);
+  const ch = (tone, txt) => `<span class="dchip ${tone}">${txt}</span>`, v = (k, x) => `<span class="cvl"><small>${k}</small>${esc(x)}</span>`;
+  const row = (l, x, y, chip, none) => `<div class="cmprow${y ? '' : ' one'}"><span class="cl">${l}</span>${v('À l’entrée', x ? pxTxt(x) : none)}${y ? `<span class="ca">→</span>${v(end, pxTxt(y))}` : ''}<span>${chip}</span></div>`;
+  const wid = stopWidened(t), mv = a && b && !same(a, b);
+  return `<p class="cmpno">Prise sans fiche : pas de plan écrit avant, donc rien à comparer.</p><div class="cmp">${row('Entrée', e, '', '', '—')}${row('Stop', a, mv || !a ? b : '', wid ? ch('bad', 'éloigné') : mv ? ch('ok', 'rapproché') : a ? ch('ok', 'pas bougé') : b ? '' : ch('bad', 'aucun'), b ? 'pas vu' : 'aucun')}${row('Objectif', g0, g0 && g1 && !same(g0, g1) ? g1 : '', g0 && g1 && !same(g0, g1) ? ch('warn', 'déplacé') : '', 'aucun')}${Number(t.tAdds) > 0 ? `<div class="cmprow one"><span class="cl">Renforts</span><span class="cvl">${esc(t.tAdds)}</span><span>${ch('warn', 'renforcée')}</span></div>` : ''}</div>`;
+}
 function planVsRealHtml(t) {
+  if (t.source === 'retro') return levelsHtml(t);
   const f = t.snapshot?.fields || {}, s = v => String(v ?? '').trim();
   const pv = pvMap()[s(f.tInstrument || t.tInstrument).toUpperCase()];
   const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(f.tStop || t.stopInit), er0 = num(t.tEntryFirst || t.tEntryActual);
   const R = [];
-  const row = (l, a, b, chip) => { R.push({ ok: !chip || /dchip (ok|)"/.test(chip), html: `<div class="cmprow"><span class="cl">${l}</span><span class="cv"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cv"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>` }); return ''; };
-  const ch = (tone, txt) => `<span class="dchip ${tone}">${esc(txt)}</span>`;
+  const row = (l, a, b, chip) => { R.push({ ok: !chip || /dchip (ok|)"/.test(chip), html: `<div class="cmprow"><span class="cl">${l}</span><span class="cvl"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cvl"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>` }); return ''; };
+  const ch = (tone, txt) => `<span class="dchip ${tone}">${esc(txt)}</span>`, px = v => s(v) ? pxTxt(v) : '', fr = v => s(v).replace('.', ',');
   const moved = s(f.tStop) && s(t.tStop) && s(f.tStop) !== s(t.tStop);
   const lotOver = lotOverPlan(t, f.tLotPlan);
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && Number(f.tRisk) > 0 && realRisk > Number(f.tRisk) * 1.05;
   const slip = Number.isFinite(ea) && Number.isFinite(er0) ? er0 - ea : NaN;
   const _ = '<div class="cmp">' +
-    (t.tEntryFirst ? row('PRU', t.tEntryFirst, t.tEntryActual, ch('warn', `${plur(t.tAdds || 1, 'renfort')}`)) : '') +
-    row('Entrée', f.tEntryPlan, t.tEntryFirst || t.tEntryActual, Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
-    row('Stop', f.tStop, t.tStop, moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
-    row('Objectif', f.tTarget, t.tTarget, s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
-    row('Lot', f.tLotPlan, t.tLotActual, lotOver ? ch('bad', '> plan') : Number(t.tLotActual) > 0 && Number(f.tLotPlan) > 0 ? ch('ok', 'conforme') : '') +
-    row('Risque', f.tRisk, Number.isFinite(realRisk) ? realRisk.toFixed(2) : '', riskOver ? ch('bad', '> plan') : Number.isFinite(realRisk) && Number(f.tRisk) > 0 ? ch('ok', 'dans le plan') : '') +
+    (t.tEntryFirst ? row('PRU', px(t.tEntryFirst), px(t.tEntryActual), ch('warn', `${plur(t.tAdds || 1, 'renfort')}`)) : '') +
+    row('Entrée', px(f.tEntryPlan), px(t.tEntryFirst || t.tEntryActual), Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
+    row('Stop', px(f.tStop), px(t.tStop), moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
+    row('Objectif', px(f.tTarget), px(t.tTarget), s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
+    row('Lot', fr(f.tLotPlan), fr(t.tLotActual), lotOver ? ch('bad', '> plan') : Number(t.tLotActual) > 0 && Number(f.tLotPlan) > 0 ? ch('ok', 'conforme') : '') +
+    row('Risque', Number(f.tRisk) > 0 ? opEur(Number(f.tRisk)) : '', Number.isFinite(realRisk) ? opEur(realRisk) : '', riskOver ? ch('bad', '> plan') : Number.isFinite(realRisk) && Number(f.tRisk) > 0 ? ch('ok', 'dans le plan') : '') +
     (Number(t.tAdds) > 0 ? row('Renforts', '0', t.tAdds, ch('warn', 'renforcée')) : '') + '</div>',
     bad = R.filter(x => !x.ok), good = R.filter(x => x.ok);
   if (!R.length) return '';
