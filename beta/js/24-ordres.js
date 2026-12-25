@@ -114,6 +114,10 @@ const ordIsPending = o => o && !o.closingOrder && [2, 3, 6, 'LIMIT', 'STOP', 'ST
 const OR_HB_LIFE = 30 * 6e4;
 const ordCmt = o => String((o && o.tradeData && o.tradeData.comment) || '');
 const ordIsHb = o => /^TP-robot/.test(ordCmt(o));
+/* même compte, autre appareil ou autre version de l'appli (bêta / en service) : ce que l'autre a armé et confié au robot n'est pas à moi, je n'y touche pas (25/12) */
+const ordCid = o => (/^TP-app (\S+)/.exec(ordCmt(o)) || [])[1] || '';
+const cidMine = cid => !!cid && !!CT && (!!(CT.orSent || {})[cid] || Object.values(CT.orLines || {}).some(s => [s.cid, s.rcid, s.pk].includes(cid)));
+const cidLive = cid => Object.values(OR.ord).some(o => ordCid(o) === cid) || Object.values(OR.pos).some(p => ordCid(p) === cid);
 const ordIsStopMark = o => /^TP-stop /.test(ordCmt(o));
 const ordIsFolMark = o => /^TP-suit /.test(ordCmt(o)); /* ligne à suivre par un stop ou un objectif (27-suivi-lignes.js) */
 const ordIsCarrier = o => /^TP-app \S+ L[tbrTBR]\d/.test(ordCmt(o));

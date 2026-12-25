@@ -87,6 +87,7 @@ async function folMarks() {
   for (const o of Object.values(OR.ord).filter(ordIsFolMark)) {
     const [, cid, r] = /^TP-suit (\S+) ([ST])/.exec(ordCmt(o)) || []; if (W.has(cid + r)) continue;
     if (live.has(cid)) { delete flags[cid + r]; ch = true; await cancel(o); continue; } /* plus à suivre */
+    if (!cidMine(cid) && cidLive(cid)) { delete FO.orph[o.orderId]; continue; } /* armé par l'autre version, encore vivant : le robot continue de le suivre */
     if (!FO.orph[o.orderId]) FO.orph[o.orderId] = now; else if (now - FO.orph[o.orderId] > 6e4) await cancel(o); /* ordre et position terminés */
   }
   for (const k of Object.keys(flags)) if (!live.has(k.slice(0, -1)) && !folMk(k.slice(0, -1), k.slice(-1)).length) { delete flags[k]; ch = true; }

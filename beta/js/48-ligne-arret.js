@@ -82,8 +82,9 @@ async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n
   AR.mk = true;
   try {
     const M = Object.values(OR.ord).filter(arIsCap), drop = async o => { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; };
-    if (CT.lineCut === false || !(dayStopLine() > 0)) { for (const o of M) await drop(o); return; }
-    const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(arMine).map(o => Number(o.tradeData.symbolId))]; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
+    const alien = Object.values(OR.ord).some(o => ordCid(o) && !cidMine(ordCid(o))); /* des entrées armées par l'autre version : leur consigne reste */
+    if (CT.lineCut === false || !(dayStopLine() > 0)) { if (!alien) for (const o of M) await drop(o); return; }
+    const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(o => arMine(o) && (!ordCid(o) || cidMine(ordCid(o)))).map(o => Number(o.tradeData.symbolId))]; if (!S && !W.length && alien) return; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
     if (!S && !W.length && !M.length) return;
     if (at && AR.okAt < at) return; /* touchée et pas encore traitée ici : on ne dit pas au robot que c'est fait */
     const txt = arCapTxt(), ok = M.find(o => ordCmt(o) === txt); if (ok) { for (const o of M) if (o !== ok) await drop(o); return; }
@@ -103,7 +104,7 @@ async function arTrace() {
       for (const cid of ids) {
         const has = x => (ordCmt(x) + ' ').startsWith(`TP-app ${cid} `); if (Object.values(OR.ord).some(has)) { wait = true; continue; } /* pas encore retirée : on ne le dit pas */
         if (Object.values(OR.pos).some(has)) continue; /* entrée juste avant : sa position est là */
-        const s = Object.values(CT.orLines || {}).find(x => [x.cid, x.rcid, x.pk].includes(cid)), e = s ? (lnActive(s) ? daOfLine(s, 'robot', hit) : null) : daOfSent(cid, 'robot', hit); if (!e || daList().some(x => x.id === e.id)) continue;
+        const s = Object.values(CT.orLines || {}).find(x => [x.cid, x.rcid, x.pk].includes(cid)), e = s ? (lnActive(s) ? daOfLine(s, 'robot', hit) : null) : daOfSent(cid, 'robot', hit); if (!s && !cidMine(cid)) { if (Date.now() - hit < 2 * 864e5) wait = true; continue; } if (!e || daList().some(x => x.id === e.id)) continue;
         if (await lnDealOf(s ? { ...s, orderId: '', cid } : { symId: Number((Object.values(OR.spec).find(z => z.inst === e.inst) || {}).id), lot: e.lot, side: e.side, armT: toTs((CT.orSent[cid] || {}).at), orderId: '', cid }, s ? s.armT : toTs((CT.orSent[cid] || {}).at))) continue; /* entrée, et déjà refermée */
         await daKeep(e); n++; off.push(`${e.inst} ${e.side > 0 ? 'achat' : 'vente'}${e.px ? ' ' + pxTxt(+Number(e.px).toFixed(2)) : ''}`);
         if (s) { await lnSave(s, { orderId: '', pk: '' }); await lnStop((CT.orLines || {})[s.sid], 'expired', 'Désarmée par le robot : ligne d’arrêt du jour touchée'); }
