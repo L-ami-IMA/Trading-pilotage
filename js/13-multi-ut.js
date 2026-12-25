@@ -400,7 +400,7 @@ function rrCalc(o) {
     else if (Number.isFinite(tp) && d * (x - tp) > 0) note = 'sortie au-delà du TP';
     else if (real > 0) note = Number.isFinite(tp) ? 'coupée en manuel avant le TP' : 'sortie manuelle en gain';
     else if (real > -1) note = 'coupée en manuel avant le stop';
-    else note = 'perte au-delà du stop initial';
+    else note = real >= -1.1 ? 'au stop, prix un peu glissé' : 'perte au-delà du stop initial';
   }
   return { planned, real, note, d };
 }
