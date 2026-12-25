@@ -23,12 +23,10 @@ function frictionMode(gate) {
 function renderFxUI(fx, gate) {
   const b = $('fxBanner'), p = document.querySelector('[data-pp="test"]');
   if (!b || !p) return;
-  if (!gate) { setHtml(b, ''); p.classList.remove('fx-exp'); setHtml($('fxNote'), ''); return; }
-  p.classList.toggle('fx-exp', !fx.full);
-  setHtml(b, fx.full
-    ? `<div class="fxb full"><b class="fxb-t">🧪 Confrontation complète exigée</b><div class="fxb-why">${fx.why.map(w => `<span>${esc(String(w).charAt(0).toUpperCase() + String(w).slice(1))}</span>`).join('')}</div><small>Dans ces moments-là, le cerveau se raconte une histoire : les 7 questions sont là pour ça.${fxForce ? ' <button type="button" class="linkbtn" data-fxforce>Revenir en express</button>' : ''}</small></div>`
-    : `<div class="fxb exp">⚡ <b>Fiche express</b> · contexte calme : ton état, tes niveaux, une phrase, ton avantage. 60 secondes.<small>Avantage pas « forte proba », état tendu, perte récente ou 2ᵉ position du jour : la confrontation complète revient d’elle-même.</small></div>`);
-  setHtml($('fxNote'), fx.full ? '' : `<div class="cf-ch ok" style="margin:10px 0">⚡ Mode express : réponds aux faits du graphique et écris pourquoi ce trade mérite ton capital (question 4). Le reste de l’interrogatoire est facultatif.<div style="margin-top:8px"><button type="button" class="ghost small-btn" data-fxforce>🧪 Faire quand même la confrontation complète</button></div></div>`);
+  if (!gate) { setHtml(b, ''); return; }
+  setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
+    ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
+    : '<div class="fxb exp"><span><b>Contexte calme.</b> Version courte.</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>');
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -49,14 +47,14 @@ function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
-  el.innerHTML = t > 0 ? `<div class="cf-ch warn" style="margin-top:8px">🔽 <b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Tes réglages ci-dessous restent ta base : ils reviennent demain.</div>` : '';
+  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
 }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
 function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
     /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
-    .map(t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: t.snapshot?.fields?.tStop || t.stopInit || t.tStop }); return r !== null && r > 0 ? r : num(t.snapshot?.fields?.tRisk || t.tRisk); }).filter(x => Number.isFinite(x) && x > 0);
+    .map(t => { const r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }); return r !== null && r > 0 ? r : num(t.snapshot?.fields?.tRisk || t.tRisk); }).filter(x => Number.isFinite(x) && x > 0);
   if (ex.length < 8) return null;
   const base = ex.slice(0, -5).sort((a, b) => a - b), last = ex.slice(-5), m = base.length;
   const med = m % 2 ? base[(m - 1) / 2] : (base[m / 2 - 1] + base[m / 2]) / 2;
@@ -147,7 +145,7 @@ async function applyPending(fromLoad) {
   Object.entries(p.ch).forEach(([k, v]) => setFlat(next, k, v));
   try { await dbPut('meta', { ...next, id: 'settings' }); settings = next; } catch (e) { return false; }
   toast('🔓 Assouplissement appliqué (24 h écoulées, hors séance) : ' + Object.entries(p.ch).map(([k, v]) => `${labelOf(k)} → ${fmtSet(k, v)}`).join(', ') + '.');
-  if (!fromLoad) { await loadSettings(); renderSession(); renderHome(); }
+  if (!fromLoad) { SET.keep = SET.keep || setDirty(); await loadSettings(); renderSession(); renderHome(); }
   return true;
 }
 function renderPending() {
@@ -155,7 +153,7 @@ function renderPending() {
   const p = settings.pending;
   if (!p || !p.ch || !Object.keys(p.ch).length) { el.innerHTML = ''; return; }
   const due = toTs(p.at) <= Date.now();
-  el.innerHTML = `<div class="pend">⏳ <b>Assouplissement en attente</b> ${due ? '· 24 h écoulées : il s’appliquera hors séance (aucune position ouverte, aucune prise aujourd’hui)' : 'jusqu’à ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' })) + ', puis hors séance'}<br>${Object.entries(p.ch).map(([k, v]) => `${esc(labelOf(k))} : ${esc(fmtSet(k, (p.from || {})[k]))} → <b>${esc(fmtSet(k, v))}</b>`).join('<br>')}${p.why ? `<br><small class="hint">Ta raison : « ${esc(p.why)} »</small>` : ''}<div class="actions" style="margin-top:8px"><button type="button" class="ghost small-btn" id="sPendCancel">Annuler : je garde mes règles</button></div></div>`;
+  el.innerHTML = `<div class="st-pend"><b>${hmIc('wait')}${due ? 'Prêt à s’appliquer' : 'Assouplissement ' + esc(new Date(p.at).toLocaleString('fr-FR', { weekday: 'long', hour: '2-digit', minute: '2-digit' }))}</b>${Object.entries(p.ch).map(([k, v]) => `<div class="st-df"><span>${esc(setLab(k))}</span><b>${esc(fmtSet(k, (p.from || {})[k]))}</b>${hmIc('go')}<b class="n">${esc(fmtSet(k, v))}</b></div>`).join('')}<small>${due ? 'Les 24 h sont passées. ' : ''}Il attend aussi que tu n’aies aucune position ouverte ni prise aujourd’hui.${p.why ? ` Ta raison : « ${esc(p.why)} »` : ''}</small><button type="button" class="hl-do" id="sPendCancel">Annuler, je garde mes règles</button></div>`;
   $('sPendCancel').onclick = async () => {
     try { await patchSettings({ pending: null }); renderPending(); toast('Assouplissement annulé. Décision prise à froid : bravo.'); } catch (e) { toast('Erreur : ' + e.message, true); }
   };
@@ -164,7 +162,10 @@ function renderPending() {
    pour qu'un ancien onglet ou une ancienne version restée ouverte ne puisse jamais écraser ce que tu as réglé ailleurs. */
 var settingsBC = null; try { settingsBC = new BroadcastChannel(IS_BETA ? 'trading-settings-beta' : 'trading-settings'); settingsBC.onmessage = () => syncSettingsFromDb(); } catch {}
 async function freshSettings() { try { const st = await dbGet('meta', 'settings'); if (st) return { ...DEF, ...st }; } catch {} return settings; }
-async function patchSettings(patch) {
+/* une écriture à la fois : deux en même temps partaient de la même version, et la seconde effaçait la première */
+let psQ = Promise.resolve();
+function patchSettings(patch) { const r = psQ.then(() => patchSettings0(patch)); psQ = r.catch(() => { }); return r; }
+async function patchSettings0(patch) {
   const base = await freshSettings();
   const next = { ...base, ...(typeof patch === 'function' ? patch(base) : patch), sUpd: new Date().toISOString() };
   await dbPut('meta', { ...next, id: 'settings' });
@@ -176,9 +177,9 @@ async function patchSettings(patch) {
 
 /* ---------- Après un enregistrement : où tu atterris ----------
    Règle unique : une NOUVELLE saisie terminée te ramène à l'Accueil, sur l'élément que tu viens de créer
-   (mis en évidence), là où « À traiter » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
+   (mis en évidence), là où « À faire » te montre la suite. Une MODIFICATION te ramène à la fiche que tu modifiais. */
 function goHomeTo(id) {
-  go('home');
+  go('home'); hmOpenFor(id);
   setTimeout(() => {
     const el = id && $('home').querySelector(`[data-open-t="${id}"],[data-open-a="${id}"],[data-lv="${id}"],[data-id="${id}"],[data-cold="${id}"]`);
     if (!el || !el.offsetParent) return;
@@ -231,7 +232,7 @@ function revealNextQ(btn) {
 }
 document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
-  if (b.closest('#hTabs,#tTabs,#xTabs,#pTabs,#aTabs,#eTabs,#rTabs,#aFormTabs,#jJump,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq')) return;
+  if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq,#cfCards,#cfMir')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
   setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
@@ -242,7 +243,11 @@ document.addEventListener('click', e => {
    LES FAITS DU GRAPHIQUE : l'avantage se calcule, il ne se déclare pas.
    + Ton temps de vie : un trade qui pollue coûte sur tous les tableaux.
    ========================================================================== */
-var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['p3', '③ 3ᵉ passage'], ['cas', '💥 Cassure'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['psy', '💯 Prix psychologique'], ['ind', '➕ Autre indicateur']];
+var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
+/* ce que FAIT le prix : numéro du passage (F.ps) et réaction (F.re). Pour l'avantage, seuls comptent, comme avant, le 3ᵉ passage et UNE réaction faite (rejet, cassure, retour, fausse cassure) */
+var FX_RE = ['rej', 'cas', 'ret', 'faux'];
+const fxPs = F => F.ps || ((F.el || []).includes('p3') ? '3' : ''), fxRe = F => F.re || (F.el || []).find(k => FX_RE.includes(k)) || '', fxPl = F => (F.el || []).filter(k => k !== 'p3' && !FX_RE.includes(k));
+function fxMove(F) { const ps = fxPs(F), re = fxRe(F), pl = fxPl(F); if (!pl.length || pl.includes('none')) { delete F.ps; delete F.re; delete F.ex; F.el = pl; return F; } F.ps = ps; F.re = re; if (!['att', 'comp'].includes(re)) delete F.ex; F.el = [...pl, ...(ps === '3' ? ['p3'] : []), ...(FX_RE.includes(re) ? [re] : [])]; return F; }
 /* icônes dessinées comme sur un graphique (lignes = niveaux, tracé blanc = le prix) */
 var FX_ICON = (() => {
   const w = (b) => `<svg class="fxsvg" viewBox="0 0 28 22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`, P = '#e8eef7';
@@ -255,12 +260,21 @@ var FX_ICON = (() => {
     tri: w(`<line x1="2" y1="2.5" x2="25" y2="10" stroke="#f0b44a" stroke-width="2"/><line x1="2" y1="19.5" x2="25" y2="12" stroke="#f0b44a" stroke-width="2"/><polyline points="3,17.5 7,4.5 11.5,15.5 15.5,7 19.5,13 22.5,10" stroke="${P}" stroke-width="1.6"/>`),
     psy: w(`<line x1="2" y1="14" x2="26" y2="14" stroke="#c9a2ff" stroke-width="2" stroke-dasharray="3 2.5"/><text x="2" y="9" font-size="8.5" font-weight="800" fill="#c9a2ff" stroke="none" font-family="system-ui,sans-serif">.000</text><polyline points="14,20 17.5,14.5 20,17.5 23,9 26,6" stroke="${P}" stroke-width="1.6"/>`),
     ind: w(`<line x1="2" y1="11" x2="26" y2="11" stroke="#5c6b82" stroke-width="1.2" stroke-dasharray="2 2"/><path d="M2 13 C6 3, 9 3, 13 11 S20 20, 26 7" stroke="#4fd1c5" stroke-width="2"/><circle cx="26" cy="7" r="1.8" fill="#4fd1c5" stroke="none"/>`),
+    obl: w(`<line x1="2" y1="20" x2="26" y2="6" stroke="#6fb2ff" stroke-width="2.2"/><polyline points="2,9 7,16.5 11,7 17,10.8 21,2.5 26,5" stroke="${P}" stroke-width="1.5"/>`),
+    zone: w(`<rect x="2" y="13" width="24" height="6" rx="1.5" fill="#6fb2ff" fill-opacity=".35" stroke="#6fb2ff" stroke-width="1.4"/><polyline points="3,17 6,14.5 9,17 17,3.5 20,8 25,13" stroke="${P}" stroke-width="1.6"/>`),
+    ext: w(`<line x1="2" y1="4.500" x2="26" y2="4.500" stroke="#e8c36a" stroke-width="1.8" stroke-dasharray="3 2.5"/><polyline points="2,17 7,11 9,13 13,4.500 18,14 21,10.500 26,6.500" stroke="${P}" stroke-width="1.6"/><circle cx="13" cy="4.500" r="2.300" fill="#e8c36a" stroke="none"/>`),
+    gap: w(`<rect x="2" y="8" width="24" height="6.500" fill="#8a97ab" fill-opacity=".28" stroke="none"/><polyline points="2,20 6,16 9,18 12,14.800" stroke="${P}" stroke-width="1.6"/><polyline points="16,7.700 19,3.500 22,6 26,2" stroke="${P}" stroke-width="1.6"/>`),
+    att: w(`<line x1="2" y1="16" x2="26" y2="16" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,3 8,8 11,5.500 18,13" stroke="${P}" stroke-width="1.7"/><circle cx="18" cy="13" r="2.200" fill="${P}" stroke="none"/>`),
+    rej: w(`<line x1="2" y1="17" x2="26" y2="17" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,4 12,16 24,4" stroke="${P}" stroke-width="1.7"/><polyline points="19,3.500 24.500,3.500 24.500,9" stroke="${P}" stroke-width="1.7"/>`),
+    ret: w(`<line x1="2" y1="13" x2="26" y2="13" stroke="#ff7a8a" stroke-width="2"/><polyline points="2,20 8,14.500 13,4 18,12.300 25,3" stroke="${P}" stroke-width="1.7"/><circle cx="18" cy="12.300" r="2.400" fill="#5fd48a" stroke="#0b111c" stroke-width="1"/>`),
+    faux: w(`<line x1="2" y1="9" x2="26" y2="9" stroke="#ff7a8a" stroke-width="2"/><polyline points="2,18 8,12 13,3.500 18,12 26,19.500" stroke="${P}" stroke-width="1.7"/><circle cx="13" cy="3.500" r="2.200" fill="#ff7a8a" stroke="none"/>`),
+    comp: w(`<line x1="2" y1="5" x2="26" y2="5" stroke="#e8c36a" stroke-width="2.2"/><polyline points="3,19 7,6 11,15.500 15,6 18.500,12 21.500,6 25,8.500" stroke="${P}" stroke-width="1.6"/>`),
     trend: w(`<polyline points="2,18 8,12 12,15 19,7 26,3" stroke="#5fd48a" stroke-width="2.2"/><polyline points="20.5,3 26,3 26,8.5" stroke="#5fd48a" stroke-width="2.2"/>`),
     sig: w(`<line x1="9" y1="3" x2="9" y2="19" stroke="#8a97ab" stroke-width="1.4"/><rect x="6" y="9" width="6" height="7" rx="1" fill="#ff7a8a" stroke="none"/><line x1="18" y1="2" x2="18" y2="20" stroke="#8a97ab" stroke-width="1.4"/><rect x="15" y="5" width="6" height="11" rx="1" fill="#5fd48a" stroke="none"/>`),
     none: w(`<circle cx="14" cy="11" r="7.5" stroke="#ff7a8a" stroke-width="2"/><line x1="8.7" y1="16.3" x2="19.3" y2="5.7" stroke="#ff7a8a" stroke-width="2"/>`)
   };
 })();
-var FX_RK = [...FX_EL, ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
+var FX_RK = [...FX_EL.filter(x => x[0] !== 'ind'), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
 var FX_UT = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
 var FX_POL = [
   ['q', 'Bon trade ou trade de pollution ?', [['good', '🌿 Bon trade', 0], ['pol', '🗑 Pollution', 1], ['dk', '🤷 Je ne sais pas', 1]], 'Un vrai bon trade ne se discute pas : « je ne sais pas » compte comme pollution.'],
@@ -307,85 +321,36 @@ function fxCalc(F0, exec) {
 function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => o.some(([v, , b]) => b && F[k] === v)).length; }
 function fxSumTxt(t) {
   const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
-  const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})`;
+  const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
   return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
 /* tes chiffres dans la même configuration */
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
-function fxMirrorHtml(F, c) {
-  const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxParse(t.tFx), fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[2] && x[2].done);
-  const bk = n => Math.min(3, n);
-  const pill = (ic, L) => { const S = fxStat(L); if (S.n < 3) return `<div class="fxp mute"><span>${ic}</span><small>pas encore assez de trades (${S.n}/3)</small></div>`; const tn = S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''; return `<div class="fxp ${tn}"><span>${ic}</span><b>${S.win} % gagnantes · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b></div>`; };
-  const pills = [pill(c.n >= 3 ? '3 éléments ou plus' : c.n === 0 ? 'Aucun élément' : c.n + ' élément' + (c.n > 1 ? 's' : ''), done.filter(x => bk(x[2].n) === bk(c.n)).map(x => x[0]))];
-  if (F.w) pills.push(pill(F.w === 'dec' ? '🏛 Niveau décisif' : '🪶 Niveau secondaire', done.filter(x => x[1].w === F.w).map(x => x[0])));
-  if (F.tr) pills.push(pill(({ with: '✅ Avec la tendance', range: '↔ En range', against: '❌ Contre la tendance' })[F.tr], done.filter(x => x[1].tr === F.tr).map(x => x[0])));
-  if (pills.every(x => x.includes('fxp mute'))) return `<div class="fx-mir"><small>📊 Tes chiffres dans ce cas apparaîtront ici dès 3 trades notés comme celui-ci.</small></div>`;
-  return `<div class="fx-mir"><small>📊 Toi, par le passé, dans ce cas</small><div class="fxps">${pills.join('')}</div></div>`;
-}
 function fxPolMirror() {
   const L = trades.filter(t => isClosed(t) && t.tFx && t.exitm && t.exitm.pol), P = L.filter(t => fxPolN(t.tFx) > 0);
   if (P.length < 3) return '';
   const pc = Math.round(100 * P.filter(t => t.exitm.pol === 'yes').length / P.length);
   return `<div class="fx-pm">📊 Quand tu le sentais comme ça : <b>${pc} %</b> t’ont vraiment pollué</div>`;
 }
-/* jauge : 4 cases, la bonne s'allume ; tant que ce n'est pas fini, on voit ce qu'il reste */
-function fxGauge(c, exec) {
-  const K = ['casino', 'low', 'mid', 'high'], L = { casino: ['🎲', 'Casino'], low: ['📉', 'Faible'], mid: ['⚖️', 'Moyenne'], high: ['📈', 'Forte'] };
-  const on = c && c.done ? c.pr : null, left = !c ? 'Ton avantage s’allume ici, calculé à partir de tes réponses' : c.done ? '' : `Encore ${c.miss.length} réponse${c.miss.length > 1 ? 's' : ''}`;
-  return `<div class="fxg${on ? ' done' : ''}">${K.map(k => `<div class="fxg-s ${k}${on === k ? ' on' : ''}"><span>${L[k][0]}</span><small>${L[k][1]}</small></div>`).join('')}</div>
-    ${on ? `<div class="fxg-n">${exec && c.rs <= 1 && c.pts >= 4 ? '⛔ Plafonné : moins de 2 raisons distinctes · ' : ''}calculé à partir de tes réponses</div>` : `<div class="fxg-n">${left}</div>`}`;
-}
 function fxSrRow(F) {
   const X = fxSrX(F); if (!X.st.length) return '';
   const U = Array.isArray(F.srU) ? F.srU : [], C = fxSrCal();
-  const lines = X.st.map((st, i) => `<div class="fxsu g6 ${st}"><div class="fxsu-h"><b>S/R n°${i + 2}</b><span>${st === 'ok' ? '✅ compte' : st === 'same' ? '➖ même petite UT : ne compte pas' : 'vient de quelle UT ?'}</span></div><div class="fxq">${FX_UT.map(u => `<button type="button" data-fxsru="${i}" data-fxv="${u}" class="fxt sm${U[i] === u ? ' on' : ''}"><b>${u}</b></button>`).join('')}</div></div>`).join('');
+  const lines = X.st.map((st, i) => `<div class="fxsu g6 ${st}"><div class="fxsu-h"><b>S/R n°${i + 2}</b><span>${st === 'ok' ? 'compte' : st === 'same' ? 'même petite UT : ne compte pas' : 'vient de quelle UT ?'}</span></div><div class="fxq">${FX_UT.map(u => `<button type="button" data-fxsru="${i}" data-fxv="${u}" class="fxt sm${U[i] === u ? ' on' : ''}"><b>${u}</b></button>`).join('')}</div></div>`).join('');
   const f = v => Number.isFinite(v) ? (v >= 0 ? '+' : '') + String(+v.toFixed(2)).replace('.', ',') + ' R' : '—';
   const cal = C.state === 'off' ? `<div class="fxsu-cal bad">📊 Tes trades à plusieurs S/R ne font pas mieux que ceux à un seul (${f(C.rb)} contre ${f(C.ra)} en moyenne) : <b>bonus confluence suspendu</b>.</div>`
     : C.state === 'on' ? `<div class="fxsu-cal ok">📊 Tes confluences paient : ${f(C.rb)} contre ${f(C.ra)} avec un seul S/R. Bonus actif.</div>`
-    : `<div class="fxsu-cal">📊 Bonus vérifié sur tes résultats dès ${C.need} trades à un S/R (${Math.min(C.a, C.need)}/${C.need}) et ${C.need} à plusieurs (${Math.min(C.b, C.need)}/${C.need}).</div>`;
+    : ''; /* pas encore assez de trades pour juger : rien à dire */
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
-}
-function fxHtml(p) {
-  const F = fxGet(p), exec = p === 'x', c = fxCalc(F, exec), none = (F.el || []).includes('none'), pn = fxPolN(F);
-  const tile = (k, v, ic, w, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="fxt${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><span>${ic}</span><small>${w}</small></button>`;
-  const row = (lab, body, cls = '') => `<div class="fxrow ${cls}"><div class="fxl">${lab}</div><div class="fxq">${body}</div></div>`;
-  /* questions dans l'ordre ; on n'affiche que jusqu'à la première sans réponse */
-  const Q = [
-    ['el', () => row('Qu’est-ce qui est présent ici ? <span class="hint">plusieurs possibles</span>', FX_EL.map(([k, l]) => { const on = (F.el || []).includes(k), sr = k === 'sr', nS = sr && on ? Math.max(1, Number(F.srN) || 1) : 0;
-      return `<button type="button" data-fxel="${k}" class="fxt${on ? ' on' : ''}${sr ? ' fxsr' : ''}${nS > 1 ? ' multi' : ''}"><span class="fxi">${FX_ICON[k]}</span><small>${l.replace(/^\S+\s/, '')}${sr ? `<em>${nS > 1 ? (fxSrX(F).pend ? `${fxSrX(F).pend} UT à préciser ↓` : 'confluence') : on ? '+1 : retouche' : 'plusieurs ? retouche'}</em>` : ''}</small>${nS > 1 ? `<b class="fxsr-n">×${nS}</b>` : ''}${nS ? `<span class="fxsr-m" data-fxsrm role="button" aria-label="Un niveau de moins">−</span>` : ''}</button>`; }).join('') + `<button type="button" data-fxel="none" class="fxt bad${none ? ' on' : ''}"><span class="fxi">${FX_ICON.none}</span><small>Rien de tout ça</small></button>`, 'g2') + fxSrRow(F), () => (F.el || []).length],
-    ['w', () => row('Ce niveau est…', tile('w', 'dec', '🏛', 'Décisif <em>grande UT, déjà testé</em>') + tile('w', 'sec', '🪶', 'Secondaire'), 'g2'), () => none || F.w],
-    ['ut', () => row('Plus grande UT où il se voit', FX_UT.map(u => `<button type="button" data-fxk="ut" data-fxv="${u}" class="fxt sm${F.ut === u ? ' on' : ''}"><b>${u}</b></button>`).join(''), 'g6'), () => none || F.ut],
-    ['tr', () => row('Par rapport à la tendance de l’UT supérieure, je suis…', tile('tr', 'with', '✅', 'Avec elle') + tile('tr', 'range', '↔', 'En range') + tile('tr', 'against', '❌', 'Contre elle', 1), 'g3'), () => F.tr],
-    ...(exec ? [['ent', () => row('Mon entrée, je l’ai prise…', tile('ent', 'early', '⏩', 'Trop tôt <em>avant niveau ou signal</em>', 1) + tile('ent', 'level', '🎯', 'Sur le niveau') + tile('ent', 'signal', '✅', 'Au signal') + tile('ent', 'late', '🏃', 'En retard <em>le prix était parti</em>', 1), 'g2'), () => F.ent]] : [])
-  ].filter(([k]) => !(none && (k === 'w' || k === 'ut')));
-  let html = ''; for (const [, r, ok] of Q) { html += r(); if (!ok()) break; }
-  const allQ = Q.every(([, , ok]) => ok());
-  const rs = F.rs || [], rsN = fxRsN(F);
-  const reasons = exec && allQ ? `<div class="fxrs"><div class="fxrs-h">🗣 <b>Cite tes raisons</b>, de tête, une par ligne <span class="fxrs-n ${rsN >= 2 ? 'ok' : 'bad'}" data-fxrsn>${rsN}</span></div>
-    ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.map(([k, l]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}">${FX_ICON[k] ? `<span class="fxi sm">${FX_ICON[k]}</span>` : l.split(' ')[0]} ${({ sr: 'S/R', hz: 'Niveau', p3: '3ᵉ passage', cas: 'Cassure', canal: 'Canal', tri: 'Triangle', psy: 'Psy', ind: 'Indic.', trend: 'Tendance', sig: 'Signal' })[k]}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
-    <div class="fxrow"><div class="fxl">🛑 Mon invalidation, au moment de cliquer</div><div class="fxq g1"><input data-fxinv value="${esc(F.inv || '')}" placeholder="Un prix ou une phrase (vide = aucune)" autocomplete="off"></div></div></div>` : '';
-  const old = !c && $(p + 'Proba').value && PROBA[$(p + 'Proba').value] ? `<div class="hint">Avant : ${PROBA[$(p + 'Proba').value][1]} déclaré. Réponds pour le remplacer.</div>` : '';
-  /* temps de vie : 4 duels vert / rouge */
-  const duel = (k, lab, a, b2, c3) => `<div class="fxrow"><div class="fxl">${lab}</div><div class="fxq ${c3 ? 'g3' : 'g2'}">${[a, c3, b2].filter(Boolean).map(([v, ic, w, bad]) => tile(k, v, ic, w, bad)).join('')}</div></div>`;
-  const PQ = [['q', () => duel('q', 'Ce trade, c’est…', ['good', '🌿', 'Un bon trade'], ['pol', '🗑', 'De la pollution', 1], ['dk', '🤷', 'Je ne sais pas', 1])],
-    ['t', () => duel('t', 'Pendant qu’il vit, je…', ['calm', '🧘', 'Ferme l’écran'], ['watch', '👀', 'Le surveille sans arrêt', 1])],
-    ['s', () => duel('s', 'S’il touche mon stop, ma soirée…', ['ok', '😌', 'Reste bonne'], ['rum', '😣', 'Est gâchée', 1])],
-    ['r', () => duel('r', 'Si je le laisse passer, demain je serai…', ['frust', '😤', 'Frustré'], ['relief', '😮‍💨', 'Soulagé', 1])]];
-  const PQx = exec ? PQ.filter(([k]) => k !== 'r') : PQ, POLx = exec ? FX_POL.filter(([k]) => k !== 'r') : FX_POL;
-  let ph = ''; for (const [k, r] of PQx) { ph += r(); if (!F[k]) break; }
-  const dots = POLx.map(([k, , o]) => { const v = F[k]; return `<i class="${!v ? '' : o.some(([x, , bad]) => bad && x === v) ? 'bad' : 'ok'}"></i>`; }).join('');
-  return `<div class="fx-box"><div class="fx-h">🔍 Ce que montre le graphique</div>
-    <div data-fxout>${fxGauge(c, exec)}</div>${html}${reasons}${old}${c && c.done ? fxMirrorHtml(F, c) : ''}</div>
-  <div class="fx-box pol"><div class="fx-h">🌿 Ton temps de vie <span class="fxdots">${dots}</span></div>${ph}
-    ${pn ? `<div class="fx-pol bad"><b>🗑 ${pn > 1 ? pn + ' signaux' : '1 signal'} de pollution</b>${p === 't' ? '<button type="button" class="sitg-no" data-fx-skip>🚫 Je ne la prends pas</button>' : ''}</div>` : POLx.every(([k]) => F[k]) ? '<div class="fx-pol ok"><b>🌿 Bon pour ta tête</b><span>Stop et objectif posés, puis loin de l’écran.</span></div>' : ''}${fxPolMirror()}</div>`;
 }
 function fxWrite(p, F) {
   $(p + 'Fx').value = JSON.stringify(F);
-  const c = fxCalc(F, p === 'x'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
+  const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
-function fxRender(p) { const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; h.innerHTML = fxHtml(p); h.dataset.sig = $(p + 'Fx').value; }
-function fxSync(p) { if (typeof FX_EL === 'undefined' || !FX_EL) return; const h = document.querySelector(`[data-fxh="${p}"]`); if (h && (h.dataset.sig === undefined || h.dataset.sig !== $(p + 'Fx').value)) fxRender(p); }
-function fxAfter(p, h) { if (p === 't') updatePrepareStatus(); else { try { xHints(); } catch {} } h.dispatchEvent(new Event('input', { bubbles: true })); }
+function fxRender(p) { const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; h.innerHTML = fxHtml(p); h.dataset.sig = fxSig(p); }
+/* pour une fiche en préparation, le rendu dépend aussi de ce que l'appli lit sur le graphique */
+const fxSig = p => $(p + 'Fx').value + (p === 't' && dataLoaded ? '|' + cfRead().key : '');
+function fxSync(p) { if (typeof FX_EL === 'undefined' || !FX_EL) return; const h = document.querySelector(`[data-fxh="${p}"]`); if (!h) return; if (p === 't' && dataLoaded) { const F = fxGet('t'); if (cfAutoTr(F)) fxWrite('t', F); } if (h.dataset.sig === undefined || h.dataset.sig !== fxSig(p)) fxRender(p); }
+function fxAfter(p, h) { if (p === 't') updatePrepareStatus(); h.dispatchEvent(new Event('input', { bubbles: true })); }
 document.addEventListener('click', async e => {
   const h = e.target.closest('[data-fxh]'); if (!h) return;
   const p = h.dataset.fxh, F = fxGet(p);
@@ -397,9 +362,13 @@ document.addEventListener('click', async e => {
   else if (srm) { const n = Math.max(1, Number(F.srN) || 1) - 1; if (n >= 1) { F.srN = n; if (Array.isArray(F.srU)) F.srU = F.srU.slice(0, n - 1); } else { F.el = (F.el || []).filter(x => x !== 'sr'); delete F.srN; delete F.srU; } }
   else if (el && el.dataset.fxel === 'sr' && (F.el || []).includes('sr')) { F.srN = Math.min(5, Math.max(1, Number(F.srN) || 1) + 1); }
   else if (el) { const k = el.dataset.fxel, cur = F.el || []; F.el = k === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(k) ? cur.filter(x => x !== k) : [...cur.filter(x => x !== 'none'), k]); if (k === 'sr') { F.srN = 1; delete F.srU; } if (k === 'none') { delete F.srN; delete F.srU; } }
-  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = F[k] === v ? '' : v; }
+  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
   else if (rk) { const i = +rk.dataset.fxri, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), k: rs[i]?.k === rk.dataset.fxrk ? '' : rk.dataset.fxrk }; F.rs = rs; }
   else return;
+  if (el || srm) fxMove(F);
+  if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); return;
+  }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
   const d = h.getBoundingClientRect().top - y; if (Math.abs(d) > 2) window.scrollBy(0, d);
@@ -410,13 +379,13 @@ document.addEventListener('input', e => {
   if (rt) { const i = +rt.dataset.fxrt, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), txt: rt.value }; F.rs = rs; }
   else if (e.target.matches('[data-fxinv]')) F.inv = e.target.value;
   else return;
-  fxWrite(p, F); h.dataset.sig = $(p + 'Fx').value;
+  fxWrite(p, F); h.dataset.sig = fxSig(p);
   const n = h.querySelector('[data-fxrsn]'); if (n) { const k = fxRsN(F); n.textContent = k; n.className = 'fxrs-n ' + (k >= 2 ? 'ok' : 'bad'); }
-  const o = h.querySelector('[data-fxout]'); if (o) o.innerHTML = fxGauge(fxCalc(F, p === 'x'), p === 'x');
+  { const o = h.querySelector('h4 .fs'), x = fxForce4(fxCalc(F, p !== 't')); if (o && x) o.outerHTML = x; }
   if (rt) { const nx = h.querySelector(`[data-fxrow="${+rt.dataset.fxrt + 1}"]`); if (nx && rt.value.trim().length >= 3) nx.classList.remove('hide'); }
   if (p === 't') updatePrepareStatus();
 });
-/* « fxSync('t'); fxSync('x'); » : appel de démarrage, déplacé dans 99-demarrage.js */
+/* « fxSync('t'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 /* Évolution : ce que tes faits et ton temps de vie t'apprennent */
 function fxStatsHtml() {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[1] && x[1].done);
@@ -436,14 +405,6 @@ function sitCostVal(k) {
   const since = Date.now() - 30 * 864e5, L = trades.filter(t => isClosed(t) && closedTs(t) >= since && sitsOfTrade(t).includes(k)).map(rReal).filter(Number.isFinite);
   return { n: L.length, sum: L.reduce((a, b) => a + b, 0) };
 }
-/* Préparer : même lecture que l'accueil (prudence, ta règle, ta leçon, les cartes) */
-function sitPanelHtml(keys) {
-  if (!keys.length) return '';
-  const P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), rule = P ? (P.parade || (O && O[2]) || '') : '', les = sitLesson(keys);
-  return `<div class="hv hv-warn"><div class="hv-top"><span class="hv-i">⚠️</span><div><b>Prudence</b><small>${keys.length > 1 ? keys.length + ' situations à risque' : '1 situation à risque'} en ce moment</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>
-    ${les ? `<div class="hv-les">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></div>` : ''}
-    <div data-sitcards data-sitkeys="${keys.join(',')}">${sitCardsHtml(keys)}</div>`;
-}
 function sitCardsHtml(keys) {
   const cards = keys.map(k => {
     const D = SIT_DEF[k], m = sitMirror(k), c = sitCostVal(k);
@@ -459,7 +420,7 @@ function sitCardsHtml(keys) {
     return `<button type="button" class="sc-card${sitDetK === k ? ' on' : ''}" data-sitd="${k}"><span class="sc-h">${D[0]} ${esc(D[1])}</span>${big}<small>${sub}</small>${bars}</button>`;
   }).join('');
   const k = keys.includes(sitDetK) ? sitDetK : null;
-  const det = k ? `<div class="sc-det"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${esc(SIT_SHOCK[k] || SIT_DEF[k][2])}</span>${sitMirrorTxt(k) ? `<span>${sitMirrorTxt(k)}</span>` : ''}</div>` : '';
+  const det = k ? `<div class="sc-det"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${esc(sitSay(k))}</span>${sitMirrorTxt(k) ? `<span>${sitMirrorTxt(k)}</span>` : ''}</div>` : '';
   return `<div class="sc-grid${keys.length === 1 ? ' one' : ''}">${cards}</div>${det}${k ? '' : '<div class="sc-hint">Touche une carte pour le détail</div>'}`;
 }
 document.addEventListener('click', e => {
@@ -467,67 +428,8 @@ document.addEventListener('click', e => {
   sitDetK = sitDetK === c.dataset.sitd ? null : c.dataset.sitd;
   const box = c.closest('[data-sitcards]'); if (box) box.innerHTML = sitCardsHtml(box.dataset.sitkeys ? box.dataset.sitkeys.split(',') : sitsNow({}));
 });
-/* le verdict, une seule couleur, tout en haut */
-function homeVerdictHtml(n, skH, left) {
-  const G = gageActive(), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst);
-  const vt = left > 0 || G || n.tone === 'bad' ? 'bad' : skH.length || n.tone === 'warn' ? 'warn' : 'ok';
-  const T = { ok: ['✅', 'Feu vert'], warn: ['⚠️', 'Prudence'], bad: ['⛔', 'Stop'] }[vt];
-  const sub = left > 0 ? `Pause en cours : encore ${left} min` : G ? 'Gage en cours : pas de trading aujourd’hui' : skH.length ? `${skH.length > 1 ? skH.length + ' situations à risque' : '1 situation à risque'} en ce moment` : 'Aucune situation à risque';
-  const rule = P && (P.parade || (O && O[2])) ? P.parade || O[2] : '';
-  return { vt, html: `<div class="hv hv-${vt}"><div class="hv-top"><span class="hv-i">${T[0]}</span><div><b>${T[1]}</b><small>${esc(sub)}</small></div></div>${rule ? `<div class="hv-rule"><small>Ta règle maintenant</small>${esc(rule)}</div>` : ''}</div>` };
-}
-
-/* ---------- Chiffres : ton résultat en un coup d'œil (courbe en R, creux, gain moyen contre perte moyenne) ---------- */
-function statsHeroHtml(done, M) {
-  const L = done.filter(t => Number.isFinite(rReal(t))).sort((a, b) => closedTs(a) - closedTs(b));
-  if (!L.length) return '<p class="hint" style="margin:6px 0 10px">Tes chiffres apparaîtront après tes premières positions clôturées.</p>';
-  const R = L.map(rReal), tot = R.reduce((a, b) => a + b, 0), n = R.length, W = R.filter(r => r > 0.02), Lo = R.filter(r => r < -0.02);
-  const winP = Math.round(100 * W.length / n), avgW = W.length ? W.reduce((a, b) => a + b, 0) / W.length : 0, avgL = Lo.length ? Lo.reduce((a, b) => a + b, 0) / Lo.length : 0;
-  let c = 0, peak = 0, dd = 0, ddAt = -1; const cum = R.map((r, i) => { c += r; if (c > peak) peak = c; if (c - peak < dd) { dd = c - peak; ddAt = i; } return c; });
-  const VW = 340, VH = 140, Lm = 8, Rm = 50, T = 12, B = 20, pw = VW - Lm - Rm, x = i => Lm + (n === 1 ? pw : (i + 1) * pw / n), x0 = Lm;
-  const lo = Math.min(0, ...cum), hi = Math.max(0, ...cum), y = v => T + (hi - v) / ((hi - lo) || 1) * (VH - T - B);
-  const pts = [[x0, y(0)], ...cum.map((v, i) => [x(i), y(v)])], d = pts.map(([a, b], j) => `${j ? 'L' : 'M'}${a.toFixed(1)},${b.toFixed(1)}`).join('');
-  const area = `${d}L${x(n - 1).toFixed(1)},${y(0).toFixed(1)}Z`, colr = tot >= 0 ? '#4fbf7a' : '#e0606f';
-  const fr = t => new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), r1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
-  const svg = `<svg class="pcv" viewBox="0 0 ${VW} ${VH}" role="img" aria-label="Courbe de résultat en R">
-    <line x1="${x0}" x2="${VW - Rm}" y1="${y(0)}" y2="${y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/>
-    <path d="${area}" fill="${colr}" opacity=".12"/><path d="${d}" fill="none" stroke="${colr}" stroke-width="2.6" stroke-linejoin="round"/>
-    ${ddAt >= 0 && dd < -0.3 ? `<circle cx="${x(ddAt).toFixed(1)}" cy="${y(cum[ddAt]).toFixed(1)}" r="4.5" fill="#e0606f"/><text x="${(x(ddAt) + (x(ddAt) > VW - Rm - 70 ? -8 : 8)).toFixed(1)}" y="${(y(cum[ddAt]) + 4).toFixed(1)}" text-anchor="${x(ddAt) > VW - Rm - 70 ? 'end' : 'start'}" class="pcv-z bad" paint-order="stroke" stroke="#0c1422" stroke-width="3">creux ${r1(dd)}</text>` : ''}
-    <rect x="${VW - Rm + 4}" y="${(y(tot) - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${tot >= 0 ? '#2f8a54' : '#a83a48'}"/><text x="${VW - Rm / 2 + 1}" y="${(y(tot) + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${r1(tot)}</text>
-    <text x="${x0}" y="${VH - 5}" class="pcv-a">${fr(L[0])}</text><text x="${VW - Rm}" y="${VH - 5}" text-anchor="end" class="pcv-a">${fr(L[n - 1])}</text></svg>`;
-  const per = ePer ? `sur ${ePer} jours` : 'depuis le début', mx = Math.max(avgW, -avgL, 0.1);
-  return `<div class="sh-top"><div><small>Ton résultat ${per}</small><b class="${tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot)}</b><span>${n} trade${n > 1 ? 's' : ''} clôturé${n > 1 ? 's' : ''}${M ? ` · ${sg(M.sum)}${M.prev !== null ? ` (${sg(M.prev)} vs période d’avant)` : ''}` : ''}</span></div></div>
-    ${svg}
-    <div class="sh-grid">
-      <div class="sh-t"><small>Trades gagnants</small><b>${winP} %</b><div class="sh-bar"><i class="ok" style="width:${winP}%"></i></div><span>${W.length} sur ${n}</span></div>
-      <div class="sh-t"><small>Par trade, en moyenne</small><b class="${tot / n >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(tot / n)}</b><span>ton espérance</span></div>
-      <div class="sh-t wide"><small>Quand tu gagnes / quand tu perds</small>
-        <div class="sh-wl"><span>gagné</span><div class="sh-bar"><i class="ok" style="width:${Math.round(100 * avgW / mx)}%"></i></div><b class="tc-ok">${W.length ? rR(avgW) : '—'}</b></div>
-        <div class="sh-wl"><span>perdu</span><div class="sh-bar"><i class="bad" style="width:${Math.round(100 * -avgL / mx)}%"></i></div><b class="tc-bad">${Lo.length ? rR(avgL) : '—'}</b></div>
-        <span>${W.length && Lo.length ? (avgW >= -avgL ? `Tes gains sont ${(avgW / -avgL).toFixed(1).replace('.', ',')} fois plus gros que tes pertes.` : `Tes pertes sont plus grosses que tes gains : il te faut plus de ${Math.round(100 * -avgL / (avgW - avgL))} % de trades gagnants pour rester positif.`) : ''}</span></div>
-      <div class="sh-t"><small>Pire creux</small><b class="${dd < -0.3 ? 'tc-bad' : ''}">${dd < -0.05 ? rR(dd) : '0 R'}</b><span>la plus forte baisse depuis un sommet</span></div>
-      <div class="sh-t"><small>Meilleur / pire trade</small><b><span class="tc-ok">${rR(Math.max(...R))}</span> <span class="tc-bad">${rR(Math.min(...R))}</span></b><span>en R</span></div>
-    </div>`;
-}
-
-/* ---------- Journal : une carte = un point focal (le résultat), un verdict, deux jauges, ce qui a cassé en mots ---------- */
+/* ce qui a cassé, en mots (Journal, Accueil) */
 var PROC_BROKE = ['Pas préparée', 'Stop éloigné', 'Lot plus gros que prévu', 'Renfort hors règle', 'Plan non respecté'];
-function jcTone(t) { const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl, broke = P.items.some(([, o], i) => !o && !(i === 4 && P.pending)); return v < -0.005 ? 'bad' : v > 0.005 && !broke && (P.pending || P.n === 5) ? 'ok' : 'neu'; }
-function jcTopHtml(t) {
-  const r = rReal(t), P = processScore(t), pnl = Number(t.close?.pnl), v = r !== null ? r : pnl;
-  const tone = jcTone(t);
-  const dir = t.tDirection === 'Achat' ? '<span class="dir-buy">▲ Achat</span>' : t.tDirection === 'Vente' ? '<span class="dir-sell">▼ Vente</span>' : '';
-  return `<div class="jc-top"><div style="min-width:0"><b class="jc-ins">${esc(t.tInstrument || 'Sans instrument')} ${dir}</b><small>${esc(fmtWhen(t.tExecAt || t.tDate))}${t.tMode ? ' · ' + esc(String(t.tMode).toLowerCase()) : ''}</small></div><b class="jc-r ${tone}">${r !== null ? rR(r) : sg(pnl)}</b></div>`;
-}
-function jcBodyHtml(t) {
-  const P = processScore(t), D = decisionScore(t);
-  const g = (lab, n, pend, sub) => { const tn = pend ? '' : n >= 4.5 ? 'ok' : n >= 3 ? 'warn' : 'bad'; return `<div class="jc-gg ${tn}"><span>${lab} <b>${pend ? '—' : fmt5(n)}</b>${pend && sub ? ` <small>${sub}</small>` : ''}</span><div class="vd-seg">${[1, 2, 3, 4, 5].map(i => `<i class="${!pend && n >= i - 0.25 ? 'on' : ''}"></i>`).join('')}</div></div>`; };
-  const broke = P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? PROC_BROKE[i] : null).filter(Boolean);
-  const tag = procTagHtml(t);
-  return `${tag ? `<div class="jc-tag">${tag}</div>` : ''}
-    <div class="jc-g">${g('Règles', P.n, P.pending && !broke.length, '')}${g('Décision', D.n, D.pending, `${D.done}/5`)}</div>
-    <div class="jc-br ${broke.length ? 'bad' : 'ok'}">${broke.length ? broke.map(b => `✗ ${b}`).join(' · ') : P.pending ? '✓ Aucune règle cassée pour l’instant' : '✓ Toutes tes règles tenues'}</div>`;
-}
 
 /* ---------- Ton exposition : combien tu mets en jeu (en % du capital de départ), et si ça paie ---------- */
 function expoHtml(done) {
@@ -547,7 +449,7 @@ function expoHtml(done) {
   const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
   const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
   const T = [['🟢', 'Faible', L.filter(x => x.e < c1)], ['🟡', 'Moyenne', L.filter(x => x.e >= c1 && x.e < c2)], ['🔴', 'Élevée', L.filter(x => x.e >= c2)]].filter(x => x[2].length);
-  const st = A => { const w = A.filter(x => x.r > 0.02).length, R = A.reduce((a, x) => a + x.r, 0) / A.length, P = A.reduce((a, x) => a + (Number.isFinite(x.p) ? x.p : 0), 0); return { w: Math.round(100 * w / A.length), R, P: 100 * P / base, lo: A[0].e, hi: A[A.length - 1].e, mE: A.reduce((a2, x) => a2 + x.e, 0) / A.length }; };
+  const st = A => { const w = A.filter(x => x.r > 0.02).length, R = A.reduce((a, x) => a + x.r, 0) / A.length, P = A.reduce((a, x) => a + (Number.isFinite(x.p) ? x.p : 0), 0); return { w: Math.round(100 * w / A.length), R, P: 100 * P / base, lo: A[0].e, hi: A[A.length - 1].e, ok: A.filter(x => processScore(x.t).n === 5).length, ev: A.filter(x => !processScore(x.t).pending).length, mE: A.reduce((a2, x) => a2 + x.e, 0) / A.length }; };
   /* corrélation de Spearman (sur les rangs : robuste aux trades extrêmes) */
   /* rangs moyens pour les ex aequo : sinon des expositions identiques fabriquent une corrélation qui n'existe pas */
   const rank = arr => { const ix = arr.map((v, i) => [v, i]).sort((a, b) => a[0] - b[0]), rk = Array(arr.length); for (let k = 0; k < ix.length;) { let j = k; while (j + 1 < ix.length && Math.abs(ix[j + 1][0] - ix[k][0]) < 1e-9) j++; for (let m = k; m <= j; m++) rk[ix[m][1]] = (k + j) / 2; k = j + 1; } return rk; };
@@ -580,7 +482,7 @@ function expoHtml(done) {
     <div class="pcv-msg ${verdict[0] ? 'tc-' + verdict[0] : ''}" style="color:inherit">${verdict[1]}</div>
     ${flat ? '' : `${svg}
     <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>`}
-    <div class="ss-grid${flat ? ' hide' : ''}" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span></div>`; }).join('')}</div>
+    <div class="ss-grid${flat ? ' hide' : ''}" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span>${S.ev ? `<span class="ss-r"><b class="${S.ok / S.ev < 0.5 ? 'tc-bad' : S.ok === S.ev ? 'tc-ok' : ''}">${S.ok} sur ${S.ev}</b> dans tes règles</span>` : ''}</div>`; }).join('')}</div>
     ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">${flat ? '' : `exposé ${f2(S.mE)} en moyenne · `}${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
     <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ.${flat ? '' : ' Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).'}</p>`;
 }

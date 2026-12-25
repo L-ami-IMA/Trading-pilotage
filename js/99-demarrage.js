@@ -1,31 +1,28 @@
 /* Démarrage : appels qui utilisent des fonctions réparties dans les autres fichiers.
    Ils tournaient au fil du fichier unique ; ici, tout est chargé avant eux. */
-clearExec();
 setPTab('state');
-setATab('uts');
-setXTab('pos');
-markXTabs();
 renderAllPUT();
-fxSync('t'); fxSync('x');
+fxSync('t');
 
 (async () => {
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('sessionBar').classList.add('hide');
   setStack();
-  $('aDate').value = now();
   $('tDate').value = now();
   updatePrepareStatus();
   try {
     db = await openDB();
     await loadSettings();
     await refresh();
+    fwOpen(); mnSeen(); if (mnOpen()) renderHome(); /* le point du matin, dès l'ouverture */
     await ensureSnapshots();
     await migrateEntry();
     await restoreDraft();
-    await restoreDraftA();
+    await fuOldDraft();
     styleTick();
     askPersist();
     ctInit().catch(() => {});
+    enInit();
   } catch (e) {
     toast('Stockage local indisponible (mode privé ?).', true);
   }

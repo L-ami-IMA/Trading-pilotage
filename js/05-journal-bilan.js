@@ -1,88 +1,11 @@
 /* ==========================================================================
    9. JOURNAL & BILAN POST-TRADE
    ========================================================================== */
-$('jSearch').oninput = renderTrades;
-$('jFiltBtn').onclick = () => $('jFilt').classList.toggle('hide');
-$('jFiltReset').onclick = () => { $('jSearch').value = ''; $('jMode').value = ''; renderTrades(); };
-$('jMode').onchange = renderTrades;
-$('jStatus').onchange = renderTrades;
-
-var jShowAll = false;
-document.addEventListener('click', e => { if (e.target.closest('[data-jmore]')) { jShowAll = true; renderTrades(); } });
-function renderTrades() {
-  syncSeg();
-  const q = $('jSearch').value.toLowerCase();
-  const m = $('jMode').value, st = $('jStatus').value;
-  const nf = (q ? 1 : 0) + (m ? 1 : 0);
-  $('jFiltBtn').textContent = '⚙︎ Filtres' + (nf ? ' · ' + nf : '');
-  $('jFiltBtn').classList.toggle('on', !!nf);
-  document.querySelector('#journal .seg.jrow button.on')?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
-  if (st === 'skip') { renderSkipped(q, m); return; }
-  const arr = trades
-    .filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m) && passStatus(t, st))
-    .sort((a, b) => execTsOf(b) - execTsOf(a));
-
-  const cl = arr.filter(isClosed);
-  const sum = cl.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  const rSum = cl.reduce((a, t) => a + (rReal(t) ?? 0), 0);
-  const wins = cl.filter(t => Number(t.close.pnl) > 0).length;
-  { const sc = cl.filter(t => !processScore(t).pending), m = sc.length ? sc.reduce((a, t) => a + processScore(t).n, 0) / sc.length : null, clean = sc.filter(t => processScore(t).n === 5).length;
-    const dz = cl.map(decisionScore).filter(x => !x.pending), dm = dz.length ? dz.reduce((a, x) => a + x.n, 0) / dz.length : null;
-    $('jSummary').innerHTML = arr.length ? `<div class="jsum">
-      <div class="js-c ${m === null ? '' : m >= 4.5 ? 'ok' : m >= 3 ? 'warn' : 'bad'}"><small>Process · ${cl.length} clôturée${cl.length > 1 ? 's' : ''}</small><b>${sc.length ? `${clean}/${sc.length} conformes` : '—'}</b><span>${m !== null ? `discipline ${m.toFixed(1).replace('.', ',')}/5` : 'bilans à faire'}${dm !== null ? ` · décision ${dm.toFixed(1).replace('.', ',')}/5` : ''}</span></div>
-    </div>${cl.length ? `<div class="js-res">Résultat <b>${rR(rSum)}</b>${money() ? ` · ${sum > 0 ? '+' : ''}${sum.toFixed(0)}` : ''} · ${wins}/${cl.length} gagnantes</div>` : ''}` : ''; }
-  const byDay = {};
-  arr.forEach(t => { const k = dayOf(execTsOf(t)); const b = byDay[k] = byDay[k] || { n: 0, pnl: 0, r: 0, cl: 0, ok: 0, sc: 0 }; b.n++; if (isClosed(t)) { b.cl++; b.pnl += Number(t.close.pnl) || 0; b.r += rReal(t) ?? 0; const P = processScore(t); if (!P.pending) { b.sc++; if (P.n === 5) b.ok++; } } });
-  let lastDay = null;
-  const todayK = new Date().toLocaleDateString('sv'), yestK = new Date(Date.now() - 864e5).toLocaleDateString('sv'), weekT = Date.now() - 7 * 864e5;
-  const bucketOf = k => k === todayK ? "Aujourd'hui" : k === yestK ? 'Hier' : (k && new Date(k + 'T12:00').getTime() >= weekT) ? 'Cette semaine' : 'Plus ancien';
-  const buckets = [...new Set(Object.keys(byDay).map(bucketOf))];
-  $('jJump').innerHTML = ''; /* les en-têtes de jour suffisent ; « Aujourd'hui » reste un filtre */
-  const dayHead = t => {
-    const k = dayOf(execTsOf(t));
-    if (k === lastDay) return '';
-    lastDay = k;
-    const b = byDay[k];
-    const label = k ? (k === todayK ? 'Aujourd’hui' : k === yestK ? 'Hier' : new Date(k + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' })) : 'Sans date';
-    const lab = label.charAt(0).toUpperCase() + label.slice(1);
-    /* une ligne, lisible d'un coup d'œil : règles tenues (✓/✗) puis résultat du jour */
-    const bits = [b.n > 1 ? `${b.n} pos.` : '', b.sc ? `<b class="${b.ok === b.sc ? 'tc-ok' : b.ok ? 'tc-warn' : 'tc-bad'}">${b.ok === b.sc ? '✓' : '✗'} ${b.ok}/${b.sc} dans les règles</b>` : '', b.cl ? `<b class="${b.r < -0.005 ? 'tc-bad' : b.r > 0.005 && b.sc && b.ok === b.sc ? 'tc-ok' : ''}">${rR(b.r)}</b>` : ''].filter(Boolean);
-    return `<div class="dayh" data-bucket="${bucketOf(k)}"><b>${esc(lab)}</b><span>${bits.join(' · ')}</span></div>`;
-  };
-  const rvIds = new Set(reviewQueue().map(x => x.id));
-  /* les 15 plus récentes ; le reste à la demande (la synthèse du haut porte déjà sur tout) */
-  const JMAX = 15, shownArr = jShowAll ? arr : arr.slice(0, JMAX), moreN = arr.length - shownArr.length;
-  $('tList').innerHTML = shownArr.map(t => {
-    const hasPnl = t.close?.pnl !== undefined && t.close.pnl !== '';
-    const pnlVal = Number(t.close?.pnl);
-    const badgeHtml = hasPnl
-      ? `${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span> ' : ''}${procBadge(t)}<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''}">PnL : ${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>`
-      : String(t.tEntryActual || '').trim() ? `<span class="badge ${stopState(t).tone || 'warn'}">${stopState(t).label}</span><span class="badge warn">À clôturer</span>` : `<span class="badge">Préparée</span>`;
-    const pnlB = hasPnl ? `<span class="badge ${pnlVal > 0 ? 'ok' : pnlVal < 0 ? 'bad' : ''} jpnl">${pnlVal > 0 ? '+' : ''}${esc(t.close.pnl)}${rReal(t) !== null ? ' · ' + frN(rReal(t), 1) + ' R' : ''}</span>` : '';
-    const nImg = (t.images || []).length;
-    return `${dayHead(t)}
-      <div class="item ${itemCls(t)}${hasPnl ? ' jc' : ''}" tabindex="0" role="button" data-t="${t.id}">
-        ${hasPnl ? jcTopHtml(t) : ''}
-        <div class="row" style="margin-top:0;justify-content:space-between${hasPnl ? ';display:none' : ''}">
-          <b>${esc(t.tInstrument || 'Sans instrument')} · <span class="${t.tDirection === 'Achat' ? 'dir-buy' : t.tDirection === 'Vente' ? 'dir-sell' : ''}">${t.tDirection === 'Achat' ? '▲ ' : t.tDirection === 'Vente' ? '▼ ' : ''}${esc(t.tDirection || '—')}</span>${t.tMode ? ' · <span class="hint" style="font-weight:400">' + esc(t.tMode) + '</span>' : ''}</b>
-          ${hasPnl ? procTagHtml(t) : ''}
-        </div>
-        ${hasPnl ? jcBodyHtml(t) : ''}
-        <div class="jbadges">${t.cold && (t.cold.wrong || []).length ? '<span class="badge warn">🪞 corrigé à froid</span>' : ''}${resultMismatch(t) ? '<span class="badge warn">⚠ résultat à vérifier</span>' : ''}${rvIds.has(t.id) ? '<span class="badge warn">🔍 à relire</span>' : ''}<span data-stylive="${t.id}">${styleBadge(t)}</span>${hasPnl ? '' : badgeHtml}${t.source === 'retro' ? '<span class="badge">⏱ hors app</span>' : ''}</div>
-        <small class="jmeta">${hasPnl ? (money() ? `${sg(pnlVal)} · ` : '') : ''}${hasPnl ? '' : esc(fmtWhen(isExec(t) ? t.tExecAt || t.tDate : t.tDate)) + ' · '}lot ${esc(t.tLotActual || t.tLotPlan || '—')}${t.tLotActual && t.tLotPlan && t.tLotActual !== t.tLotPlan ? ` <span class="tc-bad">(prévu ${esc(t.tLotPlan)})</span>` : ''} · risque ${esc(t.tRisk || '—')}${nImg ? ` · 📸 ${nImg}` : ''}${t.tActivation ? ` · 🌡 ${esc(t.tActivation)}/10` : ''}</small>
-        ${isClosed(t) ? '' : xcHtml(t, true)}
-      </div>
-    `;
-  }).join('') + (moreN > 0 ? `<button type="button" class="ghost jmore" data-jmore>${moreN > 1 ? `Voir les ${moreN} positions plus anciennes` : 'Voir la position plus ancienne'}</button>` : '') || (trades.length ? '<div class="empty">Aucune position ne correspond à ce filtre.</div>' : '<div class="empty big"><i>🎯</i><b>Ton journal commence ici</b><span>Chaque position part d’une fiche préparée avant l’entrée.</span><button type="button" class="btn-green" onclick="newTrade()">Préparer ma première position</button></div>');
-
-  document.querySelectorAll('[data-t]').forEach(el => {
-    el.onclick = e => { if (e.target.closest('.xc')) return; showT(el.dataset.t); };
-  });
-}
-
-function editT(t) {
-  $('tId').value = t.id;
-  TF.forEach(k => $(k).value = t[k] || '');
+var EDT = null; /* fiche ouverte en modification : ses champs tels qu'ils étaient (saveTrade) */
+function editT(t, tab) {
+  if ($('tId').value !== t.id && !fuFree(t.id)) return; /* une idée en cours d'écriture n'est plus perdue quand tu ouvres une autre fiche */
+  $('tId').value = t.id; goWait = false; lotAuto.tLotPlan = NaN; $('tTiming').checked = false; /* « le signal est là » se dit à chaque fois, jamais repris d'une autre fiche */
+  TF.forEach(k => $(k).value = t[k] || ''); EDT = { id: t.id, v: Object.fromEntries(TF.map(k => [k, $(k).value])) };
   $('tActivationRange').value = t.tActivation !== '' && t.tActivation !== undefined ? t.tActivation : 5;
   $('tUrgeRange').value = t.tUrge !== '' && t.tUrge !== undefined ? t.tUrge : 2;
   $('tNoMiss').checked = Boolean(t.noMiss);
@@ -92,14 +15,14 @@ function editT(t) {
   renderUploadPreview('tPreview', newT);
   [...$('tLinks').options].forEach(o => o.selected = (t.links || []).includes(o.value));
   $('tHeading').textContent = 'Modifier une position';
-  $('tSelfP').innerHTML = selfChips(t.tSelf || []);
+  $('tSelfP').innerHTML = selfChips(t.tSelf || [], true);
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   newPUT = cloneUT(t.uts);
   renderAllPUT();
   updatePrepareStatus();
   go('prepare');
-  setPrepTab('pos');
-  setTimeout(() => setPTab('levels', true), 80);
+  prepShow();
+  setTimeout(() => setPTab(tab || 'levels', true), 80);
 }
 
 /* phrase d'invalidation écrite dans la photographie (sinon la gestion prévue) */
@@ -111,7 +34,7 @@ function notExecuted() {
 }
 function stopWidened(t) {
   if ((t.stopLog || []).some(x => x.widened)) return true; /* éloigné à un moment, même s'il a été resserré ensuite */
-  const s0 = num(t.snapshot?.fields?.tStop || t.stopInit), s1 = num(t.tStop), d = sgn(t.tDirection);
+  const s0 = num(stop0(t)), s1 = num(t.tStop), d = sgn(t.tDirection);
   return Number.isFinite(s0) && Number.isFinite(s1) && !!d && d * (s1 - s0) < 0;
 }
 /* Journal daté des stops : la réalité du broker est toujours enregistrée, l'éloignement est toujours une violation,
@@ -119,7 +42,7 @@ function stopWidened(t) {
 function stopLogPatch(t, newStop, at, src) {
   const to = String(newStop ?? '').trim(), from = String(t.tStop ?? '').trim();
   if (!to || to === from) return {};
-  const ref = num(from || t.snapshot?.fields?.tStop || t.stopInit), nv = num(to), d = sgn(t.tDirection);
+  const ref = num(from || stop0(t)), nv = num(to), d = sgn(t.tDirection);
   const widened = Number.isFinite(ref) && Number.isFinite(nv) && !!d && d * (nv - ref) < 0;
   return { stopLog: [...(t.stopLog || []), { at, from, to, widened, src }] };
 }
@@ -197,7 +120,7 @@ function classifyAdd(t, a) {
 /* Score de processus /5 : la qualité d'exécution, indépendante du résultat (contre le biais de résultat) */
 function processScore(t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), S = v => String(v ?? '').trim();
-  const s0 = num(sf.tStop || t.stopInit), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
+  const s0 = num(stop0(t)), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
   const items = [
     ['Préparée avant l’entrée, dans tes limites', t.source !== 'retro' && !!t.snapshot && !t.snapshot.legacy && !!t.snapshot.preExec && !(t.execBreach || []).length],
     ['Stop jamais éloigné', !stopWidened(t)],
@@ -241,78 +164,6 @@ function quadOf(t) {
   const k = P.n === 5 ? (D.n >= 4 ? 'both' : 'tech') : (D.n >= 4 ? 'behav' : 'none');
   return { k, q: QUAD[k], P, D };
 }
-/* deux graphiques qui parlent : ta discipline trade par trade, et où va ton argent selon que tu tiens tes règles ou non */
-function procCurvesHtml(done) {
-  const sc = done.filter(t => !processScore(t).pending).sort((a, b) => execTsOf(a) - execTsOf(b));
-  if (sc.length < 2) return '<p class="hint" style="margin:8px 0 0">Graphiques : il faut au moins 2 positions clôturées avec « plan respecté ? » renseigné.</p>';
-  const n = sc.length, W = 340, L = 26, Rm = 44, H = 150, T = 10, B = 22, pw = W - L - Rm, x = i => L + (n === 1 ? pw / 2 : i * pw / (n - 1));
-  const fr = d => new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
-  const ps = sc.map(t => processScore(t).n), roll = ps.map((_, i) => { const w = ps.slice(Math.max(0, i - 4), i + 1); return w.reduce((a, b) => a + b, 0) / w.length; });
-  const dq = sc.map(t => decisionScore(t).n), dRoll = dq.map((_, i) => { const w = dq.slice(Math.max(0, i - 4), i + 1).filter(v => v !== null); return w.length ? w.reduce((a, b) => a + b, 0) / w.length : null; });
-  const yS = v => T + (5 - v) / 5 * (H - T - B), path = (pts) => pts.map(([i, v], j) => `${j ? 'L' : 'M'}${x(i).toFixed(1)},${yS(v).toFixed(1)}`).join('');
-  const col = v => v === 5 ? '#4fbf7a' : v >= 3 ? '#e0a640' : '#e0606f';
-  const last = roll[n - 1], dPts = dRoll.map((v, i) => [i, v]).filter(([, v]) => v !== null), dLast = dPts.length ? dPts[dPts.length - 1][1] : null;
-  const prev = n >= 6 ? roll[n - 6] : roll[0], trendD = last - prev;
-  const tone = v => v >= 4.5 ? 'ok' : v >= 3 ? 'warn' : 'bad', f1 = v => v.toFixed(1).replace('.', ',');
-  const lab = (v, y, c, txt) => `<g><rect x="${W - Rm + 4}" y="${(y - 9).toFixed(1)}" width="${Rm - 6}" height="18" rx="5" fill="${c}"/><text x="${W - Rm / 2 + 1}" y="${(y + 4).toFixed(1)}" text-anchor="middle" class="pcv-l">${txt}</text></g>`;
-  let ly1 = yS(last), ly2 = dLast !== null ? yS(dLast) : null; if (ly2 !== null && Math.abs(ly1 - ly2) < 19) { if (ly1 <= ly2) ly2 = ly1 + 19; else ly1 = ly2 + 19; }
-  const g1 = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Discipline trade par trade">
-    <rect x="${L}" y="${yS(5)}" width="${pw}" height="${yS(4.5) - yS(5)}" fill="#4fbf7a" opacity=".13"/><rect x="${L}" y="${yS(4.5)}" width="${pw}" height="${yS(3) - yS(4.5)}" fill="#e0a640" opacity=".08"/><rect x="${L}" y="${yS(3)}" width="${pw}" height="${yS(0) - yS(3)}" fill="#e0606f" opacity=".08"/>
-    ${[5, 3, 0].map(v => `<text x="${L - 6}" y="${yS(v) + 4}" text-anchor="end" class="pcv-a">${v}</text>`).join('')}
-    <text x="${L + 4}" y="${yS(5) + 11}" class="pcv-z ok">règles tenues</text><text x="${L + 4}" y="${yS(0) - 5}" class="pcv-z bad">règles cassées</text>
-    ${ps.map((v, i) => `<circle cx="${x(i).toFixed(1)}" cy="${yS(v).toFixed(1)}" r="3.4" fill="${col(v)}"/>`).join('')}
-    ${dPts.length > 1 ? `<path d="${path(dPts)}" fill="none" stroke="#b79cf5" stroke-width="2" stroke-dasharray="5 4"/>` : ''}
-    <path d="${path(roll.map((v, i) => [i, v]))}" fill="none" stroke="#e8eef7" stroke-width="2.6" stroke-linejoin="round"/>
-    ${lab(last, ly1, col(last >= 4.5 ? 5 : last >= 3 ? 4 : 1), f1(last))}${dLast !== null ? lab(dLast, ly2, '#6b55b0', f1(dLast)) : ''}
-    <text x="${L}" y="${H - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
-  /* où va l'argent : R cumulé des trades à règles tenues vs cassées */
-  const rOf = t => { const r = rReal(t); return Number.isFinite(r) ? r : 0; };
-  let cg = 0, cb = 0; const G = [[ -0.5, 0 ]], Bd = [[ -0.5, 0 ]];
-  sc.forEach((t, i) => { if (processScore(t).n === 5) { cg += rOf(t); G.push([i, cg]); } else { cb += rOf(t); Bd.push([i, cb]); } });
-  G.push([n - 1, cg]); Bd.push([n - 1, cb]);
-  const all = [0, ...G.map(p => p[1]), ...Bd.map(p => p[1])], lo = Math.min(...all), hi = Math.max(...all), H2 = 150;
-  const yR = v => T + (hi - v) / ((hi - lo) || 1) * (H2 - T - B), xs = i => i < 0 ? L : x(i);
-  const step = P => P.map(([i, v], j) => j ? `L${xs(i).toFixed(1)},${yR(P[j - 1][1]).toFixed(1)}L${xs(i).toFixed(1)},${yR(v).toFixed(1)}` : `M${xs(i).toFixed(1)},${yR(v).toFixed(1)}`).join('');
-  let gy = yR(cg), by = yR(cb); if (Math.abs(gy - by) < 19) { if (gy <= by) by = gy + 19; else gy = by + 19; }
-  const r2 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',');
-  const g2 = `<svg class="pcv" viewBox="0 0 ${W} ${H2}" role="img" aria-label="R cumulé selon les règles">
-    <line x1="${L}" x2="${W - Rm}" y1="${yR(0)}" y2="${yR(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${L - 6}" y="${yR(0) + 4}" text-anchor="end" class="pcv-a">0</text>
-    <path d="${step(G)}" fill="none" stroke="#4fbf7a" stroke-width="2.6"/><path d="${step(Bd)}" fill="none" stroke="#e0606f" stroke-width="2.6"/>
-    ${lab(cg, gy, '#2f8a54', r2(cg))}${lab(cb, by, '#a83a48', r2(cb))}
-    <text x="${L}" y="${H2 - 6}" class="pcv-a">${fr(execTsOf(sc[0]))}</text><text x="${W - Rm}" y="${H2 - 6}" text-anchor="end" class="pcv-a">${fr(execTsOf(sc[n - 1]))}</text></svg>`;
-  const nG = sc.filter(t => processScore(t).n === 5).length, nB = n - nG, tot = cg + cb;
-  const msg1 = trendD < -0.3 ? `<b class="tc-bad">↘ Ta discipline baisse</b> sur tes derniers trades (${f1(prev)} → ${f1(last)}).` : trendD > 0.3 ? `<b class="tc-ok">↗ Ta discipline remonte</b> (${f1(prev)} → ${f1(last)}).` : `Ta discipline est <b>stable</b> autour de ${f1(last)}/5.`;
-  const msg2 = cb < -0.2 ? `Sans tes trades hors règles, tu serais à <b class="tc-ok">${rR(cg)}</b> au lieu de <b>${rR(tot)}</b>.` : cb > 0.2 ? `<b class="tc-warn">Attention</b> : tes trades hors règles sont positifs (${rR(cb)}). C’est de la chance, elle finira par se payer.` : '';
-  const clean = sc.filter(t => processScore(t).n === 5 && Number(t.close.pnl) < 0).length, luck = sc.filter(t => processScore(t).n < 5 && Number(t.close.pnl) > 0).length;
-  return `<div class="esub">⚙ Ta discipline, trade par trade</div>
-    <div class="pcv-msg">${msg1}</div>${g1}
-    <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>un trade (couleur = sa note)</span><span><i class="pc-key" style="border-color:#e8eef7"></i>moyenne sur 5</span>${dPts.length > 1 ? '<span><i class="pc-key dq"></i>décision</span>' : ''}</div>
-    <div class="esub">💰 Où va ton argent</div>
-    <div class="pcv-duo"><div class="ok"><small>Règles tenues · ${nG} trade${nG > 1 ? 's' : ''}</small><b>${rR(cg)}</b></div><div class="${cb < 0 ? 'bad' : 'warn'}"><small>Règles cassées · ${nB} trade${nB > 1 ? 's' : ''}</small><b>${rR(cb)}</b></div></div>
-    ${g2}${msg2 ? `<div class="pcv-msg">${msg2}</div>` : ''}
-    <div class="pc-leg"><span>🧼 Pertes propres <b>${clean}</b> <small>(perdu en respectant toutes tes règles)</small></span><span>🎲 Gains de chance <b class="${luck ? 'tc-warn' : ''}">${luck}</b> <small>(gagné en cassant une règle)</small></span></div>`;
-}
-/* matrice discipline × décision : où va l'argent, et donc quoi travailler */
-function quadMatrixHtml(done) {
-  const qs = done.map(t => [t, quadOf(t)]).filter(([, q]) => q);
-  if (qs.length < 2) return '<p class="hint" style="margin:0 0 8px">Matrice discipline × décision : renseigne « plan respecté ? » et au moins 3 verdicts sur 2 positions clôturées.</p>';
-  const cell = k => { const L = qs.filter(([, q]) => q.k === k).map(([t]) => t), Q = QUAD[k], pn = sumPnl(L), rr = sumR(L);
-    return `<div class="dq-cell ${L.length ? 'k-' + Q[0] : ''}"><small>${Q[1]} ${Q[2]}</small><b>${L.length}</b><span class="dq-r">${L.length ? `${rR(rr)}${money() ? ' · ' + sg(pn) : ''}` : '—'}</span>${(k === 'behav' || k === 'none') && L.length >= CMP_MIN && rr > 0 ? '<span class="dq-luck">gain hors règles : la règle tient quand même</span>' : ''}</div>`; };
-  const top = ['behav', 'none', 'tech'].map(k => [k, qs.filter(([, q]) => q.k === k).length]).sort((a, b) => b[1] - a[1])[0];
-  return `<div class="esub" style="margin-top:0">Discipline × décision</div>
-    <div class="dq-axes"><span></span><small>Décision ≥ 4/5</small><small>Décision &lt; 4/5</small>
-      <small class="dq-y">Règles tenues</small>${cell('both')}${cell('tech')}
-      <small class="dq-y">Règles cassées</small>${cell('behav')}${cell('none')}</div>
-    ${top && top[1] ? `<p class="hint" style="margin:6px 2px 0">Chantier principal : <b>${QUAD[top[0]][2].toLowerCase()}</b> (${top[1]}/${qs.length}). ${QUAD[top[0]][3]}</p>` : `<p class="hint" style="margin:6px 2px 0">Toutes tes positions évaluées sont dans la bonne case. Continue.</p>`}`;
-}
-function procBadge(t, big) {
-  if (!isClosed(t)) return '';
-  const p = processScore(t);
-  const rd = t.close?.redo, pnl = Number(t.close?.pnl);
-  const redoB = rd === 'yes' && pnl < 0 ? '<span class="badge ok">♻️ Je referais</span>' : rd === 'no' && pnl > 0 ? '<span class="badge warn">🚫 À ne pas refaire</span>' : '';
-  const dq = decisionScore(t);
-  return redoB + `<span class="badge proc ${p.tone}" title="Discipline · ${esc(p.items.map(([l, o]) => (o ? '✓ ' : '✗ ') + l).join(' · '))}">⚙ Discipline ${p.n}/5${p.pending ? ' · bilan ?' : ''}</span>${dq.pending ? (dq.done && isClosed(t) ? `<span class="badge proc" title="Le score de décision s’affiche quand les 5 verdicts sont renseignés">🧠 ${dq.done}/5 verdicts</span>` : '') : `<span class="badge proc ${dq.tone}" title="Décision · ${esc(dq.items.map(([l, v]) => l + ' ' + (v === 1 ? '✓' : v ? '◐' : '✗')).join(' · '))}">🧠 Décision ${fmt5(dq.n)}</span>`}${p.tag ? `<span class="badge ${p.tag[0]}">${p.tag[1]}</span>` : ''}`;
-}
 function planInvalidation(t) {
   const f = t.snapshot?.fields || t;
   const txt = ['tExecution', 'tManagement', 'tContext', 'tAnticip'].map(k => String(f[k] || '')).join('\n');
@@ -323,65 +174,63 @@ function showT(id, fromPop, mode, tab0) {
   const t = trades.find(x => x.id === id);
   if (!t) return;
   const d = $('tDetail'); d.dataset.tid = id;
-  const RV = posReadView(t);
+  const RV = posReadView(t), LK = opLinked(t), ctF = !!(t.ct && t.ct.posId && isExec(t)); /* cTrader donne déjà entrée, lot, heures, sortie, résultat : montrés comme des faits, corrigeables d'une touche */
   d.classList.remove('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
   $(d.id === 'aDetail' ? 'analyses' : 'journal').classList.add('detail-open');
   if (!fromPop) navPush({ page: d.id === 'aDetail' ? 'analyses' : 'journal', detail: { k: d.id === 'aDetail' ? 'a' : 't', id } });
   window.scrollTo(0, 0);
   d.innerHTML = `
-    <div class="row" style="justify-content:space-between;margin-top:0">
-      <b style="font-size:16px">${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>
-      <button type="button" class="ghost small-btn" id="closeTD">← Retour à la liste</button>
-    </div>
+    ${jNavHtml(id)}
+    <div class="je-h"><button type="button" id="closeTD" aria-label="Retour à la liste">${hmIc('back')}</button><b>${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</b></div>
     <div id="tPhase">${phaseHtml(t, true)}</div>
     ${ctWatchHtml(t)}
-    <div class="modebar"><button type="button" data-mode="read">📖 Lecture</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
+    <div class="modebar"><button type="button" data-mode="read">Lire la fiche</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
     <div class="rview">${RV.html}</div>
 
-    <div class="tabbar xsteps" id="tTabs">
-      <button type="button" data-tab="s1"><i>1</i>Entrée</button>
-      <button type="button" data-tab="s2"><i>2</i>Gestion en cours</button>
-      <button type="button" data-tab="s3"><i>3</i>Clôture &amp; sortie</button>
-      <button type="button" data-tab="s4"><i>4</i>Bilan</button>
-      <button type="button" data-tab="history">🕘</button>
+    <div class="tabbar jst" id="tTabs">
+      <button type="button" data-tab="s1">Entrée<i></i></button>
+      <button type="button" data-tab="s2">Gestion<i></i></button>
+      <button type="button" data-tab="s3">Sortie<i></i></button>
+      <button type="button" data-tab="s4">Bilan<i></i></button>
+      <button type="button" data-tab="history" aria-label="Historique">🕘</button>
     </div>
 
     <!-- ① ENTRÉE -->
     <div class="tpanel" data-p="exec" data-ts="s1"><h3 class="sec-title">🎯 Prise de position</h3>
       <div class="grid">
         <div class="full" id="cMirror"></div>
-        <div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+        ${ctF ? `<details class="full ct-facts"><summary>🔗 <b>${esc(String(t.tEntryActual))}</b> · ${esc(String(t.tLotActual || '—').replace('.', ','))} lot · ${esc(fmtWhen(t.tExecAt))}<span>corriger</span></summary><div class="grid">` : ''}<div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
-        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>
+        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>${ctF ? '</div></details>' : ''}
         <div class="full" id="cmpLive"></div>
       </div>
     </div>
     <div class="tpanel" data-p="entry" data-ts="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
         ${t.source === 'retro' ? `<div class="full"><label>Comment suis-je entré ?</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg bub" data-for="cPrep"><button type="button" data-v="thought">🧠 Préparé</button><button type="button" data-v="mixed">🫀 Feeling</button><button type="button" data-v="impulse">⚡ Impulsif</button></div></div>` : ''}
-        <div class="full"><label>Ai-je un vrai avantage ?</label><select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>
+        <select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><input type="hidden" id="cFx" value="${esc(t.tFx || '')}">${t.source === 'retro' ? '<div class="full" data-fxh="c"></div>' : fxCalc(t.tFx, false)?.done ? '' : `<div class="full"><label>Ai-je un vrai avantage ?</label><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>`}
         <div class="full"><label>Mon état à l’entrée</label><select id="cState" class="hide"><option value="">-</option><option value="calm">calm</option><option value="tense">tense</option><option value="hot">hot</option></select><div class="seg " data-for="cState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
         <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
       </div>
     </div>
     <div class="tpanel" data-p="shots" data-ts="s1"><h3 class="sec-title">📎 Captures<span id="tImgsCount"></span></h3>
-      <div class="row" style="margin:-4px 0 8px;justify-content:flex-end"><button type="button" id="addTI" class="secondary small-btn">📎 Ajouter une capture</button></div>
+      <div class="row" style="margin:-4px 0 8px;justify-content:flex-end">${phCan(t.tInstrument) ? `<button type="button" id="addTP" class="secondary small-btn ph-b">${cvIc('cam')}Photo du graphique</button>` : ''}<button type="button" id="addTI" class="secondary small-btn ph-b">${cvIc('img')}${phCan(t.tInstrument) ? 'Galerie' : 'Ajouter une capture'}</button></div>
       <div class="grid" id="tImgs"></div>
     </div>
     <div class="xnav" data-ts="s1"><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s2" class="xnext">Suivant : ② Gestion en cours ›</button></div>
 
     <!-- ② GESTION EN COURS -->
-    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>` : ''}
+    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? (LK ? `<div class="mg-ruler" data-lvr="${t.id}">${opRuler(t)}</div>` : `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>`) : ''}
       ${isLiveT(t) ? '' : '<p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape ③.</p>'}
       <div id="cStyleM"></div>
 ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips">${cpChipsHtml(t)}</div><div id="cpBox"></div>
-      <div class="mg-vals"><label><small>Stop</small><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
-      <div class="mg-lat"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
+      <div class="mg-vals${LK ? ' lk' : ''}"${opLinked(t) ? ` data-op-edit="${t.ct.posId}"` : ''}><label><small>Stop</small><input id="cStopF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"></label><label><small>TP</small><input id="cTargetF" ${opLinked(t) ? 'readonly ' : ''}inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></label><label><small>Renforts</small><input id="cAdds" type="number" min="0" inputmode="numeric" placeholder="0" value="${esc(t.tAdds ?? '')}"></label></div><small class="hint tc-bad" id="cStopWarn" style="display:block"></small>
+      <div class="mg-lat${LK ? ' hide' : ''}"><div class="mg-lat-h"><b>💰 Latent maintenant</b><span class="hint" id="cLatNowR"></span></div>
         <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
         <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
-      <small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small></div>
+      ${LK ? '' : '<small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small>'}</div>
       <details class="mg-mo-d"${curMoment(t) ? ' open' : ''}><summary>🫀 Noter mon état maintenant <span class="hint">· facultatif</span> ${momentStrip(t)}</summary><div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
       ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
@@ -403,14 +252,16 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
 
     <!-- ③ CLÔTURE & SORTIE -->
     <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
-      <div class="grid">
+      ${opLinked(t) ? `<div class="op-ban"><b>📡 Encore ouverte chez cTrader</b><span>Ferme-la ici : la sortie, l’heure et le résultat se remplissent seuls.</span>${opCloseHtml(t)}</div><details class="op-man"><summary>✍️ Saisir la sortie à la main (ne ferme rien chez cTrader)</summary>` : ''}
+      ${ctF && isClosed(t) ? `<details class="ct-facts"><summary>🏁 <b>${esc(String(t.tExitActual || '—'))}</b> · <b class="${Number(t.close.pnl) >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(Number(t.close.pnl) || 0)}</b> · ${esc(fmtWhen(t.tExitAt || t.closedAt))}<span>corriger</span></summary>` : ''}<div class="grid">
         <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="cExit" inputmode="decimal" autocomplete="off" placeholder="prix" value="${esc(t.tExitActual ?? '')}"><div class="fld-usd pxusd"><input id="cPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat" value="${esc(t.close?.pnl ?? '')}"></div></div></div>
         <div class="full rrq" id="cExitQuick"><small>Sortie</small><button type="button" data-cexit="tp">🎯 au TP</button><button type="button" data-cexit="be">⚖️ break even</button><button type="button" data-cexit="sl">⛔ au stop</button></div>
         <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">L’heure réelle, même si tu remplis le bilan plus tard : elle mesure la durée et contrôle ton style.</small></div>
         <div class="full" id="cCalcHint"></div>
+      ${ctF && isClosed(t) ? '</div></details><div class="grid">' : ''}
         <div class="full" id="cRR"></div>
         <div class="full" id="cStyle"></div>
-      </div>
+      </div>${opLinked(t) ? '</details>' : ''}
     </div>
     <div class="tpanel" data-p="exitm" data-ts="s3"><h3 class="sec-title">🏁 Gestion de la sortie</h3>
       <p class="hint" style="margin:-4px 0 6px">Comment tu es sorti (BE, sécurisation, suiveur, type de clôture), puis ce qu’a fait le marché après coup.</p>
@@ -452,7 +303,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <div class="tpanel" data-p="history" data-ts="history"><h3 class="sec-title">🕘 Historique</h3>
       <h3>Préparation initiale vs exécution</h3>
       <div id="snapBox"></div>
-      <h3>Analyses liées</h3>
+      <h3>Idée de départ</h3>
       <div id="linked"></div>
       <h3>Chronologie</h3>
       <div id="timeline" class="timeline"></div>
@@ -482,14 +333,14 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   $('cPrRisk').value = pr.risk || '';
   $('cRead').value = t.close?.read || '';
   $('cAnticip').value = t.close?.anticip || '';
-  $('cConfirm').value = t.close?.confirm || '';
+  $('cConfirm').value = t.close?.confirm || ((t.snapshot?.fields || t).tEntryType === 'Anticipation' ? 'na' : ''); /* entrée sur un niveau : aucun signal à juger */
   $('cExec').value = t.close?.exec || '';
   $('cEmo').value = t.close?.emo || '';
   $('cLatent').value = t.tLatent || '';
   $('cSecure').value = t.tSecure || '';
   $('cHonest').value = t.tHonest || '';
   $('cState').value = stateOf(t);
-  $('cProba').value = t.tProba || '';
+  $('cProba').value = t.tProba || ''; fxSync('c');
   if ($('cPrep')) $('cPrep').value = t.tPrep || '';
 
   tintSelects();
@@ -503,9 +354,18 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   const cur = () => trades.find(x => x.id === id) || t;
   const withNotes = list => (list || []).map((im, i) => { const el = d.querySelector(`[data-img-note="${i}"]`); return el ? { ...im, note: el.value } : im; });
 
+  /* champs restés tels qu'à l'ouverture alors que la fiche a changé entre-temps (clôture importée, stop suivi) : la valeur la plus récente gagne.
+     Avant (24/12), enregistrer une fiche ouverte pendant la clôture remettait la position « en cours ». */
+  const lateFill = t0 => {
+    [['cEntry', 'tEntryActual'], ['cExit', 'tExitActual'], ['cLot', 'tLotActual'], ['cStopF', 'tStop'], ['cTargetF', 'tTarget'], ['cAdds', 'tAdds'], ['cPeak', 'tPeak'], ['cLatent', 'tLatent'], ['cSecure', 'tSecure']].forEach(([i, k]) => { const a = String(t[k] ?? '').trim(), b = String(t0[k] ?? '').trim(); if ($(i) && a !== b && $(i).value.trim() === a) $(i).value = b; });
+    [['cExecAt', 'tExecAt'], ['cExitAt', 'tExitAt']].forEach(([i, k]) => { const a = toLocalInput(t[k]) || '', b = toLocalInput(t0[k]) || ''; if ($(i) && a !== b && $(i).value === a) $(i).value = b; });
+    ['pnl', 'plan'].forEach(k => { const i = { pnl: 'cPnl', plan: 'cPlan' }[k], a = String(t.close?.[k] ?? ''), b = String(t0.close?.[k] ?? ''); if (a !== b && $(i).value.trim() === a) $(i).value = b; });
+  };
+  const emLate = t0 => { const S = EMS.c && EMS.c.st, A = t.exitm || {}, B = t0.exitm || {}; if (!S) return B; const o = { ...B }; new Set([...Object.keys(S), ...Object.keys(A)]).forEach(k => { if (JSON.stringify(S[k]) !== JSON.stringify(A[k])) o[k] = S[k]; }); return o; };
   const saveBilan = async () => {
-    const t0 = cur();
+    const t0 = cur(); lateFill(t0);
     const noteText = $('cNote').value.trim();
+    if (opLinked(cur())) { $('cStopF').value = cur().tStop || ''; $('cTargetF').value = cur().tTarget || ''; } /* stop et objectif viennent de cTrader : une fiche ouverte depuis un moment ne les ramène pas en arrière */
     const stopNew = $('cStopF').value.trim(), entNew = $('cEntry').value.trim(), nowIso = new Date().toISOString();
     { const eT = $('cExecAt').value ? new Date($('cExecAt').value).getTime() : execTsOf(t0), xT = $('cExitAt').value ? new Date($('cExitAt').value).getTime() : NaN, soon = Date.now() + 5 * 6e4;
       if ($('cExecAt').value && eT > soon) { toast('Heure d’entrée dans le futur : vérifie-la.', true); $('cExecAt').focus(); return; }
@@ -553,7 +413,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       tSelf: [...$('cSelf').querySelectorAll('.on')].map(b => b.dataset.self),
       tSelfG: [...$('cSelfG').querySelectorAll('.on')].map(b => b.dataset.selfg),
       tPrep: $('cPrep') ? $('cPrep').value : (t0.tPrep || ''),
-      tProba: $('cProba').value,
+      tProba: $('cProba').value, tFx: $('cFx').value,
       tActivation: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][0]) : t0.tActivation,
       tUrge: $('cState').value && $('cState').value !== stateOf(t0) ? String(STATE_LU()[$('cState').value][1]) : t0.tUrge,
       tState: $('cState').value || t0.tState || '',
@@ -575,7 +435,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         deviation: $('cDeviation').value,
         lesson: $('cLesson').value
       },
-      exitm: emStamp({ ...((EMS.c && EMS.c.st) || t0.exitm || {}) }, t0.exitm || {}),
+      exitm: emStamp(emLate(t0), t0.exitm || {}),
       images: withNotes(t0.images),
       events: [...(t0.events || []), ...execEvents, ...(EMS.c && EMS.c.st.how && EMS.c.st.how !== (t0.exitm || {}).how ? [{ date: nowIso, label: 'Clôture : ' + emHowLabel(EMS.c.st.how) }] : []), { date: nowIso, label: noteText || (isExec(t0) && $('cPnl').value.trim() === '' ? 'Gestion mise à jour' : 'Bilan mis à jour') }],
       updated: new Date().toISOString()
@@ -679,7 +539,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const t0 = cur(), sf = t0.snapshot?.fields || {};
     return { dir: t0.tDirection, entry: num($('cEntry').value || sf.tEntryPlan || t0.tEntryPlan), stop: num(sf.tStop || t0.stopInit || $('cStopF').value), tp: num(sf.tTarget || $('cTargetF').value), exit: num($('cExit').value), pnl: num($('cPnl').value), lot: num($('cLot').value || sf.tLotPlan), inst: t0.tInstrument, loss: num(sf.tLoss || t0.tLoss), risk: num(sf.tRisk || t0.tRisk) };
   };
-  emMount('c', emDefaults(t), ctxC);
+  emMount('c', emDefaults(t), ctxC, emFacts(t));
   $('cEm')?.classList.toggle('em-trail', trailOf(t)); /* suiveur prévu : l'après coup se calcule avec cTrader, pas de question à la main */
   ['cExit', 'cPnl', 'cEntry', 'cLot', 'cStopF', 'cTargetF'].forEach(i => $(i).addEventListener('input', () => emUpdate('c')));
 
@@ -689,7 +549,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
   const stickySync = () => {
     const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
-    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : two ? '💾 Enregistrer · en cours' : '💾 Enregistrer') : rd ? (processScore(t).pending || decisionScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd ? (processScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
     $('bilanStickyClose').classList.toggle('hide', !two);
     $('bilanStickyBack').classList.toggle('hide', two);
   };
@@ -732,7 +592,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     const sg = isExec(t0) ? { v: 'go', keys: [], q: null } : await sitGate({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (sg.v === 'cancel') return;
-    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); closeDetail($('tDetail')); toast('🧘 Bonne décision : classée « pas prise · situation à risque ».'); goHomeTo(''); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
+    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); closeDetail($('tDetail')); fwPassed('Rangée dans « Pas prises »'); goHomeTo(''); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
     if (!execGate(br, $('execNow'))) return;
     const bp = breachPatch(br, nowIso), spx = sitPatch(sg, nowIso);
     const updated = { ...t0, sits: spx.sits, ...(spx.sitQ ? { sitQ: spx.sitQ } : {}), tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), ...(typeof spx !== 'undefined' ? spx.ev : []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
@@ -798,21 +658,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     markTabs();
   };
 
-  $('addTI').onclick = () => pickFiles(async files => {
-    const imgs = await processImages(files, !String(cur().tEntryActual || '').trim() ? 'before' : isClosed(cur()) ? 'after' : 'during');
-    if (!imgs.length) return;
-    const t0 = cur();
-    const updated = {
-      ...t0,
-      images: [...withNotes(t0.images), ...imgs],
-      events: [...(t0.events || []), { date: new Date().toISOString(), label: imgs.length + ' capture(s) ajoutée(s)' }],
-      updated: new Date().toISOString()
-    };
-    await dbPut('trades', updated);
-    upsert(trades, updated);
-    drawImgs();
-    toast(imgs.length + ' capture(s) ajoutée(s).');
-  });
+  PHO.fiche = { id: t.id, notes: L => $('tImgs') ? withNotes(L) : L || [], draw: () => { if ($('tImgs')) drawImgs(); } };
+  $('addTI').onclick = () => phGallery({ t: t.id, ph: !isExec(cur()) ? 'before' : isClosed(cur()) ? 'after' : 'during' });
+  if ($('addTP')) $('addTP').onclick = () => phOpenTrade(cur());
 
   $('deleteT').onclick = () => {
     $('tDeleteConfirm').innerHTML = `
@@ -838,7 +686,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   $('linked').innerHTML = analyses
     .filter(a => (t.links || []).includes(a.id))
     .map(a => `<div class="item"><b>${esc(anaTitle(a))}</b><small>${esc(a.aReading)}</small></div>`)
-    .join('') || '<p class="hint">Aucune analyse liée.</p>';
+    .join('') || '<p class="hint">Aucune idée liée.</p>';
 
   const drawTimeline = () => {
     $('timeline').innerHTML = (cur().events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date))
@@ -872,7 +720,8 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       if (k === 'be') {
         const r = secureStopPatch(t0, 'be');
         if (r.err) { toast(r.err, true); return; }
-        if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'be'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); toast('Break even noté : cette position ne peut plus te coûter.'); }
+        const ab = await ordAmendFromFiche(t0, r.patch.tStop); if (ab === false) return; if (ab) r.label += ' · posé chez cTrader'; /* d'abord chez cTrader, puis dans la fiche */
+        if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'be'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); toast((ab ? '🔒 Break even posé chez cTrader' : 'Break even noté') + ' : cette position ne peut plus te coûter.'); }
         return;
       }
       const sec = ['be', 'lock'].includes(t0.tSecure) ? t0.tSecure : 'part';
@@ -883,8 +732,9 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       const inp = box.querySelector('[data-lkpx]'), go2 = box.querySelector('[data-lkgo]'), res = box.querySelector('[data-lkres]');
       inp.oninput = () => { const r = secureStopPatch(cur(), 'lock', inp.value); go2.disabled = !!r.err; res.innerHTML = inp.value.trim() ? `<div class="cf-ch ${r.err ? 'warn' : 'ok'}">${esc(r.err || r.st.label)}</div>` : ''; };
       box.querySelector('[data-lkx]').onclick = () => { box.innerHTML = ''; };
-      go2.onclick = async () => { const r = secureStopPatch(cur(), 'lock', inp.value); if (r.err) return toast(r.err, true); if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'lock'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); box.innerHTML = ''; toast(`Profit verrouillé : ${r.st.label.replace('🛡 Profit sécurisé ', '')}.`); } };
+      go2.onclick = async () => { const r = secureStopPatch(cur(), 'lock', inp.value); if (r.err) return toast(r.err, true); go2.disabled = true; const ab = await ordAmendFromFiche(cur(), r.patch.tStop); if (ab === false) { go2.disabled = false; return; } if (ab) r.label += ' · posé chez cTrader'; if (await patchTrade(r.patch, r.label)) { $('cLatent').value = 'profit'; $('cSecure').value = 'lock'; $('cStopF').value = r.patch.tStop; bindDetailSegs(d); syncLat(); updHints(); box.innerHTML = ''; toast(`${ab ? '🛡 Stop en gain posé chez cTrader' : 'Profit verrouillé'} : ${r.st.label.replace('🛡 Profit sécurisé ', '')}.`); } };
       inp.focus();
+    } else if (k === 'stop' && opLinked(t0)) { opEditStop(t0.ct.posId);
     } else if (k === 'stop' || k === 'add') {
       /* friction asymétrique : protéger = 1 geste ; augmenter le risque = confrontation au plan figé + raison écrite */
       const box = $('cpBox'), sf = t0.snapshot?.fields || {}, plan = planInvalidation(t0);

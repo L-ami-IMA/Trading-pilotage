@@ -12,10 +12,14 @@ function downloadBlob(blob, filename) {
 $('export').onclick = () => {
   exportBackup();
 };
+/* tout ce qui se sauvegarde, traits du graphique compris (même contenu pour la copie de sécurité faite avant une restauration) */
+async function backupData() {
+  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
+  return { version: 2, app: IS_BETA ? 'beta' : 'appli', exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
+}
 /* Sauvegarde en un geste : menu de partage du téléphone (Fichiers, Drive, mail…) si dispo, sinon téléchargement */
 async function exportBackup() {
-  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
-  const payload = { version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
+  const payload = await backupData();
   const name = `trading-sauvegarde-${new Date().toLocaleDateString('sv')}.json`;
   const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
   const mark = () => { patchSettings({ lastExport: new Date().toISOString() }).catch(() => {}); setTimeout(renderHome, 0); };
@@ -33,8 +37,8 @@ async function exportBackup() {
 
 $('csv').onclick = () => {
   const csvCols = [
-    ...TF,
-    'noMiss', 'quality', 'plan',
+    ...TF.filter(k => !/^tLn[EST]$|^tAnaOk$/.test(k)), /* lignes accrochées : dans la sauvegarde JSON, illisibles dans un tableur */
+    'source', 'tExecAt', 'tExitAt', 'noMiss', 'quality', 'plan',
     'pnl', 'planRespected', 'proud', 'emo', 'anticipation', 'read', 'anticip', 'confirm', 'exec', 'snapAt', 'snapPreExec', 'compare', 'deviation', 'lesson', 'rMultiple',
     'exitHow', 'exitBE', 'exitPartial', 'exitPartialPct', 'exitPartialPrice', 'exitTrail', 'exitTrailHit', 'exitTrailPrice', 'exitTrailPctTP', 'exitPctTP', 'exitAfter', 'exitAfterPrice', 'exitVerdict', 'exitDiffR'
   ];
@@ -79,47 +83,53 @@ $('csv').onclick = () => {
   toast('Journal CSV complet exporté.');
 };
 
+/* restaurer : un fichier choisi, ou une copie gardée par l'appli (56-entretien.js) */
+function restoreAsk(data, from) {
+  validateBackup(data);
+  $('importConfirmArea').innerHTML = `
+    <div class="confirm-box">
+      <p><b>${esc(from)}</b><br>${plur(data.trades.length, 'fiche')} et ${plur((data.analyses || []).length, 'idée')} dedans, ${trades.length + skipped.length} et ${analyses.length} dans l’appli en ce moment. Tout sera remplacé ; une copie de ce que tu as maintenant est téléchargée avant.</p>${data.app && data.app !== (IS_BETA ? 'beta' : 'appli') ? `<p class="tc-bad"><b>Attention : elle vient ${data.app === 'beta' ? 'de la bêta' : 'de l’appli en service'}, pas de celle-ci.</b> Les fiches faites ici seraient effacées.</p>` : ''}
+      <div class="actions" style="margin-top:6px">
+        <button type="button" class="danger small-btn" id="confirmImportBtn">Tout remplacer</button>
+        <button type="button" class="ghost small-btn" id="cancelImportBtn">Annuler</button>
+      </div>
+    </div>
+  `;
+  $('cancelImportBtn').onclick = () => $('importConfirmArea').innerHTML = '';
+  $('confirmImportBtn').onclick = async () => {
+    let restLoose = 0;
+    try {
+      downloadBlob(new Blob([JSON.stringify(await backupData())], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
+      if (data.settings) {
+        const ns = { ...data.settings }, sp = ulyssesSplit(settings, ns);
+        ns.dayLog = { ...(ns.dayLog || {}), ...(settings.dayLog || {}) }; /* une journée close le reste */
+        ns.dayOff = { ...(ns.dayOff || {}), ...(settings.dayOff || {}) };
+        ns.dayPlans = { ...(ns.dayPlans || {}), ...(settings.dayPlans || {}) };
+        ns.gageLog = { ...(ns.gageLog || {}), ...(settings.gageLog || {}) };
+        { const E = {}; [...(ns.envies || []), ...(settings.envies || [])].forEach(x => { E[x.at] = x; }); ns.envies = Object.values(E).sort((a, b) => toTs(a.at) - toTs(b.at)).slice(-300); ns.msgs = ns.msgs || settings.msgs || {}; if (settings.words) ns.words = { ...settings.words, ...(ns.words || {}), own: [...new Map([...((ns.words || {}).own || []), ...(settings.words.own || [])].map(x => [x.id, x])).values()] }; /* tes phrases ne se perdent pas */ }
+        ns.expoStart = settings.expoStart || ns.expoStart || '';
+        ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
+        if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
+        data.settings = ns; restLoose = Object.keys(sp.loose).length;
+      }
+      await bkCopy('avant').catch(() => { }); /* « revenir en arrière » d'une restauration */
+      await dbRestore(data);
+    } catch (err) {
+      toast('Restauration annulée, tes données actuelles sont conservées : ' + err.message, true);
+      return;
+    }
+    $('importConfirmArea').innerHTML = '';
+    await loadSettings();
+    await refresh();
+    toast(restLoose ? `Restauration terminée. ${plur(restLoose, 'règle plus souple')} dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
+  };
+  $('importConfirmArea').scrollIntoView({ block: 'center', behavior: 'smooth' });
+}
 $('import').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
   try {
-    const data = JSON.parse(await f.text());
-    validateBackup(data);
-    $('importConfirmArea').innerHTML = `
-      <div class="confirm-box">
-        <p>Importer <b>${data.trades.length}</b> position(s) et <b>${(data.analyses || []).length}</b> analyse(s) ? Cela remplacera les données locales actuelles.</p>
-        <div class="actions" style="margin-top:6px">
-          <button type="button" class="danger small-btn" id="confirmImportBtn">Confirmer la restauration</button>
-          <button type="button" class="ghost small-btn" id="cancelImportBtn">Annuler</button>
-        </div>
-      </div>
-    `;
-    $('cancelImportBtn').onclick = () => $('importConfirmArea').innerHTML = '';
-    $('confirmImportBtn').onclick = async () => {
-      let restLoose = 0;
-      try {
-        downloadBlob(new Blob([JSON.stringify({ version: 2, exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings })], { type: 'application/json' }), 'sauvegarde-avant-restauration.json');
-        if (data.settings) {
-          const ns = { ...data.settings }, sp = ulyssesSplit(settings, ns);
-          ns.dayLog = { ...(ns.dayLog || {}), ...(settings.dayLog || {}) }; /* une journée close le reste */
-          ns.dayOff = { ...(ns.dayOff || {}), ...(settings.dayOff || {}) };
-          ns.dayPlans = { ...(ns.dayPlans || {}), ...(settings.dayPlans || {}) };
-          ns.gageLog = { ...(ns.gageLog || {}), ...(settings.gageLog || {}) };
-          ns.expoStart = settings.expoStart || ns.expoStart || '';
-          ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
-          if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
-          data.settings = ns; restLoose = Object.keys(sp.loose).length;
-        }
-        await dbRestore(data);
-      } catch (err) {
-        toast('Restauration annulée, tes données actuelles sont conservées : ' + err.message, true);
-        return;
-      }
-      $('importConfirmArea').innerHTML = '';
-      await loadSettings();
-      await refresh();
-      toast(restLoose ? `Restauration terminée. ${plur(restLoose, 'règle plus souple')} dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
-    };
+    restoreAsk(JSON.parse(await f.text()), 'Fichier « ' + f.name + ' »');
   } catch (err) {
     toast('Erreur import JSON : ' + err.message, true);
   }

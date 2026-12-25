@@ -11,7 +11,6 @@ let trades = [];
 let skipped = []; /* positions préparées, pas prises : gardées à part pour ne fausser aucun compteur */
 let analyses = [];
 let acts = [];
-let newA = [];
 let newT = [];
 
 const $ = id => document.getElementById(id);
@@ -37,10 +36,11 @@ const TF = [
   'tLotPlan','tLotActual','tRisk','tUrge',
   'tEntryPlan','tEntryActual','tStop','tTarget','tExitMode','tTrailD','tBeR','tTrailAt',
   'tContext','tSetup','tExecution','tFractal',
-  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale'
+  'tPremortem','tFx','tReason','tManagement','tNotes','tAnticip','tEntryType','tConfirm','tExitActual','tAdds','tLoss','tGain','tProba','tConv','tHonest','tAnsMiss','tAnsQual','tAnsPlan','tAccept','tAcceptAmt','tScale','tLnE','tLnS','tLnT','tAnaOk',
+  'tKind','tWatch','tWaitWhat','tWaitUntil','tWaitScn','tName'
 ];
 
-const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppLoss','aOppGain','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario'];
+const AF = ['aDate','aName','aInstrument','aUT','aType','aBias','aReading','aScenario','aNote','aNextKind','aOppDir','aOppType','aOppEntry','aOppStop','aOppTarget','aOppLot','aOppRisk','aOppLoss','aOppGain','aOppCond','aWaitWhat','aWaitUntil','aWaitScenario','aLnE','aLnS','aLnT'];
 
 /* ==========================================================================
    2. UTILITAIRES (DATES, ÉCHAPPEMENT, TOASTS, SYNCHRONISATION SLIDERS)
@@ -128,12 +128,46 @@ function openDB() {
         }
       });
     };
-    reqOpen.onsuccess = () => resolve(reqOpen.result);
+    reqOpen.onsuccess = () => { const d = reqOpen.result; d.onversionchange = () => d.close(); resolve(d); };
     reqOpen.onerror = () => reject(reqOpen.error);
   });
 }
 
+/* une seule fenêtre à la fois (icône de l'écran d'accueil et onglet Chrome partagent la même base) : la dernière ouverte garde la main.
+   Avant (24/12), une fenêtre restée derrière revenait avec ses vieilles données : elle les réécrivait, et pouvait reposer une entrée déjà faite. */
+var WIN = { id: Math.random().toString(36).slice(2), k: 'tp-fenetre' + (IS_BETA ? '-beta' : ''), off: false };
+const winLost = () => { try { const o = localStorage.getItem(WIN.k); return !!o && o !== WIN.id; } catch { return false; } };
+const winTake = () => { try { localStorage.setItem(WIN.k, WIN.id); } catch { } };
+function winSync(back) { /* back : cette fenêtre revient devant → elle relit tout ; restée visible à côté de l'autre → elle s'arrête et le dit */
+  if (!winLost()) return; WIN.off = true; if (document.hidden) return;
+  if (back) { location.reload(); return; }
+  if ($('winOff')) return; const el = document.createElement('div'); el.id = 'winOff'; el.className = 'win-off'; el.setAttribute('role', 'alertdialog');
+  el.innerHTML = '<div><b>L’appli est ouverte dans une autre fenêtre</b><span>Une seule fonctionne à la fois, pour ne mélanger ni tes ordres ni tes fiches.</span><button type="button">Continuer ici</button></div>';
+  el.querySelector('button').onclick = () => location.reload(); document.body.appendChild(el);
+}
+winTake();
+addEventListener('storage', e => { if (e.key === WIN.k) winSync(false); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) winSync(true); });
+addEventListener('pageshow', e => { if (e.persisted) winSync(true); });
+
+/* base fermée par le téléphone (longue veille, mémoire basse) : rouverte, puis l'opération est refaite. Avant (24/12), plus rien ne s'enregistrait jusqu'au redémarrage.
+   Mémoire pleine : dit clairement, même quand l'écriture est silencieuse (brouillon, traits, réglages cTrader). */
+const dbGone = e => /InvalidState|is closing|connection.*(lost|closed)/i.test(`${e && e.name} ${e && e.message}`);
+let dbRe = null, dbFullAt = 0;
+function dbAgain() { return dbRe || (dbRe = openDB().then(d => { db = d; return d; }).finally(() => { dbRe = null; })); }
+function dbSafe(job) {
+  if (!db) return job();
+  return job().catch(e => { if (!dbGone(e)) throw e; return dbAgain().then(job); }).catch(e => {
+    if (!/Quota|no space|full disk/i.test(`${e && e.name} ${e && e.message}`)) throw e;
+    if (Date.now() - dbFullAt > 6e4) { dbFullAt = Date.now(); toast('Mémoire du téléphone pleine : ça ne s’enregistre plus. Libère de la place, puis fais une sauvegarde (Réglages).', true); }
+    throw new Error('mémoire du téléphone pleine');
+  });
+}
 function dbOp(storeName, mode, fn) {
+  if (WIN.off && mode === 'readwrite') return Promise.reject(new Error('l’appli est ouverte dans une autre fenêtre'));
+  return dbSafe(() => dbOp1(storeName, mode, fn));
+}
+function dbOp1(storeName, mode, fn) {
   return new Promise((resolve, reject) => {
     const tx = db.transaction(storeName, mode);
     const r = fn(tx.objectStore(storeName));
@@ -161,12 +195,21 @@ function h3Mig(o) {
   for (const k of Object.keys(o)) { const v = o[k]; if (v && typeof v === 'object') ch = h3Mig(v) || ch; else { const n = fix(v); if (n !== v) { o[k] = n; ch = true; } } }
   return ch;
 }
+/* fiche abîmée (vieille sauvegarde, écriture coupée) : remise d'aplomb en mémoire. Avant (24/12), une seule suffisait à vider l'Accueil. */
+function recFix(t) {
+  ['images', 'links', 'events', 'tSelf', 'tSelfG', 'stopLog', 'addsLog', 'execBreach', 'tMoments', 'styMoments'].forEach(k => { if (t[k] === undefined) return; t[k] = Array.isArray(t[k]) ? t[k].filter(x => x !== null && x !== undefined) : []; });
+  ['close', 'exitm'].forEach(k => { if (t[k] === null || (t[k] !== undefined && typeof t[k] !== 'object')) t[k] = {}; }); if (t.close && t.close.pnl === null) t.close.pnl = '';
+  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
+  if (t.snapshot && typeof t.snapshot.fields !== 'object') delete t.snapshot; /* photographie vide : refaite au démarrage */
+  TF.forEach(k => { if (t[k] === null) t[k] = ''; else if (typeof t[k] === 'number') t[k] = String(t[k]); });
+  return t;
+}
 async function refresh() {
-  const allT = await dbAll('trades');
+  const allT = (await dbAll('trades')).map(recFix);
   for (const t of allT) if (h3Mig(t)) await dbPut('trades', t).catch(() => {});
   trades = allT.filter(t => !t.skip);
   skipped = allT.filter(t => t.skip);
-  analyses = await dbAll('analyses');
+  analyses = (await dbAll('analyses')).map(recFix);
   for (const a of analyses) if (h3Mig(a)) await dbPut('analyses', a).catch(() => {});
   const metaActs = await dbGet('meta', 'acts');
   acts = (metaActs?.items || []).slice().sort((a, b) => toTs(b.date) - toTs(a.date)); /* le plus récent d'abord, même après un import */
@@ -216,10 +259,10 @@ async function processImages(files, phase = '') {
 
 function renderUploadPreview(containerId, arr, phases) {
   const el = $(containerId);
-  if (containerId === 'aPreview' || containerId === 'tPreview' || containerId === 'xPreview') {
+  if (containerId === 'tPreview') {
     const cn0 = $(containerId + 'Count');
     if (cn0) cn0.textContent = arr.length ? ' · ' + arr.length : '';
-    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: containerId === 'aPreview' ? null : ['before', 'during', 'after'], gallery: () => galleryItems(containerId === 'aPreview' ? 'a' : containerId === 'xPreview' ? 'x' : 'p'), onChange: () => { if (containerId === 'aPreview') markATabs(); else if (containerId === 'xPreview') markXTabs(); else markPTabs(); } });
+    renderShotRows(el, arr, { countId: containerId + 'Count', onRemove: true, phases: ['before', 'during', 'after'], gallery: () => galleryItems('p'), onChange: () => markPTabs() });
     return;
   }
   const cn = $(containerId + 'Count');
@@ -248,7 +291,7 @@ function openLightbox(arg, start = 0) {
   lb.className = 'lb';
   const draw = () => {
     const it = items[i];
-    lb.innerHTML = `<button type="button" class="small-btn lb-edit" data-lbedit>✏️ Annoter</button>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="secondary small-btn lb-close">Fermer</button>`;
+    lb.innerHTML = `<div class="lb-top">${phOpenable(it) ? `<button type="button" class="lb-chart" data-lbchart>${cvIc('chart')}Graphique</button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}Annoter</button></div>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="lb-close">Fermer</button>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -262,6 +305,7 @@ function openLightbox(arg, start = 0) {
     const n = e.target.closest('[data-d]');
     if (n) { step(Number(n.dataset.d)); return; }
     if (e.target.closest('[data-lbedit]')) { const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
+    if (e.target.closest('[data-lbchart]')) { const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
     if (e.target.tagName !== 'IMG') close();
   };
   lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
@@ -279,7 +323,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   }
   const shot = (im, i) => `
     <div class="shot">
-      <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">✏️ Annoter</button></span>
+      <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">${cvIc('pen')}Annoter</button></span>
       <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
       ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
@@ -334,6 +378,7 @@ function pickFiles(cb) {
    ========================================================================== */
 function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (curPage === 'backup' && pageId !== 'backup') setLeave();
   curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
@@ -342,12 +387,12 @@ function go(pageId, fromPop) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === tab));
   syncDock();
   if (pageId === 'home') renderHome();
+  if (pageId === 'journal' && typeof jArmedRender === 'function') try { jArmedRender(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'prepare') onEnterPrepare();
-  if (pageId === 'exec' && !fromPop) showXSas();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();
-  $('sessionBar').classList.toggle('hide', pageId === 'home');
+  $('sessionBar').classList.toggle('hide', ['home', 'prepare', 'journal', 'analyses', 'evolution', 'backup', 'activation'].includes(pageId)); /* ces écrans disent déjà ta situation, ou n'en ont pas besoin (relire) */
   setStack();
   requestAnimationFrame(growAll);
   $('bilanStickyBar').classList.toggle('hide', !(pageId === 'journal' && !$('tDetail').classList.contains('hide')));
@@ -358,7 +403,8 @@ function go(pageId, fromPop) {
 document.querySelectorAll('nav button').forEach(b => {
   b.onclick = () => {
     const pg = b.dataset.page, was = curPage;
+    if (pg === 'chart') { ordVib(8); chartOpen(); return; } /* plein écran par-dessus l'écran en cours : ✕ ou « retour » y ramène */
     go(pg);
-    if (pg === 'prepare' && was !== 'prepare') setPrepTab('ana');
+    if (pg === 'prepare' && was !== 'prepare') prepShow();
   };
 });

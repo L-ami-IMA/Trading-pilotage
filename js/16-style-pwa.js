@@ -65,7 +65,7 @@ function styleCheck(t, o = {}) {
   }
   /* R prévu et R du TP actuel */
   const d = t.tDirection === 'Achat' ? 1 : t.tDirection === 'Vente' ? -1 : 0;
-  const e0 = num(sf.tEntryPlan || t.tEntryPlan), s0 = num(sf.tStop || t.stopInit || t.tStop), tp0 = num(sf.tTarget || t.tTarget);
+  const e0 = num(sf.tEntryPlan || t.tEntryPlan), s0 = num(stop0(t) || t.tStop), tp0 = num(tp0Of(t));
   const risk = Number.isFinite(e0) && Number.isFinite(s0) && e0 !== s0 ? Math.abs(e0 - s0) : NaN;
   res.rPlan = risk > 0 && Number.isFinite(tp0) ? Math.abs(tp0 - e0) / risk : NaN;
   const tpNow = num(o.target ?? t.tTarget);
@@ -92,7 +92,7 @@ function styleCheck(t, o = {}) {
   const dur = res.dur = (outTs - inTs) / 6e4;
   res.ratio = Number.isFinite(c.dmax) && c.dmax > 0 ? dur / c.dmax : NaN;
   res.real = styOfDur(dur, decl);
-  const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: o.exit ?? t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: o.exit ?? t.tExitActual });
   const how = (o.how ?? t.exitm?.how) || '';
   const byPlan = ['sl', 'tp'].includes(how) || /sortie au (stop|TP)|perte au-delà/.test(rr.note);
   res.rReal = rr.real;
@@ -153,9 +153,10 @@ async function styleTick() {
     try { navigator.vibrate?.(lvl === 'over' ? [200, 100, 200] : 150); } catch {}
     if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { const title = lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', nopt = { body: msg, tag: 'sty-' + t.id + lvl, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200] };
       try { const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; if (reg) await reg.showNotification(title, nopt); else new Notification(title, nopt); } catch {} }
-    t.styleAl = { ...al, [lvl]: new Date().toISOString() };
-    if (lvl === 'over') t.events = [...(t.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
-    try { await dbPut('trades', t); } catch {}
+    const t1 = trades.find(x => x.id === t.id); if (!t1) continue; /* relue : elle a pu changer pendant la notification */
+    t1.styleAl = { ...(t1.styleAl || {}), [lvl]: new Date().toISOString() };
+    if (lvl === 'over') t1.events = [...(t1.events || []), { date: new Date().toISOString(), label: `Dérive de style : ${r.mode} au-delà de ${fmtDur(r.cfg.dmax)}` }];
+    try { await dbPut('trades', t1); } catch {}
   }
   if (typeof drawStyleFn === 'function' && !$('tDetail').classList.contains('hide')) drawStyleFn();
   document.querySelectorAll('[data-stylive]').forEach(el => { const t = trades.find(x => x.id === el.dataset.stylive); if (t) el.outerHTML = `<span data-stylive="${t.id}">${styleBadge(t)}</span>`; });
@@ -167,7 +168,7 @@ let pwaPrompt = null;
 const pwaStandalone = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
 function pwaSync() {
   $('pwaInstall').classList.toggle('hide', !pwaPrompt);
-  $('pwaState').textContent = pwaStandalone() ? '✅ Application installée : tu l’utilises depuis son icône.'
+  $('pwaState').textContent = pwaStandalone() ? 'Installée : tu l’utilises depuis son icône.'
     : pwaPrompt ? 'Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.'
     : 'Pour installer : menu ⋮ de Chrome → « Installer l’application » (ou « Ajouter à l’écran d’accueil »).';
 }
@@ -185,6 +186,6 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) styl
 async function syncSettingsFromDb() {
   if (!dataLoaded) return;
   const st = await freshSettings(); if (JSON.stringify(st) === JSON.stringify(settings)) return;
-  settings = st; try { await loadSettings(); renderInstChips?.(); renderSession(); renderHome(); } catch {}
+  SET.keep = setDirty(); settings = st; try { await loadSettings(); renderInstChips?.(); renderSession(); renderHome(); } catch {}
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) syncSettingsFromDb(); });

@@ -4,7 +4,12 @@
 bindSliderPair('tActivationRange', 'tActivation');
 bindSliderPair('tUrgeRange', 'tUrge');
 
-const num = v => { const n = parseFloat(String(v ?? '').replace(',', '.')); return Number.isFinite(n) ? n : NaN; };
+/* « 24 310,5 » comme l'appli l'affiche, « 24.310,50 » ou « 24310.5 » : le même nombre. Avant (24/12), l'espace coupait tout : 24 310 valait 24, donc risque et lot faux. */
+const num = v => {
+  let s = String(v ?? '').trim().replace(/(\d)[\s\u00a0\u202f'’](?=\d{3}(?!\d))/g, '$1');
+  if (s.includes(',') && s.includes('.')) s = s.lastIndexOf(',') > s.lastIndexOf('.') ? s.replace(/\./g, '') : s.replace(/,/g, '');
+  const n = parseFloat(s.replace(',', '.')); return Number.isFinite(n) ? n : NaN;
+};
 /* Question 5 : la perte acceptée se tape en chiffres (reconnecte le cortex préfrontal), elle ne se coche pas. */
 function expectedLosses() {
   const v = k => $(k).value.trim(), out = [];
@@ -35,7 +40,8 @@ function applyExitMode() {
   if (m === 'trail') document.querySelector('[data-rp="tTrailD"]').innerHTML = rpickHtml('tTrailD', 1, $('tTrailD').value);
   if (m === 'betrail') { if (Number($('tBeR').value) > 5.5) $('tBeR').value = 5.5; document.querySelector('[data-rp="tBeR"]').innerHTML = rpickHtml('tBeR', 0.5, $('tBeR').value, 5.5); /* il faut toujours un « suiveur » au-dessus */ document.querySelector('[data-rp="tTrailAt"]').innerHTML = rpickHtml('tTrailAt', Number($('tBeR').value) + 0.5, $('tTrailAt').value); }
   const P = exitPlanOf({ tExitMode: m, tTrailD: $('tTrailD').value, tBeR: $('tBeR').value, tTrailAt: $('tTrailAt').value });
-  $('tTrailHint').innerHTML = m === 'trail' ? (P.dist === 1 ? '🪜 <b>Dans cTrader :</b> active le stop suiveur dès l’entrée (distance = ton stop). Puis ne touche plus à rien.' : `🪜 <b>Dans cTrader :</b> entre avec ton stop normal. À <b>+${frR(P.act)}</b>, active le suiveur : il part pile sur ton stop initial, à ${frR(P.dist)} du prix.`)
+  const OA = typeof ordAvail === 'function' && ordAvail(), who = OA ? (ordRobotAlive() ? 'le robot, même appli fermée' : 'l’appli, tant qu’elle est ouverte') : '';
+  $('tTrailHint').innerHTML = OA ? (m === 'trail' ? (P.dist === 1 ? '🪜 Le suiveur part <b>avec ton ordre</b>. Rien à faire ensuite.' : `🪜 À <b>+${frR(P.act)}</b>, le suiveur est activé par ${who}. Rien à faire dans cTrader.`) : m === 'betrail' ? `🔒 Break even à <b>+${frR(P.be)}</b>, puis 🪜 suiveur à <b>+${frR(P.act)}</b> : posés par ${who}. Rien à faire dans cTrader.` : '') : m === 'trail' ? (P.dist === 1 ? '🪜 <b>Dans cTrader :</b> active le stop suiveur dès l’entrée (distance = ton stop). Puis ne touche plus à rien.' : `🪜 <b>Dans cTrader :</b> entre avec ton stop normal. À <b>+${frR(P.act)}</b>, active le suiveur : il part pile sur ton stop initial, à ${frR(P.dist)} du prix.`)
     : m === 'betrail' ? `🔒 <b>Dans cTrader :</b> programme le break-even à <b>+${frR(P.be)}</b> dès l’entrée. À <b>+${frR(P.act)}</b>, active le suiveur : il part de ton break even, à ${frR(P.dist)} du prix.` : '';
   $('tPxGrid').classList.toggle('trail', tr); $('tTrailHint').classList.toggle('hide', !tr);
   document.querySelector('[data-rrctx="pos"]')?.closest('.full')?.classList.toggle('hide', tr);
@@ -73,6 +79,7 @@ function updatePrepareStatus() {
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
     if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
+  if (gate) lotFill('tLotPlan', v('tInstrument'), num(v('tEntryPlan')), num(v('tStop')), num(v('tRisk')));
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
   /* deux familles : ce qui reste À REMPLIR (neutre, bleu) et ce qui VIOLE une règle (rouge) */
@@ -96,6 +103,7 @@ function updatePrepareStatus() {
     reqT++; if ($('tAccept').value === 'no') viol.push('réponse 5 : perte au stop refusée'); else if ($('tAccept').value !== 'yes') todo.push('réponse 5 : perte acceptée');
     need($('tHonest').value, 'honnêteté');
   }
+  if (gate && fuWait()) need(false, 'ce que tu attends');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
   else if (gate && sitsNow({}).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
@@ -105,7 +113,7 @@ function updatePrepareStatus() {
   if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
   if (gate && ds.addViol > 0) viol.push('renfort hors règle aujourd’hui : journée terminée');
   if (gate && ds.breach > 0) viol.push('entrée hors limites aujourd’hui : journée terminée');
-  if (gate && (settings.dayLog || {})[todayKey()]) viol.push('journée close (protocole) : plus aucune position aujourd’hui');
+  if (gate && (settings.dayLog || {})[todayKey()]) viol.push(`${dayVol() ? 'journée arrêtée par toi' : 'journée close (protocole)'} : plus aucune position aujourd’hui`);
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
   if (gate && dayStopLine() && Number.isFinite(_rk) && dayLoss(ds) + _rk > dayStopLine() + 0.5 && dayLoss(ds) < dayStopLine()) viol.push('ce trade dépasserait ta ligne d’arrêt du jour');
@@ -149,7 +157,7 @@ function updatePrepareStatus() {
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;
-    if (!md) lines.push(['warn', 'Choisis Scalping, Day ou Swing : c’est le mode qui fixe la durée et le R du trade, et qui t’alertera s’il dérive.']);
+    if (!md) { /* demandé à l'étape Marché (ppSync) */ }
     else if (c) {
       const rp = [e, st, t].every(Number.isFinite) && e !== st ? Math.abs(t - e) / Math.abs(e - st) : NaN;
       const out = Number.isFinite(rp) && ((Number.isFinite(c.rmax) && rp > c.rmax + 1e-9) || (Number.isFinite(c.rmin) && rp < c.rmin - 1e-9));
@@ -160,7 +168,7 @@ function updatePrepareStatus() {
     }
   }
   const attached = [...$('tLinks').selectedOptions].map(o => o.textContent);
-  if (attached.length) lines.push(['hint', '🔗 Rattachée à l’analyse : ' + attached.join(' ; ')]);
+  if (attached.length) lines.push(['hint', '🔗 Née de l’idée : ' + attached.join(' ; ')]);
   if (!isNew) {
     const old = trades.find(x => x.id === $('tId').value);
     if (old?.stopInit && v('tStop') && old.stopInit.trim() !== v('tStop')) lines.push([stopWidened({ ...old, tStop: v('tStop') }) ? 'warn' : 'hint', `Stop ${stopWidened({ ...old, tStop: v('tStop') }) ? 'éloigné' : 'rapproché'} : ${old.stopInit} → ${v('tStop')}.`]);
@@ -172,23 +180,27 @@ function updatePrepareStatus() {
   { const xi = exposureInfo(num(v('tRisk')));
     if (gate && xi && xi.high) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
   lines.unshift(...rk.lines);
-  if (!missing.length && isNew) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
-  $('tCheck').innerHTML = mets.map(([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
+  const OA = typeof ordAvail === 'function' && ordAvail(); /* ordre envoyé d'ici : la fiche s'enregistre et se fige toute seule */
+  if (!missing.length && isNew && !OA) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
+  $('tCheck').innerHTML = mets.filter(m => m[0] === 'bad').map( /* le reste se lit déjà en haut de la fiche (ppSum) et à l'étape Trade */
+    ([k, h, tip]) => `<span class="mchip${k ? ' m-' + k : ''}"${tip ? ` title="${esc(tip)}"` : ''}>${h}</span>`).join('');
   const rankL = { bad: 0, warn: 1, ok: 2, hint: 3 };
   lines.sort((x, y) => (rankL[x[0]] ?? 3) - (rankL[y[0]] ?? 3));
+  for (let i = lines.length - 1; i >= 0; i--) if (lines[i][0] === 'hint') lines.splice(i, 1); /* une info sans action n'a pas sa place dans la barre du pouce */
   const nb = $('tCheckNotes');
   nb.classList.toggle('hide', !lines.length);
-  if (lines.length < 2) nb.classList.remove('open');
+  if (!lines.length) nb.classList.remove('open');
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
+  prepLines = lines.slice();
   prepMissing = missing; prepViol = viol;
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
   gs.innerHTML = ringSvg(reqT - todo.length, reqT, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${reqT - todo.length}/${reqT}` : '✓'}</b>`;
   gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
   gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
   /* les violations restent toutes visibles ; pour le reste, une seule chose : la prochaine à faire */
-  $('pdMissing').innerHTML = nMiss ? viol.map(m => `<button type="button" class="mchip m-miss" data-gotol="${esc(m)}">⛔ ${esc(m)}</button>`).join('') + (todo.length ? `<button type="button" class="mchip m-todo m-next" data-gotol="${esc(todo[0])}">Prochain : <b>${esc(todo[0])}</b> ›</button>${todo.length > 1 ? `<span class="pd-left">+${todo.length - 1}</span>` : ''}` : '') : `<span class="okline" style="margin:0">${fx.full ? 'Confrontation faite et' : 'Fiche express'} conforme à tes règles : tu peux enregistrer.</span>`;
+  prepTodo = todo; /* ce qui manque à l'étape affichée : ppSync */
   document.querySelectorAll('.btn-save-pos').forEach(sb => {
-    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? `💾 Compléter · ${reqT - todo.length}/${reqT}` : '💾 Enregistrer la fiche ✓';
+    sb.textContent = !isNew ? 'Mettre à jour' : viol.length ? '🔒 Hors règles' : todo.length ? 'Compléter' : OA ? 'Garder' : 'Enregistrer la fiche';
     sb.classList.toggle('btn-orange', isNew && viol.length > 0);
   });
   renderFxUI(fx, gate);
@@ -202,10 +214,13 @@ function updatePrepareStatus() {
     el.innerHTML = !sc ? '' : sc.unknown ? '<div class="cf-ch warn" style="margin-top:8px">Renseigne direction, instrument (valeur du point), entrée, stop et lot pour vérifier le risque total.</div>'
       : `<div class="cf-ch ${sc.beyond.length || sc.total > num($('tRisk').value) * 1.05 ? 'bad' : 'ok'}" style="margin-top:8px">Si tout est exécuté : <b>${+sc.lotT.toFixed(4)} lot</b>, PRU <b>${+sc.pru.toFixed(5)}</b>, risque total au stop <b>${fmM(sc.total)}</b>${num($('tRisk').value) > 0 ? ` / max ${num($('tRisk').value)}` : ''}.${sc.beyond.length ? ' Un niveau est au-delà du stop : impossible.' : ''}</div>`; }
   { const cap = riskCap(), rt = riskTodayVal();
-    $('riskFrame').innerHTML = `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
+    /* plafond connu : il est déjà écrit à côté du risque (« ≤ … »), pas la peine de le redire */
+    $('riskFrame').classList.toggle('hide', cap > 0);
+    $('riskFrame').innerHTML = cap > 0 ? '' : `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);
+  if (typeof ppSync === 'function') ppSync();
 }
 
 ['tInstrument', 'tDirection', 'tMode', 'tRisk', 'tPlan', 'tNoMiss', 'tQuality', 'tConv', 'tStop', 'tEntryPlan', 'tTarget', 'tLotPlan', 'tLotActual', 'tPremortem', 'tAnticip'].forEach(id => {
@@ -217,18 +232,19 @@ function updatePrepareStatus() {
 function clearT() {
   delete $('tTarget').dataset.keep;
   setPTab('state');
-  bridgeQ = ''; bridgePick = false; bridgeOpen = {}; bridgeKey = '';
+  bridgeQ = ''; bridgeAll = false; bridgeOpen = {}; bridgeKey = ''; cfReset();
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   cfSeed = Math.floor(Math.random() * 1e6);
   utShowAll = false;
   resetPairs('pos');
-  $('tSelfP').innerHTML = selfChips([]);
+  $('tSelfP').innerHTML = selfChips([], true);
   newPUT = emptyUT();
   renderAllPUT();
-  $('tTiming').checked = false;
+  $('tTiming').checked = false; goWait = false; lotAuto.tLotPlan = NaN;
   $('tGoEntry').value = '';
   $('tGoLot').value = '';
-  clearTimeout(dTimer);
+  if (typeof opPrepClear === 'function') { opPrepClear(); const b = $('lnPrepBan'); if (b) b.innerHTML = ''; }
+  clearTimeout(dTimer); dGoT = null;
   if (db) dbDel('meta', 'draftT').catch(() => {});
   $('tId').value = '';
   TF.forEach(k => $(k).value = '');
@@ -241,34 +257,36 @@ function clearT() {
   [...$('tLinks').options].forEach(o => o.selected = false);
   newT = [];
   renderUploadPreview('tPreview', newT);
-  $('tHeading').textContent = 'Préparer une position';
+  $('tHeading').textContent = 'Nouvelle idée';
   updatePrepareStatus();
 }
 
 function newTrade() {
   window.__prepOpenedAt = Date.now();
-  clearT();
+  const cur = !$('tId').value && ppDirty(); /* une fiche commencée n'est jamais effacée par « Préparer » : on la reprend (« Vider » est à côté du titre) */
+  if (cur) toast('Ton idée en cours est reprise.'); else clearT();
   go('prepare');
-  setPrepTab('pos');
-  setPTab('state');
+  prepShow();
+  if (!cur) setPTab('state');
 }
 
 $('tFiles').onchange = async e => {
-  newT.push(...await processImages(e.target.files, 'before')); saveDraftT();
-  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
+  const first = !$('tId').value && !newT.some(x => x && x.data), draw = () => renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
+  newT.push(...await processImages(e.target.files, 'before')); saveDraftT(); draw();
   e.target.value = '';
+  if (first && newT[0]?.data && await editImg(newT[0])) { draw(); saveDraftT(); } /* première image de ton scénario : on propose tout de suite d'y tracer le chemin attendu */
 };
 
 async function saveTrade(opts = {}) {
   updatePrepareStatus();
   { const m = $('tExitMode').value; if (m === 'trail' || m === 'betrail') { const D = { ...(settings.exitDef || {}) }; if (m === 'trail') D.d = Number($('tTrailD').value) || 1; else { D.be = Number($('tBeR').value) || 1; D.at = Number($('tTrailAt').value) || 2; } patchSettings({ exitDef: D }).catch(() => { }); } }
   /* Pas de forçage : une fiche non conforme ne devient jamais une « position préparée ».
-     Déjà entré sans cadre ? → onglet ⏱ Exécutée (classée hors app / impulsive). Le brouillon reste sauvegardé. */
+     Déjà entré sans cadre ? cTrader la fait apparaître seule sur l'Accueil ; prise ailleurs : bas du Journal (32-position-ailleurs.js). Le brouillon reste sauvegardé. */
   const old0 = trades.find(t => t.id === $('tId').value);
   /* un ordre déjà parti chez cTrader est un fait : la fiche l'enregistre toujours (les feux étaient verts à l'ouverture du ticket) */
-  if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered) {
+  if ((!old0 || !isExec(old0)) && prepMissing.length && !(opts.executed && opts.executed.ct) && !opts.ordered && !opts.skip) { /* « je ne la prends pas » passe toujours, même fiche à moitié remplie */
     const hard = prepViol.length > 0;
-    toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} Déjà entré ? Saisis-la dans ⏱ Exécutée.`, hard);
+    toast(`${hard ? (old0 ? 'Modification hors règles' : 'Fiche hors règles') : (old0 ? 'Modification incomplète' : 'Fiche incomplète')} (${prepMissing.length}) : ${prepMissing.slice(0, 3).join(', ')}${prepMissing.length > 3 ? '…' : '.'} ${old0 ? 'La préparation garde sa version précédente.' : hard ? 'Pas de position préparée hors de tes règles.' : 'Encore un effort : c’est ça, le travail.'} ${typeof ordAvail === 'function' && ordAvail() ? '' : 'Déjà entré ? Note-la en bas du Journal.'}`, hard);
     setPTab(secOf(prepMissing[0]), true);
     return;
   }
@@ -277,7 +295,9 @@ async function saveTrade(opts = {}) {
   /* repartir de la position existante : une modification de la fiche ne doit rien effacer de ce qui a été noté ailleurs
      (envies, état en direct, gestion de la sortie, gain latent, relecture à froid…) */
   const record = { ...(old || {}), id };
-  TF.forEach(k => record[k] = $(k).value);
+  /* champ pas touché alors que la fiche a changé entre-temps (son ordre vient d'être rempli) : la valeur récente reste. Avant (24/12), l'exécution s'effaçait. */
+  TF.forEach(k => { const v = $(k).value; record[k] = old && EDT && EDT.id === id && EDT.v[k] === v && String(old[k] ?? '') !== v ? old[k] : v; });
+  if (!(old && isExec(old)) && record.tEntryType === 'Anticipation' && !sigReal(record.tConfirm)) record.tConfirm = ''; /* sur un niveau : pas de signal à attendre */
   record.noMiss = $('tNoMiss').checked;
   record.quality = $('tQuality').checked;
   record.plan = $('tPlan').checked;
@@ -316,6 +336,7 @@ async function saveTrade(opts = {}) {
   record.styleAl = old?.styleAl || {};
   if (old?.ct) record.ct = old.ct;
   record.updated = new Date().toISOString();
+  if (old && !isExec(old) && rcKey(idAs(old)) !== rcKey(idAs(record))) { record.lvAt = record.updated; if (old.rd) { record.rdOld = [...(old.rdOld || []), old.rd]; delete record.rd; } } /* nouveaux niveaux : nouvelle lecture (55-lectures.js) */
   record.snapshot = old?.snapshot || await makeSnapshot(old || record, !!old);
   /* ticket d'ordre : ce qui est réellement parti (stop, objectif, sortie) remplace le plan, la photographie garde la préparation */
   const ordApply = O => {
@@ -330,10 +351,13 @@ async function saveTrade(opts = {}) {
   };
   if (opts.ordered) {
     const O = opts.ordered; ordApply(O);
-    record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: 'pending' };
+    record.ctOrd = { orderId: O.orderId, cid: O.cid, kind: O.kind, price: O.price, lot: O.lot, at: O.at, status: O.status || 'pending', ...(O.ln ? { ln: O.ln } : {}) };
     record.ord = { app: true, cid: O.cid, at: O.at, kind: O.kind };
-    record.events.push({ date: record.updated, label: `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
+    record.events.push({ date: record.updated, label: O.kind === 'line'
+      ? `🎯 Entrée sur ligne armée depuis l’appli : ${({ touch: 'au contact', break: 'cassure clôturée ' + O.ln.ut, retest: 'cassure puis retour ' + O.ln.ut })[O.ln.kind]}${O.ln.kind === 'touch' && O.ln.minN ? ` (${O.ln.minN}ᵉ passage)` : ''} · lot ${O.lot}`
+      : `📤 Ordre posé chez cTrader depuis l’appli : ${O.kind === 'limit' ? 'limite' : 'stop'} à ${O.price} · lot ${O.lot}` });
   }
+  if ((opts.executed || opts.ordered) && !record.ag) record.ag = agSnap(OT && OT.t0); /* faits relevés en silence (37-apprendre.js) */
   if (opts.executed) {
     if (opts.executed.ct) {
       ordApply(opts.executed);
@@ -353,11 +377,15 @@ async function saveTrade(opts = {}) {
   }
 
   try {
+    /* fiche écrite pour une entrée déjà armée sur une ligne : reliée à elle, ou fondue dans la fiche « non préparée » si elle a déjà déclenché */
+    const pl = !old && !opts.skip && !opts.executed && !opts.ordered && typeof opPrepSave === 'function' ? await opPrepSave(record) : null;
+    if (pl && pl.merged) { clearT(); renderAll(); toast('⚡ La ligne a déclenché avant ta fiche : ton contexte est gardé, la position compte non préparée.', true); goHomeTo(pl.merged.id); return; }
     await dbPut('trades', record);
     upsert(trades, record);
-    if (opts.skip) { await skipTrade(record, opts.skip); clearT(); toast('🧘 Bonne décision : classée « pas prise · situation à risque ». Elle compte comme un jour tenu.'); goHomeTo(''); return; }
+    if (pl && pl.armed) { await opPrepLinked(pl.armed, record.id); clearT(); renderAll(); toast(pl.diff.length ? `🎯 Fiche reliée. Attention, c’est l’ordre armé qui partira : ${pl.diff.join(', ')}.` : '🎯 Fiche reliée à ton entrée armée : au déclenchement, la position comptera préparée.', pl.diff.length > 0); goHomeTo(record.id); return; }
+    if (opts.skip) { await skipTrade(record, opts.skip); clearT(); fwPassed('Rangée dans « Pas prises »'); goHomeTo(''); return; }
     if (opts.executed) { clearT(); renderAll(); toast(opts.executed.ct ? '✅ Ordre exécuté chez cTrader : ta fiche suit la position.' : 'Position exécutée : suivi en cours.'); goHomeTo(record.id); return; }
-    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast('⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
+    if (opts.ordered) { clearT(); closeDetail($('tDetail')); renderAll(); toast(opts.ordered.kind === 'line' ? '🎯 Entrée sur ligne armée : ta fiche passera en exécutée au déclenchement.' : '⏳ Ordre en attente posé : ta fiche passera en exécutée au déclenchement.'); goHomeTo(record.id); return; }
     clearT();
     closeDetail($('tDetail'));
     renderAll();

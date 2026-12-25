@@ -4,7 +4,7 @@
 /* ==========================================================================
    13. ERGONOMIE : retour liste, helpers, coller une capture, brouillon auto
    ========================================================================== */
-function upsert(arr, rec) { const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
+function upsert(arr, rec) { dataRev++; /* ce qui est calculé sur les fiches se recalcule */ const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
 let ignorePop = 0, curPage = 'home';
 function navPush(st) { try { history.pushState(st, ''); } catch {} }
 /* ---------- Bilan guidé : la question en cours en avant, les réponses repliées, le verdict qui se construit en direct ---------- */
@@ -29,10 +29,11 @@ document.addEventListener('click', e => {
 }, true);
 function bilanGuide(d, t) {
   const panel = d.querySelector('.tpanel[data-p="bilan"]'); if (!panel || !$('cPlan')) return;
+  bilanShort(d, t);
   if (!$('bLive')) panel.querySelector('.sec-title').insertAdjacentHTML('afterend', '<div id="bLive" class="blive"></div>');
   const items = BQ.map(([id, lab, ids]) => { const el = $(id), blk = el && el.closest('.full'); if (blk) blk.classList.add('bq'); return { id, lab, ids: ids || [id], blk }; }).filter(x => x.blk);
   items.forEach(x => { if (!x.blk.querySelector('.bq-sum')) x.blk.insertAdjacentHTML('afterbegin', '<button type="button" class="bq-sum"></button>'); });
-  foldify(['cCompare', 'cDeviation', 'cLesson', 'cNote'], ['cLesson'], null);
+  foldify(['cCompare', 'cDeviation', 'cNote'], [], null);
   const txt = id => { const el = $(id); if (!el || !el.value) return ''; const b = d.querySelector(`.seg[data-for="${id}"] [data-v="${el.value}"]`); return b ? b.textContent.trim() : (el.options[el.selectedIndex]?.text || el.value); };
   const PR = { good: '👍', mid: '😐', bad: '👎' };
   let lastCur = null;
@@ -62,6 +63,7 @@ function bilanGuide(d, t) {
   /* la question à remplir maintenant : ligne de fierté en cours, sinon la question guidée en cours, sinon les notes */
   const bqReveal = () => {
     const c = items.find(x => !x.ids.every(i => $(i) && $(i).value));
+    if (c && c.blk.closest('details:not([open])')) { if ($('cPlan').value) revealEl($('cLesson').closest('.full')); return; } /* le reste est facultatif : on n'y pousse pas */
     const q = c ? (c.blk.querySelector('.prow.pr-cur .seg') || c.blk.querySelector('.seg, .pgrid') || c.blk) : d.querySelector('.tpanel[data-p="notes"]');
     revealEl(q);
   };
@@ -89,10 +91,12 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  if (document.querySelector('.nvs')) { nvClose(true); return; }
+  if (document.querySelector('.nxs')) { nxClose(true); return; }
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
   if (document.querySelector('.cv.on')) { chartClose(true); return; }
   const ie = document.querySelector('.ie');
-  if (ie) { ie._close(null, true); return; }
+  if (ie) { ie._back(); return; }
   const lb = document.querySelector('.lb');
   if (lb) { lb._close(true); return; }
   const st = e.state || { page: 'home' };
@@ -172,13 +176,11 @@ document.addEventListener('keydown', e => {
 document.addEventListener('paste', async e => {
   const files = [...(e.clipboardData?.files || [])].filter(f => f.type.startsWith('image/'));
   if (!files.length) return;
-  const onP = $('prepare').classList.contains('active'), onA = onP && prepTab === 'ana', onT = onP && prepTab === 'pos', onX = $('exec').classList.contains('active');
-  if (!onA && !onT && !onX) return;
+  const onP = $('prepare').classList.contains('active'), onT = onP;
+  if (!onT) return;
   e.preventDefault();
-  const arr = onA ? newA : onX ? newX : newT;
-  arr.push(...await processImages(files, onX ? 'during' : onT ? 'before' : ''));
-  renderUploadPreview(onA ? 'aPreview' : onX ? 'xPreview' : 'tPreview', arr, onA ? null : ['before', 'during', 'after']);
-  if (onX) markXTabs();
+  newT.push(...await processImages(files, 'before'));
+  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
   toast(files.length + ' capture(s) collée(s).');
 });
 
@@ -190,12 +192,16 @@ addEventListener('resize', () => {
   rz = setTimeout(() => { const ae = document.activeElement; if (ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName)) return; if ($('evolution').classList.contains('active')) renderEvolution(); }, 150);
 });
 
-let dTimer;
+let dTimer, dGoT = null;
+/* brouillon : écrit 0,6 s après la dernière frappe, ou tout de suite si l'appli passe derrière (avant le 24/12, la dernière phrase se perdait) */
+const draftFlush = () => { if (dGoT) { clearTimeout(dTimer); dGoT(); } if (typeof ordDraftFlush === 'function') ordDraftFlush(); };
+document.addEventListener('visibilitychange', () => { if (document.hidden) draftFlush(); });
+addEventListener('pagehide', () => draftFlush());
 const saveDraftT = () => {
   if ($('tId').value) return;
   clearTimeout(dTimer);
-  dTimer = setTimeout(() => {
-    if (!db) return;
+  dTimer = setTimeout(dGoT = () => {
+    dGoT = null; if (!db || $('tId').value) return;
     const d = { id: 'draftT' };
     TF.forEach(k => d[k] = $(k).value);
     ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => d[k] = $(k).checked);
@@ -213,7 +219,7 @@ $('prepare').addEventListener('change', saveDraftT);
 async function restoreDraft() {
   const d = await dbGet('meta', 'draftT');
   if (d && h3Mig(d)) dbPut('meta', d).catch(() => {});
-  if (!d || !((d.links || []).length || d.tInstrument || d.tContext || d.tReason || d.tStop || (d.imgsT || []).length || Object.values(d.utsN || {}).some(v => (v || []).some(r => r && (r.data || r.note))))) return;
+  if (!d || !((d.links || []).length || d.tInstrument || d.tWaitWhat || d.tContext || d.tReason || d.tStop || (d.imgsT || []).length || Object.values(d.utsN || {}).some(v => (v || []).some(r => r && (r.data || r.note))))) return;
   TF.forEach(k => $(k).value = d[k] ?? '');
   ['tNoMiss', 'tQuality', 'tPlan'].forEach(k => $(k).checked = !!d[k]);
   if (d.trendsP) UTS.forEach(([k]) => { newPUT[k].trend = d.trendsP[k] || ''; });
@@ -221,10 +227,10 @@ async function restoreDraft() {
   if (d.utsN) UTS.forEach(([k]) => { const v = d.utsN[k]; newPUT[k].images = (Array.isArray(v) ? v : v ? [v] : []).map(row); });
   if (Array.isArray(d.imgsT)) { newT = d.imgsT; renderUploadPreview('tPreview', newT); }
   renderAllPUT();
-  $('tSelfP').innerHTML = selfChips(d.selfP || []);
-  if (Array.isArray(d.links)) { [...$('tLinks').options].forEach(o => { o.selected = d.links.includes(o.value); }); try { renderXAna(); } catch {} }
+  $('tSelfP').innerHTML = selfChips(d.selfP || [], true);
+  if (Array.isArray(d.links)) { [...$('tLinks').options].forEach(o => { o.selected = d.links.includes(o.value); }); }
   $('tActivationRange').value = d.tActivation || 5;
   $('tUrgeRange').value = d.tUrge || 2;
   updatePrepareStatus();
-  toast('Brouillon de position restauré (onglet Préparer).');
+  fuKind(); toast('Ton idée en cours t’attend dans Préparer.');
 }

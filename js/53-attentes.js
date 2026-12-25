@@ -1,0 +1,164 @@
+/* ==========================================================================
+   « J'ATTENDS » SURVEILLÉ, ET LE POINT DU MATIN (24/12, son accord)
+   Avant : « Clôture H3 au-dessus de 98 500 » était une phrase, et l'appli demandait « C'est arrivé ? » alors qu'elle voit les bougies.
+   · L'attente se pose sur une de tes lignes ou un prix : le prix la touche, ou une bougie clôture au-dessus / au-dessous (wtStart).
+   · L'appli ouverte regarde ; appli fermée, elle rattrape à l'ouverture et donne l'heure exacte (wtTick, bougies cTrader).
+   · a.watch = { k: touch | up | dn, ut, inst, did, geo, p, at, on0 } ; arrivé = a.hit = { at, p }. Elle prévient, elle ne prépare ni n'envoie rien.
+   · Le point du matin (mn*) : après 4 h d'absence, ce que tes lignes et tes idées ont vécu sans toi. « Vu » le referme.
+   Lecture seule : aucun ordre ne part d'ici.
+   ========================================================================== */
+var WT = { on: null, busy: false, last: 0, ok: {} };
+const wtGeo = w => w.geo ? lnGeo({ did: w.did, geo: w.geo, inst: w.inst }) : null;
+function wtAt(w, t) { const g = wtGeo(w); return g ? lnAt(g, t, w.inst) : Number(w.p); }
+/* « ton canal bas D1 », « ton horizontale H1 » */
+const wtLn = g => `${g.type === 'h' ? 'ton horizontale' : g.nm ? 'ton ' + g.nm : 'ton oblique'} ${g.ut || ''}`.trim();
+const wtPx = v => Number.isFinite(v) ? rdNum(v, v) : '—';
+function wtTxt(w) { const v = wtAt(w, Date.now()), g = wtGeo(w); return `${w.k === 'touch' ? 'Le prix touche' : `Clôture ${w.ut} ${w.k === 'up' ? 'au-dessus' : 'au-dessous'} de`} ${wtPx(v)}${g ? `, ${wtLn(g)}` : ''}`; }
+/* « à 14 h 35 », « hier à 22 h 10 », « le 21 à 9 h 05 » */
+function wtWhen(ts) {
+  const d = new Date(ts), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`, k = dayOf(ts), n = Date.now();
+  return k === dayOf(n) ? `à ${h}` : k === dayOf(n - 864e5) ? `hier à ${h}` : `le ${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${h}`;
+}
+const wtHitTxt = a => a.hit ? `${wtWhen(a.hit.at).replace(/^./, c => c.toUpperCase())} : ${(a.watch ? a.watch.k === 'touch' ? 'touché' : `clôture ${a.watch.ut} ${a.watch.k === 'up' ? 'au-dessus' : 'au-dessous'} de` : '')} ${wtPx(a.hit.p)}` : '';
+
+/* ---------- est-ce arrivé ? ---------- */
+/* { at, p } si oui, null sinon ou si les bougies ne sont pas là. Touche : le prochain passage (déjà dessus au départ = il doit d'abord s'éloigner).
+   Clôture : une bougie fermée de l'UT choisie, close après la pose. */
+const wtUt = (w, age = Date.now() - w.at) => w.k !== 'touch' ? w.ut : age < 9 * 36e5 ? 'M2' : age < 24 * 36e5 ? 'M5' : age < 3 * 864e5 ? 'M15' : age < 11 * 864e5 ? 'H1' : 'H3';
+function wtRun(w, B = rdBars(w.inst, wtUt(w))) {
+  const now = Date.now(), touch = w.k === 'touch', ut = wtUt(w);
+  if (!B) return null; const P = cvPer(ut), g = wtGeo(w), tol = g ? lnTol(g) : 0, at = t => g ? lnAt(g, t, w.inst) : Number(w.p); let free = !w.on0;
+  for (const b of B) {
+    if (touch) { if (b.t < w.at) continue; const L = at(b.t + P / 2); if (!Number.isFinite(L)) continue; const hit = b.h >= L - tol && b.l <= L + tol; if (!free) { free = !hit; continue; } if (hit) return { at: b.t, p: L }; }
+    else { const e = b.t + P; if (e <= w.at || e > now) continue; const L = at(e); if (Number.isFinite(L) && (w.k === 'up' ? b.c > L : b.c < L)) return { at: e, p: L }; }
+  }
+  return null;
+}
+/* les bougies depuis la pose de l'attente : 300 ne suffisent pas pour une clôture M5 attendue depuis vendredi. Remontées une fois, puis seulement la suite (WT.ok : regardé jusque-là, rien) */
+async function wtBars(id, w) {
+  const ut = wtUt(w), B = rdBars(w.inst, ut), from = Math.max(w.at, w.k === 'touch' ? 0 : WT.ok[id + w.at] || 0); if (!B || !B.length || B[0].t <= from) return B;
+  const c = await rdConn(), sym = await cvSymbol(c, w.inst); let L = B; if (!sym) return B;
+  for (let i = 0; i < 15 && L[0].t > from; i++) { const t0 = L[0].t, N = (await cvFetch(c, sym, ut, t0 - 1, 400)).filter(b => b.t < t0); if (!N.length) break; L = N.concat(L); await new Promise(r => setTimeout(r, 230)); }
+  return L;
+}
+const wtList = () => { const tk = idTaken(); return analyses.filter(a => a.aNextKind === 'wait' && a.watch && !a.hit && !a.end && !tk.has(a.id)); };
+async function wtTick() {
+  if (WT.busy || document.hidden || !db || !dataLoaded || WIN.off || !ctReady() || !navigator.onLine) return; const L = wtList(); if (!L.length) return; WT.busy = true; WT.last = Date.now();
+  try {
+    for (const a of L) {
+      const w = a.watch, g = wtGeo(w); if (g && lnOblique(g)) await fmEnsure(await rdConn(), w.inst, fmFrom([g])); /* oblique : les jours fermés d'abord, sinon son prix est faux */
+      const B = await wtBars(a.id, w), h = B && wtRun(w, B); if (h && w.k === 'touch' && wtUt(w) !== 'M2') { /* à la minute près : c'est l'heure qu'il ira voir sur son graphique */
+        try { const c = await rdConn(), sym = await cvSymbol(c, w.inst), M = await rcBars(c, sym, 1, 6e4, Math.max(h.at, w.at), h.at + cvPer(wtUt(w))), g2 = wtGeo(w), tol = g2 ? lnTol(g2) : 0, m = M.find(q => { const L = g2 ? lnAt(g2, q.t + 3e4, w.inst) : Number(w.p); return q.h >= L - tol && q.l <= L + tol; }); if (m) h.at = m.t; } catch { }
+      }
+      if (h) await wtHit(a.id, h); else if (B && B.length) WT.ok[a.id + w.at] = B[B.length - 1].t;
+    }
+  } catch { } finally { WT.busy = false; }
+}
+async function wtHit(id, h) {
+  const a = analyses.find(x => x.id === id); if (!a || a.hit || !a.watch) return; const u = { ...a, hit: { at: h.at, p: h.p } }; await dbPut('analyses', u); upsert(analyses, u);
+  if (curPage === 'home') renderHome(); else if (curPage === 'prepare') { bridgeKey = ''; renderBridge(); } cvDirty();
+  if (Date.now() - h.at > 15 * 6e4) return; /* arrivé pendant ton absence : la carte le dit, pas un message de plus */
+  ordVib([40, 80, 40]); toast(`${a.aInstrument} : c’est arrivé. ${wtTxt(a.watch)}.`); const t = $('toastBox').lastElementChild; if (!t) return;
+  const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Voir'; b.onclick = () => { t.remove(); if (CV.on) chartClose(); goHomeTo(id); }; t.insertBefore(b, t.querySelector('.t-x'));
+}
+/* une connexion déjà ouverte : chaque minute ; sinon toutes les 3 minutes (on n'en ouvre pas une exprès à chaque fois) */
+setInterval(() => { const open = CV.c || OR.c || RD.c; if (Date.now() - WT.last >= (open ? 55e3 : 175e3)) wtTick(); }, 20000);
+
+/* ---------- choisir quoi surveiller, sur le graphique ---------- */
+function wtStart() {
+  const inst = idS($('tInstrument').value); if (!inst) { toast('Choisis d’abord ton instrument.', true); prepGoto('instrument'); return; }
+  if (!ctReady()) { toast('Connecte d’abord ton compte : Réglages, cTrader.', true); return; }
+  if (document.activeElement) document.activeElement.blur(); let w = wtForm(); if (OR.sheet) ordClose();
+  WT.on = w ? { ...w } : { inst, k: 'touch', ut: '' }; ID.sel = '';
+  chartOpen(); cvSet(inst, w && w.k !== 'touch' ? w.ut : CV.ut); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; CV.el.classList.add('wt'); if (w) OR.posFit = { inst: inst.toUpperCase(), v: [wtAt(w, Date.now())].filter(Number.isFinite) };
+  cvDrChrome(); idChrome(); cvHintSync(); cvDirty();
+}
+function wtStop() { WT.on = null; if (CV.el) CV.el.classList.remove('wt'); if (CV.on) { idChrome(); cvHintSync(); cvDirty(); } }
+/* l'attente écrite dans le formulaire (nulle si l'instrument a changé depuis) */
+function wtForm() { try { const w = JSON.parse($('tWatch').value || 'null'); return w && w.inst && w.inst.toUpperCase() === idS($('tInstrument').value).toUpperCase() ? w : null; } catch { return null; } }
+function wtTap(px, py) {
+  if (px > cvPW()) return true; const W = WT.on, h = cvDrHit(px, py), l = h && cvLineOf(h.d, h.edge); let g = null, p = NaN;
+  if (l) { g = lnReach(l, W.inst); if (!g) return true; } else { const m = ordMagnet(px, py); if (!m) return true; p = Number(m.p.toFixed(cvDig())); }
+  WT.on = { ...W, did: g ? g.id : '', geo: g ? lnCopy(g) : null, p: g ? null : p, ut: W.ut || (u => ['W1', 'M2'].includes(u) ? 'H1' : u)(utNear(CV.ut)) }; ordVib(12); idChrome(); cvHintSync(); cvDirty(); return true;
+}
+const wtSet = W => !!W && (!!W.geo || Number.isFinite(W.p) && W.p > 0);
+function wtBar(b) {
+  const W = WT.on, ok = wtSet(W), L = ok ? wtAt(W, Date.now()) : NaN, g = ok && wtGeo(W), up = Number.isFinite(CV.last) && Number.isFinite(L) && CV.last > L, K = [['touch', 'Touche'], ['up', 'Clôture au-dessus'], ['dn', 'Clôture au-dessous']];
+  const late = ok && (W.k === 'up' && up || W.k === 'dn' && Number.isFinite(CV.last) && CV.last < L);
+  const h = `<div class="ib-h"><b>${ok ? `Préviens-moi : <span style="color:#f7b95c">${wtPx(L)}</span>` : 'Tu attends quoi ?'}</b><button type="button" data-wt="x" aria-label="Annuler">${cvIc('x')}</button></div>
+    ${ok ? `${g ? `<p class="s">${esc(wtLn(g))}${lnOblique(g) ? ', son prix avance avec elle' : ''}</p>` : ''}<div class="or-seg wt-k">${K.map(([k, t]) => `<button type="button" data-wt="k:${k}" class="${W.k === k ? 'on' : ''}">${t}</button>`).join('')}</div>
+      ${W.k === 'touch' ? '' : `<div class="or-seg wt-u">${['D1', 'H3', 'H1', 'M15', 'M5'].map(u => `<button type="button" data-wt="u:${u}" class="${W.ut === u ? 'on' : ''}">${u}</button>`).join('')}</div>`}
+      ${late ? `<p class="s warn">Le prix est déjà ${up ? 'au-dessus' : 'au-dessous'} : ce sera dit dès la prochaine clôture ${W.ut}.</p>` : ''}
+      <div class="ib-a"><button type="button" class="go" data-wt="ok">Surveiller</button></div>` : '<p>Touche une de tes lignes, ou un prix.</p>'}`;
+  if (b._h !== h) { b._h = h; b.innerHTML = h; } b.classList.remove('hide');
+}
+function wtBarTap(q) {
+  const [k, v] = q.dataset.wt.split(':'); ordVib(8);
+  if (k === 'x') { wtStop(); chartClose(); return; }
+  if (k === 'k') WT.on = { ...WT.on, k: v }; else if (k === 'u') WT.on = { ...WT.on, ut: v };
+  else if (k === 'ok') {
+    const W = WT.on, now = Date.now(), L = wtAt(W, now), tol = W.geo ? lnTol(W.geo) : 0; if (!wtSet(W) || !Number.isFinite(L)) return;
+    const w = { k: W.k, ut: W.k === 'touch' ? '' : W.ut || 'H1', inst: W.inst, did: W.did || '', geo: W.geo || null, p: W.geo ? null : W.p, at: now, ...(W.k === 'touch' && Number.isFinite(CV.last) && Math.abs(CV.last - L) <= tol ? { on0: true } : {}) };
+    $('tWatch').value = JSON.stringify(w); if ($('tKind').value !== 'wait') $('tKind').value = 'wait'; ordVib([10, 30, 14]); wtStop(); chartClose(); fuKind(); updatePrepareStatus(); saveDraftT(); toast(`Surveillé : ${wtTxt(w)}.`); return;
+  }
+  idChrome(); cvDirty();
+}
+/* ce qu'on est en train de choisir, dessiné en orange (attente) */
+function wtDraw(x, PW, PH) {
+  const W = WT.on, m = CV.yMap; if (!wtSet(W) || !m || CV.shot) return; const g = wtGeo(W), L = wtAt(W, Date.now()); x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); lnStroke(x, g ? lnPx(g, PW) : lnPxFlat(L, PW), '#f0a13b', 3); x.restore();
+  if (L > m.lo && L < m.hi) cvTag(x, cvFmt(L, cvDig()), cvYp(L), '#f0a13b', '#1c1204');
+}
+
+/* ==========================================================================
+   LE POINT DU MATIN : ce que tes lignes ont vécu pendant ton absence
+   Bougies M15 (H1 au-delà de 3 jours), tolérance de chaque ligne. Une ligne traversée puis revenue = « touchée, elle a tenu ».
+   ========================================================================== */
+const MN_K = 'tp-matin' + (IS_BETA ? '-beta' : ''), MN_GAP = 4 * 36e5;
+const mnGet = () => { try { return JSON.parse(localStorage.getItem(MN_K)) || {}; } catch { return {}; } }, mnPut = o => { try { localStorage.setItem(MN_K, JSON.stringify(o)); } catch { } };
+function mnSeen() {
+  if (document.hidden || !dataLoaded || WIN.off) return; const m = mnGet(), now = Date.now();
+  if (m.seen && now - m.seen >= MN_GAP) { m.from = m.from && !m.ok && now - m.from < 3 * 864e5 ? m.from : m.seen; m.at = now; m.ok = false; } /* pas encore lu : on garde le début de l'absence précédente */
+  m.seen = now; mnPut(m);
+}
+const mnOpen = () => { const m = mnGet(); return m.from && !m.ok && Date.now() - m.at < 12 * 36e5 ? m : null; };
+const MN_UT = ['W1', 'D1', '4H', 'H3', 'H1', 'M15'];
+/* null = bougies pas encore là */
+function mnData(from) {
+  const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = []; let wait = false, any = false;
+  for (const inst of I) {
+    const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !(o.st === 'armed')); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && d.type !== 'arr'); if (!Lz.length && !ids.length) continue; any = true;
+    const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { if (!((RD.C[inst.toUpperCase() + '|' + ut] || {}).err)) wait = true; continue; }
+    const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
+    const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];
+    for (const d of Lz) for (const e of cvEdges(d, inst)) {
+      const L0 = lnAt(e, b0.t + P, inst), L1 = lnAt(e, Math.min(now, last.t + P), inst), tol = lnTol(e); if (!Number.isFinite(L0) || !Number.isFinite(L1)) continue;
+      const s0 = sgn2(Math.abs(b0.c - L0) <= tol ? 0 : b0.c - L0), dist = Math.abs(last.c - L1), s1 = dist <= tol ? 0 : sgn2(last.c - L1), hit = N.filter(b => { const L = lnAt(e, b.t + P / 2, inst); return Number.isFinite(L) && b.h >= L - tol && b.l <= L + tol; });
+      const k = !s1 ? 'on' : s0 && s1 !== s0 ? 'x' : hit.length ? 't' : dist <= .2 * rng ? 'n' : ''; if (!k || rows.some(r => r.k === k && Math.abs(r.p - L1) <= tol)) continue;
+      rows.push({ inst, ut: d.ut, nm: wtLn(e), k, dir: s1, p: L1, d: dist, at: hit.length ? hit[hit.length - 1].t : 0 });
+    }
+    rows.sort((a, b) => 'x on t n'.indexOf(a.k) - 'x on t n'.indexOf(b.k) || MN_UT.indexOf(a.ut) - MN_UT.indexOf(b.ut) || a.d - b.d);
+    const ev = ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean);
+    out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows, ev });
+  }
+  return wait && !out.length ? null : { L: out, any, wait };
+}
+const MN_SVG = { x: '<path class="l" d="M2 12h28"/><path d="M4 20 11 16l5 3 6-11 6-3"/>', xd: '<path class="l" d="M2 12h28"/><path d="M4 4 11 8l5-3 6 11 6 3"/>', t: '<path class="l" d="M2 18h28"/><path d="M4 5 13 16l4-2 5-7 6 1"/>', on: '<path class="l" d="M2 12h28"/><path d="M4 4 12 8l6-2 6 6"/><circle cx="25" cy="12" r="3"/>', n: '<path class="l" d="M2 20h28"/><path d="M4 4 12 9l6-2 9 7"/>' };
+const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[r.k === 'x' && r.dir < 0 ? 'xd' : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${r.k === 'x' ? `le prix est passé ${r.dir > 0 ? 'au-dessus' : 'au-dessous'}` : r.k === 'on' ? 'le prix est dessus' : r.k === 't' ? `touchée ${wtWhen(r.at)}, elle a tenu` : `à ${rdPts(r.d, r.p)} du prix`}</small></span><em>${wtPx(r.p)}</em></button>`;
+var mnAll = false;
+function mnHtml() {
+  const m = mnOpen(); if (!m || !ctReady()) return ''; const D = mnData(m.from); if (!D || !D.any) return '';
+  const h = `<div class="mn"><div class="mn-h">${hmIc('wait')}<div><b>Pendant ton absence</b><small>depuis ${wtWhen(m.from).replace(/^à /, '').replace(/^hier à /, 'hier ').replace(/^le (.*) à /, 'le $1, ')}</small></div></div>`;
+  const nR = D.L.reduce((s, x) => s + x.rows.length, 0), max = mnAll ? 99 : D.L.length > 1 ? 2 : 4; let cut = 0;
+  const body = D.L.map(x => { const R = x.rows.slice(0, max); cut += x.rows.length - R.length; if (!R.length && !x.ev.length) return ''; return `<section><h4>${esc(x.inst)} <span>${wtPx(x.px)}</span><small>${x.ch > 0 ? '+' : ''}${frN(100 * x.ch, 1).replace('-', '−')} %</small></h4>${x.ev.map(v => `<button type="button" class="mn-e ${v.k}" data-mn-id="${v.o.id}"><i></i><span><b>${v.o.dir ? `${idArw(v.o.dir)} ${v.o.dir > 0 ? 'Achat' : 'Vente'}` : 'Ton attente'}</b><small>${esc(v.t)}</small></span>${hmIc('go')}</button>`).join('')}${R.map(mnRow).join('')}</section>`; }).join('');
+  return h + (body || `<p>Aucune de tes lignes n’a été touchée${D.wait ? ' pour l’instant' : ''}. Rien à rattraper.</p>`) + `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`;
+}
+function mnDraw(V) { hmSet('hMorn', V && V.vt === 'bad' ? '' : mnHtml()); } /* journée finie : le graphique n'est pas remis sous ton nez */
+document.addEventListener('click', e => {
+  const q = s => e.target.closest(s); let b;
+  if (q('[data-mn-ok]')) { ordVib(12); const m = mnGet(); m.ok = true; mnPut(m); mnAll = false; hmSet('hMorn', ''); }
+  else if (q('[data-mn-all]')) { ordVib(8); mnAll = !mnAll; mnDraw(hmVerdict()); }
+  else if ((b = q('[data-mn-go]'))) { ordVib(8); const [i, u, p] = b.dataset.mnGo.split('|'); OR.posFit = { inst: i.toUpperCase(), v: [Number(p)] }; chartOpen(); cvSet(i, u); CV.off = 0; CV.ym = null; CV.sel = null; cvDirty(); }
+  else if ((b = q('[data-mn-id]'))) { ordVib(8); hmGo('idee'); goHomeTo(b.dataset.mnId); }
+});
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { mnSeen(); setTimeout(() => { wtTick(); if (curPage === 'home') renderHome(); }, 300); } });
+setInterval(mnSeen, 60000);

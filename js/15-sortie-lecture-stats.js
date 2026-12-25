@@ -12,19 +12,31 @@ function pxAfterLabel(kind, dir, short) {
   return `${word} atteint ${after}${kind === 'T' ? '' : ' (facultatif)'}`;
 }
 function emHowLabel(k) { return (EM_HOW.find(h => h[0] === k) || [])[1] || ''; }
+/* ce que cTrader et le journal des stops savent déjà : break even posé, sortie partielle, suiveur. Rien d'inventé : inconnu = la question reste. */
+function emFacts(t) {
+  if (!t || !t.ct || !t.ct.posId || !isClosed(t)) return null;
+  const d = sgn(t.tDirection), e = num(t.tEntryActual), s0 = num(stop0(t)), R = Math.abs(e - s0), F = {}; if (!d || !Number.isFinite(e) || !(R > 0)) return null;
+  const S = [...(t.stopLog || []).map(x => num(x.to)), num(t.tStop)].filter(Number.isFinite), near = v => Math.abs(v - e) <= 0.05 * R;
+  F.be = S.some(near) || t.tSecure === 'be' ? 'yes' : S.some(v => d * (v - e) > 0) ? '' : 'no';
+  const ds = CT && CT.deals ? Object.values(CT.deals).filter(x => String(x.positionId) === String(t.ct.posId) && x.closePositionDetail && ctOk(x)).sort((a, b) => a.executionTimestamp - b.executionTimestamp) : [];
+  const vol = x => Number(x.filledVolume ?? x.volume) || 0, tot = ds.reduce((a, x) => a + vol(x), 0);
+  if (ds.length > 1 && tot > 0) { F.part = 'yes'; F.partPct = String(Math.round(100 * vol(ds[0]) / tot)); F.partPrice = String(+Number(ds[0].executionPrice).toFixed(5)); }
+  else F.part = t.ct.partial ? 'yes' : 'no';
+  const how = t.exitm && t.exitm.how;
+  F.trail = how === 'trail' ? 'yes' : !S.some(v => d * (v - s0) > 0.05 * R) ? 'no' : ''; if (how === 'trail') { F.trailHit = 'yes'; F.trailPrice = String(t.tExitActual || ''); }
+  Object.keys(F).forEach(k => { if (!F[k]) delete F[k]; });
+  return F;
+}
 function emDefaults(t) {
-  const em = { ...(t.exitm || {}) };
+  const em = { ...(t.exitm || {}) }, F = emFacts(t);
+  if (F) Object.keys(F).forEach(k => { if (em[k] === undefined || em[k] === '') em[k] = F[k]; });
   if (!em.be && t.tSecure === 'be') em.be = 'yes';
   if (!em.part && t.tSecure === 'part') em.part = 'yes';
   return em;
 }
 function emCtxT(t) {
   const sf = t.snapshot?.fields || {};
-  return { dir: t.tDirection, entry: num(t.tEntryActual || sf.tEntryPlan || t.tEntryPlan), stop: num(sf.tStop || t.stopInit || t.tStop), tp: num(sf.tTarget || t.tTarget), exit: num(t.tExitActual), pnl: num(t.close?.pnl), lot: num(t.tLotActual || sf.tLotPlan || t.tLotPlan), inst: t.tInstrument, loss: num(sf.tLoss || t.tLoss), risk: num(sf.tRisk || t.tRisk) };
-}
-function emCtxX() {
-  const v = id => $(id).value.trim();
-  return { dir: v('xDir'), entry: num(v('xEntry')), stop: num(v('xStop')), tp: num(v('xTarget')), exit: num(v('xExit')), pnl: num(v('xPnl')), lot: num(v('xLot')), inst: v('xInstrument'), loss: num(v('xLoss')), risk: NaN };
+  return { dir: t.tDirection, entry: num(t.tEntryActual || sf.tEntryPlan || t.tEntryPlan), stop: num(stop0(t) || t.tStop), tp: num(tp0Of(t)), exit: num(t.tExitActual), pnl: num(t.close?.pnl), lot: num(t.tLotActual || sf.tLotPlan || t.tLotPlan), inst: t.tInstrument, loss: num(sf.tLoss || t.tLoss), risk: num(sf.tRisk || t.tRisk) };
 }
 function exitCalc(c, st) {
   st = st || {};
@@ -80,6 +92,7 @@ function emCalcHtml(c, st) {
   }
   const how = st.how;
   if (how === 'tp') out.how = line('ok', `🎯 TP auto : plan respecté jusqu’au bout${Number.isFinite(c.rTP) ? ` · <b>${fmtR(c.rTP)}</b>${u(c.rTP)}` : ''}.`);
+  else if (how === 'sl' && c.exitR < -1.05) out.how = line('warn', `🛑 Stop touché à <b>${fmtR(c.exitR)}</b>${u(c.exitR)} au lieu de −1 R : il était plus loin que prévu, ou le prix a sauté.`);
   else if (how === 'sl') out.how = line('info', `🛑 SL auto : perte encaissée comme prévu (−1 R${u(-1)}). Discipline respectée.`);
   else if (how) {
     const pre = emHowLabel(how);
@@ -117,15 +130,16 @@ function emCalcHtml(c, st) {
 }
 function emSeg(k, opts, st) { return `<div class="eseg" data-emk="${k}">${opts.map(([v, l, tn]) => `<button type="button" data-v="${v}"${tn ? ` data-tone="${tn}"` : ''} class="${st[k] === v ? 'on' : ''}">${l}</button>`).join('')}</div>`; }
 function emInp(k, label, st, ph = '') { return `<div class="fld"><label>${label}</label><input inputmode="decimal" autocomplete="off" data-emk="${k}" value="${esc(st[k] ?? '')}" placeholder="${esc(ph)}"></div>`; }
-function emHtml(st) {
-  const YN = [['yes', 'Oui', 'ok'], ['no', 'Non', '']];
-  return `
+function emHtml(st, F) {
+  const YN = [['yes', 'Oui', 'ok'], ['no', 'Non', '']], known = F && F.be && F.part && F.trail;
+  const say = known ? [st.be === 'yes' ? '🔒 break even posé' : 'pas de break even', st.part === 'yes' ? `✂️ ${st.partPct ? st.partPct + ' % sortis avant' : 'sortie partielle'}` : 'pas de partiel', st.trail === 'yes' ? '🪜 suiveur' : 'pas de suiveur'].join(' · ') : '';
+  return `${known ? `<details class="ct-facts"><summary>🤖 ${esc(say)}<span>corriger</span></summary>` : ''}
   <div class="emq"><div class="emq-q">🔒 J’ai sécurisé à <b>break even</b> ?</div>${emSeg('be', YN, st)}</div>
   <div class="emq"><div class="emq-q">✂️ J’ai sécurisé <b>une partie</b> de mes gains ?</div>${emSeg('part', YN, st)}
     <div class="emsub" data-show="part=yes"><div class="duo">${emInp('partPct', '% de la position fermée', st, '50')}${emInp('partPrice', 'Prix de la sortie partielle', st)}</div><div data-calc="part"></div></div></div>
   <div class="emq"><div class="emq-q">🪜 J’ai utilisé un <b>stop suiveur</b> ?</div>${emSeg('trail', YN, st)}
     <div class="emsub" data-show="trail=yes"><div class="emq-q">A-t-il été <b>déclenché</b> ?</div>${emSeg('trailHit', YN, st)}
-      <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>
+      <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>${known ? '</details>' : ''}
   <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', EM_HOW, st)}<div data-calc="how"></div>
     <div class="emsub em-aft" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
     <div class="emsub em-aft" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
@@ -135,12 +149,12 @@ function emHtml(st) {
   <div class="emq"><div class="emq-q">👀 Combien de fois l’as-tu <b>regardé</b> ?</div>${emSeg('looks', [['few', '0–2 fois', 'ok'], ['some', '3–10 fois', 'warn'], ['lots', '🔁 Sans arrêt', 'bad']], st)}</div>
   <div data-calc="verdict"></div>`;
 }
-function emMount(p, em, ctx) {
+function emMount(p, em, ctx, F) {
   const box = $(p + 'Em');
   if (!box) return;
   const st = { ...(em || {}) };
   EMS[p] = { st, ctx };
-  box.innerHTML = emHtml(st);
+  box.innerHTML = emHtml(st, F);
   const syncBtns = k => box.querySelectorAll(`.eseg[data-emk="${k}"] button`).forEach(x => x.classList.toggle('on', st[k] === x.dataset.v));
   box.onclick = e => {
     const s = e.target.closest('[data-emset]');
@@ -176,12 +190,6 @@ function emReadHtml(t) {
   return `<div class="vchips">${st.how ? `<span class="vchip strong">${emHowLabel(st.how)}</span>` : ''}${yn(st.be, '🔒 Break even posé', '🔓 Pas de break even')}${yn(st.part, '✂️ Gains sécurisés en partie', 'Pas de sécurisation partielle')}${yn(st.trail, st.trailHit === 'yes' ? '🪜 Stop suiveur déclenché' : '🪜 Stop suiveur posé', 'Pas de stop suiveur')}</div>` +
     [H.how, H.part, H.trail].filter(Boolean).join('') + (trailOf(t) ? '' : H.verdict || '');
 }
-window.__emReady = true;
-emMount('x', {}, emCtxX);
-$('prepExec').addEventListener('input', () => emUpdate('x'));
-$('prepExec').addEventListener('change', () => emUpdate('x'));
-$('xDir').addEventListener('change', () => emUpdate('x'));
-
 /* ==========================================================================
    34. FICHE POSITION EN MODE LECTURE
    ========================================================================== */
@@ -224,12 +232,13 @@ function posVerdict(t) {
   return { txt: read + (ex ? ', ' + ex : ''), tone };
 }
 /* Règle horizontale en R : stop (−1R), entrée (0), TP, sortie, pic, prix après la sortie */
-function posRuler(t) {
+/* o.live : carte « En cours » → le prix du moment (o.now, en R) sur la barre, sans répéter dessous ce que la barre montre déjà */
+function posRuler(t, o = {}) {
   const em = t.exitm || {}, ctx = emCtxT(t), c = exitCalc(ctx, em);
   if (!(c.rp > 0) || !c.d) return '';
   const closed = isClosed(t), M = [];
   const add = (r, o) => { if (Number.isFinite(r)) M.push({ r, ...o }); };
-  add(-1, { k: 'stop', l: 'Stop', s: '−1R' });
+  add(-1, { k: 'stop', l: 'Stop', s: '−1\u00a0R' });
   add(0, { k: 'entry', l: 'Entrée', s: '0' });
   if (Number.isFinite(c.rTP)) add(c.rTP, { k: 'tp', l: 'TP', s: fmtR(c.rTP).replace(' R', 'R') });
   const s1 = c.R(num(t.tStop));
@@ -241,11 +250,12 @@ function posRuler(t) {
   const after = em.how === 'tp' ? num(em.pxT) : em.how === 'sl' ? num(em.pxS) : num(em.pxM), afR = c.R(after);
   if (closed && Number.isFinite(afR)) add(afR, { k: 'after', l: 'Après', s: fmtR(afR).replace(' R', 'R') });
   if (em.part === 'yes') add(c.partR, { k: 'part', l: 'Partiel', s: Number.isFinite(c.partR) ? fmtR(c.partR).replace(' R', 'R') : '' });
-  const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs);
+  const now = o.live && Number.isFinite(o.now) ? o.now : NaN;
+  const rs = [...M.map(m => m.r), ...(Number.isFinite(now) ? [now] : [])], lo = Math.min(...rs), hi = Math.max(...rs);
   const W = 340, X0 = 16, X1 = W - 16, span = (hi - lo) || 1, x = r => X0 + (r - lo) / span * (X1 - X0);
   const col = { stop: '#e6535b', entry: '#4b9af5', tp: '#3bc78b', stop2: '#f0a13b', exit: '#f2c14e', peak: '#f0a13b', after: '#9dafc5', part: '#6dd5ed' };
   /* la barre ne porte que des repères (pas de texte qui se chevauche) ; l'histoire se lit dessous, dans l'ordre */
-  const Y = 24, zone = (a, b, fill, op) => `<rect x="${Math.min(x(a), x(b)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(a) - x(b)).toFixed(1)}" height="12" rx="3" fill="${fill}" opacity="${op}"/>`;
+  const Y = o.live ? 40 : 24, zone = (a, b, fill, op) => `<rect x="${Math.min(x(a), x(b)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(a) - x(b)).toFixed(1)}" height="12" rx="3" fill="${fill}" opacity="${op}"/>`;
   let g = zone(-1, 0, '#e6535b', .28) + (Number.isFinite(c.rTP) ? zone(0, c.rTP, '#3bc78b', .2) : '');
   if (Number.isFinite(ex)) g += `<rect class="rl-fill" x="${Math.min(x(0), x(ex)).toFixed(1)}" y="${Y - 6}" width="${Math.abs(x(ex) - x(0)).toFixed(1)}" height="12" rx="3" fill="${ex >= 0 ? '#3bc78b' : '#e6535b'}"/>`;
   const best = Math.max(Number.isFinite(pkR) ? pkR : -Infinity, Number.isFinite(afR) && em.how !== 'sl' ? afR : -Infinity);
@@ -258,23 +268,29 @@ function posRuler(t) {
     else if (m.k === 'part') g += `<circle cx="${X}" cy="${Y}" r="4.5" fill="${C}" stroke="#0b1626" stroke-width="2"/>`;
     else g += `<line x1="${X}" x2="${X}" y1="${Y - 11}" y2="${Y + 11}" stroke="${C}" stroke-width="2.5"${m.k === 'stop2' ? ' stroke-dasharray="3 2"' : ''}/>`;
   });
+  if (Number.isFinite(now)) { /* prix en direct : du départ jusqu'à maintenant, puis un curseur avec sa valeur en R */
+    const C = now >= 0 ? '#3bc78b' : '#e6535b', X = x(now), tx = Math.max(X0 + 22, Math.min(X1 - 22, X));
+    g += `<rect x="${Math.min(x(0), X).toFixed(1)}" y="${Y - 6}" width="${Math.abs(X - x(0)).toFixed(1)}" height="12" rx="3" fill="${C}"/><circle cx="${X.toFixed(1)}" cy="${Y}" r="8" fill="#fff" stroke="${C}" stroke-width="3.5"/><text x="${tx.toFixed(1)}" y="${Y - 17}" text-anchor="middle" fill="${now >= 0 ? '#7de3b5' : '#ff9aa3'}" font-size="16" font-weight="800">${rS(now)}</text>`;
+  }
   /* trois graduations courtes sous la barre : stop, entrée, objectif (l'entrée s'efface si elle colle au stop) */
   const tick = (r, t, anc) => `<text x="${x(r).toFixed(1)}" y="${Y + 26}" text-anchor="${anc}" fill="#9dafc5" font-size="11">${t}</text>`;
-  g += tick(-1, '−1R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
+  g += tick(-1, '−1\u00a0R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
   const svg = `<svg class="rruler" viewBox="0 0 ${W} ${Y + 32}" role="img" aria-label="Parcours de la position en R" font-family="system-ui,sans-serif">${g}</svg>`;
+  const extra = ['part', 'peak', 'stop2'].map(k => M.find(m => m.k === k)).filter(Boolean);
   /* l'histoire, dans l'ordre où elle s'est passée */
   const sw = m => `<i class="sw sw-${m.k === 'exit' || m.k === 'part' ? 'dot' : m.k === 'peak' || m.k === 'after' ? 'tri' : m.k === 'stop2' ? 'dash' : 'tick'}" style="--c:${col[m.k]}"></i>`;
   const chip = m => `<span class="rs-i${m.k === 'exit' ? ' main' : ''}">${sw(m)}${esc(m.l)} <b>${rS(m.r)}</b></span>`;
+  if (o.live) return `<div class="rstory-w">${svg}${extra.length ? `<div class="rl-leg">${extra.map(chip).join('')}</div>` : ''}</div>`;
   const story = ['entry', 'part', 'peak', 'stop2', 'exit', 'after'].map(k => M.find(m => m.k === k)).filter(Boolean);
   const plan = ['stop', 'tp'].map(k => M.find(m => m.k === k)).filter(Boolean);
   return `<div class="rstory-w">${svg}<div class="rl-leg">${story.map(chip).join('<span class="rs-ar">›</span>')}</div><div class="rl-plan">Plan : ${plan.map(chip).join('')}</div></div>`;
 }
 /* R court et lisible : « 0 », « −1R », « +0.86R », « +1.5R » */
-function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t.replace(/R$/, ' R'); }
+function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t; }
 function rS(v) {
   if (!Number.isFinite(v)) return '—';
   if (Math.abs(v) < 0.005) return '0';
-  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + 'R';
+  return (v > 0 ? '+' : '−') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '').replace('.', ',') + '\u00a0R';
 }
 function prideBar(t) {
   const pr = t.close?.pride || {};
@@ -286,7 +302,7 @@ function prideBar(t) {
 function storyHtml(t) {
   const sf = t.snapshot?.fields || {}, cl = t.close || {};
   const plan = firstLine(sf.tAnticip || t.tAnticip) || firstLine(sf.tContext || t.tContext);
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
   const real = firstLine(cl.compare) || firstLine(cl.deviation) || (rr.note ? rr.note.charAt(0).toUpperCase() + rr.note.slice(1) : '');
   const les = firstLine(cl.lesson, 180);
   if (!plan && !real && !les) return '';
@@ -295,8 +311,8 @@ function storyHtml(t) {
 /* Comparateur avant / après : on fait glisser pour voir si le scénario s'est réalisé */
 function baCompare(beforeIm, afterIm, gal, labels = ['Avant', 'Après']) {
   if (!beforeIm?.data || !afterIm?.data) return '';
-  gal.push({ data: beforeIm.data, name: beforeIm.name, note: beforeIm.note, label: labels[0] }); const i0 = gal.length - 1;
-  gal.push({ data: afterIm.data, name: afterIm.name, note: afterIm.note, label: labels[1] }); const i1 = gal.length - 1;
+  gal.push({ data: beforeIm.data, name: beforeIm.name, note: beforeIm.note, cv: beforeIm.cv, label: labels[0] }); const i0 = gal.length - 1;
+  gal.push({ data: afterIm.data, name: afterIm.name, note: afterIm.note, cv: afterIm.cv, label: labels[1] }); const i1 = gal.length - 1;
   return `<div class="bacmp" style="--x:50%"><img src="${afterIm.data}" alt="" data-gz="${i1}"><img class="ba-top" src="${beforeIm.data}" alt="" data-gz="${i0}">
     <button type="button" class="ba-zoom" data-gz="${i0}" aria-label="Agrandir">⤢</button><span class="ba-l">${esc(labels[0])}</span><span class="ba-r">${esc(labels[1])}</span><i class="ba-bar"></i>
     <input type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(labels[0])} et ${esc(labels[1])}" oninput="this.parentNode.style.setProperty('--x',this.value+'%')"></div>`;
@@ -327,28 +343,25 @@ function posReadView(t) {
   /* en-tête : un seul point focal (le résultat), une phrase-verdict, le parcours, le quadrant, le résumé */
   const tm = d => d ? new Date(d).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }) : '';
   const fd = fmtDate(t.tExecAt || t.tDate || t.created), when = `${esc(fd.charAt(0).toUpperCase() + fd.slice(1))}${t.tExecAt && closed && t.closedAt ? ` → ${tm(t.closedAt)}` : ''}`;
-  /* le résultat reste lisible mais neutre : le point focal, c'est la qualité du process (quadrant juste dessous) */
-  const big = closed
-    ? `<span class="rh-res"><small>Résultat</small><b class="jc-r ${jcTone(t)}">${r !== null ? fmtR(r) : sg(pnl)}</b>${r !== null ? `<small>${sg(pnl)}</small>` : ''}</span>`
-    : `<b class="rh-big" style="font-size:20px">${exec ? '⏱ À clôturer' : 'Non exécutée'}</b>`;
-  const V = posVerdict(t), ruler = posRuler(t), story = storyHtml(t);
-  const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph);
+  /* clôturée : le tracé de la position, un mot, puis les 5 règles ; la couleur dit la règle, jamais le gain (30-journal.js) */
+  const V = posVerdict(t), ruler = closed ? '' : posRuler(t), story = storyHtml(t), jt = closed ? jTone(t) : 'live', dq = decisionScore(t);
+  const shotsOf = ph => imgs.filter(im => im && im.data && im.phase === ph && !apOf(im));
   const ba = baCompare(shotsOf('before')[0], shotsOf('after')[0], gal, ['Avant', 'Après']);
-  const P0 = closed ? processScore(t) : null, heroTone = closed ? (P0.pending ? 'x' : P0.n === 5 ? 'ok' : P0.n >= 3 ? 'warn' : 'bad') : (stat[0] || 'x');
-  const hero = `<section class="rsec rsec-bare" data-r="sum"><div class="rhero s-${heroTone}">
+  const hero = `<section class="rsec rsec-bare" data-r="sum">${ogCardHtml(t)}<div class="rhero jh ${jt}">
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
-      <small class="hint rh-when">${when}</small>${closed ? '' : `<div class="rh-meta"><span class="badge ${stat[0]}">${stat[1]}</span></div>`}</div>
-      <div class="rh-pnl">${big}</div></div>
-    ${closed ? `<div class="rh-jc">${jcBodyHtml(t)}</div>` : ''}
+      <small class="rh-when">${when}</small></div>
+      ${closed ? `<div class="jh-r"><b>${jRes(t)}</b>${r !== null && money() ? `<small>${sg(pnl)}</small>` : ''}</div>` : `<span class="badge ${stat[0]}">${stat[1]}</span>`}</div>
+    ${closed ? `${filmBox(t)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}${jMiseHtml(t)}` : ''}
     ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
-    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans « Bilan & modification », sinon tes statistiques mentent.</div>` : ''; })()}
+    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
     ${story}
     ${closed ? ruleCardHtml(t) : ''}
+    ${exec && t.ct && t.ct.posId && t.source !== 'retro' && !ogWrong(t) ? `<div class="og-l" data-og="${t.id}"><button type="button" class="linkbtn" data-og-do="ask">Ce n’est pas cette position ?</button></div>` : ''}
   </div>${ba ? `<div class="rsub">Avant / après · fais glisser</div>${ba}` : ''}</section>`;
 
   /* 1. prise de position */
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: sf.tStop || t.stopInit || t.tStop, target: sf.tTarget || t.tTarget, exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
   const lotP = sf.tLotPlan || t.tLotPlan;
   const lad = posLadder(t);
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
@@ -431,8 +444,8 @@ function posReadView(t) {
   sec('psy', 'notes', 'Notes et leçon', les);
 
   /* 8. captures */
-  const shots = ['before', 'during', 'after', ''].map(ph => {
-    const l = imgs.filter(im => (['before', 'during', 'after'].includes(im.phase) ? im.phase : '') === ph);
+  const shots = apPairHtml(imgs, gal) + ['before', 'during', 'after', ''].map(ph => {
+    const l = imgs.filter(im => !apOf(im) && (['before', 'during', 'after'].includes(im.phase) ? im.phase : '') === ph);
     const h = galHtml(l, gal, () => ph ? PH[ph] : 'Capture');
     return h ? `<div class="rsub">${ph ? PH[ph] : 'Non classées'} · ${l.filter(x => x.data).length}</div>${h}` : '';
   }).join('');
@@ -441,7 +454,7 @@ function posReadView(t) {
   /* 9. historique */
   const linked = analyses.filter(a => (t.links || []).includes(a.id)).map(a => `<div class="item t-ok" role="button" tabindex="0" data-goa="${a.id}"><b>🔎 ${esc(anaTitle(a))}</b><small>${esc(String(a.aReading || '').slice(0, 120))}</small></div>`).join('');
   const tl = (t.events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
-  sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Analyses liées</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
+  sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Idée de départ</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
 
   const used = new Set(['sum', ...secs.map(s => s.grp)]);
   const tabs = `<div class="tabbar" id="rTabs">${GROUPS.filter(([g]) => used.has(g)).map(([g, l]) => `<button type="button" data-r="${g}">${l}</button>`).join('')}</div>`;

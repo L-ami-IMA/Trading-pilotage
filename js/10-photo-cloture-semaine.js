@@ -53,12 +53,13 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const box = $(boxId);
   if (!box) return;
   const sn = t.snapshot;
+  if (t.source === 'retro') { box.innerHTML = '<p class="hint" style="margin:0">Prise sans fiche : pas de préparation à comparer.</p>'; return; } /* rien n'avait été prévu : ni « conforme », ni « écart » */
   if (!sn) { box.innerHTML = '<div class="empty">Aucune photographie pour cette position.</div>'; return; }
   const f = sn.fields, tr = (x, n = 90) => { x = String(x ?? '').trim(); return x.length > n ? x.slice(0, n) + '…' : x; };
   const row = (label, body, cls = '') => `<div class="item ${cls ? 't-' + cls[0] : ''}"><b>${esc(label)}${cls ? ` <span class="badge ${cls[0]}">${esc(cls[1])}</span>` : ''}</b><small>${body}</small></div>`;
   const ea = num(f.tEntryPlan), er = num(t.tEntryFirst || t.tEntryActual);
   const slip = Number.isFinite(ea) && Number.isFinite(er) ? (Math.abs(er - ea) < 1e-9 ? ' · entrée pile au prix prévu' : ` · écart d’entrée ${+(er - ea).toFixed(5)} (${frN(((er - ea) / ea * 100), 2)} %)`) : '';
-  const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })} (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : '';
+  const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${toTs(sn.takenAt) ? ` (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : ''}` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
   const lotOver = lotOverPlan(t, f.tLotPlan);
   const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
@@ -67,7 +68,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
-    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}</small></div>` +
+    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}` : ''}</small></div>` +
     (compact ? '' : posRuler(t) ? `<div class="mg-ruler" style="margin-top:10px">${posRuler(t)}</div>` : '') +
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
     (execInfo || slip ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
@@ -82,7 +83,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
 /* ==========================================================================
    16. CLÔTURE EXPRESS, MODE RAPIDE
    ========================================================================== */
-var prepMissing = [];
+var prepMissing = [], prepTodo = [];
 function applyFast() { $('prepare').classList.remove('fast'); }
 
 function passStatus(t, st) {
@@ -93,49 +94,32 @@ function passStatus(t, st) {
   if (st === 'review') return reviewQueue().some(x => x.id === t.id);
   if (st === 'impulse') return t.tPrep === 'impulse';
   if (st === 'done') return isClosed(t);
+  if (st === 'skip') return false; /* rangées à part (skipped) */
+  if (st === 'ok' || st === 'ko' || st === 'bil') return isClosed(t) && jTone(t) === { ok: 'ok', ko: 'bad', bil: 'wait' }[st]; /* couleurs du Journal */
   if (st === 'today') { const k = new Date().toLocaleDateString('sv'); return [dayOf(execTsOf(t)), isClosed(t) ? dayOf(closeTsOf(t)) : ''].includes(k); }
   return true;
 }
 
 const SKIP_R = [['risk', '⚠️ Situation à risque'], ['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['invalid', '📉 Scénario invalidé / contexte changé'], ['other', '↔ Autre']];
-function renderSkipped(q, m) {
-  const arr = skipped.filter(t => (t.tInstrument || '').toLowerCase().includes(q) && (!m || t.tMode === m)).sort((a, b) => toTs(b.skip.at) - toTs(a.skip.at));
-  const by = SKIP_R.map(([k, l]) => [l, arr.filter(t => t.skip.reason === k).length]).filter(x => x[1]);
-  $('jSummary').innerHTML = arr.length ? `<span class="badge">${arr.length} pas prise(s)</span>${by.map(([l, n]) => `<span class="badge">${l} · ${n}</span>`).join('')}` : '';
-  $('jJump').innerHTML = '';
-  $('tList').innerHTML = arr.map(t => `<div class="skip-card">
-      <div class="row"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b><span class="pills"><span class="badge">${esc((SKIP_R.find(r => r[0] === t.skip.reason) || ['', 'Pas prise'])[1])}</span></span></div>
-      <div class="meta"><span>🗓 ${esc(fmtWhen(t.tDate || t.created))}</span><span>entrée ${esc(t.tEntryPlan || '—')}</span><span>stop ${esc(t.tStop || '—')}</span><span>TP ${esc(t.tTarget || '—')}</span></div>
-      ${S2(t.skip.note) ? `<small style="display:block;margin-top:4px">${esc(t.skip.note)}</small>` : ''}
-      <div class="row" style="justify-content:flex-end;margin-top:6px"><button type="button" class="ghost small-btn" data-unskip="${t.id}">↩ Remettre en préparée</button></div>
-    </div>`).join('') || '<div class="empty">Aucune position abandonnée. Quand une position préparée ne se déclenche pas, touche « Pas prise » : tu sauras ensuite pourquoi tu renonces.</div>';
-}
-$('tList').addEventListener('click', async e => {
-  const b = e.target.closest('[data-unskip]');
-  if (!b) return;
-  const t = skipped.find(x => x.id === b.dataset.unskip);
-  if (!t) return;
-  const nowIso = new Date().toISOString(), rec = { ...t, events: [...(t.events || []), { date: nowIso, label: 'Remise en préparée' }], updated: nowIso };
-  delete rec.skip;
-  try { await dbPut('trades', rec); skipped = skipped.filter(x => x.id !== t.id); upsert(trades, rec); renderAll(); toast('Position remise dans les préparées.'); } catch (err) { toast('Erreur : ' + err.message, true); }
-});
 function xcHtml(t, compact) {
-  const noExec = !String(t.tEntryActual || '').trim();
+  const noExec = !String(t.tEntryActual || '').trim(), OA = typeof ordAvail === 'function' && ordAvail(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
+  /* ordre déjà chez cTrader : ni « exécuté » (il le dira), ni « pas prise » (l'ordre partirait quand même) → on gère l'ordre d'abord */
+  if (noExec && OA && ordPendOf(t)) return `<div class="xc row" style="margin-top:8px"><span class="badge warn">⏳ Ordre en attente${t.ctOrd.price ? ' à ' + esc(t.ctOrd.price) : ''}</span><button type="button" class="ghost small-btn" data-graph-t="${t.id}">📈 Graph</button><button type="button" class="small-btn" data-ord-manage>Gérer l’ordre</button></div>`;
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">🧭 Gérer</button><button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}
+    ${noExec && OA ? `<button type="button" class="small-btn btn-green" data-ord-go="${t.id}">⚡ Passer l’ordre</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
       <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
       <input data-f="note" placeholder="Précision (facultatif)" autocomplete="off">
       <button type="button" class="small-btn" data-xc-ok="sk" style="margin-top:8px">Enregistrer</button>
     </div>` : ''}
-    <div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
+    ${noExec && OA ? '' : `<div class="xc-panel hide" data-panel="ex" data-id="${t.id}">
       <div class="grid">
         <div><label>Entrée réelle</label><input inputmode="decimal" autocomplete="off" data-f="entry" value="${esc(t.tEntryPlan || '')}"></div>
         <div><label>Lot réel</label><input type="number" step="0.01" inputmode="decimal" data-f="lot" value="${esc(t.tLotPlan || '')}"></div>
       </div>
       <button type="button" class="small-btn" data-xc-ok="ex" style="margin-top:8px">Enregistrer l’exécution</button>
-    </div>
+    </div>`}
     <div class="xc-panel hide" data-panel="cl" data-id="${t.id}">
       <div class="grid"><div><label>Prix de sortie</label><input inputmode="decimal" autocomplete="off" data-f="exit"></div><div><label>Résultat (€ / $)</label><input type="number" step="0.01" inputmode="decimal" data-f="pnl"></div></div>
       <label style="margin-top:8px">🕒 Heure de sortie</label>
@@ -177,9 +161,8 @@ const xcHandler = async e => {
       await dbPut('trades', rec);
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
-      toast(DISC_SKIP.includes(reason)
-        ? `🧘 Bien joué. Ne pas entrer quand ${{ signal: 'le signal ne vient pas', state: 'ton état n’est pas bon', limit: 'ta limite est atteinte', invalid: 'le scénario ne tient plus' }[reason]}, c’est le métier. ${patienceCount() > 1 ? patienceCount() + ' fiches non prises' : patienceCount() + ' fiche non prise'} par discipline ce mois-ci.`
-        : `Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
+      if (DISC_SKIP.includes(reason)) fwPassed({ signal: 'Le signal n’est pas venu', state: 'Ton état n’était pas bon', limit: 'Ta limite était atteinte', invalid: 'Le scénario ne tenait plus' }[reason] || 'Rangée dans « Pas prises »');
+      else toast(`Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;
   }
@@ -189,7 +172,7 @@ const xcHandler = async e => {
     const br = isExec(t0) ? [] : execBreaches({ ...t0, tEntryActual: entry, tLotActual: lot });
     const sg = isExec(t0) ? { v: 'go', keys: [], q: null } : await sitGate({ ...t0, tEntryActual: entry, tLotActual: lot });
     if (sg.v === 'cancel') return;
-    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); toast('🧘 Bonne décision : classée « pas prise · situation à risque ».'); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
+    if (sg.v === 'skip') { try { await skipTrade(t0, 'risk'); fwPassed('Rangée dans « Pas prises »'); } catch (err) { toast('Erreur : ' + err.message, true); } return; }
     if (!execGate(br, ok)) return;
     const bp = breachPatch(br, nowIso), spx = sitPatch(sg, nowIso);
     updated = { ...t0, sits: spx.sits, ...(spx.sitQ ? { sitQ: spx.sitQ } : {}), tEntryActual: entry, tLotActual: lot, tExecAt: nowIso, hot: t0.hot || hotSnap(t0), ...(bp.execBreach ? { execBreach: bp.execBreach } : {}), events: [...(t0.events || []), ...(typeof spx !== 'undefined' ? spx.ev : []), { date: nowIso, label: `Exécuté à ${entry}${lot ? ' · lot ' + lot : ''}` }, ...(bp.events || [])], updated: nowIso };
@@ -204,7 +187,7 @@ const xcHandler = async e => {
     if (exitAtV && toTs(exitAt) < execTsOf(t0)) { toast('Heure de sortie avant l’entrée : vérifie-la.', true); return; }
     if (exitAtV && toTs(exitAt) > Date.now() + 5 * 6e4) { toast('Heure de sortie dans le futur : vérifie-la.', true); return; }
     updated = { ...t0, closedAt: exitAt, tExitAt: exitAt, /* clôture express : sortie = maintenant, sauf heure indiquée */ tExitActual: exitPx || t0.tExitActual || '', close: { ...(t0.close || {}), pnl, plan, emo }, exitm: { ...(t0.exitm || {}), ...(how ? { how } : {}) }, events: [...(t0.events || []), { date: nowIso, label: 'Clôture express' + (how ? ' · ' + emHowLabel(how) : '') }], updated: nowIso };
-    msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend dans Accueil › À traiter (🔍).';
+    msg = 'Position clôturée. Plus tard, relis ce qu’a fait le marché : elle t’attend sur l’Accueil, dans « À faire ».';
   }
   try {
     await dbPut('trades', updated);
@@ -215,7 +198,6 @@ const xcHandler = async e => {
 };
 $('tList').addEventListener('click', xcHandler);
 $('hTodo').addEventListener('click', xcHandler);
-['xLive', 'pLive'].forEach(id => $(id).addEventListener('click', xcHandler));
 
 /* --- accueil --- */
 function dirHtml(t) {
@@ -225,8 +207,8 @@ function dirHtml(t) {
 /* étape d'une position : ① entrée · ② gestion en cours · ③ clôture & sortie · ④ bilan */
 function phaseOf(t) {
   const ex = !!String(t.tEntryActual || '').trim(), cl = isClosed(t);
-  const exitDone = cl && !!(t.exitm || {}).how, pr = t.close?.pride || {};
-  const bil = cl && !!t.close?.plan && ['entry', 'flow', 'secure', 'exit', 'risk'].every(k => pr[k]);
+  const exitDone = cl && !!(t.exitm || {}).how;
+  const bil = cl && !!t.close?.plan; /* une seule réponse obligatoire ; le reste est facultatif */
   return { done: [ex, cl, exitDone, bil], cur: !ex ? 1 : !cl ? 2 : !exitDone ? 3 : !bil ? 4 : 5, ex, cl };
 }
 function phaseHtml(t, big) {
@@ -236,7 +218,7 @@ function phaseHtml(t, big) {
   const msg = p.cur === 1 ? 'Préparée, pas encore exécutée : à l’entrée, saisis ton prix réel et touche ⚡.'
     : p.cur === 2 ? `Position ouverte${t.tExecAt ? ' depuis ' + fmtDur((Date.now() - toTs(t.tExecAt)) / 6e4) : ''} : tu es en gestion. Le jour où tu sors, passe à l’étape ③.`
     : p.cur === 3 ? 'Clôturée : il reste la gestion de la sortie (comment tu es sorti, ce qu’a fait le marché).'
-    : p.cur === 4 ? 'Il reste ton bilan : plan respecté, fierté, leçon.' : 'Fiche complète.';
+    : p.cur === 4 ? 'Il reste ton bilan : deux questions.' : 'Fiche complète.';
   return `<div class="phase-big"><div class="phase">${steps}</div><p>${msg}</p></div>`;
 }
 function statusBadge(t) {
@@ -253,7 +235,7 @@ function statusBadgeCore(t) {
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Limite du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };
@@ -265,20 +247,19 @@ function nextAction() {
   const llp = lossPauseLeft();
   if (llp > 0) return { tone: 'bad', text: `Pause après une perte : encore ${llp} min. Relevé d’état, puis seulement un trade à fort avantage.` };
   const toClose = trades.filter(t => !isClosed(t) && String(t.tEntryActual || '').trim());
-  if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: toClose.length > 1 ? 'Gérer mes positions en cours' : 'Gérer ma position en cours', run: () => { const c = $('hTodo').querySelector('[data-lv]'); if (c) { c.scrollIntoView({ behavior: 'smooth', block: 'start' }); c.classList.remove('lv-new'); void c.offsetWidth; c.classList.add('lv-new'); } } };
+  if (toClose.length) return { tone: 'warn', text: toClose.length > 1 ? `${toClose.length} positions en cours : gère-les avec ton plan, puis clôture-les.` : '1 position en cours : gère-la avec ton plan, puis clôture-la.', btn: 'Gérer', run: () => hmGo('live') };
   const rcx = riskContext(Date.now(), '');
   if (rcx.length) return { tone: 'warn', text: `Séquence à risque : ${[...new Set(rcx.map(c => c.label))].join(' + ')} récent(e). C’est le moment où le cerveau veut se refaire : pas de trade à faible avantage.` };
-  const opp = analyses.find(a => a.aNextKind === 'opp' && ![...trades, ...skipped].some(t => (t.links || []).includes(a.id)));
-  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Opportunité à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
-  const bkD = (Date.now() - toTs(settings.lastExport || 0)) / 864e5;
-  if (trades.length + analyses.length >= 3 && bkD >= 7) return { tone: 'ok', text: `💾 ${settings.lastExport ? Math.floor(bkD) + ' jours sans sauvegarde' : 'Aucune sauvegarde encore'} : tes données ne sont que sur ce téléphone.`, btn: 'Sauvegarder en un geste', run: exportBackup };
+  const opp = (idLive().find(o => (o.st === 'came' || o.st === 'opp') && !o.dead) || {}).a;
+  if (opp && actAge() <= cfgN('fresh')) return { tone: 'ok', text: `Idée à préparer : ${anaTitle(opp)}.`, btn: '＋ Préparer cette position', run: () => positionFromAnalysis(opp.id) };
+  { const D = bkDue(); if (trades.length + analyses.length >= 3 && D.due) return { tone: 'ok', text: `💾 ${D.txt}.`, btn: 'Sauvegarder en un geste', run: exportBackup }; }
   const rvN = rvDaily().today.length;
   if (rvN) return { tone: 'ok', text: `🔍 ${plur(rvN, 'sortie')} à relire aujourd’hui : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => { rvOpen = true; renderHome(); setTimeout(() => ($('hTodo').querySelector('[data-rv]') || $('hTodo')).scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } };
   { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + (sk.length - 1) + ' autre(s)' : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
-function topWeakness() {
-  const since = Date.now() - 30 * 864e5;
+function topWeakness(days = 30) {
+  const since = days ? Date.now() - days * 864e5 : -Infinity;
   const rec = trades.filter(t => closeTsOf(t) >= since);
   const defs = [
     ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0],
@@ -324,12 +305,6 @@ $('hTodo').addEventListener('click', e => {
   if (ia) { go('analyses'); showA(ia.dataset.openA); }
 });
 $('hTodo').addEventListener('click', e => { if (e.target.closest('[data-rvextra]')) { rvExtra = true; rvOpen = true; renderHome(); return; } if (e.target.closest('[data-rvopen]')) { rvOpen = true; renderHome(); $('hTodo').querySelector('[data-rv]')?.scrollIntoView({ behavior: 'smooth', block: 'center' }); } });
-$('hState').addEventListener('click', e => { if (e.target.closest('[data-hqopen]')) { hqOpen = true; renderHome(); } });
-$('recent').onclick = e => {
-  const it = e.target.closest('[data-rk]');
-  if (!it) return;
-  if (it.dataset.rk === 'act') go('activation'); else if (it.dataset.rk === 't') { go('journal'); showT(it.dataset.rid); } else { go('analyses'); showA(it.dataset.rid); }
-};
 
 /* ==========================================================================
    17. BILAN DES 7 DERNIERS JOURS
@@ -400,129 +375,25 @@ const ruleOf = k => COMMIT.find(r => r[0] === k);
 function commitStatus(c) {
   const R = c && ruleOf(c.rule);
   if (!R) return null;
-  const s0 = toTs(c.since), e0 = s0 + 7 * 864e5;
-  const ev = trades.filter(t => isExec(t) && execTsOf(t) >= s0 && execTsOf(t) < e0).map(t => [t, R[3](t)]);
-  const kept = ev.filter(x => x[1] === true).length, broke = ev.filter(x => x[1] === false).map(x => x[0]), wait = ev.filter(x => x[1] === null).length, of = kept + broke.length;
-  const over = Date.now() >= e0;
-  return { R, kept, broke, of, wait, over, daysLeft: Math.max(0, Math.ceil((e0 - Date.now()) / 864e5)), tone: broke.length ? 'bad' : of ? 'ok' : '', pct: of ? Math.round(100 * kept / of) : null };
+  const J = glJudged(R, toTs(c.since)), A = J.filter(x => x[1] !== null), L = A.slice(-GOAL_N), W = L.map(x => x[1]); /* des occasions, pas des jours : une semaine sans trade ne fait ni avancer ni reculer (37-apprendre.js) */
+  const kept = W.filter(Boolean).length, broke = L.filter(x => !x[1]).map(x => x[0]), over = glDone(W);
+  return { R, W, kept, broke, of: W.length, wait: J.length - A.length, over, left: glLeft(W), all: A.length, tone: broke.length ? 'bad' : W.length ? 'ok' : '', pct: W.length ? Math.round(100 * kept / W.length) : null };
 }
 /* la règle la moins tenue sur 30 jours (au moins 2 cas) : celle qui mérite l'engagement */
 function commitSuggest() {
   const rec = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5);
   let best = null;
-  COMMIT.forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
+  COMMIT.filter(R => !ruleAcq(R[0])).forEach(R => { const v = rec.map(R[3]).filter(x => x !== null), bad = v.filter(x => !x).length; if (v.length < 2 || !bad) return; const rate = bad / v.length; if (!best || rate > best.rate) best = { R, rate, bad, n: v.length }; });
   return best;
 }
-function goCommit() { go('evolution'); setTimeout(() => setETab('week'), 60); }
-function commitStatusHtml(st, c) {
-  const bar = st.of ? `<div class="cm-bar"><i style="width:${100 * st.kept / st.of}%;background:var(--green)"></i><i style="width:${100 * st.broke.length / st.of}%;background:var(--red)"></i></div>` : '';
-  const head = st.over ? `Semaine terminée : <b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}${st.pct !== null ? ` (${st.pct} %)` : ''}` : st.of ? `<b>${st.kept}/${st.of}</b> tenue${st.kept > 1 ? 's' : ''}` : 'Aucune position évaluée pour l’instant';
-  const brk = st.broke.slice(0, 3).map(t => `<button type="button" class="ghost small-btn" data-cm-open="${t.id}">✗ ${esc(t.tInstrument || '—')} · ${esc(new Date(execTsOf(t)).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric' }))}</button>`).join('');
-  return `<div style="font-size:15px;margin-top:2px">${st.R[1]} <b>${esc(st.R[2])}</b></div>${c.text ? `<p class="hint" style="margin:2px 0 0">« ${esc(c.text)} »</p>` : ''}
-    ${bar}<div style="font-size:13px">${head}${st.over ? '' : ` · <span class="hint">encore ${st.daysLeft} j</span>`}${st.wait ? ` · <span class="hint">${st.wait} à évaluer au bilan</span>` : ''}</div>
-    ${brk ? `<div class="cm-hist">${brk}</div>` : ''}`;
-}
-function renderWeek() {
-  if (document.activeElement && document.activeElement.id === 'weekCommit') return;
-  const wk = inDays(7, -1), prev = inDays(14, 7), cl = wk.filter(isClosed);
-  const pnl = sumPnl(wk), r = sumR(wk), rPrev = sumR(prev);
-  const planSet = cl.filter(t => t.close.plan), planYes = planSet.filter(t => t.close.plan === 'yes').length;
-  const planPct = planSet.length ? Math.round(100 * planYes / planSet.length) : null;
-  const wkSc = cl.filter(t => !processScore(t).pending), wkOk = wkSc.filter(t => processScore(t).n === 5).length, wkDisc = wkSc.length ? wkSc.reduce((a, t) => a + processScore(t).n, 0) / wkSc.length : null;
-  const rates = [['plan respecté', 'plan', 'yes'], ['lecture juste', 'read', 'ok'], ['exécution correcte', 'exec', 'ok'], ['signal donné', 'confirm', 'given']]
-    .map(([l, k, g]) => { const rt = cl.filter(t => t.close[k] && t.close[k] !== 'na'); return rt.length >= 2 ? { l, p: rt.filter(t => t.close[k] === g).length / rt.length, n: rt.length, g: rt.filter(t => t.close[k] === g).length } : null; })
-    .filter(Boolean);
-  const PRS = { entry: 'Prise de position', flow: 'Déroulé', secure: 'Sécurisation', exit: 'Sortie', risk: 'Risque' };
-  const pride = PRIDE.map(([k]) => {
-    const rt = cl.filter(t => t.close.pride?.[k]);
-    if (!rt.length) return { k, l: PRS[k], p: null, n: 0 };
-    const g = rt.filter(t => t.close.pride[k] === 'good').length;
-    return { k, l: PRS[k], p: Math.round(100 * g / rt.length), n: rt.length, g };
-  });
-  pride.filter(x => x.p !== null && x.n >= 2).forEach(x => rates.push({ l: 'fier : ' + x.l.toLowerCase(), p: x.p / 100, n: x.n, g: x.g }));
-  rates.sort((a, b) => b.p - a.p);
-  const goodRate = rates.find(x => x.p >= 0.7);
-  const moved = wk.filter(stopWidened).length;
-  const good = goodRate ? `${goodRate.l} ${goodRate.g}/${goodRate.n}` : (wk.length && !moved ? 'Aucun stop éloigné' : '');
-  let worst = null;
-  WEAK.forEach(([label, f, act]) => {
-    const base = wk.filter(weakBase(label)), m = base.filter(f);
-    if (!m.length) return;
-    const rate = m.length / base.length;
-    if (!worst || rate > worst.rate || (rate === worst.rate && m.length > worst.n)) worst = { label, act, n: m.length, of: base.length, rate, cost: sumPnl(m) };
-  });
-  const weakPride = pride.filter(x => x.p !== null && x.p < 70).sort((a, b) => a.p - b.p)[0];
-  /* histogramme sur 7 jours */
-  const days = [];
-  for (let i = 6; i >= 0; i--) { const d = new Date(Date.now() - i * 864e5); days.push({ k: d.toLocaleDateString('sv'), w: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') }); }
-  const byDay = days.map(d => { const ts = cl.filter(t => dayOf(closeTsOf(t)) === d.k), ps = ts.map(processScore); return { ...d, n: ts.length, ok: ps.filter(x => !x.pending && x.n === 5).length, ko: ps.filter(x => !x.pending && x.n < 5).length, pe: ps.filter(x => x.pending).length }; });
-  const mx = Math.max(1, ...byDay.map(d => d.n));
-  /* chaque jour : combien de positions, et combien conformes (vert), hors règle (rouge), bilan à faire (gris) */
-  const hist = `<div class="hist">${byDay.map(d => { const h = n => Math.round(n / mx * 90); return `<div class="hcol"><b class="${d.n && d.ok === d.n ? 'tc-ok' : d.ko ? 'tc-bad' : ''}">${d.n ? `${d.ok}/${d.n}` : ''}</b><div class="hstk" style="height:${d.n ? Math.max(6, h(d.n)) : 3}px">${d.n ? `${d.ko ? `<i class="bg-bad" style="flex:${d.ko}"></i>` : ''}${d.pe ? `<i class="bg-pe" style="flex:${d.pe}"></i>` : ''}${d.ok ? `<i class="bg-ok" style="flex:${d.ok}"></i>` : ''}` : '<i></i>'}</div><span>${esc(d.w)}</span></div>`; }).join('')}</div><div class="hleg"><span><u class="bg-ok"></u>conformes</span><span><u class="bg-bad"></u>hors règle</span><span><u class="bg-pe"></u>bilan à faire</span></div>`;
-  const prideBars = pride.filter(x => x.p !== null).map(x => `<div class="brow"><div>${x.l}</div><div class="bt"><i class="${x.p === null ? '' : 'b-' + (x.p >= 70 ? 'ok' : x.p >= 40 ? 'warn' : 'bad')}" style="width:${x.p || 0}%"></i></div><div class="bv">${x.p === null ? '—' : x.p + '%'}</div></div>`).join('');
-  const commit = String(settings.weekly || '');
-  const ins = (cls, ic, lab, html) => `<div class="insight ${cls}"><span class="ins-ic">${ic}</span><div style="flex:1;min-width:0"><small>${lab}</small><div>${html}</div></div></div>`;
-  $('weekCard').innerHTML = `
-    <h3 class="sec-title">📅 7 jours</h3>
-    <div class="sh-grid wk-tiles">
-      <div class="sh-t ${!wkSc.length ? '' : wkOk === wkSc.length ? 'ok' : wkOk / wkSc.length >= 0.7 ? 'warn' : 'bad'}"><small>Dans tes règles</small><b class="${!wkSc.length ? '' : wkOk === wkSc.length ? 'tc-ok' : wkOk / wkSc.length >= 0.7 ? 'tc-warn' : 'tc-bad'}">${wkSc.length ? `${wkOk} sur ${wkSc.length}` : '—'}</b><span>${wkDisc !== null ? `discipline ${wkDisc.toFixed(1).replace('.', ',')}/5` : 'aucun bilan cette semaine'}</span></div>
-      <div class="sh-t"><small>Résultat sur 7 jours</small><b class="${r > 0 ? 'tc-ok' : r < 0 ? 'tc-bad' : ''}">${rR(r)}</b><span>${money() ? sg(pnl) + ' · ' : ''}${Number.isFinite(rPrev) && prev.length ? `semaine d’avant : ${rR(rPrev)}` : `${wk.length} position${wk.length > 1 ? 's' : ''}`}</span></div>
-    </div>
-    ${planPct !== null ? `<div class="xs-pr" style="margin:2px 0 6px"><span>📋 Plan respecté</span><div class="sh-bar"><i class="${planPct >= 70 ? 'ok' : 'bad'}" style="width:${planPct}%"></i></div><b>${planYes} sur ${planSet.length}</b></div>` : ''}
-    ${cl.length ? `<div class="esub">Jour par jour</div>${hist}` : '<p class="hint" style="margin:8px 0;text-align:center">Aucune position clôturée ces 7 derniers jours.</p>'}
-    ${wk.length ? `
-      ${ins('ok', '✅', 'Bien', good ? `<b>${esc(good)}</b>` : '—')}
-      ${!worst ? '' : ins(worst ? 'bad' : 'ok', worst ? '⚠️' : '✅', 'Coûte', worst ? `<b>${esc(worst.label)}</b> · ${worst.n}/${worst.of} (${Math.round(worst.rate * 100)} %)${worst.of < 3 ? ' <span class="hint">· trop peu de cas pour conclure</span>' : ''} · ${worst.cost < 0 ? `<span class="tc-bad">${sg(worst.cost)}</span>` : '<span class="hint">rien coûté cette fois : la règle tient quand même</span>'}` : '—')}
-      ${ins('info', '🎯', 'Piste', esc(worst ? worst.act : 'Même discipline.'))}
-      ${(() => { const c = cl.filter(t => Number(t.close.pnl) < 0 && !processScore(t).pending && processScore(t).n === 5).length; return c ? ins('ok', '🧼', 'Pertes propres', `<b>${c}</b> perte${c > 1 ? 's' : ''} encaissée${c > 1 ? 's' : ''} en respectant tout le plan : c’est de la discipline, pas un échec.`) : ''; })()}
-      ${weakPride ? ins('warn', '👎', 'Point faible', `<b>${esc(weakPride.l)}</b> · ${weakPride.p} % de fierté`) : ''}
-      ${pride.some(x => x.p !== null) ? `<div class="esub">Fierté</div>${prideBars}` : ''}` : ''}
-    ${(() => {
-      const c = settings.commit || null, st = commitStatus(c), sug = commitSuggest(), hist = (settings.commitHist || []).slice(-4).reverse();
-      const pick = c && st && !st.over ? c.rule : (sug ? sug.R[0] : '');
-      const chip = R => `<button type="button" class="chip ${R[0] === pick ? 'on' : ''} ${sug && sug.R[0] === R[0] ? 'sug' : ''}" data-cm="${R[0]}">${R[1]} ${esc(R[2])}</button>`;
-      const lead = sug ? sug.R : ruleOf(pick);
-      const form = `<div id="cmRules">${lead ? `<div class="cm-rules">${chip(lead)}</div>${sug ? `<p class="hint" style="margin:6px 0 0">⚑ La règle que tu as le moins tenue : rompue ${sug.bad} fois sur ${sug.n} en 30 jours.</p>` : ''}
-        <details class="cm-more"><summary class="hint">Autre règle (${COMMIT.length - 1})</summary><div class="cm-rules">${COMMIT.filter(R => R !== lead).map(chip).join('')}</div></details>` : `<div class="cm-rules">${COMMIT.map(chip).join('')}</div>`}</div>
-        <label style="margin-top:10px">Comment je vais m’y prendre <span class="hint">(facultatif)</span></label>
-        <textarea id="weekCommit" rows="2" placeholder="${esc(worst ? worst.act : 'Ex. : si je veux éloigner mon stop, je clôture et je repars d’une fiche.')}">${esc(c && st && !st.over ? c.text || '' : '')}</textarea>
-        <div class="actions" style="margin-top:8px"><button type="button" id="weekSave">${st && !st.over ? 'Changer d’engagement' : 'M’engager pour 7 jours'}</button></div>`;
-      const legacy = !st && commit ? `<p style="margin:4px 0 0">« ${esc(commit)} »</p><p class="hint" style="margin:4px 0 0">Pas mesurable tel quel : choisis la règle qui le traduit.</p>` : '';
-      const histH = hist.length ? `<div class="cm-hist">${hist.map(h => { const R = ruleOf(h.rule); return R ? `<span class="badge ${h.of ? (h.kept === h.of ? 'ok' : 'bad') : ''}" title="${esc(R[2])} · depuis le ${esc(new Date(h.since).toLocaleDateString('fr-FR'))}">${R[1]} ${h.of ? h.kept + '/' + h.of : '—'}${h.changed ? ' · changé' : ''}</span>` : ''; }).join('')}</div>` : '';
-      return `<div class="insight ${st ? (st.over ? (st.broke.length ? 'bad' : st.of ? 'ok' : 'info') : st.broke.length ? 'bad' : 'info') : 'info'}" style="margin-top:12px"><span class="ins-ic">🤝</span><div style="flex:1;min-width:0">
-        <small>${st ? (st.over ? 'Engagement · bilan' : 'Engagement en cours') : 'Engagement pour 7 jours'}</small>
-        ${st ? commitStatusHtml(st, c) : legacy}
-        ${st && !st.over ? `<details class="cm-edit" style="margin-top:8px"><summary class="hint">Modifier l’engagement</summary>${form}</details>` : `<div style="margin-top:${st || legacy ? 10 : 2}px">${st ? '<div class="hint" style="margin-bottom:2px">Nouvel engagement :</div>' : ''}${form}</div>`}
-        ${histH ? `<div class="hint" style="margin-top:10px">Précédents</div>${histH}` : ''}
-      </div></div>`;
-    })()}`;
-  { const d = settings.lastExport ? (Date.now() - toTs(settings.lastExport)) / 864e5 : Infinity;
-    if ((trades.length || analyses.length) && d >= 7) $('weekCard').querySelector('.sec-title').insertAdjacentHTML('afterend', `<div class="insight warn" style="margin-top:12px"><span class="ins-ic">💾</span><div style="flex:1;min-width:0"><small>Clore la semaine</small><div>${d === Infinity ? 'Aucune sauvegarde' : `Dernière sauvegarde il y a ${Math.floor(d)} j`} : tout ton historique n’est que sur ce téléphone.</div><button type="button" class="small-btn" style="margin-top:8px" onclick="$('export').click()">Exporter maintenant</button></div></div>`); }
-  $('cmRules').onclick = e => { const b = e.target.closest('[data-cm]'); if (!b) return; $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); };
-  $('weekCard').querySelectorAll('[data-cm-open]').forEach(b => b.onclick = () => { go('journal'); showT(b.dataset.cmOpen); });
-  $('weekSave').onclick = async () => {
-    const rule = $('cmRules').querySelector('.on')?.dataset.cm;
-    if (!rule) { toast('Choisis la règle sur laquelle tu t’engages.', true); return; }
-    const text = $('weekCommit').value.trim(), prev = settings.commit, st = commitStatus(prev);
-    if (st && !st.over && prev.rule === rule && (prev.text || '') === text) { toast('C’est déjà ton engagement en cours.'); return; }
-    const hist = [...(settings.commitHist || [])];
-    /* l'ancien engagement est archivé avec son score réel, même s'il est changé en cours de route */
-    if (st) hist.push({ rule: prev.rule, text: prev.text || '', since: prev.since, kept: st.kept, of: st.of, changed: !st.over });
-    try {
-      await patchSettings({ commit: { rule, text, since: new Date().toISOString() }, commitHist: hist.slice(-12), weekly: ruleOf(rule)[2] + (text ? ' · ' + text : '') });
-      toast('Engagé pour 7 jours : ' + ruleOf(rule)[2].toLowerCase() + '.');
-      document.activeElement?.blur();
-      renderEvolution(); renderHome();
-    } catch (err) { toast('Erreur : ' + err.message, true); }
-  };
-}
-
 function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)
-    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, fixe ton engagement.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
-  if (trades.length + analyses.length && days(settings.lastExport) >= 7)
-    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${settings.lastExport ? 'Dernier export il y a ' + Math.floor(days(settings.lastExport)) + ' j' : 'Aucun export'} · données sur cet appareil uniquement</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
+    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, regarde où en est ta règle.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
+  const bd = bkDue(), bs = bkSt();
+  if (BK.dir && bs.perm && bs.perm !== 'granted' && bd.fil >= 3) items.push('<div class="todo-row"><span><b>💾 Ta copie du jour</b><small>Ton téléphone redemande ton accord pour écrire dans ton dossier</small></span><button type="button" class="small-btn" data-bk="ok">Autoriser</button></div>');
+  else if (trades.length + analyses.length && bd.due)
+    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${bd.txt}</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');
   box.className = 'tl-list' + (items.length ? '' : ' hide');
   box.style.marginTop = '10px';
@@ -535,21 +406,8 @@ function renderRemind() {
   if (eb) eb.onclick = () => $('export').click();
 }
 
-var prepTab = 'pos';
-function setPrepTab(tab) {
-  if (tab === 'exec') { go('exec'); return; }
-  prepTab = tab;
-  $('prepPos').classList.toggle('hide', tab !== 'pos');
-  $('prepAna').classList.toggle('hide', tab !== 'ana');
-  document.querySelectorAll('#prepTabs [data-pt]').forEach(b => b.classList.toggle('on', b.dataset.pt === tab));
-  syncDock();
-  window.scrollTo(0, 0);
-  requestAnimationFrame(growAll);
-}
-$('prepTabs').onclick = e => {
-  const b = e.target.closest('[data-pt]');
-  if (b) setPrepTab(b.dataset.pt);
-};
+/* l'écran Préparer à l'écran : barre du pouce à jour, en haut */
+function prepShow() { syncDock(); if (dataLoaded) ppSync(); window.scrollTo(0, 0); requestAnimationFrame(growAll); }
 
 /* pertes consécutives du jour (les plus récentes d’abord ; un gain ou un nul casse la série) */
 function lossStreak() {
@@ -569,8 +427,8 @@ function validateBackup(d) {
   if (!Array.isArray(a)) throw new Error('Fichier invalide : relevés illisibles.');
 }
 function dbRestore(data) {
-  dataRev++;
-  return new Promise((resolve, reject) => {
+  dataRev++; if (WIN.off) return Promise.reject(new Error('l’appli est ouverte dans une autre fenêtre'));
+  return dbSafe(() => new Promise((resolve, reject) => {
     const tx = db.transaction(['trades', 'analyses', 'meta'], 'readwrite');
     tx.oncomplete = () => resolve();
     tx.onerror = () => reject(tx.error || new Error('Écriture impossible'));
@@ -583,5 +441,5 @@ function dbRestore(data) {
     M.put({ id: 'acts', items: data.acts || data.activations || [] });
     if (data.settings) M.put({ ...data.settings, id: 'settings' });
     if (data.drawings && typeof data.drawings === 'object') { M.put({ id: 'cvDraws', byInst: data.drawings }); if (typeof CV !== 'undefined') CV.drAll = null; }
-  });
+  }));
 }
