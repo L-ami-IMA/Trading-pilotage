@@ -32,7 +32,7 @@ async function folTick() {
   const P = Object.values(OR.pos).filter(folOf), O = folPend(); if (!P.length && !O.length && !Object.values(OR.ord).some(o => ordIsFolMark(o) || (ordIsCarrier(o) && folOf(o)))) return;
   FO.busy = true;
   try {
-    if (!CV.drAll) await cvDrLoad();
+    if (!CV.drAll) await cvDrLoad(); if (!CV.drAll) return; /* traits illisibles pour l'instant : une ligne qu'on ne voit pas n'est pas une ligne effacée */
     /* positions fermées : leur état ne sert plus */
     { const A = (CT.orFol || {}), dead = Object.keys(A).filter(id => !OR.pos[id]); if (dead.length) { const N = { ...A }; dead.forEach(id => delete N[id]); await ctSave({ orFol: N }); } }
     for (const F of [...P.map(folOf), ...O.map(x => x.F)]) await fmFor(F.s.inst, folLine(F.f.sl, F.s.inst), folLine(F.f.tp, F.s.inst)); /* jours fermés d'abord : un stop monté trop haut ne redescend jamais */

@@ -29,7 +29,7 @@ function btRead() {
 }
 /* ce qui manque ici ; relu au moment d'écrire, jamais d'après l'écran */
 async function btPlan(o) {
-  const here = ((await dbGet('meta', 'cvDraws')) || {}).byInst || {}, done = (await dbGet('meta', 'repris')) || { d: [], a: [] }, P = { dr: [], nd: 0, diff: 0, A: [], pics: 0, sty: null, styHere: false, here, done };
+  const rec = (await dbGet('meta', 'cvDraws')) || {}, here = rec.byInst || {}, done = (await dbGet('meta', 'repris')) || { d: [], a: [] }, P = { dr: [], nd: 0, diff: 0, A: [], pics: 0, sty: null, styHere: false, here, rec, done };
   for (const [inst, L] of Object.entries(o.dr)) {
     const key = Object.keys(here).find(k => btUp(k) === btUp(inst)) || cvInsts().find(k => btUp(k) === btUp(inst)) || inst, H = here[key] || [], ids = new Map(H.map(d => [d.id, d])), sh = new Set(H.map(btShape)), add = [];
     for (const d of L || []) {
@@ -86,28 +86,28 @@ async function btGo() {
     if (BT.on.d) for (const x of P.dr) { by[x.key] = [...(by[x.key] || []), ...btCopy(x.add)]; x.add.forEach(d => U.d.push(d.id)); }
     const A = BT.on.a ? P.A.map(a => { const r = recFix(btCopy(a)); h3Mig(r); if (BT.o.used.has(a.id) && !r.end) r.end = { k: 'beta', at }; return r; }) : [];
     U.a = A.map(a => a.id); U.nd = U.d.length; U.na = A.length; U.pics = A.reduce((n, a) => n + btPics(a).length, 0); U.inst = U.nd ? P.dr[0].key : '';
-    if (U.nd || U.na) await btWrite((M, S) => { if (U.nd) M.put({ id: 'cvDraws', byInst: by }); A.forEach(a => S.put(a)); M.put({ id: 'repris', d: [...P.done.d, ...U.d], a: [...P.done.a, ...U.a], at }); });
+    if (U.nd || U.na) await btWrite((M, S) => { if (U.nd) M.put({ ...P.rec, id: 'cvDraws', byInst: by }); A.forEach(a => S.put(a)); M.put({ id: 'repris', d: [...P.done.d, ...U.d], a: [...P.done.a, ...U.a], at }); });
     if (U.nd) { CV.drAll = null; await cvDrLoad(); }
     BT.undo = U; const form = setDirty();
     if (BT.on.s && P.sty) { const was = settings.utSty; await patchSettings(() => ({ utSty: btCopy(P.sty) })); U.sty = { was }; CV.us = null; }
-    await refresh(); if (U.nd) await btInst(P, U, form); if (!form) await loadSettings(); BT.st = 'done'; ordVib([20, 40, 20]);
+    await refresh(); if (U.nd) await btInst(P.dr.map(x => x.key), BT.o.set.pv, U, form); if (!form) await loadSettings(); BT.st = 'done'; ordVib([20, 40, 20]);
   } catch (e) { BT.st = BT.undo && (U.nd || U.na) ? 'done' : 'plan'; BT.err = `Rien n’a été repris : ${e.message}.`; if (BT.st === 'done') toast('Repris, sauf les réglages : ' + e.message, true); }
   cvDirty(); btDraw();
 }
-/* un instrument tracé dans la bêta et absent du graphique d'ici : ajouté aux favoris s'il reste de la place, avec sa valeur du point ; sinon c'est dit */
-async function btInst(P, U, form) {
-  for (const x of P.dr) {
-    const L = cvInsts(); if (L.some(k => btUp(k) === btUp(x.key))) continue; if (form || L.length >= 6) { U.miss.push(x.key); continue; }
-    const pv = pvParse(BT.o.set.pv)[btUp(x.key)], old = { favs: settings.favs, pv: settings.pv }; if (!('favs' in U.set)) U.set = old;
-    await patchSettings(s => ({ favs: [...L, x.key].join(', '), ...(pv && !pvParse(s.pv)[btUp(x.key)] ? { pv: [String(s.pv || '').trim(), `${btUp(x.key)}=${pv}`].filter(Boolean).join('\n') } : {}) }));
+/* un instrument tracé ailleurs et absent du graphique d'ici : ajouté aux favoris s'il reste de la place, avec sa valeur du point ; sinon c'est dit */
+async function btInst(keys, pvTxt, U, form) {
+  for (const key of keys) {
+    const L = cvInsts(); if (L.some(k => btUp(k) === btUp(key))) continue; if (form || L.length >= 6) { U.miss.push(key); continue; }
+    const pv = pvParse(pvTxt)[btUp(key)], old = { favs: settings.favs, pv: settings.pv }; if (!('favs' in U.set)) U.set = old;
+    await patchSettings(s => ({ favs: [...L, key].join(', '), ...(pv && !pvParse(s.pv)[btUp(key)] ? { pv: [String(s.pv || '').trim(), `${btUp(key)}=${pv}`].filter(Boolean).join('\n') } : {}) }));
   }
 }
 async function btUndo() {
   const U = BT.undo; if (!U || BT.st !== 'done') return; BT.st = 'busy'; ordVib(10);
   try {
-    const by = btCopy(((await dbGet('meta', 'cvDraws')) || {}).byInst || {}), D = new Set(U.d), A = new Set(U.a), done = (await dbGet('meta', 'repris')) || { d: [], a: [] };
+    const rec = (await dbGet('meta', 'cvDraws')) || {}, by = btCopy(rec.byInst || {}), D = new Set(U.d), A = new Set(U.a), done = (await dbGet('meta', 'repris')) || { d: [], a: [] };
     for (const k of Object.keys(by)) { by[k] = (by[k] || []).filter(d => !d || !D.has(d.id)); if (!by[k].length) delete by[k]; }
-    await btWrite((M, S) => { if (U.nd) M.put({ id: 'cvDraws', byInst: by }); A.forEach(id => S.delete(id)); M.put({ ...done, id: 'repris', d: done.d.filter(x => !D.has(x)), a: done.a.filter(x => !A.has(x)) }); });
+    await btWrite((M, S) => { if (U.nd) M.put({ ...rec, id: 'cvDraws', byInst: by }); A.forEach(id => S.delete(id)); M.put({ ...done, id: 'repris', d: done.d.filter(x => !D.has(x)), a: done.a.filter(x => !A.has(x)) }); });
     if (U.nd) { CV.drAll = null; await cvDrLoad(); } const form = setDirty(), back = { ...(U.sty ? { utSty: U.sty.was || {} } : {}), ...U.set }; if (Object.keys(back).length) { await patchSettings(() => back); CV.us = null; }
     await refresh(); if (!form) await loadSettings(); cvDirty(); nxClose(); toast('Reprise annulée : l’appli est comme avant.');
   } catch (e) { BT.st = 'done'; toast('Pas annulée : ' + e.message, true); }

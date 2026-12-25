@@ -9,6 +9,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
   REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
+  REPUBLIÉE le 25/12 à 10 h 13 (`trading-v5`, son « Oui ») avec « Tes tracés d'un appareil à l'autre » et sa ligne repliée. Essayé ici seulement : ni son téléphone ni sa tablette.
   Ses trades et phrases faits dans la bêta y restent. Les trades : pas demandés.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
@@ -598,8 +599,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**Dans la bêta, PAS ENCORE publié** : « Tes tracés d'un appareil à l'autre » (`60-traces.js`). Il a dit que ça ne concerne pas que la bêta ; question posée le 25/12 : publier ? La simulation de mise à jour passe (66/66).
-**En service (racine, `trading-v4`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… À cela près, la racine et `beta/` sont identiques (au manifeste et au « β » près).
+**Rien en attente dans la bêta** : tout est publié (`trading-v5`, 25/12, 10 h 13).
+**En service (racine, `trading-v5`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… La racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son PC.
 
 **À essayer par lui** (en démo pour les ordres)
