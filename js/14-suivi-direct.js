@@ -48,7 +48,32 @@ const curMoment = t => { const m = (t.tMoments || []).at(-1); return m && Date.n
 const sgLbl = k => (selfgList().find(x => x[0] === k) || [k, k])[1];
 const urLbl = k => (URGES.find(x => x[0] === k) || [k, k])[1];
 const moTone = m => m.st === 'hot' || (m.u || []).some(k => k !== 'hold') ? 'bad' : m.st === 'tense' ? 'warn' : m.st === 'calm' || (m.u || []).includes('hold') ? 'ok' : '';
-function momentTxt(m) { const S = LV_STATES.find(x => x[0] === m.st); return [S ? S[1] : '', ...(m.d || []).map(sgLbl), ...(m.u || []).map(k => 'envie : ' + urLbl(k).replace(/^\S+\s/, '').toLowerCase())].filter(Boolean).join(' · ') || '—'; }
+/* icônes au trait du relevé ; les libellés d'origine (avec leur dessin) restent dans l'historique des fiches */
+const MO_I = {
+  calm: '<circle cx="12" cy="12" r="8.5"/><path d="M8 10.300c.6-.8 1.700-.8 2.300 0M13.700 10.300c.6-.8 1.700-.8 2.300 0M8.500 14c1.800 2.200 5.200 2.200 7 0"/>',
+  tense: '<circle cx="12" cy="12" r="8.5"/><path d="M8.800 9.800v.4M15.200 9.800v.4M8.500 15.200l1.750-1.400 1.750 1.400 1.750-1.400 1.750 1.400"/>',
+  hot: '<path d="M12 21.500c-4 0-6.700-2.700-6.700-6.400 0-4.600 4.200-6.100 4.700-12.100 3.700 2 5 4.700 4.900 7.300.9-.5 1.500-1.300 1.700-2.300 1.500 1.800 2.100 4.100 2.100 7.100 0 3.700-2.700 6.400-6.700 6.400Z"/>',
+  greed: '<circle cx="12" cy="12" r="8.5"/><path d="M15.300 8.700a4.300 4.300 0 1 0 0 6.600M6.800 10.900h6M6.800 13.100h5.500"/>',
+  ego: '<path d="M5.500 18.500 4 8l4.500 3.500L12 5l3.500 6.500L20 8l-1.500 10.500Z"/>',
+  fear: '<path d="m3 7 6 6 4-4 8 9M15 18h6v-6"/>',
+  hope: '<path d="M2.500 18.500h19M6.500 18.500a5.500 5.500 0 0 1 11 0M12 4.500V8M4.200 10l2.300 2M19.800 10l-2.300 2"/>',
+  stubborn: '<path d="M3.500 5h17v14h-17ZM3.500 9.700h17M3.500 14.300h17M12 5v4.700M8 9.700v4.600M16 9.700v4.600M12 14.300V19"/>',
+  panic: '<path d="M13.500 2.500 5 13.500h6l-1.500 8 9-11.500h-6Z"/>',
+  impatience: '<circle cx="12" cy="12" r="8.5"/><path d="M12 7v5l3.500 2"/>',
+  discipline: '<path d="M12 3 5 5.800v5.700c0 4.500 3 7.600 7 9.500 4-1.900 7-5 7-9.500V5.800ZM8.800 11.800l2.300 2.300 4.100-4.300"/>',
+  cool: '<path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9M9.500 4.500 12 7l2.500-2.500M9.500 19.500 12 17l2.500 2.500"/>',
+  patience: '<path d="M6.500 2.500h11M6.500 21.500h11M7.500 2.500c0 5 9 5.500 9 9.500s-9 4.500-9 9.500M16.500 2.500c0 5-9 5.500-9 9.500s9 4.500 9 9.500"/>',
+  hold: '<circle cx="12" cy="12" r="8.5"/><path d="M9.700 8.800v6.400M14.300 8.800v6.400"/>',
+  cut: '<circle cx="6" cy="6.500" r="2.700"/><circle cx="6" cy="17.500" r="2.700"/><path d="M8.300 8 20.500 17M8.300 16 20.500 7"/>',
+  widen: '<path d="M4 4.500h16M12 8.500v11M7.500 15l4.500 4.500 4.500-4.500"/>',
+  add: '<path d="M12 5v14M5 12h14"/>',
+  tp: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4"/>',
+  pulse: '<path d="M2.500 12.500h4.500l2.500-7 4.500 13 2.500-6h5"/>'
+};
+const moIc = k => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${MO_I[k] || ''}</svg>`;
+const moTxt = l => String(l).replace(/^[^\wÀ-ÿ]+/, '');
+const moHead = (t, l, opt = '') => `<summary>${moIc('pulse')}<b>${l}</b>${opt && !(t.tMoments || []).length ? `<small>${opt}</small>` : ''}${momentStrip({ tMoments: (t.tMoments || []).slice(-5) })}${(n => n > 2 ? `<small aria-label="${n} relevés">${n}</small>` : n ? `<small>${plur(n, 'relevé')}</small>` : '')((t.tMoments || []).length)}${hmIc('down')}</summary>`;
+function momentTxt(m) { const S = LV_STATES.find(x => x[0] === m.st); return [S ? moTxt(S[1]) : '', ...(m.d || []).map(k => moTxt(sgLbl(k))), ...(m.u || []).map(k => 'envie : ' + moTxt(urLbl(k)).toLowerCase())].filter(Boolean).join(', ') || '—'; }
 function momentStrip(t) {
   const M = (t.tMoments || []).slice(-14); if (!M.length) return '';
   return `<span class="mo-strip" title="tes relevés pendant la position">${M.map(m => `<i class="${moTone(m)}"></i>`).join('')}</span>`;
@@ -56,14 +81,19 @@ function momentStrip(t) {
 function livePsyHtml(t) {
   const cm = curMoment(t), M = t.tMoments || [], past = (cm ? M.slice(0, -1) : M).slice().reverse();
   const left = cm ? Math.max(1, Math.ceil((MOMENT_MS - (Date.now() - toTs(cm.last || cm.at))) / 6e4)) : 0;
-  const on = (arr, k) => cm && (arr || []).includes(k) ? ' on' : '';
+  const b = (act, k, l, tn, on) => `<button type="button" class="mo-b ${tn}${on ? ' on' : ''}" data-lv-act="${act}" data-v="${k}" aria-pressed="${!!on}">${moIc(k)}<span>${esc(moTxt(l).replace('mon TP', 'mon\u00a0TP'))}</span></button>`;
+  const has = (arr, k) => !!cm && (arr || []).includes(k), D = selfgList(), dr = (k, l, c) => b('drive', k, l, c === 'pos' ? 'ok' : 'warn', has(cm && cm.d, k)), ms = k => `<div class="lv-msg" data-mo="${k}"></div>`;
+  const row = m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`;
+  /* la réponse s'écrit sous la rangée touchée : rien ne bouge au-dessus du doigt */
   return `<div class="mo">
-    <div class="mo-top">${cm ? `<span class="mo-live">● Relevé en cours</span><small class="hint">ajoute ce qui est vrai · se ferme dans ${left} min</small>` : `<b>Là, maintenant ?</b><small class="hint">touche ce qui est vrai, c’est enregistré tout de suite</small>`}</div>
-    <div class="lv-states">${LV_STATES.map(([k, l, , , tn]) => `<button type="button" class="qs ${tn}${cm && cm.st === k ? ' on' : ''}" data-lv-act="state" data-v="${k}">${l}</button>`).join('')}</div>
-    <div class="mo-sec"><small>Ce qui me pilote</small><div class="chips">${selfgList().map(([k, l, c]) => `<button type="button" class="chip ${c}${on(cm && cm.d, k)}" data-lv-act="drive" data-v="${k}">${esc(l)}</button>`).join('')}</div></div>
-    <div class="mo-sec"><small>J’ai envie de…</small><div class="chips">${URGES.map(([k, l, c]) => `<button type="button" class="chip ${c}${on(cm && cm.u, k)}" data-lv-act="urge" data-v="${k}">${l}</button>`).join('')}</div></div>
-    <div class="lv-msg"></div>
-    ${past.length ? `<div class="mo-tl"><small>Relevés précédents ${momentStrip({ tMoments: M.filter(m => m !== cm) })}</small>${past.slice(0, 3).map(m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`).join('')}${past.length > 3 ? `<details class="mo-more"><summary>${past.length - 3} plus ancien(s)</summary>${past.slice(3).map(m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`).join('')}</details>` : ''}</div>` : ''}
+    <p class="mo-top${cm ? ' live' : ''}">${cm ? `<b>Relevé en cours</b>, il se ferme dans ${left} min` : 'Touche ce qui est vrai : c’est noté aussitôt'}</p>
+    <div class="mo-g st">${LV_STATES.map(([k, l, , , tn]) => b('state', k, l, tn, !!cm && cm.st === k)).join('')}</div>${ms('state')}
+    <h4>Ce qui me pilote</h4>
+    <div class="mo-g dr">${D.filter(x => x[2] !== 'pos').map(x => dr(...x)).join('')}</div>
+    <div class="mo-g dp">${D.filter(x => x[2] === 'pos').map(x => dr(...x)).join('')}</div>${ms('drive')}
+    <h4>J’ai envie de</h4>
+    <div class="mo-g ur">${URGES.map(([k, l, c]) => b('urge', k, l, c === 'pos' ? 'ok' : 'bad', has(cm && cm.u, k))).join('')}</div>${ms('urge')}
+    ${past.length ? `<div class="mo-tl"><h4>Avant</h4>${past.slice(0, 3).map(row).join('')}${past.length > 3 ? `<details class="mo-more"><summary>${past.length - 3 > 1 ? `Les ${past.length - 3} plus anciens` : 'Le plus ancien'}</summary>${past.slice(3).map(row).join('')}</details>` : ''}</div>` : ''}
   </div>`;
 }
 /* enregistre un toucher dans le moment présent (ou en ouvre un) ; garde aussi les champs historiques pour les statistiques */
@@ -126,13 +156,13 @@ document.addEventListener('input', e => {
 function liveCardHtml(t, psy, compact, psyOpen) {
   const LK = typeof opLinked === 'function' && opLinked(t); /* ouverte chez cTrader : les gestes agissent là-bas, jamais une simple note qui ferait croire à une sortie */
   const st = stopState(t), since = (Date.now() - execTsOf(t)) / 6e4, le = lastEvt(t);
-  const px = (ic, v, cls = '') => `<span class="lv-px ${cls}">${ic} <b>${esc(pxTxt(v))}</b></span>`;
+  const px = (l, v, cls = '') => `<span class="lv-px ${cls}"><small>${l}</small><b>${esc(pxTxt(v))}</b></span>`;
   return `<div class="lv-card${compact ? ' compact' : ''} lvs-${st.k}" data-lv="${t.id}">
     <div class="lv-head"><div><b>${esc(t.tInstrument || '—')}</b> ${dirPill(t.tDirection)}</div><span class="badge ${st.tone}">${st.label}</span></div>
     <small class="hint lv-meta">${[since >= 0 ? '⏱ depuis ' + esc(fmtDur(since)) : '', latNowTxt(t), t.tMode ? esc(t.tMode) : '', t.tPrep === 'impulse' ? '⚡ entrée impulsive' : t.tPrep === 'mixed' ? '🫀 entrée au feeling' : ''].filter(Boolean).join(' · ')}</small>
     ${typeof opTag === 'function' ? opTag(t) : ''}
     ${posRuler(t) ? `<div class="lv-ruler" data-lvr="${t.id}">${typeof opRuler === 'function' ? opRuler(t) : posRuler(t)}</div>` : ''}
-    ${exPosLine(mlOfT(t))}<div class="lv-pxs">${px('➜', t.tEntryActual)}${px('⛔', t.tStop, st.k === 'open' || st.k === 'unk' ? '' : 'ok')}${trailOf(t) ? `<span class="lv-px ok"><b>${esc(exitPlanOf(t).label)}</b></span>` : px('🎯', t.tTarget)}${t.tLotActual ? `<span class="lv-px">lot <b>${LK && Number(t.ct.closedLots) > 0 ? `${ctLots(num(t.tLotActual) - t.ct.closedLots).replace('.', ',')} sur ` : ''}${esc(String(t.tLotActual).replace('.', ','))}</b></span>` : ''}</div>
+    ${exPosLine(mlOfT(t))}<div class="lv-pxs">${px('Stop', t.tStop, st.k === 'open' || st.k === 'unk' ? 'sl' : 'sl ok')}${px('Entrée', t.tEntryActual, 'ent')}${trailOf(t) ? `<span class="lv-px tp"><small>Sortie</small><b>${esc(exitPlanOf(t).label)}</b></span>` : px('Objectif', t.tTarget, 'tp')}${t.tLotActual ? `<span class="lv-px"><small>Lot</small><b>${LK && Number(t.ct.closedLots) > 0 ? `${ctLots(num(t.tLotActual) - t.ct.closedLots).replace('.', ',')} sur ` : ''}${esc(String(t.tLotActual).replace('.', ','))}</b></span>` : ''}</div>
     ${LK && !trailOf(t) ? (x => x ? `<div class="lv-trail">🪜 <b>${x.h}</b>. ${x.s}</div>` : '')(trTxt(String(t.ct.posId))) : ''}
     ${trailOf(t) && t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId] ? `<div class="lv-trail">🤖 ${esc(exitPlanOf(t).label)} : l’appli pose le break even et active le suiveur pour toi tant qu’elle est ouverte. Ne coupe pas à la main.</div>` : ''}
     ${trailOf(t) && !(t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId]) ? (() => { const P = exitPlanOf(t); if (LK && (OR.pos[String(t.ct.posId)] || {}).trailingStopLoss) return '<div class="lv-trail">🪜 Suiveur actif chez cTrader. Laisse-le faire, ne coupe pas à la main.</div>'; if (LK) return `<div class="lv-trail">${esc(P.label)} : personne ne l’applique pour l’instant. <button type="button" class="small-btn" data-lv-act="pilot">🤖 Appliquer mon plan</button></div>`; return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
@@ -149,7 +179,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>`}
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}><summary>🫀 Comportement maintenant ${momentStrip(t)}${(t.tMoments || []).length ? ` <span class="hint">· ${plur((t.tMoments || []).length, 'relevé')}</span>` : ''}</summary>${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
+    ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}>${moHead(t, 'Comportement maintenant')}${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
     ${LK ? opCloseHtml(t) : ''}
     ${xcHtml(t)}
@@ -166,7 +196,7 @@ async function liveSave(t0, patch, label, more = []) {
   if (window.__lvAfter) window.__lvAfter(updated.id);
   return updated;
 }
-function lvMsg(card, tone, html) { const m = card.querySelector('.lv-msg'); if (m) m.innerHTML = html ? `<div class="cf-ch ${tone}">${html}</div>` : ''; }
+function lvMsg(card, tone, html, k) { card.querySelectorAll('.lv-msg').forEach(x => { x.innerHTML = ''; }); const m = (k && card.querySelector(`.lv-msg[data-mo="${k}"]`)) || card.querySelector('.lv-msg'); if (m) m.innerHTML = html ? `<div class="cf-ch ${tone}">${html}</div>` : ''; }
 function openLiveIn(id, tab, cp) { window.__mgFrom = document.querySelector('.page.active')?.id || ''; go('journal'); showT(id, false, 'edit', tab); if (cp) setTimeout(() => document.querySelector(`#tDetail [data-cp="${cp}"]`)?.click(), 80); }
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-lv-act]'); if (!b) return;
@@ -199,9 +229,9 @@ document.addEventListener('click', async e => {
     if (!u) return;
     const c2 = document.querySelector(`#tDetail [data-lv="${t0.id}"]`) && card.closest('#tDetail') ? card : (document.querySelector(`[data-lv="${t0.id}"]`) || card);
     if (undo) { lvMsg(c2, '', ''); return; }
-    if (a === 'urge') { const [tone, txt] = urgeReply(b.dataset.v, t0); lvMsg(c2, tone, esc(txt)); }
-    else if (a === 'state' && b.dataset.v === 'hot') lvMsg(c2, 'bad', 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.');
-    else lvMsg(c2, 'ok', '✓ Ajouté au relevé.');
+    if (a === 'urge') { const [tone, txt] = urgeReply(b.dataset.v, t0); lvMsg(c2, tone, esc(txt), a); }
+    else if (a === 'state' && b.dataset.v === 'hot') lvMsg(c2, 'bad', 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.', a);
+    else lvMsg(c2, '', '');
     return;
   }
 });

@@ -28,3 +28,4 @@ fxSync('t');
     toast('Stockage local indisponible (mode privé ?).', true);
   }
 })();
+txScan(document.body); /* ce qui est écrit dans la page elle-même */

@@ -12,7 +12,6 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ensuite : annuler la 2ᵉ, fermer la 1ʳᵉ, remettre sa perte max (750 €) : raison à écrire, appliquée le lendemain, donc avant lundi. Ces positions comptent « sans fiche ».
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
-- **EN ATTENTE DANS LA BÊTA (25/12 au soir, pas publié, question posée)** : Journal en blocs séparés et « Comportement maintenant » refait. Voir « DES BLOCS QU'ON DISTINGUE ».
 
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
@@ -614,7 +613,14 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
   - COMPORTEMENT MAINTENANT (même message : « on remet le visuel et l'agencement au goût du jour ? » ; `14-suivi-direct.js`, `livePsyHtml`, `mo-*`, icônes `MO_I`). Le même bloc sur l'Accueil et dans la fiche (Gestion).
     · Trois questions, 18 cases alignées, icônes au trait au lieu des dessins de clavier ; éteinte = calme, allumée = pleine (vert, orange, rouge). La réponse s'écrit SOUS la rangée touchée (`data-mo`), une seule à la fois ; rien ne bouge sous le doigt (vérifié).
       « ✓ Ajouté au relevé » n'existe plus : la case pleine et « Relevé en cours » le disent. Données et historique inchangés (les libellés d'origine restent dans `SELFG`, `URGES`, `LV_STATES`, `moTxt` enlève le dessin à l'affichage).
-    · Le reste de la carte « En cours » (Graph, Break even, Stop / TP, prix) a encore ses emojis : pas demandé, proposé.
+  - LE MÊME HABILLAGE PARTOUT (25/12, 21 h 57, sa demande : « s'il y a d'autres endroits où l'on peut faire cette refonte visuelle, le faire »). Visuel seulement. Essais : `tests/visuel.py` (19 écrans, deux tailles).
+    · ICÔNES (`65-icones.js`, `TX_M` = emoji → dessin et couleur, `TX_P` = dessins) : le code et les données gardent leurs emojis, un observateur les remplace À L'AFFICHAGE, avant que l'écran se peigne. L'emoji reste dans `<desc>` : `textContent` rend le même texte, `inner_text` non.
+      Nouvel emoji dans un écran = l'ajouter à `TX_M`, sinon l'essai le signale. Exclus : champs qu'il tape, feuille d'ordre, graphique, éditeur de captures (`TX_OUT`). Un emoji écrit par lui dans une note est aussi dessiné au trait quand elle s'affiche ; sa note n'est pas modifiée.
+      Une boîte en colonne (flex column, grid) sépare l'icône de son mot : mettre les deux dans un `<span>`. Ne jamais comparer `innerHTML` à ce qu'on vient d'écrire (il a changé) : garder `el._h`.
+    · Cartes nettement plus claires que le fond (`--hs`), un filet et 32 px à chaque titre de groupe (Accueil, Évolution, Préparer, Réglages), une idée = une carte. Fiche du Journal : plus de cadre dans un cadre ni de barre à gauche.
+    · Carte « En cours » : Stop, Entrée, Objectif, Lot en quatre cases, dans l'ordre de la barre ; mêmes boutons, mêmes gestes, mêmes sécurités.
+    · Corrigé au passage : à 320 px, la fiche en gestion dépassait de 14 px.
+    · Pas touchés : graphique et ticket (déjà au trait).
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -655,6 +661,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
   Le 25/12 vers 13 h 30 : `pouce` tombait à cette heure-là (son toucher finissait sous le bouton DAX), corrigé dans l'essai ; `idees` toujours comme dit plus haut.
   Le 25/12 au soir, après le robot v6 (`robot6` 93, `reserve` 122) : toute la série des ordres repassée, plus 10 suites de 70 événements au hasard (appli et robot ouverts, fermés, arrêtés) : jamais deux entrées pour une, jamais plus que la ligne d'arrêt.
   `feries` (« sans horaires, D1 ») échoue ce vendredi soir, À L'IDENTIQUE sur l'ancien code : instrument sans horaires connus, dessin D1 seulement, marché fermé. À regarder : défaut de l'essai ou du dessin ?
+  Le 25/12 vers 23 h, vendredi, marché fermé : `multi` (« quatre cassures »), `ligne` (« la cassure part ») et `origine` (« aucun prix coupé », film pas dessiné) échouent À L'IDENTIQUE sur l'ancien code ; ils passaient dans la soirée.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -677,7 +684,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée avec le robot v6, installé le même soir) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En service** : publié le 25/12 vers 23 h 30 (`trading-v12`, sa demande de 21 h 57 : « Puis ensuite, publi sur l'app originale ») : Journal en blocs, « Comportement maintenant » et le même habillage sur tous les écrans. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**Avant** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée avec le robot v6, installé le même soir) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -685,7 +693,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v11`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v11, racine et `beta/` étaient identiques (au manifeste et au « β » près) ; la bêta a depuis les deux écrans refaits du 25/12 au soir.
+**En service (racine, `trading-v12`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v12, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
@@ -743,7 +751,7 @@ Principes : pas de culpabilisation après une faute, choc seulement avant d'entr
 **Regard sur l'ensemble (24/12, 23 h)** : cinq points proposés, tous acceptés et faits dans la nuit (« UNE IDÉE = UN SEUL FIL »).
 
 **Idées proposées, pas commencées** : zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; 
-carte « En cours » et fiche encore en emojis.
+revoir l'agencement (pas seulement l'habillage) de la fiche en écriture.
 
 **Compte de test** : FTMO Demo 7634451 (GER40.cash = DAX, 1 € / point / lot). Jeton « Trading » OK sur le téléphone (bêta).
 Il va aussi connecter son PC (navigateur, bêta) avec un 2ᵉ jeton ; les données ne sont pas partagées entre appareils.
