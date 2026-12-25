@@ -14,6 +14,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **ROBOT V5 INSTALLÉ LE 25/12 vers 10 h 36** : compilé du premier coup (photo : « Construction de l'algorithme réussie », 1 312 lignes), relancé dans le cloud (démo, AUDCAD h1) ; l'appli dit « garde-fous compris » sur son téléphone. Toute mention plus bas de « v5 pas installée » ou « jamais compilée » date d'AVANT.
   Export `.algo` de la v5 : pas encore confirmé. Les garde-fous n'ont pas encore agi en vrai. cTrader l'arrête vers le 1er janvier.
+- **ROBOT V6 COMPILÉ LE 25/12 vers 21 h 15** (photo : « Construction de l'algorithme réussie », 1 627 lignes, cTrader 5.10.37), export `.algo` fait (dit par lui). L'instance cloud AUDCAD h1 tourne sur la photo, mais rien n'y dit si elle a été relancée APRÈS la compilation :
+  à confirmer par l'appli (« ta réserve compris » = v6 ; « Mise à jour à faire » = encore la v5). Toute mention plus bas de « v6 jamais compilée » date d'AVANT. La réserve n'a pas encore tourné en vrai.
 - **PUIS LES ESSAIS EN DÉMO, UN SEUL À LA FOIS, téléphone** : C (ligne d'arrêt basse, deux entrées armées, appli FERMÉE, une petite perte → les deux retirées) ; D (« Une seule des deux » : deux horizontales proches, appli fermée) ; E (sortie à l'heure : petite position, 1 h) ; F (filet : montant bas, petite perte).
   RIEN de tout ça n'a tourné en vrai : il ne doit pas compter dessus d'ici là. Le 25/12, DAX et Dow fermés : BTC s'il cote. cTrader arrête le robot seul au bout de 7 jours, à relancer depuis cTrader Mobile → Algo.
 - **DÉFAUT GRAVE CORRIGÉ LE 24/12 AU SOIR** : après un jour férié, l'ordre sur une oblique n'était plus sur la ligne dessinée (120 points pour 5 pts/h). Voir « JOURS FERMÉS ». Il a été prévenu de ne pas utiliser d'oblique sur DAX / Dow avant la correction ; le robot v4 garde le défaut, donc appli fermée : attendre la v5.
@@ -669,7 +671,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
 **En service (racine, `trading-v11`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v11, racine et `beta/` sont identiques (au manifeste et au « β » près).
-Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 est écrite dans le dépôt, PAS installée, jamais compilée.
+Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : compilée par lui le 25/12 à 21 h 15, relance dans le cloud à confirmer (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -701,11 +703,11 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. L
 28. Reprendre de la bêta : rien en double sur le graphique ?
 29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 30. Plusieurs positions : la ligne en dit-elle assez sans l'ouvrir ? Retrouve-t-il vite la bonne quand deux sont sur le même instrument ?
-32. ROBOT V6 À INSTALLER sur l'ordi (vers le 1er janvier, quand cTrader arrête l'autre), puis essai G : une entrée en réserve, appli FERMÉE, position à break even depuis cTrader → s'arme-t-elle, une seule fois ?
+32. ROBOT V6, essai G : une entrée en réserve, appli FERMÉE, position à break even depuis cTrader → s'arme-t-elle, une seule fois ?
 31. Réserve, en démo : une petite position, une entrée trop grosse en réserve, la position à break even → s'arme-t-elle ? Le nombre de positions du jour la bloque-t-il trop souvent ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
-**À faire sur son PC (accès temporaire)** : rien, sauf l'export `.algo` de la v5 s'il n'est pas fait. Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
+**À faire sur son PC (accès temporaire)** : rien, si l'instance cloud a bien été relancée avec la v6 (export `.algo` de la v6 fait). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.
 **Essais C à F (téléphone, démo), à faire** : en tête de ce fichier. Puis lui demander le montant de son filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
 
 **À chaque publication (seulement avec son accord)**
