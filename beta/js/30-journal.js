@@ -127,7 +127,7 @@ function jPrepRow(t) {
   const px = pxTxt;
   return `<div class="jw"><button type="button" class="jr prep" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">entrée ${esc(px(t.tEntryPlan))}, stop ${esc(px(t.tStop))}</span></span>${hmIc('go')}</button>${xcHtml(t, true)}</div>`;
 }
-const jSec = (h, r, body) => `<section class="js"><h3><span>${h}</span>${r}</h3><div class="js-l">${body}</div></section>`;
+const jSec = (h, r, body) => `<section class="js"><h3><span>${h}</span><i></i>${r}</h3><div class="js-l">${body}</div></section>`;
 
 /* ---------- filtres : la légende d'abord, le reste dans un tiroir ---------- */
 const J_MORE = [['today', 'Aujourd’hui'], ['review', 'Sortie à relire'], ['prep', 'Préparées'], ['open', 'En cours'], ['retro', 'Sans fiche avant'], ['impulse', 'Impulsives'], ['skip', 'Pas prises']];

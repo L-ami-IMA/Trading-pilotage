@@ -231,7 +231,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
         <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
       ${LK ? '' : '<small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small>'}</div>
-      <details class="mg-mo-d"${curMoment(t) ? ' open' : ''}><summary>🫀 Noter mon état maintenant <span class="hint">· facultatif</span> ${momentStrip(t)}</summary><div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
+      <details class="mg-mo-d"${curMoment(t) ? ' open' : ''}>${moHead(t, 'Noter mon état maintenant', 'facultatif')}<div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
       ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>

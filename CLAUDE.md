@@ -6,6 +6,14 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 ## Pour reprendre (à lire d'abord)
 
+- **À FAIRE AVEC LUI LE SAMEDI 26/12 (sa demande du 25/12, 21 h 26 : « pour que l'on fasse ça demain ») : ESSAI G, la réserve appli fermée, en démo, dans l'appli ORIGINALE, sur BTC s'il cote** (DAX fermé jusqu'à lundi). Le guider pas à pas, une étape à la fois :
+  1. Réglages → Limites du jour → Perte max par jour : 30 € (immédiat). 2. Une petite position, environ 20 € exposés. 3. Une 2ᵉ entrée à un prix LOIN du marché, environ 20 € exposés → le ticket dit « Il manque… » → « Mettre en réserve ».
+  4. Dès que la 1ʳᵉ est en gain : appli FERMÉE, puis son stop à l'entrée depuis cTrader. 5. Une minute, rouvrir : la 2ᵉ doit être passée de « En réserve » à « Attend un prix », UNE seule fois.
+  Ensuite : annuler la 2ᵉ, fermer la 1ʳᵉ, remettre sa perte max (750 €) : raison à écrire, appliquée le lendemain, donc avant lundi. Ces positions comptent « sans fiche ».
+  Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
+  Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
+- **EN ATTENTE DANS LA BÊTA (25/12 au soir, pas publié, question posée)** : Journal en blocs séparés et « Comportement maintenant » refait. Voir « DES BLOCS QU'ON DISTINGUE ».
+
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
   REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
@@ -600,6 +608,13 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · UNE SEULE DES DEUX AVEC UNE ENTRÉE EN RÉSERVE : `duoOpp` propose aussi « r:<id> » ; liens tenus par `rsLinks`, « délier » sur sa carte (`rsUnlink`). Marche aussi sans robot.
     · Pas vérifié en vrai : que cTrader accepte un ordre à 190 % du prix, et `PipValue` sur GER40.
     · Ne pas ouvrir l'appli originale (v10 et avant) à côté de la bêta avec une réserve : elle ne connaît pas ces ordres et les montrerait comme des ordres qui attendent.
+  - DES BLOCS QU'ON DISTINGUE (25/12, 21 h 26, sa capture du Journal : « les séparations ne sont pas assez claires, tout s'enchaîne »). Visuel seulement. Essais : `tests/visuel.py`.
+    · Journal, Positions et Idées : un titre de groupe avec son filet et 32 px au-dessus, UNE position = UNE carte plus claire, 9 px entre deux, « Plan respecté ? » dans un bandeau plus sombre de SA carte. Ce qui est en cours est sur fond bleu (maintenant), le reste gris-bleu (passé).
+      À garder pour toute liste : jamais deux lignes seulement séparées par un trait d'un pixel à peine visible.
+  - COMPORTEMENT MAINTENANT (même message : « on remet le visuel et l'agencement au goût du jour ? » ; `14-suivi-direct.js`, `livePsyHtml`, `mo-*`, icônes `MO_I`). Le même bloc sur l'Accueil et dans la fiche (Gestion).
+    · Trois questions, 18 cases alignées, icônes au trait au lieu des dessins de clavier ; éteinte = calme, allumée = pleine (vert, orange, rouge). La réponse s'écrit SOUS la rangée touchée (`data-mo`), une seule à la fois ; rien ne bouge sous le doigt (vérifié).
+      « ✓ Ajouté au relevé » n'existe plus : la case pleine et « Relevé en cours » le disent. Données et historique inchangés (les libellés d'origine restent dans `SELFG`, `URGES`, `LV_STATES`, `moTxt` enlève le dessin à l'affichage).
+    · Le reste de la carte « En cours » (Graph, Break even, Stop / TP, prix) a encore ses emojis : pas demandé, proposé.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -670,7 +685,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v11`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v11, racine et `beta/` sont identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v11`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v11, racine et `beta/` étaient identiques (au manifeste et au « β » près) ; la bêta a depuis les deux écrans refaits du 25/12 au soir.
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
