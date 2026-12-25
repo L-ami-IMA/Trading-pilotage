@@ -1855,7 +1855,6 @@ body.or-on .cv-wrap:has(.cv-hint:not(.hide)) .cv-hint{max-width:calc(100% - 120p
 .ln-home .lh-t b{font-size:14.5px}
 .ln-home .lh-t small{font-size:12px;opacity:.85}
 .ln-home .lh-go{font-size:22px;opacity:.6}
-#jArmed:not(:empty){margin:0 0 10px}
 
 /* positions ouvertes (Accueil, Journal) et préparation d'une entrée armée */
 .op-row{border-color:#3f7cc4;background:#10233b}.op-row.safe{border-color:#2f8a63;background:#0f2a20}.op-row.toask{border-color:#c9952f;background:#2a2010}
@@ -2837,3 +2836,8 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .or-fol.two{flex-wrap:wrap}.or-fol.two>span:first-child{flex-basis:100%}
 @media(max-width:379px){.ml-r{grid-template-columns:minmax(0,88px) minmax(0,1fr) 92px 14px;gap:9px;padding-left:11px;padding-right:10px}.ml-r.pend{grid-template-columns:minmax(0,66px) minmax(0,1fr) auto 14px}.ml-w small i{display:none}.ml-w b{font-size:15.5px}}
 .or-panel:has(.ml) .or-top{position:sticky;top:0;z-index:5;margin-inline:-12px;padding-inline:12px;background:var(--or-bg)}
+
+/* Journal : en cours, en attente, armées */
+.ml-tabs{display:flex;gap:6px;padding:5px;border-radius:18px;background:var(--or-s1)}.ml-tabs button{flex:1 1 0;min-width:0;min-height:46px;margin:0;padding:0 6px;border:0;border-radius:14px;background:none;color:var(--or-mu);font-size:14px;font-weight:600;white-space:nowrap}.ml-tabs button b{margin-right:6px;font-size:16.5px;color:#fff}.ml-tabs button.on{background:#17395f;color:#fff}.ml-tabs button:is(.o,.l).on{background:#4a3413}.ml-tabs button:active{filter:brightness(1.25)}
+.ml-sum{margin:3px 6px 1px;font-size:13px;color:var(--or-mu)}.ml-sum em{font-style:normal;font-weight:700;color:#ff8a96}.ml-r .ml-n.m{color:var(--or-mu)}.ml-r.go>.ci{transform:rotate(-90deg)}.ml-g .op-prep{margin:5px 0 2px}.idc .ml-r{background:var(--or-s2);margin-top:8px;grid-template-columns:auto minmax(0,1fr) auto 16px;gap:16px}.idc .ml-w b{display:none}
+@media(max-width:379px){.ml-tabs button{font-size:13px;padding:0 3px}.ml-tabs button b{margin-right:4px;font-size:15px}}

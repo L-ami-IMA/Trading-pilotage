@@ -163,7 +163,7 @@ async function opSyncRead(c) {
   OP.exCache = null; await opRun(true);
 }
 /* connexion gardée tant qu'une position est ouverte (appli visible) ; coup d'œil à chaque ouverture ou retour */
-const opNeed = () => Date.now() < OP.until || trades.some(t => t.ct && t.ct.posId && isExec(t) && !isClosed(t)) || Object.keys(OR.pos).length > 0;
+const opNeed = () => Date.now() < OP.until || trades.some(t => t.ct && t.ct.posId && isExec(t) && !isClosed(t)) || Object.keys(OR.pos).length > 0 || ordListOrds().length > 0; /* un ordre qui attend : son déclenchement doit se voir aussi */
 function opPeek() { if (typeof ordOn !== 'function' || !ordOn() || document.hidden) return; OP.until = Date.now() + 2e4; ordEnsure(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden) opPeek(); });
 
@@ -231,14 +231,8 @@ function opRow(o) {
     <span class="lh-t"><b>${esc(o.inst)} ${o.d > 0 ? 'achat' : 'vente'} · ${esc(String(o.lot).replace('.', ','))} lot${num(o.lot) >= 2 ? 's' : ''}</b><span class="op-px">➜ ${esc(o.e)} <i>⛔ ${esc(o.s || 'aucun stop vu')}</i> ${o.badge}</span><small>depuis ${esc(fmtDur((Date.now() - o.ts) / 6e4))} · ${o.sub}</small></span><span class="lh-go">›</span></button>`;
 }
 function opRiskBadge(v, st) { return st && (st.k === 'be' || st.k === 'lock') ? `<b class="tc-ok">${st.label}</b>` : Number.isFinite(v) && v > 0 ? `<b class="tc-bad">risque ${opEur(v)}</b>` : '<b class="tc-warn">risque inconnu</b>'; }
-/* Journal : bloc « En cours » en tête ; ces positions ne sont pas répétées dans la liste */
-function opHeadHtml(f, asks) {
-  const A = asks ? opAsk() : [], T = trades.filter(t => isExec(t) && !isClosed(t) && f(t)).sort((a, b) => execTsOf(b) - execTsOf(a));
-  if (!A.length && !T.length) return '';
-  return `<section class="js"><h3><span>En cours</span></h3><div class="js-l">${opFreshHtml()}`
-    + A.map(p => opRow({ cls: 'toask', attr: 'data-op-ask', d: sgn(p.dir), inst: p.instr, lot: ctLots(p.lots), e: opPx(ctRaw(p.entry, p.digits)), s: opPx(ctRaw(p.stop, p.digits)), badge: opRiskBadge(opRisk(p)), ts: p.openTs, sub: '<b class="tc-warn">❓ quelle fiche ? touche pour répondre</b>' })).join('')
-    + T.map(t => { const st = stopState(t), r = riskOpen(t); return opRow({ cls: st.k === 'be' || st.k === 'lock' ? 'safe' : '', attr: `data-op-t="${t.id}"`, d: sgn(t.tDirection), inst: t.tInstrument || '—', lot: t.tLotActual || t.tLotPlan || '—', e: opPx(t.tEntryActual), s: opPx(t.tStop), badge: opRiskBadge(r.v, st), ts: execTsOf(t), sub: t.auto ? `⚡ non préparée · ${OP_FROM[t.auto.from] || ''}` : t.source === 'retro' ? '⚡ saisie après l’entrée' : '📋 préparée' }); }).join('') + '</div></section>';
-}
+/* position dont on ne sait pas encore quelle fiche la raconte : sa ligne au Journal (le reste de « En cours » : mlJournal, 61) */
+const opAskRows = A => A.map(p => opRow({ cls: 'toask', attr: 'data-op-ask', d: sgn(p.dir), inst: p.instr, lot: ctLots(p.lots), e: opPx(ctRaw(p.entry, p.digits)), s: opPx(ctRaw(p.stop, p.digits)), badge: opRiskBadge(opRisk(p)), ts: p.openTs, sub: '<b class="tc-warn">❓ quelle fiche ? touche pour répondre</b>' })).join('');
 const opAskHtml = () => opAsk().map(ctCardHtml).join('');
 document.addEventListener('click', async e => {
   const r = e.target.closest('[data-op-t]'), a = e.target.closest('[data-op-ask]'), n = e.target.closest('[data-op-none]'), p = e.target.closest('[data-ln-prep]');

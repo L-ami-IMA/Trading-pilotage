@@ -764,12 +764,12 @@ function lnHomeHtml(L0) {
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;
   }).join('');
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-ln-open]'); if (b) ordOpen({ fresh: false, tab: 'pos' }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ln-open]'); if (b) mlShow('l' + b.dataset.lnOpen); });
 /* rafraîchit Accueil / Journal quand une entrée change d'état (seulement si ce qu'on y montre a changé) */
 let LN_VSIG = '';
 function lnViewsRefresh() {
-  const sig = lnList().map(s => s.sid + s.state + (s.ordPx || '') + (s.robot ? 1 : 0) + (s.fid || '')).join('|'); if (sig === LN_VSIG) return; LN_VSIG = sig;
-  try { if (curPage === 'home' && typeof renderHome === 'function') renderHome(); if (curPage === 'journal' && typeof jArmedRender === 'function') jArmedRender(); } catch (e) { }
+  const sig = lnList().map(s => s.sid + s.state + (s.ordPx || '') + (s.robot ? 1 : 0) + (s.fid || '')).join('|') + '/' + ordListOrds().map(o => [o.orderId, o.limitPrice || o.stopPrice, o.stopLoss, o.takeProfit].join(':')).sort().join('|'); if (sig === LN_VSIG) return; LN_VSIG = sig;
+  try { if (curPage === 'home' && typeof renderHome === 'function') renderHome(); if (curPage === 'journal' && typeof renderTrades === 'function' && !$('jListCard').classList.contains('hide')) renderTrades(); } catch (e) { }
 }
 setInterval(() => { lnTick().catch(() => { }); }, 15000);
 setInterval(() => { try { lnViewsRefresh(); } catch (e) { } }, 3000);

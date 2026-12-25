@@ -16,7 +16,7 @@ RICH="""async()=>{const L=trades.filter(isClosed).sort((a,b)=>execTsOf(b)-execTs
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     ctx,p,e=opened(b,'plein'); p.evaluate(RICH); p.evaluate("go('journal')"); p.wait_for_timeout(500)
-    T('pas de bandeau de séance',not vis(p,'#sessionBar')); T('en cours en tête',vis(p,'#jOpen .op-row')); T('frise',p.locator('#jFrise rect').count()==13)
+    T('pas de bandeau de séance',not vis(p,'#sessionBar')); T('en cours en tête',vis(p,'#jOpen .ml-r')); T('frise',p.locator('#jFrise rect').count()==13)
     n=lambda s:p.locator(s).count()
     ok,bad,w=[int(p.locator(f'#jLeg .{k} b').inner_text()) for k in ('ok','bad','wait')]; print(ok,bad,w); T('compte = 13',ok+bad+w==13); T('phrase',p.locator('#jHead').inner_text().replace('\n','')==f'{ok} positions sur {ok+bad} dans tes règles')
     snap(p,'liste',True)
@@ -26,7 +26,7 @@ with sync_playwright() as pw:
     T('frise : une position choisie',vis(p,'.jc-p') and n('#jFrise .on')==1); snap(p,'frise'); idp=p.locator('.jc-p').get_attribute('data-t'); p.tap('.jc-p'); p.wait_for_timeout(500); T('ouvre la bonne fiche',p.locator('#tDetail').get_attribute('data-tid')==idp)
     p.evaluate('history.back()'); p.wait_for_timeout(500); T('retour à la liste',vis(p,'#tList'))
     p.tap('#jFiltBtn'); p.wait_for_timeout(250); snap(p,'filtres'); T('tiroir : instruments',n('[data-jin]')>=2)
-    p.tap('[data-jin=BTC]'); p.wait_for_timeout(200); T('BTC seul',n('#tList .jr')==1 and n('#jOpen .op-row')==0); p.tap('#jFiltBtn'); p.wait_for_timeout(200); T('filtre actif rappelé',vis(p,'#jAct [data-jclr=in]')); p.tap('#jAct [data-jclr=in]'); p.wait_for_timeout(200)
+    p.tap('[data-jin=BTC]'); p.wait_for_timeout(200); T('BTC seul',n('#tList .jr')==1 and n('#jOpen .ml-r')==0); p.tap('#jFiltBtn'); p.wait_for_timeout(200); T('filtre actif rappelé',vis(p,'#jAct [data-jclr=in]')); p.tap('#jAct [data-jclr=in]'); p.wait_for_timeout(200)
     p.tap('#jFiltBtn'); p.tap('[data-jst=skip]'); p.wait_for_timeout(250); p.tap('#jFiltBtn'); T('pas prises',n('[data-unskip]')==2); snap(p,'skip'); p.locator('[data-unskip]').first.tap(); p.wait_for_timeout(400); T('remise en préparée',n('[data-unskip]')==1); p.tap('#jAct [data-jclr=st]'); p.wait_for_timeout(200)
     # question plan
     q0=n('.jq [data-v=yes]'); idq=p.locator('#tList .jq[data-jq]').first.get_attribute('data-jq'); p.locator('.jq [data-v=yes]').first.tap(); p.wait_for_timeout(600)
@@ -38,7 +38,7 @@ with sync_playwright() as pw:
     p.tap('.jn button:last-child'); p.wait_for_timeout(400); T('voisine',p.locator('#tDetail').get_attribute('data-tid')==ids[3]); p.tap('.jn button:last-child'); p.wait_for_timeout(400); snap(p,'det2'); p.evaluate('history.back()'); p.wait_for_timeout(500); T('un seul retour suffit',vis(p,'#tList'))
     p.evaluate(f"showT('{ids[6]}')"); p.wait_for_timeout(400); p.locator('#tDetail details.rfold').nth(0).locator('> summary').tap(); p.locator('#tDetail details.rfold').nth(1).locator('> summary').tap(); p.wait_for_timeout(300); snap(p,'det3',True)
     p.tap('#bilanStickySave'); p.wait_for_timeout(600); T('édition',vis(p,'#tTabs') and vis(p,'.je-h') and not vis(p,'.jn')); snap(p,'edit-det',True); T('retour lecture',vis(p,'.modebar [data-mode=read]')); p.tap('.modebar [data-mode=read]'); p.wait_for_timeout(300); T('relue',vis(p,'.jh')); p.tap('#bilanStickyBack'); p.wait_for_timeout(500); T('liste',vis(p,'#tList'))
-    p.tap('#jOpen .op-row'); p.wait_for_timeout(700); snap(p,'live-det',True); p.evaluate('history.back()'); p.wait_for_timeout(500)
+    p.tap('#jOpen .ml-r'); p.wait_for_timeout(700); snap(p,'live-det',True); p.evaluate('history.back()'); p.wait_for_timeout(500)
     p.locator('#journal .jsw button').nth(1).tap(); p.wait_for_timeout(300); T('analyses',n('#aList .jr')==4 and n('#aList .us')==2); snap(p,'ana'); p.tap('#aLeg .ok'); p.wait_for_timeout(200); T('opportunités',n('#aList .jr')==2); p.tap('#aLeg .ok'); p.tap('#aFiltBtn'); p.fill('#aSearch','dj'); p.wait_for_timeout(200); T('recherche',n('#aList .jr')>=1); snap(p,'anaf'); p.tap('#aFiltReset'); p.tap('#aFiltBtn'); p.locator('#aList [data-a=an0]').tap(); p.wait_for_timeout(500); snap(p,'anadet',True); p.evaluate('history.back()'); p.wait_for_timeout(400)
     p.locator('[data-aprep]').first.tap(); p.wait_for_timeout(500); T('préparer depuis l’analyse',vis(p,'#prepare'))
     print(' erreurs',e); T('aucune erreur',not e); ctx.close()

@@ -387,7 +387,7 @@ function go(pageId, fromPop) {
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === tab));
   syncDock();
   if (pageId === 'home') renderHome();
-  if (pageId === 'journal' && typeof jArmedRender === 'function') try { jArmedRender(); } catch (e) { }
+  if (pageId === 'journal' && typeof jOpenRender === 'function') try { jOpenRender(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'prepare') onEnterPrepare();
   if (pageId === 'activation') openActPage();

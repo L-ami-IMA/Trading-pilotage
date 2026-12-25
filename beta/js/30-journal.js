@@ -145,20 +145,14 @@ function jFiltHtml() {
 const jActive = () => { const st = $('jStatus').value, m = J_MORE.find(x => x[0] === st); return [m ? ['st', m[1]] : null, jQ() ? ['in', $('jSearch').value.toUpperCase()] : null, jM() ? ['md', jM()] : null].filter(Boolean); };
 
 /* ---------- en cours et armées : en tête, dès qu'elles existent ---------- */
-function jOpenRender() {
-  const st = $('jStatus').value, f = t => jMatch(t) && passStatus(t, st), asks = ['', 'today', 'open'].includes(st) && !jQ() && !jM();
-  setHtml($('jOpen'), typeof opHeadHtml === 'function' ? opHeadHtml(f, asks) : '');
-}
-function jArmedRender() { /* elles n'ont pas forcément de fiche */
-  const A = ['', 'open', 'today', 'prep'].includes($('jStatus').value) && !jM() && typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList().filter(s => !jQ() || String(s.inst).toLowerCase().includes(jQ())) : [];
-  setHtml($('jArmed'), A.length ? jSec('Entrées armées', '<b>attendent le prix</b>', lnHomeHtml()) : '');
-}
+let jHeld = new Set(); /* fiches dont l'ordre est montré en tête : pas répétées dans « Préparées » */
+function jOpenRender() { const J = mlJournal(); jHeld = J.ids; setHtml($('jOpen'), J.h); }
 
 /* ---------- l'écran Positions ---------- */
 function renderTrades() {
   syncSeg();
   const st = $('jStatus').value, act = jActive(), L = trades.filter(t => isClosed(t) && jMatch(t)).sort((a, b) => execTsOf(b) - execTsOf(a));
-  jOpenRender(); jArmedRender();
+  jOpenRender();
   const lines = $('jFiltBtn'); lines.classList.toggle('on', jFold || act.length > 0); lines.setAttribute('aria-expanded', jFold);
   $('jFilt').classList.toggle('hide', !jFold); setHtml($('jFilt'), jFold ? jFiltHtml() : '');
   setHtml($('jAct'), jFold ? '' : act.map(([k, l]) => `<button type="button" class="jx on" data-jclr="${k}">${esc(l)}${hmIc('no')}</button>`).join(''));
@@ -173,7 +167,7 @@ function renderTrades() {
     setHtml($('jLeg'), Object.entries(J_CAT).filter(([k]) => N[k]).map(([k, [l, v]]) => `<button type="button" class="jl ${k}${cat && cat[0] === k ? ' on' : ''}" data-jcat="${v}" aria-pressed="${!!(cat && cat[0] === k)}" aria-label="${N[k]} ${l}"><i class="jd-o ${k}"></i><b>${N[k]}</b>${{ ok: 'tenue' + (N[k] > 1 ? 's' : ''), bad: 'écart' + (N[k] > 1 ? 's' : ''), wait: 'bilan' + (N[k] > 1 ? 's' : '') }[k]}</button>`).join(''));
   }
   if (st === 'skip') { jIds = []; renderSkipped(); return; }
-  const rv = new Set(reviewQueue().map(x => x.id)), P = trades.filter(t => !isClosed(t) && !isExec(t) && jMatch(t) && passStatus(t, st)).sort((a, b) => toTs(b.tDate || b.created) - toTs(a.tDate || a.created));
+  const rv = new Set(reviewQueue().map(x => x.id)), P = trades.filter(t => !isClosed(t) && !isExec(t) && !jHeld.has(t.id) && jMatch(t) && passStatus(t, st)).sort((a, b) => toTs(b.tDate || b.created) - toTs(a.tDate || a.created));
   const pick = jShowAll ? shown : shown.slice(0, J_MAX), more = shown.length - pick.length, D = jGroups(pick, execTsOf);
   jIds = shown.map(t => t.id);
   const dayR = T => { const r = T.map(jR).filter(Number.isFinite); return r.length > 1 ? `<b>${rR(r.reduce((a, b) => a + b, 0))}</b>` : ''; };
@@ -181,7 +175,7 @@ function renderTrades() {
     + D.map(d => jSec(esc(d.l), dayR(d.T), d.T.map(t => jRow(t, rv)).join(''))).join('')
     + (more > 0 ? `<button type="button" class="jmore2" data-jmore>${more > 1 ? `Voir les ${more} plus anciennes` : 'Voir la plus ancienne'}</button>` : '');
   $('jListCard').querySelector('.jext').textContent = typeof ordAvail === 'function' && ordAvail() ? 'Prise ailleurs que dans cTrader ? La noter' : 'Déjà en position ? La noter';
-  const top = $('jOpen').innerHTML || $('jArmed').innerHTML;
+  const top = $('jOpen').innerHTML;
   $('tList').innerHTML = h || (top ? '' : trades.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-jclr="all">Tout afficher</button></div>`
     : `<div class="je big">${jEmptyArt()}<b>Ton journal commence ici</b><span>Chaque position y laissera son tracé. Tout part d’une fiche préparée avant l’entrée.</span><button type="button" class="ha-go" data-jnew>${hmIc('target')}Préparer une position</button></div>`);
 }
