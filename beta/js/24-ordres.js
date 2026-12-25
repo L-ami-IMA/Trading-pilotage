@@ -127,7 +127,7 @@ function ordParked(o) {
   return Number.isFinite(m) && m > 0 ? Math.abs(p - m) > 0.2 * m : true;
 }
 /* ordres à montrer (sans la mécanique du robot : battement, ordres garés, marques) */
-const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !ordIsFolMark(o) && !arIsCap(o) && !arIsCut(o) && !gfIsMark(o) && !(ordIsCarrier(o) && ordParked(o)));
+const ordVisOrds = () => Object.values(OR.ord).filter(o => !ordIsHb(o) && !ordIsStopMark(o) && !ordIsFolMark(o) && !arIsCap(o) && !arIsCut(o) && !gfIsMark(o) && !(ordIsCarrier(o) && ordParked(o)) && !(rsIsOrd(o) && rsHeld(o) !== false));
 /* liste « En cours » : un ordre posé pour une entrée sur ligne est déjà sur sa carte (Désarmer) → pas de doublon */
 const ordListOrds = () => { const own = new Set((typeof lnList === 'function' ? lnList() : []).map(s => String(s.orderId || ''))); return ordVisOrds().filter(o => !own.has(String(o.orderId))); };
 function ordRobot() {
@@ -140,11 +140,12 @@ function ordRobot() {
 const ordRobotAlive = () => !!ordRobot();
 const ordRobotFol = () => (ordRobot() || {}).v >= 3; /* robot v3 : fait aussi suivre leur ligne au stop et à l'objectif */
 const ordRobotCut = () => (ordRobot() || {}).v >= 4; /* robot v4 : respecte la ligne d'arrêt du jour appli fermée (48-ligne-arret.js) */
+const ordRobot6 = () => (ordRobot() || {}).v >= 6; /* robot v6 : arme et remet en réserve lui-même, appli fermée (64-reserve.js) */
 function ordRobotNote() { rbNote(); if (ordRobotAlive() && Date.now() - toTs(CT.robotSeen || 0) > 36e5) ctSave({ robotSeen: new Date().toISOString() }).catch(() => { }); }
 /* bandeau d'état du robot (seulement s'il a déjà été vu une fois : pas de bruit avant son installation) */
 function ordRobotHtml() {
   const r = ordRobot();
-  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 5 ? `. Mise à jour à faire sur PC (version 5) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', 'jours fériés, une seule des deux, sortie à l’heure, filet'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt et tes garde-fous compris'}</small></span></div>${rbTillHtml()}`; }
+  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 6 ? `. Mise à jour à faire sur PC (version 6) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', 'ta réserve'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
   return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot arrêté</b><small>Rien ne se passe appli fermée. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
 }
@@ -1561,7 +1562,7 @@ function ordSettingsHtml() {
   return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
     + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
     + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot')
-    + sw('resOn', CT.resOn !== false, 'Réserve', 'Plus assez de place sous ta ligne d’arrêt : l’entrée est gardée ici, sans rien poser chez cTrader, et s’arme seule quand la place revient')
+    + sw('resOn', CT.resOn !== false, 'Réserve', 'Plus assez de place sous ta ligne d’arrêt : l’entrée est gardée de côté et s’arme seule quand la place revient. Appli fermée aussi, avec le robot version 6')
     + sw('spGuard', CT.spGuard !== false, 'Attendre si le spread est trop large', 'Pas d’entrée sur ligne tant qu’il dépasse le quart de ton stop')
     + flHtml()
     + sw('cvPlan', CT.cvPlan !== false, 'Mes idées sur le graphique', 'L’entrée de chaque idée en cours, à toucher pour voir son stop et son objectif')

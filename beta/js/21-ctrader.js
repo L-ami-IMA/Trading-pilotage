@@ -59,7 +59,7 @@ function ctClient(live) {
 /* ---------- changer de compte (démo → challenge → compte financé) ----------
    Tout ce qui appartient à un compte est rangé avec lui et retrouvé si tu y reviens. Avant (24/12), les entrées armées, le filet et les numéros
    d'instruments passaient sur le nouveau compte : un ordre aurait pu partir au mauvais endroit. */
-const CT_PER = ['deals', 'syms', 'lastSync', 'matchFrom', 'orLines', 'orRes', 'orPil', 'orFol', 'orFolM', 'orTrl', 'orSent', 'orSeen', 'orSpec', 'orLost', 'orDuo', 'orHx', 'orDraft', 'cvSyms', 'cvOff', 'gfMk', 'gfLog', 'flLog', 'arLog', 'filet', 'robotSeen', 'rb', 'ordPerm', 'ordLive', 'prepLn', 'apFrom'];
+const CT_PER = ['deals', 'syms', 'lastSync', 'matchFrom', 'orLines', 'orRes', 'rsMk', 'orPil', 'orFol', 'orFolM', 'orTrl', 'orSent', 'orSeen', 'orSpec', 'orLost', 'orDuo', 'orHx', 'orDraft', 'cvSyms', 'cvOff', 'gfMk', 'gfLog', 'flLog', 'arLog', 'filet', 'robotSeen', 'rb', 'ordPerm', 'ordLive', 'prepLn', 'apFrom'];
 const ctOther = t => !!(t.ct && (t.ct.acc ? String(t.ct.acc) !== String(CT.acc) : CT.accAt && !(toTs(t.ct.at) > CT.accAt)));
 function ctSwitch(acc) { /* → ce qu'il faut écrire en plus dans CT quand le numéro de compte change */
   const old = String((CT && CT.acc) || ''); if (!old || old === String(acc)) return null;

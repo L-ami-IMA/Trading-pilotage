@@ -377,7 +377,7 @@ async function lnArm(T, X) {
   ordEnsure(); gfSoon(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'onglet */
-  return Object.fromEntries(Object.entries((CT && CT.orLines) || {}).filter(([, s]) => lnActive(s) || Date.now() - toTs(s.end || s.at) < 3 * 864e5));
+  return Object.fromEntries(Object.entries((CT && CT.orLines) || {}).filter(([, s]) => lnActive(s) || s.state === 'held' || Date.now() - toTs(s.end || s.at) < 3 * 864e5));
 }
 async function lnSave(s, patch) {
   const A = { ...((CT && CT.orLines) || {}) }, cur = A[s.sid]; if (!cur) return s;
@@ -668,7 +668,7 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
   const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0];
   return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}/${f(lnTpD(s) || 0)}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
-const lnPlanFit = (s, cid) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= 100) return c; } return ''; }; /* précision réduite seulement si nécessaire */
+const lnPlanFit = (s, cid, max = 100) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= max) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
   await fmFor(s.inst, lnGeo(s), ...lkGeos(s));
   const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
@@ -750,7 +750,7 @@ function lnStateTxt(s, short) {
 }
 const lnCardsHtml = () => lnList().sort((a, b) => toTs(b.at) - toTs(a.at)).map(lnCardHtml).join('') + lnDoneHtml();
 function lnDoneHtml() {
-  const done = Object.values((CT && CT.orLines) || {}).filter(s => !lnActive(s)).sort((a, b) => toTs(b.at) - toTs(a.at)).slice(0, 3);
+  const done = Object.values((CT && CT.orLines) || {}).filter(s => !lnActive(s) && s.state !== 'held').sort((a, b) => toTs(b.at) - toTs(a.at)).slice(0, 3);
   /* terminées : une ligne chacune (les 3 dernières), pour savoir ce qui s'est passé sans encombrer */
   return done.length ? `<div class="ln-done"><b>Terminées</b>${done.map(s => `<div>${cvIc(s.state === 'filled' ? 'ok' : s.state === 'invalid' ? 'x' : 'wait')}<b>${esc(s.inst)}</b> ${({ touch: 'contact', break: 'cassure', retest: 'retour' })[s.kind]}<span>${esc(s.msg || '')}</span></div>`).join('')}</div>` : '';
 }

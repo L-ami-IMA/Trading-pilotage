@@ -84,7 +84,7 @@ async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n
     const M = Object.values(OR.ord).filter(arIsCap), drop = async o => { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; };
     const alien = Object.values(OR.ord).some(o => ordCid(o) && !cidMine(ordCid(o))); /* des entrées armées par l'autre version : leur consigne reste */
     if (CT.lineCut === false || !(dayStopLine() > 0)) { if (!alien) for (const o of M) await drop(o); return; }
-    const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(o => arMine(o) && (!ordCid(o) || cidMine(ordCid(o)))).map(o => Number(o.tradeData.symbolId))]; if (!S && !W.length && alien) return; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
+    const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(o => arMine(o) && (!ordCid(o) || cidMine(ordCid(o)))).map(o => Number(o.tradeData.symbolId)), ...rsAll().filter(r => r.rob && r.st !== 'in').map(r => Number(r.symId))]; if (!S && !W.length && alien) return; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
     if (!S && !W.length && !M.length) return;
     if (at && AR.okAt < at) return; /* touchée et pas encore traitée ici : on ne dit pas au robot que c'est fait */
     const txt = arCapTxt(), ok = M.find(o => ordCmt(o) === txt); if (ok) { for (const o of M) if (o !== ok) await drop(o); return; }

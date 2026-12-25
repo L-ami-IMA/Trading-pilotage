@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 5
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 6
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -16,7 +16,10 @@
 //       d. Filet (TP-regle) : perte encaissée du jour + perte des positions ouvertes ≥ ton montant = tout est fermé, une fois par jour.
 //       c et d sont les SEULS cas où je ferme une position.
 //    6. Jours fermés (version 5) : une oblique ne compte pas les heures où le marché n'a pas coté (aucune bougie H1), comme le graphique.
-//    7. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    7. Réserve (version 6) : une entrée sans place sous ta ligne d'arrêt attend dans un ordre garé TRÈS loin du prix (30 % ou 190 % du prix).
+//       Quand la place revient (break even, stop en gain, clôture, même après une perte), je l'arme : le MÊME ordre est déplacé, jamais un deuxième.
+//       La place disparaît : il repart en réserve. Il me faut l'autorisation du jour, laissée par l'appli dans « TP-place … » : sans elle, rien ne s'arme.
+//    8. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -36,10 +39,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "5";
+        const string Ver = "6";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v5"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v6"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -49,6 +52,7 @@ namespace cAlgo.Robots
         const string HourTag = "TP-heure ";
         const string RuleTag = "TP-regle ";
         const string NetTag = "TP-filet ";
+        const string PlaceTag = "TP-place ";
         const double SpreadPct = 25; // garde-spread : part du stop, en %, si l'appli n'a rien dit d'autre
         const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
@@ -84,6 +88,13 @@ namespace cAlgo.Robots
         int _netSec;
         string _netKey = "";
         double _netSum;
+        readonly HashSet<string> _deny = new HashSet<string>();   // réserve : à regarer, n'entre pas même si le déplacement a échoué
+        readonly HashSet<string> _gone = new HashSet<string>();   // réserve : le prix est déjà passé à l'entrée
+        string _resKey = "", _resSum = "";
+        DateTime _resAt = DateTime.MinValue;
+        double _resLoss;
+        int _resN, _resRow;
+        long _resLast;
 
         // ------------------------------------------------------------------ démarrage / arrêt / horloge
         protected override void OnStart()
@@ -98,6 +109,7 @@ namespace cAlgo.Robots
             Heartbeat();
             SafeCut();
             SafeDuo();
+            SafeReserve();
             try { Lines(); } catch (Exception e) { Print("⚠️ Lignes : " + e.Message); }
             Timer.Start(TimeSpan.FromSeconds(1));
         }
@@ -108,6 +120,7 @@ namespace cAlgo.Robots
             SafeNet();
             SafeCut();
             SafeDuo();
+            SafeReserve();
             SafeHours();
             SafePilot(null);
             try { SpreadGuard(); } catch (Exception e) { Say("spr", "⚠️ Garde-spread : " + e.Message); }
@@ -328,6 +341,7 @@ namespace cAlgo.Robots
             foreach (var o in PendingOrders.ToList())
             {
                 if (o.Comment == null || !o.Comment.StartsWith(AppTag) || LineTok(o.Comment) == null || Doomed(o, hit)) continue;
+                if (IsRes(o.Comment) && (Held(o, o.Symbol) || _deny.Contains(Cid(o.Comment)))) continue; // en réserve : elle ne surveille pas encore sa ligne
                 DateTime w;
                 if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
                 try { LineStep(o, fols); } catch (Exception e) { Fail(o, e.Message); }
@@ -808,7 +822,7 @@ namespace cAlgo.Robots
                 }
                 foreach (var o in PendingOrders.ToList())
                 {
-                    if (!IsApp(o.Comment) || LineTok(o.Comment) != null) continue; // les entrées sur ligne ont leur propre pas (LineStep)
+                    if (!IsApp(o.Comment) || LineTok(o.Comment) != null || (IsRes(o.Comment) && Held(o, o.Symbol))) continue; // les entrées sur ligne ont leur propre pas (LineStep)
                     try { FollowOrd(o, fols, now); } catch (Exception e) { Say("fo" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : " + e.Message); }
                 }
             }
@@ -986,6 +1000,7 @@ namespace cAlgo.Robots
         bool Doomed(PendingOrder o, long hit)
         {
             if (hit <= 0 || !IsApp(o.Comment)) return false;
+            if (IsRes(o.Comment) && (Held(o, o.Symbol) || PlaceToday() != null)) return false; // la réserve se met en pause toute seule (Reserve)
             if (LineTok(o.Comment) == null) return true;
             var L = ParseLine(o.Comment);
             return L == null || L.ArmT <= hit;
@@ -1267,6 +1282,306 @@ namespace cAlgo.Robots
                     ProtectionType.Absolute, Server.Time.AddDays(30), t);
                 if (!r.IsSuccessful) { Say("ntr", "⚠️ Trace du filet non posée (" + r.Error + ") : je ferme quand même"); return; }
             }
+        }
+
+        // ------------------------------------------------------------------ 6. réserve
+        //  TP-place <ligne d'arrêt du jour>,<positions max du jour>,<pause après perte, min>,<pertes d'affilée max>/<minuit chez toi, min b36>/<pause jusqu'à, min b36>/<cid>.<cid>…
+        //  (0 = pas de limite pour les trois derniers nombres). Les cid sont dans TON ordre. Valable ce jour-là seulement.
+        //  Entrée en réserve : ordre « TP-app <cid> … R<risque> ». Très loin du prix (30 % / 190 %) = en réserve ; ailleurs = armée.
+        //  Entrée à un prix : mot « P=<l|s>,<entrée>,<stop>,<objectif ou vide>,<lot>,<mise en réserve, min b36> » (l = limite, s = stop).
+        class Place { public double Lim; public int Max, Row, Id; public long Pause, Day0, Until; public string[] Cids; }
+        class Res { public PendingOrder O; public string Cid; public Line L; public bool Stp, Held, Native; public double E, Sl, Tp, Lot, Cost; public long At; public int D; }
+
+        static string ResTok(string c)
+        {
+            if (!IsApp(c)) return null;
+            int i = c.LastIndexOf(' ');
+            string t = c.Substring(i + 1);
+            return t.Length > 1 && t[0] == 'R' && !double.IsNaN(N(t.Substring(1))) ? t.Substring(1) : null;
+        }
+
+        static bool IsRes(string c) { return ResTok(c) != null; }
+
+        static bool Held(PendingOrder o, Symbol s)
+        {
+            double m = (s.Bid + s.Ask) / 2;
+            return !(m > 0) || o.TargetPrice < 0.4 * m || o.TargetPrice > 1.7 * m; // prix pas encore reçu : on ne fait rien
+        }
+
+        Place ReadPlace()
+        {
+            Place best = null;
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(PlaceTag)) continue;
+                var f = o.Comment.Substring(PlaceTag.Length).Trim().Split('/');
+                long d0, un;
+                if (f.Length < 4 || !B36(f[1], out d0) || !B36(f[2], out un)) continue;
+                var v = f[0].Split(',');
+                if (v.Length < 4 || !(N(v[0]) > 0)) continue;
+                var c = new Place { Lim = N(v[0]), Max = (int)Lg(v[1]), Pause = Lg(v[2]), Row = (int)Lg(v[3]), Day0 = d0, Until = un, Id = o.Id, Cids = f[3].Split('.') };
+                if (best == null || c.Id > best.Id) best = c; // l'appli pose la nouvelle avant de retirer l'ancienne
+            }
+            return best;
+        }
+
+        Place PlaceToday()
+        {
+            var p = ReadPlace();
+            return p != null && Flr(Ms(Server.Time) / Minute - p.Day0, 1440) == 0 ? p : null;
+        }
+
+        // valeur d'un point pour une unité, dans la monnaie du compte
+        static double Val(Symbol s) { return s.PipValue / s.PipSize; }
+
+        double Units(double lot, Symbol s) { return s.NormalizeVolumeInUnits(s.QuantityToVolumeInUnits(lot)); }
+
+        Res ReadRes(PendingOrder o)
+        {
+            var s = o.Symbol;
+            var x = new Res { O = o, Cid = Cid(o.Comment), D = o.TradeType == TradeType.Buy ? 1 : -1, Held = Held(o, s) };
+            double dist;
+            if (LineTok(o.Comment) != null)
+            {
+                x.L = ParseLine(o.Comment);
+                if (x.L == null) return null;
+                x.Lot = x.L.Lot;
+                dist = x.L.SlD;
+            }
+            else
+            {
+                string p, e;
+                var kv = Kv(o.Comment);
+                if (kv == null || !kv.TryGetValue("P", out p)) return null;
+                var f = p.Split(',');
+                long at;
+                if (f.Length < 6 || !B36(f[5], out at)) return null;
+                x.Stp = f[0] == "s";
+                x.E = N(f[1]); x.Sl = N(f[2]); x.Tp = N(f[3]); x.Lot = N(f[4]); x.At = at * Minute;
+                dist = x.D * (x.E - x.Sl);
+                if (kv.TryGetValue("x", out e))
+                {
+                    var a = e.Split(',');
+                    x.Native = a.Length >= 5 && a[0] == "t" && N(a[3]) <= 1.0001;
+                }
+            }
+            if (!(dist > 0) || !(x.Lot > 0)) return null;
+            double mine = dist * Units(x.Lot, s) * Val(s), app = N(ResTok(o.Comment));
+            x.Cost = Math.Max(mine, app);
+            if (!(mine > 0) || !(app > 0) || mine > 2 * app + 2 || app > 2 * mine + 2)
+            {
+                Say("rv" + x.Cid, "⚠️ Réserve " + o.SymbolName + " : je compte un risque de " + F(mine) + ", l'appli de " + F(app) + ". Trop différent, je n'arme pas.");
+                x.Cost = double.NaN;
+            }
+            return x;
+        }
+
+        void SafeReserve()
+        {
+            try { Reserve(); } catch (Exception e) { Say("res", "⚠️ Réserve : " + e.Message); }
+        }
+
+        void Reserve()
+        {
+            _deny.Clear();
+            var all = new List<Res>();
+            foreach (var o in PendingOrders.Where(q => IsRes(q.Comment)).ToList())
+            {
+                Subscribe(o.SymbolName);
+                if (In(Cid(o.Comment))) { if (!Waiting(o)) Cancel(o, "déjà entré"); continue; } // jamais deux entrées pour un plan
+                var x = ReadRes(o);
+                if (x == null) { Say("rp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : réserve illisible, je n'y touche pas"); continue; }
+                all.Add(x);
+                if (x.Held && x.L == null && Beyond(x)) _gone.Add(x.Cid);
+            }
+            if (all.Count == 0) return;
+            var P = PlaceToday();
+            if (P == null) return; // pas d'autorisation pour aujourd'hui : rien ne bouge
+            long now = Ms(Server.Time), start = (P.Day0) * Minute;
+            Totals(start, now);
+            double wait, eur = 0;
+            int nWait;
+            string unk = null;
+            foreach (var p in Positions)
+            {
+                if (!p.StopLoss.HasValue) { unk = "une position sans stop"; continue; }
+                double v = (p.TradeType == TradeType.Buy ? 1 : -1) * (p.EntryPrice - p.StopLoss.Value) * p.VolumeInUnits * Val(p.Symbol);
+                if (v > 0) eur += v;
+            }
+            var costs = WaitCosts(out wait, out nWait, ref unk);
+            double room = P.Lim - _resLoss - eur - wait;
+            bool stop = _resLoss >= P.Lim - 0.004;
+            var armed = all.Where(x => !x.Held).OrderByDescending(x => { int i = Array.IndexOf(P.Cids, x.Cid); return i < 0 ? int.MaxValue : i; }).ToList();
+            if (stop) { foreach (var x in armed) Hold(x, "ligne d'arrêt touchée"); return; }
+            string key = History.Count() + "|" + Positions.Count();
+            if (key != _resKey) { _resKey = key; _resAt = Server.Time; }
+            if ((Server.Time - _resAt).TotalSeconds < 3) return; // une position vient de s'ouvrir ou de se fermer : les comptes finissent d'arriver
+            if (unk == null && -room > Math.Max(1, P.Lim * 0.02) && armed.Count > 0) { Hold(armed[0], "plus assez de place"); return; } // la dernière d'abord, une par seconde
+            string why = unk != null ? unk + " : je ne peux pas compter ta place"
+                : P.Max > 0 && _resN + nWait >= P.Max ? "ton nombre de positions du jour est atteint"
+                : P.Row > 0 && _resRow >= P.Row ? _resRow + " pertes d'affilée"
+                : P.Pause > 0 && _resLast > 0 && now < _resLast + P.Pause * Minute ? "pause après une perte"
+                : now < P.Until * Minute ? "pause en cours" : null;
+            if (why != null) { Say("rw", "📦 Réserve en pause : " + why); return; }
+            foreach (var c in P.Cids)
+            {
+                var x = all.FirstOrDefault(q => q.Held && q.Cid == c);
+                if (x == null || double.IsNaN(x.Cost) || Waiting(x.O) || PartnerIn(c)) continue;
+                if (Math.Max(0, x.Cost - PartnerCost(c, costs)) > room + 0.5) continue; // elle ne tient pas : la suivante, peut-être
+                if (Passed(x, now)) { Say("rg" + c, "📦 " + x.O.SymbolName + " : le prix est déjà passé à ton entrée, je ne l'arme pas"); continue; }
+                Say("rw", "📦 Réserve : il y a la place");
+                Arm(x);
+                return; // une à la fois : la suivante se compte avec celle-ci
+            }
+        }
+
+        bool Waiting(PendingOrder o) { DateTime t; return _ordWait.TryGetValue(o.Id, out t) && Server.Time < t; }
+
+        // le prix a déjà dépassé l'entrée, maintenant
+        bool Beyond(Res x)
+        {
+            var s = x.O.Symbol;
+            double px = x.D > 0 ? s.Ask : s.Bid;
+            if (!(px > 0)) return false;
+            return x.Stp ? x.D * (px - x.E) >= 0 : x.D * (px - x.E) <= 0;
+        }
+
+        // … ou depuis la mise en réserve (bougies closes) : ce n'est plus la même situation
+        bool Passed(Res x, long now)
+        {
+            if (_gone.Contains(x.Cid)) return true;
+            bool hit;
+            if (x.L == null) hit = Beyond(x) || UtBars(x.O.SymbolName, "M5", x.At, now).Any(b => b.T >= x.At && b.L <= x.E && b.H >= x.E);
+            else
+            {
+                var L = x.L;
+                var s = x.O.Symbol;
+                L.Shut = Shut(x.O.SymbolName, L, now);
+                long P = Per(L.Ut);
+                var B = UtBars(x.O.SymbolName, L.Ut, L.ArmT, now).Where(b => b.T >= L.ArmT).ToList();
+                if (L.Kind != 't') hit = B.Any(b => L.Side * (b.C - LineAt(L, b.T + P)) > L.Tol); // NaN (hors de la ligne) = faux
+                else if (L.MinN > 0) hit = false; // « dès le Nᵉ passage » : LineStep compte lui-même
+                else hit = L.Side * ((L.Side > 0 ? s.Ask : s.Bid) - LineAt(L, now)) <= 0 || B.Any(b => { double v = LineAt(L, b.T + P / 2); return b.L <= v && b.H >= v; });
+            }
+            if (hit) _gone.Add(x.Cid);
+            return hit;
+        }
+
+        // pertes, nombre de positions et série du jour : mêmes comptes que l'appli
+        void Totals(long start, long now)
+        {
+            string key = History.Count() + "|" + Positions.Count() + "|" + start;
+            if (key == _resSum) return;
+            _resSum = key;
+            var open = new HashSet<int>(Positions.Select(p => p.Id));
+            var day = new HashSet<int>(Positions.Where(p => Ms(p.EntryTime) >= start).Select(p => p.Id));
+            var part = new Dictionary<int, double>();
+            var sums = new Dictionary<int, Done>();
+            foreach (var h in History)
+            {
+                if (Ms(h.EntryTime) >= start) day.Add(h.PositionId);
+                if (open.Contains(h.PositionId)) { double q; part.TryGetValue(h.PositionId, out q); part[h.PositionId] = q + h.NetProfit; continue; }
+                Done d;
+                if (!sums.TryGetValue(h.PositionId, out d)) { d = new Done(); sums[h.PositionId] = d; }
+                d.Net += h.NetProfit;
+                d.Last = Math.Max(d.Last, Ms(h.ClosingTime));
+            }
+            double sum = 0;
+            _resRow = 0;
+            foreach (var d in sums.Values.Where(x => x.Last >= start && x.Last <= now).OrderBy(x => x.Last))
+            {
+                sum += d.Net;
+                _resRow = d.Net < 0 ? _resRow + 1 : 0;
+            }
+            _resLoss = Math.Max(0, -sum) + part.Values.Where(v => v < 0).Sum(v => -v); // moitié déjà fermée en perte : perdue
+            _resN = day.Count;
+            var lost = sums.Values.Where(x => x.Net < 0).ToList();
+            _resLast = lost.Count > 0 ? lost.Max(x => x.Last) : 0;
+        }
+
+        // ce que perdrait chaque entrée qui attend déjà (la réserve n'en fait pas partie) ; « une seule des deux » = la plus lourde seulement
+        Dictionary<string, double> WaitCosts(out double wait, out int n, ref string unk)
+        {
+            var c = new Dictionary<string, double>();
+            wait = 0;
+            n = 0;
+            foreach (var o in PendingOrders)
+            {
+                string t = o.Comment ?? "";
+                if (o.Label == HbLabel || (t.StartsWith("TP-") && !IsApp(t))) continue; // battement et marques
+                var s = o.Symbol;
+                if (IsRes(t) && Held(o, s)) continue;
+                double v;
+                if (LineTok(t) != null && IsApp(t))
+                {
+                    var L = ParseLine(t);
+                    if (L == null) { unk = "un ordre illisible"; continue; }
+                    v = L.SlD * RealVol(L, s) * Val(s);
+                }
+                else
+                {
+                    if (!o.StopLoss.HasValue) { unk = "un ordre sans stop"; continue; }
+                    v = Math.Abs(o.TargetPrice - o.StopLoss.Value) * o.VolumeInUnits * Val(s);
+                }
+                n++;
+                wait += v;
+                if (IsApp(t)) c[Cid(t)] = v;
+            }
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(DuoTag)) continue;
+                var w = Words(o.Comment);
+                double a, b;
+                if (w.Length >= 3 && c.TryGetValue(w[1], out a) && c.TryGetValue(w[2], out b)) wait -= Math.Min(a, b);
+            }
+            return c;
+        }
+
+        double PartnerCost(string cid, Dictionary<string, double> costs)
+        {
+            double best = 0, v;
+            foreach (var o in PendingOrders)
+            {
+                if (o.Comment == null || !o.Comment.StartsWith(DuoTag)) continue;
+                var w = Words(o.Comment);
+                if (w.Length < 3 || (w[1] != cid && w[2] != cid)) continue;
+                if (costs.TryGetValue(w[1] == cid ? w[2] : w[1], out v)) best = Math.Max(best, v);
+            }
+            return best;
+        }
+
+        void Arm(Res x)
+        {
+            var o = x.O;
+            var s = o.Symbol;
+            TradeResult r;
+            if (x.L != null)
+            {
+                double m = (s.Bid + s.Ask) / 2, pk = Math.Round(x.D > 0 ? m * 0.5 : m * 1.5, s.Digits);
+                r = ModifyPendingOrder(o, pk, Math.Round(pk - x.D * x.L.SlD, s.Digits), null, ProtectionType.Absolute, Dt(x.L.Exp), s.VolumeInUnitsMin, false);
+            }
+            else
+            {
+                double? tp = x.Tp > 0 ? x.Tp : (double?)null;
+                r = ModifyPendingOrder(o, x.E, x.Sl, tp, ProtectionType.Absolute, (DateTime?)null, Units(x.Lot, s), x.Native);
+            }
+            if (!r.IsSuccessful) { Fail(o, "la place est là, mais cTrader refuse de l'armer : " + r.Error); return; }
+            _ordFails.Remove(o.Id);
+            Print("📦 {0} #{1} : la place est revenue, je l'arme{2}", o.SymbolName, o.Id, x.L != null ? " sur sa ligne" : " à " + x.E.ToString(Inv));
+        }
+
+        void Hold(Res x, string why)
+        {
+            var o = x.O;
+            var s = o.Symbol;
+            _deny.Add(x.Cid);
+            if (Waiting(o)) return;
+            bool low = (x.D > 0) != x.Stp; // achat limite ou vente stop : sous le prix ; achat stop ou vente limite : au-dessus
+            double m = (s.Bid + s.Ask) / 2, pk = Math.Round(low ? m * 0.3 : m * 1.9, s.Digits), dist = x.L != null ? x.L.SlD : x.D * (x.E - x.Sl);
+            DateTime? exp = x.L != null ? Dt(x.L.Exp) : (DateTime?)null;
+            var r = ModifyPendingOrder(o, pk, Math.Round(pk - x.D * dist, s.Digits), null, ProtectionType.Absolute, exp, s.VolumeInUnitsMin, false);
+            if (r.IsSuccessful) { _ordFails.Remove(o.Id); Print("📦 {0} #{1} : retourne en réserve, {2}", o.SymbolName, o.Id, why); }
+            else Fail(o, "à remettre en réserve (" + why + ") mais refusé : " + r.Error);
         }
 
         // ------------------------------------------------------------------ outils

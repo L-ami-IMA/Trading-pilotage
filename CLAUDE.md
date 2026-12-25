@@ -583,9 +583,21 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · `CT.orRes` (dans `CT_PER`) : st `res` / `go` / `armed` / `in`. Ligne = armée en une seule écriture avec `orLines` ; ordre = noté avant de partir, retrouvé par son commentaire (`rsSettle`). `bk` = retrait en cours, elle revient même si l'appli se ferme au milieu.
     · Ne s'arme JAMAIS si : place inconnue (sans stop, valeur du point, position pas encore comptée `rsBlind`), journée finie ou arrêtée, pause après perte ou état chaud, gage, nombre de positions du jour atteint, prix déjà passé ou ligne cassée (`rsPast`, « La revoir » rouvre le ticket), mise la veille (« Toujours valable » d'abord, décision de Claude, dite).
       ATTENTION : 3 positions à son risque plein = toute la ligne d'arrêt ET son maximum du jour. La réserve sert donc surtout avec des positions plus petites, ou s'il augmente son nombre de positions (à lui de décider ; ses règles ne sont pas contournées).
-    · Appli OUVERTE seulement. Robot v5 : ne connaît pas la réserve ; rien ne lui est confié tant qu'elle n'est pas armée. Une v6 le ferait appli fermée (dit, pas demandé). Au marché : pas de réserve.
+    · Sans robot v6 : appli OUVERTE seulement ; au robot v5, rien n'est confié tant qu'elle n'est pas armée. Au marché : pas de réserve.
     · Plusieurs : dans l'ordre choisi (« En premier »), la première qui tient ; une entrée armée garde sa place. Dépassement toléré avant de reculer : 2 % de la ligne d'arrêt. Interrupteur : Réglages → cTrader (`CT.resOn`).
     · MOTS, partout (il a demandé deux fois la différence entre « en attente » et « armé ») : « Attend un prix », « Attend ta ligne », « En réserve ». Ne plus écrire « En attente » ni « Armée » comme état.
+  - ROBOT V6 : LA RÉSERVE APPLI FERMÉE (25/12, 19 h 37, son accord : « Construit cela mais sans le point 2 "même idée". Je n'en veux pas »). Essais : `tests/robot6.py` (5 min). Le C# n'est PAS compilé ici.
+    · Sa position (19 h 31) : « si elles sont en place, c'est qu'elles ont été réfléchies » → le robot arme aussi après une perte, s'il reste de la place. Ses limites restent : ligne d'arrêt, positions du jour, série, pause.
+      « Même idée » (deux entrées même sens, la 2ᵉ s'efface si la 1ʳᵉ perd) : REFUSÉ par lui, ne pas reproposer.
+    · Une entrée en réserve = UN ordre `TP-app <cid> … R<risque €>` garé à 30 % (achat limite, vente stop, ligne d'achat) ou 190 % du prix, volume minimum. Le robot DÉPLACE ce même ordre : armée = à son prix (`P=<l|s>,entrée,stop,objectif,lot,mise en réserve min b36`)
+      ou à 50 / 150 % pour une ligne (`Lines` prend alors la suite) ; ramenée = 30 / 190 %. Jamais un deuxième ordre. L'état se lit donc dans le prix (`Held`, `rsHeld` : < 0,4 ou > 1,7).
+    · Autorisation du jour : `TP-place <ligne d'arrêt>,<positions max>,<pause min>,<série max>/<minuit b36>/<pause jusqu'à b36>/<cid>.<cid>…` (dans SON ordre ; `rsMarkTxt`, `CT.rsMk`). Absente ou d'un autre jour = rien ne bouge. Retirée si journée arrêtée, réserve éteinte,
+      ou position ouverte hors de cTrader ; une entrée de la veille ou au prix déjà passé n'y est plus.
+    · Le robot compte la place lui-même (`Reserve`, `Totals`, `WaitCosts`, valeur du point = `PipValue / PipSize`) et la compare au risque écrit par l'appli : plus du double d'écart = il n'arme pas. 3 s de calme après une ouverture ou une clôture.
+    · Appli : `rsGive` (envoi noté avant, `pk`), `rsRob` (regarde, ne touche à rien tant que le robot v6 tourne), `rsPull` (retrait relu). Robot arrêté ou plus ancien : l'appli la reprend. Refus de cTrader : l'appli s'en occupe 10 min. Entrée sur ligne : `orLines[sid].state = 'held'` (ni active ni terminée).
+    · UNE SEULE DES DEUX AVEC UNE ENTRÉE EN RÉSERVE : `duoOpp` propose aussi « r:<id> » ; liens tenus par `rsLinks`, « délier » sur sa carte (`rsUnlink`). Marche aussi sans robot.
+    · Pas vérifié en vrai : que cTrader accepte un ordre à 190 % du prix, et `PipValue` sur GER40.
+    · Ne pas ouvrir l'appli originale (v10 et avant) à côté de la bêta avec une réserve : elle ne connaît pas ces ordres et les montrerait comme des ordres qui attendent.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -624,6 +636,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
   `tout.py` signale les échecs depuis le 25/12 (« <<< ÉCHEC », « À REGARDER ») : avant, « échecs 1 » d'`ordres` passait inaperçu (l'essai comptait les boutons de la liste, pas un défaut de l'appli).
   Le 25/12 vers 9 h 30, après les tracés entre appareils (`traces` 59, puis 68) : toute la série repassée. `idees` (« deux à l'écran, une au bord ») et `regard` (360 px, canal descendant) échouent à cette heure-là, À L'IDENTIQUE sur l'ancien code : prix inventés, à figer un jour avec `__FK.path`.
   Le 25/12 vers 13 h 30 : `pouce` tombait à cette heure-là (son toucher finissait sous le bouton DAX), corrigé dans l'essai ; `idees` toujours comme dit plus haut.
+  Le 25/12 au soir, après le robot v6 (`robot6` 93, `reserve` 122) : toute la série des ordres repassée, plus 10 suites de 70 événements au hasard (appli et robot ouverts, fermés, arrêtés) : jamais deux entrées pour une, jamais plus que la ligne d'arrêt.
+  `feries` (« sans horaires, D1 ») échoue ce vendredi soir, À L'IDENTIQUE sur l'ancien code : instrument sans horaires connus, dessin D1 seulement, marché fermé. À regarder : défaut de l'essai ou du dessin ?
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -646,7 +660,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En attente dans la bêta (pas publié, question posée le 25/12 au soir)** : graphique plus fin, notes écrites, la réserve et les nouveaux mots (« Attend un prix », « Attend ta ligne », « En réserve »).
+**En attente dans la bêta (pas publié, question posée le 25/12 au soir)** : graphique plus fin, notes écrites, la réserve (appli ouverte, et appli fermée avec le robot v6) et les nouveaux mots (« Attend un prix », « Attend ta ligne », « En réserve »).
 **En service** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 14 h 50 (`trading-v9`, son « Oui » de 14 h 41) : Journal en trois onglets (en cours, en attente, armées), ordres sans fiche visibles à l'Accueil et au Journal. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Publication d'avant** : le 25/12 vers 13 h 45 (`trading-v8`, son « Oui » de 13 h 41) : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -655,7 +669,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
 **En service (racine, `trading-v10`, depuis le 25/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v10, racine et `beta/` sont identiques (au manifeste et au « β » près).
-Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
+Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 est écrite dans le dépôt, PAS installée, jamais compilée.
 
 **À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
@@ -687,6 +701,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12.
 28. Reprendre de la bêta : rien en double sur le graphique ?
 29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 30. Plusieurs positions : la ligne en dit-elle assez sans l'ouvrir ? Retrouve-t-il vite la bonne quand deux sont sur le même instrument ?
+32. ROBOT V6 À INSTALLER sur l'ordi (vers le 1er janvier, quand cTrader arrête l'autre), puis essai G : une entrée en réserve, appli FERMÉE, position à break even depuis cTrader → s'arme-t-elle, une seule fois ?
 31. Réserve, en démo : une petite position, une entrée trop grosse en réserve, la position à break even → s'arme-t-elle ? Le nombre de positions du jour la bloque-t-il trop souvent ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 

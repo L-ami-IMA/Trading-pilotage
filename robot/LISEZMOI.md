@@ -14,6 +14,11 @@ Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
   - *Sortie à l'heure* : la position est fermée à l'heure décidée avant l'entrée ;
   - *Filet* : pertes du jour + positions ouvertes au montant choisi → il ferme **toutes** les positions du compte, même celles
     prises dans cTrader, une fois par jour. Éteint tant que tu n'as pas mis de montant (Réglages → cTrader).
+- **Réserve** (depuis la v6) : une entrée qui n'a pas la place sous ta ligne d'arrêt attend dans un petit ordre très loin du prix
+  (30 % ou 190 % du prix, volume minimum). La place revient (break even, stop en gain, clôture, même après une perte s'il en reste) :
+  il déplace **ce même ordre** à ton prix ou sur ta ligne. La place disparaît : il le ramène. Il reste en pause si ta ligne d'arrêt est
+  touchée, si ton nombre de positions du jour ou ta série de pertes est atteint, pendant ta pause, si le prix est déjà passé,
+  et le lendemain tant que tu n'as pas répondu « Toujours valable » dans l'appli.
 - **Jours fériés** (depuis la v5) : une oblique saute les heures où le marché n'a pas coté, comme sur ton graphique.
 
 Il n'a **aucun réglage** : l'appli écrit le plan de chaque ordre dans son commentaire (`TP-app … x=… L=…`).
@@ -34,7 +39,7 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
    En cas d'erreur rouge : photo de l'écran → à Claude.
 5. **Add instance** : compte = ton compte **démo / challenge FTMO**, symbole `GER40.cash` (peu importe lequel),
    UT peu importe. Démarre-la **dans le cloud** (icône nuage, **Start cBot**). Pas en local : en local, il s'arrête avec le PC.
-6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v5 démarré` puis `💓 Battement posé`.
+6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v6 démarré` puis `💓 Battement posé`.
    Dans tes ordres apparaît un **achat limite à moitié prix, volume minimum, « TP-robot »** : c'est normal,
    **ne le supprime pas** (c'est lui qui dit à l'appli que le robot tourne ; il ne peut pas être exécuté).
 7. Sur le téléphone, dans l'appli **bêta** : ⚡ Ordre → 📡 En cours → `☁️ Robot en marche`.
@@ -46,8 +51,8 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
 1. Arrête l'exécution cloud (carré gris).
 2. Ouvre `TradingPilotage.cs` dans cTrader → `Ctrl+A`, colle le nouveau code (bouton **Copy raw file** sur GitHub), `Ctrl+S`,
    **Construire** (`Ctrl+B`) → « Construction de l'algorithme réussie ».
-3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v5` (ou plus).
-   Dans l'appli : Ordre → En cours → « Robot en marche… ta ligne d'arrêt et tes garde-fous compris », sans « Mise à jour à faire ».
+3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v6` (ou plus).
+   Dans l'appli : Ordre → En cours → « Robot en marche… ta ligne d'arrêt, tes garde-fous et ta réserve compris », sans « Mise à jour à faire ».
 4. Refais l'export `.algo` (avec code source) : l'ancien fichier est périmé.
 
 ## Ensuite, sans PC
@@ -77,6 +82,9 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
   surveillé par l'appli seule (elle le dit).
 - FTMO autorise les robots mais limite à 2 000 requêtes par jour : le robot en fait environ 150 (battement)
   + quelques recalages par heure et par oblique.
+- Réserve : chaque entrée en réserve est un ordre très loin du prix, et l'appli laisse au robot son autorisation du jour dans `TP-place`.
+  **Ne les supprime pas** : sans l'autorisation, rien ne s'arme ; sans l'ordre, l'entrée sort de la réserve (l'appli te le dit).
+  Dans son journal, le robot écrit `📦` à chaque fois qu'il arme, ramène ou attend.
 - Garde-fous : l'appli pose de petits ordres garés `TP-duo`, `TP-heure`, `TP-regle` ; le robot laisse `TP-filet` jusqu'au lendemain. **Ne les supprime pas.**
 - Marché fermé à l'heure de sortie : la position est fermée à la réouverture.
 - Limites : si le prix touche deux entrées liées dans la même seconde, les deux peuvent partir ; au changement d'heure, le prix d'une oblique tracée avant peut différer
