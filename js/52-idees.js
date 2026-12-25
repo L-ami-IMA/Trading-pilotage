@@ -22,6 +22,8 @@ function idList() {
   const out = [], A = typeof lnList === 'function' && typeof CT !== 'undefined' && CT ? lnList() : [], byF = new Map(A.filter(s => s.fid).map(s => [s.fid, s])), tk = idTaken();
   trades.forEach(t => { if (isClosed(t) || idS(t.tEntryActual)) return; const s = byF.get(t.id), p = !s && typeof ordPendOf === 'function' && ordPendOf(t); out.push({ id: t.id, t, s, st: s || p ? 'armed' : 'prep', inst: idS(t.tInstrument), dir: sgn(t.tDirection), ts: toTs(t.updated || t.created) }); });
   A.forEach(s => { if (s.fid && trades.some(t => t.id === s.fid)) return; out.push({ id: s.sid, s, st: 'armed', inst: idS(s.inst), dir: s.side, ts: toTs(s.at) }); });
+  const own = new Set(trades.filter(t => ordPendOf(t)).map(t => String(t.ctOrd.orderId || '')));
+  ordListOrds().forEach(o => { if (own.has(String(o.orderId))) return; const S = OR.spec[Number(o.tradeData.symbolId)] || {}; out.push({ id: 'o' + o.orderId, o, st: 'armed', inst: idS(S.inst || ctInstr(S.name || '')), dir: ordSide(o.tradeData.tradeSide), ts: Number(o.tradeData.openTimestamp) || Date.now() }); }); /* ordre à un prix, sans fiche : avant, visible seulement dans Ordre → En cours */
   analyses.forEach(a => { if (a.end || tk.has(a.id)) return; const k = a.aNextKind; out.push({ id: a.id, a, st: k === 'wait' ? (a.hit ? 'came' : 'wait') : k === 'opp' ? 'opp' : 'draft', inst: idS(a.aInstrument), dir: k === 'opp' ? sgn(a.aOppDir) : 0, ts: paTs(a) }); });
   return out;
 }
@@ -52,17 +54,17 @@ function idCard(o) {
   if (o.a) act = `<div class="id-a"><button type="button" class="go" data-prep-a="${o.id}">${o.st === 'opp' ? 'Préparer' : o.st === 'came' ? 'Préparer maintenant' : 'Continuer'}</button>${graph}<button type="button" class="x" data-id-end="${o.id}">Ranger</button></div>`;
   else if (o.t) act = o.st === 'armed' && o.s ? '' : xcHtml(o.t);
   return `<div class="idc ${o.dead ? 'dead' : c}" ${o.a ? `data-open-a="${o.id}"` : o.t ? `data-open-t="${o.id}"` : ''}>
-    <div class="id-h"><b>${esc(o.inst || 'Sans instrument')} ${o.dir ? `<span class="${o.dir > 0 ? 'dir-buy' : 'dir-sell'}">${idArw(o.dir)} ${o.dir > 0 ? 'Achat' : 'Vente'}</span>` : ''}</b>${o.t && o.st !== 'armed' ? `<span data-stylive="${o.id}">${styleBadge(o.t)}</span>` : ''}<em>${o.dead ? 'Dépassée' : w}</em></div>${track}
+    <div class="id-h"><b>${esc(o.inst || 'Sans instrument')} ${o.dir ? `<span class="${o.dir > 0 ? 'dir-buy' : 'dir-sell'}">${idArw(o.dir)} ${o.dir > 0 ? 'Achat' : 'Vente'}</span>` : ''}</b>${o.t && o.st !== 'armed' ? `<span data-stylive="${o.id}">${styleBadge(o.t)}</span>` : ''}<em>${o.dead ? 'Dépassée' : o.st === 'armed' ? (o.s ? 'Armée' : 'En attente') : w}</em></div>${track}
     ${nm ? `<p class="n">${esc(nm.slice(0, 90))}</p>` : ''}${sy[1] ? `<p class="s ${sy[0]}">${hmNb(esc(sy[1]))}</p>` : ''}
     ${lv && lv.some(idS) ? `<div class="id-l"><span><small>entrée</small>${esc(pxTxt(lv[0]) || '—')}</span><span><small>stop</small>${esc(pxTxt(lv[1]) || '—')}</span>${idS(lv[2]) ? `<span><small>objectif</small>${esc(pxTxt(lv[2]))}</span>` : ''}${o.t && !o.s ? graph : ''}</div>` : ''}
-    ${o.s ? lnHomeHtml([o.s]) : ''}${act}</div>`;
+    ${o.s ? lnHomeHtml([o.s]) : ''}${o.o ? mlOrdRow(o.o, 'j') : ''}${act}</div>`;
 }
-function idLaneHtml(L) { return L.slice(0, 4).map(idCard).join('') + (L.length > 4 || L.old ? `<p class="hint" style="margin:8px 2px 0">${[L.length > 4 ? `+ ${plur(L.length - 4, 'autre')}` : '', L.old ? `${plur(L.old, 'plus ancienne', 'plus anciennes')} dans Journal, Idées` : ''].filter(Boolean).join(', ')}.</p>` : ''); }
+function idLaneHtml(L) { return L.slice(0, 4).map(idCard).join('') + (L.length > 4 || L.old ? `<p class="hint" style="margin:8px 2px 0">${[L.length > 4 ? `+ ${plur(L.length - 4, 'autre')} dans le Journal` : '', L.old ? `${plur(L.old, 'plus ancienne', 'plus anciennes')} dans Journal, Idées` : ''].filter(Boolean).join(', ')}.</p>` : ''); }
 /* la ligne elle-même : [clé, icône, titre, aperçu, ton, nombre, contenu, demande un geste maintenant ?] */
 function idLane() {
   const L = idLive(), alive = L.filter(o => !o.dead), n = k => alive.filter(o => o.st === k).length, C = alive.find(o => o.st === 'came'), P = alive.find(o => o.st === 'prep');
   const one = o => `${o.inst || '—'} ${idArw(o.dir)}`.trim();
-  const sub = C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${plur(n('armed'), 'ordre posé', 'ordres posés')}, le prix décide` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
+  const sub = C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${n('armed') > 1 ? n('armed') + ' attendent' : 'Une attend'} le prix, rien à faire` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
   return ['idee', 'target', L.length > 1 ? 'Tes idées' : 'Ton idée', sub, C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), n('came') + n('prep') + n('opp') ? 1 : 0];
 }
 /* les bougies viennent d'arriver : l'Accueil se met à jour, sans refermer ce qu'il est en train de remplir */
