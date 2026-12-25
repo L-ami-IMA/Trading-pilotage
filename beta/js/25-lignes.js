@@ -766,7 +766,7 @@ function lnHomeHtml(L0) {
       <span class="lh-ic">${s.state === 'placed' ? '📌' : '🎯'}</span>
       <span class="lh-t"><b>${esc(s.inst)} ${s.side > 0 ? '<span class="dir-buy">▲ achat</span>' : '<span class="dir-sell">▼ vente</span>'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}</b>
         <small>${esc(ob)}${Number.isFinite(L) ? ` à ${ordFmt(L, ordDg(OR.spec[s.symId]) || 2)}` : ''} · ${esc(lnStateTxt(s))}</small>
-        <small>${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small>${gfHome('s:' + s.sid)}</span>
+        <small>${exMini(exLn(s)) ? `<b>${exMini(exLn(s))}</b> · ` : ''}${h >= 1 ? `encore ${h} h` : 'expire bientôt'} · ${s.robot ? '☁️ robot : même appli fermée' : '📱 surveillée appli ouverte'}${s.fid ? ' · 📋 fiche' : ''}</small>${gfHome('s:' + s.sid)}</span>
       <span class="lh-go">›</span></button>${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}</div>`;
   }).join('');
 }

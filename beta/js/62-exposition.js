@@ -2,6 +2,8 @@
    Combien chaque position, ouverte ou en attente, prend de sa ligne d'arrêt du jour, et ce qu'il reste.
    Exposé = ce que tu perdrais si le stop de MAINTENANT était touché : lot encore ouvert × distance entrée → stop × valeur du point.
    À break even ou protégée : 0. Fermée sans perte : tout redevient disponible. Fermée en perte : la perte reste comptée (même somme que la ligne d'arrêt).
+   Deux bornes, parce que personne ne connaît la fin d'avance (16 h 01, son « Oui ») : au pire = tout finit au stop, l'un après l'autre ou ensemble c'est la même somme ;
+   mieux = ce qui est en cours finit à break even ou au-dessus. Position fermée mais résultat pas encore reçu : elle compte toujours comme au pire.
    Disponible = ligne d'arrêt − pertes du jour − exposé. Un gain n'agrandit jamais la ligne. Affichage seulement : aucune règle d'envoi ne lit ce fichier. */
 const exSpec = o => OR.spec[Number(o.tradeData.symbolId)] || {}, exPv = i => pvMap()[String(i || '').toUpperCase()];
 /* un ordre qui attend un prix, une entrée qui attend sa ligne : son lot et son stop prévus */
@@ -11,7 +13,8 @@ function exLn(s) { const pv = exPv(s.inst), v = ordNum(s.slD) * s.lot * pv; retu
 function exKey(k) { if (k[0] === 's') { const s = lnList().find(x => 's:' + x.sid === k); return s ? exLn(s) : NaN; } const o = ordListOrds().find(x => 'c:' + gfCid(x) === k); return o ? exOrd(o) : NaN; }
 const exSum = A => A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
 function exNow() {
-  const M = trades.filter(t => isExec(t) && !isClosed(t)).map(mlOfT), ask = opAsk(), lim = dayStopLine(), loss = Math.max(0, -dayStats().pnl);
+  const M = trades.filter(t => isExec(t) && !isClosed(t)).map(mlOfT), ask = opAsk(), lim = dayStopLine();
+  const part = exSum(M.map(m => m.t && m.t.ct && Number(m.t.ct.closedLots) > 0 ? Math.max(0, -Number(m.t.ct.net)) : 0)), loss = Math.max(0, -dayStats().pnl) + part; /* moitié déjà fermée en perte : perdue, même si le reste est encore ouvert */
   const gone = duoAll().flatMap(p => { const a = exKey(p.a), b = exKey(p.b); return a > 0 && b > 0 ? [a < b ? p.a : p.b] : []; }); /* « une seule des deux » : seule la plus lourde compte */
   const eur = exSum(M.map(m => m.risk)) + exSum(ask.map(opRisk)), W = [...ordListOrds().map(o => gone.includes('c:' + gfCid(o)) ? 0 : exOrd(o)), ...lnList().map(s => gone.includes('s:' + s.sid) ? 0 : exLn(s))], wait = exSum(W);
   return { lim, loss, eur, wait, n: M.length + ask.length, nw: W.length, unk: M.filter(m => !(m.sl > 0) || (!Number.isFinite(m.risk) && exOpen(m))).length + ask.filter(p => !Number.isFinite(opRisk(p))).length + W.filter(v => !Number.isFinite(v)).length, free: Math.max(0, lim - loss - eur) };
@@ -24,6 +27,9 @@ const exMini = v => Number.isFinite(v) ? exWith(v, opEur(v)) : ''; /* sur une li
 const EX_L = 'de ta ligne d’arrêt';
 
 const exDone = () => { const V = hmVerdict(); return V.vt === 'bad' || !!V.vol; };
+/* « 200 € au pire », et ce que ce serait si les positions en cours finissent à break even ou mieux ('' = un seul chiffre possible) */
+const exWorst = E => E.unk ? '' : ' au pire'; /* une position sans stop : il n'y a plus de pire connu */
+const exIf = (E, v) => { const b = E.lim - E.loss - v; return E.eur > .5 && b >= .5 ? `<b>${opEur(b)}</b> si ${E.n > 1 ? 'tes positions en cours finissent' : 'ta position en cours finit'} à BE ou mieux` : ''; };
 /* la jauge : perdu, exposé, puis (hachuré) ce qui s'ajouterait si tout ce qui attend partait ; le vide = disponible */
 function exGauge(E = exNow(), over0 = exDone()) { /* over0 : journée finie, « disponible » serait une invitation */
   if (!(E.lim > 0) || !(E.n || E.nw || E.loss > .004)) return '';
@@ -31,7 +37,7 @@ function exGauge(E = exNow(), over0 = exDone()) { /* over0 : journée finie, « 
   const T = [E.loss > .004 ? `<b class="l">${opEur(E.loss)} ${E.loss < 2 ? 'perdu' : 'perdus'}</b> aujourd’hui, ${exPc(E.loss, E.lim)}` : '', E.n ? `<b class="p">${expTxt(E.eur)}</b>, ${exPc(E.eur, E.lim)}` : ''].filter(Boolean).join('<br>');
   return `<div class="ex"><div class="ex-b" aria-hidden="true">${l ? `<i class="l" style="width:${l.toFixed(1)}%"></i>` : ''}${p ? `<i class="p" style="width:${p.toFixed(1)}%"></i>` : ''}${a ? `<i class="w" style="width:${a.toFixed(1)}%"></i>` : ''}</div>
     <p><span>${T || 'Rien d’exposé'}</span>${over0 ? '' : `<span><b>${opEur(E.free)}</b> ${E.free < 2 ? 'disponible' : 'disponibles'}</span>`}</p>
-    ${E.nw ? `<p class="${over > .5 ? 'o' : ''}"><span>${E.nw > 1 ? 'Les ' + E.nw + ' qui attendent' : 'Celle qui attend'} : ${opEur(E.wait)}, ${exPc(E.wait, E.lim)}</span><span>${over0 && over <= .5 ? '' : over > .5 ? `${opEur(over)} de trop` : `resterait ${opEur(Math.max(0, -over))}`}</span></p>` : ''}
+    ${E.nw ? `<p class="${over > .5 ? 'o' : ''}"><span>${E.nw > 1 ? 'Les ' + E.nw + ' qui attendent' : 'Celle qui attend'} : ${opEur(E.wait)}, ${exPc(E.wait, E.lim)}</span><span>${over0 && over <= .5 ? '' : over > .5 ? `${opEur(over)} de trop${exWorst(E)}` : `resterait ${opEur(Math.max(0, -over))}${exWorst(E)}`}</span></p>${!over0 && exIf(E, E.wait) ? `<p class="b"><span>${over > .5 ? 'Mais il resterait' : 'Ou'} ${exIf(E, E.wait)}</span></p>` : ''}` : ''}
     ${E.unk ? `<p class="o"><span>${E.unk > 1 ? E.unk + ' ne sont pas comptées' : 'Une n’est pas comptée'} : sans stop, ou valeur du point inconnue</span></p>` : ''}</div>`;
 }
 /* une phrase dans la grande carte d'une position */
@@ -43,8 +49,8 @@ function exPosLine(m) {
 /* … et dans celle d'un ordre ou d'une entrée armée : ce qu'elle ajouterait, ce qu'il resterait */
 function exWaitLine(v, nosl) {
   if (!Number.isFinite(v)) return `<p class="ex-l o">${nosl ? 'Sans stop : ton exposition n’aurait pas de limite' : 'Exposition inconnue : valeur du point à régler'}</p>`;
-  const E = exNow(), rest = E.free - v, pc = exPc(v, E.lim);
-  return `<p class="ex-l ${E.lim > 0 && rest < -.5 ? 'o' : ''}"><b>${opEur(v)} de plus si elle est prise</b>${pc ? `, ${pc} ${EX_L}${exDone() ? '' : `. ${rest < -.5 ? `${opEur(-rest)} de trop : il te reste ${opEur(E.free)}` : `Il te resterait ${opEur(Math.max(0, rest))}`}`}` : ''}</p>`;
+  const E = exNow(), rest = E.free - v, pc = exPc(v, E.lim), b = exIf(E, v), more = E.nw > 1 ? `, sans compter ${E.nw > 2 ? `les ${E.nw - 1} autres qui attendent` : 'l’autre qui attend'}` : '';
+  return `<p class="ex-l ${E.lim > 0 && rest < -.5 ? 'o' : ''}"><b>${opEur(v)} de plus si elle est prise</b>${pc ? `, ${pc} ${EX_L}${exDone() ? '' : `<br>${rest < -.5 ? `${opEur(-rest)} de trop${exWorst(E)} : il te reste ${opEur(E.free)}${b ? `. Il te resterait ${b}` : ''}` : `Il te resterait <b>${opEur(Math.max(0, rest))}</b>${exWorst(E)}${b ? `, ${b}` : ''}${more}`}`}` : ''}</p>`;
 }
 
 /* ---------- « Graph » d'un ordre ou d'une entrée armée ---------- */
