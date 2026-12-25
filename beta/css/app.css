@@ -1911,7 +1911,7 @@ body.cv-lock .toast{pointer-events:none}body.cv-lock .toast button{pointer-event
 /* ==========================================================================
    ACCUEIL (28-accueil.js) : --st = couleur du verdict du moment
    ========================================================================== */
-#home{--hs:#111c2d;--hs2:#17263b;--hl:#22344c;--soft:#a9bad0}
+#home{--hs:#16243a;--hs2:#1d2f49;--hl:#294060;--soft:#a9bad0}
 #home.active{display:flex;flex-direction:column;gap:12px;max-width:560px;margin:auto}
 #home>div:empty{display:none}
 #home button{-webkit-tap-highlight-color:transparent}
@@ -2044,7 +2044,7 @@ body:has(#home.active) #headerActBadge{display:none}
 /* ==========================================================================
    PRÉPARER (29-preparer.js) : une étape = un écran, sans cadres imbriqués
    ========================================================================== */
-#prepare{--hs:#111c2d;--hs2:#17263b;--hl:#22344c;--soft:#a9bad0;--in:#0a1424}
+#prepare{--hs:#16243a;--hs2:#1d2f49;--hl:#294060;--soft:#a9bad0;--in:#0a1424}
 #prepare.active{max-width:560px;margin:auto}
 #prepare :focus-visible:not(input,textarea){outline:3px solid var(--blue);outline-offset:2px}
 #prepare .card{padding:0;margin:0;border:0;background:none}
@@ -2175,7 +2175,7 @@ body:is([data-pt=uts],[data-pt=read],[data-pt=test]) #tCheckNotes{display:none} 
 /* ==========================================================================
    JOURNAL (30-journal.js) : --k = la couleur de la règle (vert tenue, rouge écart, bleu bilan à faire)
    ========================================================================== */
-:is(#journal,#analyses){--hs:#111c2d;--hs2:#17263b;--hl:#1b2b41;--soft:#a9bad0;--in:#0a1424}
+:is(#journal,#analyses){--hs:#16243a;--hs2:#1d2f49;--hl:#294060;--soft:#a9bad0;--in:#0a1424}
 :is(#journal,#analyses).active{max-width:560px;margin:auto}
 :is(#journal,#analyses) :focus-visible:not(input,textarea){outline:3px solid var(--blue);outline-offset:2px}
 :is(#jListCard,#aListCard,#tDetail,#aDetail).card{padding:0;margin:0;border:0;background:none}
@@ -2263,7 +2263,7 @@ body:is([data-pt=uts],[data-pt=read],[data-pt=test]) #tCheckNotes{display:none} 
 /* ==========================================================================
    ÉVOLUTION (31-evolution.js) : une réponse, un dessin, puis le détail
    ========================================================================== */
-#evolution{--hs:#111c2d;--hs2:#17263b;--hl:#1b2b41;--soft:#a9bad0;--in:#0a1424;--okc:#3bc78b;--bdc:#ef6a75;--wtc:#5b9cff}
+#evolution{--hs:#16243a;--hs2:#1d2f49;--hl:#294060;--soft:#a9bad0;--in:#0a1424;--okc:#3bc78b;--bdc:#ef6a75;--wtc:#5b9cff}
 #evolution.active{max-width:560px;margin:auto}
 #evolution :focus-visible:not(input,textarea){outline:3px solid var(--blue);outline-offset:2px}
 #evolution .epanel{margin:0;padding:0;border:0;background:none}
@@ -2578,7 +2578,7 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .ap2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ap2 figure{margin:0;display:grid;gap:6px;cursor:pointer}.ap2 img{display:block;width:100%;aspect-ratio:412/560;object-fit:cover;border-radius:14px}.ap2 figcaption{display:grid;gap:1px}.ap2 b{font-size:15px;color:#e6eef8}.ap2 small{font-size:13px;color:#a9bad0}.ap2 figure:only-child{max-width:260px}
 
 /* ---------- MON ÉTAT (refait le 24/12) ---------- */
-#activation,#backup{--hs:#111c2d;--hs2:#17263b;--hl:#22344c;--soft:#a9bad0}
+#activation,#backup{--hs:#16243a;--hs2:#1d2f49;--hl:#294060;--soft:#a9bad0}
 #activation button,#backup button{border:0;-webkit-tap-highlight-color:transparent}#activation .hide,#backup .hide{display:none}
 #actTabs{position:sticky;top:var(--subtop,56px);z-index:8;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin:-4px -12px 10px;padding:8px 12px;background:var(--bg)}
 #actTabs button{min-height:44px;padding:0 4px;border-radius:13px;background:var(--hs);color:var(--soft);font-size:14.5px;font-weight:650}#actTabs button.on{background:#28619a;color:#fff}
@@ -2886,3 +2886,45 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .ml-r.rsv{background:#101b2a}.ml-r.rsv .ml-n{color:var(--or-mu)}.ml-r.rsv .ml-n b{font-size:12.5px;color:#cfe0f5}.ml-r.rsv .ml-n.w b{color:var(--or-pd)}.idc .ml-r.rsv{background:var(--or-s2)}
 .ml-tabs{gap:4px}.ml-tabs button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:56px;padding:5px 4px;line-height:1.12;white-space:normal}.ml-tabs button b{margin:0;font-size:17px}.ml-tabs button span{font-size:12.5px;text-wrap:balance}.ml-tabs button.r.on{background:#2b3a50}
 @media(max-width:379px){.ml-tabs button{padding:5px 2px}.ml-tabs button b{margin:0}.ml-tabs button span{font-size:11.5px}}
+/* ==========================================================================
+   LE MÊME HABILLAGE PARTOUT (25/12, 21 h 57) : icônes au trait (65), blocs plus clairs que le fond, un titre = un filet, plus de cadre dans un cadre
+   ========================================================================== */
+.tx{flex:none;display:inline-block;width:1.2em;height:1.2em;margin:0 .12em 0 0;vertical-align:-.24em;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;color:#9cc4f5}
+.tx.t-ok{color:#4fd39b}.tx.t-bad{color:#ff7a87}.tx.t-warn{color:#f5b04f}.tx.t-bl{color:#58a6ff}
+body :is(.on,.btn-green,.toast,.ha-go,.xc-go,.ew-go) .tx,.beta-tag .tx{color:inherit}
+
+/* titres de groupes : le même filet que dans le Journal */
+.hm-sec{margin-top:32px}.hm-sec>h2,.ev-s>h3,.st-g h3,.pa h4{display:flex;align-items:center;gap:10px;color:#fff}
+.hm-sec>h2::after,.st-g h3::after,.pa h4::after{content:"";flex:1;height:1px;background:#2c405c}
+.ev-s{margin-top:34px}.ev-s>h3{justify-content:flex-start;font-size:17.5px;margin-bottom:11px}.ev-s>h3>span{order:0}.ev-s>h3::after{content:"";order:1;flex:1;min-width:12px;height:1px;background:#2c405c}.ev-s>h3>:not(span){order:2}
+.st-g{margin-top:32px}.pa h4{margin:26px 2px 12px}.pa>h4:first-child{margin-top:4px}
+.hl+.hl{margin-top:10px}.hl{background:var(--hs)}
+
+/* Préparer : une idée = une carte */
+.pa-s{background:none;border-radius:0;overflow:visible;display:grid;gap:9px}.pa-s>*{border:0!important;border-radius:18px!important;background:var(--hs)!important;box-shadow:none!important}.pa-s>*:active{background:var(--hs2)!important}
+
+/* carte « En cours » : les quatre chiffres alignés, dans l'ordre de la barre */
+.lv-pxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:10px 0 2px}
+.lv-px,#hLive .lv-px{display:grid;gap:1px;padding:8px 4px 7px;border:0;border-radius:13px;background:#0c1829;text-align:center;min-width:0}
+.lv-px small{font-size:12px;color:var(--soft,#a9bad0)}.lv-px b{font-size:15px;color:#fff;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;line-height:1.2}
+.lv-px.sl small{color:#ff8a96}.lv-px.sl.ok small,.lv-px.tp small{color:#5fd6a4}.lv-px.ent small{color:#8fc3ff}
+#hLive .lv-acts .chip{display:flex;align-items:center;justify-content:center;gap:6px;border:0;background:#223753;color:#e6eff9;font-weight:650}#hLive .lv-acts .chip .tx{margin:0;width:18px;height:18px}#hLive .lv-acts .chip:active{filter:brightness(1.25)}#hLive .lv-acts .chip.on{background:#1d6b4d;color:#fff}
+.lv-head .badge,#hLive .badge{border:0;padding:5px 11px;font-weight:650}
+
+/* fiche : plus de cadre dans un cadre, plus de barre à gauche */
+:is(#tDetail,#aDetail,#prepare,#home) :is(.badge,.mchip,.vchip,.dchip,.dpill){border-color:transparent}
+:is(#tDetail,#aDetail) :is(details.dt,.cmpsum,.cmp,.sty,.live-box,.emq,.vcard,.blive,.pgrid,.bq-sum,.ct-facts){border:0;border-radius:16px}
+:is(#tDetail,#aDetail) :is(details.dt,.cmp,.sty,.emq,.pgrid,.ct-facts,.blive){background:var(--in)}
+#tDetail .sty.warn{background:#241c0c}#tDetail .sty.bad{background:#241319}#tDetail .vcard.info{background:#122c4b}#tDetail .live-box{background:var(--in)}
+#tDetail details.dt.bad{background:#241319}#tDetail details.dt.warn{background:#241c0c}
+#tDetail details.dt{padding:0 14px;margin:9px 0}#tDetail details.dt>summary{min-height:48px;display:flex;align-items:center;gap:8px;padding:6px 0}#tDetail .cmp{padding:2px 14px}
+#tDetail .emq{padding:14px;margin:12px 0}#tDetail .emq-q{font-size:15.5px;color:#e6eff9}#tDetail .emsub{border-top:1px solid var(--hl)}
+#tDetail :is(.emline,.cf-ch){border-left:0;border-radius:13px;padding:10px 13px}#tDetail .emline.info{background:#122c4b}
+#tDetail .vchip{padding:7px 12px}#tDetail .cmpsum{border-radius:14px;padding:11px 14px}
+#tDetail .sec-title{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:18px;color:#fff}#tDetail .sec-title .tx{width:21px;height:21px;margin:0}
+#tDetail .tpanel{margin:14px 0}#tDetail .pxrow{border:0;box-shadow:inset 4px 0 0 var(--pc,#e6edf7);background:var(--in)}#tDetail .pxrow.pr-x{--pc:var(--blue)}
+#tDetail details.dt>summary{list-style:none}#tDetail details.dt>summary::-webkit-details-marker{display:none}#tDetail details.dt>summary::after{content:"";flex:none;width:8px;height:8px;margin:0 4px 4px auto;border:solid #8ea2bb;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .15s}#tDetail details.dt[open]>summary::after{transform:rotate(225deg);margin-bottom:-4px}
+#tDetail .pgrid .seg button .tx{width:26px;height:26px;margin:0}
+#home :is(button.ghost,button.secondary),#tDetail :is(button.ghost,button.secondary,.chip){border-color:transparent}
+#tDetail :is(button.ghost,button.secondary){background:#223753;color:#dcebff}
+@media(max-width:339px){nav button{font-size:10.5px;padding-inline:0}.lv-psy summary small,.mg-mo-d summary small{display:none}}

@@ -180,7 +180,7 @@ function emUpdate(p) {
   [['pxM', 'M'], ['pxT', 'T'], ['pxS', 'S']].forEach(([k, kind]) => { const lb = box.querySelector(`input[data-emk="${k}"]`)?.previousElementSibling; if (lb) lb.textContent = pxAfterLabel(kind, dir); });
   box.querySelectorAll('[data-show]').forEach(el => { const [k, vs] = el.dataset.show.split('='); el.classList.toggle('hide', !vs.split(',').includes(st[k] || '')); });
   const H = emCalcHtml(exitCalc(S.ctx(), st), st);
-  ['part', 'trail', 'how', 'verdict'].forEach(k => { const el = box.querySelector(`[data-calc="${k}"]`); if (el && el.innerHTML !== H[k]) el.innerHTML = H[k]; });
+  ['part', 'trail', 'how', 'verdict'].forEach(k => { const el = box.querySelector(`[data-calc="${k}"]`); if (el && el._h !== H[k]) { el._h = H[k]; el.innerHTML = H[k]; } });
 }
 function emReadHtml(t) {
   const st = t.exitm || {};

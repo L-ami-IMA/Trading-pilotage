@@ -29,5 +29,31 @@ with sync_playwright() as pw:
             if d.locator('.mo-b').first.is_hidden(): d.locator('summary').first.tap(); p.wait_for_timeout(300)
             d.locator('[data-v=calm]').tap(); p.wait_for_timeout(900); T('… et il note',p.locator('#tDetail .mo [data-v=calm]').get_attribute('aria-pressed')=='true' and p.evaluate("i=>trades.find(t=>t.id===i).tMoments.at(-1).st",i)=='calm'); p.evaluate(OFF); p.locator('#tDetail .mo').evaluate("x=>scrollBy(0,x.getBoundingClientRect().top-120)"); p.wait_for_timeout(200); p.screenshot(path='visuel-f.png')
         T('aucune erreur',not e,e); ctx.close()
+    # ---------- LE MÊME HABILLAGE PARTOUT (65-icones.js)
+    src=lire('journal.py'); RICH=src[src.index('RICH="""')+8:]; RICH=RICH[:RICH.index('"""')]
+    EMO=r"""()=>{const o={},re=/\p{Extended_Pictographic}/u,w=document.createTreeWalker(document.body,4);let n;while(n=w.nextNode()){const e=n.parentElement;if(!e||!re.test(n.data)||!e.offsetParent||e.closest('desc,script,style,textarea'))continue;const r=e.getBoundingClientRect();if(r.width)o[n.data.trim().slice(0,30)]=1}return Object.keys(o)}"""
+    COL="""()=>[...document.querySelectorAll('.tx')].filter(x=>{const e=x.parentElement,c=getComputedStyle(e);return((/flex/.test(c.display)&&/column/.test(c.flexDirection))||/grid/.test(c.display))&&[...e.childNodes].some(n=>n.nodeType===3&&n.data.trim())}).map(x=>x.parentElement.textContent.slice(0,40))"""
+    for w,h in ((412,915),(320,640)):
+        ctx,p,e=opened(b,'plein',w=w,h=h); d0=p.evaluate("JSON.stringify(trades)"); p.evaluate(RICH); p.wait_for_timeout(700); bad=[]; col=[]; big=[]; nb=0
+        ids=p.evaluate("trades.filter(isClosed).sort((a,b)=>execTsOf(b)-execTsOf(a)).map(t=>t.id)"); live=p.evaluate("trades.find(isLiveT).id")
+        def vu(n):
+            global nb
+            p.wait_for_timeout(500); p.evaluate(OFF); x=p.evaluate(EMO); bad.extend([(n,y) for y in x]); col.extend(p.evaluate(COL)); nb+=p.locator('.tx:visible').count()
+            if p.evaluate("document.documentElement.scrollWidth")>w: big.append(n)
+        for g in ('home','journal','analyses','backup','activation'): p.evaluate("g=>go(g)",g); vu(g)
+        for k in ('week','disc','stats','mind'): p.evaluate("k=>{go('evolution');document.querySelector(`#eTabs [data-etab=\"${k}\"]`).click()}",k); vu('évolution '+k)
+        p.evaluate("go('prepare')"); p.wait_for_timeout(400)
+        for n in range(1,5): p.evaluate("n=>document.querySelectorAll('#pTabs button')[n].click()",n); vu(f'préparer {n}')
+        for i in (ids[2],ids[4]): p.evaluate("i=>{go('journal');showT(i)}",i); p.wait_for_timeout(500); p.evaluate("()=>document.querySelectorAll('#tDetail details:not([open])>summary').forEach(x=>x.click())"); vu('fiche')
+        for i,k in ((live,'s1'),(live,'s2'),(ids[2],'s3'),(ids[2],'s4')): p.evaluate("([i,k])=>{go('journal');showT(i,false,'edit',k)}",[i,k]); vu('écriture '+k)
+        T(f'{w} px : 19 écrans, plus aucun dessin de clavier visible',not bad and nb>60,(bad,nb)); T('… aucune icône séparée de son mot',not col,col); T('… rien ne dépasse',not big,big)
+        if w==412:
+            T('le texte d’origine reste lisible par l’appli',p.evaluate("()=>{const d=document.createElement('button');d.textContent='😨 Peur de rater';document.body.append(d);return new Promise(r=>setTimeout(()=>{const o=[d.textContent,d.querySelectorAll('svg').length];d.remove();r(o)}))}")==['😨 Peur de rater',1])
+            T('ce qu’il tape et la feuille d’ordre : intouchés',p.evaluate("()=>{const t=document.createElement('textarea'),s=document.createElement('span'),v=document.createElement('div');t.textContent='🎯 à moi';v.id='orSheet';s.textContent='🔒';v.append(s);document.body.append(t,v);return new Promise(r=>setTimeout(()=>{const o=t.value==='🎯 à moi'&&!s.querySelector('svg');t.remove();v.remove();r(o)}))}"))
+            p.evaluate("go('home')"); p.wait_for_timeout(800)
+            if p.locator('#hLive .ml-r').count(): p.locator('#hLive .ml-r').first.tap(); p.wait_for_timeout(500)
+            X=p.evaluate(BOX,'#hLive .lv-px'); T('carte en cours : stop, entrée, objectif, lot sur une ligne',len(X)==4 and max(x[1] for x in X)-min(x[1] for x in X)<1 and max(x[3] for x in X)-min(x[3] for x in X)<1 and all(x[4]<=0 for x in X) and [y.split('\n')[0] for y in p.locator('#hLive .lv-px').all_inner_texts()]==['Stop','Entrée','Objectif','Lot'],X); T('… mêmes gestes',p.locator('#hLive [data-lv-act=be]').count()==1 and p.locator('#hLive [data-lv-act=stop]').count()==1 and p.locator('#hLive [data-graph-t]').count()==1 and p.locator('#hLive .op-close').count()>=1)
+            ms=p.evaluate("()=>{const a=performance.now();for(let i=0;i<20;i++)renderAll();return (performance.now()-a)/20}"); print('un redessin complet :',round(ms,1),'ms')
+        T('aucune erreur',not e,e); ctx.close()
     b.close()
 print(f'\n{sum(R)}/{len(R)}')

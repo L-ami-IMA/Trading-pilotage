@@ -335,7 +335,7 @@ function opPrepBan() {
     return opLnLate(s) ? `<div class="op-ban late"><b>⚡ Déjà déclenchée : ${w}</b><span>Elle compte non préparée. Ce que tu écris ici complétera sa fiche.</span></div>`
       : !lnActive(s) ? `<div class="op-ban"><b>⌛ Entrée plus armée : ${w}</b><span>Ta fiche reste une préparation normale.</span></div>`
       : `<div class="op-ban ok"><b>🎯 Entrée armée : ${w}</b><span>Enregistre ta fiche avant le déclenchement : la position comptera préparée. L’ordre est déjà armé, rien à renvoyer.</span></div>`; })();
-  if (el.innerHTML !== h) el.innerHTML = h;
+  if (el._h !== h) { el._h = h; el.innerHTML = h; }
 }
 /* à l'enregistrement de la fiche : reliée à l'entrée armée, ou fondue dans la fiche « non préparée » si la ligne a déjà déclenché */
 async function opPrepSave(record) {
