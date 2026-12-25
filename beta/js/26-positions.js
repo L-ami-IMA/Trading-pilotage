@@ -292,7 +292,7 @@ function opGraph(t) {
   const inst = String(t.tInstrument || '').trim(); if (!inst) { toast('Instrument manquant dans la fiche.', true); return; }
   if (OR.sheet) ordClose();
   const po = t.ct && OR.pos[String(t.ct.posId)], pend = !isExec(t) && t.ctOrd, V = (po ? [po.price, po.stopLoss, po.takeProfit] : [pend ? t.ctOrd.price : t.tEntryActual || t.tEntryPlan, t.tStop, t.tTarget]).map(ordNum).filter(v => v > 0);
-  OR.posFit = { inst: inst.toUpperCase(), v: V };
+  OR.posFit = { inst: inst.toUpperCase(), v: V }; ML.s = po ? String(t.ct.posId) : pend && t.ctOrd.orderId ? 'o' + t.ctOrd.orderId : ''; /* plusieurs sur cet instrument : c'est elle qui est montrée */
   chartOpen();
   const age = isExec(t) ? Date.now() - execTsOf(t) : 0, L = CV_UT6.slice().reverse(); /* M5 → W1 */
   let i = Math.max(0, L.indexOf(CV.ut));

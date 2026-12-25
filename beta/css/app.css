@@ -2836,3 +2836,4 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .ml-o.in{animation:mlIn .22s ease-out}@keyframes mlIn{from{opacity:.35;transform:translateY(-6px)}}@media(prefers-reduced-motion:reduce){.ml-o.in{animation:none}}
 .or-fol.two{flex-wrap:wrap}.or-fol.two>span:first-child{flex-basis:100%}
 @media(max-width:379px){.ml-r{grid-template-columns:minmax(0,88px) minmax(0,1fr) 92px 14px;gap:9px;padding-left:11px;padding-right:10px}.ml-r.pend{grid-template-columns:minmax(0,66px) minmax(0,1fr) auto 14px}.ml-w small i{display:none}.ml-w b{font-size:15.5px}}
+.or-panel:has(.ml) .or-top{position:sticky;top:0;z-index:5;margin-inline:-12px;padding-inline:12px;background:var(--or-bg)}

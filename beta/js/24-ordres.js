@@ -1064,6 +1064,7 @@ async function ordPosAct(a, posId, b) {
   if (a === 'edit') { OR.trp = null; { const dg0 = ordDg(OR.spec[Number(po.tradeData.symbolId)]); OR.edit = OR.edit && OR.edit.pos === posId ? null : { pos: posId, sl: ordInp(ordRaw(Number(po.stopLoss), dg0)), tp: Number(po.takeProfit) > 0 ? ordInp(ordRaw(Number(po.takeProfit), dg0)) : '' }; } ordRenderPos(); return; }
   if (a === 'edx') { OR.edit = null; ordRenderPos(); return; }
   if (a === 'edrm') { OR.edit.tp = ''; ordRenderPos(); return; }
+  if (a === 'chart' && mlOnGraph(posId)) return;
   if (a === 'chart') { const S = OR.spec[Number(po.tradeData.symbolId)]; if (S) { if (!CV.on) chartOpen(); if (CV.inst !== S.inst) cvSet(S.inst, CV.ut); if (OT) OT.compact = true; $('orPanel').classList.add('compact'); } return; }
   if (a === 'pilot') { const t = ordFicheOf(posId); if (!t || !trailOf(t)) return; const P = { ...(CT.orPil || {}) }, X = exitPlanOf(t); P[posId] = ordPilRec(X.mode === 'trail' ? { m: 'trail', d: X.dist } : { m: 'betrail', be: X.be, at: X.act }, sgn(t.tDirection), Number(po.price), num(t.stopInit || t.snapshot?.fields?.tStop || t.tStop), t.id, Number(po.tradeData.symbolId)); await ctSave({ orPil: P }); toast('🤖 Pilote activé pour ce plan.'); ordPilotCatchUp().catch(() => { }); ordRenderPos(); return; }
   if (a === 'unpilot') {
@@ -1351,20 +1352,24 @@ function ordChartRange() {
   if (!X.d || v.length < 2) return v.length ? v : null; /* pas encore complet : on recalera quand il le sera */
   OR.fit = { inst: OT.inst, v }; return v;
 }
+function ordArrow(x, y, PW, PH, po, d) { /* moment de l'entrée : une flèche sur sa bougie */
+  const ts = Number(po.tradeData.openTimestamp), ex = ts > 0 && CV.bars.length && ts >= CV.bars[0].t ? cvX(cvIdxT(ts)) : NaN, ey = y(Number(po.price));
+  if (ex > 6 && ex < PW - 6 && ey > 10 && ey < PH - 10) { x.save(); x.fillStyle = ORC.e; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 8, ey + d * 14); x.lineTo(ex + 8, ey + d * 14); x.closePath(); x.fill(); x.stroke(); x.restore(); }
+}
 function ordChartDraw(x, y, PW, PH, dg) {
   if (typeof CV === 'undefined' || !CV.on) return;
   if (typeof lnChartDraw === 'function') lnChartDraw(x, PW, PH); /* passages numérotés, lignes armées, ticket sur ligne */
   const inst = String(CV.inst || '').toUpperCase(), lines = [];
-  if (!phSolo()) Object.values(OR.pos).forEach(po => {
+  const many = !phSolo() && mlLines(lines, x, y, PW, PH); ML.hits = []; /* deux et plus sur cet instrument : une étiquette chacun, stop et objectif pour celui que tu touches (61) */
+  if (!phSolo() && !many) Object.values(OR.pos).forEach(po => {
     const S = OR.spec[Number(po.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(po.tradeData.tradeSide), lots = Number(po.tradeData.volume) / S.lotSize;
     lines.push({ p: Number(po.price), col: ORC.e, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(lots)}` });
-    { const ts = Number(po.tradeData.openTimestamp), ex = ts > 0 && CV.bars.length && ts >= CV.bars[0].t ? cvX(cvIdxT(ts)) : NaN, ey = y(Number(po.price)); /* moment de l'entrée : une flèche sur sa bougie */
-      if (ex > 6 && ex < PW - 6 && ey > 10 && ey < PH - 10) { x.save(); x.fillStyle = ORC.e; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, ey); x.lineTo(ex - 8, ey + d * 14); x.lineTo(ex + 8, ey + d * 14); x.closePath(); x.fill(); x.stroke(); x.restore(); } }
+    ordArrow(x, y, PW, PH, po, d);
     if (Number(po.stopLoss) > 0) lines.push({ p: Number(po.stopLoss), col: ORC.sl, lab: po.trailingStopLoss ? 'SL suiveur' : 'SL' });
     if (Number(po.takeProfit) > 0) lines.push({ p: Number(po.takeProfit), col: ORC.tp, lab: 'TP' });
   });
-  if (!phSolo()) ordVisOrds().forEach(o => {
+  if (!phSolo() && !many) ordVisOrds().forEach(o => {
     const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(o.tradeData.tradeSide);
     lines.push({ p: Number(o.limitPrice || o.stopPrice), col: ORC.pend, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(Number(o.tradeData.volume) / S.lotSize)} en attente`, dash: true });
@@ -1384,9 +1389,11 @@ function ordChartDraw(x, y, PW, PH, dg) {
   }
   const m = CV.yMap; OR.grips = []; if (!m) return;
   x.save(); x.font = 'bold 11.5px system-ui,sans-serif'; x.textBaseline = 'middle';
-  const edge = {};
+  const edge = {}, put = [], far = { u: [], d: [] }; /* put : étiquettes déjà posées, jamais l'une sur l'autre ; far : positions hors de l'écran, comptées au bord */
   lines.forEach(L => {
     if (!Number.isFinite(L.p)) return;
+    if (L.mk && !L.sel && (L.p < m.lo || L.p > m.hi)) { if (!L.tick) far[L.p > m.hi ? 'u' : 'd'].push(L); return; }
+    if (L.tick) { const yt = Math.round(y(L.p)) + .5; x.globalAlpha = .75; x.strokeStyle = L.col; x.lineWidth = 2; x.beginPath(); x.moveTo(PW - 18, yt); x.lineTo(PW, yt); x.stroke(); x.globalAlpha = 1; return; }
     const obl = L.g && L.g.type !== 'h'; /* niveau sur une oblique : c'est elle qui se colore, l'étiquette donne son prix maintenant */
     if (obl) { x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); lnStroke(x, lnPx(L.g, PW), L.col, L.w ? L.w + 1.2 : 3); x.restore(); }
     if (L.p < m.lo || L.p > m.hi) { /* hors de l'écran : une étiquette au bord, flèche vers le niveau */
@@ -1397,17 +1404,19 @@ function ordChartDraw(x, y, PW, PH, dg) {
       return;
     }
     const yy = Math.round(y(L.p)) + 0.5;
-    x.strokeStyle = L.col; x.lineWidth = L.w || 1.5; x.setLineDash(L.dash ? [6, 5] : []);
-    if (!obl) { x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); } x.setLineDash([]);
+    x.strokeStyle = L.col; x.lineWidth = L.w || 1.5; x.setLineDash(L.dash ? [6, 5] : []); x.globalAlpha = L.a || 1;
+    if (!obl) { x.beginPath(); x.moveTo(0, yy); x.lineTo(PW, yy); x.stroke(); } x.setLineDash([]); x.globalAlpha = 1;
     const lab = L.grip ? '⇕ ' + L.lab : L.lab, tw = x.measureText(lab).width + (L.grip ? 16 : 12), h = L.grip ? 26 : 18;
     let xx = PW - tw - 6;
     /* deux étiquettes trop proches en hauteur : la suivante se range à gauche, chacune reste attrapable */
     if (L.grip) OR.grips.forEach(g => { if (Math.abs((g.y0 + g.y1) / 2 - yy) < h + 2 && xx + tw > g.x0 - 4) xx = g.x0 - 4 - tw; });
-    x.fillStyle = L.grip ? L.col : '#111c2df2'; cvRR(x, xx, yy - h / 2, tw, h, L.grip ? 9 : 6); x.fill();
-    x.fillStyle = L.grip ? '#05080f' : L.col; x.textAlign = 'left'; x.fillText(lab, xx + 6, yy);
+    else { for (let i = 0; i < 8 && put.some(b => Math.abs(b.y - yy) < 19 && xx < b.x1 + 4 && xx + tw > b.x0 - 4); i++) xx = Math.min(...put.filter(b => Math.abs(b.y - yy) < 19).map(b => b.x0)) - 4 - tw; put.push({ x0: xx, x1: xx + tw, y: yy }); if (L.mk) ML.hits.push({ k: L.mk, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); }
+    const on = L.grip || L.on; x.fillStyle = on ? L.col : '#111c2df2'; cvRR(x, xx, yy - h / 2, tw, h, L.grip ? 9 : 6); x.fill();
+    x.fillStyle = on ? '#05080f' : L.txt || L.col; x.textAlign = 'left'; x.fillText(lab, xx + 6, yy);
     if (L.grip) OR.grips.push({ k: L.k, p: L.p, x0: xx, x1: xx + tw, y0: yy - h / 2, y1: yy + h / 2 }); /* seule l'étiquette s'attrape (à sa demande) */
     if (typeof cvTag === 'function') cvTag(x, cvFmt(L.p, dg), yy, L.col, '#05080f');
   });
+  mlEdges(x, far, edge, PH);
   x.restore();
 }
 /* aimant d'un prix sous le doigt : tes lignes horizontales d'abord, puis haut / bas / ouverture / clôture des bougies */

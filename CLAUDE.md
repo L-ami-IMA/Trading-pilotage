@@ -545,6 +545,11 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Même chose sur l'Accueil (`mlHome`, avant : 6 cartes au plus, les autres cachées sans le dire) et dans Ordre → En cours (`mlSheet` : positions, ordres en attente, entrées sur ligne, chacun son nombre et son montant).
     · L'ordre ne dépend JAMAIS du prix (rien ne bouge sous le doigt) : sans stop d'abord, puis par instrument. La ligne touchée reste à la même hauteur (`mlTog`). Un réglage Stop / TP ouvert garde sa carte ouverte.
     · Une alerte ou un lien reste lisible carte repliée (`mlNote`, `mlDuo`) : toute nouvelle alerte mise dans une carte doit y être ajoutée. Pas de « tout clôturer » (pas demandé).
+    · SUR LE GRAPHIQUE (25/12, 13 h 08, sa question : « au niveau du graphique, dans ordre, comment est géré le en cours ? »). Avant : entrée, SL et TP de tout le monde, sans dire à qui, empilés sur les bougies.
+      Une seule position sur l'instrument = dessin inchangé. Deux et plus (`mlLines`, ordres en attente compris) : une étiquette chacune (sens, lot, R en direct ou « sans stop ») ; la toucher montre SON stop et SON objectif (`ML.s`, `mlTap`, `mlFit`),
+      les autres gardent un petit trait au bord droit ; hors de l'écran = une étiquette par bord avec le nombre (`mlEdges`), la toucher les ramène. Le bouton « en cours » devient son R et « sa carte ». Carte ouverte dans la feuille = position montrée, et l'inverse.
+      Feuille ouverte sur le graphique : son marché d'abord, « sur d'autres marchés » dessous. Ouvrir une carte d'un autre marché ne change JAMAIS le graphique (sa règle du 24/12) ; « Graph » y va et ferme la feuille. Dessin seulement : aucun ordre touché.
+      Pas fait : tirer au doigt le stop d'une position ouverte sur le graphique (pas demandé ; toujours par Stop / TP).
     · LE MOT « JEU » EST BANNI (« On ne joue pas ici ») : « 11 € exposés » (`expTxt`), partout, phrases comprises.
     · STOP SUR UNE OBLIQUE QUI L'ÉLOIGNERAIT (`lkFixe`) : achat et ligne qui descend, vente et ligne qui monte → « Stop fixe : ta ligne descend, il ne la suivra pas », au lieu de « suit ». Seul le texte était faux.
     · Corrigé au passage : le prix d'un instrument découvert à une relecture n'était pas demandé (`ordSubNeeded` après `ordReconcile`, et son argument `also` était perdu).
@@ -585,6 +590,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
   `feries.py` échouait la nuit d'un vendredi (son faux jour férié tombait sur le week-end) : c'était l'essai, corrigé.
   `tout.py` signale les échecs depuis le 25/12 (« <<< ÉCHEC », « À REGARDER ») : avant, « échecs 1 » d'`ordres` passait inaperçu (l'essai comptait les boutons de la liste, pas un défaut de l'appli).
   Le 25/12 vers 9 h 30, après les tracés entre appareils (`traces` 59, puis 68) : toute la série repassée. `idees` (« deux à l'écran, une au bord ») et `regard` (360 px, canal descendant) échouent à cette heure-là, À L'IDENTIQUE sur l'ancien code : prix inventés, à figer un jour avec `__FK.path`.
+  Le 25/12 vers 13 h 30 : `pouce` tombait à cette heure-là (son toucher finissait sous le bouton DAX), corrigé dans l'essai ; `idees` toujours comme dit plus haut.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -607,7 +613,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En attente dans la bêta, PAS publié** : plusieurs positions et ordres, « exposé », « Stop fixe » (25/12 après-midi, voir PLUSIEURS POSITIONS ET ORDRES). Question de publier posée.
+**En attente dans la bêta, PAS publié** : plusieurs positions et ordres (Accueil, En cours, graphique), « exposé », « Stop fixe » (25/12 après-midi, voir PLUSIEURS POSITIONS ET ORDRES). Question de publier posée deux fois ; son « Ok, et au niveau du graphique… » du 25/12, 13 h 08 n'a pas été pris pour un accord.
 **Sa clé** : la vraie appli a la même clé cTrader que la bêta depuis le 25/12 ; il ne passe plus d'ordre depuis la bêta. Un ordre BTC démo est parti de la vraie appli.
 **Dernière publication** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
