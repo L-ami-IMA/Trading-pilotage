@@ -24,7 +24,7 @@ var LN = { bars: {}, busy: false, ev: {}, t: 0, off: {}, go: {} }; /* off : en t
 /* ---------- temps de cotation ---------- */
 function lnSym(inst) {
   const k = (CT && CT.cvSyms) || {}, u = String(inst || '').toUpperCase();
-  return k[inst] || Object.values(k).find(s => s && String(ctInstr(s.name)).toUpperCase() === u) || null;
+  return k[inst] || Object.values(k).find(s => s && String(ctInstr(s.name)).toUpperCase() === u) || xtSym(inst); /* sans cTrader : horaires venus avec le fichier (60-traces.js) */
 }
 const ln24 = inst => /BTC|ETH|CRYPTO|XBT/i.test(String(inst || ''));
 /* millisecondes de cotation entre t0 et t1 (signé), jours fermés enlevés (50-jours-fermes.js) */

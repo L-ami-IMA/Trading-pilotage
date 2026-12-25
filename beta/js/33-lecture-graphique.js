@@ -33,7 +33,7 @@ function rdDone() {
   RD.v++; clearTimeout(RD.dT);
   RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
-const rdDraws = inst => { if (!CV.drAll) { if (db) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k] : []; };
+const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k] : []; };
 
 const rdNum = (v, ref) => { const d = ref > 500 ? 0 : ref > 20 ? 2 : 5; return Number(v).toLocaleString('fr-FR', { maximumFractionDigits: v < 10 && ref > 500 ? 1 : d }); };
 const rdPts = (v, ref) => `${rdNum(v, ref)} pt${v >= 2 ? 's' : ''}`;

@@ -21,6 +21,7 @@ fxSync('t');
     await fuOldDraft();
     styleTick();
     askPersist();
+    xtInit();
     ctInit().catch(() => {});
     enInit();
   } catch (e) {

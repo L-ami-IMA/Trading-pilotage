@@ -11,12 +11,12 @@ const FJ = { v: 0, C: {}, tail: {}, done: {}, run: {} }, FM_H = 36e5, FM_T = 2 *
 /* listes d'intervalles [début, fin] triées, sans chevauchement */
 function fmUni(...L) { const A = L.flat().filter(x => x[1] > x[0]).map(x => [x[0], x[1]]).sort((a, b) => a[0] - b[0]), R = []; for (const x of A) { const l = R[R.length - 1]; if (l && x[0] <= l[1]) l[1] = Math.max(l[1], x[1]); else R.push(x); } return R; }
 function fmCut(A, B) { let R = A.map(x => [x[0], x[1]]); for (const [s, e] of B) R = R.flatMap(([a, b]) => e <= a || s >= b ? [[a, b]] : [[a, s], [e, b]].filter(x => x[1] > x[0])); return R; }
-const fmRec = id => ((CT && CT.cvOff) || {})[id] || {};
+const fmRec = id => ((CT && CT.cvOff) || {})[id] || xtOff(id) || {};
 /* fermés connus pour ce symbole, avec les heures cotées perdues depuis le début (somme courante) */
 function fmList(sym, inst) {
-  const id = sym && sym.id; if (!id) return null; const C = FJ.C[id]; if (C && C.v === FJ.v && C.src === (CT.cvOff || {})[id]) return C.L;
+  const id = sym && sym.id; if (!id) return null; const C = FJ.C[id]; if (C && C.v === FJ.v && C.src === ((CT && CT.cvOff) || {})[id]) return C.L;
   const R = fmRec(id), T = FJ.tail[id], L = fmUni(R.iv || [], T ? [T] : [], fmCut(R.hol || [], fmUni(R.cov || [], R.covD || []))); let s = 0;
-  const out = L.map(([a, b]) => { const x = { a, b, s }; s += lnSchedMs(a, b, inst); return x; }); out.tot = s; FJ.C[id] = { v: FJ.v, src: (CT.cvOff || {})[id], L: out }; return out;
+  const out = L.map(([a, b]) => { const x = { a, b, s }; s += lnSchedMs(a, b, inst); return x; }); out.tot = s; FJ.C[id] = { v: FJ.v, src: ((CT && CT.cvOff) || {})[id], L: out }; return out;
 }
 /* heures cotées perdues avant l'instant t */
 function fmUpTo(L, t, inst) { let lo = 0, hi = L.length; while (lo < hi) { const m = (lo + hi) >> 1; if (L[m].a < t) lo = m + 1; else hi = m; } if (!lo) return 0; const x = L[lo - 1]; return x.s + (t >= x.b ? (lo < L.length ? L[lo].s : L.tot) - x.s : lnSchedMs(x.a, t, inst)); }

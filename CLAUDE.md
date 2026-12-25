@@ -8,7 +8,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
 
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
-  REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Pas encore essayé sur son téléphone.
+  REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
   Ses trades et phrases faits dans la bêta y restent. Les trades : pas demandés.
 - **GROS CHANGEMENT DE LA VEILLE (24/12, 23 h 10, son accord : « fait tout. Tout a du sens »)** : une idée = un seul fil. Voir « UNE IDÉE = UN SEUL FIL ». Essayé ici seulement, pas encore sur son téléphone : ses retours d'abord.
 - **PROCHAIN PAS : LE ROBOT V5 SUR SON PC** (accès temporaire). Écrit le 24/12 au soir, PAS ENCORE INSTALLÉ : il a la v4 (installée à 18 h 20, export fait à 18 h 33). `robot/LISEZMOI.md`, « Mettre à jour le robot » : recopier, construire, relancer, refaire l'export `.algo`.
@@ -529,7 +529,15 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · Réglages → Sauvegarde et appli, version en service seulement (`#btRow` vide dans la bêta). Trois lignes à cocher : traits, idées et leurs photos, couleurs d'UT. Jamais une position ni une fiche préparée.
     · AJOUTE ce qui manque : même numéro ou même trait au même endroit = celui d'ici reste. Couleurs = seule chose qui remplace, décochée si des couleurs sont réglées ici. Traits et idées en UNE écriture (tout ou rien), copie « Avant ta reprise de la bêta », « Annuler la reprise ».
     · Idée suivie d'un trade là-bas = `end.k: 'beta'`, « déjà tradée » : ni à préparer, ni comptée dans « Tes lectures » (`rcGone`). Repris puis effacé ici = plus reproposé (meta `repris`). Instrument absent du graphique : ajouté aux favoris avec sa valeur du point s'il reste de la place (6), sinon dit.
-  - À CORRIGER (vu en relisant le 25/12, pas reproduit) : `cvDrLoad` met `CV.drAll = {}` si la lecture des traits échoue ; le trait suivant écraserait alors tous les autres (`cvDrSave`). La reprise relit la base elle-même, elle n'est pas concernée.
+  - TES TRACÉS D'UN APPAREIL À L'AUTRE (`60-traces.js`, `xt*`, 25/12, 8 h 37, sa demande : « exporter ces traits, canaux, triangles… sur une tablette, connecté ou pas à l'api… continuer le tracé, puis l'importer sur le téléphone. Ça ne concerne pas que la bêta »). Essais : `tests/traces.py` (téléphone branché ↔ tablette sans cTrader).
+    · « Envoyer » / « Recevoir » : sous la liste des instruments du graphique (`xtPop`, bouton toujours actif maintenant) et Réglages → Sauvegarde. Sans cTrader, « Envoyer » remplace « Ordre » (`.cv.xf`). Fichier .txt (Android refuse de partager un .json) : `dr`, `up`, `del`, `sty`, `bars` ; ni trade, ni clé, ni compte.
+    · QUI GAGNE : trait par trait, le changement le plus récent (`xtPlan`, `xtMerge`). Heures dans meta `cvDraws` : `up` { id: ms }, `del` { id: [ms, instrument] } (180 jours), posées par `cvDrMark` à chaque `cvDrSave` en comparant à la dernière photo. JAMAIS dans le trait lui-même : les ordres et le robot comparent les traits.
+      Toute écriture directe de `cvDraws` doit garder `up` et `del` ({ ...rec, byInst }), puis `CV.drAll = null` et `cvDrLoad()`. La sauvegarde complète les porte (`drawMeta`). Sans heure (traits d'avant le 25/12) = leur date de création ; à égalité, celui d'ici reste.
+    · SÉCURITÉ : un trait dont dépend une entrée armée, un stop ou un objectif ne bouge jamais par un fichier (`xtBound`, tous instruments ; cTrader injoignable = dans le doute, ceux des ordres de moins de 30 jours). Contenu du fichier filtré (`xtRead`, `xtTrait`).
+    · SANS cTRADER : bougies du fichier (neuf UT, 400 à 900 par UT, environ 370 Ko par instrument) gardées dans meta `xtf` (liste) et `xtf-<instrument>`, hors sauvegarde. `xtShow` remplit `CV.bars`, `CV.xf` = leur heure. Horaires et jours fermés viennent avec (`xtSym`, `xtOff`), JAMAIS rangés dans `CT.cvSyms` (numéros d'un autre compte) :
+      mêmes prix de ligne sur les deux appareils. Branché à cTrader, ces bougies sont ignorées.
+    · DÉFAUT CORRIGÉ : lecture des traits ratée une fois = `CV.drAll` vide, et le trait suivant effaçait tous les autres. Maintenant `null`, rien n'est réécrit, nouvel essai après 3 s ; le suivi d'une ligne attend au lieu de la croire effacée.
+    · Pas fait : ouvrir le fichier directement dans l'appli depuis le partage Android (demande un ajout au manifeste) ; synchro automatique.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -565,6 +573,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
   Relancé en entier dans la nuit du 24 au 25/12 avec la fiche unique (`idees` 91 depuis le 25/12, preparer 56, confrontation 98, photo 54, publication…) : TOUT passe, plus 1 600 gestes au hasard (téléphone, 360 px, sans cTrader, en Stop), aucune erreur.
   Le 25/12 vers 3 h, après l'entretien, le bilan et les mots (`entretien` 88, `paroles` 67) : toute la série repassée, tout passe. `preparer.py` peut échouer quand deux ou trois séries tournent en même temps : le relancer seul.
   `feries.py` échouait la nuit d'un vendredi (son faux jour férié tombait sur le week-end) : c'était l'essai, corrigé.
+  Le 25/12 vers 9 h 30, après les tracés entre appareils (`traces` 59) : toute la série repassée. `idees` (« deux à l'écran, une au bord ») et `regard` (360 px, canal descendant) échouent à cette heure-là, À L'IDENTIQUE sur l'ancien code : prix inventés, à figer un jour avec `__FK.path`.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -587,7 +596,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service (racine, `trading-v4`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… La racine et `beta/` sont identiques (au manifeste et au « β » près).
+**Dans la bêta, PAS ENCORE publié** : « Tes tracés d'un appareil à l'autre » (`60-traces.js`). Il a dit que ça ne concerne pas que la bêta ; question posée le 25/12 : publier ? La simulation de mise à jour passe (66/66).
+**En service (racine, `trading-v4`, depuis le 25/12)** = tout ce qui était dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots… À cela près, la racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son PC.
 
 **À essayer par lui** (en démo pour les ordres)
@@ -617,7 +627,8 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 à installer sur son P
 25. Réglages → Sauvegarde → « Choisir » : Android accepte-t-il le dossier ? Le lendemain, un fichier de plus dedans ?
 26. Les phrases : lesquelles tombent juste, lesquelles sonnent faux ou l'agacent ? En a-t-il écrit ? Trop, pas assez ?
 27. Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
-28. Reprendre de la bêta : trouve-t-elle sa bêta, le bon nombre de traits et d'idées ? Rien en double sur le graphique ?
+28. Reprendre de la bêta : rien en double sur le graphique ?
+29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?
 
 **À faire sur son PC (accès temporaire)** : installer le robot v5 (en tête de ce fichier). Instance cloud AUDCAD h1 (vue avant la v4). Essai A (horizontale) réussi.

@@ -14,8 +14,8 @@ $('export').onclick = () => {
 };
 /* tout ce qui se sauvegarde, traits du graphique compris (même contenu pour la copie de sécurité faite avant une restauration) */
 async function backupData() {
-  let drawings; try { drawings = ((await dbGet('meta', 'cvDraws')) || {}).byInst; } catch {}
-  return { version: 2, app: IS_BETA ? 'beta' : 'appli', exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}) };
+  let drawings, drawMeta; try { const r = (await dbGet('meta', 'cvDraws')) || {}; drawings = r.byInst; if (r.up || r.del) drawMeta = { up: r.up || {}, del: r.del || {} }; } catch {}
+  return { version: 2, app: IS_BETA ? 'beta' : 'appli', exported: new Date().toISOString(), trades: [...trades, ...skipped], analyses, acts, settings, ...(drawings ? { drawings } : {}), ...(drawMeta ? { drawMeta } : {}) };
 }
 /* Sauvegarde en un geste : menu de partage du téléphone (Fichiers, Drive, mail…) si dispo, sinon téléchargement */
 async function exportBackup() {
