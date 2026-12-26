@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v21`, publiée le 26/12 à 17 h 45. Dans la bêta, pas publié : cadre du graphique (bas et droite mangés sur son téléphone) et « Échelle auto » séparé de l'appareil photo. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
+- Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Racine et `beta/` identiques, rien n'attend dans la bêta. À voir sur son téléphone : le cadre du graphique (« Garder » entier en W1 quand il cadre sa photo), « Échelle auto » à côté de l'appareil photo. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.

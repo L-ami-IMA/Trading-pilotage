@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 26/12, 19 h 09, `trading-v22` (son « Oui » de 19 h 07) : le graphique ne dépasse plus de l'écran (bas et droite mangés) ; « Échelle auto » et l'appareil photo côte à côte.
 - 26/12, 17 h 45, `trading-v21` (son « Oui, change » de 17 h 29) : « Cacher » et « Montrer » au lieu de « Ranger » et « Remettre » pour les brouillons.
 - 26/12, 17 h 11, `trading-v20` (son « Lance ça sur l'App originale » de 17 h 07) : brouillon, au propre, ancien ; ranger et remettre ; canal quitté proposé en ancien ; ligne du milieu ; halo des W1 et D1 au choix.
 - 26/12, 13 h 55, `trading-v19` (son « Oui c'est bon. Tu peux exporter » de 13 h 25) : « Ton compte FTMO » dans Évolution → Résultats ; « Repartir à zéro », une seule fois, dans Réglages.
