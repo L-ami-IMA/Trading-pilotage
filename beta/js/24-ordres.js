@@ -1447,7 +1447,7 @@ function ordChartGestures(cv) {
     OR.grips.forEach(g => { if (p.x < g.x0 - 6 || p.x > g.x1 + 6 || p.y < g.y0 - 6 || p.y > g.y1 + 6) return; const dy = Math.abs((g.y0 + g.y1) / 2 - p.y); if (!best || dy < best.dy) best = { ...g, dy }; });
     if (!best) return;
     drag = { id: e.pointerId, ref: best.k === 'sl' && OT.lk.sl || null, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p, v0: OT[best.k], lk0: OT.lk, bad0: lvBad(OT, best.k, best.p) };
-    OR.drag = { k: best.k, range: [CV.yMap.lo, CV.yMap.hi] };
+    OR.drag = { k: best.k, range: [CV.yMap.lo, CV.yMap.hi] }; $('orPanel').style.minHeight = $('orPanel').offsetHeight + 'px'; /* le ticket ne rapetisse pas non plus : rien ne bouge */
     try { cv.setPointerCapture(e.pointerId); } catch { }
     e.stopImmediatePropagation(); ordVib(10); cvDirty();
   }, { capture: true });
@@ -1472,7 +1472,7 @@ function ordChartGestures(cv) {
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     e.stopImmediatePropagation();
-    const k = drag.k, moved = drag.moved, mg = drag.mg, D0 = drag; drag = null; OR.drag = null; requestAnimationFrame(ordFitH);
+    const k = drag.k, moved = drag.moved, mg = drag.mg, D0 = drag; drag = null; OR.drag = null; $('orPanel').style.minHeight = ''; requestAnimationFrame(ordFitH);
     if (moved && !D0.bad0 && k !== 'price') { /* lâché du mauvais côté : refusé et dit, le niveau revient où il était */
       const bad = lvBad(OT, k, ordState(OT)[k]); if (bad) { OT.lk = D0.lk0; OT[k] = D0.v0; OT.state = ''; ordVib(20); ordRenderNew(); cvDirty(); toast(bad.replace('touche de l’autre côté', 'il revient où il était'), true); return; }
     }
