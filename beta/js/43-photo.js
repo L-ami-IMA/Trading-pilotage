@@ -2,7 +2,7 @@
    LA PHOTO DU GRAPHIQUE (24/12, son accord : « Oui »)
    Une capture = une photo de SON graphique, avec ses traits, rangée toute seule au bon endroit. Plus de détour par la galerie du téléphone.
    · L'appareil photo de chaque ligne d'UT ouvre le graphique dans cette UT : il cadre, dit sa tendance, capture (70-lecture-ut.js) ; la photo devient la miniature de la ligne.
-   · « Cadrer moi-même » (idée en cours, journal) : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
+   · Scénario et journal : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
    · Sur le graphique : l'appareil photo range dans l'idée en cours sur cet instrument, ou dans une position ; il choisit une fois (phCam).
    Ce qu'il voit est ce qu'il garde : même dessin (cvDraw), sur un autre canevas, sans bouton, sans proposition de « Second regard », sans compte à rebours.
    La galerie reste à côté (image d'IG…), et seule si cTrader n'est pas branché. Chaque photo garde { inst, ut, t } : « Graphique » la rouvre en vrai.
@@ -131,7 +131,7 @@ function phInstSet(v) { const el = $('tInstrument'); el.value = v; el.dispatchEv
 async function phKeep() {
   const m = PHO.mode; if (!m || PHO.busy || !CV.bars.length) return; PHO.busy = true;
   try {
-    const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = utNear(im.cv.ut); [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
+    const im = phShot(); phFlash();
     if (m.free) phInstSet(im.cv.inst);
     const undo = await phAdd(m.to, [im]); setTimeout(() => { const c = PHO.mode === m; if (c) chartClose(); PHO.busy = false; if (m.to.scen) phThen(c, () => phDraw(im, undo)); else phToast(`Photo rangée dans ${phName(m.to)}.`, undo); }, 260);
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
@@ -196,13 +196,12 @@ document.addEventListener('click', e => {
   if (!ctReady()) { phGallery({ sc: 'p', ut: k }); return; } luOpen(k); /* 70-lecture-ut.js : il cadre et dit sa lecture sur le graphique */
 });
 function phAskInst() { if (phInstOf('p')) return false; ordVib(20); toast('Choisis d’abord l’instrument.', true); prepGoto('instrument'); return true; }
-function phCadre(k) { if (phAskInst()) return; phOpen({ sc: 'p', ut: k }); }
 
 /* ---------- les boutons des fiches ---------- */
-/* derrière le « + » : cadrer soi-même sur le graphique, ou importer ; chacun son nom, plus deux icônes à deviner */
-function phTool(k, cb) {
-  const ct = ctReady(), g = cb.parentElement.querySelector('[data-phgal]'); cb.classList.toggle('hide', !ct);
-  if (!g._h) { g._h = 1; g.innerHTML = `${cvIc('imp')}<span>Importer une image</span>`; cb.innerHTML = `${cvIc('chart')}<span>Cadrer moi-même</span>`; }
+/* derrière le « + » : importer, écrit en toutes lettres (cadrer = l'appareil photo de la ligne) */
+function phTool(blk) {
+  const g = blk.querySelector('[data-phgal]');
+  if (!g._h) { g._h = 1; g.innerHTML = `${cvIc('imp')}<span>Importer une image</span>`; }
 }
 function phSync() {
   const ct = ctReady(), a = $('tAddBtn'), g = $('tAddGal'); if (typeof luNext === 'function') luNext();

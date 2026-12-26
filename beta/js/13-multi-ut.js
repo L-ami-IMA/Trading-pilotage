@@ -94,11 +94,6 @@ function renderPUT(k) {
 function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); }
 /* UT que demande chaque mode (rappel à l'étape Trade, 29-preparer.js). Depuis le 26/12 les six UT sont toujours là : le mode se choisit après la lecture. */
 var UT_PRIO = { 'Scalping': ['H1', 'M15', 'M5'], 'Day trading': ['D1', 'H3', 'H1', 'M15'], 'Swing': ['W1', 'D1', 'H3', 'H1'] };
-$('prepPos').addEventListener('click', e => {
-  const b = e.target.closest('[data-putadd]');
-  if (!b) return;
-  ordVib(8); phCadre(b.dataset.putadd);
-});
 $('tSelfP').innerHTML = selfChips([], true);
 $('tTiming').addEventListener('change', updatePrepareStatus);
 
@@ -193,10 +188,10 @@ function utSync(sc, k) {
   const rows = (newPUT[k] || {}).images || [];
   const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
   blk.classList.toggle('n-closed', !open);
-  const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
+  const nb = blk.querySelector('[data-utnote]'), pv = blk.querySelector('.ut-prev');
   nb.classList.toggle('has-note', !!notes.length);
   if (!nb._h) { nb._h = 1; nb.innerHTML = '✍️ Écrire une note'; }
-  phTool(k, cb);
+  phTool(blk);
   const txt = notes.join(' · ').replace(/\s+/g, ' ');
   pv.classList.toggle('hide', open || !txt);
   pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';

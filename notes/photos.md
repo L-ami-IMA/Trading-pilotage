@@ -22,7 +22,7 @@
   · Trois captures, toujours la même place : « Capturer et écrire » (`luWrite` : la photo, sa note à elle, puis UT suivante ou « Mes UT »), « Capturer » (retour à la liste), « Capturer, puis H3 » (le graphique passe à la prochaine UT sans photo, `luAfter`, sans se fermer).
     Toutes faites = plus de « puis », Capturer devient le bouton clair. Dans la liste, l'appareil de la prochaine ressort (`.nx`).
   · Rien ne se perd : « retour » ou ✕ garde la bulle, et le texte est écrit à chaque lettre. Photo sans bulle permise. Importer, crayon et ✕ sont en haut des bulles.
-  · 4H, M10 et M2 ne sont pas là : derrière le « + », « Cadrer moi-même » reste comme avant, avec toutes les UT.
+  · « Cadrer moi-même » (derrière le « + ») ENLEVÉ le 26/12 à 20 h 10 (« il ne sert plus à rien ») : il faisait double emploi. Une photo en 4H, M10 ou M2, ou une 2ᵉ photo d'une UT déjà faite : l'appareil photo du graphique (`phCam`), qui la range dans l'idée en cours (4H → H3, M10 → M15, M2 → M5).
   · REFUSÉ par lui (26/12, 19 h 26) : reproposer sa lecture W1 / D1 / H3 d'une idée précédente (« toujours vraie ? »). Ne pas reproposer.
 
 ## La photo automatique
