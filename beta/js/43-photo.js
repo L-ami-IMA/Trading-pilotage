@@ -200,7 +200,7 @@ async function phBars(inst, ut, M) {
 }
 /* cadrage : toute la figure de cette UT dans l'image, sans écraser les bougies */
 function phFrame(ut) {
-  const own = cvDrList().filter(d => d.ut === ut), B = CV.bars, n = B.length, PW = cvPW(), i0 = Math.min(n - 40, ...own.map(d => cvIdxT(Math.min(d.a.t, d.b ? d.b.t : Infinity, d.c ? d.c.t : Infinity))).filter(Number.isFinite));
+  const own = cvDrVis().filter(d => d.ut === ut), B = CV.bars, n = B.length, PW = cvPW(), i0 = Math.min(n - 40, ...own.map(d => cvIdxT(Math.min(d.a.t, d.b ? d.b.t : Infinity, d.c ? d.c.t : Infinity))).filter(Number.isFinite));
   CV.bw = Math.max(2.2, Math.min(cvBwFor(ut), PW / (n - 1 - Math.max(0, i0) + CV_RM + 6)));
   const V = B.slice(Math.max(0, Math.floor(cvIdx(0)))); let lo = Math.min(...V.map(b => b.l)), hi = Math.max(...V.map(b => b.h)); const s = hi - lo || 1, a = lo - .6 * s, z = hi + .6 * s;
   for (const e of own.flatMap(d => cvEdges(d))) for (const p of [lnAt(e, V[0].t, CV.inst), lnAt(e, Date.now(), CV.inst)]) if (p > a && p < z) { lo = Math.min(lo, p); hi = Math.max(hi, p); }

@@ -49,7 +49,7 @@ jobs:
           - { nom: 'Réserve', liste: 'reserve' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux' }
-          - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes traces' }
+          - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes traces etats' }
           - { nom: 'Second regard et origine', liste: 'regard origine film' }
           - { nom: 'Préparer et idées', liste: 'preparer confrontation idees relire ftmo' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal onglets memoire evolution mise reglages' }

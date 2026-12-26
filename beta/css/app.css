@@ -3052,3 +3052,25 @@ body.typing .a-dock{display:none}
 .zr-l{margin:7px 0 0;padding:0;list-style:none;font-size:14px;line-height:1.35;color:#e6eefa}.zr-l li+li{margin-top:7px}.zr-l.ok{margin-top:12px}.zr-l.ok li{display:flex;gap:9px;align-items:flex-start;line-height:1.42}.zr-l .hm-ic{flex:none;width:19px;height:19px;color:var(--green)}
 .zr-w{margin-top:10px;padding:12px 14px;border-radius:15px;background:#3a2b0f;color:#ffdca6;font-size:14px;line-height:1.42}.zr-w b,.zr-w span{display:block}.zr-w span{margin-top:4px}.zr-e{margin:10px 2px 0;font-size:14px;line-height:1.42;color:#ff9aa4}
 .zr-b{margin:4px 0 0;font-size:20px;font-weight:780;color:#fff}#backup .zr-go:disabled{opacity:.5}.or-hold.zr-h{margin-top:14px;min-height:66px;background:#7a2833}.zr-h .or-hold-fill{background:#d14f5f}
+
+/* ---------- LA VIE D'UN TRAIT (69-etats.js) : la bande du bas, et les trois états du trait touché ---------- */
+.vt-bar{display:flex;gap:6px;padding:6px 8px 0;background:#000}.vt-bar.hide,.vt-seg.hide{display:none}
+.vt-bar>button,.vt-bar>.q{flex:1 1 0;min-width:0;display:flex;align-items:center;gap:8px;min-height:44px;margin:0;padding:0 4px 0 13px;border:0;border-radius:15px;background:#111e31;color:#e6eefa;font-size:14px;text-align:left}
+.vt-bar span{flex:1;min-width:0;display:flex;align-items:center;gap:0 5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.vt-bar s{text-decoration:none;color:#a9bad0}
+.vt-bar>button>b,.vt-bar .q>button{flex:none;display:grid;place-items:center;min-height:36px;margin:0;padding:0 13px;border:0;border-radius:12px;background:#22344f;color:#fff;font-size:13.5px;font-weight:650;white-space:nowrap}
+.vt-bar .q>button{min-height:40px}.vt-bar .q>button.go{background:#2f81e0}.vt-bar>button:active>b,.vt-bar .q>button:active{filter:brightness(1.3)}.vt-bar.two>button{padding-left:10px;font-size:13.5px}.vt-bar.two>button>b{padding:0 10px;font-size:13px}
+.vt-bar i,.vt-seg i{flex:none;display:inline-block;width:20px;height:0;margin-right:4px;border-top:2.5px solid var(--u)}
+:is(.vt-bar,.vt-seg) i.b{border-top:2px dotted var(--u)}:is(.vt-bar,.vt-seg) i.a{border-top:2px dashed var(--u)}.vt-bar i.a{border-color:var(--w)}.vt-bar i.t{width:12px;height:3px;border:0;border-radius:2px;background:#8fa9c9}
+.vt-seg{display:grid;grid-template-columns:repeat(3,1fr);gap:3px;padding:3px;border-radius:15px;background:var(--or-s1)}
+.vt-seg button{min-width:0;min-height:46px;margin:0;padding:4px 2px;border:0;border-radius:12px;background:none;color:#c9d6e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.vt-seg button b{display:flex;align-items:center;font-size:13.5px;font-weight:700;white-space:nowrap}.vt-seg button small{font-size:11px;color:#9fb2ca;white-space:nowrap}
+.vt-seg button.on{background:#17395f;color:#fff}.vt-seg button.on small{color:#cfe4ff}.vt-seg button:disabled{opacity:.42}
+.vt-hl.hide{display:none}.vt-hl button{flex:1;display:flex;align-items:center;gap:11px;min-height:46px;margin:0;padding:0 12px;border:0;border-radius:13px;background:var(--or-s1);color:#e6eefa;font-size:14px;text-align:left}
+.vt-hl i{flex:none;position:relative;width:26px;height:10px;border-radius:2px;background:color-mix(in srgb,var(--u) 30%,transparent)}.vt-hl i::after{content:'';position:absolute;left:0;right:0;top:4px;height:2px;background:var(--u)}.vt-hl button:not(.on) i{background:none}
+.vt-hl span{flex:1;min-width:0}.vt-hl small{display:block;font-size:12px;color:var(--or-mu)}.vt-hl em{flex:none;position:relative;width:42px;height:25px;border-radius:99px;background:#2b3d56;transition:background .15s}.vt-hl em::after{content:'';position:absolute;left:3px;top:3px;width:19px;height:19px;border-radius:50%;background:#c9d6e6;transition:transform .15s}
+.vt-hl .on em{background:#2f81e0}.vt-hl .on em::after{transform:translateX(17px);background:#fff}
+.cv:has(.vt-seg:not(.hide)):has(.cv-lnbar:not(.hide)) :is(.cv-auto,.cv-sr){bottom:154px}
+.cv.full .vt-bar,.cv.ph .vt-bar,.cv.wt .vt-bar,body.or-on :is(.vt-bar,.vt-seg){display:none}.cv.back .vt-bar{pointer-events:none}
+@media(max-width:379px){.vt-bar>button,.vt-bar>.q{font-size:13px;gap:5px;padding-left:9px}.vt-bar .q>button{padding:0 9px;font-size:13px}.vt-seg button b{font-size:12.5px}.vt-seg button small{font-size:10.5px}.vt-bar.two i{display:none}}
+@media(max-width:350px){.vt-bar.two>button{padding-left:8px;font-size:12.5px}.vt-bar.two>button>b{padding:0 7px;font-size:12px}}
+@media(orientation:landscape) and (max-height:500px){.vt-bar{display:none}}
