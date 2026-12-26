@@ -24,6 +24,9 @@
   · Rien ne se perd : « retour » ou ✕ garde la bulle, et le texte est écrit à chaque lettre. Photo sans bulle permise. Importer, crayon et ✕ sont en haut des bulles.
   · UNE PHOTO DE PLUS sur la même UT : derrière le « + », « Ajouter une photo » (`[data-luadd]`), même écran, rangée à côté des autres avec son propre texte. Là seulement quand la ligne a déjà une photo : sinon c'est l'appareil de la ligne. (« Cadrer moi-même », enlevé à 20 h 10, lui a manqué à 20 h 51.)
     En 4H, M10 ou M2 : l'appareil photo du graphique (`phCam`), qui range dans l'idée en cours (4H → H3, M10 → M15, M2 → M5).
+  · ÉCRIRE DANS LA FICHE (26/12, 21 h 24, sa remarque : cadre qui grandit tout seul, rien pour finir, la croix d'à côté qui supprime). Dans la liste une note se LIT (`luNoteBtn`) ; la toucher ouvre la même feuille que « Capturer et écrire » (`luNoteAt`, sur `body`) : photo, texte, « Terminé » au-dessus du clavier.
+    « Retour » du téléphone = Terminé. Supprimer = la poubelle en haut de la feuille, deux touches, annulable. Même chose pour les captures du scénario. « Écrire une note » n'est là que sur une ligne sans photo.
+    Cause du cadre qui grandissait : `autoGrow` mesurait une zone étirée par sa rangée (flex), donc elle-même + 2 px à chaque lettre. Mesurée détachée depuis.
   · REFUSÉ par lui (26/12, 19 h 26) : reproposer sa lecture W1 / D1 / H3 d'une idée précédente (« toujours vraie ? »). Ne pas reproposer.
 
 ## La photo automatique

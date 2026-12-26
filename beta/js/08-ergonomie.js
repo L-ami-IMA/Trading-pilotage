@@ -91,6 +91,7 @@ function closeDetail(d) {
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
+  if (LU.solo) { luNoteEnd(true); return; } /* la feuille pour écrire à côté d'une photo */
   if (document.querySelector('.nvs')) { nvClose(true); return; }
   if (document.querySelector('.nxs')) { nxClose(true); return; }
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }
@@ -146,9 +147,11 @@ function autoGrow(el) {
      sans que le document raccourcisse un instant (la page ne saute pas) */
   const y = scrollY, p = el.parentElement, pm = p ? p.style.minHeight : '';
   if (p) p.style.minHeight = p.offsetHeight + 'px';
+  /* dans une rangée ou une colonne flex, la zone est étirée par son parent : mesurée ainsi, elle gagnait 2 px à chaque lettre (26/12). On la mesure détachée. */
+  const as = el.style.alignSelf, fx = el.style.flex, col = p && /column/.test(getComputedStyle(p).flexDirection); el.style.alignSelf = 'flex-start'; if (col) { el.style.flex = 'none'; el.style.width = '100%'; }
   el.style.height = 'auto';
   const h = Math.max(52, el.scrollHeight + 2);
-  el.style.height = h + 'px';
+  el.style.height = h + 'px'; el.style.alignSelf = as; if (col) { el.style.flex = fx; el.style.width = ''; }
   if (p) p.style.minHeight = pm;
   if (scrollY !== y) scrollTo(0, y);
 }

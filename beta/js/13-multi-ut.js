@@ -24,7 +24,7 @@ function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}$
 function renderShotRows(el, list, opts = {}) {
   if (opts.countId && $(opts.countId)) $(opts.countId).textContent = list.length ? ' · ' + list.length : '';
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
-  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}</div>${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : luNoteBtn(im, i)}</div></div>`).join('');
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.ph; renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); });
   el.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(list[Number(b.dataset.ied)])) { renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); } });
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
@@ -32,19 +32,10 @@ function renderShotRows(el, list, opts = {}) {
     const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
     openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
   });
-  el.querySelectorAll('textarea[data-i]').forEach(ta => {
-    ta.oninput = () => { list[Number(ta.dataset.i)].note = ta.value; };
-    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
-  });
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-    list.splice(Number(b.dataset.rm), 1);
-    renderShotRows(el, list, opts);
-    if (opts.onChange) opts.onChange();
-  });
+  luNoteBind(el, list, { title: 'Scénario', put: fn => { fn(newT); renderUploadPreview('tPreview', newT); markPTabs(); saveDraftT(); }, redraw: () => renderShotRows(el, list, opts), change: () => { saveDraftT(); if (opts.onChange) opts.onChange(); } });
 }
 function renderUTRows(el, rows, opts = {}) {
-  const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
-  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : luNoteBtn(r, i)}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -60,15 +51,7 @@ function renderUTRows(el, rows, opts = {}) {
     renderUTRows(el, rows, opts);
     if (opts.onChange) opts.onChange();
   }));
-  el.querySelectorAll('textarea[data-i]').forEach(ta => {
-    ta.oninput = () => { rows[Number(ta.dataset.i)].note = ta.value; };
-    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
-  });
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-    rows.splice(Number(b.dataset.rm), 1);
-    renderUTRows(el, rows, opts);
-    if (opts.onChange) opts.onChange();
-  });
+  luNoteBind(el, rows, { title: opts.k || '', put: fn => { fn(newPUT[opts.k].images); renderPUT(opts.k); markPTabs(); saveDraftT(); }, redraw: () => renderUTRows(el, rows, opts), change: () => { if (opts.onChange) opts.onChange(); } });
 }
 function addImagesToRows(rows, imgs) {
   imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
@@ -86,7 +69,7 @@ function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { saveDraftT(); markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
+  renderUTRows(box, newPUT[k].images, { k, gallery: () => galleryItems('p'), onChange: () => { saveDraftT(); markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
   if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
   utSync('p', k);
   renderUtStrip('p');
@@ -189,7 +172,7 @@ function utSync(sc, k) {
   const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
   blk.classList.toggle('n-closed', !open);
   const nb = blk.querySelector('[data-utnote]'), pv = blk.querySelector('.ut-prev');
-  nb.classList.toggle('has-note', !!notes.length);
+  nb.classList.toggle('hide', caps > 0); /* une photo a déjà son cadre pour écrire : pas deux entrées pour la même note */
   if (!nb._h) { nb._h = 1; nb.innerHTML = '✍️ Écrire une note'; }
   phTool(blk);
   const txt = notes.join(' · ').replace(/\s+/g, ' ');
@@ -199,10 +182,6 @@ function utSync(sc, k) {
   try { utSumSync(sc, k); } catch {}
 }
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
-document.addEventListener('input', e => {
-  const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
-  if (blk && e.target.matches('textarea')) { const sc = 'p', k = blk.dataset.put; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', (newPUT[k].images || []).some(r => String(r.note || '').trim())); }
-});
 
 /* ---------- UT en grille compacte : une ligne par UT, l'aperçu dessous, une seule UT ouverte à la fois ---------- */
 var UT_TAGS = [...new Set([...document.querySelectorAll('[data-uttag]')].map(b => b.dataset.uttag))];
@@ -296,13 +275,11 @@ document.addEventListener('click', e => {
   const nt = e.target.closest('[data-utnote]') || e.target.closest('[data-utprev]');
   if (nt) {
     const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = newPUT[k].images;
-    /* toujours écrire : replier, c'est la flèche (avant, « + » puis « Note » ne faisait que replier) */
-    utOpen.add(sc + ':' + k);
-    let target = rows.find(r => !r.data) || rows[rows.length - 1];
-    if (!target) { target = { note: '' }; rows.push(target); }
-    renderPUT(k);
-    const i = rows.indexOf(target), ta = utBlk(sc, k).querySelector(`textarea[data-i="${i}"]`);
-    if (ta) { autoGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    /* toujours écrire, dans la feuille : la note seule de cette UT, sinon celle de sa dernière photo */
+    utOpen.add(sc + ':' + k); renderPUT(k);
+    let i = rows.findIndex(r => !r.data); if (i < 0) i = rows.length - 1;
+    if (i < 0) { rows.push({ note: '' }); i = 0; }
+    luNoteAt(utBlk(sc, k).querySelector('.srows'), i);
     return;
   }
   const tg = e.target.closest('[data-uttagtog]');

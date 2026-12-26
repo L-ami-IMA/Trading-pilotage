@@ -106,7 +106,7 @@
   · LE MODE N'EST PLUS DEMANDÉ AU DÉBUT (« je n'en sais rien encore ») : étape Trade, sous l'objectif. Ce que l'objectif exclut est pâli, rien n'est choisi à sa place ; une fois choisi, les UT de ce mode pas encore lues sont dites, avec « Les lire ».
     Les six UT sont toujours affichées (plus de `utMore` ni de filtre) ; étape Marché pleine = instrument + 4 tendances. Règles de blocage inchangées.
   · L'APPAREIL PHOTO DE CHAQUE LIGNE (`.ut-cam`, `phRow`), à côté du « + » : ouvre le graphique dans cette UT pour cadrer, dire sa tendance et capturer (`photos.md`, « Lire une UT sur le graphique ») ; ensuite sa miniature (toucher = grand, annoter).
-    Derrière le « + » : Écrire une note, Repères, Ajouter une photo (si la ligne en a déjà une), Importer une image, en toutes lettres. Deux dessins distincts : `CV_I.snap` (appareil plein de bougies), `CV_I.imp` (image et flèche).
+    Derrière le « + » : Écrire une note (ligne sans photo) ou Ajouter une photo (ligne qui en a une), Repères, Importer une image, en toutes lettres. Deux dessins distincts : `CV_I.snap` (appareil plein de bougies), `CV_I.imp` (image et flèche).
   · « MON SCÉNARIO » n'ouvrait que la bibliothèque : reproduit SANS instrument choisi (le bouton retombait en silence sur la galerie). Maintenant « Dessiner mon scénario » ouvre toujours le graphique, même sans instrument (l'idée prend celui de la photo, `m.free`) ;
     il choisit l'UT, « Dessiner dessus » prend la photo et ouvre l'éditeur aussitôt (`phDraw`, après le « retour » du graphique : `phThen`). Importer = à côté, nommé, éditeur aussi. `#tFiles` n'existe plus.
   · Corrigé au passage : « + » puis « Note » ne faisait que replier ; on ne pouvait pas écrire sans photo.

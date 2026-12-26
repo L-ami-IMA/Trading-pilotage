@@ -3099,5 +3099,11 @@ body.typing .a-dock{display:none}
 @media(max-width:379px){.cv-luc button{gap:4px;padding:0 4px}.cv-luc:not(.two,.one) .ci{width:17px;height:17px}.cv-luc small{font-size:11px}.cv-luc b{font-size:15px}.cv-lu button{font-size:14.5px;gap:6px}}
 @media(orientation:landscape) and (max-height:500px){.cv-luc button{height:46px}.cv-luc small{display:none}.cv-lu button{height:46px}.cv.lu .cv-go .cv-luc{gap:5px}.cv-le textarea{height:52px}}
 @media(prefers-reduced-motion:reduce){.cv-phb span.pop{animation:none}}
-/* derrière le « + » : écrire et repères côte à côte ; dessous, ajouter une photo et importer (seul = toute la largeur) */
-#prepare .ut-tools [data-luadd]{order:3}#prepare .ut-tools [data-phgal]{order:4}#prepare .ut-tools [data-luadd].hide{display:none}#prepare .ut-tools [data-luadd].hide+[data-phgal]{grid-column:1/-1}
+/* derrière le « + » : repères à côté d'écrire (ligne sans photo) ou d'ajouter une photo ; importer dessous */
+#prepare .ut-tools [data-luadd]{order:3}#prepare .ut-tools [data-phgal]{order:4}#prepare .ut-tools .hide{display:none}#prepare .ut-tools [data-phgal]{grid-column:1/-1}
+/* la note se lit à côté de sa photo ; la toucher ouvre la feuille */
+.lu-n{flex:1;min-width:0;min-height:84px;margin:0;padding:11px 13px;border:0;border-radius:14px;background:#0c1626;color:#e6eefa;font-size:16px;font-weight:400;line-height:1.4;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;display:block}.lu-n:active{background:#1d3a5f}
+.lu-n.vide{display:flex;align-items:center;gap:10px;color:#a9bad0;white-space:normal}.lu-n .ci{width:21px;height:21px;flex:none}.scol .lu-n{min-height:60px}
+body>.cv-le{position:fixed;z-index:9600}body.lu-lock{overflow:hidden}
+.cv-le textarea{max-height:38%;overflow-y:auto}.cv-le textarea.seul{flex:1;max-height:none;height:auto!important}
+.le-h em+.le-x{margin-left:0}.le-x{margin-left:auto;height:44px;min-height:0;min-width:44px;padding:0 11px;border:0;border-radius:14px;background:#1b2b42;color:#cfe0f5;display:flex;align-items:center;justify-content:center;gap:7px;align-self:center}.le-x .ci{width:21px;height:21px}.le-x.sure{background:#a83a48;color:#fff}.le-x.sure b{font-size:15px;color:#fff}

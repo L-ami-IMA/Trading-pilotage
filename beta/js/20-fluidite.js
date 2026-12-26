@@ -25,7 +25,7 @@ function kbArea() {
   const vv = window.visualViewport, t = vv ? vv.offsetTop : 0, h = vv ? vv.height : innerHeight;
   return { top: Math.max(t, kbTop()) + 8, bottom: t + h - 14 };
 }
-const kbIsField = el => !!el && el.matches && el.matches(TYPING_SEL) && el.type !== 'hidden' && !el.closest('.ie,.ask,.lb');
+const kbIsField = el => !!el && el.matches && el.matches(TYPING_SEL) && el.type !== 'hidden' && !el.closest('.ie,.ask,.lb,.cv-le');
 /* bas de la ligne du curseur (approximation sans recopie du texte) ; champ d'une ligne : son bas */
 function kbCaretBottom(el) {
   const r = el.getBoundingClientRect();
