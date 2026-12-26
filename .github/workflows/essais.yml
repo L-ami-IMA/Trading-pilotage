@@ -1,0 +1,74 @@
+# Les essais se lancent seuls à chaque envoi. Vert = tout passe. Rouge = GitHub lui écrit.
+# Le détail se lit dans l'onglet Actions ; notes/essais.md dit comment ça marche.
+name: Essais
+
+on:
+  push:
+    branches: [main, 'essai/**'] # essai/… : pour vérifier avant d'envoyer sur main
+    paths-ignore: ['notes/**', 'README.md']
+  pull_request:
+  workflow_dispatch: # bouton « Run workflow » dans l'onglet Actions
+
+permissions:
+  contents: read
+
+concurrency: # un nouvel envoi remplace le précédent
+  group: essais-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rapide:
+    name: Contrôles rapides
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - run: python3 outils/controles.py
+
+  robot:
+    name: Robot (compilation)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: 8.0.x
+      - run: dotnet build outils/robot/TradingPilotage.csproj -c Release -nologo
+
+  essais:
+    name: ${{ matrix.nom }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { nom: 'Ordres 1', liste: 'ordres fiabilite multi suiveur ligne' }
+          - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries' }
+          - { nom: 'Réserve', liste: 'reserve' }
+          - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
+          - { nom: 'Pannes et calculs', liste: 'pannes calculs deux' }
+          - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes traces' }
+          - { nom: 'Second regard et origine', liste: 'regard origine film' }
+          - { nom: 'Préparer et idées', liste: 'preparer confrontation idees relire' }
+          - { nom: 'Accueil et journal', liste: 'accueil plan journal onglets memoire evolution mise reglages' }
+          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel' }
+          - { nom: 'Photos et publication', liste: 'photo auto editeur visionneuse reprise publication' }
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - run: pip install -q playwright pillow
+      - name: Essais
+        run: python3 tests/tout.py ${{ matrix.liste }}
+        env:
+          ENCORE: '1' # un essai raté est refait une fois ; s'il passe alors, c'est écrit
+      - name: Images des écrans
+        if: failure()
+        uses: actions/upload-artifact@v6
+        with:
+          name: images-${{ strategy.job-index }}
+          path: /tmp/essais
+          retention-days: 5

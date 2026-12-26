@@ -26,7 +26,7 @@ def recevoir(p,nom,sel):
 def menu(p): # la liste des instruments, puis « Tes tracés » déplié
     p.tap('#cvIb'); p.wait_for_timeout(200); p.tap('[data-xtf]'); p.wait_for_timeout(200)
 def tablette(b,w=1280,h=800):
-    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id=FUSEAU); p=ctx.new_page(); e=[]; p.on('pageerror',lambda x:e.append('PAGEERR '+str(x))); p.on('console',lambda m:e.append(m.text) if m.type=='error' else None)
+    ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id=FUSEAU); horloge(ctx); p=ctx.new_page(); e=[]; p.on('pageerror',lambda x:e.append('PAGEERR '+str(x))); p.on('console',lambda m:e.append(m.text) if m.type=='error' else None)
     p.goto(f'http://127.0.0.1:{PORT}/beta/'); p.wait_for_timeout(1500); return ctx,p,e
 def doigt(p,x0,y0,x1,y1,n=8): # glisser au doigt
     c=p.context.new_cdp_session(p); P=lambda x,y:[{'x':x,'y':y,'id':1}]; c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':P(x0,y0)}); p.wait_for_timeout(60)

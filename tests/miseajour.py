@@ -39,7 +39,7 @@ def ouvrir(ctx,errs):
     p=ctx.new_page(); p.on('pageerror',lambda x:errs.append('PAGEERR '+str(x))); p.on('console',lambda m:errs.append(m.text) if m.type=='error' else None); p.goto(URL); p.wait_for_timeout(2500); return p
 VER="()=>({b:document.querySelectorAll('.beta-flag').length,js:document.scripts.length,m:!!document.querySelector('link[rel=manifest]'),n:DB_NAME,t:document.title})"
 def cas(b,sc,ct):
-    H.d='old'; ctx=b.new_context(viewport={'width':412,'height':915},device_scale_factor=1,has_touch=True,is_mobile=True,locale='fr-FR',timezone_id=FUSEAU); errs=[]
+    H.d='old'; ctx=b.new_context(viewport={'width':412,'height':915},device_scale_factor=1,has_touch=True,is_mobile=True,locale='fr-FR',timezone_id=FUSEAU); horloge(ctx); errs=[]
     ctx.add_init_script("try{window.__SC=JSON.parse(localStorage.__sc||'{}')}catch(e){}\n"+FK); p=ouvrir(ctx,errs); p.evaluate(SEED)
     p.evaluate("async sc=>{const s=mkSeed(sc);localStorage.__sc=JSON.stringify({fk:s.fk});for(const t of s.T)await dbPut('trades',t);for(const a of s.A)await dbPut('analyses',a);await dbPut('meta',s.set);if(s.ct)await dbPut('meta',s.ct);}",sc); p.reload(); p.wait_for_timeout(1500); p.evaluate(PLUS)
     if not ct: p.evaluate(CTOFF)
