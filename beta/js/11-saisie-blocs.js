@@ -341,12 +341,19 @@ function openFirstFold(panelSel) {
   const f = [...p.querySelectorAll('.fold[data-req]')].find(x => !x.classList.contains('filled') && !x.classList.contains('hide'));
   if (f) toggleFold(f.dataset.fold, true);
 }
+/* réponse validée, plus rien d'indispensable après elle : elle remonte tout en haut, sous les étapes, et la suite de la page prend l'écran (27/12, sa demande).
+   Refait quand le clavier a fini de se fermer, sauf s'il a déjà repris la main. */
+function foldAfter(w) {
+  const t0 = Date.now(), go = () => { if (!w.offsetParent || kbTouch > t0 + 60 || w.parentElement.querySelector('.fold.open')) return; const d = w.getBoundingClientRect().top - kbTop() - 10; if (d > 4) scrollTo({ top: scrollY + d, behavior: 'smooth' }); };
+  requestAnimationFrame(go); [260, 520].forEach(ms => setTimeout(go, ms));
+}
 document.addEventListener('click', e => {
   const n = e.target.closest('[data-foldnext]'); if (!n) return;
   const w = n.closest('.fold'), nx = foldNextOf(w);
   if (nx) { toggleFold(nx.dataset.fold, true); return; }
   if (document.activeElement && w.contains(document.activeElement)) document.activeElement.blur(); /* le clavier se range avec la carte */
   toggleFold(w.dataset.fold, false); try { navigator.vibrate?.(8); } catch (er) { }
+  foldAfter(w);
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
 /* ---------- le parcours en étapes ---------- */

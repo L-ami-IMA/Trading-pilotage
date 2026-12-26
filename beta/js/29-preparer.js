@@ -100,10 +100,20 @@ function ppSync() {
   document.querySelectorAll('.btn-save-pos').forEach(b => b.classList.toggle('hide', isNew && !ready)); /* incomplète : le brouillon se garde tout seul */
   /* « Garder » à tout moment : l'idée attend, avec tout ce qui est écrit */
   { const k = $('ppKeep'), on = isNew && open && !ready && dirty && !!ppV('tInstrument'), big = on && wait && (pTab === 'levels' || last); k.classList.toggle('hide', !on); k.classList.toggle('main', big); setHtml(k, big ? 'Garder, j’attends' : 'Garder'); if (wait && (pTab === 'levels' || last)) { $('ppNext').classList.add('hide'); $('btnExecuted').classList.add('hide'); } }
+  ppPrevSync();
 }
 /* une tendance, une capture : la piste et le titre suivent (sans tout recalculer) */
 var ppRaf = 0;
 function ppSoon() { if (!ppRaf) ppRaf = requestAnimationFrame(() => { ppRaf = 0; if (dataLoaded) { ppSync(); renderBridge(); } }); }
+/* « ‹ » juste avant le bouton de l'étape suivante : défait un pas (27/12, sa demande). Dans la confrontation, la carte d'avant, puis l'étape d'avant. */
+const ppCards = () => [...document.querySelectorAll('#cfCards [data-cq]')].filter(x => x.offsetParent).map(x => x.dataset.cq);
+function ppBack() { /* [où, son nom] */
+  const i = P_STEPS.findIndex(s => s[0] === pTab), pv = P_STEPS[i - 1]; if (!pv) return null;
+  if (pTab === 'test' && notExecuted()) { const S = ppCards(), at = CF.open ? S.indexOf(CF.open) : Object.values(cfDone()).some(Boolean) ? S.length : 0; if (at > 0) return ['cf:' + S[at - 1], 'la carte d’avant']; }
+  return [pv[0], pv[2]];
+}
+function ppPrevSync() { const b = $('ppPrev'), w = ppBack(); b.classList.toggle('hide', !w); if (w) { setHtml(b, hmIc('go')); b.setAttribute('aria-label', 'Revenir : ' + w[1]); } }
+$('ppPrev').onclick = () => { const w = ppBack(); if (!w) return; ordVib(8); if (document.activeElement) document.activeElement.blur(); if (w[0].startsWith('cf:')) { cfGo(w[0].slice(3)); ppSync(); } else setPTab(w[0], true); };
 $('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
 $('pdMissing').addEventListener('click', e => {
   const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { 'ce que tu attends': ['levels', '#fuWait'], mode: ['levels', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;

@@ -328,8 +328,6 @@ select[data-tone=bad]{border-left:4px solid var(--red)}
 .utblock .srow textarea{transition:none}
 .ut-tool{flex:1;padding:8px 4px;font-size:13px;background:#14233a;border:1px dashed #2b4a72;border-radius:10px;color:#cfe0f5}
 .ut-tool.on{background:#1d3a66;border-style:solid}
-.ut-tags{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
-.ut-tags .chip{margin:0;font-size:12.5px;padding:6px 10px}
 .utblock .srows:empty{display:none}
 .ut-strip-wrap{position:sticky;top:calc(var(--subtop,56px) + var(--tabh,54px));z-index:7;background:var(--bg,#0b1220);padding:6px 0 8px;margin:0 0 4px}
 .ut-strip{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}
@@ -1168,7 +1166,7 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .utblock .trends button.ut-unsure{display:none}.utblock .trends button.ut-unsure.on{display:block;grid-column:1/-1;height:28px!important;font-size:12px!important}
 .utblock .trends button.on[data-trend=up]{background:#14482b;border-color:#4fbf7a;color:#b9f0cd}.utblock .trends button.on[data-trend=down]{background:#5a1f28;border-color:#e0606f;color:#ffd0d6}.utblock .trends button.on[data-trend=range]{background:#4a3410;border-color:#e0a640;color:#ffe2a8}
 .ut-open{height:40px;min-height:0;padding:0;border-radius:10px;background:#131c2b;border:1px dashed #3a4a62;color:#9fb0c6;font-size:13px;white-space:nowrap}.ut-open.has{border-style:solid;border-color:#3f7cc4;color:#b9d8ff;font-size:12px}.ut-open.on{background:#1d4f86;border-color:#6fb2ff;color:#fff;font-size:17px}
-.utblock.ut-closed .srows,.utblock.ut-closed .ut-tools,.utblock.ut-closed .ut-tags,.utblock[data-enh] .ut-prev{display:none!important}
+.utblock.ut-closed .srows,.utblock.ut-closed .ut-tools,.utblock[data-enh] .ut-prev{display:none!important}
 .utblock:not(.ut-closed)[data-enh]{border-color:#3f7cc4;background:#0f1d31}.utblock:not(.ut-closed) .ut-tools{margin-top:8px}
 .ut-sum{display:flex;gap:8px;align-items:center;margin:7px 0 0 56px;cursor:pointer}.ut-sth{display:flex;gap:4px;flex:none}.ut-sth img{width:52px;height:36px;object-fit:cover;border-radius:6px;border:1px solid #2c3a52}.ut-sth i{font-style:normal;font-size:11px;color:var(--muted);align-self:center}
 .ut-stx{min-width:0;display:flex;flex-direction:column;gap:3px}.ut-stx em{font-size:12.5px;color:#c9d6e6;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ut-stg{display:flex;gap:4px;flex-wrap:wrap}.ut-stg b{font-size:11px;font-weight:600;padding:2px 7px;border-radius:999px;background:#1a2b42;color:#b9d8ff}
@@ -3103,7 +3101,7 @@ body.typing .a-dock{display:none}
 #prepare .ut-tools [data-luadd]{order:3}#prepare .ut-tools [data-phgal]{order:4}#prepare .ut-tools .hide{display:none}#prepare .ut-tools [data-phgal]{grid-column:1/-1}
 /* la note se lit à côté de sa photo ; la toucher ouvre la feuille */
 .lu-n{flex:1;min-width:0;min-height:84px;margin:0;padding:11px 13px;border:0;border-radius:14px;background:#0c1626;color:#e6eefa;font-size:16px;font-weight:400;line-height:1.4;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;display:block}.lu-n:active{background:#1d3a5f}
-.lu-n.vide{display:flex;align-items:center;gap:10px;color:#a9bad0;white-space:normal}.lu-n .ci{width:21px;height:21px;flex:none}.scol .lu-n{min-height:60px}
+.lu-n.vide{color:#a9bad0;white-space:normal}.lu-n{display:flex;flex-direction:column;justify-content:center;gap:9px}.lu-v{display:flex;align-items:center;gap:10px}.lu-g{display:flex;flex-wrap:wrap;gap:6px}.lu-g i{display:inline-flex;align-items:center;gap:6px;padding:4px 10px 4px 6px;border-radius:10px;background:#1b2f4a;color:#dbe7f5;font-style:normal;font-size:13.5px;white-space:nowrap}.lu-g .fxsvg{width:24px;height:19px}.lu-n .ci{width:21px;height:21px;flex:none}.scol .lu-n{min-height:60px}
 body>.cv-le{position:fixed;z-index:9600}body.lu-lock{overflow:hidden}
 .cv-le textarea{max-height:38%;overflow-y:auto}.cv-le textarea.seul{flex:1;max-height:none;height:auto!important}
 .cv-luc.bin{grid-template-columns:64px 1fr!important}
@@ -3115,3 +3113,16 @@ body:has(.lb-acts.four) .ie .ie-acts:not(.ie-ask){grid-template-columns:repeat(4
 @media(max-width:379px){.lb-acts.four{gap:5px}.lb-acts.four button{font-size:12.5px;padding:6px 1px}}
 /* photo en grand : le message et son « Annuler » passent devant, juste au-dessus des boutons (avant : derrière la photo, invisibles) */
 body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:calc(144px + env(safe-area-inset-bottom))!important}
+/* repères : dix dessins, deux par rangée, sous la photo */
+.le-t{flex:none;display:grid;grid-template-columns:1fr 1fr;gap:7px}.le-t button{display:flex;align-items:center;gap:12px;min-height:54px;min-width:0;padding:6px 12px;border:0;border-radius:16px;background:#1b2b42;color:#dbe7f5;text-align:left;transition:transform .09s,background .15s}.le-t button:active{transform:scale(.96)}
+.le-t .fxsvg{width:42px;height:33px;flex:none}.le-t b{font-size:15px;font-weight:650;line-height:1.2;min-width:0}.le-t .on{background:#28619a;color:#fff;box-shadow:inset 0 0 0 2px #7db6f2}.le-p.vide{flex:1 1 0}
+@media(max-width:379px){.le-t button{gap:8px;padding:6px 9px;min-height:50px}.le-t .fxsvg{width:34px;height:27px}.le-t b{font-size:13.5px}}
+@media(max-height:620px){.le-t button{min-height:44px;padding:3px 10px}}
+@media(orientation:landscape) and (max-height:500px){.le-t{grid-template-columns:repeat(5,1fr)}.le-t button{flex-direction:column;gap:2px;text-align:center}.le-t b{font-size:12.5px}}
+/* revenir d'un pas, juste avant le bouton de l'étape suivante */
+.pp-b{flex:none;width:50px;padding:0;border:0;display:grid;place-items:center;background:#1d3a5f;color:#dcebff;transition:transform .09s}.pp-b:active{transform:scale(.94)}.pp-b .hm-ic{width:22px;height:22px;transform:rotate(180deg)}.pp-r:has(.pp-keep.main) .pp-b{order:-1}.pp-r:has(.pp-keep.main) .pd-stop{order:-2}
+@media(max-width:379px){.pp-b{width:44px}.pp-r{gap:6px}}
+@media(max-width:340px){.le-t button{gap:6px;padding:4px 6px}.le-t .fxsvg{width:28px;height:22px}.le-t b{font-size:12.5px}}
+/* avec « ‹ », la barre a un bouton de plus : l'avancement se lit sur deux étages (rien d'enlevé), et le nom de l'étape suivante tient toujours en entier */
+@media(max-width:430px){.pp-r:has(.pp-b:not(.hide)) .pd-stop{flex-direction:column;justify-content:center;gap:2px;width:52px!important;padding:0!important}.pp-r:has(.pp-b:not(.hide)) .pd-stop svg{width:24px;height:24px}.pp-r:has(.pp-b:not(.hide)) .pd-stop b{display:block!important;font-size:12px;line-height:1.1}}
+@media(max-width:340px){.pp-r:has(.pp-b:not(.hide)){gap:5px}.pp-r:has(.pp-b:not(.hide)) .pd-stop{width:44px!important}.pp-r .pp-b{width:40px}.pp-r .pp-keep:not(.main){padding:0 9px;font-size:13.5px}.pp-r:has(.pp-b:not(.hide)) .pp-n{font-size:14px;padding:0 4px;gap:2px}.pp-r:has(.pp-b:not(.hide)) .pp-n .hm-ic{width:15px;height:15px}}

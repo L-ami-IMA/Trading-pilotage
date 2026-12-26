@@ -46,6 +46,37 @@ function luHome(k, popped) {
   phThen(!!popped, () => requestAnimationFrame(() => { see(); const b = utBlk('p', k); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 900); } setTimeout(() => { if (Date.now() - kbTouch > 380) see(); }, 380); })); /* 2e fois : le clavier a fini de se fermer */
 }
 
+/* ---------- les repères ---------- */
+/* gardés à la fin de la note (« son texte · Support · Cassure »), comme depuis toujours : rien à convertir. Ici on les sépare de ce qu'il a écrit, retours à la ligne compris. */
+function luTags(note) { let x = String(note || '').trim(); const tags = []; for (let hit = true; hit;) { hit = false; for (const t of UT_TAGS) { if (x === t) { tags.unshift(t); x = ''; hit = true; break; } if (x.endsWith(' · ' + t)) { tags.unshift(t); x = x.slice(0, -(t.length + 3)).trimEnd(); hit = true; break; } } } return { text: x, tags }; }
+const luJoin = (text, tags) => tags.length ? [String(text).trim(), ...tags].filter(Boolean).join(' · ') : String(text);
+/* un dessin par repère, même main que « Où es-tu ? » : vert = appui, rouge doux = plafond, blanc = le prix */
+var LU_REP = (() => {
+  const w = b => `<svg class="fxsvg" viewBox="0 0 28 22" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`, P = '#e8eef7', G = '#5fd48a', D = '#ff7a8a', B = '#6fb2ff', l = (y, c) => `<line x1="2" y1="${y}" x2="26" y2="${y}" stroke="${c}" stroke-width="2.200"/>`, p = (d, c = P, k = 1.7) => `<polyline points="${d}" stroke="${c}" stroke-width="${k}"/>`;
+  return {
+    'Tendance claire': w(p('2,19 8,12 11.500,15 18,7 21,9.500 26,3') + p('20.500,3 26,3 26,8.500')),
+    'Range': w(l(4, '#8a97ab') + l(18, '#8a97ab') + p('2,14 6,5.500 11,16.500 16,5.500 21,16.500 26,7')),
+    'Support': w(l(18, G) + p('2,4 8,16.500 13,8 18,16.500 26,4')),
+    'Résistance': w(l(4, D) + p('2,18 8,5.500 13,14 18,5.500 26,18')),
+    'Cassure': FX_ICON.cas, 'Retest': FX_ICON.ret,
+    'Impulsion': w(p('2,17 8,16 11,17.500') + p('11,17.500 21,3', P, 3) + p('21,3 26,5')),
+    'Correction': w(p('2,19 13,3', '#8a97ab') + p('13,3 17,10 19.500,7 24,14', '#f0b44a', 2.400)),
+    'Liquidité prise': w(`<line x1="2" y1="8" x2="26" y2="8" stroke="${B}" stroke-width="2" stroke-dasharray="3 2.500"/>` + p('2,18 7,11 10,14 15,2.500 19,13 26,18') + `<circle cx="15" cy="3" r="2.300" fill="${B}" stroke="none"/>`),
+    'Ralentissement': w([[4, 3, 16], [9.500, 6, 11], [15, 8, 7.500], [20, 9.500, 4.500], [24.500, 10.500, 2.500]].map(([x, y, h], i) => `<rect x="${x - 1.700}" y="${y}" width="3.400" height="${h}" rx=".8" fill="${P}" fill-opacity="${1 - i * .15}" stroke="none"/>`).join(''))
+  };
+})();
+/* la feuille : sa photo en haut, dix dessins, un toucher = coché, retoucher = enlevé, « Terminé » */
+function luRepAt(k) {
+  if (LU.row) return; const L = newPUT[k].images; let r = [...L].reverse().find(x => luTags(x.note).tags.length) || L[L.length - 1]; if (!r) { r = { note: '' }; L.push(r); }
+  ordVib(8); LU.row = r; LU.k = ''; LU.solo = { rows: L, o: { title: k, redraw: () => renderPUT(k), change: () => { markPTabs(); saveDraftT(); } } };
+  const s = luSheet(document.body), T = LU_T.find(x => x[0] === newPUT[k].trend), on = luTags(r.note).tags;
+  s.innerHTML = `<div class="le-h"><b>${k}</b><span>Ce que tu y vois</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}</div>${r.data ? `<div class="le-p"><img src="${r.data}" alt="Ta photo"></div>` : '<div class="le-p vide"></div>'}
+    <div class="le-t">${UT_TAGS.map(t => `<button type="button" data-le="tag" data-t="${esc(t)}" class="${on.includes(t) ? 'on' : ''}" aria-pressed="${on.includes(t)}">${LU_REP[t]}<b>${esc(t)}</b></button>`).join('')}</div>
+    <div class="cv-luc one"><button type="button" class="go" data-le="ok"><span><b>Terminé</b></span></button></div>`;
+  s.classList.remove('hide'); document.body.classList.add('lu-lock'); navPush({ ...(history.state || { page: curPage }), lun: 1 });
+}
+function luRepSet(q) { const r = LU.row; if (!r) return; const n = luTags(r.note), t = q.dataset.t, on = !n.tags.includes(t); r.note = luJoin(n.text, UT_TAGS.filter(x => x === t ? on : n.tags.includes(x))).trim(); q.classList.toggle('on', on); q.setAttribute('aria-pressed', on); saveDraftT(); }
+
 /* ---------- écrire à côté de la photo ---------- */
 /* par-dessus le graphique, qui reste ouvert : la suite est immédiate. Le clavier réduit la feuille (interactive-widget) : la photo rétrécit, le texte et les boutons restent au-dessus de lui. */
 /* une seule feuille, posée sur le graphique ou sur la fiche */
@@ -53,10 +84,11 @@ function luSheet(host) {
   let s = $('cvLe'); if (!s) {
     s = document.createElement('div'); s.id = 'cvLe'; s.className = 'cv-le hide'; s.setAttribute('data-noswipe', ''); /* un glissé sur la photo changeait d'écran derrière la feuille */ s._z = zpBind(s, '.le-p');
     s.addEventListener('mousedown', e => { if (e.target.closest('.le-p')) e.preventDefault(); }); /* toucher la photo ne ferme pas le clavier */
-    s.addEventListener('input', e => { if (!LU.row || !e.target.matches('textarea')) return; LU.row.note = e.target.value; saveDraftT(); });
+    s.addEventListener('input', e => { if (!LU.row || !e.target.matches('textarea')) return; LU.row.note = luJoin(e.target.value, luTags(LU.row.note).tags); saveDraftT(); }); /* les repères restent, il n'écrit que son texte */
     s.addEventListener('click', e => {
       const q = e.target.closest('[data-le]'); if (!q) return; ordVib(10); const a = q.dataset.le;
       if (a === 'ok') { luNoteEnd(); return; }
+      if (a === 'tag') { luRepSet(q); return; }
       if (a === 'del') { const r = LU.row; luNoteEnd(); phDel(r); return; }
       const k = LU.k, n = luAfter(k); luWriteEnd(); if (a === 'next' && n) luTo(n); else { chartClose(); luHome(k, true); }
     });
@@ -68,7 +100,7 @@ function luWrite(k, id) {
   const s = luSheet(CV.el);
   const T = LU_T.find(x => x[0] === newPUT[k].trend), n = luAfter(k);
   s.innerHTML = `<div class="le-h"><b>${k}</b><span>${esc(PHO.mode.inst)}</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}</div><div class="le-p"><img src="${r.data}" alt="Ta photo ${k}"></div>
-    <textarea rows="3" aria-label="Ton explication ${k}" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : 'Ce que tu vois sur cette UT.'}">${esc(r.note || '')}</textarea>
+    <textarea rows="3" aria-label="Ton explication ${k}" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : 'Ce que tu vois sur cette UT.'}">${esc(luTags(r.note).text)}</textarea>
     <div class="cv-luc${n ? ' two' : ' one'}"><button type="button" data-le="end" class="${n ? '' : 'go'}"><span><b>Mes UT</b></span></button>${n ? `<button type="button" data-le="next" class="go"><span><small>UT suivante</small><b>${n}</b></span>${cvIc('next')}</button>` : ''}</div>`;
   s.classList.remove('hide'); s.querySelector('textarea').focus();
 }
@@ -77,13 +109,13 @@ function luWriteEnd() { const s = $('cvLe'); if (!s || !LU.row || LU.solo) retur
 /* dans la liste, une note se LIT ; la toucher ouvre la même feuille que « Capturer et écrire » : la photo, le texte, et « Terminé » juste au-dessus du clavier.
    Avant (26/12, 21 h 24, sa remarque) : on écrivait dans un petit cadre qui grandissait tout seul, sans rien pour finir, et la croix d'à côté supprimait la photo.
    Supprimer une photo : sur la photo elle-même (coin de la miniature, ou « Supprimer » en grand), jamais caché dans cette feuille (26/12, 23 h 22). */
-const luNoteBtn = (r, i) => `<button type="button" class="lu-n${String(r.note || '').trim() ? '' : ' vide'}" data-lun="${i}">${String(r.note || '').trim() ? esc(r.note) : `${cvIc('note')}<span>${r.data ? 'Écrire ce que tu vois' : 'Écrire une note'}</span>`}</button>`;
+const luNoteBtn = (r, i) => { const n = luTags(r.note); return `<button type="button" class="lu-n${n.text ? '' : ' vide'}${n.tags.length ? ' tg' : ''}" data-lun="${i}">${n.text ? `<span class="lu-x">${esc(n.text)}</span>` : `<span class="lu-v">${cvIc('note')}<span>${r.data ? 'Écrire ce que tu vois' : 'Écrire une note'}</span></span>`}${n.tags.length ? `<span class="lu-g">${n.tags.map(t => `<i>${LU_REP[t]}${esc(t)}</i>`).join('')}</span>` : ''}</button>`; };
 function luNoteBind(el, rows, o) { el._lu = { rows, o }; el.querySelectorAll('[data-lun]').forEach(b => { b.onclick = () => luNoteAt(el, Number(b.dataset.lun)); }); }
 function luNoteAt(el, i) {
   const { rows, o } = el._lu || {}, r = rows && rows[i]; if (!r || LU.row) return; ordVib(8);
   LU.row = r; LU.k = ''; LU.solo = { rows, o }; const u = UTS.some(([k]) => k === o.title) ? o.title : '', T = u && LU_T.find(x => x[0] === newPUT[u].trend), s = luSheet(document.body);
   s.innerHTML = `<div class="le-h"><b>${esc(o.title)}</b><span>${esc(phInstOf())}</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}</div>${r.data ? `<div class="le-p"><img src="${r.data}" alt="Ta photo"></div>` : ''}
-    <textarea rows="3" class="${r.data ? '' : 'seul'}" aria-label="Ton texte" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : u ? 'Ce que tu vois sur cette UT.' : 'Ce que montre cette image.'}">${esc(r.note || '')}</textarea>
+    <textarea rows="3" class="${r.data ? '' : 'seul'}" aria-label="Ton texte" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : u ? 'Ce que tu vois sur cette UT.' : 'Ce que montre cette image.'}">${esc(luTags(r.note).text)}</textarea>
     <div class="cv-luc one${!r.data && String(r.note || '').trim() ? ' bin' : ''}">${!r.data && String(r.note || '').trim() ? `<button type="button" data-le="del" aria-label="Supprimer la note">${cvIc('del')}</button>` : ''}<button type="button" class="go" data-le="ok"><span><b>Terminé</b></span></button></div>`;
   s.classList.remove('hide'); document.body.classList.add('lu-lock'); navPush({ ...(history.state || { page: curPage }), lun: 1 });
   const t = s.querySelector('textarea'); t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); autoGrow(t);

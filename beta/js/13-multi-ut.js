@@ -186,7 +186,7 @@ function utSync(sc, k) {
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
 
 /* ---------- UT en grille compacte : une ligne par UT, l'aperçu dessous, une seule UT ouverte à la fois ---------- */
-var UT_TAGS = [...new Set([...document.querySelectorAll('[data-uttag]')].map(b => b.dataset.uttag))];
+var UT_TAGS = ['Tendance claire', 'Range', 'Support', 'Résistance', 'Cassure', 'Retest', 'Impulsion', 'Correction', 'Liquidité prise', 'Ralentissement']; /* leurs dessins : LU_REP, 70-lecture-ut.js */
 function utSplitNote(txt) {
   const parts = String(txt || '').split(/\s*·\s*|\n/).map(x => x.trim()).filter(Boolean);
   return { tags: parts.filter(p => UT_TAGS.includes(p)), text: parts.filter(p => !UT_TAGS.includes(p)).join(' · ') };
@@ -286,21 +286,7 @@ document.addEventListener('click', e => {
     luNoteAt(utBlk(sc, k).querySelector('.srows'), i);
     return;
   }
-  const tg = e.target.closest('[data-uttagtog]');
-  if (tg) { const box = document.querySelector(`[data-uttags="${tg.dataset.uttagtog}"]`); box.classList.toggle('hide'); tg.classList.toggle('on', !box.classList.contains('hide')); return; }
-  const tag = e.target.closest('[data-uttag]');
-  if (tag) {
-    /* repère ajouté à la dernière note (ou nouvelle note) : lecture structurée en un geste, sans clavier */
-    const [sc, k] = tag.closest('[data-uttags]').dataset.uttags.split(':'), rows = newPUT[k].images;
-    let r = rows[rows.length - 1];
-    if (!r) { r = { note: '' }; rows.push(r); }
-    const cur = String(r.note || '').trim(), t = tag.dataset.uttag;
-    if (new RegExp('(^|· )' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( ·|$)').test(cur)) { toast(`« ${t} » est déjà noté.`); return; }
-    r.note = cur ? `${cur} · ${t}` : t;
-    renderPUT(k); markPTabs();
-    const pv = utBlk(sc, k).querySelector('.ut-prev'); pv.classList.remove('flash'); void pv.offsetWidth; pv.classList.add('flash');
-    tag.classList.add('on'); setTimeout(() => tag.classList.remove('on'), 400);
-  }
+  const rp = e.target.closest('[data-lurep]'); if (rp) luRepAt(rp.dataset.lurep);
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('.trends [data-trend]');
