@@ -73,9 +73,9 @@ function esc(s) {
 /* Messages : le temps d'affichage suit la longueur (≈ 16 caractères lus par seconde sur téléphone).
    Une alerte rouge n'est jamais remplacée par un message vert qui suit ; le doigt posé dessus met le compte à rebours en pause ;
    la barre en bas montre le temps restant ; un toucher la ferme. */
-function toast(msg, isErr = false) {
+function toast(msg, isErr = false, ms = 0) { /* ms : durée voulue (« Annuler » après une suppression) */
   const box = $('toastBox'); msg = String(msg);
-  const dur = isErr ? Math.min(30000, Math.max(7000, 2500 + msg.length * 60)) : Math.min(10000, Math.max(3500, 2000 + msg.length * 50));
+  const dur = ms ? ms : isErr ? Math.min(30000, Math.max(7000, 2500 + msg.length * 60)) : Math.min(10000, Math.max(3500, 2000 + msg.length * 50));
   /* la nouvelle remplace les messages verts ; les alertes rouges restent (3 messages au plus) */
   box.querySelectorAll('.toast:not(.err)').forEach(x => x.remove());
   box.querySelectorAll('.toast').forEach(x => { if (x.dataset.msg === msg) x.remove(); });
@@ -294,7 +294,7 @@ function openLightbox(arg, start = 0) {
     const it = items[i];
 /* TOUT SOUS LE POUCE (26/12, sa demande) : Fermer, Graphique et Annoter sur la même rangée, en bas ; flèches juste au-dessus, plus jamais sur les prix. « Annoter » reste au même endroit d'une photo à l'autre. */
     const many = items.length > 1, g = phOpenable(it), lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
-    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar"><div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div><div class="lb-acts${g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
+    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar"><div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div><div class="lb-acts${it.del ? g ? ' four' : '' : g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${it.del ? `<button type="button" data-lbdel>${cvIc('del')}<span>Supprimer</span></button>` : ''}${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); Z.reset(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -308,6 +308,8 @@ function openLightbox(arg, start = 0) {
     const n = e.target.closest('[data-d]');
     if (n) { ordVib(8); step(Number(n.dataset.d)); return; }
     if (e.target.closest('[data-lbedit]')) { ordVib(10); const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) { draw(); Z.reset(); } }); return; }
+    /* supprimer : un toucher, « Annuler » 8 s ; la voisine prend sa place, la dernière ferme */
+    if (e.target.closest('[data-lbdel]')) { const it = items[i], at = i; if (!phDel(it.ref, () => { if (!lb.isConnected) return; items.splice(Math.min(at, items.length), 0, it); i = Math.min(at, items.length - 1); draw(); Z.reset(); })) return; items.splice(i, 1); if (!items.length) { close(); return; } i = Math.min(i, items.length - 1); draw(); Z.reset(); return; }
     if (e.target.closest('[data-lbchart]')) { ordVib(10); const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
     /* entre deux boutons, ou sur la note : rien, un doigt à côté ne ferme pas */
     if (e.target.closest('.lb-close')) { ordVib(8); close(); return; }

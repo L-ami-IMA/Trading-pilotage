@@ -3106,4 +3106,12 @@ body.typing .a-dock{display:none}
 .lu-n.vide{display:flex;align-items:center;gap:10px;color:#a9bad0;white-space:normal}.lu-n .ci{width:21px;height:21px;flex:none}.scol .lu-n{min-height:60px}
 body>.cv-le{position:fixed;z-index:9600}body.lu-lock{overflow:hidden}
 .cv-le textarea{max-height:38%;overflow-y:auto}.cv-le textarea.seul{flex:1;max-height:none;height:auto!important}
-.le-h em+.le-x{margin-left:0}.le-x{margin-left:auto;height:44px;min-height:0;min-width:44px;padding:0 11px;border:0;border-radius:14px;background:#1b2b42;color:#cfe0f5;display:flex;align-items:center;justify-content:center;gap:7px;align-self:center}.le-x .ci{width:21px;height:21px}.le-x.sure{background:#a83a48;color:#fff}.le-x.sure b{font-size:15px;color:#fff}
+.cv-luc.bin{grid-template-columns:64px 1fr!important}
+/* supprimer une photo : sur la photo (coin du haut, le crayon en bas), et en grand sur la rangée du pouce */
+.tw .thumb-edit.thumb-del{top:0;bottom:auto;border-radius:0 9px 0 11px;color:#ff9aa5}#tPreview .thumb-s{width:84px;height:84px}
+.lb-acts.four{grid-template-columns:repeat(4,minmax(0,1fr))}.lb-acts [data-lbdel]{color:#ffb3ba}
+/* l'éditeur garde les mêmes places : Fermer, Défaire, Refaire, Terminé */
+body:has(.lb-acts.four) .ie .ie-acts:not(.ie-ask){grid-template-columns:repeat(4,minmax(0,1fr))}body:has(.lb-acts.four) .ie-hist{grid-column:span 2;gap:8px}
+@media(max-width:379px){.lb-acts.four{gap:5px}.lb-acts.four button{font-size:12.5px;padding:6px 1px}}
+/* photo en grand : le message et son « Annuler » passent devant, juste au-dessus des boutons (avant : derrière la photo, invisibles) */
+body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:calc(144px + env(safe-area-inset-bottom))!important}

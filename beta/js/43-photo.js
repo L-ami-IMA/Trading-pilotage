@@ -75,9 +75,15 @@ async function phAdd(to, imgs) {
   draw(); return () => { src[k].images = was; draw(); };
 }
 const phName = to => to.t ? to.name || 'ta position' : to.scen ? 'ton idée, scénario' : `ton idée, ${to.ut}`;
-function phToast(msg, undo, redo, done) { /* redo : « Changer » (retire la photo et repose la question) au lieu d'« Annuler » */
-  toast(msg); const t = $('toastBox').lastElementChild; if (!t || !undo) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = redo ? 'Changer' : 'Annuler';
+function phToast(msg, undo, redo, done, ms) { /* redo : « Changer » (retire la photo et repose la question) au lieu d'« Annuler » */
+  toast(msg, false, ms); const t = $('toastBox').lastElementChild; if (!t || !undo) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = redo ? 'Changer' : 'Annuler';
   b.onclick = async () => { t.remove(); try { await undo(); if (redo && CV.on && !PHO.mode) redo(); else toast(done || 'Photo retirée.'); } catch (e) { toast('Pas retirée : ' + e.message, true); } }; t.insertBefore(b, t.querySelector('.t-x'));
+}
+/* supprimer une photo de Préparer (UT ou scénario), avec son texte ; « Annuler » la remet à sa place dans la liste d'aujourd'hui */
+function phDel(r, back) {
+  const k = UTS.map(([u]) => u).find(u => newPUT[u].images.includes(r)), L = () => k ? newPUT[k].images : newT, i = L().indexOf(r); if (i < 0) return false;
+  const draw = () => { if (k) renderPUT(k); else renderUploadPreview('tPreview', newT); markPTabs(); saveDraftT(); }; ordVib(15); L().splice(i, 1); draw();
+  const txt = String(r.note || '').trim(); phToast(r.data ? `Photo ${k || 'du scénario'}${txt ? ' et son texte supprimés' : ' supprimée'}.` : 'Note supprimée.', async () => { L().splice(Math.min(i, L().length), 0, r); draw(); if (back) back(); }, null, r.data ? 'Photo remise.' : 'Note remise.', 8000); return true;
 }
 function phFlash() { navigator.vibrate?.(18); const f = document.createElement('i'); f.className = 'ph-flash'; (CV.on ? $('cvWrap') : document.body).appendChild(f); setTimeout(() => f.remove(), 380); }
 function phGallery(to) { pickFiles(async files => { const imgs = await processImages(files, to.t ? to.ph : ''); if (!imgs.length) return; try { const undo = await phAdd(to, imgs), n = imgs.length; const wasC = PHO.mode; if (wasC) chartClose(); if (to.scen && n === 1) { phThen(!!wasC, () => phDraw(imgs[0], undo)); return; } phToast(n > 1 ? `${n} images ajoutées.` : 'Image ajoutée.', undo); } catch (e) { toast('Image non enregistrée : ' + e.message, true); } }); }

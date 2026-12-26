@@ -24,7 +24,7 @@ function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}$
 function renderShotRows(el, list, opts = {}) {
   if (opts.countId && $(opts.countId)) $(opts.countId).textContent = list.length ? ' · ' + list.length : '';
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
-  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : luNoteBtn(im, i)}</div></div>`).join('');
+  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button><button type="button" class="thumb-edit thumb-del" data-tdel="${i}" aria-label="Supprimer la photo">${cvIc('del')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : luNoteBtn(im, i)}</div></div>`).join('');
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.ph; renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); });
   el.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(list[Number(b.dataset.ied)])) { renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); } });
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
@@ -32,10 +32,11 @@ function renderShotRows(el, list, opts = {}) {
     const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
     openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
   });
-  luNoteBind(el, list, { title: 'Scénario', put: fn => { fn(newT); renderUploadPreview('tPreview', newT); markPTabs(); saveDraftT(); }, redraw: () => renderShotRows(el, list, opts), change: () => { saveDraftT(); if (opts.onChange) opts.onChange(); } });
+  el.querySelectorAll('[data-tdel]').forEach(b => { b.onclick = () => phDel(list[Number(b.dataset.tdel)]); });
+  luNoteBind(el, list, { title: 'Scénario', redraw: () => renderShotRows(el, list, opts), change: () => { saveDraftT(); if (opts.onChange) opts.onChange(); } });
 }
 function renderUTRows(el, rows, opts = {}) {
-  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : luNoteBtn(r, i)}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button><button type="button" class="thumb-edit thumb-del" data-tdel="${i}" aria-label="Supprimer la photo">${cvIc('del')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : luNoteBtn(r, i)}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -51,14 +52,15 @@ function renderUTRows(el, rows, opts = {}) {
     renderUTRows(el, rows, opts);
     if (opts.onChange) opts.onChange();
   }));
-  luNoteBind(el, rows, { title: opts.k || '', put: fn => { fn(newPUT[opts.k].images); renderPUT(opts.k); markPTabs(); saveDraftT(); }, redraw: () => renderUTRows(el, rows, opts), change: () => { if (opts.onChange) opts.onChange(); } });
+  el.querySelectorAll('[data-tdel]').forEach(b => { b.onclick = () => phDel(rows[Number(b.dataset.tdel)]); });
+  luNoteBind(el, rows, { title: opts.k || '', redraw: () => renderUTRows(el, rows, opts), change: () => { if (opts.onChange) opts.onChange(); } });
 }
 function addImagesToRows(rows, imgs) {
   imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
 }
 function galleryItems(kind) {
   const uts = newPUT, extra = newT;
-  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r, del: true });
   return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
 }
 /* ==========================================================================
@@ -223,6 +225,8 @@ function utToggle(sc, k) {
 document.addEventListener('click', e => {
   const z = e.target.closest('[data-utz]');
   if (z) { e.stopPropagation(); const [sc, k, i] = z.dataset.utz.split(':'), items = galleryItems(sc), row = (newPUT[k].images.filter(r => r.data))[+i]; openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row))); return; }
+  /* le texte sous la ligne : le toucher, c'est le modifier (plusieurs textes : la ligne s'ouvre, il choisit) */
+  const sm = e.target.closest('.ut-sum[data-utopen]'); if (sm) { const k = sm.dataset.utopen.split(':')[1], R = newPUT[k].images, W = R.map((r, i) => String(r.note || '').trim() ? i : -1).filter(i => i >= 0); if (W.length === 1) { luNoteAt(utBlk('p', k).querySelector('.srows'), W[0]); return; } }
   const o = e.target.closest('[data-utopen]');
   if (o) { const [sc, k] = o.dataset.utopen.split(':'); utToggle(sc, k); return; }
   const nm = e.target.closest('.utblock .ut-name');

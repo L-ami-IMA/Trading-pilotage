@@ -57,7 +57,7 @@ function luSheet(host) {
     s.addEventListener('click', e => {
       const q = e.target.closest('[data-le]'); if (!q) return; ordVib(10); const a = q.dataset.le;
       if (a === 'ok') { luNoteEnd(); return; }
-      if (a === 'del') { if (q.classList.contains('sure')) luNoteDel(); else { q.classList.add('sure'); q.innerHTML = `${cvIc('del')}<b>Supprimer ?</b>`; setTimeout(() => { if (q.isConnected) { q.classList.remove('sure'); q.innerHTML = cvIc('del'); } }, 3500); } return; }
+      if (a === 'del') { const r = LU.row; luNoteEnd(); phDel(r); return; }
       const k = LU.k, n = luAfter(k); luWriteEnd(); if (a === 'next' && n) luTo(n); else { chartClose(); luHome(k, true); }
     });
   }
@@ -75,15 +75,16 @@ function luWrite(k, id) {
 function luWriteEnd() { const s = $('cvLe'); if (!s || !LU.row || LU.solo) return; const k = LU.k; LU.row = null; LU.k = ''; document.activeElement?.blur?.(); s.classList.add('hide'); s.innerHTML = ''; renderPUT(k); markPTabs(); saveDraftT(); }
 /* ---------- écrire depuis la fiche ---------- */
 /* dans la liste, une note se LIT ; la toucher ouvre la même feuille que « Capturer et écrire » : la photo, le texte, et « Terminé » juste au-dessus du clavier.
-   Avant (26/12, 21 h 24, sa remarque) : on écrivait dans un petit cadre qui grandissait tout seul, sans rien pour finir, et la croix d'à côté supprimait la photo. */
+   Avant (26/12, 21 h 24, sa remarque) : on écrivait dans un petit cadre qui grandissait tout seul, sans rien pour finir, et la croix d'à côté supprimait la photo.
+   Supprimer une photo : sur la photo elle-même (coin de la miniature, ou « Supprimer » en grand), jamais caché dans cette feuille (26/12, 23 h 22). */
 const luNoteBtn = (r, i) => `<button type="button" class="lu-n${String(r.note || '').trim() ? '' : ' vide'}" data-lun="${i}">${String(r.note || '').trim() ? esc(r.note) : `${cvIc('note')}<span>${r.data ? 'Écrire ce que tu vois' : 'Écrire une note'}</span>`}</button>`;
 function luNoteBind(el, rows, o) { el._lu = { rows, o }; el.querySelectorAll('[data-lun]').forEach(b => { b.onclick = () => luNoteAt(el, Number(b.dataset.lun)); }); }
 function luNoteAt(el, i) {
   const { rows, o } = el._lu || {}, r = rows && rows[i]; if (!r || LU.row) return; ordVib(8);
   LU.row = r; LU.k = ''; LU.solo = { rows, o }; const u = UTS.some(([k]) => k === o.title) ? o.title : '', T = u && LU_T.find(x => x[0] === newPUT[u].trend), s = luSheet(document.body);
-  s.innerHTML = `<div class="le-h"><b>${esc(o.title)}</b><span>${esc(phInstOf())}</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}${r.data || String(r.note || '').trim() ? `<button type="button" class="le-x" data-le="del" aria-label="Supprimer ${r.data ? 'la photo et son texte' : 'la note'}">${cvIc('del')}</button>` : ''}</div>${r.data ? `<div class="le-p"><img src="${r.data}" alt="Ta photo"></div>` : ''}
+  s.innerHTML = `<div class="le-h"><b>${esc(o.title)}</b><span>${esc(phInstOf())}</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}</div>${r.data ? `<div class="le-p"><img src="${r.data}" alt="Ta photo"></div>` : ''}
     <textarea rows="3" class="${r.data ? '' : 'seul'}" aria-label="Ton texte" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : u ? 'Ce que tu vois sur cette UT.' : 'Ce que montre cette image.'}">${esc(r.note || '')}</textarea>
-    <div class="cv-luc one"><button type="button" class="go" data-le="ok"><span><b>Terminé</b></span></button></div>`;
+    <div class="cv-luc one${!r.data && String(r.note || '').trim() ? ' bin' : ''}">${!r.data && String(r.note || '').trim() ? `<button type="button" data-le="del" aria-label="Supprimer la note">${cvIc('del')}</button>` : ''}<button type="button" class="go" data-le="ok"><span><b>Terminé</b></span></button></div>`;
   s.classList.remove('hide'); document.body.classList.add('lu-lock'); navPush({ ...(history.state || { page: curPage }), lun: 1 });
   const t = s.querySelector('textarea'); t.focus({ preventScroll: true }); t.setSelectionRange(t.value.length, t.value.length); autoGrow(t);
 }
@@ -92,10 +93,6 @@ function luNoteEnd(fromPop) {
   const S = LU.solo; if (!S) return; const r = LU.row; LU.row = null; LU.solo = null; document.activeElement?.blur?.(); const s = $('cvLe'); s.classList.add('hide'); s.innerHTML = ''; document.body.classList.remove('lu-lock');
   r.note = String(r.note || '').trim(); const i = S.rows.indexOf(r); if (i >= 0 && !r.data && !r.note) S.rows.splice(i, 1); /* note seule laissée vide : rien à garder */
   S.o.redraw(); S.o.change(); const pop = !fromPop && history.state && history.state.lun, u = UTS.some(([k]) => k === S.o.title); if (pop) { ignorePop++; history.back(); } if (u) luHome(S.o.title, pop || fromPop);
-}
-function luNoteDel() {
-  const S = LU.solo, r = LU.row; if (!S || !r) return; const i = S.rows.indexOf(r); if (i < 0) return; S.rows.splice(i, 1); luNoteEnd();
-  phToast(r.data ? 'Photo et texte supprimés.' : 'Note supprimée.', async () => { S.o.put(L => L.splice(Math.min(i, L.length), 0, r)); }, null, 'Remis.'); /* la liste a pu être refaite entre-temps : on remet dans celle d'aujourd'hui */
 }
 /* dans la liste, une fois commencé, l'appareil de la prochaine UT sans photo ressort */
 function luNext() { const L = UTS.map(([k]) => k), n = L.some(k => luSeen(k) || newPUT[k].trend) && ctReady() ? L.find(k => !luSeen(k)) : ''; document.querySelectorAll('[data-utcam]').forEach(b => b.classList.toggle('nx', b.dataset.utcam === n)); }
