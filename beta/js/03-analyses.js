@@ -3,17 +3,7 @@
    ========================================================================== */
 /* Écrire ou reprendre une analyse : même formulaire que la position depuis le 24/12 (54-fiche-unique.js). Ici, seulement la lecture. */
 /* Scénario en fourche : principal (vert), alternative (orange), invalidation (rouge), condition (bleu) */
-function scenarioFork(txt) {
-  const KIND = { 'scénario principal': ['main', 'Scénario principal'], 'alternative': ['alt', 'Alternative'], 'invalidation': ['inv', 'Invalidation'], 'je n’entre que si': ['cond', 'Je n’entre que si'], "je n'entre que si": ['cond', 'Je n’entre que si'] };
-  const br = [], rest = [];
-  String(txt || '').split('\n').forEach(l => {
-    const L = l.trim(), m = L.match(/^([A-Za-zÀ-ÿ’'][^:]{1,48}?)\s*:\s*(.*)$/), k = m && KIND[m[1].trim().toLowerCase()];
-    if (k) { if (m[2].trim()) br.push([k, m[2].trim()]); } else if (L) rest.push(L);
-  });
-  if (br.length < 2) return null;
-  const lvl = (v, last) => { const x = (v.match(/\b\d{1,6}(?:[.,]\d+)?\b/g) || []).filter(n => n.length >= 3 || /[.,]/.test(n)); return x.length ? (last ? '→ ' + x[x.length - 1] : x[0]) : ''; };
-  return `<div class="fork">${br.map(([[c, l], v]) => { const p = lvl(v, c === 'main' || c === 'alt'); return `<div class="fk ${c}"><b>${l}${p ? `<span class="lvl">${esc(p)}</span>` : ''}</b>${esc(v)}</div>`; }).join('')}</div>` + richText(rest.join('\n'));
-}
+const scenarioFork = txt => scnHtml(txt, 2); /* 66-lire-idee.js : le même dessin sur la fiche d'une position */
 /* Retour du marché : ce que sont devenues les positions issues de l'analyse */
 function anaMarketHtml(a) {
   const ps = posOf(a), done = ps.filter(isClosed);
@@ -27,92 +17,4 @@ function anaMarketHtml(a) {
   const tone = rated.length ? (ok / rated.length >= .67 ? 'ok' : ok ? 'warn' : 'bad') : '';
   return `<div class="rmkt ${tone}">${head}${sc.length ? ` · <b class="${conf === sc.length ? 'tc-ok' : 'tc-bad'}">${conf}/${sc.length} conformes</b>` : ''}${rs.length ? ` · ${fmtR(sumR)} au total` : ''}${ps.length > done.length ? ` · ${ps.length - done.length} en cours` : ''}</div>`;
 }
-function showA(id, fromPop) {
-  const a = analyses.find(x => x.id === id);
-  if (!a) return;
-  const d = $('aDetail');
-  d.classList.remove('hide');
-  $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
-  $(d.id === 'aDetail' ? 'analyses' : 'journal').classList.add('detail-open');
-  if (!fromPop) navPush({ page: d.id === 'aDetail' ? 'analyses' : 'journal', detail: { k: d.id === 'aDetail' ? 'a' : 't', id } });
-  window.scrollTo(0, 0);
-  const gal = [];
-  const nPos = posOf(a).length;
-  const suite = a.end ? `<span class="badge">${a.end.k === 'inv' ? 'Invalidée' : a.end.k === 'beta' ? 'Déjà tradée dans la bêta' : 'Rangée'}</span>` : a.hit ? '<span class="badge ok">C’est arrivé</span>' : a.aNextKind === 'opp' ? '<span class="badge ok">Opportunité</span>' : a.aNextKind === 'wait' ? '<span class="badge warn">J’attends</span>' : '<span class="badge">Sans suite</span>';
-  const readHtml = [
-    ['aReading', '🔭 Synthèse : ce que disent les UT ensemble'],
-    ['aScenario', '🧭 Scénario principal, alternative, invalidation'],
-    ['aNote', '📝 Bilan / notes']
-  ].map(([k, l]) => { const h = (k === 'aScenario' && scenarioFork(a[k])) || richText(a[k]); return h ? `<div class="rblock"><small>${l.replace(/^\S+\s/, '')}</small><div class="rtext">${h}</div></div>` : ''; }).join('');
-  const fut = (a.images || []).filter(x => x && x.data);
-  let heroImg = '';
-  if (fut.length) { gal.push({ data: fut[0].data, name: fut[0].name, note: fut[0].note, cv: fut[0].cv, label: 'Scénario futur' }); heroImg = `<img class="rh-img" src="${fut[0].data}" alt="Mon scénario futur" data-gz="${gal.length - 1}">${String(fut[0].note || '').trim() ? `<small class="hint" style="display:block;margin-top:6px">${esc(fut[0].note)}</small>` : ''}`; }
-  const futHtml = galHtml(fut.slice(1), gal, () => 'Scénario futur');
-  const utHtml = utReadBlocks(a.uts, gal);
-  d.innerHTML = `
-    <div class="row" style="justify-content:flex-end;margin-top:0">
-      <button type="button" class="ghost small-btn" id="closeAD">← Retour à la liste</button>
-    </div>
-    <div class="rhero ${a.aNextKind === 'opp' ? 's-ok' : a.aNextKind === 'wait' ? 's-warn' : ''}">
-      <div class="rh-inst">${esc(anaTitle(a))}</div>
-      <div class="rh-meta">${a.aInstrument && a.aInstrument !== anaTitle(a) ? `<span class="badge">${esc(a.aInstrument)}</span>` : ''}${a.aBias ? `<span class="badge">Biais ${esc(a.aBias)}</span>` : ''}${suite}${nPos ? `<span class="badge">➜ ${plur(nPos, 'position')}</span>` : ''}</div>
-      <small class="hint" style="display:block;margin:8px 0 12px">${esc(fmtDate(a.aDate || a.created))}${a.updated && a.created && a.updated.slice(0, 16) !== a.created.slice(0, 16) ? ' · mise à jour ' + esc(ago(a.updated)) : ''}</small>
-      ${aSeen(a.uts).length ? ppUtPath(a.uts, aSeen(a.uts)) : ''}${utAlignBar(a.uts)}
-      ${heroImg}
-      ${anaMarketHtml(a)}
-    </div>
-    <div class="tabbar" id="aTabs">
-      <button type="button" data-tab="read">Lecture</button>
-      <button type="button" data-tab="uts">UT en détail</button>
-      <button type="button" data-tab="next">Suite</button>
-      <button type="button" data-tab="manage">Gérer</button>
-    </div>
-    <div class="tpanel" data-p="read"><h3 class="sec-title">🧭 Ma lecture</h3>
-      ${readHtml || '<div class="empty">Aucune synthèse écrite.</div>'}
-      ${futHtml ? `<div class="rsub">Autres captures du scénario</div>${futHtml}` : ''}
-    </div>
-    <div class="tpanel" data-p="uts"><h3 class="sec-title">🔭 Lecture par unité de temps</h3>${utHtml || '<div class="empty">Aucune lecture par UT.</div>'}</div>
-    <div class="tpanel" data-p="next"><h3 class="sec-title">➜ Suite donnée</h3>${nextHtml(a)}</div>
-    <div class="tpanel" data-p="manage"><h3 class="sec-title">⚙️ Gérer</h3>
-      <div class="actions"><button type="button" id="editA">✏️ Reprendre</button>${a.end ? `<button type="button" id="backA" class="secondary">Remettre dans tes idées</button>` : nPos ? '' : `<button type="button" id="endA" class="secondary">Ranger</button>`}<button type="button" id="deleteA" class="danger">Supprimer</button></div>
-      <div id="aDeleteConfirm"></div>
-    </div>
-  `;
-  d.querySelectorAll('[data-gz]').forEach(el => el.onclick = () => openLightbox(gal, Number(el.dataset.gz)));
-
-  $('closeAD').onclick = () => closeDetail(d);
-  const setATabD = (tab, scroll) => {
-    d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('on', b.dataset.tab === tab));
-    if (scroll) scrollToPanel(d.querySelector(`.tpanel[data-p="${tab}"]`), d.querySelector('.tabbar'));
-  };
-  $('aTabs').onclick = e => { const b = e.target.closest('[data-tab]'); if (b) setATabD(b.dataset.tab, true); };
-  setATabD('read');
-  const okA = { next: !!a.aNextKind, uts: UTS.some(([k]) => rowsOf((a.uts || {})[k]).some(rowFilled)), read: !!String(a.aReading || '').trim() || (a.images || []).length > 0 };
-  d.querySelectorAll('#aTabs [data-tab]').forEach(b => b.classList.toggle('done', !!okA[b.dataset.tab]));
-  $('aToPos')?.addEventListener('click', () => positionFromAnalysis(a.id));
-  $('aUpd')?.addEventListener('click', () => aEdit(a));
-  d.querySelectorAll('[data-pos]').forEach(el => el.onclick = () => { go('journal'); showT(el.dataset.pos); });
-
-  $('editA').onclick = () => aEdit(a);
-  $('endA')?.addEventListener('click', async () => { await idEndAsk(a.id); showA(a.id, true); }); $('backA')?.addEventListener('click', async () => { await idEnd(a.id, true); toast('Idée remise.'); showA(a.id, true); });
-
-  $('deleteA').onclick = () => {
-    $('aDeleteConfirm').innerHTML = `
-      <div class="confirm-box">
-        <p>Supprimer définitivement cette idée et ses captures ?</p>
-        <div class="actions" style="margin-top:6px">
-          <button type="button" class="danger small-btn" id="confirmDelA">Oui, supprimer</button>
-          <button type="button" class="ghost small-btn" id="cancelDelA">Annuler</button>
-        </div>
-      </div>
-    `;
-    $('cancelDelA').onclick = () => $('aDeleteConfirm').innerHTML = '';
-    $('confirmDelA').onclick = async () => {
-      await dbDel('analyses', id);
-      closeDetail(d);
-      await refresh();
-      toast('Idée supprimée.');
-    };
-  };
-
-}
+/* la page d'une idée : 66-lire-idee.js */

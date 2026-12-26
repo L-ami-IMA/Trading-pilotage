@@ -9,11 +9,12 @@ CLOSED="""()=>{const n=Date.now();__FK.deals.push({dealId:801,orderId:80,positio
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     ctx,p,e=opened(b,'live')
-    T('5 onglets, dans l’ordre',p.locator('nav button:visible').all_inner_texts()==['Préparer','Graphique','Accueil','Journal','Évolution'],p.locator('nav button:visible').all_inner_texts()); T('plus d’« Exécutée »',p.evaluate("!document.getElementById('exec')&&!/exec/.test([...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page).join())"))
+    T('5 onglets, dans l’ordre',p.locator('nav button:visible').all_inner_texts()==['Accueil','Graphique','Préparer','Journal','Évolution'],p.locator('nav button:visible').all_inner_texts()); T('plus d’« Exécutée »',p.evaluate("!document.getElementById('exec')&&!/exec/.test([...document.querySelectorAll('[data-page]')].map(x=>x.dataset.page).join())"))
     T('Graphique : un seul bouton',p.locator('#chartBtn,[data-hm-act=chart]').count()==0); T('point « en cours »',vis(p,'.nav-live')); snap(p,'accueil')
     p.tap('nav [data-page=journal]'); p.wait_for_timeout(300); p.tap('nav [data-page=chart]'); p.wait_for_timeout(700); T('graphique ouvert',p.evaluate('CV.on')); p.go_back(); p.wait_for_timeout(500); T('retour : graphique fermé, même écran',not p.evaluate('CV.on') and p.evaluate('curPage')=='journal')
     p.evaluate("opGraph(trades.find(t=>t.id==='live1'))"); p.wait_for_timeout(300); p.evaluate("opGraph(trades.find(t=>t.id==='live1'))"); p.wait_for_timeout(400); p.go_back(); p.wait_for_timeout(500); T('Graph touché deux fois : un seul retour suffit',not p.evaluate('CV.on') and p.evaluate('curPage')=='journal',p.evaluate('[CV.on,curPage]'))
     p.tap('nav [data-page=home]'); p.wait_for_timeout(200)
+    q=p.locator('nav [data-page=prepare]').bounding_box(); T('Préparer : au milieu, plus grand que les autres',abs(q['x']+q['width']/2-206)<8 and q['width']>=90 and q['height']>=60,q)
     for w in (360,320): p.set_viewport_size({'width':w,'height':780}); p.wait_for_timeout(200); T(f'onglets entiers à {w}px',p.evaluate("[...document.querySelectorAll('nav button')].filter(b=>b.offsetParent).every(b=>b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"))
     p.set_viewport_size({'width':900,'height':800}); snap(p,'large'); T('écran large : Réglages aussi',vis(p,'nav [data-page=backup]')); T('aucune erreur',not e,e); ctx.close()
     ctx,p,e=opened(b,'stop'); T('Stop : Préparer et Graphique s’effacent',p.evaluate("document.getElementById('nav').classList.contains('rest')")); ctx.close()

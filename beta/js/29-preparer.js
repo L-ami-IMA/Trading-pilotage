@@ -44,12 +44,12 @@ function ppTrack(tabs, attr, ratio) {
 }
 const ppRt = L => L.filter(Boolean).length / L.length;
 function ppRatios() {
-  const pri = UT_PRIO[ppV('tMode')], see = pri || UTS.map(([k]) => k), nT = see.filter(k => (newPUT[k] || {}).trend).length, conf = ppV('tEntryType') === 'Confirmation';
+  const pri = UT_PRIO[ppV('tMode')], need = pri ? pri.length : 4, nT = Math.min(need, UTS.filter(([k]) => (newPUT[k] || {}).trend).length), conf = ppV('tEntryType') === 'Confirmation';
   const full = !lastFx || lastFx.full, self = $('tSelfP').querySelector('.chip.on');
   return {
-    uts: ((ppV('tInstrument') ? 1 : 0) + (ppV('tMode') ? 1 : 0) + 2 * nT / see.length) / 4,
+    uts: ((ppV('tInstrument') ? 1 : 0) + 2 * nT / need) / 3,
     read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= 15, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
-    levels: fuWait() ? (ppV('tWatch') || ppV('tWaitWhat') ? 1 : .5) : ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tLotPlan'), ppV('tRisk')]),
+    levels: fuWait() ? (ppV('tWatch') || ppV('tWaitWhat') ? 1 : .5) : ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tMode'), ppV('tLotPlan'), ppV('tRisk')]),
     test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba')])
   };
 }
@@ -68,7 +68,7 @@ function ppHead(o) {
 
 /* ---------- barre du pouce ---------- */
 /* étape où se règle un point manquant */
-const ppStepOf = l => /^(instrument|mode)$/.test(l) || secOf(l) === 'state' ? 'uts' : l === 'raison écrite' || /signal|anticipation ou/.test(l) ? 'read' : secOf(l);
+const ppStepOf = l => l === 'instrument' || secOf(l) === 'state' ? 'uts' : l === 'raison écrite' || /signal|anticipation ou/.test(l) ? 'read' : secOf(l);
 const ppShort = l => l === 'relevé d’état (situation à risque)' ? 'ton état' : l.replace(/^réponse (\d).*/, 'question $1').replace(/ : risque réel incalculable$/, '');
 function ppChips(viol, todo, attr, steps, cur) {
   const here = todo.filter(l => l[1] === cur), last = steps[steps.length - 1][0] === cur, L = here.length ? here : last ? todo : [];
@@ -82,7 +82,7 @@ function ppNextBtn(id, steps, cur, done, tight) {
 function ppSync() {
   const todo = prepTodo.map(l => [l, ppStepOf(l)]); if (notExecuted()) { /* pas bloquants, mais demandés à l'étape où ils servent */
     if (!ppV('tAnticip')) todo.unshift(['scénario', 'read']); if (!ppV('tEntryType')) todo.unshift(['type d’entrée', 'read']);
-    if (!ppV('tMode')) todo.splice(todo.findIndex(l => l[0] === 'instrument') + 1, 0, ['mode', 'uts']);
+    if (!ppV('tMode')) { const i = todo.findIndex(l => l[1] === 'levels' && /lot|risque/.test(l[0])); todo.splice(i < 0 ? todo.length : i, 0, ['mode', 'levels']); } /* demandé une fois le stop et l'objectif posés (26/12, sa remarque : au début, il n'en sait rien) */
   }
   const wait = fuWait(); fuKind();
   if (wait) { for (let i = todo.length - 1; i >= 0; i--) if (todo[i][1] === 'levels' || todo[i][1] === 'test') todo.splice(i, 1); if (!ppV('tWatch') && !ppV('tWaitWhat')) todo.push(['ce que tu attends', 'levels']); } /* tu attends : ni prix, ni lot, ni confrontation pour l'instant */
@@ -106,7 +106,7 @@ var ppRaf = 0;
 function ppSoon() { if (!ppRaf) ppRaf = requestAnimationFrame(() => { ppRaf = 0; if (dataLoaded) { ppSync(); renderBridge(); } }); }
 $('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
 $('pdMissing').addEventListener('click', e => {
-  const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { 'ce que tu attends': ['levels', '#fuWait'], mode: ['uts', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;
+  const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { 'ce que tu attends': ['levels', '#fuWait'], mode: ['levels', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;
   e.stopImmediatePropagation(); ordVib(8); setPTab(T[0], pTab !== T[0]); if (l === 'scénario') { toggleFold('tAnticip', true); return; }
   const g = $('prepPos').querySelector(T[1]); g.scrollIntoView({ block: 'center', behavior: 'smooth' }); ppFlash(g);
 }, true);
@@ -153,4 +153,11 @@ $('pStateCard').addEventListener('click', e => { if (e.target.closest('[data-pp-
   const N = $('fuKindBox').querySelector('.seg'); N.querySelector('[data-v=""]').insertAdjacentHTML('afterbegin', ppIc('flag')); N.querySelector('[data-v=wait]').insertAdjacentHTML('afterbegin', ppIc('wait'));
   renderUtStrip('p');
 })();
-function ppModes() { $('prepPos').querySelectorAll('.pp-mode [data-v]').forEach(b => { const v = b.dataset.v; setHtml(b, `<b>${v}</b><small>${esc(styFrameTxt(v)).replace(/(\d)\.(\d)/g, '$1,$2').replace(' · ', '<br>')}</small>`); }); }
+function ppModes() {
+  const e = num(ppV('tEntryPlan')), st = num(ppV('tStop')), tp = num(ppV('tTarget')), r = !isTrailPlan() && [e, st, tp].every(Number.isFinite) && e !== st ? Math.abs(tp - e) / Math.abs(e - st) : NaN, cur = ppV('tMode'), out = m => { const c = styCfg(m); return Number.isFinite(r) && (Number.isFinite(c.rmin) && r < c.rmin - 1e-9 || Number.isFinite(c.rmax) && r > c.rmax + 1e-9); }, O = ['Scalping', 'Day trading', 'Swing'].filter(out);
+  $('prepPos').querySelectorAll('.pp-mode [data-v]').forEach(b => { const v = b.dataset.v; b.classList.toggle('out', !cur && O.includes(v)); setHtml(b, `<b>${v}</b><small>${esc(styFrameTxt(v)).replace(/(\d)\.(\d)/g, '$1,$2').replace(' · ', '<br>')}</small>`); });
+  /* ce que l'objectif exclut est pâli (souvent plusieurs modes vont, donc rien n'est proposé), toujours choisissable ; une fois choisi, ce que ce mode demande de lire et qui ne l'est pas encore */
+  const miss = cur ? (UT_PRIO[cur] || []).filter(k => !(newPUT[k] || {}).trend) : [], t = cur ? miss.length ? `${cur} : ${miss.join(', ')} pas encore ${miss.length > 1 ? 'lues' : 'lue'}.` : '' : O.length ? `À ${frN(r, 1).replace(',0', '')} R, ton objectif sort du cadre ${O.join(' et ')}.` : '';
+  setHtml($('utModeHint'), t ? esc(t) + (miss.length ? ' <button type="button" class="linkbtn" data-ppmiss>Les lire</button>' : '') : '');
+}
+$('utModeHint').addEventListener('click', e => { if (!e.target.closest('[data-ppmiss]')) return; ordVib(8); const k = (UT_PRIO[ppV('tMode')] || []).find(k => !(newPUT[k] || {}).trend); setPTab('uts', true); const b = k && utBlk('p', k); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); ppFlash(b); } });

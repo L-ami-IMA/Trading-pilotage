@@ -1,6 +1,6 @@
 """Lance tous les essais l'un après l'autre et résume. Usage : python3 tests/tout.py [nom ...]   (environ 9 min)"""
 import re,subprocess,sys,os
-ICI=os.path.dirname(os.path.abspath(__file__)); noms=sys.argv[1:] or ['accueil','plan','preparer','idees','entretien','paroles','confrontation','comportement','journal','arret','onglets','fiabilite','suiveur','origine','regard','mise','couleurs','historique','plein','film','memoire','evolution','ordres','editeur','photo','auto','pouce','rond','multi','plusieurs','exposition','reserve','robot6','visuel','cote','notes','deux','reprise','traces','ligne','respiration','robot4','garde','feries','pannes','calculs','reglages','robot','publication']
+ICI=os.path.dirname(os.path.abspath(__file__)); noms=sys.argv[1:] or ['accueil','plan','preparer','idees','entretien','paroles','confrontation','comportement','journal','arret','onglets','relire','fiabilite','suiveur','origine','regard','mise','couleurs','historique','plein','film','memoire','evolution','ordres','editeur','photo','auto','pouce','rond','multi','plusieurs','exposition','reserve','robot6','visuel','cote','notes','deux','reprise','traces','ligne','respiration','robot4','garde','feries','pannes','calculs','reglages','robot','publication']
 def rate(r,L): # un échec doit se voir : plantage, ligne « ✗ », « échecs 1 », « 97/99 »
     t=L[-1] if L else ''; a=re.search(r'échecs (\d+)',t); b=re.fullmatch(r'\s*(\d+) ?/ ?(\d+)\s*',t)
     return bool(r.returncode or not L or any('✗' in l or 'PAGEERR' in l for l in L) or (a and int(a[1])) or (b and b[1]!=b[2]))

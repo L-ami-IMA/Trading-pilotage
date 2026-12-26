@@ -51,8 +51,8 @@ async function fuKeep() {
 }
 /* la première chose qui manque, dans l'ordre du parcours */
 function fuFirst() {
-  const v = k => idS($(k).value); if (fuWait()) return 'levels'; if (!v('tInstrument') || !v('tMode')) return 'uts'; if (!v('tEntryType') || !v('tAnticip') || v('tReason').length < 15) return 'read';
-  return !v('tDirection') || !v('tEntryPlan') || !v('tStop') || !(v('tTarget') || isTrailPlan()) || !v('tLotPlan') ? 'levels' : 'test';
+  const v = k => idS($(k).value); if (fuWait()) return 'levels'; if (!v('tInstrument')) return 'uts'; if (!v('tEntryType') || !v('tAnticip') || v('tReason').length < 15) return 'read';
+  return !v('tDirection') || !v('tEntryPlan') || !v('tStop') || !(v('tTarget') || isTrailPlan()) || !v('tMode') || !v('tLotPlan') ? 'levels' : 'test';
 }
 /* ---------- rouvrir une idée (depuis l'Accueil, le graphique, le Journal ou la porte d'entrée) ---------- */
 function positionFromAnalysis(id, merge, step) {

@@ -13,7 +13,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
-- **EN ATTENTE DANS LA BÊTA (26/12 vers 1 h, pas publié, question posée)** : le stop ou l'objectif posé sur une ligne du mauvais côté, et l'UT qui changeait sous le doigt. Voir « LE BON CÔTÉ ».
+- **PUBLIÉ LE 26/12 AU MATIN (`trading-v14`, sa demande de 0 h 55 : « Améliore tout cela et copie sur l'App originale »)** : Préparer au milieu, photo en un toucher, idées relisibles, et « LE BON CÔTÉ ». Voir « PRÉPARER SOUS LE POUCE » et « RELIRE UNE IDÉE ». Accord pour cette publication seulement. En suspens : le nom et le logo, à LUI de choisir.
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
   REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
@@ -633,7 +633,20 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       Tout nouveau geste qui pose un stop ou un objectif doit passer par elle. La respiration ne compte pas : c'est la ligne elle-même qui doit être du bon côté.
     · Seules les lignes utilisables s'éclairent pendant l'attente, et la consigne dit « plus haut » ou « plus bas ».
     · L'UT CHANGEAIT TOUTE SEULE, trouvé par cet essai : toucher une ligne en bas du graphique agrandit le ticket, la barre des UT remontait sous le doigt et prenait le clic. `ordTapGuard` protège aussi `.cv-top` et `.cv-dock` (450 ms).
-    · Les deux sont **encore dans la version en service (v13)**.
+    · Les deux sont corrigés en service depuis la v14.
+  - PRÉPARER SOUS LE POUCE (26/12, 0 h 55, ses remarques). Essais : `tests/photo.py`, `preparer.py`, `onglets.py`.
+    · BARRE DU BAS : Accueil · Graphique · PRÉPARER · Journal · Évolution. Préparer au centre, plus large et surélevé (« trop loin du pouce, défaut majeur, c'est l'étape la plus importante »), à plat dès qu'une autre barre est au-dessus. `SCREENS` (glissé) suit le même ordre.
+    · LE MODE N'EST PLUS DEMANDÉ AU DÉBUT (« je n'en sais rien encore ») : étape Trade, sous l'objectif. Ce que l'objectif exclut est pâli, rien n'est choisi à sa place ; une fois choisi, les UT de ce mode pas encore lues sont dites, avec « Les lire ».
+      Les six UT sont toujours affichées (plus de `utMore` ni de filtre) ; étape Marché pleine = instrument + 4 tendances. Règles de blocage inchangées.
+    · PHOTO EN UN TOUCHER : `.ut-cam` sur chaque ligne d'UT, à côté du « + » (`phOne`, `phRow`) : photo prise sans ouvrir le graphique, puis sa miniature (toucher = grand, annoter). Plusieurs touchées = à la file.
+      Derrière le « + » : Cadrer moi-même, Importer une image, Écrire une note, Repères, en toutes lettres. Deux dessins distincts : `CV_I.snap` (appareil plein de bougies), `CV_I.imp` (image et flèche). « Photo de mes UT » est passée SOUS les lignes (au-dessus, elle les poussait sous le doigt).
+    · « MON SCÉNARIO » n'ouvrait que la bibliothèque : reproduit SANS instrument choisi (le bouton retombait en silence sur la galerie). Maintenant « Dessiner mon scénario » ouvre toujours le graphique, même sans instrument (l'idée prend celui de la photo, `m.free`) ;
+      il choisit l'UT, « Dessiner dessus » prend la photo et ouvre l'éditeur aussitôt (`phDraw`, après le « retour » du graphique : `phThen`). Importer = à côté, nommé, éditeur aussi. `#tFiles` n'existe plus.
+    · Corrigé au passage : « + » puis « Note » ne faisait que replier ; on ne pouvait pas écrire sans photo.
+  - RELIRE UNE IDÉE (`66-lire-idee.js`, `av-*`, `utv-*`, même message : « lecture par unité de temps, catastrophique »). Essais : `tests/relire.py`.
+    · `showA` : titre et distance à l'entrée → Ma lecture → Mon scénario (le principal en grand, puis alternative et annulation, prix à droite, photo) → Mes unités de temps → Mes niveaux ou Ce que j'attends → positions nées de l'idée → Gérer. Texte 16 px au moins, aucun cadre dans un cadre, plus d'onglets.
+    · UNE UT À LA FOIS (`utReadBlocks`) : rangée à toucher ou image à glisser, texte d'abord, photo en grand. Même bloc dans la fiche d'une position. « Pourquoi elle mérite ton capital » est affiché (avant : nulle part).
+    · Barre sous le pouce : Graphique + « Préparer la position » / « Reprendre cette idée ». Ranger et Supprimer en bas, chacun dit ce qu'il fait ; supprimer demande avant.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.
@@ -676,6 +689,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
   `feries` (« sans horaires, D1 ») échoue ce vendredi soir, À L'IDENTIQUE sur l'ancien code : instrument sans horaires connus, dessin D1 seulement, marché fermé. À regarder : défaut de l'essai ou du dessin ?
   Le 25/12 vers 23 h, vendredi, marché fermé : `multi` (« quatre cassures »), `ligne` (« la cassure part ») et `origine` (« aucun prix coupé », film pas dessiné) échouent À L'IDENTIQUE sur l'ancien code ; ils passaient dans la soirée.
   Le 26/12 vers 1 h (marché fermé) : `multi` et `ligne`, mêmes deux échecs qu'à 23 h ; `pouce` visait un prix hors de l'écran à cette heure-là, corrigé dans l'essai.
+- MARCHÉ FERMÉ (nuit, week-end) : `DECAL=-10 python3 tests/tout.py multi ligne origine confrontation…` fait croire à l'appli qu'il est 10 h plus tôt (26/12). `multi`, `ligne`, `origine`, `confrontation` (−10) et `feries` (−24) passent ainsi : leurs échecs de nuit étaient ceux des essais. `reprise` : sans `DECAL`.
 - `pannes.py` (environ 5 min) et `calculs.py` (1 min) ajoutés le 24/12 ; `hasard.py` accepte une taille d'écran (`320x640`, `844x390`) et rouvre l'appli quand « retour » la quitte. Plus de 7 000 gestes au hasard ce soir-là, sur quatre tailles d'écran : aucune erreur.
 - Pannes voulues en plus : `__FK.tunnel()` / `retour()` (prise morte, ce qui y a été écrit part au retour), `cutAcc`, `cancelRej`.
 - Durées : `regard.py` plus de 4 min, `origine.py` et `fiabilite.py` environ 3 min ; les lancer avec un délai large. `accueil.py` « prix en direct bouge » échoue de temps en temps par coïncidence du faux prix : relancer.
@@ -698,7 +712,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En service** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
+**Avant** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 23 h 30 (`trading-v12`, sa demande de 21 h 57 : « Puis ensuite, publi sur l'app originale ») : Journal en blocs, « Comportement maintenant » et le même habillage sur tous les écrans. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée avec le robot v6, installé le même soir) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 16 h 45 (`trading-v10`, son « Oui ajoute puis met dans l'original » de 16 h 01) : exposition en % de la ligne d'arrêt, disponible, au pire / si BE ou mieux, « Graph » sur un ordre en attente ou une entrée armée. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -708,7 +723,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v13`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v13, racine et `beta/` étaient identiques (au manifeste et au « β » près) ; la bêta a depuis « LE BON CÔTÉ ».
+**En service (racine, `trading-v14`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v14, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
@@ -741,6 +756,7 @@ Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. L
 28. Reprendre de la bêta : rien en double sur le graphique ?
 29. Tracés vers la tablette : comment il passe le fichier (Quick Share, Drive…), la tablette l'ouvre-t-elle, le retour est-il juste ? Tablette Android ou iPad ?
 30. Plusieurs positions : la ligne en dit-elle assez sans l'ouvrir ? Retrouve-t-il vite la bonne quand deux sont sur le même instrument ?
+33. L'appareil photo de chaque ligne : assez rapide avec le vrai cTrader ? Le cadrage automatique suffit-il ? Préparer au milieu : tombe-t-il sous son pouce ? Le mode à sa place ? Relire une vraie idée.
 32. ROBOT V6, essai G : une entrée en réserve, appli FERMÉE, position à break even depuis cTrader → s'arme-t-elle, une seule fois ?
 31. Réserve, en démo : une petite position, une entrée trop grosse en réserve, la position à break even → s'arme-t-elle ? Le nombre de positions du jour la bloque-t-il trop souvent ?
 17. Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? Palette : la case est-elle assez grande pour son doigt ?

@@ -1,7 +1,8 @@
 /* ==========================================================================
    LA PHOTO DU GRAPHIQUE (24/12, son accord : « Oui »)
    Une capture = une photo de SON graphique, avec ses traits, rangée toute seule au bon endroit. Plus de détour par la galerie du téléphone.
-   · « Photo » à la place de « Capture » (idée en cours, journal) : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
+   · UN TOUCHER (26/12, sa demande) : l'appareil photo de chaque ligne d'UT, à côté du « + », prend la photo sans quitter la fiche (phOne) ; elle devient sa miniature.
+   · « Cadrer moi-même » (idée en cours, journal) : le graphique s'ouvre au bon endroit, il cadre, « Garder », il revient (phOpen → phKeep).
    · « Photo de mes UT » : d'un coup, toutes les UT où il a tracé quelque chose (phAll).
    · Sur le graphique : l'appareil photo range dans l'idée en cours sur cet instrument, ou dans une position ; il choisit une fois (phCam).
    Ce qu'il voit est ce qu'il garde : même dessin (cvDraw), sur un autre canevas, sans bouton, sans proposition de « Second regard », sans compte à rebours.
@@ -9,7 +10,11 @@
    ========================================================================== */
 CV_I.cam = '<path d="M4.500 7.500h3l1.700-2.500h5.600l1.700 2.500h3A1.500 1.500 0 0 1 21 9v9a1.500 1.500 0 0 1-1.500 1.500h-15A1.500 1.500 0 0 1 3 18V9a1.500 1.500 0 0 1 1.500-1.500z"/><circle cx="12" cy="13" r="3.700"/>';
 CV_I.img = '<rect x="3.500" y="4.500" width="17" height="15" rx="2.500"/><circle cx="8.700" cy="9.500" r="1.700"/><path d="m4 17 5-4.500 3.500 3 3-2.500 4.500 4"/>';
-var PHO = { mode: null, all: null, mark: null, busy: false, pend: null, last: null, fiche: null };
+/* deux dessins qui ne se confondent plus : un appareil photo plein de bougies = photo du graphique ; une image et une flèche qui entre = importer */
+CV_I.snap = '<path d="M4.500 6.500h2.800L9 4h6l1.700 2.500h2.800A2 2 0 0 1 21.500 8.500v9.500a2 2 0 0 1-2 2h-15a2 2 0 0 1-2-2V8.500a2 2 0 0 1 2-2z"/><path d="M8.800 9v8.500M15.200 8v8.500"/><rect x="7.300" y="11" width="3" height="4.500" rx=".6" fill="currentColor"/><rect x="13.700" y="9.700" width="3" height="4.500" rx=".6" fill="currentColor"/>';
+CV_I.imp = '<path d="M13 4.500H6A2.500 2.500 0 0 0 3.500 7v10.500A2.500 2.500 0 0 0 6 20h11a2.500 2.500 0 0 0 2.500-2.500V12"/><path d="m4 17.500 4.500-4.500 3 3 2.500-2.200 5 4.200"/><path d="M18.500 2.500v6.500M15.800 6.500l2.700 2.700 2.700-2.700"/>';
+CV_I.draw = '<path d="M3 17.500 8 12l3 2.500 4-5"/><path d="M3 21h18" opacity=".55"/><path d="m14.500 10.500.4-2.600 5.200-5.200a1.300 1.300 0 0 1 1.900 0l.1.100a1.300 1.300 0 0 1 0 1.900l-5.200 5.200z"/>';
+var PHO = { one: new Set(), q: Promise.resolve(), mode: null, all: null, mark: null, busy: false, pend: null, last: null, fiche: null };
 const phUp = s => String(s || '').trim().toUpperCase();
 const phInstOf = () => String($('tInstrument')?.value || '').trim();
 const phCan = inst => !!(phUp(inst) && ctReady());
@@ -67,7 +72,7 @@ async function phAdd(to, imgs) {
     newT.push(...imgs); draw();
     return () => { const L = newT; for (let i = L.length - 1; i >= 0; i--) if (ids.has(L[i].id)) L.splice(i, 1); draw(); };
   }
-  const src = phSrc(sc), k = to.ut, was = src[k].images.map(r => ({ ...r })), draw = () => { renderPUT(k); applyUTFilter(); save(); };
+  const src = phSrc(sc), k = to.ut, was = src[k].images.map(r => ({ ...r })), draw = () => { renderPUT(k); save(); };
   /* « Photo de mes UT » refaite : la nouvelle prend la place de l'ancienne et garde sa note ; une photo annotée n'est jamais remplacée */
   const old = to.auto && src[k].images.find(r => r.cv && r.cv.auto && !(r.marks || []).length);
   if (old) Object.assign(old, imgs[0], { note: old.note || '' }); else addImagesToRows(src[k].images, imgs);
@@ -79,20 +84,28 @@ function phToast(msg, undo, redo) { /* redo : « Changer » (retire la photo et 
   b.onclick = async () => { t.remove(); try { await undo(); if (redo && CV.on && !PHO.mode) redo(); else toast('Photo retirée.'); } catch (e) { toast('Pas retirée : ' + e.message, true); } }; t.insertBefore(b, t.querySelector('.t-x'));
 }
 function phFlash() { navigator.vibrate?.(18); const f = document.createElement('i'); f.className = 'ph-flash'; (CV.on ? $('cvWrap') : document.body).appendChild(f); setTimeout(() => f.remove(), 380); }
-function phGallery(to) { pickFiles(async files => { const imgs = await processImages(files, to.t ? to.ph : ''); if (!imgs.length) return; if (!to.t && !to.scen) utOpen.add(`${to.sc}:${to.ut}`); try { const undo = await phAdd(to, imgs); if (PHO.mode) chartClose(); phToast(imgs.length > 1 ? `${imgs.length} images ajoutées.` : 'Image ajoutée.', undo); } catch (e) { toast('Image non enregistrée : ' + e.message, true); } }); }
+function phGallery(to) { pickFiles(async files => { const imgs = await processImages(files, to.t ? to.ph : ''); if (!imgs.length) return; try { const undo = await phAdd(to, imgs), n = imgs.length; const wasC = PHO.mode; if (wasC) chartClose(); if (to.scen && n === 1) { phThen(!!wasC, () => phDraw(imgs[0], undo)); return; } phToast(n > 1 ? `${n} images ajoutées.` : 'Image ajoutée.', undo); } catch (e) { toast('Image non enregistrée : ' + e.message, true); } }); }
+
+/* après avoir fermé le graphique : attendre que son « retour » soit rendu, sinon l'écran suivant serait refermé avec lui */
+function phThen(closed, fn) { if (!closed) { fn(); return; } let ok = false; const go = () => { if (ok) return; ok = true; removeEventListener('popstate', go); setTimeout(fn, 0); }; addEventListener('popstate', go); setTimeout(go, 450); }
+/* la photo du scénario s'ouvre aussitôt pour y dessiner ; sans rien tracer, elle est gardée telle quelle */
+async function phDraw(im, undo) {
+  let ok = false; try { ok = await editImg(im); } catch (e) { toast('Dessin non enregistré : ' + e.message, true); }
+  renderUploadPreview('tPreview', newT, ['before', 'during', 'after']); markPTabs(); saveDraftT(); phToast(ok ? 'Ton scénario est rangé dans ton idée.' : 'Photo rangée dans ton idée, scénario.', undo);
+}
 
 /* ---------- « Photo » dans une fiche : le graphique s'ouvre, il cadre, il garde, il revient ---------- */
 function phOpen(to, o = {}) {
-  const inst = o.inst || phInstOf(to.sc); if (!phCan(inst)) { phGallery(to); return; }
+  const inst = o.inst || phInstOf(to.sc) || (o.free && ctReady() ? CV.inst || (typeof favList === 'function' ? favList()[0] : '') || 'DAX' : ''); if (!phCan(inst)) { phGallery(to); return; }
   const lv = (o.lv || []).map(([p, col, lab]) => ({ p: ordNum(p), col, lab })).filter(l => l.p > 0); navigator.vibrate?.(8);
-  PHO.mark = null; PHO.mode = { to: { ...to }, inst, lv, goal: o.goal || null };
+  PHO.mark = null; PHO.mode = { to: { ...to }, inst, lv, goal: o.goal || null, free: !!o.free && !phInstOf(to.sc) };
   if (lv.length) OR.posFit = { inst: phUp(inst), v: lv.map(l => l.p) };
   chartOpen(); cvSet(inst, o.ut || to.ut || CV.ut); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; cvDrChrome(); cvChrome(); cvDirty();
 }
 const PH_UT = { 'Scalping': 'M5', 'Day trading': 'M15', 'Swing': 'H1' };
 function phOpenScen(sc) {
   const v = k => $(k)?.value, L = [v('tEntryPlan'), v('tStop'), v('tTarget')];
-  phOpen({ sc, scen: 1 }, { ut: PH_UT[v('tMode')] || '', lv: [[L[0], ORC.e, 'Entrée'], [L[1], ORC.sl, 'Stop'], [L[2], ORC.tp, 'Objectif']] });
+  phOpen({ sc, scen: 1 }, { free: 1, ut: PH_UT[v('tMode')] || '', lv: [[L[0], ORC.e, 'Entrée'], [L[1], ORC.sl, 'Stop'], [L[2], ORC.tp, 'Objectif']] });
 }
 function phOpenTrade(t) {
   const ex = isExec(t), cl = isClosed(t), to = { t: t.id, ph: !ex ? 'before' : cl ? 'after' : 'during' }, t0 = ex ? execTsOf(t) : Date.now(), t1 = cl ? closeTsOf(t) : Date.now(), w = innerWidth - CV_AX;
@@ -104,19 +117,21 @@ function phOpenTrade(t) {
 /* la barre du mode photo : dit toujours où la photo ira ; changer d'UT change la case, jamais le reste */
 function phBar() {
   const b = $('cvPhB'), k = $('cvKeep'), m = PHO.mode; if (!b || !k) return;
-  CV.el.classList.toggle('ph', !!m); if (m) $('cvIb').disabled = true;
+  CV.el.classList.toggle('ph', !!m); if (m && !m.free) $('cvIb').disabled = true;
   if (m && !m.to.t && !m.to.scen) m.to.ut = utNear(CV.ut); /* une photo en 4H se range en H3, M10 en M15, M2 en M5 */
-  const h = m ? `<span>Pour <b>${esc(phName(m.to))}</b></span><button type="button" data-phg>${cvIc('img')}Galerie</button>` : ''; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+  const h = m ? `<span>Pour <b>${esc(phName(m.to))}</b></span><button type="button" data-phg>${cvIc('imp')}Importer</button>` : ''; { const t = m && m.to.scen ? 'Dessiner dessus' : 'Garder', kb = k.querySelector('b'); if (kb.textContent !== t) kb.textContent = t; } if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
   k.disabled = !CV.bars.length; const c = $('cvCam'); if (c) c.disabled = !CV.bars.length;
   /* vue de départ : la sortie d'une position clôturée, ou le moment d'une photo rouverte */
   const g = m ? m.goal : PHO.mark && !PHO.mark.fit ? { t: PHO.mark.t, pad: .3 } : null;
   if (g && CV.bars.length && CV.bars.inst === CV.inst && CV.bars.ut === CV.ut) { if (m) m.goal = null; else PHO.mark.fit = true; const vis = cvPW() / CV.bw, i = cvIdxT(g.t), back = CV.bars.length - 1 - i; if (back > vis * (1 - g.pad) - CV_RM) { CV.off = back - vis * g.pad; cvClamp(); cvDirty(); } }
 }
+function phInstSet(v) { const el = $('tInstrument'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
 async function phKeep() {
   const m = PHO.mode; if (!m || PHO.busy || !CV.bars.length) return; PHO.busy = true;
   try {
     const im = phShot(); phFlash(); if (!m.to.t && !m.to.scen) { m.to.ut = utNear(im.cv.ut); [...utOpen].filter(x => x.startsWith(m.to.sc + ':')).forEach(x => { utOpen.delete(x); const k = x.split(':')[1]; renderPUT(k); }); utOpen.add(`${m.to.sc}:${m.to.ut}`); }
-    const undo = await phAdd(m.to, [im]); setTimeout(() => { if (PHO.mode === m) chartClose(); phToast(`Photo rangée dans ${phName(m.to)}.`, undo); PHO.busy = false; }, 260);
+    if (m.free) phInstSet(im.cv.inst);
+    const undo = await phAdd(m.to, [im]); setTimeout(() => { const c = PHO.mode === m; if (c) chartClose(); PHO.busy = false; if (m.to.scen) phThen(c, () => phDraw(im, undo)); else phToast(`Photo rangée dans ${phName(m.to)}.`, undo); }, 260);
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
 }
 
@@ -186,6 +201,31 @@ function phFrame(ut) {
   for (const e of own.flatMap(d => cvEdges(d))) for (const p of [lnAt(e, V[0].t, CV.inst), lnAt(e, Date.now(), CV.inst)]) if (p > a && p < z) { lo = Math.min(lo, p); hi = Math.max(hi, p); }
   CV.ym = { mid: (lo + hi) / 2, span: (hi - lo) * 1.16 };
 }
+/* une UT, un toucher : la photo se fait sans ouvrir le graphique. Plusieurs lignes touchées d'affilée = l'une après l'autre. */
+function phOne(k) {
+  const inst = phInstOf('p'); if (PHO.one.has(k)) return; ordVib(10); PHO.one.add(k); phRow(k);
+  PHO.q = PHO.q.then(async () => {
+    try {
+      await cvDrLoad(); const M = {}, bars = await phBars(inst, k, M); if (phUp(phInstOf('p')) !== phUp(inst)) return; if (bars.length < 10) throw new Error('pas de bougies');
+      const im = phShot({ inst: phKey(inst), ut: k, sym: M.sym, bars: Object.assign(bars, { inst, ut: k }), w: 412, h: 560, bw: cvBwFor(k), frame: () => phFrame(k) }); im.cv.auto = 1;
+      const undo = await phAdd({ sc: 'p', ut: k, auto: 1 }, [im]); PHO.one.delete(k); phRow(k, true); phToast(`Photo ${k} rangée.`, undo);
+    } catch (e) { console.warn('photo', k, e); toast(`Pas de photo ${k} : cTrader n’a pas donné les bougies. Réessaie, ou ouvre le + pour cadrer ou importer.`, true); } finally { PHO.one.delete(k); phRow(k); }
+  });
+}
+/* le bouton de la ligne : appareil (à prendre), puis la photo elle-même (à voir, à annoter) */
+function phRow(k, fresh) {
+  const b = document.querySelector(`[data-utcam="${k}"]`); if (!b) return; const L = newPUT[k].images.filter(r => r.data), r = L[L.length - 1], w = PHO.one.has(k), ct = ctReady();
+  const h = w ? '<i class="ut-spin"></i>' : r ? `<img src="${r.data}" alt="">${L.length > 1 ? `<u>${L.length}</u>` : ''}` : cvIc(ct ? 'snap' : 'imp');
+  if (b._h !== h) { b._h = h; b.innerHTML = h; } b.classList.toggle('has', !!r && !w); b.classList.toggle('busy', w); if (fresh) { b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); }
+  b.setAttribute('aria-label', r ? `Voir la photo ${k}` : ct ? `Photo du graphique ${k}` : `Importer une image ${k}`);
+}
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-utcam]'); if (!b) return; const k = b.dataset.utcam, L = newPUT[k].images.filter(r => r.data); if (PHO.one.has(k)) return;
+  if (L.length) { ordVib(8); const G = galleryItems('p'); openLightbox(G, Math.max(0, G.findIndex(x => x.ref === L[L.length - 1]))); return; }
+  if (!ctReady()) { phGallery({ sc: 'p', ut: k }); return; } if (phAskInst()) return; phOne(k);
+});
+function phAskInst() { if (phInstOf('p')) return false; ordVib(20); toast('Choisis d’abord l’instrument.', true); prepGoto('instrument'); return true; }
+function phCadre(k) { if (phAskInst()) return; phOpen({ sc: 'p', ut: k }); }
 async function phAll(sc) {
   const inst = phInstOf(sc); if (PHO.all || !phCan(inst)) return; await cvDrLoad(); const L = phUts(sc); if (!L.length) return;
   const got = [], ko = [], M = {}; navigator.vibrate?.(8); PHO.all = { sc, i: 0, n: L.length, ut: L[0] }; phAllSync(sc);
@@ -203,26 +243,23 @@ async function phAll(sc) {
 const phKey = inst => Object.keys(CV.drAll || {}).find(k => phUp(k) === phUp(inst)) || inst;
 function phAllSync(sc) {
   const al = $('pUtAlign'); if (!al) return; let b = $(sc + 'PhAll');
-  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = sc + 'PhAll'; b.className = 'ph-all'; b.onclick = () => phAll(sc); al.after(b); }
+  if (!b) { b = document.createElement('button'); b.type = 'button'; b.id = sc + 'PhAll'; b.className = 'ph-all'; b.onclick = () => phAll(sc); (utBlk('p', 'M5') || al).after(b); } /* sous les lignes : au-dessus, il les poussait vers le bas au moment où il touchait */
   const w = PHO.all && PHO.all.sc === sc ? PHO.all : null, can = phCan(phInstOf(sc)), L = can ? phUts(sc) : []; b.classList.toggle('hide', !w && !L.length); b.disabled = !!w; b.classList.toggle('busy', !!w);
-  const again = UTS.some(([k]) => phSrc(sc)[k].images.some(r => r.cv && r.cv.auto));
-  const h = w ? `${cvIc('cam')}<b>Photo ${w.i} sur ${w.n}</b><small>${w.ut}</small>` : `${cvIc('cam')}<b>${again ? 'Refaire les photos' : L.length > 1 ? `Photo de mes ${L.length} UT` : 'Photo de mon UT'}</b><small>${L.join('  ')}</small>`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
+  const again = L.length && L.every(k => phSrc(sc)[k].images.some(r => r.cv && r.cv.auto));
+  const h = w ? `${cvIc('snap')}<b>Photo ${w.i} sur ${w.n}</b><small>${w.ut}</small>`   : `${cvIc('snap')}<b>${again ? 'Refaire les photos' : L.length > 1 ? `Photo de mes ${L.length} UT` : 'Photo de mon UT'}</b><small>${L.join('  ')}</small>`; if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; }
 }
 
 /* ---------- les boutons des fiches ---------- */
-/* par UT : « Photo », et la galerie en petit à côté ; sans cTrader ou sans instrument, « Capture » comme avant */
-function phTool(sc, k, cb, caps) {
-  const can = phCan(phInstOf(sc)); let g = cb.parentElement.querySelector('[data-phgal]');
-  if (!g) { g = document.createElement('button'); g.type = 'button'; g.className = 'ut-tool ph-g'; g.dataset.phgal = `${sc}:${k}`; g.setAttribute('aria-label', `Image de la galerie pour ${k}`); g.innerHTML = cvIc('img'); cb.after(g); }
-  g.classList.toggle('hide', !can); cb.innerHTML = `${cvIc(can ? 'cam' : 'img')}${can ? 'Photo' : 'Capture'}${caps ? ` <span class="ut-n">${caps}</span>` : ''}`;
+/* derrière le « + » : cadrer soi-même sur le graphique, ou importer ; chacun son nom, plus deux icônes à deviner */
+function phTool(k, cb) {
+  const ct = ctReady(), g = cb.parentElement.querySelector('[data-phgal]'); cb.classList.toggle('hide', !ct);
+  if (!g._h) { g._h = 1; g.innerHTML = `${cvIc('imp')}<span>Importer une image</span>`; cb.innerHTML = `${cvIc('chart')}<span>Cadrer moi-même</span>`; }
 }
 function phSync() {
-  ['t'].forEach(c => { const g = $(c + 'AddGal'); if (g && !g.firstChild) g.innerHTML = cvIc('img'); });
-  ['p'].forEach(sc => {
-    const can = phCan(phInstOf(sc)), c = 't', l = $(c + 'AddBtn')?.querySelector('.ph-l'), g = $(c + 'AddGal'); phAllSync(sc);
-    if (l) l.innerHTML = `${cvIc(can ? 'cam' : 'img')}${can ? 'Photo' : 'Capture'}`; if (g) g.classList.toggle('hide', !can);
-    if (PHO[sc] !== can) { PHO[sc] = can; try { utSyncAll(sc); } catch { } }
-  });
+  const ct = ctReady(), a = $('tAddBtn'), g = $('tAddGal'); phAllSync('p');
+  { const h = ct ? `${cvIc('draw')}<span><b>Dessiner mon scénario</b><small>Sur ton graphique, dans l’UT que tu veux</small></span>` : `${cvIc('imp')}<span><b>Importer une image</b><small>Puis dessine dessus. Branche cTrader pour partir de ton graphique</small></span>`; if (a._h !== h) { a._h = h; a.innerHTML = h; } }
+  if (!g._h) { g._h = 1; g.innerHTML = `${cvIc('imp')}<small>Importer</small>`; } g.classList.toggle('hide', !ct);
+  if (PHO.p !== ct) { PHO.p = ct; try { utSyncAll('p'); } catch { } }
 }
 let phT = 0; const phSoon = () => { clearTimeout(phT); phT = setTimeout(phSync, 60); };
 ['input', 'change', 'click'].forEach(n => $('prepare').addEventListener(n, phSoon));

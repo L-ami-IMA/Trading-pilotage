@@ -206,7 +206,6 @@ function updatePrepareStatus() {
   renderFxUI(fx, gate);
   syncSeg();
   applyFast();
-  applyUTFilter();
   refreshFolds();
   renderRiskChips();
   renderScale();
@@ -235,7 +234,6 @@ function clearT() {
   bridgeQ = ''; bridgeAll = false; bridgeOpen = {}; bridgeKey = ''; cfReset();
   if (utOpen) [...utOpen].forEach(x => x.startsWith('p:') && utOpen.delete(x));
   cfSeed = Math.floor(Math.random() * 1e6);
-  utShowAll = false;
   resetPairs('pos');
   $('tSelfP').innerHTML = selfChips([], true);
   newPUT = emptyUT();
@@ -269,13 +267,6 @@ function newTrade() {
   prepShow();
   if (!cur) setPTab('state');
 }
-
-$('tFiles').onchange = async e => {
-  const first = !$('tId').value && !newT.some(x => x && x.data), draw = () => renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
-  newT.push(...await processImages(e.target.files, 'before')); saveDraftT(); draw();
-  e.target.value = '';
-  if (first && newT[0]?.data && await editImg(newT[0])) { draw(); saveDraftT(); } /* première image de ton scénario : on propose tout de suite d'y tracer le chemin attendu */
-};
 
 async function saveTrade(opts = {}) {
   updatePrepareStatus();

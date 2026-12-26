@@ -13,8 +13,8 @@ def g(p,k): return p.evaluate("id=>analyses.find(a=>a.id===id)",k)
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     # ================= 1. la fiche unique
-    ctx,p,e=opened(b,'calme'); p.evaluate("newTrade()"); p.wait_for_timeout(300); p.tap('#instChips [data-v=BTC]'); p.tap('.pp-mode [data-v=Swing]'); p.locator('[data-put=D1] [data-trend=up]').tap(); p.evaluate("$('tContext').value='D1 haussier, H3 corrige';$('tName').value='Reprise au-dessus du range';updatePrepareStatus()")
-    p.tap('[data-ptab=levels]'); p.wait_for_timeout(250); T('Trade : on choisit niveaux ou attente',vis(p,'#fuKindBox [data-v=wait]') and vis(p,'#tPlace') and not vis(p,'#fuWait')); snap(p,'trade')
+    ctx,p,e=opened(b,'calme'); p.evaluate("newTrade()"); p.wait_for_timeout(300); p.tap('#instChips [data-v=BTC]'); p.locator('[data-put=D1] [data-trend=up]').tap(); p.evaluate("$('tContext').value='D1 haussier, H3 corrige';$('tName').value='Reprise au-dessus du range';updatePrepareStatus()")
+    p.tap('[data-ptab=levels]'); p.wait_for_timeout(250); T('Trade : on choisit niveaux ou attente',vis(p,'#fuKindBox [data-v=wait]') and vis(p,'#tPlace') and not vis(p,'#fuWait')); p.tap('.pp-mode [data-v=Swing]'); snap(p,'trade')
     p.tap('#fuKindBox [data-v=wait]'); p.wait_for_timeout(300); T('« J’attends » : plus aucun prix à l’écran',vis(p,'#fuWait') and not vis(p,'#tPlace') and not vis(p,'#tEntryPlan') and not vis(p,'#tRisk')); T('un seul bouton : garder',vis(p,'#ppKeep.main') and not vis(p,'#ppNext') and not vis(p,'#btnExecuted')); T('dit ce qui manque',p.inner_text('#pdMissing').count('ce que tu attends')==1 and 'entrée' not in p.inner_text('#pdMissing'),p.inner_text('#pdMissing')); snap(p,'attend')
     # choisir sur le graphique
     p.evaluate("localStorage.cvTips=9"); p.tap('#fuWatch [data-fu=watch]'); p.wait_for_timeout(1900); T('graphique ouvert sur l’instrument, une seule consigne',p.evaluate("CV.on&&CV.inst")=='BTC' and 'Tu attends quoi' in p.inner_text('#cvIdB') and not vis(p,'.cv-ord') and not vis(p,'#srBtn')); snap(p,'w1')

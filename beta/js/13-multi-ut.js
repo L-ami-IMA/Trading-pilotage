@@ -91,31 +91,13 @@ function renderPUT(k) {
   utSync('p', k);
   renderUtStrip('p');
 }
-function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); applyUTFilter(); }
-/* UT prioritaires selon le mode : moins de défilement, les autres restent à un geste */
-var UT_PRIO = { 'Scalping': ['H1', 'M15', 'M5'], 'Day trading': ['D1', 'H3', 'H1', 'M15'], 'Swing': ['W1', 'D1', 'H3', 'H1'] }, utShowAll = false;
-function applyUTFilter() {
-  if (!UT_PRIO) return;
-  const pri = UT_PRIO[$('tMode').value];
-  let hidden = 0;
-  UTS.forEach(([k]) => {
-    const off = !!pri && !utShowAll && !pri.includes(k) && !utHas(newPUT[k]);
-    const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-    if (blk) blk.classList.toggle('ut-off', off);
-    if (off) hidden++;
-  });
-  const mb = $('utMore');
-  mb.classList.toggle('hide', !pri || (!hidden && !utShowAll));
-  mb.textContent = utShowAll ? '− Seulement les UT du mode' : `+ Autres UT (${hidden})`;
-  renderUtStrip('p');
-  $('utModeHint').textContent = pri ? `${$('tMode').value} : ${pri.join(' › ')} en priorité.` : 'Choisis le mode : seules les UT utiles s’affichent.';
-}
-$('utMore').onclick = () => { utShowAll = !utShowAll; applyUTFilter(); };
-$('tMode').addEventListener('change', applyUTFilter);
+function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); }
+/* UT que demande chaque mode (rappel à l'étape Trade, 29-preparer.js). Depuis le 26/12 les six UT sont toujours là : le mode se choisit après la lecture. */
+var UT_PRIO = { 'Scalping': ['H1', 'M15', 'M5'], 'Day trading': ['D1', 'H3', 'H1', 'M15'], 'Swing': ['W1', 'D1', 'H3', 'H1'] };
 $('prepPos').addEventListener('click', e => {
   const b = e.target.closest('[data-putadd]');
   if (!b) return;
-  const k = b.dataset.putadd; if (phCan(phInstOf('p'))) phOpen({ sc: 'p', ut: k }); else phGallery({ sc: 'p', ut: k });
+  ordVib(8); phCadre(b.dataset.putadd);
 });
 $('tSelfP').innerHTML = selfChips([], true);
 $('tTiming').addEventListener('change', updatePrepareStatus);
@@ -212,9 +194,9 @@ function utSync(sc, k) {
   const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
   blk.classList.toggle('n-closed', !open);
   const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
-  nb.classList.toggle('on', open); nb.classList.toggle('has-note', !!notes.length);
-  nb.innerHTML = open ? '✍️ Replier' : '✍️ Note';
-  phTool(sc, k, cb, caps);
+  nb.classList.toggle('has-note', !!notes.length);
+  if (!nb._h) { nb._h = 1; nb.innerHTML = '✍️ Écrire une note'; }
+  phTool(k, cb);
   const txt = notes.join(' · ').replace(/\s+/g, ' ');
   pv.classList.toggle('hide', open || !txt);
   pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';
@@ -237,9 +219,9 @@ function utEnhance() {
   document.querySelectorAll('.utblock[data-put],.utblock[data-ut]').forEach(blk => {
     if (blk.dataset.enh) return; blk.dataset.enh = '1';
     const sc = 'p', k = blk.dataset.put, h = blk.querySelector('.ut-h');
-    const L = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range' };
+    const L = { up: '<i>▲</i>Hausse', down: '<i>▼</i>Baisse', range: '<i>↔</i>Range' };
     blk.querySelectorAll('.trends [data-trend]').forEach(b => { if (L[b.dataset.trend]) b.innerHTML = L[b.dataset.trend]; else b.classList.add('ut-unsure'); });
-    const ob = document.createElement('button'); ob.type = 'button'; ob.className = 'ut-open'; ob.dataset.utopen = sc + ':' + k; ob.setAttribute('aria-label', `Captures, note et repères ${k}`); h.appendChild(ob);
+    const ob = document.createElement('button'); ob.type = 'button'; ob.className = 'ut-open'; ob.dataset.utopen = sc + ':' + k; ob.setAttribute('aria-label', `Note, repères et images ${k}`); { const c = document.createElement('button'); c.type = 'button'; c.className = 'ut-cam'; c.dataset.utcam = k; h.appendChild(c); } h.appendChild(ob);
     const sum = document.createElement('div'); sum.className = 'ut-sum hide'; sum.dataset.utopen = sc + ':' + k; h.after(sum);
     utSumSync(sc, k);
   });
@@ -248,11 +230,11 @@ function utSumSync(sc, k) {
   const blk = utBlk(sc, k); if (!blk || !blk.dataset.enh) return;
   const u = newPUT[k] || {}, rows = u.images || [], caps = rows.filter(r => r.data), open = utOpen.has(sc + ':' + k);
   const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
-  const ob = blk.querySelector('.ut-open'); ob.classList.toggle('on', open); ob.classList.toggle('has', !!(caps.length || text || tags.length));
-  ob.innerHTML = open ? '⌃' : caps.length || text || tags.length ? `${caps.length ? '📎' + caps.length : ''}${text ? '✍️' : ''}${!caps.length && !text && tags.length ? '🏷' : ''}` : '＋';
-  const sum = blk.querySelector('.ut-sum'), show = !open && (caps.length || text || tags.length);
+  const ob = blk.querySelector('.ut-open'); ob.classList.toggle('on', open); ob.classList.toggle('has', !!(text || tags.length)); if (typeof phRow === 'function') phRow(k); /* 43-photo.js, chargé après */
+  ob.innerHTML = open ? '⌃' : text ? '✍️' : tags.length ? '🏷' : '＋';
+  const sum = blk.querySelector('.ut-sum'), show = !open && (text || tags.length);
   sum.classList.toggle('hide', !show);
-  if (show) sum.innerHTML = `${caps.length ? `<span class="ut-sth">${caps.slice(0, 3).map((r, i) => `<img src="${r.data}" alt="" loading="lazy" data-utz="${sc}:${k}:${i}">`).join('')}${caps.length > 3 ? `<i>+${caps.length - 3}</i>` : ''}</span>` : ''}<span class="ut-stx">${text ? `<em>« ${esc(text.length > 70 ? text.slice(0, 70) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
+  if (show) sum.innerHTML = `<span class="ut-stx">${text ? `<em>« ${esc(text.length > 70 ? text.slice(0, 70) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
   blk.classList.toggle('ut-closed', !open);
 }
 function utToggle(sc, k) {
@@ -313,20 +295,13 @@ document.addEventListener('click', e => {
   const go = e.target.closest('[data-utgo]');
   if (go) {
     const [sc, k] = go.dataset.utgo.split(':'), blk = utBlk(sc, k);
-    if (blk && blk.classList.contains('ut-off')) { utShowAll = true; applyUTFilter(); }
     if (blk) { blk.scrollIntoView({ behavior: 'smooth', block: 'start' }); blk.classList.add('flash'); setTimeout(() => blk.classList.remove('flash'), 900); }
     return;
   }
   const nt = e.target.closest('[data-utnote]') || e.target.closest('[data-utprev]');
   if (nt) {
     const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = newPUT[k].images;
-    if (utOpen.has(sc + ':' + k) && nt.dataset.utnote) {
-      /* deuxième appui : on replie, les notes vides disparaissent */
-      for (let i = rows.length - 1; i >= 0; i--) if (!rows[i].data && !String(rows[i].note || '').trim()) rows.splice(i, 1);
-      utOpen.delete(sc + ':' + k);
-      renderPUT(k);
-      return;
-    }
+    /* toujours écrire : replier, c'est la flèche (avant, « + » puis « Note » ne faisait que replier) */
     utOpen.add(sc + ':' + k);
     let target = rows.find(r => !r.data) || rows[rows.length - 1];
     if (!target) { target = { note: '' }; rows.push(target); }

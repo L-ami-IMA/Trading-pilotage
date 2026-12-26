@@ -2,8 +2,8 @@
    18. GLISSÉ DU POUCE : sous-onglet d'abord, onglet du bas ensuite
    ========================================================================== */
 const SCREENS = [
-  { page: 'prepare' },
   { page: 'home' },
+  { page: 'prepare' },
   { page: 'journal' },
   { page: 'analyses' },
   { page: 'evolution', etab: 'week' },
@@ -108,37 +108,6 @@ document.addEventListener('touchcancel', () => { if (swDrag) resetDrag(true); sw
    19. ANALYSE → OPPORTUNITÉ / ATTENTE → POSITIONS RATTACHÉES
    ========================================================================== */
 const posOf = a => trades.filter(t => (t.links || []).includes(a.id));
-function nextHtml(a) {
-  const dir = a.aOppDir === 'Achat' ? '▲ Achat' : a.aOppDir === 'Vente' ? '▼ Vente' : '';
-  let box = '';
-  if (a.aNextKind === 'opp') {
-    const rr = rrCalc({ dir: a.aOppDir, entry: a.aOppEntry, stop: a.aOppStop, target: a.aOppTarget });
-    const lad = planRuler({ d: sgn(a.aOppDir), e: num(a.aOppEntry), sl: num(a.aOppStop), tp: num(a.aOppTarget) });
-    box = `<div class="callout ok" style="margin-top:0"><span>🟢</span><div><b>Opportunité proche</b> ${dirPill(a.aOppDir)} ${a.aOppType ? `<span class="badge">${esc(a.aOppType)}</span>` : ''}</div></div>
-      ${lad ? `<div style="margin-top:10px">${lad}</div>` : ''}
-      <div class="mtiles">${[['Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'au TP', ''], ['Lot', a.aOppLot, '', ''], ['Risque max', a.aOppRisk, '', ''], ['Perte au stop', a.aOppLoss, '', 'bad'], ['Gain visé', a.aOppGain, '', 'ok']].filter(x => String(x[1] || '').trim()).map(([l, v, sub, tn]) => mtile(l, esc(v), sub, tn)).join('')}</div>
-      ${richText(a.aOppCond) ? `<div class="rblock" style="margin-top:14px"><small>🔑 Condition de déclenchement</small><div class="rtext">${richText(a.aOppCond)}</div></div>` : ''}
-      <div class="actions"><button type="button" id="aToPos" class="btn-green">${a.rd || a.end ? 'Reprendre cette idée' : 'Préparer la position'}</button></div>${a.rd && RC_L[a.rd.r] ? `<div class="rmkt">${RC_L[a.rd.r].replace(/^./, c => c.toUpperCase())}, ${esc(wtWhen(a.rd.at))}.</div>` : ''}`;
-  } else if (a.aNextKind === 'wait') {
-    const co = (cls, ic, l, v) => richText(v) ? `<div class="callout ${cls}"><span>${ic}</span><div><b>${l}</b><div class="rtext" style="font-size:14.5px">${richText(v)}</div></div></div>` : '';
-    box = `<div class="callout ${a.hit ? 'ok' : 'warn'}" style="margin-top:0"><span>${a.hit ? '🟢' : '🟠'}</span><div><b>${a.hit ? esc(wtHitTxt(a)) : a.watch ? 'Je surveille : ' + esc(wtTxt(a.watch)) : 'Tu attends'}</b></div></div>
-      ${co('', '❓', 'Ce que j’attends / ce que je ne comprends pas', a.aWaitWhat)}
-      ${co('', '⏳', 'Jusqu’où j’attends', a.aWaitUntil)}
-      ${co('ok', '💡', 'Scénario qui lèverait le doute', a.aWaitScenario)}
-      <div class="actions"><button type="button" id="aUpd" class="${a.hit ? 'btn-green' : 'secondary'}">${a.hit ? 'Préparer maintenant' : 'Reprendre cette idée'}</button></div>`;
-  } else {
-    box = `<div class="empty">Une lecture, pas encore de niveaux.</div><div class="actions"><button type="button" id="aUpd" class="secondary">Reprendre cette idée</button></div>`;
-  }
-  const ps = posOf(a);
-  const posHtml = `<div class="rsub">Positions issues de cette idée (${ps.length})</div>` + (ps.length ? ps.map(t => `
-    <div class="item ${itemCls(t)}" tabindex="0" role="button" data-pos="${t.id}">
-      <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadge(t)}</div>
-      <small>${esc(fmtWhen(t.tDate))}</small>
-    </div>`).join('') : '<div class="empty">Aucune position rattachée pour l’instant.</div>');
-  const ups = (a.updates || []);
-  const upHtml = ups.length > 1 ? `<details class="dt"><summary>Mises à jour (${ups.length})</summary>${ups.slice().reverse().map(u => `<small>${new Date(u.date).toLocaleString('fr-FR')} · ${esc(u.label)}${u.kind === 'opp' ? ' · 🟢 opportunité' : u.kind === 'wait' ? ' · 🟠 attente' : ''}</small>`).join('')}</details>` : '';
-  return box + posHtml + upHtml;
-}
 /* ==========================================================================
    21. FLUIDITÉ : puces, phrases de départ, brouillon d'analyse
    ========================================================================== */
@@ -194,7 +163,7 @@ function markPTabs() {
   const ok = {
     state: actAge() <= cfgN('fresh') && pauseLeft() <= 0,
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
-    uts: !!v('tInstrument') && !!v('tMode') && UTS.some(([k]) => utHas(newPUT[k])),
+    uts: !!v('tInstrument') && UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
     test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
@@ -409,7 +378,7 @@ function stepperInit(root, attr, tabsId, tabAttr, steps, setFn) {
   /* « moment d'entrée » et « gestion » : le ticket (au marché, à un prix, sur ligne) et la sortie choisie le disent déjà. Ces deux champs ne s'affichent plus que s'ils contiennent un ancien texte. */
   more.id = 'pMore'; more.className = 'full pmore hide'; more.innerHTML = '<summary>📄 Anciennes notes <span class="hint">· moment d’entrée, gestion</span></summary>';
   ['tExecution', 'tManagement'].forEach(id => { const w = $(id)?.closest('.fold'); if (w) more.appendChild(w); });
-  const capl = rd && rd.querySelector('.capline'); if (rd && capl) { const cx = $('tContext')?.closest('.fold'); if (cx) rd.insertBefore(cx, capl); rd.insertBefore(more, capl); }
+  const capl = rd && rd.querySelector('.scn-d'); if (rd && capl) { const cx = $('tContext')?.closest('.fold'); if (cx) rd.insertBefore(cx, capl); rd.insertBefore(more, capl); }
   /* déclenchement : rangé à la fin de la confrontation */
   const gp = root.querySelector('[data-pp="go"]'), tp = root.querySelector('[data-pp="test"]');
   if (gp && tp) { const z = document.createElement('div'); z.id = 'goZone'; gp.querySelector('h3.sec-title')?.remove(); [...gp.childNodes].forEach(n => z.appendChild(n)); tp.appendChild(z); gp.remove(); }
@@ -453,7 +422,6 @@ addEventListener('scroll', () => {
     if ($('home').classList.contains('active')) return;
     if ($('evolution').classList.contains('active')) return; /* onglets réels : pas de suivi au défilement */
     if ($('journal').classList.contains('active') && !$('tDetail').classList.contains('hide')) { if ($('tDetail').classList.contains('m-read')) { if ($('rTabs')) spyPanels('#tDetail .rsec', 'r', $('rTabs'), 'r'); } return; }
-    if ($('analyses').classList.contains('active') && !$('aDetail').classList.contains('hide')) { spyPanels('#aDetail .tpanel', 'p', $('aTabs'), 'tab'); return; }
     if ($('journal').classList.contains('active')) return;
     if (!$('prepare').classList.contains('active')) return; /* Préparer : étapes une à une, pas de suivi au défilement */
   });
