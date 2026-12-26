@@ -5,10 +5,11 @@
 
 ## En service
 
-- Appli : `trading-v17`, publiée le 26/12 vers 9 h 34. Racine et `beta/` identiques, rien n'attend dans la bêta.
+- Appli : `trading-v17`, publiée le 26/12 vers 9 h 34. Une seule chose attend dans la bêta : le titre de semaine du Journal, « 30 nov. au 6 déc. » (il passait sur deux lignes à 320 px).
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
+- Essais automatiques sur GitHub depuis le 26/12 : voir `essais.md`.
 
 ## Prochain rendez-vous : lundi 28/12, essais en démo sur le DAX ou le Dow
 
@@ -92,16 +93,10 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Idées pas commencées
 
-- Proposé le 26/12, à lui de choisir : contrôles lancés seuls par GitHub ; objectifs FTMO (perte totale 10 %, objectif, jours) ; entraînement sur bougies passées ; Accueil réduit quand une position est ouverte.
+- Proposé le 26/12, à lui de choisir : objectifs FTMO (perte totale 10 %, objectif, jours) ; entraînement sur bougies passées ; Accueil réduit quand une position est ouverte.
 - Zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
-
-## Défauts d'essais connus
-
-- `memoire` échoue le week-end (3 sur 30, vu le 26/12, à l'identique sur l'ancien code) : passe avec `DECAL=-10`.
-- `idees`, `regard`, `feries` échouent à certaines heures, à l'identique sur l'ancien code : prix inventés à figer avec `__FK.path`. Détails : `essais.md`.
-- `feries` (« sans horaires, D1 ») : défaut de l'essai ou du dessin ? À regarder.
 
 ## Repères
 
 - Compte de test : FTMO Demo (GER40.cash = DAX, 1 € / point / lot), jeton « Trading » sur le téléphone. Une clé cTrader par appareil.
-- Il n'aura bientôt plus de PC, seulement son téléphone Android. Rien à faire sur le PC (v6 en marche, export `.algo` fait).
+- Il n'aura bientôt plus de PC, seulement son téléphone Android. GitHub compile le robot sans PC et en sort un `.algo` ; l'installer depuis le téléphone n'a jamais été essayé. Rien à faire sur le PC (v6 en marche, export `.algo` fait).

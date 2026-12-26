@@ -47,7 +47,7 @@ Il ne travaille que le prix : aucun indicateur type RSI. Pas de blocage sans rai
 |---|---|
 | `beta/`, `tests/`, `outils/`, notes | peut partir sans demander (accord du 19/12/2026 pour ce qui ne touche pas la vraie appli) |
 | La vraie appli : `index.html`, `css/`, `js/`, `sw.js`, icônes, manifeste | demander à chaque fois ; un accord vaut pour UNE publication |
-| Robot (`robot/`) | demander, et lui dire ce qu'il doit réinstaller (il n'aura bientôt plus de PC) |
+| Robot (`robot/`) | demander, vérifier qu'il compile (GitHub, « Robot »), et lui dire ce qu'il doit réinstaller (il n'aura bientôt plus de PC) |
 
 ## Le dépôt
 
@@ -57,7 +57,7 @@ Il ne travaille que le prix : aucun indicateur type RSI. Pas de blocage sans rai
   - `beta/index.html` : les écrans. `beta/css/app.css` : le style.
   - `beta/js/NN-nom.js` : chargés dans l'ordre des numéros. Scripts classiques, pas de modules : mêmes variables globales partout.
   - Un appel au chargement ne peut utiliser que des fichiers déjà chargés ; sinon il va dans `99-demarrage.js`.
-  - Nouveau fichier : un numéro avant 99, une ligne dans `beta/index.html`, puis `node tests/noms.js` (aucun nom déclaré deux fois).
+  - Nouveau fichier : un numéro avant 99, une ligne dans `beta/index.html`, puis les contrôles rapides (aucun nom déclaré deux fois).
   - `beta/sw.js` : tout est demandé au réseau d'abord, la copie ne sert que hors ligne.
 - `robot/` : le cBot C# et `miroir-test.js`, sa copie en JS. `tests/` : les essais. Ni l'un ni l'autre ne sont chargés par l'appli.
 
@@ -95,15 +95,15 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 
 1. Regarder l'existant : captures de l'écran, défauts vus. Un défaut se reproduit AVANT d'être corrigé.
 2. Modifier `beta/` seulement.
-3. Contrôles rapides : `node --check` sur les fichiers touchés, `node tests/noms.js`.
+3. Contrôles rapides : `python3 outils/controles.py` (1 min 30).
 4. Essais du sujet : `python3 tests/tout.py ordres fiabilite` (noms dans `tests/README.md`). Nouveau geste ou écran = nouvel essai.
    - Ordres, lignes ou exposition touchés : ajouter `multi`, puis `reserve`, `robot6` et `pannes` (5 à 6 min chacun, un par commande).
-   - La série entière dure plus de 20 min et une commande est limitée à 10 : la lancer par groupes.
-   - La nuit et le week-end : `DECAL=-10` devant la commande, sinon des échecs qui n'en sont pas.
-   - Un échec : le rejouer sur l'ancien code (`git worktree`) avant d'accuser le changement.
-5. Envoyer `beta/`, puis mettre les notes à jour (ci-dessous).
+   - L'heure des essais est FIXE (un mercredi à 15 h 10, `tests/base.py`) : un échec est un vrai échec, à toute heure.
+5. Envoyer `beta/`. GitHub lance alors TOUTE la série (`.github/workflows/essais.yml`, environ 15 min) : attendre le résultat.
+   Gros changement : l'envoyer d'abord sur une branche `essai/…`, puis sur `main` une fois vert.
+6. Mettre les notes à jour (ci-dessous).
 
-**Publier** (avec son accord) : `python3 tests/miseajour.py` (4 min) AVANT `python3 outils/publier-beta.py`.
+**Publier** (avec son accord, et seulement si la bêta est VERTE sur GitHub) : `python3 tests/miseajour.py` (4 min) AVANT `python3 outils/publier-beta.py`.
 Deux commits : la bêta, puis « Publication ». Les fiches faites dans la bêta ne suivent pas. L'adresse GitHub Pages
 n'est pas joignable d'ici : la mise en ligne se vérifie sur son téléphone.
 

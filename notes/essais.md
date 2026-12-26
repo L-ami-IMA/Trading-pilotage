@@ -2,6 +2,23 @@
 
 > Liste des essais, un par un : `tests/README.md`. Ici : comment s'en servir, les pièges, et les résultats passés.
 
+## Les essais automatiques (GitHub)
+
+- À chaque envoi sur `main` (sauf notes seules) ou sur une branche `essai/…`, GitHub lance tout : contrôles rapides, 51 essais en 11 groupes, compilation du robot. Rouge = GitHub lui écrit un mail.
+  Fichier : `.github/workflows/essais.yml`. Un nouvel essai s'ajoute à la fois dans `tests/tout.py` et dans un des groupes.
+- Lire un résultat d'ici : `gh api "repos/L-ami-IMA/Trading-pilotage/actions/runs?per_page=5"`, puis `…/runs/<n°>/jobs` et `…/jobs/<n°>/logs`. En cas d'échec, les images des écrans sont gardées 5 jours.
+- Un essai raté est refait une fois. S'il passe alors : « Instable », à regarder quand même.
+- ATTENTION : ça prévient, ça ne bloque pas. Un envoi sur la racine est en ligne tout de suite, vert ou rouge. D'où la règle : ne publier qu'une bêta déjà verte.
+- `outils/controles.py` : code lisible, fichiers branchés, hors-ligne complet, aucune clé dans le dépôt, noms uniques, `CLAUDE.md` sous 200 lignes.
+- ROBOT : `outils/robot/TradingPilotage.csproj` compile `robot/TradingPilotage.cs` avec le kit officiel de cTrader (`cTrader.Automate`), sans PC. Ça dit que le code se compile, pas qu'il se comporte bien.
+- L'HEURE FIXE (`FIXE`, `horloge`, dans `base.py`) : les prix inventés et les horaires suivaient l'heure réelle, d'où des échecs la nuit et le week-end. `QUAND=maintenant` = la vraie heure ; `QUAND=2026-12-24T23:50` = ce moment-là.
+  Un essai qui ouvre sa propre page doit appeler `horloge(ctx)`. La police est la même partout (Inter), sinon des mots « débordent » à tort sur GitHub.
+- Second regard : avec du bruit au hasard, un canal descendant est pris pour un biseau 2 fois sur 8. Limite connue ; l'essai prend un bruit où il est net.
+
+## Mode d'emploi et résultats passés
+
+> Écrit avant l'heure fixe et GitHub (26/12/2026). Tout ce qui parle d'échecs « à cette heure-là », de `DECAL` ou de marché fermé ne se produit plus.
+
 Servir le dossier parent avec `python3 -m http.server`, ouvrir `/trading-pilotage/` et `/trading-pilotage/beta/`
 dans un navigateur sans tête : aucune erreur au chargement, mêmes écrans dans les deux versions.
 Avant une publication : `python3 tests/miseajour.py` (4 min), AVANT `outils/publier-beta.py`. L'ancienne version (HEAD) tourne, écrit fiches, traits, réglages et brouillons, puis ses fichiers sont remplacés au même endroit :

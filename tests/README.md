@@ -23,4 +23,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `cote.py` (2 min) : stop et objectif du bon côté, par de vrais touchers (prix, horizontale, oblique, canal, triangle, étiquette tirée), achat et vente ; l'UT ne change pas sous le doigt.
 - `visuel.py` (2 min) : dix-neuf écrans sans dessin de clavier, icônes à côté de leur mot, rien qui dépasse ; Journal en cartes séparées et « Comportement maintenant » (cases, réponse sous la rangée, rien ne bouge sous le doigt), quatre tailles d'écran.
 - `relire.py` : relire une idée (lecture, scénario, une UT à la fois, gérer).
-- `DECAL=-10` devant une commande : l'appli croit être 10 h plus tôt (marché ouvert), utile la nuit et le week-end.
+- `DECAL=-10` devant une commande : l'appli croit être 10 h plus tôt. L'heure des essais est fixe par défaut (mercredi 15 h 10) ; `QUAND=maintenant` = la vraie heure.
