@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 26/12, vers 14 h 30, `trading-v19` (son « Oui c'est bon. Tu peux exporter » de 13 h 25) : « Ton compte FTMO » dans Évolution → Résultats ; « Repartir à zéro », une seule fois, dans Réglages.
 - 26/12, 11 h 45, `trading-v18` (son « Ok » de 11 h 39) : le graphique, le ticket et le stop ne bougent plus sous le doigt quand on tire l'étiquette hors de sa ligne ; titre de semaine du Journal sur une ligne.
 - 26/12, 9 h 34, `trading-v17` : annoter sans quitter la photo, zoom de la photo seule, « Ne cote plus ». Les précédentes : plus bas.
 

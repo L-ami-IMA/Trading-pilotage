@@ -88,7 +88,7 @@ function restoreAsk(data, from) {
   validateBackup(data);
   $('importConfirmArea').innerHTML = `
     <div class="confirm-box">
-      <p><b>${esc(from)}</b><br>${plur(data.trades.length, 'fiche')} et ${plur((data.analyses || []).length, 'idée')} dedans, ${trades.length + skipped.length} et ${analyses.length} dans l’appli en ce moment. Tout sera remplacé ; une copie de ce que tu as maintenant est téléchargée avant.</p>${data.app && data.app !== (IS_BETA ? 'beta' : 'appli') ? `<p class="tc-bad"><b>Attention : elle vient ${data.app === 'beta' ? 'de la bêta' : 'de l’appli en service'}, pas de celle-ci.</b> Les fiches faites ici seraient effacées.</p>` : ''}
+      <p><b>${esc(from)}</b><br>${plur(data.trades.length, 'fiche')} et ${plur((data.analyses || []).length, 'idée')} dedans, ${trades.length + skipped.length} et ${analyses.length} dans l’appli en ce moment. Tout sera remplacé ; une copie de ce que tu as maintenant est téléchargée avant.</p>${zrAt() ? `<p>Rien d’avant ton départ (${new Date(zrAt()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}) ne reviendra, et tes positions prises depuis restent.</p>` : ''}${data.app && data.app !== (IS_BETA ? 'beta' : 'appli') ? `<p class="tc-bad"><b>Attention : elle vient ${data.app === 'beta' ? 'de la bêta' : 'de l’appli en service'}, pas de celle-ci.</b> Les fiches faites ici seraient effacées.</p>` : ''}
       <div class="actions" style="margin-top:6px">
         <button type="button" class="danger small-btn" id="confirmImportBtn">Tout remplacer</button>
         <button type="button" class="ghost small-btn" id="cancelImportBtn">Annuler</button>
@@ -110,8 +110,8 @@ function restoreAsk(data, from) {
         ns.expoStart = settings.expoStart || ns.expoStart || '';
         ns.pending = ulyssesPending(settings, sp, 'Restauration d’une sauvegarde');
         if (Object.keys(sp.loose).length) ns.settingsLog = [...(ns.settingsLog || []), { at: new Date().toISOString(), loosen: sp.loose, why: 'Restauration d’une sauvegarde' }].slice(-50);
-        data.settings = ns; restLoose = Object.keys(sp.loose).length;
-      }
+        data = zrRestore(data, ns); data.settings = ns; restLoose = Object.keys(sp.loose).length;
+      } else data = zrRestore(data);
       await bkCopy('avant').catch(() => { }); /* « revenir en arrière » d'une restauration */
       await dbRestore(data);
     } catch (err) {
@@ -119,7 +119,7 @@ function restoreAsk(data, from) {
       return;
     }
     $('importConfirmArea').innerHTML = '';
-    await loadSettings();
+    await loadSettings(); await zrKeep();
     await refresh();
     toast(restLoose ? `Restauration terminée. ${plur(restLoose, 'règle plus souple')} dans la sauvegarde : en attente 24 h, comme un assouplissement normal.` : 'Restauration terminée.');
   };
