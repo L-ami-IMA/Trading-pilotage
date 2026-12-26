@@ -10,7 +10,7 @@ const RO_R = 76, RO_B = 30; /* rayon de la roue, demi-bouton */
 const roSel = () => CV.sel && cvDrList().find(d => d.id === CV.sel);
 function roItems(d) {
   const lk = !!d.lock, first = d.type === 'txt' ? ['txt', 'pen', 'Modifier'] : d.type === 'arr' ? ['end', 'ends', 'Bouts'] : d.type === 'h' ? ['inf', d.t1 ? 'inf' : 'len', d.t1 ? 'Infini' : 'Raccourcir'] : d.type === 'tri' ? null : ['len', 'len', 'Allonger'];
-  return [first && [...first, lk], ['dup', 'dup', 'Dupliquer'], ['lock', lk ? 'unlock' : 'lock', lk ? 'Libérer' : 'Verrouiller'], ['del', 'del', 'Supprimer', lk], ['more', 'sty', 'Réglages']].filter(Boolean);
+  return [first && [...first, lk], ['dup', 'dup', 'Dupliquer'], vtLn(d) && [d.st ? 'st:' : 'st:a', d.st ? 'ok' : 'wait', d.st ? 'Au propre' : 'Ancien', !d.st && vtBound().has(d.id)], ['lock', lk ? 'unlock' : 'lock', lk ? 'Libérer' : 'Verrouiller'], ['del', 'del', 'Supprimer', lk], ['more', 'sty', 'Réglages']].filter(Boolean);
 }
 function roDraw() {
   const d = roSel(); if (!d) return roClose(); const L = roItems(d), n = L.length;
@@ -36,5 +36,6 @@ function roTap(x, y) {
 function roClick(e) {
   const b = e.target.closest('[data-ro]'); if (!b || b.disabled || Date.now() - RO.at < 220) return; /* bord de l'écran : la roue a pu s'ouvrir avec un bouton sous le doigt */
   const k = b.dataset.ro; if (k === 'more') { roClose(); cvFull(false); cvDrChrome(); navigator.vibrate?.(8); return; }
+  if (k.startsWith('st:')) { roClose(); vtSet(CV.sel, k.slice(3)); return; }
   if (k !== 'lock') roClose(); $('cvSelBar').querySelector(`[data-cvact="${k}"]`).click(); if (k === 'lock') roDraw(); roSync();
 }

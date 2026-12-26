@@ -159,8 +159,8 @@ const lnIc = g => !g ? '📏' : g.type === 'h' ? '―' : /^canal/.test(g.nm || '
 const lnName = g => !g ? 'ligne' : `${lnIc(g)} ${g.type === 'h' ? 'horizontale' : g.nm || 'oblique'}`;
 /* la ligne choisie doit passer par maintenant : trop courte, elle est prolongée vers la droite (null = impossible) */
 function lnReach(l, inst) {
+  const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id); if (d && d.x0 !== undefined) { delete d.x0; cvDrSave(); } /* un ancien prolongé, choisi ici : il ne raccourcira plus (69-etats.js) */
   const now = Date.now(), ok = x => x && Number.isFinite(lnAt(x, now, inst)); if (ok(l)) return l;
-  const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id);
   if (!d || now < Math.min(d.a.t, d.b ? d.b.t : Infinity)) { toast('Cette ligne ne commence pas encore : choisis-en une qui passe par maintenant.', true); return null; }
   const was = d.ext; cvNorm(d); d.ext = Math.max(1, cvIsZone(d) && d.type === 'tri' ? 1 : cvExt(d));
   const g = lnFind(l.id, L, inst);

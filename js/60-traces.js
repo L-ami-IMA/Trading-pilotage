@@ -21,6 +21,7 @@ function xtTrait(d) {
     if (!/^\w{1,10}$/.test(k)) continue;
     if (['a', 'b', 'c', 'd'].includes(k)) { const p = xtPt(v); if (!p) return null; o[k] = p; }
     else if (k === 's') { if (d.type === 'txt') o.s = ntClean(v); }
+    else if (k === 'st') { if (['a', 'b', 'r'].includes(v)) o.st = v; }
     else if (k === 'col') { if (/^#[0-9a-f]{6}$/i.test(v)) o.col = v; }
     else if (typeof v === 'boolean' || Number.isFinite(v) || (typeof v === 'string' && v.length <= 40 && !/[<>"'&]/.test(v))) o[k] = v;
   }

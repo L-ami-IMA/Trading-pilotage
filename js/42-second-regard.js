@@ -158,7 +158,7 @@ const srClosed = () => { const now = Date.now(), P = cvPer(CV.ut); return CV.bar
 /* tes propres traits récents sur CETTE UT : la condition pour demander un second regard */
 function srMine() { const B = CV.bars; if (!B.length) return []; const t0 = B[Math.max(0, B.length - SR.OWN)].t; return cvDrList().filter(d => d.ut === CV.ut && (cvIsLine(d) || cvIsZone(d)) && d.src !== 'sr' && toTs(d.at) >= t0); }
 /* où passent maintenant les traits que tu vois ici : là, l'appli se tait */
-function srYours() { const now = Date.now(); return cvDrVis().flatMap(d => cvEdges(d)).map(e => lnAt(e, now, CV.inst)).filter(Number.isFinite); }
+function srYours() { const now = Date.now(); return cvDrVis(true).flatMap(d => cvEdges(d)).map(e => lnAt(e, now, CV.inst)).filter(Number.isFinite); }
 function srNo(x = '') { const N = ((CT && CT.srNo) || {})[srKey() + x] || [], t0 = Date.now() - SR.OWN * cvPer(CV.ut); return N.filter(x => x[1] > t0); }
 function srTip(s, ms = 6000) { CV.tip = s; clearTimeout(SV.tipT); SV.tipT = setTimeout(() => { if (CV.tip === s) { CV.tip = ''; cvHintSync(); } }, ms); cvHintSync(); }
 /* plus d'historique : le graphique charge ses anciennes bougies, 400 par 400 (3 demandes au plus) */
@@ -198,7 +198,7 @@ function srClash(z, Y = srYours()) {
    Un biseau n'est pas le doublon d'un canal : son petit canal D1 lui cachait son biseau D1 (23/12, 23 h 18). */
 const srKind = (z, d) => (d.type === 'tri') === !!z.tri;
 function srWho(z) {
-  const E = cvEdges(srCd(z)), L = cvDrVis(), hit = (d, e) => cvEdges(d).some(m => srNear(e, m, z));
+  const E = cvEdges(srCd(z)), L = cvDrVis(true), hit = (d, e) => cvEdges(d).some(m => srNear(e, m, z));
   return L.find(d => cvIsZone(d) && (E.every(e => hit(d, e)) || (srKind(z, d) && ((d.ut === CV.ut && E.some(e => hit(d, e))) || srSame(E, cvEdges(d), z.t0, z.t1, Math.min(...cvPts(d).map(k => d[k].t))))))) || (E.every(e => L.some(d => hit(d, e))) ? L.find(d => hit(d, E[0])) : null);
 }
 /* rien de nouveau : dire pourquoi, sinon « rien de plus solide » laisse chercher */

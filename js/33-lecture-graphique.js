@@ -33,7 +33,7 @@ function rdDone() {
   RD.v++; clearTimeout(RD.dT);
   RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
-const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k] : []; };
+const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k].filter(d => d.st !== 'r') : []; }; /* un brouillon rangé ne compte plus nulle part */
 
 const rdNum = (v, ref) => { const d = ref > 500 ? 0 : ref > 20 ? 2 : 5; return Number(v).toLocaleString('fr-FR', { maximumFractionDigits: v < 10 && ref > 500 ? 1 : d }); };
 const rdPts = (v, ref) => `${rdNum(v, ref)} pt${v >= 2 ? 's' : ''}`;
@@ -101,7 +101,7 @@ function rdChart(o) {
   if (inn(o.E)) [['s', o.S], ['t', o.T]].forEach(([k, v]) => { if (Number.isFinite(v)) { const a = Y(o.E), b = Math.max(0, Math.min(H, Y(v))); g += `<rect class="z${k}" x="${f(B.length * bw)}" width="${f(FW * bw)}" y="${f(Math.min(a, b))}" height="${f(Math.abs(a - b))}"/>`; } });
   g += B.map((b, i) => `<path class="${b.c >= b.o ? 'u' : 'd'}" d="M${f(X(i))} ${f(Y(b.h))}V${f(Y(b.l))}"/><rect class="${b.c >= b.o ? 'u' : 'd'}" x="${f(X(i) - bw * .34)}" width="${f(bw * .68)}" y="${f(Y(Math.max(b.o, b.c)))}" height="${f(Math.max(1, Math.abs(Y(b.o) - Y(b.c))))}"/>`).join('');
   const near = new Set((o.L || []).map(q => q.d.id)), t = i => i < B.length ? B[i].t + P / 2 : last.t + (i - B.length + 1.5) * P;
-  (o.all || []).forEach(d => cvEdges(d, o.inst).forEach(e => { let p = '', on = false; for (let i = 0; i < B.length + FW; i++) { const v = lnAt(e, t(i), o.inst); if (!Number.isFinite(v)) { on = false; continue; } p += `${on ? 'L' : 'M'}${f(X(i))} ${f(Y(v))}`; on = true; } if (p) g += `<path class="ln${near.has(d.id) ? ' on' : ''}" d="${p}"/>`; }));
+  (o.all || []).filter(d => near.has(d.id) || (d.st === 'b' ? d.ut === o.ut : d.st !== 'a')).forEach(d => cvEdges(d, o.inst).forEach(e => { let p = '', on = false; for (let i = 0; i < B.length + FW; i++) { const v = lnAt(e, t(i), o.inst); if (!Number.isFinite(v)) { on = false; continue; } p += `${on ? 'L' : 'M'}${f(X(i))} ${f(Y(v))}`; on = true; } if (p) g += `<path class="ln${near.has(d.id) ? ' on' : ''}" d="${p}"/>`; }));
   /* passages numérotés de la ligne la plus forte, visibles seulement si elle a été tracée sur cette UT */
   const q = (o.L || []).find(x => x.ev && x.ut === o.ut);
   if (q) q.ev.ev.filter(e => e.k === 'touch' && !e.after && e.t >= B[0].t).slice(-5).forEach(e => { const i = B.findIndex(b => b.t === e.t); if (i >= 0) { const y = Y(e.p) + (q.ev.side < 0 ? -12 : 12); g += `<circle class="n" cx="${f(X(i))}" cy="${f(y)}" r="7.500"/><text class="n" x="${f(X(i))}" y="${f(y + 3.6)}">${e.n}</text>`; } });
