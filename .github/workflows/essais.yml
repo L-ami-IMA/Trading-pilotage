@@ -51,7 +51,7 @@ jobs:
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux' }
           - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes traces' }
           - { nom: 'Second regard et origine', liste: 'regard origine film' }
-          - { nom: 'Préparer et idées', liste: 'preparer confrontation idees relire' }
+          - { nom: 'Préparer et idées', liste: 'preparer confrontation idees relire ftmo' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal onglets memoire evolution mise reglages' }
           - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel' }
           - { nom: 'Photos et publication', liste: 'photo auto editeur visionneuse reprise publication' }

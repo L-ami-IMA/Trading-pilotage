@@ -174,6 +174,17 @@
   · Résultats : deux lignes (règles tenues / écarts), au doigt ; face à face seulement avec `CMP_MIN` positions de chaque côté, les autres nommés en une phrase. Détail rare replié (`evLane`, conclusion sur la ligne).
   · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).
 
+## Ton compte FTMO
+
+- TON COMPTE FTMO (`beta/js/67-ftmo.js`, `ft*`, style « TON COMPTE FTMO », 26/12, son accord). Évolution → Résultats, sous les chiffres. Essais : `tests/ftmo.py`.
+  · Son accord porte sur : une seule barre, en %, JAMAIS sur l'Accueil, pour ne pas pousser vers l'argent. Donc jamais « encore tant à gagner » ni compte à rebours. En argent seulement si « montants » est allumé.
+  · Le rail d'une position, à l'échelle du compte : limite rouge, départ bleu, objectif vert, point blanc = solde ; hachuré = ce que coûteraient tous les stops ouverts (`exNow`). La marge se compte stops touchés.
+  · Lu pendant `ctSync` (`ftScan`) : solde (2121), jours d'ouverture et soldes de fin de journée (transactions). L'historique complet une seule fois (`CT.ftmo.full`) ; coupé au milieu = jours pas affichés. `CT.ftmo` et `CT.ftStep` sont dans `CT_PER`.
+  · L'étape (1, 2, compte FTMO, essai gratuit) : choisie par lui, une touche, par compte. cTrader ne la donne pas.
+  · Règles (ftmo.com, lues le 26/12/2026) : `FT_S`. 2 étapes : 10 % fixe sous le départ, objectif 10 puis 5 %, 4 jours avec une position OUVERTE. 1 étape : limite qui monte avec le plus haut solde de fin de journée ; la règle du meilleur jour n'est que rappelée.
+    Certains comptes Swing achetés depuis le 17/12/2026 ont d'autres chiffres (6 % à l'étape 2, 3 % par jour) : pas gérés. Journée FTMO = heure de Prague (`ftDay`).
+  · Pas fait : le robot ne surveille pas la perte totale (il faudrait une v7). Le ticket n'en dit rien.
+
 ## Réglages
 
 - RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.

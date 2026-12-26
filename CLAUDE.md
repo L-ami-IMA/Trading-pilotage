@@ -70,7 +70,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 | Graphique, traits, unités de temps, couleurs, second regard, notes écrites | 23, 27, 42, 46, 47, 63 | `notes/graphique.md` |
 | Ordres, lignes, positions, exposition, garde-fous, réserve | 21, 24 à 27, 41, 48 à 51, 61, 62, 64 | `notes/ordres.md` (« Fiabilité » d'abord) |
 | Robot cloud | `robot/` et 25, 27, 48, 51, 64 | `notes/robot.md`, puis `notes/ordres.md` |
-| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65, 66 | `notes/ecrans.md` |
+| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67 | `notes/ecrans.md` |
 | Photos, éditeur de captures | 01 (`openLightbox`), 17, 43, 44 | `notes/photos.md` |
 | Envies, phrases, bilan, plan du jour, mise | 18, 19, 36 à 38, 57, 58 | `notes/comportement.md` |
 | Sauvegarde, clé cTrader, coupures, tracés entre appareils | 01, 07, 56, 59, 60 | `notes/donnees.md` |

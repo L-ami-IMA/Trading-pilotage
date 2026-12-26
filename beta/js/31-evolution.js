@@ -255,7 +255,7 @@ function renderEvolution() {
   const PE = trades.filter(t => isExec(t) && (!ePer || execTsOf(t) >= from)); /* règles et mental : date d'entrée ; résultats : date de clôture */
   evLists = {}; if ((evPick[0] === 'l' && !done.length)) evPick = '';
   evBilan(done, prev, from);
-  evRules(PE, done); setHtml($('eCal'), discCalHtml()); evResults(done, prev); evResLanes(done, PE, from); evMental(PE, done, from);
+  evRules(PE, done); setHtml($('eCal'), discCalHtml()); evResults(done, prev); ftRender(); evResLanes(done, PE, from); evMental(PE, done, from);
 }
 function setETab(k) {
   const was = $('eTabs').querySelector('.on')?.dataset.etab;

@@ -28,7 +28,7 @@
     case 2181:case 2183:if(S.mute)return;if(S.loose)return setTimeout(()=>this.out(2142,{errorCode:'BLOCKED_PAYLOAD_TYPE',description:'refus'}),S.delay);
      if(m.payloadType===2181){const o=Object.values(S.orders||{}).flat().find(x=>String(x.orderId)===String(p.orderId));return S.noOrders||S.noDet||!o?setTimeout(()=>this.out(2142,{errorCode:'ORDER_NOT_FOUND',description:'refus'},m.clientMsgId),S.delay):r({order:o,deal:[]});}
     return S.noOrders||S.noList||p.toTimestamp-p.fromTimestamp>6048e5?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({order:(S.orders||{})[p.positionId]||[],hasMore:false});
-    case 2121:return r({trader:{balance:9940000,moneyDigits:2}});
+    case 2121:return S.noTrader?setTimeout(()=>this.out(2142,{errorCode:'X',description:'refus'},m.clientMsgId),S.delay):r({trader:{balance:Math.round((S.bal??99400)*100),moneyDigits:2,...(S.reg?{registrationTimestamp:S.reg}:{})}}); /* bal = solde, reg = ouverture du compte */
     case 2137:if(S.barMs&&!p._l){p._l=1;return setTimeout(()=>{const k=S.barMs;S.barMs=0;this.send(JSON.stringify({...m,payload:p}));S.barMs=k;},S.barMs);}if(S.barMax&&p.toTimestamp-p.fromTimestamp>S.barMax||S.barKo)return setTimeout(()=>this.out(2142,{errorCode:'INCORRECT_BOUNDARIES',description:'refus'},m.clientMsgId),S.delay);if(S.barT0)p.fromTimestamp=Math.max(p.fromTimestamp,S.barT0); /* début des données du broker, plage refusée */
      {const per={1:1,2:2,5:5,6:10,7:15,9:60,10:240,12:1440,13:10080}[p.period]||60,b=[],base=p.symbolId===102?47210:p.symbolId===103?98100:S.px;
       /* marche aléatoire reproductible, calée pour finir au prix actuel : bougies vraisemblables, mêmes à chaque prise */
