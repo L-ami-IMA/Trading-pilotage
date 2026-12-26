@@ -4,7 +4,7 @@
    · BROUILLON (`st:'b'`) : petits points, sans nom, visible sur SON UT seulement. Tout trait tracé en H3 et plus petit commence ainsi.
    · AU PROPRE (pas de `st`) : trait net, visible aussi sur les UT plus petites. C'est l'état de tous les traits d'avant, et de W1, D1, 4H.
    · ANCIEN (`st:'a'`) : en veille = un repère au bord droit, à son prix du jour. Le prix s'approche : il se réveille seul, en longs tirets.
-   · Rangé (`st:'r'`) : un brouillon mis de côté par « Ranger ». Jamais effacé, « Remettre » le ramène.
+   · Caché (`st:'r'`) : un brouillon mis de côté par « Cacher » (« Ranger » jusqu'au 26/12 au soir : il croyait que ça restait visible). Jamais effacé, « Montrer » le ramène.
    · HALO des W1 et D1 au propre, vus d'une UT plus petite (`settings.halo`, false = coupé). LIGNE DU MILIEU d'un canal (`mid`) : un dessin, jamais une ligne d'ordre.
    SÉCURITÉ : un trait dont dépend un ordre est toujours montré au propre, et le redevient pour de bon (`vtReal`). Pendant qu'on choisit une ligne, aucun ancien ne se cache.
    Rien n'est jamais changé de place : ni les points, ni les prix. Seule exception, dite dans `vtPut` : un ancien trop court est prolongé à droite, et retrouve sa longueur.
@@ -100,7 +100,7 @@ function vtSet(id, st) {
   const was = JSON.stringify(d), wasB = d.st === 'b'; vtPut(d, st); if (st === 'a') { CV.sel = null; VT.k = ''; VT.on.delete(id); } cvDrSet(L); navigator.vibrate?.(st === '' ? [10, 40, 14] : 10); cvDrChrome(); cvDirty();
   const back = () => { const o = ((CV.drAll || {})[inst] || []).find(q => q.id === id); if (!o) return; for (const k of Object.keys(o)) delete o[k]; Object.assign(o, JSON.parse(was)); cvDrSave(); cvDrChrome(); cvDirty(); };
   if (st === 'a') vtToast(vtAwake().has(id) ? 'Ancien. Le prix est tout près : il reste visible jusqu’à ce qu’il s’éloigne.' : 'En veille. Il revient seul quand le prix s’en approche.', 'Remettre', back);
-  else if (!st && wasB) { const n = vtDrafts('b').length; if (n) vtToast(`Au propre. ${n > 1 ? `Il reste ${n} brouillons` : 'Il reste un brouillon'} en ${CV.ut}.`, n > 1 ? 'Les ranger' : 'Le ranger', () => { if (CV.inst === inst) vtStow(true); }); }
+  else if (!st && wasB) { const n = vtDrafts('b').length; if (n) vtToast(`Au propre. ${n > 1 ? `Il reste ${n} brouillons` : 'Il reste un brouillon'} en ${CV.ut}.`, n > 1 ? 'Les cacher' : 'Le cacher', () => { if (CV.inst === inst) vtStow(true); }); }
 }
 function vtStow(on) { const L = vtDrafts(on ? 'b' : 'r'); if (!L.length) return; L.forEach(d => vtPut(d, on ? 'r' : 'b')); if (L.some(d => d.id === CV.sel)) CV.sel = null; cvDrSet(cvDrList()); navigator.vibrate?.(12); cvDrChrome(); cvDirty(); }
 
@@ -148,7 +148,7 @@ function vtChrome() {
   let h = '';
   if (q) h = `<div class="q"><span>${VT_I['']}${q.t}</span><button type="button" data-vtb="ok">Garder</button><button type="button" class="go" data-vtb="old">Mettre en ancien</button></div>`;
   else {
-    if (nb) h += one('in', VT_I.b, `${nb} brouillon${nb > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}${nr ? `, ${nr} rangé${nr > 1 ? 's' : ''}` : ''}</s>`}`, 'Ranger'); else if (nr) h += one('out', VT_I.b, `${nr} rangé${nr > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}</s>`}`, 'Remettre');
+    if (nb) h += one('in', VT_I.b, `${nb} brouillon${nb > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}${nr ? `, ${nr} caché${nr > 1 ? 's' : ''}` : ''}</s>`}`, 'Cacher'); else if (nr) h += one('out', VT_I.b, `${nr} caché${nr > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}</s>`}`, 'Montrer');
     if (A.length) { const w = !all && W[0], nm = w && (w.type === 'chan' ? 'Canal' : w.type === 'tri' ? 'Triangle' : 'Trait') + ' ' + w.ut; h += one('all', w ? VT_I.a : '<i class="t"></i>', w && W.length === 1 ? (two ? `${w.ut} <s>réveillé</s>` : `Ancien ${nm.toLowerCase().replace(w.ut.toLowerCase(), w.ut)} <s>réveillé</s>`) : w ? `${W.length} anciens <s>réveillés</s>` : `${A.length} ancien${A.length > 1 ? 's' : ''}${two ? '' : all ? ' <s>affichés</s>' : ' <s>en veille</s>'}`, all ? 'En veille' : two ? 'Voir' : 'Voir tout', !all && W.length === A.length); }
   }
   bar.style.setProperty('--u', cvCol({ ut: CV.ut, type: 'h' })); bar.style.setProperty('--w', W[0] ? cvCol(W[0]) : '#8fa9c9'); if (bar._h !== h) { bar._h = h; bar.innerHTML = h; bar.classList.toggle('two', !!two && !q); VT.bt = Date.now(); } bar.classList.toggle('hide', !h);
