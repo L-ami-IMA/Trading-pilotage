@@ -26,6 +26,7 @@
     En 4H, M10 ou M2 : l'appareil photo du graphique (`phCam`), qui range dans l'idée en cours (4H → H3, M10 → M15, M2 → M5).
   · ÉCRIRE DANS LA FICHE (26/12, 21 h 24, sa remarque : cadre qui grandit tout seul, rien pour finir, la croix d'à côté qui supprime). Dans la liste une note se LIT (`luNoteBtn`) ; la toucher ouvre la même feuille que « Capturer et écrire » (`luNoteAt`, sur `body`) : photo, texte, « Terminé » au-dessus du clavier.
     « Retour » du téléphone = Terminé. Supprimer = la poubelle en haut de la feuille, deux touches, annulable. Même chose pour les captures du scénario. « Écrire une note » n'est là que sur une ligne sans photo.
+    « Terminé », « Mes UT », « Capturer » : retour à la liste, toutes les UT REFERMÉES et les six à l'écran, celle qu'il vient de faire s'éclaire (`luHome`, 26/12, 22 h 12). La feuille est `data-noswipe` : un glissé sur la photo changeait d'écran derrière.
     Cause du cadre qui grandissait : `autoGrow` mesurait une zone étirée par sa rangée (flex), donc elle-même + 2 px à chaque lettre. Mesurée détachée depuis.
   · REFUSÉ par lui (26/12, 19 h 26) : reproposer sa lecture W1 / D1 / H3 d'une idée précédente (« toujours vraie ? »). Ne pas reproposer.
 
@@ -42,7 +43,8 @@
 
 - UNE PHOTO EN GRAND (`openLightbox`, `01-base.js`, `lb-*`, 26/12, 7 h 34, sa demande : « les boutons graphique et annoter accessibles avec le pouce, au même niveau »). Essais : `tests/visionneuse.py` (cinq tailles).
   · Une seule visionneuse pour TOUTES les photos (Préparer, idée, fiche, photos automatiques). En bas : ‹ nom › puis Fermer, Graphique, Annoter. Annoter ne change jamais de place ; image importée = pas de Graphique, Fermer prend deux cases. Couché : une seule rangée.
-  · DEUX DOIGTS OU DEUX TOUCHERS = ZOOM DE LA PHOTO SEULE (26/12, vu sur sa capture de 8 h 41 : boutons décalés de 4 px) : avant, pincer agrandissait toute la page. Agrandie, un doigt la déplace ; sinon il passe à la voisine.
+  · ZOOM : `zpBind` (`71-zoom-photo.js`), refait le 26/12 à 22 h 12, le même en grand et dans la feuille pour écrire. Avant, un vrai pincé (petits pas) ne démarrait jamais : le seuil de 5 % s'appliquait à chaque pas. Essais : `tests/zoom.py`.
+    Deux doigts ou deux touchers = la photo seule (26/12, vu sur sa capture de 8 h 41 : boutons décalés de 4 px) : avant, pincer agrandissait toute la page. Agrandie, un doigt la déplace ; sinon il passe à la voisine.
   · « Ne cote plus : dernière bougie à 6 h 55 » écrit sur la photo (`phOld`, 43) quand la dernière bougie est finie depuis plus de 10 min et une bougie (W1 et D1 : jamais ; photo d'un moment passé : jamais).
   · Avant : Graphique et Annoter en haut, coupés par la barre du téléphone (marge du haut oubliée), flèches posées sur les prix, et un doigt à côté d'un bouton fermait la photo.
 

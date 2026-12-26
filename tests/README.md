@@ -29,3 +29,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `relire.py` : relire une idée (lecture, scénario, une UT à la fois, gérer).
 - `DECAL=-10` devant une commande : l'appli croit être 10 h plus tôt. L'heure des essais est fixe par défaut (mercredi 15 h 10) ; `QUAND=maintenant` = la vraie heure.
 - `lecture.py` (1 min) : lire une UT sur le graphique (bulles, trois captures, écrire à côté de la photo, UT suivante, retour sans rien perdre, crayon, quatre tailles d'écran).
+- `zoom.py` (1 min) : zoom d'une photo, en grand et en écrivant, par PETITS pas comme un vrai doigt (des bonds cachaient un zoom qui ne démarrait pas) ; page et boutons immobiles, un doigt déplace, glisser passe à la voisine, clavier gardé.

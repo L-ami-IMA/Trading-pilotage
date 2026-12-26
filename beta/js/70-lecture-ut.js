@@ -35,8 +35,15 @@ async function luKeep(how) {
   try {
     const im = phShot(); phFlash(); const undo = await phAdd({ sc: 'p', ut: k }, [im]);
     if (how === 'txt') { PHO.busy = false; if (PHO.mode === m) luWrite(k, im.id); return; }
-    setTimeout(() => { PHO.busy = false; if (PHO.mode === m) { if (how === 'next' && n) luTo(n); else chartClose(); } phToast(`Photo ${k} rangée.`, async () => { await undo(); luSync(); }); }, 220);
+    setTimeout(() => { PHO.busy = false; if (PHO.mode === m) { if (how === 'next' && n) luTo(n); else { chartClose(); luHome(k, true); } } phToast(`Photo ${k} rangée.`, async () => { await undo(); luSync(); }); }, 220);
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
+}
+
+/* « Terminé », « Mes UT », « Capturer » : retour à la liste, toutes les UT refermées (26/12, 22 h 12), les six à l'écran, celle qu'il vient de faire s'éclaire un instant */
+function luHome(k, popped) {
+  UTS.forEach(([u]) => { const L = newPUT[u].images; for (let i = L.length - 1; i >= 0; i--) if (!rowFilled(L[i])) L.splice(i, 1); }); utOpen.clear(); renderAllPUT(); saveDraftT();
+  const see = () => { const a = utBlk('p', UTS[0][0]), z = utBlk('p', UTS[UTS.length - 1][0]); if (!a || !a.offsetParent) return; const bar = $('prepareStickyBar'), top = kbTop() + 8, bot = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 8, r = a.getBoundingClientRect().top, s = z.getBoundingClientRect().bottom; const d = r < top || s - r > bot - top ? r - top : s > bot ? s - bot : 0; if (Math.abs(d) > 1) scrollTo(0, Math.max(0, scrollY + d)); };
+  phThen(!!popped, () => requestAnimationFrame(() => { see(); const b = utBlk('p', k); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 900); } setTimeout(() => { if (Date.now() - kbTouch > 380) see(); }, 380); })); /* 2e fois : le clavier a fini de se fermer */
 }
 
 /* ---------- écrire à côté de la photo ---------- */
@@ -44,16 +51,17 @@ async function luKeep(how) {
 /* une seule feuille, posée sur le graphique ou sur la fiche */
 function luSheet(host) {
   let s = $('cvLe'); if (!s) {
-    s = document.createElement('div'); s.id = 'cvLe'; s.className = 'cv-le hide';
+    s = document.createElement('div'); s.id = 'cvLe'; s.className = 'cv-le hide'; s.setAttribute('data-noswipe', ''); /* un glissé sur la photo changeait d'écran derrière la feuille */ s._z = zpBind(s, '.le-p');
+    s.addEventListener('mousedown', e => { if (e.target.closest('.le-p')) e.preventDefault(); }); /* toucher la photo ne ferme pas le clavier */
     s.addEventListener('input', e => { if (!LU.row || !e.target.matches('textarea')) return; LU.row.note = e.target.value; saveDraftT(); });
     s.addEventListener('click', e => {
       const q = e.target.closest('[data-le]'); if (!q) return; ordVib(10); const a = q.dataset.le;
       if (a === 'ok') { luNoteEnd(); return; }
       if (a === 'del') { if (q.classList.contains('sure')) luNoteDel(); else { q.classList.add('sure'); q.innerHTML = `${cvIc('del')}<b>Supprimer ?</b>`; setTimeout(() => { if (q.isConnected) { q.classList.remove('sure'); q.innerHTML = cvIc('del'); } }, 3500); } return; }
-      const n = luAfter(LU.k); luWriteEnd(); if (a === 'next' && n) luTo(n); else chartClose();
+      const k = LU.k, n = luAfter(k); luWriteEnd(); if (a === 'next' && n) luTo(n); else { chartClose(); luHome(k, true); }
     });
   }
-  if (s.parentElement !== host) host.appendChild(s); return s;
+  if (s.parentElement !== host) host.appendChild(s); s._z.reset(); return s;
 }
 function luWrite(k, id) {
   const r = newPUT[k].images.find(x => x.id === id); if (!r) return; LU.row = r; LU.k = k;
@@ -83,7 +91,7 @@ function luNoteAt(el, i) {
 function luNoteEnd(fromPop) {
   const S = LU.solo; if (!S) return; const r = LU.row; LU.row = null; LU.solo = null; document.activeElement?.blur?.(); const s = $('cvLe'); s.classList.add('hide'); s.innerHTML = ''; document.body.classList.remove('lu-lock');
   r.note = String(r.note || '').trim(); const i = S.rows.indexOf(r); if (i >= 0 && !r.data && !r.note) S.rows.splice(i, 1); /* note seule laissée vide : rien à garder */
-  S.o.redraw(); S.o.change(); if (!fromPop && history.state && history.state.lun) { ignorePop++; history.back(); }
+  S.o.redraw(); S.o.change(); const pop = !fromPop && history.state && history.state.lun, u = UTS.some(([k]) => k === S.o.title); if (pop) { ignorePop++; history.back(); } if (u) luHome(S.o.title, pop || fromPop);
 }
 function luNoteDel() {
   const S = LU.solo, r = LU.row; if (!S || !r) return; const i = S.rows.indexOf(r); if (i < 0) return; S.rows.splice(i, 1); luNoteEnd();
