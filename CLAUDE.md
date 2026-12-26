@@ -13,6 +13,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
+- **EN ATTENTE DANS LA BÊTA (26/12, 7 h 34, sa capture ; publication demandée, pas encore répondue)** : la photo en grand, tout sous le pouce. Voir « UNE PHOTO EN GRAND ». L'essai G lui a été proposé juste avant : il voulait ça d'abord.
+  Vu sur sa capture (7 h 30, encore en v14) : l'appareil photo d'une ligne marche avec le vrai cTrader (BTC, six UT), son trait 4H est dessus, Préparer est bien au milieu.
 - **L'APPLI S'APPELLE CRAN (sa réponse du 26/12, 7 h 19, publié en `trading-v15`)** : nom et logo seulement. Icônes dessinées par `outils/icones.py` (`cran-*.png`, racine et `beta/`), titre, en-tête, manifeste. L'anneau de l'Accueil ouvert en C, trois crans, une bougie dans l'ouverture.
   Un prochain logo = de NOUVEAUX noms de fichiers : Android ne relit une icône que si son adresse change. `id`, `start_url` et `scope` ne bougent jamais (sinon une 2ᵉ appli, vide). Prévenu : accepter la mise à jour du nom, ne JAMAIS choisir « Désinstaller » (ses données sont sur le téléphone).
   NE PAS RENOMMER : bases (`tradingPilotage…`), étiquette d'ordre `Trading-pilotage` (`arMine`), robot `TradingPilotage`, caches `trading-vN`, dépôt et adresse. Écartés : Sang-froid, À froid, Aplomb (déjà pris). Marques (INPI) pas vérifiées ; un journal de trading anglais s'appelle Cranes.
@@ -650,6 +652,9 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
     · `showA` : titre et distance à l'entrée → Ma lecture → Mon scénario (le principal en grand, puis alternative et annulation, prix à droite, photo) → Mes unités de temps → Mes niveaux ou Ce que j'attends → positions nées de l'idée → Gérer. Texte 16 px au moins, aucun cadre dans un cadre, plus d'onglets.
     · UNE UT À LA FOIS (`utReadBlocks`) : rangée à toucher ou image à glisser, texte d'abord, photo en grand. Même bloc dans la fiche d'une position. « Pourquoi elle mérite ton capital » est affiché (avant : nulle part).
     · Barre sous le pouce : Graphique + « Préparer la position » / « Reprendre cette idée ». Ranger et Supprimer en bas, chacun dit ce qu'il fait ; supprimer demande avant.
+  - UNE PHOTO EN GRAND (`openLightbox`, `01-base.js`, `lb-*`, 26/12, 7 h 34, sa demande : « les boutons graphique et annoter accessibles avec le pouce, au même niveau »). Essais : `tests/visionneuse.py` (cinq tailles).
+    · Une seule visionneuse pour TOUTES les photos (Préparer, idée, fiche, photos automatiques). En bas : ‹ nom › puis Fermer, Graphique, Annoter. Annoter ne change jamais de place ; image importée = pas de Graphique, Fermer prend deux cases. Couché : une seule rangée.
+    · Avant : Graphique et Annoter en haut, coupés par la barre du téléphone (marge du haut oubliée), flèches posées sur les prix, et un doigt à côté d'un bouton fermait la photo.
   - Nouveau module : un numéro avant `99-demarrage.js`.
   - `beta/sw.js` : tout est demandé au réseau d'abord (une mise à jour arrive en entier), cache hors ligne.
 - `tests/` : essais automatiques (voir « Vérifier un changement »). Jamais chargés par l'appli, jamais copiés par la publication.

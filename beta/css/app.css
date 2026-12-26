@@ -142,9 +142,6 @@ details.dt[open]>summary{margin-bottom:6px}
 .linkbtn{background:#203b5b;border:1px solid var(--blue);padding:5px 11px;font-size:12px;margin-left:8px}
 .shot{display:flex;flex-direction:column;gap:4px}
 .annot{width:100%;min-height:84px}
-.lb{position:fixed;inset:0;background:rgba(3,8,15,.96);z-index:60;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px;gap:10px;overflow:auto}
-.lb img{max-width:100%;max-height:76vh;object-fit:contain}
-.lb p{max-width:720px;margin:0;white-space:pre-wrap;text-align:center;color:var(--txt)}
 #analyses.detail-open>:not(#aDetail),#journal.detail-open>:not(#tDetail){display:none!important}
 /* CODE COULEUR : vert = conforme / gain · orange = vigilance · rouge = erreur / perte · bleu = à faire / info · cyan ▲ achat · violet ▼ vente */
 .item{border-left:4px solid var(--line)}
@@ -437,9 +434,6 @@ details.lv-wrap:not([open]) > summary b::after{content:' ▸'}
 .riskq{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:-4px}.riskq .hint{margin:0}.riskq .chip{margin:0}
 .ut-h{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px}
 .thumb-s.ph{display:flex;align-items:center;justify-content:center;border:2px dashed var(--line);background:transparent;color:var(--muted);font-size:26px;cursor:pointer;padding:0}
-.lb-nav{position:fixed;top:50%;transform:translateY(-50%);width:46px;height:70px;font-size:36px;line-height:1;background:rgba(0,0,0,.5);border:0;color:#fff;z-index:61;padding:0}
-.lb-prev{left:4px}.lb-next{right:4px}
-.lb-label{color:var(--muted);font-size:13px}
 .trendrow{display:flex;align-items:center;gap:10px;margin:0 0 8px}
 .trendrow>span{flex:none;white-space:nowrap;font-size:13px;color:var(--muted)}
 .trends{flex-wrap:nowrap}
@@ -845,8 +839,6 @@ input[type=datetime-local]{min-width:0;max-width:100%}
 .tw .thumb-edit .ci{width:17px;height:17px}
 .shot .tw{display:block}.shot .tw .thumb{margin:7px 0}
 .shot .tw .thumb-edit{width:auto;height:40px;padding:0 14px 0 11px;font-size:14px;font-weight:700;right:8px;bottom:15px;border-radius:13px}
-.lb-edit,.lb-close{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 18px;border:0;border-radius:15px;background:#1a2a40;color:#eaf1fa;font-size:15px;font-weight:700}
-.lb-edit{position:fixed;top:12px;right:12px;z-index:62;background:#2f81e0;color:#fff;padding-left:14px}
 /* fond opaque : ce qui se passe dessous ne compte pas ; les messages passent AU-DESSUS (avant, ils étaient cachés derrière) */
 body:has(.ie) .beta-flag{display:none}body:has(.ie) .toast-box{z-index:80;pointer-events:none}body:has(.ie) .toast{pointer-events:none}
 .ie{position:fixed;inset:0;z-index:70;background:#000;color:var(--or-tx);display:flex;flex-direction:column;padding-top:env(safe-area-inset-top);touch-action:none;user-select:none;-webkit-user-select:none}
@@ -2574,7 +2566,6 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 #prepare .ut-tool .ci,.ph-l .ci,.ph-b .ci{width:18px;height:18px;vertical-align:-4px;margin-right:6px}#prepare .ut-tool.ph-g{flex:0 0 46px;padding:0}#prepare .ut-tool.ph-g .ci{margin:0}
 .capline .cap-pill{flex:none;white-space:nowrap}.capline #aAddBtn,.capline #tAddBtn{margin-left:auto}.capline .ph-g{padding:8px 13px!important}.capline .ph-g .ci{width:20px;height:20px;vertical-align:-5px}
 .ph-b{display:inline-flex;align-items:center}
-.lb-top{position:fixed;top:12px;right:12px;z-index:62;display:flex;gap:8px}.lb-top .lb-edit{position:static}.lb-chart{display:flex;align-items:center;gap:7px;min-height:46px;padding:0 16px 0 12px;border:0;border-radius:15px;background:#1a2a40;color:#eaf1fa;font-size:15px;font-weight:700}.lb-chart .ci{width:20px;height:20px}
 .ap2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}.ap2 figure{margin:0;display:grid;gap:6px;cursor:pointer}.ap2 img{display:block;width:100%;aspect-ratio:412/560;object-fit:cover;border-radius:14px}.ap2 figcaption{display:grid;gap:1px}.ap2 b{font-size:15px;color:#e6eef8}.ap2 small{font-size:13px;color:#a9bad0}.ap2 figure:only-child{max-width:260px}
 
 /* ---------- MON ÉTAT (refait le 24/12) ---------- */
@@ -3017,3 +3008,16 @@ body.typing .a-dock{display:none}
 
 /* ---------- 26/12 : CRAN, son nom (logo : outils/icones.py) ---------- */
 #hdr h1{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.03em}#hdr h1 .mark{flex:none;width:25px;height:25px}
+
+/* ---------- 26/12 : UNE PHOTO EN GRAND, TOUT SOUS LE POUCE ---------- */
+.lb{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 0 calc(12px + env(safe-area-inset-bottom));background:#03080f}
+.lb-img{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;padding:0 8px}.lb-img img{max-width:100%;max-height:100%;object-fit:contain;border-radius:14px}
+.lb p{flex:none;max-width:720px;max-height:22vh;overflow:auto;margin:0 auto;padding:0 16px;white-space:pre-wrap;overflow-wrap:anywhere;font-size:16px;line-height:1.45;color:#e6eff9}
+.lb-bar{flex:none;width:100%;max-width:560px;margin:0 auto;padding:0 12px;display:grid;gap:8px}
+.lb-row{display:flex;align-items:center;min-height:30px}.lb-label{flex:1;min-width:0;text-align:center;font-size:15px;color:#c3d1e3}
+.lb-bar button{border:0;color:#eaf1fa;transition:transform .09s,background .15s}.lb-bar button:active{transform:scale(.95);background:#3a5578}
+.lb-nav{width:76px;height:46px;min-height:0;padding:0 0 4px;border-radius:15px;background:#16243a;font-size:29px;line-height:1}
+.lb-acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.lb-acts.two .lb-close{grid-column:span 2}
+.lb-acts button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:62px;padding:6px 4px;border-radius:18px;background:#22344f;font-size:14.5px;font-weight:700}.lb-acts .ci{width:23px;height:23px}
+.lb-acts .lb-edit{background:#28619a;color:#fff}
+@media(max-height:520px){.lb-bar{max-width:none;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);align-items:center}.lb-acts:first-child{grid-column:span 2}.lb-acts button{flex-direction:row;gap:8px;min-height:46px}}
