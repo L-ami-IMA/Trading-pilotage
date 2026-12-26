@@ -92,7 +92,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Idées pas commencées
 
-- Contrôles lancés seuls par GitHub à chaque envoi, résultat vert ou rouge visible sur son téléphone (proposé le 26/12).
+- Proposé le 26/12, à lui de choisir : contrôles lancés seuls par GitHub ; objectifs FTMO (perte totale 10 %, objectif, jours) ; entraînement sur bougies passées ; Accueil réduit quand une position est ouverte.
 - Zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
 
 ## Défauts d'essais connus
