@@ -49,6 +49,21 @@
 - TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
   (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
 
+## La vie d'un trait
+
+- BROUILLON, AU PROPRE, ANCIEN (`beta/js/69-etats.js`, `vt*`, 26/12, 15 h 42, son accord). Sa demande : pas « comment lire », mais s'ORGANISER ; toutes les UT comptent, le fouillis vient des essais en H3, H1, M15 tant qu'une forme se construit. Essais : `tests/etats.py`.
+  · Couleur = l'UT, dessin = l'état. `d.st` : absent = au propre (tous ses traits d'avant), `b` brouillon, `a` ancien, `r` brouillon rangé. Flèches et notes n'ont pas d'état.
+  · Brouillon : tout trait tracé en H3 et plus petit (`vtNew`), petits points, sans nom, sur SON UT seulement. W1, D1, 4H : au propre dès le tracé. « Ranger » met de côté ceux de cette UT, « Remettre » les ramène ; un rangé ne compte plus ni dans la fiche ni au point du matin (`rdDraws`).
+  · Ancien : « les vieux canaux W1, même quittés depuis longtemps, comptent quand le prix y revient ». En veille = repère au bord droit à son prix du jour, qui se touche. Réveil à 0,35 journée moyenne du prix, veille à 0,6 (`VT_IN`, `VT_OUT`), même mesure sur toutes les UT (`vtDay`).
+    Trop court pour avoir un prix aujourd'hui : prolongé à droite (`x0` retient sa longueur, rendue ensuite).
+  · « Canal H3 quitté » (`vtLeft`) : trois clôtures de SON UT franchement dehors, ou pointe d'un triangle passée. Proposé, jamais fait seul, un à la fois ; « Garder » se retient (`d.ok`).
+  · ORDRES : `vtBound` = `cvBound` + la réserve. Un trait dont dépend un ordre se montre au propre partout, ne se range pas, ne raccourcit jamais ; `vtReal` l'écrit pour de bon. Ticket ou « J'attends » qui attend une ligne : aucun ancien caché, et un trait tracé là n'est pas un brouillon.
+  · Commandes : trois états au-dessus de « Entrer » quand un trait est choisi (`#vtSeg`), bande `#vtBar` au-dessus des UT (absente s'il n'y a rien à dire, ticket ouvert, téléphone couché), un choix de plus dans le menu rond.
+  · Halo des W1 et D1 au propre vus d'une UT plus petite, sous les bougies : allumé au départ, Style d'un trait W1 ou D1 → « Halo » (`settings.halo`). Il l'a voulu réglable.
+  · Ligne du milieu d'un canal : bouton « Milieu » (`d.mid`), le dernier choix vaut pour le canal suivant. Un dessin seulement : `cvEdges` rend toujours deux bords, donc ni ordre ni passage dessus.
+  · Conséquence : M15, M10, M5, M2 ne sont plus en tirets ou en points au départ (`CV_UTD` vide). Ce qu'il a réglé lui-même reste.
+  · Refusé juste avant : allumer les traits qui encadrent le prix, barres « bas / milieu / haut », mesure de ses lectures. Ne pas reproposer.
+
 ## Historique du graphique
 
 - HISTORIQUE DU GRAPHIQUE (sa question du 23/12, 21 h 15) : aucune limite dans l'appli, `cvMore` remonte par 400 bougies jusqu'à ce que cTrader n'ait plus rien. FTMO en fournit peu (forum cTrader, 2022 : AUDUSD depuis 2020 seulement) ; ce qu'il a sur le DAX n'est pas vérifié.

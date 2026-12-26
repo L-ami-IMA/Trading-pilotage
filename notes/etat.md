@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v19`, publiée le 26/12 à 13 h 55. Racine et `beta/` identiques, rien n'attend dans la bêta. « Ton compte FTMO » : chiffres confirmés par lui. « Repartir à zéro » : pas encore vu sur son téléphone. Le stop tiré hors de sa ligne : à voir sur son téléphone.
+- Appli : `trading-v19`, publiée le 26/12 à 13 h 55. Dans la bêta, pas publié : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. « Repartir à zéro » : pas encore vu sur son téléphone. Le stop tiré hors de sa ligne : à voir sur son téléphone.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -63,6 +63,9 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Reprendre de la bêta : rien en double sur le graphique ? Ses couleurs d'UT et ses réglages d'état sont-ils encore là ?
 - Tracés vers la tablette : comment passe le fichier, la tablette l'ouvre-t-elle, le retour est-il juste ? Android ou iPad ?
 - Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
+
+**Dans la bêta** (ses vrais traits n'y sont pas : liste des instruments → « Tes tracés » → Envoyer dans la vraie appli, Recevoir dans la bêta)
+- Brouillon / au propre / ancien : les pointillés se lisent-ils ? Les anciens se réveillent-ils assez tôt ? La bande du bas prend-elle trop de place ? Le halo, gardé ou coupé ?
 
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
