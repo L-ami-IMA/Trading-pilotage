@@ -513,7 +513,7 @@ function ordBuild() {
   el.innerHTML = `<div class="or-scrim" data-or="close"></div><div class="or-panel" id="orPanel"><button type="button" class="or-handle" data-or="compact" aria-label="Réduire ou agrandir"><i></i></button><div id="orBody"></div></div>`;
   document.body.appendChild(el);
   /* hauteur du ticket publiée pour le graphique, qui se range au-dessus : rien n'est caché sous la feuille */
-  new ResizeObserver(() => { const h = OR.sheet ? $('orPanel').offsetHeight : 0; document.body.style.setProperty('--or-h', h + 'px'); }).observe($('orPanel'));
+  new ResizeObserver(ordFitH).observe($('orPanel'));
   el.addEventListener('click', ordClick);
   el.addEventListener('input', ordInput);
   el.addEventListener('pointerdown', ordHoldStart);
@@ -1430,6 +1430,9 @@ function ordMagnet(px, py, obl) { /* obl : niveau glissé en hauteur → il s'ac
   if (best) return best;
   const s = cvSnap(px, py); return s ? { p: s.p, mag: s.mag, kind: s.kind, why: s.mag ? s.kind + ' de bougie' : '' } : null;
 }
+/* le graphique se range au-dessus du ticket. Pas pendant qu'on tire une étiquette : le ticket change de taille (stop qui quitte sa ligne), le graphique
+   se décalait sous le doigt et le stop sautait d'une vingtaine de points. La place est refaite au lâcher. */
+function ordFitH() { if (OR.drag) return; document.body.style.setProperty('--or-h', (OR.sheet ? $('orPanel').offsetHeight : 0) + 'px'); }
 /* glisser une ligne du ticket : attrapée UNIQUEMENT par son étiquette colorée (⇕ …) ; capturé avant les autres gestes */
 function ordChartGestures(cv) {
   let drag = null;
@@ -1469,7 +1472,7 @@ function ordChartGestures(cv) {
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     e.stopImmediatePropagation();
-    const k = drag.k, moved = drag.moved, mg = drag.mg, D0 = drag; drag = null; OR.drag = null;
+    const k = drag.k, moved = drag.moved, mg = drag.mg, D0 = drag; drag = null; OR.drag = null; requestAnimationFrame(ordFitH);
     if (moved && !D0.bad0 && k !== 'price') { /* lâché du mauvais côté : refusé et dit, le niveau revient où il était */
       const bad = lvBad(OT, k, ordState(OT)[k]); if (bad) { OT.lk = D0.lk0; OT[k] = D0.v0; OT.state = ''; ordVib(20); ordRenderNew(); cvDirty(); toast(bad.replace('touche de l’autre côté', 'il revient où il était'), true); return; }
     }

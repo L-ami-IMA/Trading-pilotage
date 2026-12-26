@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v17`, publiée le 26/12 vers 9 h 34. Une seule chose attend dans la bêta : le titre de semaine du Journal, « 30 nov. au 6 déc. » (il passait sur deux lignes à 320 px).
+- Appli : `trading-v17`, publiée le 26/12 vers 9 h 34. Deux corrections attendent dans la bêta : le stop qui sautait sous le doigt quand on le tire hors de sa ligne, et le titre de semaine du Journal sur une ligne.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.

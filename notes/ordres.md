@@ -231,3 +231,4 @@
   · Seules les lignes utilisables s'éclairent pendant l'attente, et la consigne dit « plus haut » ou « plus bas ».
   · L'UT CHANGEAIT TOUTE SEULE, trouvé par cet essai : toucher une ligne en bas du graphique agrandit le ticket, la barre des UT remontait sous le doigt et prenait le clic. `ordTapGuard` protège aussi `.cv-top` et `.cv-dock` (450 ms).
   · Les deux sont corrigés en service depuis la v14.
+  · STOP TIRÉ HORS DE SA LIGNE (26/12, trouvé par les contrôles automatiques) : le ticket rapetissait en plein geste, le graphique grandissait et le stop sautait d'une vingtaine de points sous le doigt (valeur affichée juste, rien n'était envoyé). `ordFitH` ne refait la place qu'au lâcher.
