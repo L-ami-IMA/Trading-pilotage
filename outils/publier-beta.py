@@ -32,7 +32,7 @@ def main():
     js = sorted(os.listdir(os.path.join(ROOT, 'js')))
     old = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     m = re.search(r"trading-v(\d+)", old); ver = int(m.group(1)) + 1 if m else 2
-    files = ['./', './index.html', './manifest.webmanifest', './css/app.css'] + [f'./js/{f}' for f in js] + ['./icon-192.png', './icon-512.png', './icon-maskable-512.png', './favicon.png']
+    files = ['./', './index.html', './manifest.webmanifest', './css/app.css'] + [f'./js/{f}' for f in js] + ['./cran-192.png', './cran-512.png', './cran-maskable-512.png', './cran-favicon.png']
     sw = f"""/* Service worker de la version en service (généré par outils/publier-beta.py — ne pas modifier à la main).
    Tous les fichiers sont d'abord demandés au réseau : une mise à jour arrive en entier, jamais un mélange
    d'ancien et de nouveau code. La copie en cache ne sert que hors connexion.

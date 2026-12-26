@@ -151,7 +151,7 @@ async function styleTick() {
     const msg = lvl === 'over' ? `⛔ ${name} : ${fmtDur(r.dur)}, au-delà du cadre ${fmtDur(r.cfg.dmax)}. Il devient un ${STY_SHORT[STY_ORDER[STY_ORDER.indexOf(r.mode) + 1]] || 'trade plus long'} : applique ta sortie.` : `⏳ ${name} : ${fmtDur(r.dur)} sur ${fmtDur(r.cfg.dmax)}. Prépare ta décision de sortie.`;
     toast(msg, lvl === 'over');
     try { navigator.vibrate?.(lvl === 'over' ? [200, 100, 200] : 150); } catch {}
-    if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { const title = lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', nopt = { body: msg, tag: 'sty-' + t.id + lvl, icon: 'icon-192.png', badge: 'icon-192.png', vibrate: [200, 100, 200] };
+    if (settings.styNotif && 'Notification' in window && Notification.permission === 'granted') { const title = lvl === 'over' ? 'Dérive de style' : 'Fin du cadre proche', nopt = { body: msg, tag: 'sty-' + t.id + lvl, icon: 'cran-192.png', badge: 'cran-192.png', vibrate: [200, 100, 200] };
       try { const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.getRegistration() : null; if (reg) await reg.showNotification(title, nopt); else new Notification(title, nopt); } catch {} }
     const t1 = trades.find(x => x.id === t.id); if (!t1) continue; /* relue : elle a pu changer pendant la notification */
     t1.styleAl = { ...(t1.styleAl || {}), [lvl]: new Date().toISOString() };

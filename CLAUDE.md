@@ -1,4 +1,4 @@
-# Trading-pilotage — notes de développement
+# Cran (dépôt Trading-pilotage) — notes de développement
 
 Journal de trading personnel (Préparer / Graphique / Accueil / Journal / Évolution), installé comme appli web
 depuis GitHub Pages. Tout est en français. Les données (fiches, analyses, captures, clés cTrader) restent
@@ -13,7 +13,10 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
-- **PUBLIÉ LE 26/12 AU MATIN (`trading-v14`, sa demande de 0 h 55 : « Améliore tout cela et copie sur l'App originale »)** : Préparer au milieu, photo en un toucher, idées relisibles, et « LE BON CÔTÉ ». Voir « PRÉPARER SOUS LE POUCE » et « RELIRE UNE IDÉE ». Accord pour cette publication seulement. En suspens, question posée : le nom et le logo, à LUI de choisir. Proposés avec leurs logos (`outils/logos.py`) : Cran (conseillé : anneau en C + bougie), Sang-froid, À froid. « Aplomb » écarté : déjà deux projets de trading. Marques (INPI) pas vérifiées. Une fois choisi : `<title>`, en-tête, manifeste (nom, icônes, maskable), favicon, `outils/publier-beta.py` ; changer l'icône d'une appli déjà installée peut demander de la réinstaller : garder `id` et `start_url`, ne rien faire effacer.
+- **L'APPLI S'APPELLE CRAN (sa réponse du 26/12, 7 h 19, publié en `trading-v15`)** : nom et logo seulement. Icônes dessinées par `outils/icones.py` (`cran-*.png`, racine et `beta/`), titre, en-tête, manifeste. L'anneau de l'Accueil ouvert en C, trois crans, une bougie dans l'ouverture.
+  Un prochain logo = de NOUVEAUX noms de fichiers : Android ne relit une icône que si son adresse change. `id`, `start_url` et `scope` ne bougent jamais (sinon une 2ᵉ appli, vide). Prévenu : accepter la mise à jour du nom, ne JAMAIS choisir « Désinstaller » (ses données sont sur le téléphone).
+  NE PAS RENOMMER : bases (`tradingPilotage…`), étiquette d'ordre `Trading-pilotage` (`arMine`), robot `TradingPilotage`, caches `trading-vN`, dépôt et adresse. Écartés : Sang-froid, À froid, Aplomb (déjà pris). Marques (INPI) pas vérifiées ; un journal de trading anglais s'appelle Cranes.
+- **PUBLIÉ LE 26/12 AU MATIN (`trading-v14`, sa demande de 0 h 55 : « Améliore tout cela et copie sur l'App originale »)** : Préparer au milieu, photo en un toucher, idées relisibles, et « LE BON CÔTÉ ». Voir « PRÉPARER SOUS LE POUCE » et « RELIRE UNE IDÉE ». Accord pour cette publication seulement.
 - **PUBLIÉE LE 25/12/2026 (sa demande de 5 h 02 : « Met la bêta sur l'App originale »)** : la version en service (racine) = la bêta, cache `trading-v3`. Avant : commit `e44e9c0` (racine du 20/12, `trading-v2`) ; revenir en arrière = `git revert` du commit « Publication ».
   Toute mention plus bas de « encore dans la version en service » ou « pas encore publié » date d'AVANT. Mise à jour sur place simulée avant l'envoi (`tests/miseajour.py`, 66/66), pas encore vue sur son téléphone. Cet accord valait pour cette publication seulement.
   REPUBLIÉE le 25/12 au matin (`trading-v4`) avec une seule chose de plus : « Reprendre de la bêta » (son « Oui » de 7 h 54 : l'analyse graphique, SANS les trades ; il savait qu'il fallait republier). Voir « REPRENDRE DE LA BÊTA ». Confirmé par lui le 25/12 à 8 h 37 : le nombre de traits et d'idées affiché est juste.
@@ -712,7 +715,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
+**En service** : publié le 26/12 vers 7 h 40 (`trading-v15`) : le nom Cran et son logo, rien d'autre. Mise à jour simulée avant ; pas encore vu sur son téléphone.
+**Avant** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 23 h 30 (`trading-v12`, sa demande de 21 h 57 : « Puis ensuite, publi sur l'app originale ») : Journal en blocs, « Comportement maintenant » et le même habillage sur tous les écrans. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 21 h 20 (`trading-v11`, son « Oui » de 21 h 08) : graphique plus fin, notes écrites, la réserve (appli ouverte ; appli fermée avec le robot v6, installé le même soir) et les mots « Attend un prix », « Attend ta ligne », « En réserve ». Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -723,7 +727,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v14`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v14, racine et `beta/` sont identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v15`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v15, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)

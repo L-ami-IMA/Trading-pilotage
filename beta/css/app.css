@@ -3014,3 +3014,6 @@ body :is(.on,.btn-green,.toast,.ha-go,.xc-go,.ew-go) .tx,.beta-tag .tx{color:inh
 @media(max-width:700px){.a-dock{bottom:calc(62px + env(safe-area-inset-bottom))}body:has(#analyses.active #aDetail:not(.hide)) nav button.nav-prep:not(.active){margin-top:0;padding-top:6px;box-shadow:none;border-radius:16px;background:none;color:#8ff0c4}}
 body.typing .a-dock{display:none}
 #aDetail .av-h .us{background:none}.av-b+img{margin-top:12px}
+
+/* ---------- 26/12 : CRAN, son nom (logo : outils/icones.py) ---------- */
+#hdr h1{display:flex;align-items:center;gap:8px;font-size:19px;font-weight:800;letter-spacing:-.03em}#hdr h1 .mark{flex:none;width:25px;height:25px}
