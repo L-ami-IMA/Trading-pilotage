@@ -1443,7 +1443,7 @@ function ordChartGestures(cv) {
     let best = null;
     OR.grips.forEach(g => { if (p.x < g.x0 - 6 || p.x > g.x1 + 6 || p.y < g.y0 - 6 || p.y > g.y1 + 6) return; const dy = Math.abs((g.y0 + g.y1) / 2 - p.y); if (!best || dy < best.dy) best = { ...g, dy }; });
     if (!best) return;
-    drag = { id: e.pointerId, ref: best.k === 'sl' && OT.lk.sl || null, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p };
+    drag = { id: e.pointerId, ref: best.k === 'sl' && OT.lk.sl || null, k: best.k, off: p.y - cvYp(best.p), moved: false, p0: p, v0: OT[best.k], lk0: OT.lk, bad0: lvBad(OT, best.k, best.p) };
     OR.drag = { k: best.k, range: [CV.yMap.lo, CV.yMap.hi] };
     try { cv.setPointerCapture(e.pointerId); } catch { }
     e.stopImmediatePropagation(); ordVib(10); cvDirty();
@@ -1469,7 +1469,10 @@ function ordChartGestures(cv) {
   const up = e => {
     if (!drag || e.pointerId !== drag.id) return;
     e.stopImmediatePropagation();
-    const k = drag.k, moved = drag.moved, mg = drag.mg; drag = null; OR.drag = null;
+    const k = drag.k, moved = drag.moved, mg = drag.mg, D0 = drag; drag = null; OR.drag = null;
+    if (moved && !D0.bad0 && k !== 'price') { /* lâché du mauvais côté : refusé et dit, le niveau revient où il était */
+      const bad = lvBad(OT, k, ordState(OT)[k]); if (bad) { OT.lk = D0.lk0; OT[k] = D0.v0; OT.state = ''; ordVib(20); ordRenderNew(); cvDirty(); toast(bad.replace('touche de l’autre côté', 'il revient où il était'), true); return; }
+    }
     if (moved) { ordVib(12); if (OT.lk[k]) { if (k === 'sl' && !OT.pick) { OT.foc = 'sl'; ordRenderNew(); } toast(mg && OT.lk.sl.m > 0 ? `Stop ${lkMTxt(OT.lk.sl.m, ordDg(OT.spec))} pts derrière ta ligne : il la suit` : `${LK_LAB[k]} sur ${lnName(lkGeo(OT.lk[k], OT.inst))} : il la suit`); } }
     cvDirty();
   };
@@ -1507,10 +1510,13 @@ function ordPickStart(k) {
 }
 /* un toucher sur le graphique en mode placement : tes lignes horizontales d'abord (aimant), puis les bougies */
 /* le ticket change de taille juste après un toucher sur le graphique : le « clic » de ce même toucher ne doit jamais tomber sur un bouton apparu sous le doigt (▼ Vendre…) */
-function ordTapGuard() { OR.tapAt = Date.now(); const p = $('orPanel'); if (!p) return; p.style.pointerEvents = 'none'; clearTimeout(OR.tapT); OR.tapT = setTimeout(() => { p.style.pointerEvents = ''; }, 450); }
+function ordTapGuard() { /* la barre des UT et les outils aussi : ils remontent avec le ticket, un toucher en bas du graphique changeait d'UT tout seul (26/12) */
+  OR.tapAt = Date.now(); const L = [$('orPanel'), ...(CV.el ? CV.el.querySelectorAll('.cv-top,.cv-dock') : [])].filter(Boolean); if (!L.length) return;
+  L.forEach(p => { p.style.pointerEvents = 'none'; }); clearTimeout(OR.tapT); OR.tapT = setTimeout(() => L.forEach(p => { p.style.pointerEvents = ''; }), 450);
+}
 function ordPickOnLn(best) {
-  const T = OT, k = T.pick, L = lnAt(lnGeo(T.ln), Date.now(), T.inst), off = (k === 'sl' ? -1 : 1) * T.side * (best.p - L); if (!Number.isFinite(L)) return true;
-  if (T.side && off <= 0) { toast(`${LK_LAB[k]} du mauvais côté de ta ligne d’entrée pour ${T.side > 0 ? 'un achat' : 'une vente'}.`, true); return true; }
+  const T = OT, k = T.pick, L = lvRef(T); if (!Number.isFinite(L)) return true;
+  { const bad = lvBad(T, k, best.p, L); if (bad) { ordVib(20); toast(bad, true); return true; } }
   lkOff(T, k); T.pick = ''; T.ln[k === 'sl' ? 'slD' : 'tpD'] = ordInp(String(lkPts(Math.abs(best.p - L), ordDg(T.spec)))); T.state = ''; T.foc = ''; ordVib(12); ordRender();
   return true;
 }
@@ -1523,7 +1529,7 @@ function ordChartTap(px, py) {
   const best = ordMagnet(px, py); if (!best) return false;
   if (OT.ln) return ordPickOnLn(best); /* entrée sur ligne : un prix touché donne une distance */
   const k = OT.pick, dg = ordDg(OT.spec);
-  if (k !== 'price' && OT.side && OT.mode !== 'plan') { const rf = ordState(OT).ref; if (Number.isFinite(rf) && ordAway(k, OT.side) * (best.p - rf) <= 0) { ordVib(20); toast(`${LK_LAB[k]} ${(k === 'sl') === (OT.side > 0) ? 'sous' : 'au-dessus de'} l’entrée pour ${OT.side > 0 ? 'un achat' : 'une vente'} : touche de l’autre côté.`, true); return true; } }
+  { const bad = lvBad(OT, k, best.p); if (bad) { ordVib(20); toast(bad, true); return true; } }
   OT.pick = ''; lkOff(OT, k);
   if (k === 'price') { OT.type = 'px'; OT.typeAuto = false; }
   OT[k] = ordInp(ordRaw(best.p, dg)); OT.state = '';

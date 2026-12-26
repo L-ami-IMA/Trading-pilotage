@@ -195,12 +195,22 @@ function lkSync(T) {
     if (k === 'sl' && K.sl.m > 0) { const raw = lkAt({ ...K.sl, m: 0 }, T.inst), e = ordNum(T.price), s = T.mode === 'plan' ? (Number.isFinite(e) && Number.isFinite(raw) ? -sgn2(e - raw) : 0) : -T.side || 0; if (K.sl.s !== s) K.sl = { ...K.sl, s }; } /* derrière la ligne : côté opposé à l'entrée */
     const v = lkAt(K[k], T.inst); if (Number.isFinite(v)) T[k] = ordInp(ordRaw(v, dg)); else if (!T.lkEnd) T.lkEnd = k; }
 }
+/* LE BON CÔTÉ (son retour du 25/12, 23 h 56) : une seule règle, quel que soit le geste (prix touché, ligne ou bord touché, ligne tracée, étiquette tirée).
+   Vente : stop au-dessus de l'entrée, objectif dessous ; achat : l'inverse. Rend la phrase à dire, ou '' si c'est bon (ou pas encore jugeable). */
+const lvRef = T => !T || !T.side ? NaN : T.ln ? lnAt(lnGeo(T.ln), Date.now(), T.inst) : ordState(T).ref;
+function lvBad(T, k, v, ref) {
+  if (k !== 'sl' && k !== 'tp' || !T.side || !Number.isFinite(v)) return '';
+  if (T.mode === 'plan' && (k === 'sl' || !Number.isFinite(ordNum(T.sl)))) return ''; /* fiche : c'est le stop qui dit le sens */
+  if (ref === undefined) ref = lvRef(T); if (!Number.isFinite(ref)) return '';
+  if ((k === 'sl' ? -1 : 1) * T.side * (v - ref) > 0) return '';
+  const up = (k === 'sl') !== (T.side > 0); return `${LK_LAB[k]} ${up ? 'au-dessus de' : 'sous'} ${T.ln ? 'ta ligne d’entrée' : 'l’entrée'} pour ${T.side > 0 ? 'un achat' : 'une vente'} : touche de l’autre côté.`;
+}
 /* accroche un niveau du ticket à une ligne ; faux = refusé (le ticket attend toujours) */
 function lkSet(T, k, l) {
   const other = k !== 'price' && (T.ln ? T.ln.did : T.lk.price && T.lk.price.did);
   if (other === l.id) { toast('C’est déjà ta ligne d’entrée : choisis-en une autre.', true); return false; }
   const g = lnReach(l, T.inst); if (!g) return false;
-  if (T.ln && T.side) { const L = lnAt(lnGeo(T.ln), Date.now(), T.inst), v = lkAt(lkRefOf(g), T.inst), bad = Number.isFinite(L) && (k === 'sl' ? T.side * (L - v) <= 0 : T.side * (v - L) <= 0); if (bad) { toast(`${LK_LAB[k]} du mauvais côté de ta ligne d’entrée pour ${T.side > 0 ? 'un achat' : 'une vente'}.`, true); return false; } }
+  { const bad = lvBad(T, k, lkAt(lkRefOf(g), T.inst)); if (bad) { ordVib(20); toast(bad, true); return false; } }
   T.lk = { ...T.lk, [k]: lkRefM(T, k, g) }; T.state = ''; lkSync(T); return true;
 }
 const sgn2 = v => v > 0 ? 1 : v < 0 ? -1 : 0;

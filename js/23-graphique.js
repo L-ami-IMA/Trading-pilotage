@@ -836,13 +836,14 @@ function cvDrRender(x) {
   const L = cvDrList(); if (!L.length && !CV.ed && !CV.pendA && !CV.triS && !NT.d) { NT.R = new Map(); return; }
   const PW = cvPW(), PH = cvPH(), dg = cvDig();
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
-  const all = cvDrAll(), pick = typeof ordPicking === 'function' && ordPicking();
+  const all = cvDrAll(), pick = typeof ordPicking === 'function' && ordPicking(), pRef = pick ? lvRef(OT) : NaN, pEnt = pick && OT.pick !== 'line' && OT.ln ? OT.ln.did : '';
   if (CV.pendA && !(CV.ed && CV.ed.draft)) all.push({ id: '_a', type: 'pt', ut: CV.ut, a: CV.pendA });
   const tags = [], names = [], notes = [];
   for (const d of all) {
     if (d.type === 'txt') { notes.push(d); continue; }
     const col = cvCol(d), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), lw = cvWd(d) + (sel ? 0.9 : 0);
-    if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : tout ce qui peut servir s'éclaire */
+    if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : ce qui peut servir s'éclaire, jamais une ligne du mauvais côté */
+      if (l.id === pEnt || lvBad(OT, OT.pick, lkAt({ did: l.id, geo: l }, CV.inst), pRef)) continue;
       const g = l.type === 'h' ? { s0: [cvHx(l)[0], cvYp(l.a.p)], s1: [cvHx(l)[1], cvYp(l.a.p)] } : cvSegPx(l);
       x.save(); x.setLineDash([]); x.strokeStyle = pick; x.globalAlpha = 0.33; x.lineWidth = lw + 13; x.lineCap = 'round'; x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.stroke(); x.restore();
     }
@@ -1076,7 +1077,7 @@ function cvHintTxt() {
     : CV.tool === 'chan' ? (CV.pendA ? 'Touche le 2ᵉ point : la parallèle se place seule' : 'Trace un bord : la parallèle se place seule')
     : CV.tool === 'tri' ? (CV.pendA ? 'Touche le 2ᵉ point de ce côté' : CV.triS ? 'Trace maintenant l’autre bord' : 'Trace un premier bord du triangle')
     : CV.pendA ? 'Touche la pointe de la flèche' : 'Glisse du départ vers la pointe';
-  if (pk) return pk === 'line' ? (OT.wait ? 'Touche la ligne que le prix doit casser' : 'Touche la ligne où entrer') : `Touche ${({ sl: 'ton stop', tp: 'ton objectif', price: 'ton entrée' })[pk]} : un prix ou une ligne`;
+  if (pk) return pk === 'line' ? (OT.wait ? 'Touche la ligne que le prix doit casser' : 'Touche la ligne où entrer') : `Touche ${({ sl: 'ton stop', tp: 'ton objectif', price: 'ton entrée' })[pk]}${pk !== 'price' && OT.side && !(OT.mode === 'plan' && (pk === 'sl' || !Number.isFinite(ordNum(OT.sl)))) ? (pk === 'sl') !== (OT.side > 0) ? ' plus haut : prix ou ligne' : ' plus bas : prix ou ligne' : ' : un prix ou une ligne'}`;
   const d = CV.sel && cvDrList().find(x => x.id === CV.sel); if (!d) return typeof OR !== 'undefined' && OR.sheet ? '' : CV.tip || '';
   return d.lock ? 'Verrouillé : le doigt fait défiler le graphique'
     : d.type === 'txt' ? 'Glisse-la, ou touche-la encore pour écrire'

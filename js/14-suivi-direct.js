@@ -267,7 +267,7 @@ $('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol :
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 
-$('tAddBtn').onclick = () => phCan(phInstOf()) ? phOpenScen('p') : $('tFiles').click();
+$('tAddBtn').onclick = () => ctReady() ? phOpenScen('p') : phGallery({ sc: 'p', scen: 1 });
 
 /* ==========================================================================
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)
@@ -309,21 +309,6 @@ function utStrip(uts) {
   const u = uts || {}, used = UTS.filter(([k]) => (u[k] && u[k].trend) || rowsOf(u[k]).some(rowFilled));
   if (!used.length) return '';
   return `<div class="ut-seg" style="margin:4px 0 6px">${used.map(([k]) => `<span class="t-${(u[k] && u[k].trend) || 'none'}"><i></i><small>${k}</small></span>`).join('')}</div>`;
-}
-document.addEventListener('click', e => { if (e.target.closest('.utr-p img')) e.preventDefault(); }, true); /* toucher une miniature l'agrandit sans replier la ligne */
-function utReadBlocks(uts, gal) {
-  const u = uts || {}, LBL = { up: '▲ Hausse', down: '▼ Baisse', range: '↔ Range', unsure: '? Incertain' };
-  return UTS.filter(([k]) => u[k] && (u[k].trend || rowsOf(u[k]).some(rowFilled))).map(([k, l]) => {
-    const rows = rowsOf(u[k]).filter(rowFilled), tr = u[k].trend || '', caps = rows.filter(r => r.data);
-    const idx = caps.map(r => { gal.push({ data: r.data, name: r.name, note: r.note, cv: r.cv, label: `${l} · ${k}` }); return gal.length - 1; });
-    const { tags, text } = utSplitNote(rows.map(r => r.note || '').join(' · '));
-    const pill = tr ? `<span class="utr-t t-${tr}">${LBL[tr] || ''}</span>` : '<span class="utr-t">—</span>';
-    const prev = `${caps.length ? `<span class="ut-sth">${idx.slice(0, 3).map(i => `<img src="${gal[i].data}" alt="" loading="lazy" data-gz="${i}">`).join('')}${caps.length > 3 ? `<i>+${caps.length - 3}</i>` : ''}</span>` : ''}<span class="ut-stx">${text ? `<em>« ${esc(text.length > 60 ? text.slice(0, 60) + '…' : text)} »</em>` : ''}${tags.length ? `<span class="ut-stg">${tags.map(t => `<b>${esc(t)}</b>`).join('')}</span>` : ''}</span>`;
-    if (!rows.length) return `<div class="utr"><div class="utr-h"><b>${k}</b>${pill}<span class="utr-n">tendance seule</span></div></div>`;
-    let ci = 0;
-    const body = rows.map(r => { const img = r.data ? `<img src="${r.data}" alt="" loading="lazy" data-gz="${idx[ci++]}">` : ''; const n = richText(r.note); return `<div class="utread-shot">${img}${n ? `<div class="rtext">${n}</div>` : ''}</div>`; }).join('');
-    return `<details class="utr"><summary><span class="utr-h"><b>${k}</b>${pill}<span class="utr-c">⌄</span></span><span class="utr-p">${prev}</span></summary><div class="utr-b">${body}</div></details>`;
-  }).join('');
 }
 function galHtml(list, gal, label) {
   const imgs = (list || []).filter(x => x && x.data);
