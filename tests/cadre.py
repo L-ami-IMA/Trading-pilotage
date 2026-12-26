@@ -1,0 +1,43 @@
+"""Le cadre (26/12, ses captures) : l'écran garde la taille du téléphone après un onglet ou une UT qui glisse, donc rien n'est mangé en bas ni à droite du graphique, photo comprise.
+« Échelle auto », l'appareil photo et « Second regard » ne se touchent jamais."""
+from base import *
+R=[]
+def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
+FEN="[Math.max(...__m),innerHeight]"
+SUIVI="()=>{window.__m=[innerWidth];const f=()=>{__m.push(innerWidth,document.documentElement.scrollWidth);requestAnimationFrame(f)};f()}" # image par image : un onglet qui glisse ne dure que 0,2 s
+LARGE="()=>{const d=document.createElement('div');d.style.cssText='position:absolute;left:0;top:300px;width:457px;height:4px';document.body.append(d)}"
+BAS="""()=>{const r=q=>{const e=document.querySelector(q);if(!e||!e.offsetParent)return null;const b=e.getBoundingClientRect();return b.width?[b.left,b.top,b.right,b.bottom].map(Math.round):null};return {cv:r('#cv')||[0,0,CV.el.offsetWidth,CV.el.offsetHeight],dock:r('#cvDock'),uts:r('#cvUts'),keep:r('#cvKeep'),auto:r('#cvAuto'),cam:r('#cvCam'),sr:r('#srBtn')}}"""
+seul=lambda a,b:not a or not b or a[2]<=b[0] or b[2]<=a[0] or a[3]<=b[1] or b[3]<=a[1]
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    for w,h in ((448,923),(412,915),(360,640),(320,568)):
+        ctx,p,e=opened(b,'plein',w,h); k=f'{w}×{h}'
+        p.evaluate("go('prepare')"); p.wait_for_timeout(500); p.evaluate(SUIVI); mal=[]
+        for t in p.evaluate("[...document.querySelectorAll('#pTabs [data-ptab]')].map(x=>x.dataset.ptab)")*2:
+            p.evaluate("t=>document.querySelector(`#pTabs [data-ptab=\"${t}\"]`).click()",t); p.wait_for_timeout(320); f=p.evaluate(FEN)
+            if f!=[w,h]: mal.append([t,f])
+        T(f'{k} : changer d’onglet n’élargit pas la page',not mal,mal[:3])
+        p.evaluate("()=>{document.querySelector('#pTabs [data-ptab=uts]').click()}"); p.wait_for_timeout(300); mal=[]
+        for i in range(p.locator('#prepare .utv-n button, #prepare [data-utv]').count()):
+            p.evaluate("i=>document.querySelectorAll('#prepare .utv-n button, #prepare [data-utv]')[i].click()",i); p.wait_for_timeout(260); f=p.evaluate(FEN)
+            if f!=[w,h]: mal.append([i,f])
+        T(f'{k} : changer d’UT non plus',not mal,mal[:3])
+        p.evaluate("()=>{localStorage.cvTips=9;chartOpen()}"); p.wait_for_timeout(1300); mal=[]
+        for u in ('W1','D1','4H','H3','H1','M15','M10','M5','M2'):
+            p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(450); p.evaluate("()=>{CV.ym={mid:CV.last||24300,span:900};document.querySelectorAll('.toast').forEach(x=>x.remove());cvDraw()}"); q=p.evaluate(BAS)
+            if q['cv'][2]!=w or q['cv'][3]!=h or q['dock'][3]>h or q['dock'][2]>w or q['uts'][2]>w-4: mal.append([u,q])
+            if not(seul(q['auto'],q['cam']) and seul(q['auto'],q['sr']) and seul(q['cam'],q['sr'])) or not q['auto'] or not q['cam']: mal.append([u,q])
+        T(f'{k} : graphique entier sur les neuf UT, boutons séparés',not mal,mal[:2]); p.screenshot(path=f'ca-{w}.png')
+        if w>=412: T(f'{k} : « Échelle auto » et l’appareil photo sur la même ligne',abs((q['auto'][1]+q['auto'][3])-(q['cam'][1]+q['cam'][3]))<=2,q)
+        p.evaluate("()=>{PHO.mode={to:{sc:'p',ut:'W1'},inst:CV.inst,lv:[],free:false};phBar();cvDraw()}"); p.wait_for_timeout(300); mal=[]
+        for u in ('W1','D1','H3','H1','M15','M5'):
+            p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(450); p.evaluate("()=>{CV.ym={mid:CV.last||24300,span:900};cvDraw()}"); q=p.evaluate(BAS)
+            if not q['keep'] or q['keep'][3]>h-4 or q['keep'][2]>w-4 or q['auto'][2]>w-54: mal.append([u,q])
+        T(f'{k} : photo cadrée à la main, « Garder » entier sur chaque UT',not mal,mal[:2]); p.screenshot(path=f'ca-{w}-photo.png'); T(f'{k} : aucune erreur',not e,e[:2]); ctx.close()
+    # une page trop large, quelle que soit la cause (le cas de son téléphone : 457 au lieu de 448)
+    for nom,sans in (('',False),(' (même si le téléphone ignore la consigne de largeur)',True)):
+        ctx,p,e=opened(b,'calme',448,923)
+        if sans: p.route('**/beta/',lambda r:r.fulfill(content_type='text/html',body=open(os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),'beta','index.html'),encoding='utf-8').read().replace('minimum-scale=1,',''))); p.reload(); p.wait_for_timeout(1500)
+        p.evaluate(LARGE); p.wait_for_timeout(300); f=p.evaluate("[innerWidth,innerHeight]"); p.evaluate("chartOpen()"); p.wait_for_timeout(900); q=p.evaluate("[CV.el.offsetWidth,CV.el.offsetHeight,CV.w,Math.round($('cvDock').getBoundingClientRect().bottom)]"); T('page trop large derrière : le graphique garde la taille de l’écran'+nom,q==[448,923,448,923] and (f==[457,942])==sans,[f,q]); ctx.close()
+    b.close()
+print(f'{sum(R)}/{len(R)}')

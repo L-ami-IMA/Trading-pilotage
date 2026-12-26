@@ -3074,3 +3074,13 @@ body.typing .a-dock{display:none}
 @media(max-width:379px){.vt-bar>button,.vt-bar>.q{font-size:13px;gap:5px;padding-left:9px}.vt-bar .q>button{padding:0 9px;font-size:13px}.vt-seg button b{font-size:12.5px}.vt-seg button small{font-size:10.5px}.vt-bar.two i{display:none}}
 @media(max-width:350px){.vt-bar.two>button{padding-left:8px;font-size:12.5px}.vt-bar.two>button>b{padding:0 7px;font-size:12px}}
 @media(orientation:landscape) and (max-height:500px){.vt-bar{display:none}}
+
+/* « Échelle auto » et l'appareil photo (26/12, sa capture) : côte à côte, centrés sur la même ligne, jamais l'un sur l'autre ; sans appareil photo, le bouton reprend sa place */
+.cv-auto{right:102px;bottom:24px}
+:is(.cv:is(.ph,.trc,.wt,.idc-on,.xn,:has(.cv-selbar:not(.hide))),body.or-on .cv) .cv-auto{right:60px}
+@media(max-width:379px){.cv-auto{bottom:68px;right:60px}}
+.cv:has(.cv-lnbar:not(.hide)) .cv-auto{bottom:96px}.cv:has(.vt-seg:not(.hide)):has(.cv-lnbar:not(.hide)) .cv-auto{bottom:154px}
+/* sur son téléphone, la page était 9 points trop large, et le graphique avec elle : bas et droite mangés (26/12). Android agrandit tout ce qui est fixe dès qu'une page dépasse.
+   Trois verrous : `minimum-scale=1` (index.html), le graphique jamais plus grand que l'écran, et les onglets qui glissent coupés au bord (seul dépassement trouvé ici, bref) */
+.cv{max-width:100vw;max-height:100dvh}
+@media(max-width:700px){main{overflow-x:clip}}

@@ -118,6 +118,13 @@
     Le bouton « Style » montre le vrai trait. Un outil en main : « Enchaîner » (`CV.many`, l'outil reste) et « Fini » à la place d'« Ordre ». Appareil photo caché pendant qu'un trait est choisi (il couvrait son bout).
   · Téléphone couché : une seule rangée de commandes, ticket à droite. Piège : `.pl` est déjà une classe (plan du jour) → `.or3`.
 
+## Le cadre
+
+- L'ÉCRAN NE DÉPASSE PAS (26/12, 18 h 37, ses captures : bas de « Garder » mangé en photo cadrée à la main, sur certaines UT seulement). Mesuré : graphique de 457 × 942 au lieu de 448 × 923. Android agrandit tout ce qui est `position:fixed` dès qu'une page, même cachée derrière, dépasse en largeur ; on voit alors un morceau de l'écran.
+  · Verrous : `minimum-scale=1` (balise viewport), `.cv{max-width:100vw;max-height:100dvh}`, `main{overflow-x:clip}`. Ne pas les retirer. Seul dépassement trouvé ici : les onglets de Préparer qui glissent de 10 points, 0,2 s ; pas prouvé que c'était le sien.
+  · Piège des essais : `innerWidth` s'élargit AVEC la page. Comparer à la largeur du téléphone, jamais à `innerWidth` (`hasard.py` ne voyait rien pour ça). Son téléphone : 448 × 923. Essais : `tests/cadre.py`.
+  · « Échelle auto » et l'appareil photo : côte à côte, sur la même ligne ; l'un au-dessus de l'autre sous 380 px.
+
 ## Menu rond et neuf UT
 
 - MENU ROND ET NEUF UT (24/12, 13 h 27, à sa demande ; `beta/js/47-menu-rond.js`, `23-graphique.js`). Essais : `tests/rond.py`.
