@@ -1,0 +1,205 @@
+# Écrans : Accueil, Préparer, Journal, Évolution, Réglages
+
+> Paragraphes écrits au fil des jours. La racine et `beta/` sont identiques depuis le 25/12/2026 : « encore dans la version en service », « dans la bêta seulement » ou « pas encore publié » ne sont plus vrais.
+> Ce fichier dit comment ça marche et pourquoi. Quand un comportement change, corriger le paragraphe au lieu d'en ajouter un.
+
+## Allègement du 22/12
+
+- ALLÈGEMENT DU 22/12 (à sa demande : aucun doublon, aucune friction, puisque l'appli passe les ordres). Règle : chaque info se saisit UNE fois et
+  s'affiche à UN endroit ; ce que cTrader sait ne se demande plus.
+  · Préparer = 4 étapes (Marché, Scénario, Trade, Confrontation) ; l'ancienne étape Go est la zone `#goZone` à la fin de la confrontation
+    (`setPTab('go')` y mène) : elle ne montre que ce qui bloque encore (`renderWork`). Les RÈGLES de blocage n'ont pas changé, sauf le « timing » :
+    entrée sur niveau = automatique quand l'ordre part de l'appli (il attend le prix) ; après un signal = « Il est là » ou « 📏 L'appli l'attend »
+    (`goWait` → `ordFromPrep({ wait })` → ligne à casser, alerte lourde si l'entrée choisie n'attend pas le signal).
+  · Question « signal » seulement en Confirmation (`sigReal` : « Aucun », « Entrée sur niveau. »… ne sont pas des signaux ; avant, ça bloquait le feu vert).
+  · Cartes repliables : UN bouton. Il ouvre la prochaine question indispensable vide (« Suivant › »), sinon il ferme la carte et c'est tout (« ✓ C'est noté », `foldNextOf`).
+  · « 📈 Placer sur le graphique » (fiche et analyse) : `ordPlanOpen('t' | 'a')`, ticket en mode `plan` (jamais d'envoi, jamais de brouillon) : 3 touches
+    entrée → stop → objectif, sens déduit du stop, écrit dans les champs à la fermeture (`ordPlanWrite`). Montants $ des lignes de prix masqués.
+  · Lot automatique depuis stop + risque (`lotFill`) jusqu'à ce qu'il écrive un autre lot ; vider le champ = automatique.
+  · Carte « En cours » (ouverte chez cTrader) : 📈 Graph (`opGraph` : instrument, UT où l'entrée est visible, niveaux dans l'échelle `OR.posFit`, flèche
+    d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer.
+  · Voie « Préparées » : ⚡ Passer l'ordre (`data-ord-go`, direct au ticket si tout est vert) ; ordre en attente (`ordPendOf`) → Graph / Gérer l'ordre,
+    jamais « pas prise » tant que l'ordre vit. Ordre annulé appli fermée → `status: 'gone'` (`ordReconcile`).
+  · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
+  · Fiche d'une position cTrader : entrée, lot, heures, sortie, résultat, BE / partiel / suiveur en lignes de faits (`.ct-facts`, « corriger » pour ouvrir, `emFacts`) ;
+    « en profit ? pic ? » rempli par les bougies M1 (`ctPeakScan`, 0,1 à 0,5 R = la question reste).
+  · SÉCURITÉ : après un toucher sur le graphique, le ticket ignore 450 ms de clics (`ordTapGuard`) : il change de taille sous le doigt, le même toucher tombait sur « Vendre ».
+    Sens contraire à la fiche = alerte lourde.
+  · Non géré : les niveaux d'« entrée fractionnée » ne partent pas avec l'ordre (dit dans le ticket) et une 2ᵉ position ouverte à part est comptée sans fiche.
+
+## Onglets
+
+- ONGLETS (22/12 au soir, à sa demande) : Préparer · Graphique · Accueil · Journal · Évolution, icônes au trait dans `index.html` ; Réglages = bouton de l'en-tête (`go('backup')`, onglet sur écran large).
+  « Graphique » (`data-page="chart"`) n'est pas une page : il ouvre `chartOpen()` par-dessus l'écran en cours, « retour » y ramène. Point bleu = position en cours, Préparer et Graphique
+  pâlis en Stop sans position ouverte (`navSync`, jamais bloqués). Plus de bouton Graphique dans l'en-tête ni sur l'Accueil (doublons).
+  · L'écran « Exécutée » N'EXISTE PLUS (ni `#exec`, ni les champs `x…`, ni le sas « Es-tu déjà dans le marché ? » ; `settings.sasLog` gardé). Ce qui le remplace, `beta/js/32-position-ailleurs.js` :
+    position cTrader ouverte = fiche créée seule (26) ; déjà clôturée = une touche, « Créer sa fiche » (`nxFromCt` → `opAdopt` + `ctApplyPatch`) ; prise ailleurs ou sans cTrader = feuille `.nxs`
+    (bas du Journal, et Accueil si cTrader n'est pas branché) : le strict nécessaire, le reste se remplit dans la fiche.
+  · Fiche prise sans préparation : « Ce que montre le graphique » (faits, raisons, temps de vie ; `cFx`, préfixe `c`) au lieu de « Ai-je un vrai avantage ? », et plus de comparaison à un plan qui n'existe pas (`renderSnap`).
+
+## Accueil
+
+- ACCUEIL (`beta/js/28-accueil.js`, refonte du 22/12, à sa demande : visuel, pratique, envie de venir). `renderHome` est là, tout en `hm*`, style en fin d'`app.css`.
+  · Ordre de l'écran : date + pastille cTrader · protocole · ANNEAU · positions ouvertes (`#hLive`, `#lane-live`) · une carte d'attention (`#hWatch`) · pause · plan du jour (une ligne,
+    `hmPlanRow`) · « Préparer une position » + 3 tuiles · À faire (`#hTodo`, une ligne dépliable par tâche, `#lane-<clé>`, la première ouverte) · Ta progression (20 cases, 7 jours) · Ton cap.
+  · L'anneau (`hmRing`) = un segment par position permise (`dayMaxPos`). Il est ENTIER le matin et s'use : plein = disponible, fin = utilisé (✓ / ✕ / horloge = bilan à faire), bleu = en cours.
+    Règle de fond : rien ne récompense le nombre de trades (étude OSC : des points pour trader → 39 % de trades en plus) ; un jour sans position est un jour tenu. Pas de prix qui défilent ni de gain en €.
+    Position ouverte = anneau réduit (`.mini`). Toucher l'anneau = d'où viennent les chiffres (`hmInfoHtml`).
+  · « Clore ma séance » SUPPRIMÉ (plus de `syncLog` lu ; données anciennes gardées) : cTrader sait seul ce qui est ouvert, clôturé ou à relier → pastille `hmSync` (à jour / n à relier / injoignable), toucher = synchro.
+  · Verdict : `hmVerdict` (ok / warn / bad). En Stop : ni « Préparer » ni « Graphique » proposés, « Relire mes positions du jour » si le jour a des positions.
+  · Parade du plan affichée une seule fois : dans la carte d'attention si l'obstacle arrive (`hmRuleNow`), sinon dans la ligne du plan. Bilans attendus sous 48 h = 1ʳᵉ ligne d'À faire (`bil`).
+  · `hmSet(id, html)` n'écrit que si ça change (panneau ouvert et animations gardés) ; jamais de redessin pendant une saisie (`hmTyping`) ni un appui maintenu. L'ouverture des lignes est posée APRÈS le rendu (`hmLaneShow`).
+    Aller à une ligne depuis ailleurs : `hmGo('live' | 'ct' | …)` ; `goHomeTo(id)` ouvre la ligne qui contient la fiche.
+
+## Préparer
+
+- PRÉPARER (depuis le 24/12 au soir : UNE seule fiche, voir « UNE IDÉE = UN SEUL FIL » ; tout ce qui est dit plus bas du formulaire Analyse, `ap*`, `#aFormTabs`, n'existe plus) (`beta/js/29-preparer.js`, refonte du 22/12, à sa demande : même esprit que l'Accueil). Mise en page seulement : les RÈGLES restent dans
+  `updatePrepareStatus` / `renderWork` / `renderConfront`. Tout en `pp*` (position) et `ap*` (analyse), style `#prepare …` en fin d'`app.css`, sans cadres imbriqués.
+  · LA PISTE (`#pTabs`, `#aFormTabs`, classe `.pt`, `ppTrack`) : un segment par étape, qui se REMPLIT (`ppRatios`, `apRatios`) ; l'anneau de l'Accueil s'use, la piste se remplit : on récompense la préparation, jamais le trade.
+  · Le titre = le trade en cours (`ppHead` : instrument, sens, mode, UT dans le sens, ratio, risque). LA STRUCTURE = les tendances dessinées de W1 à M5, grands mouvements puis petits (`ppUtPath`, dans `#pUtAlign` / `#aUtAlign`).
+  · PARTIR D'UNE ANALYSE (`beta/js/34-partir-analyse.js`, 23/12, à sa demande) : plus de choix « Importer / Lier ». Fiche vide = une porte d'entrée (3 analyses vivantes, dessinées, une carte = une touche),
+    puis « ou sans analyse ». `paState` dit ce que le prix a fait depuis (`rdSince` : distance, entrée touchée, stop touché = morte, objectif atteint = partie sans toi). Analyse reprise → étape Marché, UNE question :
+    « Toujours vraie ? » (attente : « C'est arrivé ? »). Réponse : champ `tAnaOk` = `<id>|ok|chg|no|<date>`. Aucun blocage ajouté ; une analyse « j'attends » ne bloque plus le feu vert une fois répondu « c'est arrivé »
+    (avant, il fallait la délier). Fiche commencée sans analyse : une seule proposition, même instrument, encore vivante.
+  · CE QUE L'APPLI VOIT (`beta/js/33-lecture-graphique.js`) : `rdRead` (traits à moins de 3 tolérances ou ¼ du stop de l'entrée, passages et cassures par `lnEvents`), `rdTrend` (plus grande UT utile au mode), `rdChart`
+    (petit graphique : bougies grises, lignes proches en jaune, trois prix en couleur ; le toucher ouvre le vrai). Lecture seule, connexion à part si besoin (`rdConn`). Elle ne propose que ce qu'il a TRACÉ, ne coche jamais seule.
+  · CONFRONTATION (`beta/js/35-confrontation.js`, 23/12, à sa demande) : cartes, une ouverte à la fois : Le graphique → Ton temps de vie (facultatif) → Ta tête → Si ça tourne mal → Le miroir → verdict.
+    « Qu'est-ce qui est présent ? » = OÙ tu es (`FX_PLC` : S/R, niveau, oblique, canal, triangle, zone de départ, plus haut / plus bas, prix rond, gap ; plus d'« Autre indicateur » : il ne travaille que le prix), puis ce que le prix FAIT :
+    numéro du passage (`F.ps` 1 à 4) et réaction (`F.re` : arrive, rejette, casse, casse et revient, fausse cassure, se resserre). Pas encore de réaction = « Tu attends quoi ? » rejet ou cassure (`F.ex`), décidé avant.
+    `fxMove` range tout dans `F.el` : pour les points, seuls comptent COMME AVANT le 3ᵉ passage et UNE réaction faite ; le 2ᵉ passage est noté, sans point (à lui de décider). Plus haut / bas et prix rond vérifiés sur les bougies (`rdCheck`).
+    Le poids, le courant ; pré-lu sur le graphique (« C'est bien ça » / « Corriger »).
+    Coché mais pas tracé = dit, jamais bloqué. La tendance vient de l'étape Marché (`F.trA`), la contradiction est dite. Refus = verdict tout de suite, plus de questions inutiles, « Je ne la prends pas » (marche aussi fiche incomplète).
+    `cfTrack` : réponse passée de non à oui après un refus → `tFx.chg`, redite dans le miroir. `tFx.seen` = éléments vus par l'appli. Règles INCHANGÉES : `renderConfront` (rd = refus, or = incomplet), `fxCalc` (points).
+    Chiffres (`cfStats`) : en R, au moins 3 trades, les pires d'abord, 3 lignes au plus. « Suivant » dans la carte quand le clavier est ouvert. `fxHtml('c')` = mêmes tuiles pour la fiche du Journal.
+  · Situation (`ppSitHtml` dans `#pStateCard`) : UNE fois, en tête de Marché, avec « Ton état ? » quand il est exigé (avant : affiché « facultatif » alors qu'il bloquait). `setPTab('state')` = étape Marché, en haut.
+  · Barre du pouce (`ppSync`, `ppSyncA`) : « Reste ici » = ce qui manque à l'étape affichée (`prepTodo` + mode, type d'entrée, scénario, demandés mais non bloquants) ; UN gros bouton : « Suivant », puis « Passer l'ordre »
+    à la dernière étape ou quand tout est vert. « Garder » seulement si la fiche est complète. Remarques (`#tCheckNotes`) seulement aux étapes Trade et Confrontation.
+  · `newTrade()` reprend une fiche commencée au lieu de l'effacer (`ppDirty`) ; « Vider » = deux touches. Bandeau `#sessionBar` masqué sur Préparer. Première capture d'une analyse : l'éditeur de captures s'ouvre seul.
+
+## Une idée = un seul fil (fiche unique)
+
+- UNE IDÉE = UN SEUL FIL (24/12, 23 h 10, son accord : « ça passe toujours par une analyse qui finira par une position mise en place et une prise d'action ou une invalidation.
+  Même si je ne le fais pas toujours, c'est vers quoi je tend »). Essais : `tests/idees.py`.
+  · LA FICHE UNIQUE (`54-fiche-unique.js`) : le formulaire « Analyse » N'EXISTE PLUS (ni `#prepAna`, ni `#prepTabs`, ni les champs `a…`, ni `newUT` / `newA`). Un seul parcours, Marché · Scénario · Trade · Confrontation, et « Garder » à tout moment (`fuKeep`).
+    Pas finie = une idée dans `analyses` (champs AF comme avant + `a.f` = tous les champs du formulaire, sauf ce qui se répond « maintenant », `FU_NOW`). Finie = une fiche dans `trades`, reliée à son idée. Deux stockages gardés, rien à convertir.
+    `positionFromAnalysis` = rouvrir une idée, quel que soit l'endroit : question « toujours vraie ? » seulement si elle a plus d'une heure, sinon la première chose qui manque (`fuFirst`). Une idée déjà suivie d'une position n'est jamais réécrite : on en crée une autre.
+    Ouvrir autre chose garde l'idée en cours toute seule (`fuPark`, avant : perdue) ; une fiche DÉJÀ enregistrée et modifiée à la main demande un 2ᵉ toucher (`fuFree`). Ancien brouillon d'analyse : converti une fois (`fuOldDraft`).
+  · LISTE (`52-idees.js`, `idList`, `idLive`) : étapes came / prep / opp / armed / wait / draft. L'Accueil a UNE ligne, `#lane-idee` (avant : `prep`, `armed`, `opp`, `wait` ; `ID_KEY` redirige les anciens noms). Même liste en tête de Préparer (`renderBridge`).
+    « Ranger » = `a.end` { k: inv | left, at }, avec « Remettre » ; elle reste dans Journal → Idées (ancien onglet « Analyses »). Plus de 14 jours sans rien = hors de l'Accueil, sauf ce que l'appli surveille encore.
+  · SUR LE GRAPHIQUE (`idDraw`, `idTap`, `idChrome`) : étiquette à gauche + pointillé fin, couleur du sens ; stop et objectif seulement une fois touchée ; une seule étiquette par bord pour ce qui est hors de l'écran. Rien pendant un ticket, un tracé, une photo, en grand ; jamais une idée morte. Réglage `CT.cvPlan`.
+    Piège rencontré : la carte naît sous le doigt, le même toucher tombait sur « Préparer » → ses boutons sont inertes 400 ms (`ID.at`). Même garde pour le choix de l'attente.
+  · « J'ATTENDS » SURVEILLÉ (`53-attentes.js`) : étape Trade → « J'attends » (`tKind`), posé sur une ligne ou un prix : touche, clôture au-dessus, clôture au-dessous (D1 à M5). `a.watch` { k, ut, inst, did, geo, p, at, on0 }, arrivé = `a.hit` { at, p }. Le trait déplacé est suivi ; oblique = jours fermés d'abord (`fmEnsure`).
+    Appli ouverte : chaque minute si une connexion est déjà là, sinon toutes les 3 minutes. Fermée : rattrapé à l'ouverture, à la bonne heure, même après plusieurs jours (`wtBars` remonte les bougies). Prévient seulement : ne prépare rien, n'envoie rien. Tant qu'il attend, la fiche ne part pas (« ce que tu attends »).
+    PAS POSSIBLE aujourd'hui : prévenir appli fermée (le robot n'a aucun moyen de notifier le téléphone).
+  · POINT DU MATIN (`mn*`, même fichier, `#hMorn`) : après 4 h d'absence (`localStorage tp-matin…`), ce que ses lignes M15 et plus et ses idées ont vécu. Traversée, touchée et tenue, prix dessus, proche. Pas affiché journée finie. « Vu » le referme.
+  · TES LECTURES (`55-lectures.js`, Évolution → Résultats) : entrée, stop et objectif écrits avant = une lecture, prise ou pas, jugée avec les bougies (M15, puis M1 dès qu'une bougie contient deux niveaux). `x.rd` { r: ok | ko | miss | inv | none | nd, at, k, R, t0 } ; niveaux changés = nouvelle lecture, l'ancienne reste dans `x.rdOld`.
+    Comparées au hasard avec ses ratios (1 / (1 + R)) ; « trop tôt » sous 20 ; « mieux que le hasard » seulement à 1,6 écart type. JAMAIS d'argent ni de R manqué. Position sans fiche, fiche faite après coup, suiveur sans objectif : pas comptés.
+  · TA LEÇON (`cfLesson`, 35) : sous « Le graphique » dans la Confrontation, une seule, même endroit et même réaction (à défaut même endroit), un trade avec écart d'abord. Rien de pareil = rien.
+  · « FAITE DANS LA FOULÉE » (moins de 3 min avant l'entrée) : le compte part du moment où l'IDÉE a été gardée, pas de la fiche finie (son « Oui », 25/12, 3 h 01 ; `thinkTs`, `ideaTs` dans 19). Même instrument seulement, la plus ancienne des idées reliées ;
+    sans idée, la fiche elle-même, comme avant. Les situations déjà figées dans une fiche (`t.sits`) ne changent pas.
+  · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
+
+## Préparer sous le pouce
+
+- PRÉPARER SOUS LE POUCE (26/12, 0 h 55, ses remarques). Essais : `tests/photo.py`, `preparer.py`, `onglets.py`.
+  · BARRE DU BAS : Accueil · Graphique · PRÉPARER · Journal · Évolution. Préparer au centre, plus large et surélevé (« trop loin du pouce, défaut majeur, c'est l'étape la plus importante »), à plat dès qu'une autre barre est au-dessus. `SCREENS` (glissé) suit le même ordre.
+  · LE MODE N'EST PLUS DEMANDÉ AU DÉBUT (« je n'en sais rien encore ») : étape Trade, sous l'objectif. Ce que l'objectif exclut est pâli, rien n'est choisi à sa place ; une fois choisi, les UT de ce mode pas encore lues sont dites, avec « Les lire ».
+    Les six UT sont toujours affichées (plus de `utMore` ni de filtre) ; étape Marché pleine = instrument + 4 tendances. Règles de blocage inchangées.
+  · PHOTO EN UN TOUCHER : `.ut-cam` sur chaque ligne d'UT, à côté du « + » (`phOne`, `phRow`) : photo prise sans ouvrir le graphique, puis sa miniature (toucher = grand, annoter). Plusieurs touchées = à la file.
+    Derrière le « + » : Cadrer moi-même, Importer une image, Écrire une note, Repères, en toutes lettres. Deux dessins distincts : `CV_I.snap` (appareil plein de bougies), `CV_I.imp` (image et flèche). « Photo de mes UT » est passée SOUS les lignes (au-dessus, elle les poussait sous le doigt).
+  · « MON SCÉNARIO » n'ouvrait que la bibliothèque : reproduit SANS instrument choisi (le bouton retombait en silence sur la galerie). Maintenant « Dessiner mon scénario » ouvre toujours le graphique, même sans instrument (l'idée prend celui de la photo, `m.free`) ;
+    il choisit l'UT, « Dessiner dessus » prend la photo et ouvre l'éditeur aussitôt (`phDraw`, après le « retour » du graphique : `phThen`). Importer = à côté, nommé, éditeur aussi. `#tFiles` n'existe plus.
+  · Corrigé au passage : « + » puis « Note » ne faisait que replier ; on ne pouvait pas écrire sans photo.
+
+## Relire une idée
+
+- RELIRE UNE IDÉE (`66-lire-idee.js`, `av-*`, `utv-*`, même message : « lecture par unité de temps, catastrophique »). Essais : `tests/relire.py`.
+  · `showA` : titre et distance à l'entrée → Ma lecture → Mon scénario (le principal en grand, puis alternative et annulation, prix à droite, photo) → Mes unités de temps → Mes niveaux ou Ce que j'attends → positions nées de l'idée → Gérer. Texte 16 px au moins, aucun cadre dans un cadre, plus d'onglets.
+  · UNE UT À LA FOIS (`utReadBlocks`) : rangée à toucher ou image à glisser, texte d'abord, photo en grand. Même bloc dans la fiche d'une position. « Pourquoi elle mérite ton capital » est affiché (avant : nulle part).
+  · Barre sous le pouce : Graphique + « Préparer la position » / « Reprendre cette idée ». Ranger et Supprimer en bas, chacun dit ce qu'il fait ; supprimer demande avant.
+
+## Journal
+
+- JOURNAL (`beta/js/30-journal.js`, refonte du 22/12, à sa demande : même esprit). `renderTrades`, `renderSkipped`, `renderAnalyses` sont là ; tout en `j*` / `a*`, style « JOURNAL » en fin d'`app.css`.
+  · UNE COULEUR = UN SENS : vert = règles tenues, rouge = écart, bleu = bilan à faire (`jTone`, tiré de `hmTone`). Gain ou perte = hauteur (au-dessus / au-dessous de zéro), jamais la couleur ; le R est écrit en blanc.
+  · LA FRISE (`jFrise`, 26 dernières clôturées, au doigt) ; sa légende (tenues / écarts / bilans) EST le filtre (`jStatus` = ok / ko / bil). Autres filtres dans le tiroir (`jFiltHtml`), seulement ceux qui ont des positions.
+  · LE TRACÉ (`jTrace`, petit dans la liste, grand en tête de fiche) : schéma fait avec les vrais chiffres (entrée, partiel, plus haut `latAuto.r`, sortie, après), entre stop et objectif ; pas une courbe de prix.
+  · Liste par aujourd'hui / hier / semaine. « Plan respecté ? » se répond dans la liste (`jPlanSave`, même champ `close.plan` que le bilan). Le calendrier de discipline reste dans Évolution (pas de doublon).
+  · Fiche : ‹ › passe à la voisine (`jIds`, sans empiler l'historique), 5 cases = les 5 règles ; en écriture, étapes qui se remplissent et UNE barre d'action (celle du bas).
+
+## Des blocs qu'on distingue
+
+- DES BLOCS QU'ON DISTINGUE (25/12, 21 h 26, sa capture du Journal : « les séparations ne sont pas assez claires, tout s'enchaîne »). Visuel seulement. Essais : `tests/visuel.py`.
+  · Journal, Positions et Idées : un titre de groupe avec son filet et 32 px au-dessus, UNE position = UNE carte plus claire, 9 px entre deux, « Plan respecté ? » dans un bandeau plus sombre de SA carte. Ce qui est en cours est sur fond bleu (maintenant), le reste gris-bleu (passé).
+    À garder pour toute liste : jamais deux lignes seulement séparées par un trait d'un pixel à peine visible.
+
+## Niveaux de la fiche
+
+- NIVEAUX DE LA FICHE (25/12, 23 h 32, sa capture : « ça ne s'inscrit pas »). Affichage seulement, aucune donnée perdue ni changée. Essais : `tests/visuel.py`.
+  · DÉFAUT : dans « Prévu → réel », les chiffres étaient dans des cases de classe `cv`, le nom du graphique plein écran (`.cv{display:none}`) : cachés sur TOUTES les fiches depuis l'arrivée du graphique. Maintenant `cvl`. Corrigé en service depuis la v13.
+    Piège à retenir : une classe courte (`cv`, `en`, `pl`, `lb`, `sl`…) est déjà prise ailleurs ; vérifier dans `app.css` avant d'en créer une. Aucun autre texte caché de cette façon (tous les écrans passés en revue).
+  · Prise sans fiche (`source: 'retro'`) : plus jamais « conformes au plan » (`levelsHtml`) ; niveaux de l'entrée, puis de la fin s'ils ont bougé ; « pas vu » si le stop de départ n'a pas été lu. Perte au stop et gain visé calculés quand ils ne sont pas écrits.
+  · R réalisé en blanc ; jusqu'à −1,1 R au stop = « prix un peu glissé », et plus « perte au-delà du stop initial ».
+
+## Origine et clôture d'une position
+
+- ORIGINE ET CLÔTURE D'UNE POSITION (`beta/js/39-origine.js`, 23/12, à sa demande). Son cas : entrée sur ligne désarmée, puis position rapide sans fiche → reliée à la fiche désarmée, « fermée à la main », « gain mérité ». Règles :
+  · Un ordre parti de l'appli SANS fiche (`ogFree`, su par `orSent`) ne se fait jamais proposer une fiche : la sienne se crée seule, même s'il est fermé avant la synchro (`ogAdopt`). Une fiche désarmée, annulée ou expirée (`ogOff`),
+    ou prévue à plus de 1,5 stop du prix (`ogFar`), n'est jamais proposée ; elle reste choisissable dans « Une autre fiche… ».
+  · `CT.orSeen[posId]` = commentaire, stop et objectif vus tant que la position est ouverte (`ogMemo`), complétés après la clôture par ses ordres (`ogScan`, 12 par synchro, plus rien demandé une fois la sortie connue).
+    Trois chemins (23/12 après-midi, sa sortie au suiveur avait été devinée « SL auto ») : l'ordre de clôture reçu en direct (`ogLive`), les ordres de la position SANS dates (2183), l'ordre de clôture par son numéro (2181).
+    Avant, 2183 partait avec plus de 14 jours de dates et abandonnait après 3 échecs sans trace : cause probable, PAS prouvée. Refus gardé dans `err` et affiché sur la fiche (« Deviné d'après les prix : … (CODE) ») ;
+    3 essais, puis un toutes les 6 h ; réseau coupé = pas compté ; `OG_V` à augmenter si la façon de demander change (tout ce qui n'est pas lu est redemandé). Essais : `tests/origine.py`.
+    Sa capture de 14 h 05 : « cTrader n'a pas encore répondu » (aucun refus noté). Trois défauts possibles, corrigés tous les trois, sans savoir lequel jouait : synchro au plus toutes les 5 min, fiche ouverte pas redessinée après une synchro,
+    demande sans réponse (délai dépassé) prise pour une coupure et jamais notée. Désormais la fiche ouverte sur une clôture devinée demande elle-même (`ogAuto` → `ogNow`, une fois par ouverture de l'appli, puis « Redemander »),
+    montre l'attente, puis la réponse ou la raison (`ogStateHtml`) ; `howFix` corrige aussitôt, jamais pendant la saisie. `rdConn` peut prêter la connexion d'un autre écran, fermée quand on le quitte : `ogNow` réessaie une fois.
+    `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
+  · Fiche mal reliée : `ogWrong` → ligne « Fiche à vérifier » sur l'Accueil et carte en tête de fiche (« C'est bien elle » / « Séparer », `ogSplit`) ; sinon lien « Ce n'est pas cette position ? » (deux touches) dans toute fiche reliée.
+
+## Le film d'une position
+
+- LE FILM D'UNE POSITION (`beta/js/40-film.js`, 23/12, à sa demande ; `fm*`, style « LE FILM »). En tête d'une fiche clôturée, à la place du schéma (`jTrace` reste le repli : sans cTrader, hors ligne, bougies trop anciennes).
+  · Trois temps, chacun à son échelle : un peu avant, pendant (blanc), jusqu'à 24 h après (gris), arrêté au premier niveau touché. Orientation du vrai prix (vente : objectif en bas). Stop déplacé = marche orange. Au doigt : heure, prix, R.
+  · « Contre toi » / « Pour toi » (`mae`, `mfe`), puis UNE réponse (`fmSay`) : garder aurait donné quoi. Après un TP : jusqu'où c'est allé avant de revenir à l'entrée. Sous une sortie à la main, la moyenne (`fmAvg`, dès 5) : un cas ne prouve rien.
+    Un écart au plan qui a bien tourné reste un écart, et c'est écrit.
+  · Prudence : minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté : un niveau effleuré peut différer de cTrader). Gardé dans meta `film-<id>` (hors sauvegarde), résumé dans `t.film`.
+  · Piège : la classe CSS `lb` est celle de la visionneuse (`popstate` la cherche) ; ne jamais la réutiliser.
+
+## Évolution
+
+- ÉVOLUTION (`beta/js/31-evolution.js`, refonte du 22/12, à sa demande : même esprit). `renderEvolution` est là, tout en `ev*`, style « ÉVOLUTION » en fin d'`app.css`. Onglets d'abord (clés inchangées
+  week / disc / stats / mind = Bilan / Règles / Résultats / Mental), période (`ePer`), puis UNE réponse en titre (`evHead`) et UN dessin.
+  · LA PENTE (`evSlope`) : une colonne par jour / semaine / mois, remplie à hauteur de la PART de règles tenues, jamais du nombre de trades. Le titre suit le dessin (2ᵉ moitié de la période face à la 1ʳᵉ), la période d'avant est écrite à côté.
+  · Mêmes couleurs et mêmes comptes que le Journal (`evCnt` → `jTone`) ; un résultat s'écrit en blanc. Violet = lecture du marché (à ne pas confondre avec la discipline).
+  · Résultats : deux lignes (règles tenues / écarts), au doigt ; face à face seulement avec `CMP_MIN` positions de chaque côté, les autres nommés en une phrase. Détail rare replié (`evLane`, conclusion sur la ligne).
+  · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).
+
+## Réglages
+
+- RÉGLAGES (`beta/js/45-reglages.js`, 24/12, à sa demande ; `st-*`, style « RÉGLAGES »). En haut « Sauvegarder » et cTrader, puis sa journée dessinée (`setDrawHtml` : une case par position, trait rouge = ligne d'arrêt), qui suit la saisie.
+  · Dix lignes dépliables (`set-<clé>` : lim, risk, etat, sty, gage, inst, ct, acct, aff, sav), valeur du moment écrite dessus, une seule ouverte ; y aller d'ailleurs : `setGo(clé)`. Mêmes champs et mêmes id qu'avant, liste vérifiée dans l'essai.
+  · Barre du pouce `#setDock` seulement si quelque chose a changé (`setDiff`) : « Tout de suite » / « Demain ». Contrat d'Ulysse INCHANGÉ ; la raison (`#sWhy`) n'est demandée que pour assouplir, dans une feuille avec « Garder ma règle ». Quitter sans enregistrer = saisie gardée et dite (`setLeave`, `SET.keep`).
+  · DÉFAUT CORRIGÉ : « Enregistrer les réglages » ne gardait qu'une liste de champs et effaçait couleurs des UT (`utSty`), sortie par défaut (`exitDef`), options de suiveur (`trailOpts`). Maintenant tout est gardé (`setRead` part de `settings`). **Encore dans la version en service** pour les deux derniers.
+  · Favoris et valeurs du point = une table (`pvTable`), qui écrit dans `sFavs` et `sPv` (formats inchangés). La fausse phrase « ne passe jamais d'ordre » a disparu du branchement cTrader.
+
+## Mon état
+
+- MON ÉTAT (`02-activation.js`, 24/12, à sa demande ; `en-*`, style « MON ÉTAT »). Deux colonnes réglées au doigt (ressenti, envie de cliquer ; pointillé = seuil rouge) à la place de la jauge et des deux curseurs ; trois vues (`actShow`, `goAct`) : Maintenant, Ma journée (courbe, entrées à toucher, relevés), Mes chiffres.
+  Relevé, seuils, pauses, respiration : inchangés. Les phrases sont SOUS les colonnes : au-dessus, elles les faisaient bouger sous le doigt. Déclencheurs en icônes au trait (`TRIG_IC`), partout. Essais des deux écrans : `tests/reglages.py`.
+
+## Comportement maintenant
+
+- COMPORTEMENT MAINTENANT (même message : « on remet le visuel et l'agencement au goût du jour ? » ; `14-suivi-direct.js`, `livePsyHtml`, `mo-*`, icônes `MO_I`). Le même bloc sur l'Accueil et dans la fiche (Gestion).
+  · Trois questions, 18 cases alignées, icônes au trait au lieu des dessins de clavier ; éteinte = calme, allumée = pleine (vert, orange, rouge). La réponse s'écrit SOUS la rangée touchée (`data-mo`), une seule à la fois ; rien ne bouge sous le doigt (vérifié).
+    « ✓ Ajouté au relevé » n'existe plus : la case pleine et « Relevé en cours » le disent. Données et historique inchangés (les libellés d'origine restent dans `SELFG`, `URGES`, `LV_STATES`, `moTxt` enlève le dessin à l'affichage).
+
+## Le même habillage partout
+
+- LE MÊME HABILLAGE PARTOUT (25/12, 21 h 57, sa demande : « s'il y a d'autres endroits où l'on peut faire cette refonte visuelle, le faire »). Visuel seulement. Essais : `tests/visuel.py` (19 écrans, deux tailles).
+  · ICÔNES (`65-icones.js`, `TX_M` = emoji → dessin et couleur, `TX_P` = dessins) : le code et les données gardent leurs emojis, un observateur les remplace À L'AFFICHAGE, avant que l'écran se peigne. L'emoji reste dans `<desc>` : `textContent` rend le même texte, `inner_text` non.
+    Nouvel emoji dans un écran = l'ajouter à `TX_M`, sinon l'essai le signale. Exclus : champs qu'il tape, feuille d'ordre, graphique, éditeur de captures (`TX_OUT`). Un emoji écrit par lui dans une note est aussi dessiné au trait quand elle s'affiche ; sa note n'est pas modifiée.
+    Une boîte en colonne (flex column, grid) sépare l'icône de son mot : mettre les deux dans un `<span>`. Ne jamais comparer `innerHTML` à ce qu'on vient d'écrire (il a changé) : garder `el._h`.
+  · Cartes nettement plus claires que le fond (`--hs`), un filet et 32 px à chaque titre de groupe (Accueil, Évolution, Préparer, Réglages), une idée = une carte. Fiche du Journal : plus de cadre dans un cadre ni de barre à gauche.
+  · Carte « En cours » : Stop, Entrée, Objectif, Lot en quatre cases, dans l'ordre de la barre ; mêmes boutons, mêmes gestes, mêmes sécurités.
+  · Corrigé au passage : à 320 px, la fiche en gestion dépassait de 14 px.
+  · Pas touchés : graphique et ticket (déjà au trait).

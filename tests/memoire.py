@@ -1,4 +1,4 @@
-"""Informations perdues dans les refontes puis remises (23/12) : une vérification par information. Voir CLAUDE.md, « INFORMATIONS PERDUES »."""
+"""Informations perdues dans les refontes puis remises (23/12) : une vérification par information. Voir notes/historique.md, « Informations perdues »."""
 import re
 from base import *
 R=[]

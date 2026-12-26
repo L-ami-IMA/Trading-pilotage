@@ -1,0 +1,233 @@
+# Ordres : ticket, entrées sur ligne, positions, garde-fous, réserve
+
+> Paragraphes écrits au fil des jours. La racine et `beta/` sont identiques depuis le 25/12/2026 : « encore dans la version en service », « dans la bêta seulement » ou « pas encore publié » ne sont plus vrais.
+> Ce fichier dit comment ça marche et pourquoi. Quand un comportement change, corriger le paragraphe au lieu d'en ajouter un.
+
+## Fiabilité des ordres (à lire en premier)
+
+- FIABILITÉ DES ORDRES (22/12 au soir, essais dans `tests/fiabilite.py`). Règles à ne jamais casser : JAMAIS deux ordres pour une entrée, JAMAIS « fait » sans l'avoir vu chez cTrader.
+  · `e.lost` (`ctLost`) = réponse perdue : la demande est peut-être passée. `ordSend` relit alors cTrader (`ordRecover`, par commentaire) avant de parler ; `ordClosePos` ne dit « clôturée » que confirmée ou relue.
+  · Entrée sur ligne : l'envoi est noté avant de partir (`lnSend` : cid, `sendAt`, `sendK`). Ordre absent ou sans réponse → `lnResolve` (position, ordre, puis transactions `lnDealOf`) AVANT de reposer.
+    Avant : ligne remplie appli fermée, sans robot = un 2ᵉ ordre partait à la réouverture. Annulation refusée → l'entrée reste affichée armée (`lnCancelOrder` remonte l'erreur). Pas de prix = pas d'ordre.
+  · Relecture ratée à la connexion → on referme et on réessaie (avant : « connecté » sans connaître les positions). Connexion refusée → la prise est fermée (`ctSession`).
+  · DEBUG COMPLET DU 24/12 (sa demande : « Fait un full debug »), défauts reproduits avant d'être corrigés, puis essais ajoutés dans `fiabilite.py` :
+    PRIX OUBLIÉS À LA COUPURE (`OR.px = {}` partout où la connexion tombe) : au retour, un prix d'avant faisait partir une entrée sur ligne AU MARCHÉ loin de la ligne (essai : ligne 24 300, vrai prix 24 400). Sans prix neuf, rien ne se décide.
+    ORDRE SANS RÉPONSE (`CT.orLost`, gardé appli fermée, 24 h ; `ordLostCheck`) : avant tout nouvel envoi, cTrader est relu ; retrouvé = rien n'est renvoyé, injoignable = rien ne part. Avant : maintenir une 2ᵉ fois ouvrait une 2ᵉ position.
+    RATTRAPAGE DU PILOTE : fiche du pilote et position relues après le chargement des bougies, un seul des deux à la fois (`OR.busy['pil' + id]`). Avant : il pouvait éteindre le suiveur que cTrader venait de démarrer.
+    Les deux derniers sont ENCORE dans la version en service, comme le vieux prix dans le ticket.
+    Mêmes mots, mêmes nombres partout : `pxTxt` (24 280), « 2 lots », « +0,78 R », « ligne d'arrêt » (plus « perte max » ni « limite du jour » pour la même chose). Outil : `tests/hasard.py`.
+
+## Le ticket et le pilote de sortie
+
+- `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique, pilote ou position ouverte).
+  Ticket en feuille du bas (bouton « Ordre » du graphique, ou « Passer l'ordre » d'une fiche,
+  pré-rempli, écarts à la fiche signalés) : ▲/▼, au marché ou à un prix (limite/stop déduit du prix), lot (−/+ au pas cTrader,
+  « max » = lot au risque max, `riskCap()`), SL obligatoire, TP, sortie objectif fixe / suiveur / BE puis suiveur, bouton viseur = placer au doigt sur le
+  graphique (aimant : lignes horizontales puis bougies). Envoi par APPUI MAINTENU (0,8 s ; 2 s si hors règles : risque > max,
+  sans fiche, stop plus large que la fiche). Le bouton n'est jamais redessiné sous le doigt (`OR.hold`), sinon un appui court part.
+  Au marché : SL/TP relatifs avec l'ordre puis recalés au prix exact. Commentaire `TP-app <cid>` + `CT.orSent` écrit AVANT l'envoi.
+  Fiche : remplissage au marché → `saveTrade({ executed: { ct, ord, stop, target, exit } })` (photographie = préparation,
+  `stopInit` = stop réellement envoyé) ; ordre en attente → `saveTrade({ ordered })` (`t.ctOrd`), relié par n° d'ordre à la synchro
+  (`ordLinkByOrder` dans `ctSync`). Sans fiche : fiche « non préparée » créée seule (`26-positions.js`).
+  AmendPositionSLTP : toujours SL ET TP (un champ absent = supprimé chez cTrader). Onglet « En cours » (Reconcile) : P/L en direct,
+  BE, suiveur natif, SL/TP (éloigner = violation, appui 2 s), clôturer ½ / tout, annuler un ordre. Les gestes BE / stop en gain de la
+  carte de suivi d'une fiche reliée partent d'abord chez cTrader (`ordAmendFromFiche`).
+  Pilote de sortie (`CT.orPil` par position) : BE à +X R puis activation du suiveur natif cTrader à la distance prévue
+  (stop = prix − D×R, trailingStopLoss) ; tourne tant que l'appli est ouverte, rattrape à la réouverture (M1, meilleur prix),
+  ne recule jamais un stop, ne ferme jamais d'office (alerte si le plan aurait dû sortir). Suiveur 1 R = natif dès l'entrée.
+  Graphique + ticket : le graphique se range au-dessus de la feuille (`--or-h`, ResizeObserver) et son échelle inclut entrée/SL/TP
+  (`ordChartRange`, figée pendant un glissé). Lignes du ticket = une couleur chacune (`ORC` : entrée bleue, SL rouge, TP vert,
+  ordre en attente orange), attrapées UNIQUEMENT par leur étiquette colorée « ⇕ … » (`OR.grips`, marge 6 px ; à sa demande, pour manipuler le graphique sans rien bouger ; `ordChartGestures`, capturé avant les traits), SANS loupe (à sa demande : le prix est à droite), avec aimant
+  (lignes horizontales puis bougies, `ordMagnet`) ; tirer l'entrée au marché la passe « à un prix ».
+  Brouillon (`CT.orDraft['f:DAX']`… un par instrument, `.prep` pour la fiche, 24 h) : ✕ ne perd rien, repris à la réouverture (« Ton brouillon DAX » :
+  Effacer, ou Reprendre la fiche) ; effacé à l'envoi. Clé fiche = id + instrument + sens.
+  Présentation : voir « GRAPHIQUE ET ORDRES » plus bas. Avertissements calculés dans `ordState` (`warn` = { t, heavy, info, act }) ; `heavy` = appui de 2 s.
+  Instruments proposés seulement sans fiche et hors graphique (sur le graphique le ticket suit l'instrument, `ordOnChartInst`).
+  Ticket entier sans défilement sur son Pixel (412 × 915) avec une alerte ; en mode ligne il est au plus juste.
+  Réglages → cTrader : « Ordres depuis l'appli » (par défaut oui), compte réel refusé sauf case cochée. Jeton « Account info » =
+  lecture seule : erreur traduite et `CT.ordPerm = 'ro'` (bandeau).
+
+## Entrée sur ligne et passages
+
+- `beta/js/25-lignes.js` : passages numérotés et ENTRÉE SUR LIGNE (horizontale ou oblique). Prix d'une ligne à l'instant t =
+  interpolation en temps de COTATION (`lnOpenMs` avec les horaires de `CT.cvSyms`, comme le graphique qui saute week-ends/pauses ;
+  sans horaires : fermé ven 21:00 → dim 22:00 UTC, crypto 24/7) → même prix sur toutes les UT (et plus tard pour le robot).
+  Passage (`lnEvents`) : bougie à ± tolérance de la ligne (mèche comprise), le suivant après éloignement ≥ 3 × tolérance ;
+  cassure = clôture de l'autre côté au-delà de la tolérance (la bougie qui traverse n'est pas un passage) ; retours numérotés à part
+  (orange). Tolérance par ligne (`d.tol`, sinon selon l'UT de tracé, ex. DAX H1 ≈ 5 pts). Trait touché : « 1 2 3 Passages » (`d.pass`), ± tolérance, « Entrer sur cette ligne ».
+  Ticket, 3ᵉ choix « Sur une ligne » (ou viseur puis une ligne) : Contact (dès le prochain / 2ᵉ / 3ᵉ / 4ᵉ passage), Cassure (clôture M5/M15/H1/H3),
+  Retour (cassure clôturée puis limite sur la ligne ; clôture revenue de l'autre côté = annulé) ; validité 4 h / 24 h / 3 j / 1 sem ; stop ET TP en POINTS, indépendants (`slD`, `tpD`, R affiché ;
+  anciens `tpR` convertis par `lnTpD`) : ils suivent la ligne, dessinés en parallèle. Échelle du graphique avec ticket : calée UNE fois
+  (`OR.fit`, remis à zéro par `ordRenderNew`), pas à chaque −/+, sinon la ligne réglée reste collée au bord et les autres bougent. Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
+  limite recalée quand la ligne bouge (2109) ; sur OBLIQUE l'ordre expire de lui-même 15 min après son dernier recalage (appli
+  fermée = jamais d'ordre figé) et est reposé au retour ; cassure → marché (SL/TP relatifs). Ligne déplacée = l'entrée suit.
+  Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.
+  Rattrapage du pilote : seulement les minutes complètes APRÈS l'entrée (la minute d'entrée peut contenir des prix d'avant).
+
+## Positions ouvertes
+
+- `beta/js/26-positions.js` : POSITIONS OUVERTES visibles et comptées dès l'entrée (accord du 21/12). Vérité = Reconcile (2124), lu sur la
+  connexion des ordres (`ordReconcile`, `ordExec` → `opSeen` / `opSoon`) ou dans `ctSync` (`opSyncRead`) ; coup d'œil à chaque ouverture ou
+  retour (`opPeek`), connexion gardée tant qu'une position est ouverte (`opNeed`). `opRun` : position sans fiche → `opAdopt` crée seule
+  une fiche `ct-<compte>-<posId>` (source `retro`, `t.auto` = { from: line | app | ext }, jamais `preExec`) ; si une fiche peut correspondre
+  (`ctCandidates`) → question sur l'Accueil (« Oui, c'est ma fiche » / « Non, prise sans fiche »), jamais reliée d'office ; ordre parti d'une fiche
+  (`opOwner`) → reliée par la synchro. Une position pas encore reliée compte dans `dayStats` (`opDay`), ouverte ou clôturée.
+  « À rapprocher » = seulement les positions déjà clôturées. Journal : bloc « En cours » en tête (`#jOpen`), non répété dans la liste.
+  Stop de départ : `stop0(t)` / `tp0Of(t)` (`12-calculs-etat.js`), à utiliser partout au lieu de `snapshot.fields.tStop` : sur ligne le stop
+  suit la ligne (`t.stopLn`, `opLineStop`), son prix diffère de la fiche sans être une violation. Vu trop tard (stop déjà à BE) = inconnu.
+  Ticket : `opWarn` (positions ouvertes, en attente, max du jour, pire cas) → appui 2 s, jamais de blocage.
+  Entrée armée sans fiche : « Préparer avant le déclenchement » (`opPrepStart`, `CT.prepLn`, bandeau `#lnPrepBan`) ; enregistrée avant =
+  préparée et reliée ; déclenchée avant l'enregistrement = contexte fondu dans la fiche automatique, reste non préparée.
+  Carte « En cours » (accord du 21/12) : si `opLinked(t)` (ouverte chez cTrader, ordres permis), TOUS les gestes agissent chez cTrader, sur la carte
+  comme dans la fiche : ½ / tout (appui maintenu, `.op-close`, `ordClosePos`), BE, stop en gain, « ↕ Stop / TP » (`opEditStop` → console).
+  Jamais de bouton qui note une sortie sans la faire (Clôture express, Partiel masqués ; saisie à la main repliée et dite telle ; « Noter un
+  renfort » = seule exception, nommée). ½ refusé au lot minimum (`ordHalfVol` : avant, « ½ » de 0,01 lot fermait tout).
+  Barre : `posRuler(t, { live, now })`, prix en R rafraîchi 2×/s (`opLiveTick`), jamais de montant en €. Pas de redessin sous le doigt (`OR.homeDirty`).
+
+## Présentation du graphique et du ticket
+
+- GRAPHIQUE ET ORDRES (refonte du 22/12, à sa demande : même esprit ; ordres et sécurités INCHANGÉS, seul l'affichage change). Style « GRAPHIQUE » et « ORDRES » d'`app.css`, icônes au trait `CV_I` / `cvIc(k)`.
+  · Rien ne couvre les bougies : outils de tracé, « en cours » (`#cvPos`, R en direct) et « Ordre » dans la barre du pouce `#cvDock` ; un trait touché la remplace par ses réglages (`#cvSelZ`). Ticket ouvert : les outils se replient en un crayon.
+  · Six UT toutes visibles (plus de bande à défiler), en bas depuis le 24/12. Consigne = une phrase sur le graphique (`cvHintTxt`), à la couleur du niveau attendu ; le ticket ne change pas de taille quand on vise.
+  · Étiquettes de l'échelle rassemblées (`cvTag`) puis rangées dans l'ordre des prix (`cvTagsFlush`) ; compte à rebours de clôture sous le dernier prix (`cvLeft`). O H B C seulement au réticule. Trait effacé → « Remettre ».
+  · LE RAIL (`#orTrade`) : couché depuis le 24/12 (voir LE GRAPHIQUE SOUS LE POUCE), point blanc = prix actuel (`ordNowDot`). Avertissements en lignes, les plus graves d'abord, aucun caché.
+  · Sens = cyan ▲ / violet ▼ partout (comme les fiches) : le vert et le rouge restent à l'objectif et au stop. R en blanc, gain ou perte dit par la barre. Clôturer = bouton neutre.
+  · −/+ du stop et de l'objectif (`ordAway`, 23/12, à sa demande) : « + » = PLUS LOIN de l'entrée, « − » = plus près, à l'achat comme à la vente, au ticket comme sur une position ouverte. Avant : + montait le prix, donc rapprochait
+    l'objectif d'une vente et le stop d'un achat. « Plus près » s'arrête à l'entrée. Le −/+ de l'entrée reste en prix.
+  · Mode ligne : Contact / Cassure / Retour remplace « Au marché / À un prix » (‹ pour revenir). `data-*` et id du ticket inchangés.
+
+## Suiveur à la main
+
+- LE SUIVEUR À LA MAIN (`beta/js/41-suiveur.js`, 23/12, après son essai en démo : « ça a vibré puis plus rien »). Avant : un toucher envoyait `trailingStopLoss` avec le stop du moment ; cTrader en déduisait la distance
+  (écart prix / stop à cet instant), donc d'autant plus serrée que la position perdait. Rien à l'écran, rien dans la fiche. **Encore ainsi dans la version en service.**
+  · Le bouton ouvre un réglage, rien ne part avant l'appui maintenu : distance en points (½ R, 1 R), « Une fois en gain » (proposé en perte) ou « Dès maintenant » (dit où va le stop, prévient si en perte).
+  · Une fois en gain = démarre quand le gain vaut la distance, donc stop à l'entrée au départ (`trTick`, appli OUVERTE seulement ; le robot ne connaît pas ce réglage). Ensuite cTrader suit seul.
+  · `CT.orTrl[posId]` = { D, from, at } ou { wait, D } ; fiche : `t.trailMan`. Jamais « en marche » sans l'avoir vu dans la position. Un suiveur ne s'écarte jamais ; « Arrêter » laisse le stop en place. Remplace le pilote et le suivi de ligne du stop.
+  · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
+  · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi.
+
+## Plusieurs ordres en même temps
+
+- PLUSIEURS ORDRES EN MÊME TEMPS (24/12, sa question). Essais : `tests/multi.py` (cinq entrées à la même milliseconde, quatre cassures sur la même bougie, jumelles, robot, tickets enchaînés).
+  · Tenait déjà : une entrée = une position = SON stop = SA fiche. Quatre défauts reproduits puis corrigés, tous dans la bêta seulement (l'entrée sur ligne n'est pas en service) :
+    DÉSARMÉE PENDANT LA SURVEILLANCE : elle se réarmait et reposait un ordre (`lnSave` refuse de ranimer une entrée terminée ; `lnTick` relit chacune). DÉSARMÉE PENDANT SON ENVOI : ordre orphelin chez cTrader (`LN.off`, `LN.go`, `lnGuard` ; `lnDisarm` attend la réponse, retire, relit).
+    JUMELLES (même prix, même lot) : la transaction de l'une notait l'autre déclenchée (`lnDealOf` vérifie le commentaire de l'ordre, 2181). CONFIÉE AU ROBOT, RÉPONSE PERDUE : robot ET appli entraient, DEUX positions (`s.pk` noté avant l'envoi, `lnParkFind`).
+  · Historique : 5 demandes par seconde au plus et par connexion (`ctClient`, file glissante) ; un ordre n'attend jamais.
+  · LIMITES : FTMO 2 000 demandes par jour et 200 ordres à la fois. Mesuré au miroir : une oblique posée = environ 190 par jour (520 si elle est très pentue, 40 pts/h), le battement 144. Cinq obliques posées en même temps : large. Clôtures du robot : M5, M15, H1, H3.
+    « Une seule des deux » : voir GARDE-FOUS. Le max du jour prévient à l'ARMEMENT, il ne désarme rien ensuite. La ligne d'arrêt, si (paragraphe suivant).
+
+## Ligne d'arrêt touchée
+
+- LIGNE D'ARRÊT TOUCHÉE = CE QUI ATTENDAIT EST DÉSARMÉ (`beta/js/48-ligne-arret.js`, 24/12, 15 h 07, son accord : « Oui »). Essais : `tests/ligne.py`.
+  · Touchée = perte RÉALISÉE du jour (`arHitAt`, même somme que `dayStats`), jamais une perte encore ouverte. Partent : entrées sur ligne et ordres de l'appli armés AVANT ce moment (robot compris).
+    Restent : positions ouvertes, ce qu'il réarme ensuite exprès (appui de 2 s), ordres posés hors de l'appli (dits sur la carte), battement et marques du robot. Ne marque pas la journée arrêtée, ne bloque rien.
+  · Après une clôture, aucune entrée sur ligne ne part tant que le résultat n'est pas connu (`arClosed`, 20 s au plus) ; au retour dans l'appli, la synchro passe avant tout envoi (`arBefore`, en tête de `lnTick`).
+  · Jamais « désarmée » sans relecture : sinon « pas confirmé » et « Réessayer maintenant ». Carte en tête de `#hWatch` (`CT.arLog`), interrupteur dans Réglages → cTrader (`CT.lineCut`, allumé).
+  · Appli fermée : robot v4 (paragraphe suivant). Robot plus ancien ou arrêté : désarmé à la réouverture, avant tout envoi.
+
+## Entrées désarmées
+
+- ENTRÉES DÉSARMÉES : HISTORIQUE ET REPRISE (`beta/js/49-desarmees.js`, 24/12, sa question : « aura un historique ? je peux réarmer le lendemain si ça a du sens ? »). Mêmes essais.
+  · `settings.disarmed` (80 au plus, donc sauvegardé) : l'entrée entière, qui l'a retirée (`line`, `robot`, `day` = « J'arrête », `me`), sa suite (`r` : `re` réarmée, `no` laissée). Écrit par `lnDisarm`, `ordCancel` et `arTrace` (`daKeep`).
+  · Accueil → « Entrées désarmées » : seulement celles retirées sans lui, 7 jours. `daState` dit ce que le prix a fait depuis : encore valable, déjà passé, ligne cassée ou effacée. JAMAIS ce que ça aurait rapporté (regret).
+    « Revoir et réarmer » seulement si encore valable, et jamais le jour où la ligne est touchée ou la journée arrêtée. Tout l'historique : Journal → « Pas prises ».
+  · Réarmer = ticket rouvert à l'identique (`daGo`, `T.re`), rien ne part seul, mêmes questions et même appui. Venue d'une fiche = retour à la fiche.
+
+## Un brouillon par instrument
+
+- UN BROUILLON PAR INSTRUMENT (24/12, 16 h 14 : « si j'ouvre sur BTC, je ne veux pas être redirigé sur le brouillon du Dax »). Essais : `tests/respiration.py`.
+  · Le ticket s'ouvre TOUJOURS sur l'instrument affiché (`ordOpen`, `want`), « En cours » compris ; le graphique ne change plus jamais d'instrument tout seul. Autre brouillon = une ligne « Brouillon DAX gardé, il y a 12 min · Y aller »
+    (seulement tant que le ticket est vide). Fermer = « Brouillon DAX gardé 24 h ». Un sens seul n'est plus un brouillon (`ordDraftHas`) ; tout retiré à la main = effacé. Écriture en attente faite avant de changer d'instrument (`ordDraftFlush`).
+
+## Respiration du stop
+
+- LA RESPIRATION DU STOP (24/12, 16 h 14 : « cibler cette ligne mais avec une zone tampon de respiration »). Mêmes essais.
+  · Stop posé sur une horizontale, une oblique, un bord de canal ou de triangle : `lk.sl` = { did, geo, m, s }, `m` points DERRIÈRE la ligne (`s` : −1 dessous à l'achat, +1 dessus à la vente). `lkGeo` et `folLine` rendent la ligne DÉJÀ décalée (`lkShift`) :
+    prix, dessin, suivi, distance d'une entrée sur ligne et marque du robot en découlent. Le robot v3 n'a rien à apprendre. Ligne brute = `lkRaw` (la seule à écrire dans une fiche, sinon décalée deux fois).
+  · Une rangée « Respiration − 10 pts + » dans la case Stop, et tout de suite après avoir touché la ligne (`T.mgNow`). Dernière valeur retenue par instrument (`CT.lkM`), zéro tant qu'il n'a rien choisi.
+    Repère à toucher : « mèches H1 : 7 pts » (`lkWick`) = de combien les mèches ont dépassé la ligne sans la casser, 2 passages au moins, bougies affichées ; vente : spread compris.
+  · Au doigt : l'étiquette SL tirée DERRIÈRE sa ligne y reste accrochée, l'écart devient la respiration ; tirée devant, elle s'en détache comme avant. Zone hachurée sur le graphique.
+  · Fiche et analyse la gardent (tLnS / aLnS). Plus grande que dans la fiche = stop plus large = appui de 2 s. Pas réglable sur une position ouverte : Stop / TP à la main, comme avant.
+
+## Jours fermés
+
+- JOURS FERMÉS (`beta/js/50-jours-fermes.js`, 24/12 au soir). Essais : `tests/feries.py`.
+  · Le défaut : le graphique saute un jour férié (pas de bougies), `lnOpenMs` le comptait. Reproduit, puis corrigé : `lnOpenMs` = `lnSchedMs` (horaires habituels) − `fmOff` (heures cotées où rien n'existe).
+  · Passé : les bougies disent la vérité (`fmLearn`, branché dans `cvFetch` ; trou de 1 h cotée, 4 h en D1). En ce moment : aucune bougie depuis 2 h = fermé jusqu'à maintenant (`FJ.tail`). Avenir : fériés annoncés par cTrader (`holiday` du symbole, `fmHol`), une bougie les contredit.
+  · Avant toute décision sur une oblique : `fmFor` (H1 récentes, D1 depuis son départ). Réseau coupé = erreur, rien ne part. Le stop qui suit une ligne aussi (il ne redescend jamais, donc jamais d'erreur vers le haut).
+  · Le robot v5 fait le même calcul avec ses bougies H1 (`Shut`, `Sched`). Limite : un trait posé en D1 compte un jour écourté comme entier à l'écran, pas dans l'ordre (quelques heures × pente).
+  · Encore dans la version en service pour le dessin des traits anciens ; elle n'a pas d'entrée sur ligne.
+
+## Garde-fous (robot v5)
+
+- GARDE-FOUS ET ROBOT V5 (`beta/js/51-garde-fous.js`, 24/12 au soir, son accord : « Ok pour la 2, 3, 4 et 5 »). Essais : `tests/garde.py`.
+  · UNE SEULE DES DEUX (son mot validé) : case dans le ticket, seulement si une entrée attend en sens contraire sur le même instrument ; décochée au départ (deux rebonds de range = deux trades, il l'a fait remarquer). `CT.orDuo`, clés « s:<sid> » / « c:<cid> ». Marque `TP-duo <cid> <cid>`.
+  · GARDE-SPREAD : entrée sur ligne seulement si l'écart ≤ 25 % du stop, reprise sous 70 % de ce seuil. Un ordre déjà posé est regaré. Réglage `CT.spGuard`.
+  · SORTIE À L'HEURE : dans la case Objectif (Non, 1 h, 4 h, dix minutes avant la fin de séance, une heure). `CT.orHx`, marque `TP-heure <cid> <=min|+min>`. L'enlever = deux touches, écrit dans la fiche. Marché fermé = à la réouverture. Robot en marche : l'appli ne ferme elle-même qu'après 90 s de retard.
+  · FILET : Réglages → cTrader, ÉTEINT au départ (montant à choisir par lui, jamais sous la ligne d'arrêt). Robot SEULEMENT. Ferme TOUT le compte, une fois par jour, après 3 s de suite. Marque `TP-regle <montant>/<minuit>/<spread %>`, trace `TP-filet <heure> <perte> <positions>` gardée jusqu'au lendemain.
+    Ce sont les deux seuls cas où le robot ferme une position (avant la v5 : jamais).
+  · `gfMarks` ne retire que les marques posées par CET appareil (`CT.gfMk`). `gfSettle` : « armée » n'est dit qu'une fois le lien et l'heure reçus par le robot, sinon il est prévenu.
+  · Clôture par l'heure ou le filet : reste « à la main » dans les statistiques, avec la vraie raison écrite (`gfClosed`). À revoir s'il s'en sert souvent.
+  · Robot v4 encore en place : rien de tout ça appli fermée, et le ticket le dit (« Seulement appli ouverte »).
+
+## Deux versions sur le même compte
+
+- DEUX VERSIONS (OU DEUX APPAREILS) SUR LE MÊME COMPTE (25/12, avant la publication). Essais : `tests/deux.py`.
+  · Défaut reproduit : la version qui n'avait rien armé retirait au bout d'une minute ce que l'autre avait laissé au robot (ligne d'arrêt « TP-ligne », suivi « TP-suit », trace « TP-coupe »). Le robot n'avait alors plus de ligne d'arrêt.
+  · Règle : `cidMine(cid)` = armé ici ; ce qui vient d'ailleurs et vit encore (`cidLive`) ne se touche pas. Trace inconnue ici = laissée 2 jours à celle qui l'attend. Comme `gfMarks` (`CT.gfMk`).
+  · Limites : si les deux ont armé quelque chose, la dernière ouverte donne SA ligne d'arrêt au robot ; « J'arrête pour aujourd'hui » ne voit pas les entrées que l'autre a confiées au robot ; une position prise dans l'une est « sans fiche » dans l'autre.
+    Conseil donné : n'en utiliser qu'une pour trader.
+
+## Plusieurs positions
+
+- PLUSIEURS POSITIONS ET ORDRES (`61-plusieurs.js`, `ml*`, 25/12, 12 h 12, sa demande : « si j'en ai 5 en cours ? »). Essais : `tests/plusieurs.py`.
+  · Une seule chose en cours = la grande carte, inchangée (il l'aime). À partir de deux : une ligne chacune (sens, barre stop / entrée / objectif, R en direct, montant exposé ou « Protégé », « Break even », « Sans stop ») ; un toucher ouvre SA carte à la place, une seule à la fois.
+    Même chose sur l'Accueil (`mlHome`, avant : 6 cartes au plus, les autres cachées sans le dire) et dans Ordre → En cours (`mlSheet` : positions, ordres en attente, entrées sur ligne, chacun son nombre et son montant).
+  · L'ordre ne dépend JAMAIS du prix (rien ne bouge sous le doigt) : sans stop d'abord, puis par instrument. La ligne touchée reste à la même hauteur (`mlTog`). Un réglage Stop / TP ouvert garde sa carte ouverte.
+  · Une alerte ou un lien reste lisible carte repliée (`mlNote`, `mlDuo`) : toute nouvelle alerte mise dans une carte doit y être ajoutée. Pas de « tout clôturer » (pas demandé).
+  · SUR LE GRAPHIQUE (25/12, 13 h 08, sa question : « au niveau du graphique, dans ordre, comment est géré le en cours ? »). Avant : entrée, SL et TP de tout le monde, sans dire à qui, empilés sur les bougies.
+    Une seule position sur l'instrument = dessin inchangé. Deux et plus (`mlLines`, ordres en attente compris) : une étiquette chacune (sens, lot, R en direct ou « sans stop ») ; la toucher montre SON stop et SON objectif (`ML.s`, `mlTap`, `mlFit`),
+    les autres gardent un petit trait au bord droit ; hors de l'écran = une étiquette par bord avec le nombre (`mlEdges`), la toucher les ramène. Le bouton « en cours » devient son R et « sa carte ». Carte ouverte dans la feuille = position montrée, et l'inverse.
+    Feuille ouverte sur le graphique : son marché d'abord, « sur d'autres marchés » dessous. Ouvrir une carte d'un autre marché ne change JAMAIS le graphique (sa règle du 24/12) ; « Graph » y va et ferme la feuille. Dessin seulement : aucun ordre touché.
+    Pas fait : tirer au doigt le stop d'une position ouverte sur le graphique (pas demandé ; toujours par Stop / TP).
+  · AU JOURNAL (25/12, 13 h 56, sa question : « tout cela bien géré entre les programmées / armées et les en cours ? »). Avant : en cours en haut, armées plus bas sous la frise, et un ordre à un prix passé SANS fiche n'apparaissait ni au Journal ni à l'Accueil (seulement dans Ordre → En cours).
+    `mlJournal`, tout en haut : trois onglets avec leur nombre, une liste à la fois. MÊMES MOTS PARTOUT : « En cours » = ouverte ; « En attente » = attend un prix ; « Armée » = attend une ligne. Une seule sorte = pas d'onglet. Mode choisi dans les filtres = positions seulement.
+    Position touchée = sa fiche ; ordre ou entrée = SA carte dans Ordre → En cours (`mlShow`, aussi depuis l'Accueil : avant, la liste entière). Ordre venu d'une fiche : « Voir ma fiche », et plus de doublon dans « Préparées » (`jHeld`). `#jArmed`, `jArmedRender` et `opHeadHtml` n'existent plus.
+    Moins qu'avant sur la ligne : les prix d'entrée et de stop (remplacés par la barre et le R), dans la fiche au toucher.
+    Accueil → Tes idées : ces ordres y sont (`idList`, `o.o`). La connexion reste ouverte tant qu'un ordre attend (`opNeed`), et les écrans se mettent à jour quand il change (`lnViewsRefresh`).
+  · LE MOT « JEU » EST BANNI (« On ne joue pas ici ») : « 11 € exposés » (`expTxt`), partout, phrases comprises.
+  · STOP SUR UNE OBLIQUE QUI L'ÉLOIGNERAIT (`lkFixe`) : achat et ligne qui descend, vente et ligne qui monte → « Stop fixe : ta ligne descend, il ne la suivra pas », au lieu de « suit ». Seul le texte était faux.
+  · Corrigé au passage : le prix d'un instrument découvert à une relecture n'était pas demandé (`ordSubNeeded` après `ordReconcile`, et son argument `also` était perdu).
+
+## Exposition en %
+
+- EXPOSITION EN % (`62-exposition.js`, `ex*`, 25/12, 15 h 07, sa demande : « un pourcentage de la position vis à vis de mon expo max… si elle devient BE, le pourcentage tombe à 0 »). Essais : `tests/exposition.py`.
+  · 100 % = sa ligne d'arrêt du jour (`dayStopLine`), pas son max par trade : lecture de Claude, dite à lui le 25/12, à changer s'il pensait à l'autre. Exposé = lot ENCORE ouvert × distance entrée → stop du moment ; break even ou protégée = 0 %.
+    Disponible = ligne d'arrêt − pertes du jour − exposé (`exNow`). Clôturée sans perte = tout revient ; en perte = la perte reste comptée ; un gain n'agrandit jamais la ligne.
+  · DEUX BORNES (15 h 51, sa question : « si une position se ferme avant qu'une autre commence, ça fausse ma limite ? » ; 16 h 01, son « Oui ») : « resterait 200 € au pire » (tout finit au stop, ensemble ou l'un après l'autre : même somme),
+    « ou 240 € si ta position en cours finit à BE ou mieux » (`exIf`). Un seul chiffre dès qu'elle est à BE ou fermée. Fermée sans résultat reçu = toujours le pire. Moitié déjà fermée en perte = perdue tout de suite (`part`). Une position sans stop : plus de « au pire ».
+  · Jauge (`exGauge`) sur l'Accueil et en tête d'Ordre → En cours : perdu, exposé, hachuré = ce qui attend, vide = disponible. « Une seule des deux » : la plus lourde seulement. Sans stop ou valeur du point inconnue = dit, jamais compté zéro en silence. Sans ligne d'arrêt : montants seuls.
+    Journée finie (Stop ou arrêtée) : « disponibles » ne s'affiche pas, ce serait une invitation. AFFICHAGE SEULEMENT : aucune règle d'envoi ne lit ce fichier ; ce qui prévient reste `opWarn`.
+  · Carte d'un ordre en attente et d'une entrée armée : montant de plus, part, ce qu'il resterait, « Graph » (`exGraph`, clés `o<ordre>` / `l<sid>` : ses trois niveaux à l'écran ; ceux d'une entrée armée sont dessinés par `lnChartDraw`), « Ma fiche ». « Gérer l'ordre » d'une fiche ouvre SA carte.
+
+## La réserve
+
+- LA RÉSERVE (`64-reserve.js`, `rs*`, 25/12, 17 h 38 et 17 h 50, sa demande : « des positions qui s'arment seules si les précédentes sont clôturées au BE ou avec profit… si de l'exposition est dispo, sinon tout est en pause »). Essais : `tests/reserve.py` (6 min).
+  · Plus assez de place (ligne d'arrêt − pertes du jour − exposé − ce qui attend déjà) → le ticket propose « Mettre en réserve » : rien n'est posé chez cTrader. La place revient (BE, stop en gain, clôture, même après une petite perte : son choix) → elle s'arme SEULE, une à la fois, et c'est dit.
+    Une autre position prend la place → la dernière armée retourne en réserve, retrait relu chez cTrader. Seulement ce que CETTE appli a armé quand ça tenait (`rsFits`, `rsTrack`) : jamais une entrée forcée (« Poser quand même », 2 s, gardé), ni un ordre posé ailleurs.
+  · `CT.orRes` (dans `CT_PER`) : st `res` / `go` / `armed` / `in`. Ligne = armée en une seule écriture avec `orLines` ; ordre = noté avant de partir, retrouvé par son commentaire (`rsSettle`). `bk` = retrait en cours, elle revient même si l'appli se ferme au milieu.
+  · Ne s'arme JAMAIS si : place inconnue (sans stop, valeur du point, position pas encore comptée `rsBlind`), journée finie ou arrêtée, pause après perte ou état chaud, gage, nombre de positions du jour atteint, prix déjà passé ou ligne cassée (`rsPast`, « La revoir » rouvre le ticket), mise la veille (« Toujours valable » d'abord, décision de Claude, dite).
+    ATTENTION : 3 positions à son risque plein = toute la ligne d'arrêt ET son maximum du jour. La réserve sert donc surtout avec des positions plus petites, ou s'il augmente son nombre de positions (à lui de décider ; ses règles ne sont pas contournées).
+  · Sans robot v6 : appli OUVERTE seulement ; au robot v5, rien n'est confié tant qu'elle n'est pas armée. Au marché : pas de réserve.
+  · Plusieurs : dans l'ordre choisi (« En premier »), la première qui tient ; une entrée armée garde sa place. Dépassement toléré avant de reculer : 2 % de la ligne d'arrêt. Interrupteur : Réglages → cTrader (`CT.resOn`).
+  · MOTS, partout (il a demandé deux fois la différence entre « en attente » et « armé ») : « Attend un prix », « Attend ta ligne », « En réserve ». Ne plus écrire « En attente » ni « Armée » comme état.
+
+## Le bon côté
+
+- LE BON CÔTÉ (25/12, 23 h 56, son retour : « en vente, je clique sur une oblique plus bas… ça la sélectionne sans problème »). Essais : `tests/cote.py` (vrais touchers, 55 cas).
+  · DÉFAUT : un prix touché était vérifié, une LIGNE touchée ne l'était que si l'entrée était elle-même sur une ligne. Au marché ou à un prix, rien. L'ordre restait bloqué à l'envoi (« Stop du mauvais côté »), donc jamais parti.
+  · Une seule règle maintenant, `lvBad(T, k, prix)` (`25-lignes.js`) : prix, horizontale, oblique, bord de canal ou de triangle, ligne tracée exprès, étiquette tirée (lâchée du mauvais côté = elle revient où elle était). Fiche : le stop dit le sens, l'objectif doit être en face.
+    Tout nouveau geste qui pose un stop ou un objectif doit passer par elle. La respiration ne compte pas : c'est la ligne elle-même qui doit être du bon côté.
+  · Seules les lignes utilisables s'éclairent pendant l'attente, et la consigne dit « plus haut » ou « plus bas ».
+  · L'UT CHANGEAIT TOUTE SEULE, trouvé par cet essai : toucher une ligne en bas du graphique agrandit le ticket, la barre des UT remontait sous le doigt et prenait le clic. `ordTapGuard` protège aussi `.cv-top` et `.cv-dock` (450 ms).
+  · Les deux sont corrigés en service depuis la v14.

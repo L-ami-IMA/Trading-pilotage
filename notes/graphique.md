@@ -1,0 +1,131 @@
+# Graphique : bougies, traits, unités de temps, second regard
+
+> Paragraphes écrits au fil des jours. La racine et `beta/` sont identiques depuis le 25/12/2026 : « encore dans la version en service », « dans la bêta seulement » ou « pas encore publié » ne sont plus vrais.
+> Ce fichier dit comment ça marche et pourquoi. Quand un comportement change, corriger le paragraphe au lieu d'en ajouter un.
+
+## Le graphique en direct
+
+- `beta/js/23-graphique.js` : graphique en direct (bouton bougies dans l'en-tête). Données cTrader Open API :
+  historique `GET_TRENDBARS` (2137), prix en direct `SUBSCRIBE_SPOTS` (2127, événements 2131) sur une connexion
+  dédiée, ouverte seulement quand le graphique est affiché. H3 = H1 regroupées par 3 h (UTC). Les ordres passent par `24-ordres.js` (lignes E/SL/TP dessinées par `ordChartDraw`).
+  Bougie en cours : l'historique ne la donne pas ; abonnement « bougie en direct » (2135/2136, période de l'UT, H1 pour H3)
+  → chaque événement 2131 porte `trendbar` avec ses vrais O/H/B/C (`cvLiveBar`). Repli : construction tick par tick (`tk`).
+  TOUT EST EN BAS (24/12, sa demande : « cette ligne soit en bas, plus proche du pouce ») : ligne `.cv-top` = ✕ · instrument repliable (la liste s'ouvre vers le HAUT) · les six UT ; dessous `#cvDock` = outils, « en cours », Ordre. Les bougies vont jusqu'en haut.
+    La ligne des UT n'est JAMAIS recouverte et ne bouge pas : trait choisi = `#cvSelZ` remplace les outils ; style, « Entrer sur cette ligne » et « Second regard » s'ouvrent au-dessus d'elle (`#cvSelU`). Ticket ouvert : elle est au bas du graphique. Essais : `tests/auto.py`.
+  Glissé vertical dès l'ouverture : un geste nettement vertical (> 12 px) fige l'échelle auto (`CV.ym`) puis la déplace ; « Auto » / double toucher = retour auto.
+  GRAPHIQUE SEUL (23/12, 22 h, sa demande : « quand je clique une fois, ça l'affiche en grand sans rien autour », un autre toucher ramène UT et outils) : `cvFull`, `CV.full`. Toucher dans le VIDE seulement (sur un trait = ses réglages).
+    En grand : tout se cache sauf bougies, tracés, échelles et « Prix figé » ; un toucher ramène tout et n'attrape jamais un trait. Décidé après 240 ms (un 2ᵉ toucher = retour au présent, sans changer de vue). Fermer le réticule, arrêter l'élan, refermer la liste = seulement ça.
+    Ticket ouvert, message à lire, graphique fermé → vue normale. Les boutons qui reviennent sont inertes 350 ms (« Ordre » peut être sous le doigt). Essai : `tests/plein.py`.
+  Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
+  Le futur ne compte que les heures cotées (`cvFut`/`cvOpen`) : horaires cTrader du symbole (`schedule`, `scheduleTimeZone`, gardés dans
+  CT.cvSyms avec `sv:1`) → week-end et pauses sautés (DAX : vendredi soir → lundi 1ʳᵉ cotation). Sans horaires : fermé ven 21:00 → dim 22:00 UTC,
+  sauf si l'historique a des bougies le samedi (BTC). Jours fériés : voir JOURS FERMÉS.
+  Traits magnétiques (horizontale, oblique) : meta `cvDraws` { byInst }, inclus dans la sauvegarde JSON (`drawings`).
+  Points en temps + prix, donc visibles sur toutes les UT ; couleur = UT de tracé, sauf couleur choisie (`col`).
+  Style par trait : `col`, `w` (1-5), `dash`, `lock` (verrouillé : ne s'attrape plus, pas de suppression, le doigt fait défiler).
+  Flèches (`arr`) : points libres, sans aimant, reprennent le dernier style (CT.cvArrStyle). Sélectionnée, elle se glisse
+  en entier (poignée ✥ au centre, cachée pendant le glissement ; pas de loupe quand on la glisse en entier, à sa demande) ; les bouts ne se modifient qu'en mode « Bouts » (`CV.endMode`) ; taille −/+ dans la barre.
+
+## Lignes, canaux, triangles, niveaux accrochés
+
+- LIGNES, CANAUX, TRIANGLES ET NIVEAUX ACCROCHÉS (22/12, à sa demande) :
+  · Canal (`chan` : a, b, `dp` = écart de la parallèle, `ext` 1 par défaut ; un seul geste, la parallèle se pose sur l'extrême opposé, `cvChanFit`, poignée ⇕ = `w`)
+    et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies, seulement s'il le demande
+    (`cvDrZones`, `cvFill` : vide au départ depuis le 24/12). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
+    veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
+  · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
+  · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : viseur puis toucher une ligne OU un prix
+    (les lignes utilisables s'éclairent, `ordPicking` ; tracer une ligne pendant l'attente la choisit) ; glisser l'étiquette sur une ligne l'accroche, ailleurs la détache ;
+    ✕ détache. `lkSync` (dans `ordState`) recalcule le prix ; ligne trop courte prolongée seule (`lnReach`). Dans la fiche : champs cachés tLnE/tLnS/tLnT (aLn… analyse),
+    JSON { did, geo, inst, v } valable seulement si le prix écrit = `v` (`lkForm`). Entrée de fiche sur ligne → ticket ouvert en mode ligne (`autoK` : contact ou cassure).
+    Entrée sur ligne + stop / TP sur leurs lignes : `s.lk`, `slD` / `tpD` recalculés (`lnLkDist`), jamais plus loin que `slD0` (risque accepté), ni sous ¼ de `slD0`.
+    Robot v1/v2 : il ne connaît que des distances, l'appli ouverte lui renvoie un plan quand l'écart change (`lnReplan` : l'ancien ordre doit être retiré pour de vrai d'abord).
+  · `beta/js/27-suivi-lignes.js` : après l'envoi (`orSent[cid].fol`), le stop suit sa ligne (jamais en arrière) et l'objectif aussi, appli ouverte, 1 envoi / 2 min max.
+    Arrêt : niveau changé à la main, ligne supprimée, « arrêter » (`CT.orFol[posId].slOff / tpOff`). Fiche : `stopLn` / `tpLn` → `stop0` / `tp0Of` ne comptent pas ça comme un écart.
+  · Pendant un glissé d'étiquette l'échelle est vraiment figée (`OR.drag.range` appliqué tel quel dans `cvDraw`). Messages non bloquants sur le graphique.
+
+## Traits par UT
+
+- TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
+  (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
+
+## Historique du graphique
+
+- HISTORIQUE DU GRAPHIQUE (sa question du 23/12, 21 h 15) : aucune limite dans l'appli, `cvMore` remonte par 400 bougies jusqu'à ce que cTrader n'ait plus rien. FTMO en fournit peu (forum cTrader, 2022 : AUDUSD depuis 2020 seulement) ; ce qu'il a sur le DAX n'est pas vérifié.
+  Rien ou refus → plage plus courte, puis `cvEndMark` : « Début des données de ton broker » + date, ou « cTrader refuse plus loin (CODE) ». Essais : `tests/historique.py`.
+
+## Couleurs des UT
+
+- COULEURS DES UT : IL LES CHOISIT LUI-MÊME (24/12 à 0 h 52 : « visuellement le foutoire avec ce remplissage, ces couleurs… il faudra que je le fasse à la main »). Quatre palettes refusées (vives, claires, éteintes toutes pareilles, mates distinctes) :
+  NE PLUS EN PROPOSER une cinquième. Un trait touché → Style → « Toute une UT » : la rangée UT choisit celle qu'on règle, puis couleur, nuance (5 par teinte, 6 gris), épaisseur, plein / tirets / points, intérieur. Vaut pour tous ses instruments.
+  Gardé dans `settings.utSty` (donc dans la sauvegarde), lu par `cvS` ; ordre : le trait, son UT, puis le départ (`CV_DCOL`, `CV_UTW`, `CV_UTD`). Régler une UT fait suivre les traits réglés à part, pour ce réglage seulement ; c'est dit, avec « Remettre » (`cvStyUt`).
+  INTÉRIEUR VIDE au départ (`cvFill`), aussi pour les canaux et biseaux proposés par « Second regard » (teintés seulement une fois touchés) : les remplissages superposés faisaient le fouillis. Essais : `couleurs.py`.
+  Nom de l'UT au bout droit VISIBLE de chaque trait, un seul par canal ou triangle (`cvNames`), liseré noir, sans se chevaucher. Avant : au point de départ d'une oblique, souvent hors de l'écran, donc aucun nom.
+  Prix des traits sur l'échelle : fond sombre et chiffres teintés (`cvTagC`) ; les pavés pleins restent au dernier prix et aux ordres. 
+  Légende sous le nom de chaque UT (barre du haut et Style). `d.col`, `d.w`, `d.dash` absents = style de l'UT ; « Auto » remet les trois ; `dash:false` = plein voulu, `'p'` = points. Autre trait touché = le panneau passe à SON UT ; Style rouvert = « Ce trait » d'abord. Palette à la main adoucie (`CV_SOFT` convertit les anciennes couleurs au dessin).
+
+## Second regard
+
+- SECOND REGARD (`beta/js/42-second-regard.js`, 23/12, son accord : « tu traces d'abord, elle complète ensuite »). À L'ESSAI. Son avis : zones « pas mal en fait », canaux « je trouve ça bien », biseaux demandés par lui. Règles à garder :
+  · QUAND : bouton `#srBtn` muet tant qu'il n'a pas un trait à lui, récent (300 bougies), sur CETTE UT ; masqué ticket ouvert ; tout s'oublie à la fermeture du graphique (`srReset`). Bougies fermées, proposition figée au toucher.
+  · ZONES (`srFind` → `srPick`) : 1 200 bougies (`srDeep` charge l'historique), 4 contacts au moins ; clôture nette derrière = « cassée », jamais déplacée ; rien où passe un de ses traits, toutes UT.
+  · CANAL (`srChan`) : 2 touches par bord et 5 au total, 3 allers-retours, 30 bougies, prix encore dedans. TRIANGLE ET BISEAU (`srWedge`) : mêmes idées, deux droites qui se resserrent.
+    Deux échelles pour les deux (`SW` : 300, puis 700 bougies avec tolérance double) ; chaque bord touché dans la seconde moitié (`SC.AGE` .5, choisi parmi 5 valeurs sur son SEUL DAX : ne pas l'affiner davantage dessus).
+  · CANAL OU TRIANGLE : même mouvement (`srSame` : durées du simple au double, plus de la moitié de l'espace en commun) → un seul affiché (`srArb` : le triangle doit être 15 % mieux touché), l'autre derrière « Autre lecture » (`z.alt`).
+    Mouvements différents → les deux. 3 tracés au plus en tout.
+  · SON TRAIT PASSE AVANT (`srWho`) : elle se tait si les deux bords sont au même endroit, ou s'il a déjà une figure de la MÊME sorte (`srKind`) sur ce mouvement. Un canal ne cache pas un biseau, ni l'inverse
+    (son petit canal D1 lui cachait son biseau D1, 23 h 18). Figure nouvelle = on ne parle que d'elle ; sinon `srSay` dit pourquoi (« Ton biseau montant D1, je le vois aussi : 8 touches », et ses touches en ronds sur son tracé).
+  · DESSIN : bleu-gris pointillé sous les bougies (`srBands`), par `cvEdges` (`srCd`), donc au même endroit une fois gardé ; hors de l'écran = repère au bord. Jamais dans `cvDraws` avant « Garder » : ni élément, ni droit, ni ordre.
+    « Garder » = un tracé à lui, `src:'sr'`, NON sélectionné (sinon « Entrer sur cette ligne » apparaît), qui ne débloque pas le bouton. Zone gardée = horizontale BORNÉE (`t1` : du premier au dernier contact + 5 à 15 bougies),
+    bouts carrés à tirer, « Infini » pour l'ancien comportement ; seul le dessin est borné (`cvHx`), ordres, passages et éléments inchangés.
+  · CE QUE ÇA VAUT : contre des niveaux au hasard, sur des bougies aléatoires, aucun biais (zones −0,1 point ± 0,8, canaux 36,4 % contre 35,4 %, triangles 33,8 % contre 33,5 %). Mais le hasard montre aussi 2 zones en moyenne,
+    un canal ou un biseau 1 fois sur 2 : ne JAMAIS présenter une figure comme une preuve. « Tiennent-ils mieux que le hasard ? » (`srCheck`, `CT.srCk`) mesure sur SES bougies : résultat pas encore connu.
+  · COMPARÉ À SES TRACÉS IG (23/12 soir, bougies relevées sur ses captures, gardées HORS du dépôt) : en D1, son biseau à moins de 50 points ; son grand canal en W1 (« Autre lecture »), à moins de 100. Sa ligne médiane n'est pas dessinée : aucune réaction nette mesurée.
+    Penser à l'UT avant de chercher un défaut : au départ il traçait en D1 et l'appli regardait W1.
+  · Essais : `node tests/zones.js` (calcul ; la figure du DAX W1 de sa première capture doit rester reconnue) et `tests/regard.py` (écran).
+    Pour l'effacer s'il n'en veut plus : retirer `42-second-regard.js` de `beta/index.html`, le css « second regard » et ces deux essais (vérifié : rien d'autre ne casse).
+
+## Vieux traits
+
+- VIEUX TRAITS (23/12, 22 h 29, « ça replace légèrement mon canal W1 ») : un trait qui commence avant la première bougie chargée était placé en jours calendaires, week-ends comptés, donc penché (jusqu'à 330 points mesurés en D1),
+  puis se recalait quand l'historique arrivait. Maintenant en temps de cotation (`cvPast*`), comme `lnAt` que lisent les ordres. Seul le dessin était faux, jamais le prix des ordres. **Encore ainsi dans la version en service.** Essai dans `historique.py`.
+
+## Le graphique sous le pouce
+
+- LE GRAPHIQUE SOUS LE POUCE (24/12 après-midi, à sa demande ; `beta/js/46-ut-palette.js` + `24-ordres.js`). Essais : `tests/pouce.py`.
+  · UT : le pouce GLISSE sur la ligne, le graphique change dessous, le nom au-dessus du doigt (`#cvUtB`) ; levé = on y reste, remonté sur le graphique = retour à l'UT de départ. Compté une fois dans l'agitation. Le simple toucher n'a pas changé.
+    Bougies déjà vues gardées en mémoire (`UP.bars`, 20 min au plus, même instrument, effacées à la fermeture), affichées aussitôt puis rafraîchies par `cvLoad`. Endroit regardé dans le passé conservé d'une UT à l'autre (`upPlace`, 5 pages d'historique au plus, sinon c'est dit).
+    Légende sous l'UT pâle (`.none`) quand il n'y a tracé aucun trait sur cet instrument.
+  · TICKET : stop → entrée → objectif sur UNE ligne, comme la carte « En cours », puis le lot (`.or-cell`, valeurs `orV_*`). Une case touchée ouvre SON réglage, un seul à la fois (`T.foc`, `ordFoc`) ; exit dans la case Objectif, marché / prix / ligne dans la case Entrée.
+    Sens choisi → le graphique attend le stop, puis l'objectif, facultatif (`ordNextStep`, `OT.pick`) ; l'échelle garde de la place du bon côté. Niveau touché du mauvais côté = refusé et dit. Pendant qu'on vise, « Continuer » remplace l'envoi (`data-or="next"`).
+    Hauteur 625 → 330 à 390 px (avec les trois questions : 450). SÉCURITÉS INCHANGÉES (stop, 0,8 s / 2 s, `ordTapGuard`, trois touches sans fiche). Plus de message « Stop à… » par-dessus les bougies : le niveau est déjà tracé et chiffré.
+  · PALETTE : un champ (gauche → droite = couleur, haut → bas = nuance ; mêmes teintes qu'avant), le trait se colore pendant le glissé, écrit une seule fois au lever (`upFieldInit`). Trois rangées au lieu de sept ; le graphique se range au-dessus (`--pal`). Tout ce qui était réglable l'est encore.
+    Le bouton « Style » montre le vrai trait. Un outil en main : « Enchaîner » (`CV.many`, l'outil reste) et « Fini » à la place d'« Ordre ». Appareil photo caché pendant qu'un trait est choisi (il couvrait son bout).
+  · Téléphone couché : une seule rangée de commandes, ticket à droite. Piège : `.pl` est déjà une classe (plan du jour) → `.or3`.
+
+## Menu rond et neuf UT
+
+- MENU ROND ET NEUF UT (24/12, 13 h 27, à sa demande ; `beta/js/47-menu-rond.js`, `23-graphique.js`). Essais : `tests/rond.py`.
+  · En plein écran, toucher un trait ouvre une roue (`#cvRo`, `RO`, `roTap`) : Allonger (Raccourcir / Infini pour une horizontale, Bouts pour une flèche, rien pour un triangle), Dupliquer, Verrouiller / Libérer, Supprimer (« Remettre »), Réglages = vue normale.
+    Le graphique garde toute la place. Chaque choix appuie sur le bouton de `#cvSelBar` : aucune règle en double. Toucher ailleurs referme, puis le vide ramène l'écran. Inerte 220 ms à l'ouverture (près d'un bord, un bouton peut naître sous le doigt).
+    Remplace la règle du 23/12 « en grand, un toucher n'attrape aucun trait ».
+  · 4H, M10, M2 : dans le GRAPHIQUE seulement (`CV_UTS`, neuf). Fiches, analyses, robot et photos automatiques gardent les six (`CV_UT6`) ; `utNear` donne la plus proche (4H → H3, M10 → M15, M2 → M5) pour ranger une photo, compter les passages, le poids d'un niveau.
+    La clé est « 4H », JAMAIS « H4 » : `h3Mig` transforme tout « H4 » en H3 à chaque ouverture. Dans un sélecteur : `[data-cvut="4H"]`, avec guillemets. Teintes de départ ajoutées pour ces trois-là seulement, il les règle lui-même.
+  · Barre : neuf UT sur toute la largeur (44 px à 412) ; ✕, instrument, crayon, en cours, Ordre dessous. Le crayon remet en main le dernier outil (`cvToolSet`, `localStorage.cvTool`) ; les cinq outils prennent la rangée tant qu'on trace, « Fini » la rend. Ticket ouvert : crayon et instrument en haut à gauche.
+
+## Graphique plus fin
+
+- GRAPHIQUE PLUS FIN (25/12, 16 h 43, sa demande : « le code couleur, la grosseur… lisible au maximum. Pour l'instant c'est trop gros »). SES couleurs d'UT n'ont pas été touchées (interdit d'en proposer).
+  · Traits affinés d'un tiers environ (`CV_UTW`, `CV_W` : un choix d'épaisseur déjà fait garde son rang, en plus fin), noms d'UT 10 px et jamais sous l'appareil photo, échelle 54 px au lieu de 66 (`CV_AX`), textes 10 px, axes plus discrets,
+    bougies un ton plus calmes (`cUp` / `cDown`) que le dernier prix (`up` / `down`), étiquettes et flèche d'entrée plus petites. Les étiquettes `⇕` à tirer gardent 26 px.
+  · Décimales selon le zoom (`cvDec`) ; niveau d'ordre exact sans zéros inutiles (`cvFit`). Le prix exact reste dans le ticket et la carte. Prix de la grille masqué sous une étiquette (`gl`).
+  · Boutons du bas 44 px au lieu de 50, « Second regard » et appareil photo réduits mais touchables plus large (`::after`).
+
+## Notes écrites
+
+- NOTES ÉCRITES (`63-notes.js`, `nt*`, même message : « marquer une annotation en texte pour que j'explique et que je le vois sur le graphe »). Essais : `tests/notes.py`.
+  · Sixième outil du crayon. `type: 'txt'` dans `cvDraws` : `a` = l'endroit (aimanté), `s` = le texte (240 signes), `ox` / `oy` = place du texte en pixels par rapport à l'endroit, choisie une fois (`ntPlace` : le moins de bougies et de traits cachés), puis à lui.
+  · Sur SON UT : texte entier (4 lignes, tout une fois touchée) ; UT plus petites : une bulle, un toucher la lit ; plus grandes : rien (sa règle des traits). Toutes les UT, pas seulement W1 à H1.
+  · Toucher encore = réécrire ; glisser le texte ou le rond ; quitter le graphique garde ce qui est écrit ; texte vidé = note effacée avec « Remettre ».
+  · PAS une ligne (`cvEdges` = []) : ni passage, ni ordre, ni robot, ni élément. `ntFree(d)` = flèche ou note, à exclure partout où l'on veut des lignes. Texte jamais mis en HTML ; un fichier reçu est filtré (`ntClean`).
+  · Clavier : `mousedown` empêché sur le graphique, sinon la fin du même toucher le refermait ; case posée au-dessus du clavier par `visualViewport`. Pas essayé avec un vrai clavier Android.

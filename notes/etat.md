@@ -1,0 +1,107 @@
+# Où on en est
+
+> Seulement le présent. On remplace, on n'empile pas. Le passé : `historique.md`.
+> Mis à jour le 26/12/2026.
+
+## En service
+
+- Appli : `trading-v17`, publiée le 26/12 vers 9 h 34. Racine et `beta/` identiques, rien n'attend dans la bêta.
+- Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
+- Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
+- cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
+
+## Prochain rendez-vous : lundi 28/12, essais en démo sur le DAX ou le Dow
+
+Son choix du 26/12 : pas sur BTC. Le guider pas à pas, une étape à la fois, dans la vraie appli.
+Vérifier d'abord que l'appli voit toujours le robot (« ta réserve compris »).
+
+**Essai G : la réserve, appli fermée**
+1. Réglages → Limites du jour → Perte max par jour : 30 € (immédiat).
+   À LUI DIRE AVANT : remonter à 750 € demande une raison, attend 24 h, puis un moment sans position ouverte ni prise ce jour-là
+   (`ulyssesPending`, `applyPending`, fichier 18). Sa limite reste donc à 30 € au moins jusqu'au lendemain, même heure.
+   Faire l'essai G après ses autres essais du jour, et demander 750 € aussitôt fini.
+2. Une petite position, environ 20 € exposés.
+3. Une 2ᵉ entrée à un prix LOIN du marché, environ 20 € exposés → le ticket dit « Il manque… » → « Mettre en réserve ».
+4. Dès que la 1ʳᵉ est en gain : appli FERMÉE, puis son stop à l'entrée depuis cTrader.
+5. Une minute, rouvrir : la 2ᵉ doit être passée de « En réserve » à « Attend un prix », UNE seule fois.
+6. Annuler la 2ᵉ, fermer la 1ʳᵉ, demander le retour à 750 €. Ces positions comptent « sans fiche ».
+
+Ce qui peut la bloquer sans être un défaut : positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud.
+Si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
+Jamais vu en vrai : un ordre accepté à 30 % / 190 % du prix, et la valeur du point lue par le robot.
+
+**Ensuite, un seul à la fois, appli fermée**
+- C : ligne d'arrêt basse, deux entrées armées, une petite perte → les deux retirées.
+- D : « Une seule des deux », deux horizontales proches.
+- E : sortie à l'heure, petite position, 1 h.
+- F : filet, montant bas, petite perte. Puis lui demander le montant de son vrai filet (ligne d'arrêt 750 €, limite FTMO 5 000 €).
+
+Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
+
+## À essayer par lui
+
+**Ordres et robot (en démo), du plus utile au moins utile**
+1. Un petit ordre avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
+2. Essai B du robot : ordre au marché, sortie « BE puis suiveur », appli fermée → BE à +1 R, suiveur à +2 R dans cTrader.
+3. Stop / TP sur une oblique, appli ouverte puis avec le robot (horaires DAX FTMO).
+4. Suiveur à la main : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
+5. Deux entrées sur ligne armées ensemble, avec le robot, appli fermée.
+6. Réserve : le nombre de positions du jour la bloque-t-il trop souvent ?
+7. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ?
+8. Photo automatique : les deux photos sont-elles dans la fiche, avec la bonne UT ?
+9. Couper le réseau sur le graphique : « Prix figé » apparaît-il ?
+
+**À vérifier sur son téléphone**
+- Alignement des bougies H3 avec cTrader ; aimant des traits au doigt ; son canal W1 en place en D1.
+- Éditeur de captures : couleur en glissant depuis le trait, flèche recolorée, mots au clavier, zoom à deux doigts, geste « retour ».
+- Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier »), puis lire le film d'une position fermée.
+- Réglages → Sauvegarde → « Choisir » : Android accepte-t-il le dossier ? Le lendemain, un fichier de plus dedans ?
+- Un vrai renouvellement de clé cTrader ; l'heure de départ du robot affichée.
+- Reprendre de la bêta : rien en double sur le graphique ? Ses couleurs d'UT et ses réglages d'état sont-ils encore là ?
+- Tracés vers la tablette : comment passe le fichier, la tablette l'ouvre-t-elle, le retour est-il juste ? Android ou iPad ?
+- Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
+
+**Son avis, à l'usage**
+- Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
+- Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
+- Photos : « Photo » dans une UT, « Photo de mes UT », appareil photo du graphique : rangées là où il les attend ?
+- Idées sur le graphique : utiles ou de trop ? « J'attends » : l'heure annoncée est-elle la bonne ? Le point du matin ?
+- Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? La case de la palette, assez grande ?
+- Graphique en grand : le quart de seconde d'attente le gêne-t-il ? Menu rond gênant près d'un trait qu'il regarde ?
+- Neuf UT : M10 et M2 utiles ? Touches à côté ? Change-t-il d'UT sans le vouloir ? Le crayon coûte-t-il un toucher de trop ?
+- Couleurs des UT : manque-t-il un réglage ? Ses choix faits, lui proposer d'en faire le départ.
+- Respiration du stop : bonne valeur par défaut sur son DAX ? Le repère des mèches lui parle-t-il ? L'étiquette tirée derrière la ligne ?
+- Entrées désarmées : la phrase sur ce que le prix a fait l'aide-t-elle ? Assez visible le matin ?
+- Plusieurs positions : la ligne en dit-elle assez sans l'ouvrir ? Retrouve-t-il la bonne quand deux sont sur le même instrument ?
+- Sans fiche : les trois touches puis « Laisser passer » ; « J'ai envie » pour de vrai ; clôture à la main ; bilan depuis l'Accueil.
+- Les phrases : lesquelles tombent juste, lesquelles l'agacent ? Trop, pas assez ? En a-t-il écrit ?
+- Mon état et Réglages : quelque chose lui manque-t-il ?
+- Second regard : après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? ».
+- Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
+
+## Décisions qui lui appartiennent
+
+- Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
+- Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
+- Une même ligne peut compter deux fois dans l'avantage (niveau + cassure, S/R + 3ᵉ passage). Question posée le 23/12.
+- Le résultat en € en tête d'une fiche clôturée : toujours, ou seulement si « montants » est allumé (aujourd'hui).
+- Le stop de secours (positions ouvertes sans stop directement dans cTrader) : s'en sert-il encore ? Demandé deux fois.
+- Couleurs du sens dans le ticket (cyan / violet au lieu de vert / rouge) : montrées, à remettre s'il le demande.
+
+**Refusé, ne pas reproposer** : « même idée » (la 2ᵉ entrée s'efface si la 1ʳᵉ perd) ; une cinquième palette de couleurs d'UT.
+
+## Idées pas commencées
+
+- Contrôles lancés seuls par GitHub à chaque envoi, résultat vert ou rouge visible sur son téléphone (proposé le 26/12).
+- Zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
+
+## Défauts d'essais connus
+
+- `memoire` échoue le week-end (3 sur 30, vu le 26/12, à l'identique sur l'ancien code) : passe avec `DECAL=-10`.
+- `idees`, `regard`, `feries` échouent à certaines heures, à l'identique sur l'ancien code : prix inventés à figer avec `__FK.path`. Détails : `essais.md`.
+- `feries` (« sans horaires, D1 ») : défaut de l'essai ou du dessin ? À regarder.
+
+## Repères
+
+- Compte de test : FTMO Demo (GER40.cash = DAX, 1 € / point / lot), jeton « Trading » sur le téléphone. Une clé cTrader par appareil.
+- Il n'aura bientôt plus de PC, seulement son téléphone Android. Rien à faire sur le PC (v6 en marche, export `.algo` fait).
