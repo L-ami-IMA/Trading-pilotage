@@ -21,6 +21,14 @@ with sync_playwright() as pw:
         p.mouse.up(); p.wait_for_timeout(150)
     sel=lambda p:p.locator('.ie-act:not(.off)').count()==1
     def save(p): p.click('.ie [data-save]'); p.wait_for_timeout(500); return p.evaluate("R&&{n:R.marks&&R.marks.length,m:R.marks,o:R.orig===IM.data,d:R.data.length,same:R.data===IM.data}")
+    # fermer, annuler, rétablir : sous le pouce, rien en haut, et rien ne bouge quand les réglages ou les mots s'ouvrent
+    for w,h in((412,915),(360,640),(320,568),(844,390),(768,1024)):
+        ctx,p=start(w,h); q=lambda s:p.locator('.ie '+s).bounding_box(); P=lambda:[q(s) for s in('[data-x]','[data-undo]','[data-redo]','.ie-dock')]
+        a=P(); im=p.locator('.ie-mid').bounding_box(); ok(all(r['y']>=im['y']+im['height'] and r['height']>=44 and r['width']>=44 for r in a[:3]) and a[1]['x']>w/2-60,f'{w} tout sous l’image {a}'); ok(im['y']<=1,f'{w} image jusqu’en haut')
+        if h>w: ok(h-a[1]['y']<=190,f"{w} à portée du pouce {h-a[1]['y']}")
+        drag(p,(.25,.75),(.55,.45)); drag(p,(.3,.3),(.6,.2)); ok(P()==a and p.locator('[data-clear]').is_visible(),f'{w} « Tout effacer » ne pousse rien'); p.click('[data-tool=line]'); p.click('[data-pan]'); p.wait_for_timeout(150); ok(P()==a,f'{w} réglages au-dessus, rien ne bouge'); p.screenshot(path=f'ie-pan-{w}.png')
+        x=a[1]['x']+a[1]['width']/2; y=a[1]['y']+22; p.touchscreen.tap(x,y); p.touchscreen.tap(x,y); p.wait_for_timeout(120); ok(p.locator('[data-undo]').is_disabled() and p.locator('[data-redo]').is_enabled(),f'{w} deux touches = deux retours'); p.tap('[data-redo]'); p.tap('[data-redo]'); p.wait_for_timeout(120); ok(p.locator('[data-redo]').is_disabled(),f'{w} rétablis')
+        p.click('[data-tool=text]'); tap(p,.5,.5); ok(P()==a and p.locator('.ie-txt').is_visible(),f'{w} mots au-dessus, rien ne bouge {a} {P()}'); p.screenshot(path=f'ie-txt-{w}.png'); r=save(p); ok(r['n']==2,f'{w} gardé'); ctx.close()
     ctx,p=start(); p.screenshot(path='ie0.png')
     ok(p.locator('.ie-tools .on').get_attribute('data-tool')=='arrow','flèche par défaut'); ok('Glisse' in p.inner_text('.ie-hint'),'consigne')
     drag(p,(.25,.75),(.55,.45),'ie1.png'); drag(p,(.55,.45),(.7,.6)); ok(p.locator('[data-undo]').is_enabled(),'annuler possible'); ok(not sel(p),'on enchaîne sans sélection')
