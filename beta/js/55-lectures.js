@@ -19,7 +19,7 @@ function rcOf(x) {
   const isT = idIsT(x); if (isT && (x.source === 'retro' || x.auto || !x.snapshot || !x.snapshot.preExec || x.snapshot.legacy)) return null;
   const exd = isT && isExec(x), a = idAs(exd ? { ...x, tEntryPlan: idS(x.tEntryPlan) || x.tEntryActual, tStop: stop0(x) || x.tStop, tTarget: tp0Of(x) || x.tTarget } : x); if (!isT && x.aNextKind !== 'opp') return null;
   const d = sgn(a.aOppDir), E = num(a.aOppEntry), S = num(a.aOppStop), T = num(a.aOppTarget); if (!d || ![E, S, T].every(Number.isFinite) || d * (E - S) <= 0 || d * (T - E) <= 0) return null;
-  const ex = exd ? execTsOf(x) : 0, t0 = ex || toTs(isT ? x.lvAt || x.snapshot.takenAt || x.created : x.lvAt || x.updated || x.created); if (!t0) return null;
+  const ex = exd ? execTsOf(x) : 0, t0 = ex || toTs(isT ? x.lvAt || x.snapshot.takenAt || x.created : x.lvAt || x.updated || x.created); if (!t0 || t0 < zrAt()) return null; /* une idée d'avant le départ ne compte pas dans le vrai historique */
   const f = (v, k) => { let g = null; try { const o = JSON.parse(a[k] || ''); if (String(o.v) === String(v)) g = lkShift(o.geo, o); } catch { } const p = num(v); return g && !ex ? t => { const q = lnAt(g, t, a.aInstrument); return Number.isFinite(q) ? q : p; } : () => p; };
   return { x, isT, inst: idS(a.aInstrument), d, t0, in0: ex, took: !!ex, R: Math.abs(T - E) / Math.abs(E - S), k: rcKey(a) + (ex ? '|x' : ''), fE: f(a.aOppEntry, 'aLnE'), fS: f(a.aOppStop, 'aLnS'), fT: f(a.aOppTarget, 'aLnT') };
 }
@@ -69,7 +69,7 @@ setTimeout(rcScan, 12000); setInterval(rcScan, 10 * 6e4);
 
 /* ---------- Évolution → Résultats ---------- */
 function rcStats(from) {
-  const L = []; [...trades, ...skipped, ...analyses.filter(a => !idTaken().has(a.id) && !rcGone(a))].forEach(x => { (x.rdOld || []).concat(x.rd ? [x.rd] : []).forEach(r => { if (r.at >= from) L.push({ x, r, took: !!r.x }); }); });
+  const L = []; [...trades, ...skipped, ...analyses.filter(a => !idTaken().has(a.id) && !rcGone(a))].forEach(x => { (x.rdOld || []).concat(x.rd ? [x.rd] : []).forEach(r => { if (r.at >= from && !(r.t0 < zrAt())) L.push({ x, r, took: !!r.x }); }); });
   const J = L.filter(q => q.r.r === 'ok' || q.r.r === 'ko'), ok = J.filter(q => q.r.r === 'ok').length, luck = J.reduce((s, q) => s + 1 / (1 + q.r.R), 0), v = J.reduce((s, q) => { const p = 1 / (1 + q.r.R); return s + p * (1 - p); }, 0);
   return { L, J, ok, n: J.length, luck, gap: ok - luck, sd: Math.sqrt(v), of: k => L.filter(q => q.r.r === k) };
 }

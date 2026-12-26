@@ -31,6 +31,7 @@ Ses données (fiches, analyses, captures, clés cTrader) restent sur son télép
 
 **Données**
 - Rien ne se perd sans le demander : brouillons, tracés, fiches. Restaurer une sauvegarde JSON REMPLACE tout.
+- Son point de départ (`settings.zr`, une seule fois) ne se déplace pas et ne s'efface JAMAIS, même s'il le demande à chaud : c'est sa règle du 26/12.
 - Pendant une synchro, relire la fiche avant d'écrire. Nouvelle clé de `CT` liée à un compte = l'ajouter à `CT_PER`.
 - Dépôt public : jamais de clé, de mot de passe, de vraie fiche, de vraie capture ni de vraies bougies.
 
@@ -73,7 +74,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 | Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67 | `notes/ecrans.md` |
 | Photos, éditeur de captures | 01 (`openLightbox`), 17, 43, 44 | `notes/photos.md` |
 | Envies, phrases, bilan, plan du jour, mise | 18, 19, 36 à 38, 57, 58 | `notes/comportement.md` |
-| Sauvegarde, clé cTrader, coupures, tracés entre appareils | 01, 07, 56, 59, 60 | `notes/donnees.md` |
+| Sauvegarde, repartir à zéro, clé cTrader, coupures, tracés entre appareils | 01, 07, 56, 59, 60, 68 | `notes/donnees.md` |
 | Essais : lancer, compléter, comprendre un échec | `tests/` | `notes/essais.md`, `tests/README.md` |
 | Quand et pourquoi une chose a été décidée | | `notes/historique.md` (archive, seulement au besoin) |
 

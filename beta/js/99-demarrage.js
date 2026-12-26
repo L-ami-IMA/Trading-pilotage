@@ -12,7 +12,7 @@ fxSync('t');
   updatePrepareStatus();
   try {
     db = await openDB();
-    await loadSettings();
+    await loadSettings(); await zrKeep().catch(() => {});
     await refresh();
     fwOpen(); mnSeen(); if (mnOpen()) renderHome(); /* le point du matin, dès l'ouverture */
     await ensureSnapshots();

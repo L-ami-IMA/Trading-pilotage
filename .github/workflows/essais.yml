@@ -53,7 +53,7 @@ jobs:
           - { nom: 'Second regard et origine', liste: 'regard origine film' }
           - { nom: 'Préparer et idées', liste: 'preparer confrontation idees relire ftmo' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal onglets memoire evolution mise reglages' }
-          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel' }
+          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel depart' }
           - { nom: 'Photos et publication', liste: 'photo auto editeur visionneuse reprise publication' }
     steps:
       - uses: actions/checkout@v5

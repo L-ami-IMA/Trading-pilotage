@@ -200,7 +200,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="exec" data-ts="s1"><h3 class="sec-title">🎯 Prise de position</h3>
       <div class="grid">
         <div class="full" id="cMirror"></div>
-        ${ctF ? `<details class="full ct-facts"><summary>🔗 <b>${esc(String(t.tEntryActual))}</b> · ${esc(String(t.tLotActual || '—').replace('.', ','))} lot · ${esc(fmtWhen(t.tExecAt))}<span>corriger</span></summary><div class="grid">` : ''}<div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
+        ${ctF ? `<details class="full ct-facts"${zrLock(t) ? ' data-lock' : ''}><summary>🔗 <b>${esc(String(t.tEntryActual))}</b> · ${esc(String(t.tLotActual || '—').replace('.', ','))} lot · ${esc(fmtWhen(t.tExecAt))}<span>${zrLock(t) ? 'cTrader' : 'corriger'}</span></summary><div class="grid">` : ''}<div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
         <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>${ctF ? '</div></details>' : ''}
         <div class="full" id="cmpLive"></div>
@@ -253,7 +253,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <!-- ③ CLÔTURE & SORTIE -->
     <div class="tpanel" data-p="close" data-ts="s3"><h3 class="sec-title">📊 Clôture</h3>
       ${opLinked(t) ? `<div class="op-ban"><b>📡 Encore ouverte chez cTrader</b><span>Ferme-la ici : la sortie, l’heure et le résultat se remplissent seuls.</span>${opCloseHtml(t)}</div><details class="op-man"><summary>✍️ Saisir la sortie à la main (ne ferme rien chez cTrader)</summary>` : ''}
-      ${ctF && isClosed(t) ? `<details class="ct-facts"><summary>🏁 <b>${esc(String(t.tExitActual || '—'))}</b> · <b class="${Number(t.close.pnl) >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(Number(t.close.pnl) || 0)}</b> · ${esc(fmtWhen(t.tExitAt || t.closedAt))}<span>corriger</span></summary>` : ''}<div class="grid">
+      ${ctF && isClosed(t) ? `<details class="ct-facts"${zrLock(t) ? ' data-lock' : ''}><summary>🏁 <b>${esc(String(t.tExitActual || '—'))}</b> · <b class="${Number(t.close.pnl) >= 0 ? 'tc-ok' : 'tc-bad'}">${sg(Number(t.close.pnl) || 0)}</b> · ${esc(fmtWhen(t.tExitAt || t.closedAt))}<span>${zrLock(t) ? 'cTrader' : 'corriger'}</span></summary>` : ''}<div class="grid">
         <div class="full pxgrid"><div class="pxrow pr-x"><span class="pxlab">🏁 Sortie</span><input id="cExit" inputmode="decimal" autocomplete="off" placeholder="prix" value="${esc(t.tExitActual ?? '')}"><div class="fld-usd pxusd"><input id="cPnl" type="number" step="0.01" inputmode="decimal" placeholder="💲 résultat" value="${esc(t.close?.pnl ?? '')}"></div></div></div>
         <div class="full rrq" id="cExitQuick"><small>Sortie</small><button type="button" data-cexit="tp">🎯 au TP</button><button type="button" data-cexit="be">⚖️ break even</button><button type="button" data-cexit="sl">⛔ au stop</button></div>
         <div class="full"><label>🕒 Heure de sortie</label><div class="dt-now"><input id="cExitAt" type="datetime-local" value="${toLocalInput(t.tExitAt)}"><button type="button" class="secondary small-btn" id="cExitNow">⏱ Maintenant</button></div><small class="hint" style="display:block;margin-top:4px">L’heure réelle, même si tu remplis le bilan plus tard : elle mesure la durée et contrôle ton style.</small></div>
@@ -663,6 +663,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   if ($('addTP')) $('addTP').onclick = () => phOpenTrade(cur());
 
   $('deleteT').onclick = () => {
+    if (isExec(cur()) && zrLock(cur())) { toast('Depuis ton départ, une position prise reste dans ton historique.', true); return; }
     $('tDeleteConfirm').innerHTML = `
       <div class="confirm-box">
         <p>Supprimer définitivement cette position et ses captures ?</p>

@@ -181,7 +181,7 @@ function dbOp1(storeName, mode, fn) {
 const dbGet = (store, key) => dbOp(store, 'readonly', s => s.get(key));
 const dbAll = store => dbOp(store, 'readonly', s => s.getAll());
 var dataRev = 0; /* change à chaque écriture : Évolution ne se recalcule que si quelque chose a changé */
-const dbPut = (store, val) => { dataRev++; return dbOp(store, 'readwrite', s => s.put(val)); };
+const dbPut = (store, val) => { if (store === 'trades' && zrOut(val)) return Promise.reject(new Error('Cette position date d’avant ton nouveau départ : elle n’entre pas dans ton historique.')); dataRev++; return dbOp(store, 'readwrite', s => s.put(val)); };
 const dbDel = (store, key) => { dataRev++; return dbOp(store, 'readwrite', s => s.delete(key)); };
 
 var dataLoaded = false; /* tant que les positions ne sont pas chargées, aucun assouplissement ne s'applique (rechargement en séance) */

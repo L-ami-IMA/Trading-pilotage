@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v18`, publiée le 26/12 vers 11 h 45. Dans la bêta en plus : « Ton compte FTMO » (Évolution → Résultats), à lui montrer puis à publier s'il le demande. Le stop tiré hors de sa ligne : à voir sur son téléphone.
+- Appli : `trading-v18`, publiée le 26/12 vers 11 h 45. Dans la bêta en plus : « Ton compte FTMO » (chiffres confirmés par lui le 26/12) et « Repartir à zéro ». Son accord du 26/12, 13 h 25 : publier les deux. Le stop tiré hors de sa ligne : à voir sur son téléphone.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -39,6 +39,8 @@ Jamais vu en vrai : un ordre accepté à 30 % / 190 % du prix, et la valeur du p
 
 Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
+**Quand tous ses essais sont finis** : lui rappeler Réglages → « Repartir à zéro », un matin avant sa première position. Une seule fois. Pas avant : les essais compteraient dans son vrai historique.
+
 ## À essayer par lui
 
 **Ordres et robot (en démo), du plus utile au moins utile**
@@ -63,7 +65,6 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
 
 **Son avis, à l'usage**
-- Ton compte FTMO : le solde et le nombre de jours sont-ils les mêmes que dans son espace FTMO ?
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
 - Photos : « Photo » dans une UT, « Photo de mes UT », appareil photo du graphique : rangées là où il les attend ?

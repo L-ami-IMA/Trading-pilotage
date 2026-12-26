@@ -92,8 +92,8 @@ const ctOk = d => d.dealStatus == null || [2, 3, 'FILLED', 'PARTIALLY_FILLED'].i
 var ctPosC = null; /* recalculé seulement quand les transactions, les noms ou les tailles de lot changent */
 function ctPositions() {
   if (!CT || !CT.deals) return [];
-  if (ctPosC && ctPosC.d === CT.deals && ctPosC.s === CT.syms && ctPosC.m === CT.map && ctPosC.o === CT.orSeen) return ctPosC.L.slice();
-  const L = ctPositionsCalc().map(p => { const m = typeof ogOf === 'function' && ogOf(p.id); return m ? { ...p, cmt: m.cmt || '', slLast: m.sl || NaN, tpLast: m.tp || NaN, slSent: m.sl0 || NaN } : p; }); ctPosC = { d: CT.deals, s: CT.syms, m: CT.map, o: CT.orSeen, L }; return L.slice();
+  if (ctPosC && ctPosC.d === CT.deals && ctPosC.s === CT.syms && ctPosC.m === CT.map && ctPosC.o === CT.orSeen && ctPosC.z === zrAt()) return ctPosC.L.slice();
+  const z = zrAt(), L = ctPositionsCalc().filter(p => !(z && p.closed && p.closeTs < z)).map(p => { const m = typeof ogOf === 'function' && ogOf(p.id); return m ? { ...p, cmt: m.cmt || '', slLast: m.sl || NaN, tpLast: m.tp || NaN, slSent: m.sl0 || NaN } : p; }); ctPosC = { d: CT.deals, s: CT.syms, m: CT.map, o: CT.orSeen, z, L }; return L.slice();
 }
 function ctPositionsCalc() {
   const by = {};
@@ -295,7 +295,9 @@ async function ctFollowLinked() {
   let n = 0;
   for (const t0 of trades.filter(t => t.ct && t.ct.posId)) {
     const t = ctNow(t0), p = P[String(t.ct.posId)]; if (!p) continue;
+    const fx = zrFix(t, p);
     if (p.closed && !isClosed(t)) { const u = ctApplyPatch(t, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
+    else if (fx.length) { const u = ctApplyPatch(t, p, fx, true); await dbPut('trades', u); upsert(trades, u); } /* historique lancé : cTrader a le dernier mot (68-depart.js) */
     else if (p.nDeals !== (t.ct.nDeals || 0)) { const u = { ...t, ct: ctSummary(p) }; await dbPut('trades', u); upsert(trades, u); }
   }
   return n;

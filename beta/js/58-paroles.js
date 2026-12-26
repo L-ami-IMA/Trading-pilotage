@@ -199,7 +199,7 @@ const fwEndLine = () => { const T = hmOn(todayKey()); return T.length ? fwLine(T
 
 /* appui de 2 s hors règles : la phrase s'allume en haut, rien ne bouge sous le doigt, rien n'est retardé */
 document.addEventListener('pointerdown', e => {
-  const h = e.target.closest('[data-hold]'); if (!h || h.disabled || Number(h.dataset.ms) < 2000) return; const k = h.dataset.hold === 'edapply' ? 'widen' : 'send', M = fwMem(), c = (M.h = M.h || {})[k] || [], all = HOT[k].map((_, i) => i); let L = all.filter(i => !c.includes(i)); if (!L.length) { L = all.filter(i => i !== c.at(-1)); c.length = 0; }
+  const h = e.target.closest('[data-hold]'); if (!h || h.disabled || Number(h.dataset.ms) < 2000 || h.dataset.hold === 'zr') return; /* repartir à zéro : pas une impulsion à désamorcer */ const k = h.dataset.hold === 'edapply' ? 'widen' : 'send', M = fwMem(), c = (M.h = M.h || {})[k] || [], all = HOT[k].map((_, i) => i); let L = all.filter(i => !c.includes(i)); if (!L.length) { L = all.filter(i => i !== c.at(-1)); c.length = 0; }
   const i = L[Math.floor(Math.random() * L.length)]; M.h[k] = [...c, i]; fwPut(M);
   document.querySelectorAll('.fwt').forEach(x => x.remove()); const el = document.createElement('div'); el.className = 'fwt'; el.setAttribute('aria-hidden', 'true'); el.innerHTML = `<p>${hmNb(esc(HOT[k][i]))}</p>`; document.body.appendChild(el);
   const off = () => { ['pointerup', 'pointercancel'].forEach(n => removeEventListener(n, off, true)); setTimeout(() => el.remove(), 1500); }; ['pointerup', 'pointercancel'].forEach(n => addEventListener(n, off, true));

@@ -65,6 +65,7 @@ function setSums(n) {
   add('acct', 'bank', 'green', 'Compte FTMO', n.acctBase ? `${Number(n.acctBase).toLocaleString('fr-FR')}, ${n.acctType === '1step' ? '1 étape' : '2 étapes'}` : 'capital à remplir');
   add('aff', 'eye', 'green', 'Affichage et alertes', `${n.showMoney ? 'montants visibles' : 'R seulement'}, ${n.styNotif ? 'alertes allumées' : 'alertes coupées'}`);
   add('sav', 'save', d === null || d >= 7 ? 'amber' : 'green', 'Sauvegarde et appli', d === null ? 'aucune sauvegarde encore' : `${d < 1 ? 'aujourd’hui' : `il y a ${Math.floor(d)} j`}${storeSafe === false ? ', stockage non protégé' : ''}`);
+  { const z = zrSum(); add('rz', 'flag', ...z); }
   return L;
 }
 HM_I.ring = '<circle cx="12" cy="12" r="8.500" stroke-dasharray="14.800 3" transform="rotate(-85 12 12)"/>';
@@ -78,7 +79,7 @@ function setSync() {
     el.className = `hl ${tn}${on ? ' open' : ''}${ch ? ' ch' : ''}`; el.querySelector('.hl-w').inert = !on; const h = el.querySelector('.hl-h'); h.setAttribute('aria-expanded', on);
     put(h, `<span class="hl-i">${hmIc(ic)}</span><span class="hl-t"><b>${t}</b><small>${s}</small></span>${hmIc('down')}`);
   });
-  put($('setDraw'), setDrawHtml(n));
+  put($('setDraw'), setDrawHtml(n)); zrDraw();
   const d = bkAge(), bt = d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok', sy = hmSync();
   put($('setBk'), `<i class="${bt}"></i>${d === null ? 'Jamais sauvegardé' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}`);
   put($('setCtS'), `<i class="${sy ? sy[0] : 'warn'}"></i>${sy ? esc(sy[1]) : 'cTrader pas branché'}`); put($('setCt').querySelector('b'), sy ? 'Synchroniser' : 'Brancher');

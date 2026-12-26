@@ -767,6 +767,7 @@ function ordHoldFire(h) {
   if (a === 'lnoff') return lnDisarm(h.dataset.sid).catch(e => toast('Pas désarmée : ' + ordHuman(e), true)).then(() => ordRenderPos());
   if (a === 'edapply') return ordEditApply();
   if (a === 'trgo') return trApply();
+  if (a === 'zr') return zrGo();
 }
 async function ordClick(e) {
   const b = e.target.closest('button,[data-or]'); if (!b || Date.now() - (OR.tapAt || 0) < 450) return;

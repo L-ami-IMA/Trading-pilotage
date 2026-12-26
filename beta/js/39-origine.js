@@ -113,7 +113,9 @@ function ogFar(t, p) { if (isExec(t)) return false; const e = num(t.tEntryPlan),
 /* positions fermées parties sans fiche : leur fiche se crée seule, sans question */
 async function ogAdopt() {
   let n = 0;
-  for (const p of ctPending().filter(p => p.closed && ogFree(p))) { const r = await opAdopt(p); if (!r) continue; const u = ctApplyPatch(r, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
+  /* historique lancé (68-depart.js) : toute position fermée chez cTrader s'écrit seule, même prise ailleurs ; si une fiche peut correspondre, tu as 24 h pour le dire */
+  const zr = p => zrAt() > 0 && (Date.now() - p.closeTs > 864e5 || !ctCandidates(p).length);
+  for (const p of ctPending().filter(p => p.closed && (ogFree(p) || zr(p)))) { const r = await opAdopt(p); if (!r) continue; const u = ctApplyPatch(r, p, [], true); await dbPut('trades', u); upsert(trades, u); n++; }
   return n;
 }
 /* comment elle s'est fermée, quand cTrader l'a dit */

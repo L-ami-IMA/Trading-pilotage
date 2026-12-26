@@ -52,3 +52,13 @@
     mêmes prix de ligne sur les deux appareils. Branché à cTrader, ces bougies sont ignorées.
   · DÉFAUT CORRIGÉ : lecture des traits ratée une fois = `CV.drAll` vide, et le trait suivant effaçait tous les autres. Maintenant `null`, rien n'est réécrit, nouvel essai après 3 s ; le suivi d'une ligne attend au lieu de la croire effacée.
   · Pas fait : ouvrir le fichier directement dans l'appli depuis le partage Android (demande un ajout au manifeste) ; synchro automatique.
+
+## Repartir à zéro, une seule fois
+
+- REPARTIR À ZÉRO (`beta/js/68-depart.js`, `zr*`, Réglages → dernière ligne, 26/12, 13 h 25, sa demande : « repartir sur un historique propre… une option validée qu'une seule fois, après je garde mon historique et ne pourrais plus jamais le réinitialiser »). Essais : `tests/depart.py`.
+  · Point de départ = `settings.zr` { at, n }, noté aussi dans `localStorage tp-depart` et la base des copies (`zrKeep` le remet s'il manque). La bêta a le sien. Il le fera APRÈS ses essais, pas avant.
+  · Part : positions prises, « pas prises », relevés, lectures jugées, idées finies, compteurs (droit, règle du moment, envies, phrases, plans et journées passés). Reste : traits, idées en cours, fiches préparées, règles, couleurs, ses phrases, `drops` (signal de détresse), clé, et le compte FTMO (« je veux voir ce résultat car c'est la vérité »).
+  · Refusé (`zrWhy`) : position ouverte, entrée qui attend, position prise aujourd'hui, pause, gage, cTrader pas branché ou injoignable. Sans ça, ce serait un moyen de remplir à nouveau la ligne d'arrêt du jour.
+  · Appui de 3 s après une archive téléchargée ; écriture en un seul bloc (`dbRestore`). cTrader renvoie 30 jours : `ctPositions` ignore ce qui s'est fermé avant, `dbPut` le refuse.
+  · Après : toute position fermée chez cTrader s'écrit seule, même prise ailleurs (`ogAdopt` ; 24 h si une fiche préparée peut correspondre). Chiffres pas modifiables (`zrLock`), remis par cTrader (`zrFix`), position pas supprimable. Restaurer ne ramène rien d'avant et n'enlève rien d'après (`zrRestore`).
+  · Limite, dite à lui : effacer les données de Chrome efface l'appli, départ compris. L'archive ne revient pas dans l'appli.
