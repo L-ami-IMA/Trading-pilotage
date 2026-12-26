@@ -13,7 +13,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
-- **EN ATTENTE DANS LA BÊTA (26/12, 8 h 43, sa demande : « intégrer cela mieux, le retour en arrière puis la fermeture et tout le reste quand on fait une annotation ? Plus ergo, visuel et fluide ? » ; publication proposée, pas encore répondue)** : l'annotation refaite, le zoom de la photo seule, « Ne cote plus » sur les photos. Voir « ÉDITEUR DE CAPTURES » et « UNE PHOTO EN GRAND ».
+- **PUBLIÉ LE 26/12 VERS 9 H 34 (`trading-v17`, son « Oui » de 9 h 29 ; rien n'attend dans la bêta). Sa demande de 8 h 43 : « intégrer cela mieux, le retour en arrière puis la fermeture et tout le reste quand on fait une annotation ? Plus ergo, visuel et fluide ? »** : l'annotation refaite, le zoom de la photo seule, « Ne cote plus » sur les photos. Voir « ÉDITEUR DE CAPTURES » et « UNE PHOTO EN GRAND ».
 - **cTRADER EN MAINTENANCE CHEZ FTMO LE 26/12 DE 7 H À 13 H, HEURE DE PARIS** (ftmo.com/en/trading-updates : 08:00 à 14:00, GMT+2) : c'est pour ça que ses photos M5 du BTC s'arrêtaient à la bougie de 6 h 55 (7 h 27 et 8 h 41, la même). Pas un défaut de l'appli. L'essai G : après 13 h, et vérifier d'abord que le robot est encore vu (la maintenance a pu l'arrêter).
   Ça revient presque chaque samedi matin : regarder cette page avant de chercher un défaut dans les bougies d'un samedi.
 - **PUBLIÉ LE 26/12 VERS 8 H 10 (`trading-v16`, sa demande de 7 h 56 : « met sur l'App originale »)** : la photo en grand et l'éditeur de captures, tout sous le pouce. Voir « UNE PHOTO EN GRAND » et « ÉDITEUR DE CAPTURES ». L'essai G lui a été proposé deux fois : il voulait ça d'abord.
@@ -732,7 +732,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 26/12 vers 8 h 10 (`trading-v16`) : boutons sous le pouce pour une photo en grand et pour dessiner dessus. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En service** : publié le 26/12 vers 9 h 34 (`trading-v17`) : annoter sans quitter la photo, zoom de la photo seule, « Ne cote plus » sur les photos. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**Avant** : publié le 26/12 vers 8 h 10 (`trading-v16`) : boutons sous le pouce pour une photo en grand et pour dessiner dessus. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 7 h 40 (`trading-v15`) : le nom Cran et son logo, rien d'autre. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -745,12 +746,12 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v16`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v16, racine et `beta/` étaient identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v17`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v17, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)
 1. Un petit ordre en démo avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
-2. L'éditeur de captures au doigt : loupe, mots tout prêts, geste « retour ».
+2. L'éditeur de captures au doigt (refait le 26/12) : couleur en glissant depuis le trait, flèche touchée puis recolorée, mots avec le vrai clavier, zoom à deux doigts, geste « retour ».
 3. Essai B du robot : petit ordre au marché, sortie « BE puis suiveur », appli FERMÉE → BE à +1 R puis suiveur à +2 R dans cTrader.
 4. Stop / TP sur une oblique avec un petit ordre (suivi appli ouverte) ; oblique avec le robot (horaires DAX FTMO).
 5. Alignement des bougies H3 avec cTrader ; aimant des traits au doigt.

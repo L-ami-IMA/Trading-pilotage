@@ -3,7 +3,8 @@
    Même main que le graphique : l'image prend toute la place, tout se règle sous le pouce.
    · Dessiner : l'outil reste actif, on enchaîne. Toucher une annotation = la choisir (poignées), on la glisse, on la recolore, on l'efface.
    · Outil éteint (le retoucher) = le doigt déplace l'image. Deux doigts = zoom, toujours. Deux tapes = zoom / vue entière.
-   · Rien en haut de l'écran : fermer, annuler et rétablir sont avec les outils ; réglages et mots s'ouvrent AU-DESSUS d'eux, donc ils ne bougent jamais.
+   · UNE rangée, UNE barre (26/12) : les outils, dessous Fermer / Défaire / Refaire / Terminé, au même endroit que Fermer et Annoter sur la photo en grand. L'image ne change ni de place ni de taille en passant de l'une à l'autre.
+   · Annotation choisie = la rangée montre SES réglages (couleurs, copier, effacer), comme un trait sur le graphique. Réglages et mots flottent au-dessus, l'image ne bouge jamais.
    · Rien ne se perd : ✕ ou « retour » du téléphone demandent avant d'abandonner un dessin.
    ========================================================================== */
 const IE_COLORS = ['#3bc78b', '#e6535b', '#4b9af5', '#f0a13b', '#ffffff', '#c084fc'];
@@ -32,19 +33,24 @@ function openImageEditor(im) {
       const ptrs = new Map(), TAP = ['hline', 'dot', 'text'];
       const ov = document.createElement('div');
       ov.className = 'ie'; ov.setAttribute('data-noswipe', '');
+      const COLS = IE_COLORS.map((c, n) => `<button type="button" data-col="${c}" style="--c:${c}" aria-label="${IE_NAMES[n]}"></button>`).join('');
       ov.innerHTML = `<div class="ie-mid"><div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div><div class="ie-hint"></div><button type="button" class="ie-fit hide" data-fit>${ieIc('fit')}Voir tout</button><canvas class="ie-loupe hide" width="224" height="224"></canvas></div>
         <div class="ie-bot">
-          <div class="ie-txt hide"><div class="ie-words">${IE_WORDS.map(([w, c]) => `<button type="button" data-word="${w}"${c ? ` data-wc="${c}"` : ''}>${w}</button>`).join('')}</div><div class="ie-in"><input type="text" placeholder="Ou écris ici" maxlength="80" enterkeyhint="done" autocomplete="off"><button type="button" data-txtok>OK</button></div></div>
-          <div class="ie-pan hide"><div class="ie-seg">${[1, 2, 3].map(n => `<button type="button" data-lw="${n}"></button>`).join('')}</div><div class="ie-seg" id="ieDash"><button type="button" data-dash="0" aria-label="Trait plein"><i></i></button><button type="button" data-dash="1" aria-label="Pointillés"><i class="dash"></i></button></div><button type="button" class="ie-ray" data-ray>Prolonger jusqu’au bord</button></div>
-          <div class="ie-hist"><button type="button" class="ie-rd" data-x aria-label="Fermer sans garder">${ieIc('x')}</button><button type="button" class="ie-all hide" data-clear>Tout effacer</button><span class="ie-sp"></span><button type="button" class="ie-rd ie-un" data-undo aria-label="Annuler le dernier geste">${ieIc('undo')}</button><button type="button" class="ie-rd ie-un" data-redo aria-label="Rétablir">${ieIc('redo')}</button></div>
-          <div class="ie-sty"><div class="ie-cols">${IE_COLORS.map((c, n) => `<button type="button" data-col="${c}" style="--c:${c}" aria-label="${IE_NAMES[n]}"></button>`).join('')}</div><button type="button" class="ie-st" data-pan aria-label="Épaisseur et style"></button><span class="ie-act"><button type="button" data-dup aria-label="Copier">${ieIc('dup')}</button><button type="button" data-del class="del" aria-label="Effacer">${ieIc('del')}</button></span></div>
-          <div class="ie-dock"><div class="ie-tools">${IE_TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}" aria-label="${l}" title="${l}">${ieIc(k)}</button>`).join('')}</div><button type="button" class="ie-save" data-save>Terminé</button></div>
-          <div class="ie-ask hide"><b>Abandonner ton dessin ?</b><div><button type="button" data-keep>Continuer</button><button type="button" class="del" data-drop>Abandonner</button></div></div>
+          <div class="ie-pop ie-txt hide"><div class="ie-words">${IE_WORDS.map(([w, c]) => `<button type="button" data-word="${w}"${c ? ` data-wc="${c}"` : ''}>${w}</button>`).join('')}</div><div class="ie-in"><input type="text" placeholder="Ou écris ici" maxlength="80" enterkeyhint="done" autocomplete="off"><button type="button" data-txtok>OK</button></div></div>
+          <div class="ie-pop ie-pan hide"><button type="button" class="ie-all hide" data-clear>Tout effacer</button><button type="button" class="ie-ray" data-ray>Prolonger jusqu’au bord</button><div class="ie-seg">${[1, 2, 3].map(n => `<button type="button" data-lw="${n}"></button>`).join('')}</div><div class="ie-seg" id="ieDash"><button type="button" data-dash="0" aria-label="Trait plein"><i></i></button><button type="button" data-dash="1" aria-label="Pointillés"><i class="dash"></i></button></div><div class="ie-cols" id="ieCols">${COLS}</div></div>
+          <div class="ie-row">
+            <div class="ie-tools">${IE_TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}" aria-label="${l}" title="${l}">${ieIc(k)}</button>`).join('')}</div>
+            <div class="ie-sel"><div class="ie-cols">${COLS}</div><button type="button" data-dup aria-label="Copier">${ieIc('dup')}</button><button type="button" data-del class="del" aria-label="Effacer">${ieIc('del')}</button></div>
+            <button type="button" class="ie-st" data-pan aria-label="Couleur et trait"></button>
+            <b class="ie-q">Garder ton dessin ?</b>
+          </div>
+          <div class="ie-acts"><button type="button" data-x>${ieIc('x')}Fermer</button><div class="ie-hist"><button type="button" data-undo aria-label="Défaire">${ieIc('undo')}<span>Défaire</span></button><button type="button" data-redo aria-label="Refaire">${ieIc('redo')}<span>Refaire</span></button></div><button type="button" class="ie-save" data-save>${ieIc('ok')}Terminé</button></div>
+          <div class="ie-acts ie-ask"><button type="button" data-keep>${ieIc('pen')}Continuer</button><button type="button" class="del" data-drop>${ieIc('del')}Abandonner</button><button type="button" class="ie-save" data-ok>${ieIc('ok')}Garder</button></div>
         </div>`;
       document.body.appendChild(ov);
       const q = x => ov.querySelector(x), cv = q('.ie-stage canvas'), ctx = cv.getContext('2d'), stage = q('.ie-stage'), hintEl = q('.ie-hint'), lp = q('.ie-loupe'), lx = lp.getContext('2d'), txtBar = q('.ie-txt'), txtIn = q('.ie-in input');
       const W_PX = l => [0, 2, 4, 7][l] * u;
-      const layout = () => { fit = Math.min((stage.clientWidth - 8) / W, (stage.clientHeight - 8) / H); cv.style.width = Math.max(1, W * fit * zoom) + 'px'; };
+      const layout = () => { fit = Math.min((stage.clientWidth - 16) / W, (stage.clientHeight - 20) / H); /* mêmes marges que la photo en grand */ cv.style.width = Math.max(1, W * fit * zoom) + 'px'; };
       const toImg = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) * W / r.width, (e.clientY - r.top) * H / r.height]; };
       const scrPx = () => W / cv.getBoundingClientRect().width; /* px image par px écran */
       const same = () => JSON.stringify(shapes) === hist[hi];
@@ -63,16 +69,22 @@ function openImageEditor(im) {
         ov.querySelectorAll('[data-lw]').forEach(b => { const n = Number(b.dataset.lw); b.classList.toggle('on', n === lw); b.setAttribute('aria-label', isT ? ['', 'Petit', 'Moyen', 'Grand'][n] : ['', 'Fin', 'Moyen', 'Épais'][n]); b.innerHTML = isT ? `<b style="font-size:${[0, 14, 19, 25][n]}px">A</b>` : `<i style="height:${[0, 2, 4, 7][n]}px"></i>`; });
         ov.querySelectorAll('[data-dash]').forEach(b => b.classList.toggle('on', (b.dataset.dash === '1') === dash));
         q('#ieDash').classList.toggle('hide', isT || t === 'dot');
+        q('#ieCols').classList.toggle('hide', !!s);
         q('.ie-ray').classList.toggle('hide', !isL); q('.ie-ray').classList.toggle('on', s ? s.t === 'ray' : !!st.ray);
-        q('.ie-act').classList.toggle('off', !s);
-        ov.querySelectorAll('[data-dup],[data-del]').forEach(b => { b.disabled = !s; });
         q('[data-undo]').disabled = hi <= 0 && same(); q('[data-redo]').disabled = hi >= hist.length - 1 || !same();
-        q('[data-clear]').classList.toggle('hide', shapes.length < 2);
-        txtBar.classList.toggle('hide', !(s && isT)); q('.ie-ask').classList.toggle('hide', !ask); q('.ie-bot').classList.toggle('asking', ask);
-        hint(); layoutSoon(); draw();
+        q('[data-clear]').classList.toggle('hide', !!s || shapes.length < 2);
+        txtBar.classList.toggle('hide', !(s && isT) || pan); q('.ie-bot').classList.toggle('asking', ask); q('.ie-bot').classList.toggle('pk', !!s && !ask);
+        hold(!!(s && isT)); hint(); layoutSoon(); draw();
       };
       let shown = ''; const done = new Set(); /* la consigne d'un outil disparaît dès qu'il a servi : l'image reste dégagée */
-      const hint = () => { const s = cur(), t = drag || temp || pinch || ask ? '' : s ? (s.t === 'text' ? '' : handles(s).length ? 'Glisse-la, ou tire un rond' : 'Glisse pour déplacer') : tool ? (done.has(tool) ? '' : (IE_TOOLS.find(x => x[0] === tool) || [])[2]) : shapes.length ? 'Touche une annotation pour la modifier' : 'Choisis un outil en bas'; if (t === shown) return; shown = t; hintEl.textContent = t; hintEl.classList.toggle('off', !t); };
+      const hint = () => { const s = cur(), t = drag || temp || pinch || ask ? '' : s ? (s.t === 'text' ? '' : handles(s).length ? 'Glisse-la, tire un rond, ou touche à côté' : 'Glisse-la, ou touche à côté') : tool ? (done.has(tool) ? '' : (IE_TOOLS.find(x => x[0] === tool) || [])[2]) : shapes.length ? 'Touche une annotation pour la modifier' : 'Choisis un outil en bas'; if (t === shown) return; shown = t; hintEl.textContent = t; hintEl.classList.toggle('off', !t); };
+      /* pendant qu'on écrit (clavier, mots), l'image garde sa taille ; elle monte juste ce qu'il faut pour que le texte reste visible */
+      let held = false;
+      const hold = on => {
+        if (on && !held) { stage.style.height = stage.clientHeight + 'px'; stage.style.bottom = 'auto'; held = true; } else if (!on && held) { held = false; stage.style.height = stage.style.bottom = ''; layout(); }
+        const s = cur(), y = on && s ? cv.offsetTop - stage.scrollTop + (s.a[1] + fontPx(s) * 1.6) * cv.offsetHeight / H : 0, free = q('.ie-mid').clientHeight - txtBar.offsetHeight - 14;
+        stage.style.transform = on && y > free ? `translateY(${Math.round(free - y)}px)` : '';
+      };
       let lh = 0; const layoutSoon = () => { if (stage.clientHeight !== lh) { lh = stage.clientHeight; layout(); } };
       const rayEnd = (a, b) => {
         const dx = b[0] - a[0], dy = b[1] - a[1];
@@ -265,29 +277,41 @@ function openImageEditor(im) {
       cv.addEventListener('wheel', e => { e.preventDefault(); setZoom(zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15), e.clientX, e.clientY); }, { passive: false });
       const restyle = patch => { const s = cur(); if (s) { Object.assign(s, patch); if (s.t !== 'text' || s.s) commit(); } remember(); syncUI(); };
       const undo = d => { if (d < 0 && !same()) { shapes = JSON.parse(hist[hi]); } else if (hist[hi + d] !== undefined) { hi += d; shapes = JSON.parse(hist[hi]); } sel = -1; txtIn.blur(); syncUI(); };
-      const quit = () => { drop(); if (hi > 0) { ask = true; pan = false; syncUI(); } else close(null); };
+      const dirty = () => JSON.stringify(shapes) !== hist[0];
+      const quit = () => { drop(); if (dirty()) { ask = true; pan = false; syncUI(); } else close(null); };
       const setText = v => { const s = cur(); if (s && s.t === 'text') { s.s = v; draw(); } };
       txtIn.addEventListener('input', () => setText(txtIn.value));
+      /* couleur : un toucher ouvre, ou bien le pouce glisse jusqu'à la couleur et la prend en se levant */
+      const stB = q('.ie-st'); let sl = null;
+      const under = e => { const b = document.elementFromPoint(e.clientX, e.clientY)?.closest('.ie [data-col]'); return b && ov.contains(b) ? b : null; };
+      const heat = b => { ov.querySelectorAll('.hot').forEach(x => x !== b && x.classList.remove('hot')); if (b && !b.classList.contains('hot')) { b.classList.add('hot'); navigator.vibrate?.(6); } };
+      stB.addEventListener('pointerdown', e => { if (e.button || ask) return; try { stB.setPointerCapture(e.pointerId); } catch { } sl = { was: pan, y: e.clientY, x: e.clientX, id: e.pointerId }; pan = true; navigator.vibrate?.(6); syncUI(); });
+      stB.addEventListener('pointermove', e => { if (!sl || e.pointerId !== sl.id) return; if (Math.hypot(e.clientX - sl.x, e.clientY - sl.y) > 12) sl.go = true; if (sl.go) heat(under(e)); });
+      const slEnd = e => { if (!sl || e.pointerId !== sl.id) return; const S = sl, b = S.go && e.type === 'pointerup' ? under(e) : null; sl = null; heat(null); if (b) { color = b.dataset.col; pan = false; restyle({ c: color }); return; } if (S.was) pan = false; syncUI(); };
+      stB.addEventListener('pointerup', slEnd); stB.addEventListener('pointercancel', slEnd);
+      const born = performance.now();
       ov.addEventListener('click', e => {
         const b = e.target.closest('button'), D = b && b.dataset; if (!b || b.disabled) return;
+        if (performance.now() - born < 350 && b.closest('.ie-acts')) return; /* le toucher sur « Annoter » ne doit pas tomber sur « Terminé », au même endroit */
         if (D.tool) { drop(); tool = tool === D.tool ? null : D.tool; navigator.vibrate?.(6); if (tool) remember(); syncUI(); return; }
-        if (D.col) { color = D.col; navigator.vibrate?.(6); restyle({ c: color }); return; }
+        if (D.col) { color = D.col; navigator.vibrate?.(6); if (b.closest('.ie-pan')) pan = false; restyle({ c: color }); return; }
         if (D.lw) { lw = Number(D.lw); restyle({ w: lw }); return; }
         if (D.dash) { dash = D.dash === '1'; const s = cur(); restyle(s && (s.t === 'text' || s.t === 'dot') ? {} : { dash }); return; }
         if ('ray' in D) { const s = cur(); if (s) restyle({ t: s.t === 'ray' ? 'line' : 'ray' }); else { st.ray = !st.ray; syncUI(); } return; }
-        if ('pan' in D) { pan = !pan; syncUI(); return; }
+        if ('pan' in D) { if (!e.detail) { pan = !pan; syncUI(); } return; } /* au doigt : déjà fait ci-dessus */
         if (D.word) { const s = cur(); if (!s) return; txtIn.value = D.word; s.s = D.word; if (D.wc) s.c = D.wc; navigator.vibrate?.(8); drop(); return; }
         if ('txtok' in D) { drop(); return; }
         if ('undo' in D) { navigator.vibrate?.(8); undo(-1); return; }
         if ('redo' in D) { navigator.vibrate?.(8); undo(1); return; }
         if ('del' in D) { shapes.splice(sel, 1); sel = -1; txtIn.blur(); navigator.vibrate?.(12); commit(); return; }
         if ('dup' in D) { const c = JSON.parse(JSON.stringify(cur())), o = 24 * scrPx(), mv = v => [v[0] + o, v[1] + o]; if (c.t === 'text' && !c.s) return; ['a', 'b'].forEach(k => { if (c[k]) c[k] = mv(c[k]); }); if (c.pts) c.pts = c.pts.map(mv); if (c.t === 'hline') c.y = c.y + o < H ? c.y + o : c.y - o; drop(); shapes.push(c); commit(); pick(shapes.length - 1); return; }
-        if ('clear' in D) { drop(); shapes = []; commit(); toast('Tout est effacé. La flèche ↶ le ramène.'); return; }
+        if ('clear' in D) { drop(); shapes = []; pan = false; commit(); toast('Tout est effacé. « Défaire » le ramène.'); return; }
         if ('fit' in D) { setZoom(1); return; }
         if ('keep' in D) { ask = false; syncUI(); return; }
         if ('drop' in D) { close(null); return; }
         if ('x' in D) { quit(); return; }
-        if ('save' in D) {
+        if ('save' in D || 'ok' in D) {
+          navigator.vibrate?.(10);
           drop(); if (same() && hi === 0 || JSON.stringify(shapes) === hist[0]) { close(null); return; } /* rien n'a changé */
           if (!shapes.length) { close(im.orig ? { data: im.orig, orig: null, marks: null } : null); return; }
           const out = document.createElement('canvas'); out.width = W; out.height = H;
@@ -303,7 +327,7 @@ function openImageEditor(im) {
         e.stopPropagation();
       };
       document.addEventListener('keydown', onKey, true);
-      const ro = new ResizeObserver(() => { layout(); draw(); }); ro.observe(stage);
+      const ro = new ResizeObserver(() => { if (held) hold(true); else layout(); draw(); }); ro.observe(q('.ie-mid')); ro.observe(txtBar);
       function close(result, fromPop) {
         document.removeEventListener('keydown', onKey, true); ro.disconnect(); cancelAnimationFrame(raf);
         ov.remove();
@@ -312,7 +336,7 @@ function openImageEditor(im) {
       }
       const push = () => navPush({ ...(history.state || { page: curPage }), ie: 1 });
       /* « retour » du téléphone (facile à déclencher en dessinant près du bord) : jamais de dessin perdu sans l'avoir demandé */
-      ov._back = () => { drop(); if (hi > 0 && JSON.stringify(shapes) !== hist[0]) { push(); ask = !ask; pan = false; syncUI(); } else close(null, true); };
+      ov._back = () => { if (!ask && (pan || sel >= 0)) { push(); pan = false; drop(); syncUI(); return; } if (dirty()) { push(); ask = !ask; pan = false; syncUI(); } else close(null, true); };
       ov._close = close;
       push(); layout(); syncUI();
     }

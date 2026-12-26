@@ -289,11 +289,20 @@ function openLightbox(arg, start = 0) {
   let i = Math.max(0, Math.min(start, items.length - 1)), sx = 0;
   const lb = document.createElement('div');
   lb.className = 'lb';
+  /* deux doigts ou deux touchers = zoom de la photo SEULE : avant, pincer agrandissait toute la page et décalait les boutons */
+  let z = 1, tx = 0, ty = 0, G = null, tapAt = 0, zAt = 0; const F = new Map(), pic = () => lb.querySelector('.lb-img img');
+  const put = () => { const im = pic(), b = im.parentNode; if (z < 1.05) { z = 1; tx = ty = 0; } const w = im.offsetWidth, h = im.offsetHeight, x0 = im.offsetLeft - b.offsetLeft, y0 = im.offsetTop - b.offsetTop, lim = (v, o, s, B) => s * z <= B ? (B - s * z) / 2 - o : Math.min(-o, Math.max(B - o - s * z, v)); if (z > 1) { tx = lim(tx, x0, w, b.clientWidth); ty = lim(ty, y0, h, b.clientHeight); } im.style.transform = z > 1 ? `translate(${tx}px,${ty}px) scale(${z})` : ''; b.classList.toggle('z', z > 1); };
+  const zoomAt = (k, x, y) => { const r = pic().getBoundingClientRect(), n = Math.max(1, Math.min(6, k)); tx += (x - r.left) * (1 - n / z); ty += (y - r.top) * (1 - n / z); z = n; zAt = Date.now(); put(); };
+  const two = () => { const [a, b] = [...F.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  lb.addEventListener('pointerdown', e => { if (!e.target.closest('.lb-img')) return; F.set(e.pointerId, [e.clientX, e.clientY]); if (F.size === 2) { G = two(); zAt = Date.now(); } });
+  lb.addEventListener('pointermove', e => { const o = F.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; F.set(e.pointerId, [e.clientX, e.clientY]); if (F.size === 2 && G) { const n = two(); tx += n.x - G.x; ty += n.y - G.y; zoomAt(z * n.d / G.d, n.x, n.y); G = n; } else if (F.size === 1 && z > 1) { tx += dx; ty += dy; zAt = Date.now(); put(); } });
+  const lift = e => { if (!F.delete(e.pointerId)) return; G = null; };
+  lb.addEventListener('pointerup', lift); lb.addEventListener('pointercancel', lift);
   const draw = () => {
     const it = items[i];
 /* TOUT SOUS LE POUCE (26/12, sa demande) : Fermer, Graphique et Annoter sur la même rangée, en bas ; flèches juste au-dessus, plus jamais sur les prix. « Annoter » reste au même endroit d'une photo à l'autre. */
-    const many = items.length > 1, g = phOpenable(it), lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
-    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar">${many || lbl ? `<div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div>` : ''}<div class="lb-acts${g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
+    const many = items.length > 1, g = phOpenable(it); z = 1; tx = ty = 0; const lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
+    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar"><div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div><div class="lb-acts${g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -310,10 +319,12 @@ function openLightbox(arg, start = 0) {
     if (e.target.closest('[data-lbchart]')) { ordVib(10); const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
     /* entre deux boutons, ou sur la note : rien, un doigt à côté ne ferme pas */
     if (e.target.closest('.lb-close')) { ordVib(8); close(); return; }
+    if (Date.now() - zAt < 350) return; /* fin d'un pincé ou d'un déplacement, pas un toucher */
+    if (e.target.closest('.lb-img') && (z > 1 || e.target.closest('img'))) { const n = Date.now(), d = n - tapAt < 320; tapAt = d ? 0 : n; if (d) { if (z > 1) { z = 1; put(); } else zoomAt(2.5, e.clientX, e.clientY); } return; }
     if (!e.target.closest('img, p, .lb-bar')) close();
   };
   lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
-  lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (items.length > 1 && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }, { passive: true });
+  lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (items.length > 1 && z === 1 && Date.now() - zAt > 350 && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }, { passive: true });
   draw();
   document.addEventListener('keydown', onKey);
   document.body.appendChild(lb);
