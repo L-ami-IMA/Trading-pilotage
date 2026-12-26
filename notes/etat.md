@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v19`, publiée le 26/12 vers 14 h 30. Racine et `beta/` identiques, rien n'attend dans la bêta. « Ton compte FTMO » : chiffres confirmés par lui. « Repartir à zéro » : pas encore vu sur son téléphone. Le stop tiré hors de sa ligne : à voir sur son téléphone.
+- Appli : `trading-v19`, publiée le 26/12 à 13 h 55. Racine et `beta/` identiques, rien n'attend dans la bêta. « Ton compte FTMO » : chiffres confirmés par lui. « Repartir à zéro » : pas encore vu sur son téléphone. Le stop tiré hors de sa ligne : à voir sur son téléphone.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
