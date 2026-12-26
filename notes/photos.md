@@ -11,7 +11,7 @@
   · « Photo de mes UT » (toutes d'un coup) et la photo en un toucher : ENLEVÉES le 26/12 au soir, à sa demande (« je ne veux pas de ça »). Ne pas les reproposer. Voir « Lire une UT sur le graphique ».
   · Appareil photo sur le graphique (`phCam`) : demande « Où la ranger ? », Analyse ET Position toujours proposées, commencées ou non (24/12, 10 h, sa question : « d'office dans analyse, si je veux dans position ? »), plus les positions ouvertes ou préparées.
     Il choisit une fois : les suivantes du même instrument vont au même endroit jusqu'à la fermeture du graphique (`PHO.last`). « Changer » dans le message retire la photo et repose la question. Fiche vide = elle prend l'instrument ; fiche sur un autre instrument = pas proposée, et c'est dit.
-  · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse, trait « Ta photo ».
+  · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse. Il ouvre le graphique à la même UT, au moment de la photo. Le trait vertical « Ta photo » est ENLEVÉ (26/12, 20 h 51 : gênant, pas utile).
     Toute nouvelle galerie doit recopier `cv` dans ses éléments. Essais : `tests/photo.py`.
   · Piège rencontré : `var PH` existait déjà (`12-calculs-etat.js`), le second effaçait le premier sans erreur → `node tests/noms.js` vérifie qu'aucun nom partagé n'est déclaré deux fois. À lancer après tout nouveau fichier.
 
@@ -22,7 +22,8 @@
   · Trois captures, toujours la même place : « Capturer et écrire » (`luWrite` : la photo, sa note à elle, puis UT suivante ou « Mes UT »), « Capturer » (retour à la liste), « Capturer, puis H3 » (le graphique passe à la prochaine UT sans photo, `luAfter`, sans se fermer).
     Toutes faites = plus de « puis », Capturer devient le bouton clair. Dans la liste, l'appareil de la prochaine ressort (`.nx`).
   · Rien ne se perd : « retour » ou ✕ garde la bulle, et le texte est écrit à chaque lettre. Photo sans bulle permise. Importer, crayon et ✕ sont en haut des bulles.
-  · « Cadrer moi-même » (derrière le « + ») ENLEVÉ le 26/12 à 20 h 10 (« il ne sert plus à rien ») : il faisait double emploi. Une photo en 4H, M10 ou M2, ou une 2ᵉ photo d'une UT déjà faite : l'appareil photo du graphique (`phCam`), qui la range dans l'idée en cours (4H → H3, M10 → M15, M2 → M5).
+  · UNE PHOTO DE PLUS sur la même UT : derrière le « + », « Ajouter une photo » (`[data-luadd]`), même écran, rangée à côté des autres avec son propre texte. Là seulement quand la ligne a déjà une photo : sinon c'est l'appareil de la ligne. (« Cadrer moi-même », enlevé à 20 h 10, lui a manqué à 20 h 51.)
+    En 4H, M10 ou M2 : l'appareil photo du graphique (`phCam`), qui range dans l'idée en cours (4H → H3, M10 → M15, M2 → M5).
   · REFUSÉ par lui (26/12, 19 h 26) : reproposer sa lecture W1 / D1 / H3 d'une idée précédente (« toujours vraie ? »). Ne pas reproposer.
 
 ## La photo automatique

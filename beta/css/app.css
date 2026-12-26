@@ -3099,5 +3099,5 @@ body.typing .a-dock{display:none}
 @media(max-width:379px){.cv-luc button{gap:4px;padding:0 4px}.cv-luc:not(.two,.one) .ci{width:17px;height:17px}.cv-luc small{font-size:11px}.cv-luc b{font-size:15px}.cv-lu button{font-size:14.5px;gap:6px}}
 @media(orientation:landscape) and (max-height:500px){.cv-luc button{height:46px}.cv-luc small{display:none}.cv-lu button{height:46px}.cv.lu .cv-go .cv-luc{gap:5px}.cv-le textarea{height:52px}}
 @media(prefers-reduced-motion:reduce){.cv-phb span.pop{animation:none}}
-/* derrière le « + » : écrire et repères côte à côte, importer dessous sur toute la largeur */
-#prepare .ut-tools [data-phgal]{grid-column:1/-1;order:3}
+/* derrière le « + » : écrire et repères côte à côte ; dessous, ajouter une photo et importer (seul = toute la largeur) */
+#prepare .ut-tools [data-luadd]{order:3}#prepare .ut-tools [data-phgal]{order:4}#prepare .ut-tools [data-luadd].hide{display:none}#prepare .ut-tools [data-luadd].hide+[data-phgal]{grid-column:1/-1}

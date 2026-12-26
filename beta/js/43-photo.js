@@ -52,12 +52,6 @@ function phDots(x, y) {
   if (!CV.shotDots) return; const PW = cvPW(), H = cvPH();
   CV.shotDots.forEach(d => { const xx = cvX(cvIdxT(d.t)), yy = y(d.p); if (!(xx > 4 && xx < PW - 4 && yy > 4 && yy < H - 4)) return; x.save(); x.fillStyle = d.col; x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.beginPath(); if (d.d) { x.moveTo(xx, yy); x.lineTo(xx - 8, yy + d.d * 14); x.lineTo(xx + 8, yy + d.d * 14); x.closePath(); } else x.arc(xx, yy, 6, 0, 7); x.fill(); x.stroke(); x.restore(); });
 }
-/* trait vertical « ta photo » quand on rouvre le graphique depuis une image */
-function phMark(x, PW, PH0) {
-  const m = PHO.mark; if (!m || CV.shot || phUp(m.inst) !== phUp(CV.inst) || !CV.bars.length) return; const xx = Math.round(cvX(cvIdxT(m.t))) + .5; if (xx < 0 || xx > PW) return;
-  x.save(); x.strokeStyle = '#8fc3ff'; x.lineWidth = 1.5; x.setLineDash([3, 5]); x.beginPath(); x.moveTo(xx, 0); x.lineTo(xx, PH0); x.stroke(); x.setLineDash([]);
-  x.font = 'bold 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const t = 'Ta photo', w = x.measureText(t).width + 16, x0 = Math.max(4, Math.min(PW - w - 4, xx - w / 2)); x.fillStyle = '#1d3a5f'; cvRR(x, x0, 52, w, 24, 8); x.fill(); x.fillStyle = '#dbeaff'; x.textAlign = 'left'; x.fillText(t, x0 + 8, 64.5); x.restore();
-}
 
 /* ---------- ranger ---------- */
 /* où : { sc:'p', ut } une UT de l'idée en cours ; { sc, scen:1 } le scénario ; { t:id, ph } une position du journal. Rend de quoi annuler. */
@@ -198,9 +192,9 @@ document.addEventListener('click', e => {
 function phAskInst() { if (phInstOf('p')) return false; ordVib(20); toast('Choisis d’abord l’instrument.', true); prepGoto('instrument'); return true; }
 
 /* ---------- les boutons des fiches ---------- */
-/* derrière le « + » : importer, écrit en toutes lettres (cadrer = l'appareil photo de la ligne) */
+/* derrière le « + », en toutes lettres : importer, et une photo de plus dès que la ligne en a une (son appareil est alors devenu la miniature) */
 function phTool(blk) {
-  const g = blk.querySelector('[data-phgal]');
+  const g = blk.querySelector('[data-phgal]'), a = blk.querySelector('[data-luadd]'); if (!a._h) { a._h = 1; a.innerHTML = `${cvIc('snap')}<span>Ajouter une photo</span>`; } a.classList.toggle('hide', !ctReady() || !newPUT[a.dataset.luadd].images.some(r => r.data));
   if (!g._h) { g._h = 1; g.innerHTML = `${cvIc('imp')}<span>Importer une image</span>`; }
 }
 function phSync() {

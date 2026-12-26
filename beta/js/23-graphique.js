@@ -435,7 +435,7 @@ function cvDraw() {
   }
   phDots(x, y);
   if (CV.shot) return; /* photo : rien d'autre que le dessin */
-  phMark(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
+  cvLoupe(x); cvHintSync(); cvPosSync(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
 }
 /* rectangle arrondi (étiquettes, poignées) */
 function cvRR(x, l, t, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(l, t, w, h, r); else x.rect(l, t, w, h); }

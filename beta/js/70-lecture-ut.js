@@ -13,6 +13,7 @@ const luSeen = k => newPUT[k].images.some(r => r.data);
 /* la prochaine capture = la prochaine UT sans photo : d'abord en descendant, sinon celle qu'il a sautée */
 function luAfter(k) { const L = UTS.map(([u]) => u), i = L.indexOf(k); return [...L.slice(i + 1), ...L.slice(0, i)].find(u => !luSeen(u)) || ''; }
 function luOpen(k) { if (phAskInst()) return; phOpen({ sc: 'p', ut: k }); if (PHO.mode) { PHO.mode.read = k; phBar(); } }
+document.addEventListener('click', e => { const b = e.target.closest('[data-luadd]'); if (b) { ordVib(8); luOpen(b.dataset.luadd); } }); /* « Ajouter une photo » : même écran, la photo se range à côté des autres */
 function luSync() {
   const on = luOn(), el = CV.el; if (!el) return; el.classList.toggle('lu', on); let b = $('cvLu'), c = $('cvLuC');
   if (!b) {
