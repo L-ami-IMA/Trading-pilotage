@@ -61,6 +61,12 @@ jobs:
         with:
           python-version: '3.12'
       - run: pip install -q playwright pillow
+      - name: Police des essais # sans elle, les mots sont plus larges et « débordent » à tort
+        run: |
+          sudo apt-get install -y -q fonts-inter > /dev/null
+          mkdir -p ~/.config/fontconfig
+          printf '<fontconfig>%s%s</fontconfig>' '<match target="pattern"><test name="family"><string>system-ui</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' '<match target="pattern"><test name="family"><string>sans-serif</string></test><edit name="family" mode="prepend" binding="strong"><string>Inter</string></edit></match>' > ~/.config/fontconfig/fonts.conf
+          fc-cache -f; fc-match system-ui; fc-match sans-serif
       - name: Essais
         run: python3 tests/tout.py ${{ matrix.liste }}
         env:
