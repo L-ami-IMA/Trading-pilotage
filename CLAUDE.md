@@ -13,7 +13,7 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
-- **PUBLIÉ LE 26/12 VERS 8 H 20 (`trading-v16`, sa demande de 7 h 56 : « met sur l'App originale »)** : la photo en grand et l'éditeur de captures, tout sous le pouce. Voir « UNE PHOTO EN GRAND » et « ÉDITEUR DE CAPTURES ». Rien n'attend dans la bêta. L'essai G lui a été proposé deux fois : il voulait ça d'abord.
+- **PUBLIÉ LE 26/12 VERS 8 H 10 (`trading-v16`, sa demande de 7 h 56 : « met sur l'App originale »)** : la photo en grand et l'éditeur de captures, tout sous le pouce. Voir « UNE PHOTO EN GRAND » et « ÉDITEUR DE CAPTURES ». Rien n'attend dans la bêta. L'essai G lui a été proposé deux fois : il voulait ça d'abord.
   Vu sur sa capture de 7 h 55 : « Dessiner mon scénario » marche avec le vrai cTrader (photo du Dow en H1, flèche posée).
   Vu sur sa capture (7 h 30, encore en v14) : l'appareil photo d'une ligne marche avec le vrai cTrader (BTC, six UT), son trait 4H est dessus, Préparer est bien au milieu.
   À ÉCLAIRCIR : sur cette photo M5 prise à 7 h 27, la dernière bougie tombe vers 6 h 55 (15 bougies après le repère 05:40). `phBars` redemande pourtant tout à cTrader (aucune mémoire). Soit un trou de cotation du BTC FTMO le samedi, soit un historique cTrader en retard : lui demander l'heure de la dernière bougie dans le graphique. Si retard : finir la photo avec le prix en direct, ou écrire l'heure de la dernière bougie.
@@ -724,7 +724,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 26/12 vers 8 h 20 (`trading-v16`) : boutons sous le pouce pour une photo en grand et pour dessiner dessus. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**En service** : publié le 26/12 vers 8 h 10 (`trading-v16`) : boutons sous le pouce pour une photo en grand et pour dessiner dessus. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 7 h 40 (`trading-v15`) : le nom Cran et son logo, rien d'autre. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
