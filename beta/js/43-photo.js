@@ -31,12 +31,17 @@ function phShot(S) {
     Object.assign(CV, S ? { inst, ut, sym: S.sym, bars: S.bars, bw: S.bw, off: 0, ym: null, last: S.at ? NaN : S.bars[S.bars.length - 1].c, shotT: S.at || 0, shotLv: S.lv || null, shotDots: S.dots || null } : {}, { on: true, w, h, dpr, cv, ctx: cv.getContext('2d'), cross: null, sel: null, selEdge: null, ed: null, pendA: null, triS: null, tool: null, vel: 0, live: false, loading: true, more: true });
     CV.shot = S ? 2 : 1; OR.sheet = null; OR.drag = null; if (S) OR.posFit = null;
     if (S && S.frame) S.frame(); cvDraw();
-    const x = CV.ctx; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.setLineDash([]); x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = CV_COL.bg;
-    [[`${inst}  ${ut}`, 'bold 15px', '#edf4fc', 16], [`${S && S.sub || ''}${phWhen(now)}`, '600 12px', '#9dafc5', 34]].forEach(([t, f, c, y]) => { x.font = f + ' system-ui,sans-serif'; x.strokeText(t, 8, y); x.fillStyle = c; x.fillText(t, 8, y); });
+    const old = S && S.at ? '' : phOld(CV.bars, ut, now), x = CV.ctx; x.setTransform(dpr, 0, 0, dpr, 0, 0); x.setLineDash([]); x.textAlign = 'left'; x.textBaseline = 'middle'; x.lineJoin = 'round'; x.lineWidth = 4; x.strokeStyle = CV_COL.bg;
+    [[`${inst}  ${ut}`, 'bold 15px', '#edf4fc', 16], [`${S && S.sub || ''}${phWhen(now)}`, '600 12px', '#9dafc5', 34], ...(old ? [[old, '600 12px', '#f0b45a', 51]] : [])].forEach(([t, f, c, y]) => { x.font = f + ' system-ui,sans-serif'; x.strokeText(t, 8, y); x.fillStyle = c; x.fillText(t, 8, y); });
     data = cv.toDataURL('image/jpeg', .85);
   } finally { CV.shot = false; Object.assign(CV, was); Object.assign(OR, wasO); }
   if (CV.on) cvDirty();
   return { id: crypto.randomUUID(), date: new Date(now).toISOString(), name: `${inst} ${ut}, ${phWhen(now)}`, data, note: '', phase: '', cv: { inst, ut, t: now } };
+}
+/* le marché ne cote plus (maintenance du broker, week-end, soir) : la photo le dit, avec l'heure de sa dernière bougie */
+function phOld(B, ut, now) {
+  const b = B && B[B.length - 1], P = cvPer(ut); if (!b || P > 4 * 36e5 || now - (b.t + P) < P + 6e5) return '';
+  const d = new Date(b.t); return `Ne cote plus : dernière bougie ${d.toDateString() === new Date(now).toDateString() ? 'à ' + phWhen(b.t).split(' à ')[1] : phWhen(b.t)}`;
 }
 const phWhen = t => { const d = new Date(t); return `${d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} à ${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`; };
 /* niveaux de la fiche, dessinés pendant la photo d'un scénario ou d'une position (jamais en double avec une position ouverte, déjà dessinée) */
