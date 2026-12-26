@@ -28,3 +28,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `visuel.py` (2 min) : dix-neuf écrans sans dessin de clavier, icônes à côté de leur mot, rien qui dépasse ; Journal en cartes séparées et « Comportement maintenant » (cases, réponse sous la rangée, rien ne bouge sous le doigt), quatre tailles d'écran.
 - `relire.py` : relire une idée (lecture, scénario, une UT à la fois, gérer).
 - `DECAL=-10` devant une commande : l'appli croit être 10 h plus tôt. L'heure des essais est fixe par défaut (mercredi 15 h 10) ; `QUAND=maintenant` = la vraie heure.
+- `lecture.py` (1 min) : lire une UT sur le graphique (bulles, trois captures, écrire à côté de la photo, UT suivante, retour sans rien perdre, crayon, quatre tailles d'écran).

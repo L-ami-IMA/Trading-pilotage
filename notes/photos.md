@@ -8,12 +8,22 @@
 - LA PHOTO DU GRAPHIQUE (`beta/js/43-photo.js`, 24/12, son accord). Une capture = une photo de SON graphique, rangée toute seule.
   · « Photo » remplace « Capture » si cTrader est branché et l'instrument choisi (`phCan`) : UT et scénario de l'analyse et de la position, fiche du Journal. `phOpen` ouvre le graphique en mode photo (`PHO.mode`) : « Garder » à la place d'« Ordre »,
     une ligne dit où elle ira ; changer d'UT change la case. Scénario et position : entrée / stop / objectif (/ sortie) dessinés, et les lignes d'une AUTRE position ouverte cachées (`phSolo`). Galerie toujours à côté ; seule sinon, comme avant.
-  · « Photo de mes UT » (`phAll`) : toutes les UT où il a tracé (à défaut, celles dont il a donné la tendance), sans ouvrir le graphique. Bougie en cours refaite avec les H1 / M5. Refaire = remplace les siennes, note gardée ; une photo annotée n'est jamais remplacée.
+  · « Photo de mes UT » (toutes d'un coup) et la photo en un toucher : ENLEVÉES le 26/12 au soir, à sa demande (« je ne veux pas de ça »). Ne pas les reproposer. Voir « Lire une UT sur le graphique ».
   · Appareil photo sur le graphique (`phCam`) : demande « Où la ranger ? », Analyse ET Position toujours proposées, commencées ou non (24/12, 10 h, sa question : « d'office dans analyse, si je veux dans position ? »), plus les positions ouvertes ou préparées.
     Il choisit une fois : les suivantes du même instrument vont au même endroit jusqu'à la fermeture du graphique (`PHO.last`). « Changer » dans le message retire la photo et repose la question. Fiche vide = elle prend l'instrument ; fiche sur un autre instrument = pas proposée, et c'est dit.
   · `phShot` = même dessin que l'écran (`cvDraw`) sur un autre canevas, `CV.shot` (1 écran, 2 hors écran) coupe ce qui n'est pas le dessin. L'image garde `cv: { inst, ut, t }` → bouton « Graphique » de la visionneuse, trait « Ta photo ».
     Toute nouvelle galerie doit recopier `cv` dans ses éléments. Essais : `tests/photo.py`.
   · Piège rencontré : `var PH` existait déjà (`12-calculs-etat.js`), le second effaçait le premier sans erreur → `node tests/noms.js` vérifie qu'aucun nom partagé n'est déclaré deux fois. À lancer après tout nouveau fichier.
+
+## Lire une UT sur le graphique
+
+- LIRE UNE UT SUR LE GRAPHIQUE (`beta/js/70-lecture-ut.js`, `lu*`, 26/12, 18 h 48 et 19 h 26, son organisation). Essais : `tests/lecture.py`.
+  · L'appareil photo d'une ligne (`.ut-cam`) ouvre le graphique dans CETTE UT (`PHO.mode.read`). Les UT disparaissent, à leur place : Hausse, Baisse, Range. La bulle est la même donnée que la ligne (`newPUT[k].trend`), notée tout de suite.
+  · Trois captures, toujours la même place : « Capturer et écrire » (`luWrite` : la photo, sa note à elle, puis UT suivante ou « Mes UT »), « Capturer » (retour à la liste), « Capturer, puis H3 » (le graphique passe à la prochaine UT sans photo, `luAfter`, sans se fermer).
+    Toutes faites = plus de « puis », Capturer devient le bouton clair. Dans la liste, l'appareil de la prochaine ressort (`.nx`).
+  · Rien ne se perd : « retour » ou ✕ garde la bulle, et le texte est écrit à chaque lettre. Photo sans bulle permise. Importer, crayon et ✕ sont en haut des bulles.
+  · 4H, M10 et M2 ne sont pas là : derrière le « + », « Cadrer moi-même » reste comme avant, avec toutes les UT.
+  · REFUSÉ par lui (26/12, 19 h 26) : reproposer sa lecture W1 / D1 / H3 d'une idée précédente (« toujours vraie ? »). Ne pas reproposer.
 
 ## La photo automatique
 

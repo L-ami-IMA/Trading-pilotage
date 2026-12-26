@@ -285,7 +285,7 @@ function renderUtStrip(sc) {
     const blk = utBlk(sc, k), off = blk && blk.classList.contains('ut-off');
     return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
   }).join('');
-  if (typeof phAllSync === 'function' && typeof CT !== 'undefined') { phAllSync(sc); phSoon(); }
+  if (typeof phSoon === 'function') phSoon();
   const al = $('pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
   const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */

@@ -1,0 +1,58 @@
+/* ==========================================================================
+   LIRE UNE UT SUR LE GRAPHIQUE (26/12, 18 h 48 et 19 h 26, sa demande)
+   L'appareil photo d'une ligne ouvre le graphique dans CETTE UT. À la place de la rangée des UT : Hausse, Baisse, Range. Puis trois façons de capturer :
+   · « écrire » : la photo est rangée, il écrit à côté d'elle pourquoi il lit ça (la note de CETTE photo), puis UT suivante ou retour ;
+   · « Capturer » : retour à ses UT ;
+   · « puis H3 » : la photo est rangée, le graphique passe aussitôt à la prochaine UT sans photo. Toutes faites : ce bouton disparaît.
+   La bulle s'écrit tout de suite dans la fiche (même champ que la ligne), le texte à chaque lettre : « retour » ou fermer ne perd ni l'une ni l'autre. Photo sans bulle : permis.
+   ========================================================================== */
+const LU_T = [['up', '▲', 'Hausse'], ['down', '▼', 'Baisse'], ['range', '↔', 'Range']];
+var LU = { row: null, k: '' }; /* la photo à côté de laquelle il écrit */
+const luOn = () => !!(PHO.mode && PHO.mode.read);
+const luSeen = k => newPUT[k].images.some(r => r.data);
+/* la prochaine capture = la prochaine UT sans photo : d'abord en descendant, sinon celle qu'il a sautée */
+function luAfter(k) { const L = UTS.map(([u]) => u), i = L.indexOf(k); return [...L.slice(i + 1), ...L.slice(0, i)].find(u => !luSeen(u)) || ''; }
+function luOpen(k) { if (phAskInst()) return; phOpen({ sc: 'p', ut: k }); if (PHO.mode) { PHO.mode.read = k; phBar(); } }
+function luSync() {
+  const on = luOn(), el = CV.el; if (!el) return; el.classList.toggle('lu', on); let b = $('cvLu'), c = $('cvLuC');
+  if (!b) {
+    b = document.createElement('div'); b.id = 'cvLu'; b.className = 'cv-lu'; b.setAttribute('role', 'group'); $('cvUts').before(b); b.addEventListener('click', e => { const q = e.target.closest('[data-lu]'); if (q) luSet(q.dataset.lu); });
+    c = document.createElement('div'); c.id = 'cvLuC'; c.className = 'cv-luc'; $('cvKeep').after(c); c.addEventListener('click', e => { const q = e.target.closest('[data-luc]'); if (q) luKeep(q.dataset.luc); });
+  }
+  if (!on) return; const k = PHO.mode.read, t = newPUT[k].trend || '', n = luAfter(k);
+  const h = LU_T.map(([v, i, l]) => `<button type="button" data-lu="${v}" class="${t === v ? 'on' : ''}" aria-pressed="${t === v}"><i>${i}</i>${l}</button>`).join(''); if (b._h !== h) { b._h = h; b.innerHTML = h; } b.setAttribute('aria-label', `Tendance ${k}`);
+  const hc = `<button type="button" data-luc="txt">${cvIc('note')}<span><small>Capturer et</small><b>écrire</b></span></button><button type="button" data-luc="end" class="${n ? '' : 'go'}">${cvIc('cam')}<span><b>Capturer</b></span></button>${n ? `<button type="button" data-luc="next" class="go"><span><small>Capturer, puis</small><b>${n}</b></span>${cvIc('next')}</button>` : ''}`;
+  if (c._h !== hc) { c._h = hc; c.innerHTML = hc; } c.classList.toggle('two', !n); c.querySelectorAll('button').forEach(q => { q.disabled = !CV.bars.length; });
+}
+CV_I.note = '<path d="M5 4.500h14v9.500l-5.500 5.500H5z"/><path d="M19 14h-5.500v5.500M8.500 9h7M8.500 12.500h4"/>';
+CV_I.next = '<path d="m9 5 7 7-7 7"/>';
+function luSet(v) { if (!luOn()) return; const k = PHO.mode.read, o = newPUT[k]; ordVib(10); o.trend = o.trend === v ? '' : v; renderPUT(k); syncTrends('p'); markPTabs(); saveDraftT(); updatePrepareStatus(); luSync(); }
+/* le graphique passe à une autre UT sans se fermer */
+function luTo(k) { PHO.mode = { ...PHO.mode, read: k, to: { sc: 'p', ut: k } }; cvSet(PHO.mode.inst, k); CV.off = 0; CV.ym = null; cvDrChrome(); cvChrome(); cvDirty(); const s = $('cvPhB').querySelector('span'); if (s) { s.classList.remove('pop'); void s.offsetWidth; s.classList.add('pop'); } }
+async function luKeep(how) {
+  const m = PHO.mode; if (!luOn() || PHO.busy || !CV.bars.length || CV.bars.ut !== CV.ut) return; PHO.busy = true; const k = m.read, n = luAfter(k);
+  try {
+    const im = phShot(); phFlash(); const undo = await phAdd({ sc: 'p', ut: k }, [im]);
+    if (how === 'txt') { PHO.busy = false; if (PHO.mode === m) luWrite(k, im.id); return; }
+    setTimeout(() => { PHO.busy = false; if (PHO.mode === m) { if (how === 'next' && n) luTo(n); else chartClose(); } phToast(`Photo ${k} rangée.`, async () => { await undo(); luSync(); }); }, 220);
+  } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
+}
+
+/* ---------- écrire à côté de la photo ---------- */
+/* par-dessus le graphique, qui reste ouvert : la suite est immédiate. Le clavier réduit la feuille (interactive-widget) : la photo rétrécit, le texte et les boutons restent au-dessus de lui. */
+function luWrite(k, id) {
+  const r = newPUT[k].images.find(x => x.id === id); if (!r) return; LU.row = r; LU.k = k;
+  let s = $('cvLe'); if (!s) {
+    s = document.createElement('div'); s.id = 'cvLe'; s.className = 'cv-le hide'; CV.el.appendChild(s);
+    s.addEventListener('input', e => { if (!LU.row || !e.target.matches('textarea')) return; LU.row.note = e.target.value; saveDraftT(); });
+    s.addEventListener('click', e => { const q = e.target.closest('[data-le]'); if (!q) return; ordVib(10); const n = luAfter(LU.k); luWriteEnd(); if (q.dataset.le === 'next' && n) luTo(n); else chartClose(); });
+  }
+  const T = LU_T.find(x => x[0] === newPUT[k].trend), n = luAfter(k);
+  s.innerHTML = `<div class="le-h"><b>${k}</b><span>${esc(PHO.mode.inst)}</span>${T ? `<em class="t-${T[0]}">${T[1]} ${T[2]}</em>` : ''}</div><div class="le-p"><img src="${r.data}" alt="Ta photo ${k}"></div>
+    <textarea rows="3" aria-label="Ton explication ${k}" placeholder="${T ? `Pourquoi « ${T[2].toLowerCase()} » ? Ce que tu vois.` : 'Ce que tu vois sur cette UT.'}">${esc(r.note || '')}</textarea>
+    <div class="cv-luc${n ? ' two' : ' one'}"><button type="button" data-le="end" class="${n ? '' : 'go'}"><span><b>Mes UT</b></span></button>${n ? `<button type="button" data-le="next" class="go"><span><small>UT suivante</small><b>${n}</b></span>${cvIc('next')}</button>` : ''}</div>`;
+  s.classList.remove('hide'); s.querySelector('textarea').focus();
+}
+function luWriteEnd() { const s = $('cvLe'); if (!s || !LU.row) return; const k = LU.k; LU.row = null; LU.k = ''; document.activeElement?.blur?.(); s.classList.add('hide'); s.innerHTML = ''; renderPUT(k); markPTabs(); saveDraftT(); }
+/* dans la liste, une fois commencé, l'appareil de la prochaine UT sans photo ressort */
+function luNext() { const L = UTS.map(([k]) => k), n = L.some(k => luSeen(k) || newPUT[k].trend) && ctReady() ? L.find(k => !luSeen(k)) : ''; document.querySelectorAll('[data-utcam]').forEach(b => b.classList.toggle('nx', b.dataset.utcam === n)); }

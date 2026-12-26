@@ -5,7 +5,7 @@
      Aucun prix d'après le moment n'y figure (la bougie du moment est reconstruite en M1), et un trait tracé ensuite non plus.
      Limite : un trait DÉPLACÉ depuis apparaît à sa place d'aujourd'hui → la photo faite après coup le dit (« refaite »).
    · Entrée : son UT de travail (mode de la fiche, sinon celle du graphique). Sortie : la plus petite UT où tout le trade tient.
-   · `t.shots` = { in, out } : fait. Une photo qu'il efface ne revient jamais. `im.cv.auto` = 'in' | 'out' (la « Photo de mes UT » met 1).
+   · `t.shots` = { in, out } : fait. Une photo qu'il efface ne revient jamais. `im.cv.auto` = 'in' | 'out' (1 : ancienne « Photo de mes UT », retirée le 26/12).
    · Rien avant l'arrivée de la fonction, sauf les 2 derniers jours (`CT.apFrom`). Réglages → cTrader pour couper (`CT.autoShot`).
    ========================================================================== */
 var AP = { t: 0, busy: false, tries: {} };
@@ -25,7 +25,7 @@ function apTodo() {
   return L.sort((a, b) => b.at - a.at);
 }
 /* un doigt posé, un appui maintenu ou une synchro en cours passent avant */
-const apWait = () => OR.hold || OR.drag || CV.ed || ctBusy || OP.busy || PHO.all || PHO.busy;
+const apWait = () => OR.hold || OR.drag || CV.ed || ctBusy || OP.busy || PHO.busy;
 async function apRun() {
   if (AP.busy || document.hidden || !db || !ctReady() || !navigator.onLine || CT.autoShot === false) return;
   if (!CT.apFrom) await ctSave({ apFrom: new Date(Date.now() - 2 * 864e5).toISOString() });

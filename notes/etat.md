@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Racine et `beta/` identiques, rien n'attend dans la bêta. Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
+- Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Dans la bêta seulement, pas encore publié : lire une UT sur le graphique (bulles, trois captures, écrire), « Photo de mes UT » enlevée (`photos.md`). Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -70,7 +70,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
-- Photos : « Photo » dans une UT, « Photo de mes UT », appareil photo du graphique : rangées là où il les attend ?
+- Lire une UT (bêta) : les trois captures se comprennent-elles sans réfléchir ? Écrire avec le vrai clavier : la photo reste-t-elle assez grande ? Le 4H lui manque-t-il ici ?
+- Appareil photo du graphique : photos rangées là où il les attend ?
 - Idées sur le graphique : utiles ou de trop ? « J'attends » : l'heure annoncée est-elle la bonne ? Le point du matin ?
 - Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? La case de la palette, assez grande ?
 - Graphique en grand : le quart de seconde d'attente le gêne-t-il ? Menu rond gênant près d'un trait qu'il regarde ?

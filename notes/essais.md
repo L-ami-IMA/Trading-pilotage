@@ -4,7 +4,7 @@
 
 ## Les essais automatiques (GitHub)
 
-- À chaque envoi sur `main` (sauf notes seules) ou sur une branche `essai/…`, GitHub lance tout : contrôles rapides, 51 essais en 11 groupes, compilation du robot. Rouge = GitHub lui écrit un mail.
+- À chaque envoi sur `main` (sauf notes seules) ou sur une branche `essai/…`, GitHub lance tout : contrôles rapides, 52 essais en 11 groupes, compilation du robot. Rouge = GitHub lui écrit un mail.
   Fichier : `.github/workflows/essais.yml`. Un nouvel essai s'ajoute à la fois dans `tests/tout.py` et dans un des groupes.
 - Lire un résultat d'ici : `gh api "repos/L-ami-IMA/Trading-pilotage/actions/runs?per_page=5"`, puis `…/runs/<n°>/jobs` et `…/jobs/<n°>/logs`. En cas d'échec, les images des écrans sont gardées 5 jours.
 - Un essai raté est refait une fois. S'il passe alors : « Instable », à regarder quand même.
