@@ -404,6 +404,7 @@ function go(pageId, fromPop) {
   if (pageId === 'home') renderHome();
   if (pageId === 'journal' && typeof jOpenRender === 'function') try { jOpenRender(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
+  if (pageId === 'evolution') { ftRender(); ftLook(); }
   if (pageId === 'prepare') onEnterPrepare();
   if (pageId === 'activation') openActPage();
   if (pageId === 'backup') renderSettingsExtras();

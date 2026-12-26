@@ -2,18 +2,27 @@
    67. TON COMPTE FTMO (26/12, son « Ok. Puis objectif FTMO ») : où j'en suis entre la limite et l'objectif.
    · Évolution → Résultats, jamais sur l'Accueil : en %, sans compte à rebours, pour ne pas pousser vers l'argent.
    · UN dessin, le même que pour une position : rouge = la limite (−10 %), bleu = le départ, vert = l'objectif, point blanc = toi.
-   · Le solde vient de cTrader (2121), les jours et les plus hauts soldes de ses transactions (2133), lus pendant la synchro : aucune connexion de plus.
+   · Le solde vient de cTrader (2121), les jours et les plus hauts soldes de ses transactions (2133). Lus à part, sur une connexion à eux, et seulement quand cet écran est ouvert :
+     JAMAIS dans `ctSync`. La ligne d'arrêt, la clé et les photos attendent la fin de la synchro ; un historique de plusieurs semaines les retardait toutes (vu par les essais, 26/12).
    · Règles lues sur ftmo.com le 26/12/2026. 2 étapes : perte totale fixe, 10 % sous le capital de départ ; objectif 10 % puis 5 % ; 4 jours où une position est OUVERTE.
      1 étape : la limite monte avec le plus haut solde de fin de journée ; objectif 10 % ; pas de jours. Positions ouvertes et frais comptent dans la perte totale. Journée = heure de Prague.
    · Il dit lui-même quelle étape (`CT.ftStep`, par compte) : l'appli ne peut pas le savoir. Rien n'est bloqué, aucun ordre n'est touché.
    ========================================================================== */
 const FT_S = { '2step': { 1: ['Étape 1', 10, 4], 2: ['Étape 2', 5, 4], f: ['Compte FTMO', 0, 0], t: ['Essai gratuit', 5, 2] }, '1step': { 1: ['Challenge', 10, 0], f: ['Compte FTMO', 0, 0], t: ['Essai gratuit', 5, 0] } };
 const FT_MAX = 10;
-var FT = { pick: false };
+var FT = { pick: false, busy: false, err: '', try: 0 };
 const ftDayF = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Prague', year: 'numeric', month: '2-digit', day: '2-digit' }), ftDay = ts => ftDayF.format(new Date(Number(ts)));
 const ftPc = (v, s = true) => { const a = Math.abs(v), t = (a < 10 ? a.toFixed(1) : String(+a.toFixed(1))).replace('.', ','); return `${/^0(,0)?$/.test(t) ? '' : !s ? '' : v > 0 ? '+' : '−'}${t.replace(/,0$/, '')} %`; };
 
-/* ---------- lire le compte (pendant la synchro) ---------- */
+/* ---------- lire le compte ---------- */
+const ftSeen = () => curPage === 'evolution' && !document.hidden && !!$('eTabs').querySelector('.on[data-etab=stats]');
+/* l'écran est là et les chiffres ont plus de 2 min, ou une synchro est passée depuis */
+function ftLook(force) {
+  if (FT.busy || !ctReady() || !navigator.onLine || WIN.off || !(force || ftSeen())) return; const F = CT.ftmo, now = Date.now();
+  if (!force && (now - FT.try < 30e3 || F && F.full && now - F.at < 12e4 && !(toTs(CT.lastSync) > F.at))) return;
+  FT.busy = true; FT.err = ''; FT.try = now; ftRender();
+  (async () => { let c; try { c = await ctSession(); await ftScan(c); } catch (e) { FT.err = ctHuman(e); } finally { try { c && c.close(); } catch { } FT.busy = false; ftRender(); } })();
+}
 /* une transaction → le jour où sa position s'est ouverte, et le solde laissé par une clôture */
 function ftTake(F, d) {
   if (!ctOk(d)) return; const ts = Number(d.executionTimestamp), c = d.closePositionDetail; if (!(ts > 0)) return;
@@ -24,9 +33,9 @@ async function ftScan(c) {
   const acc = Number(CT.acc), T = (await c.send(OR_PT.TRADER, { ctidTraderAccountId: acc }, 10000)).trader; if (!T || !(Number(T.balance) >= 0) || Number(CT.acc) !== acc) return;
   const o = CT.ftmo || {}, F = { ...o, op: { ...(o.op || {}) }, eb: { ...(o.eb || {}) }, bal: ctMoney(T.balance, T.moneyDigits), at: Date.now(), reg: Number(T.registrationTimestamp) || o.reg || 0 };
   Object.values(CT.deals || {}).forEach(d => ftTake(F, d));
-  if (!F.full) { /* une seule fois : les transactions d'avant la première synchro, semaine par semaine, jusqu'à l'ouverture du compte */
-    const W = 7 * 864e5, end = Math.max(F.reg, F.at - 60 * W); let ok = true, vides = 0;
-    for (let to = F.at; ok && to > end && (F.reg || vides < 8); to -= W) {
+  { /* la première fois : semaine par semaine, jusqu'à l'ouverture du compte ; ensuite, seulement depuis la dernière lecture */
+    const W = 7 * 864e5, end = o.full ? o.cov - 864e5 : Math.max(F.reg, F.at - 60 * W); let ok = true, vides = 0;
+    for (let to = F.at; ok && to > end && (o.full || F.reg || vides < 8); to -= W) {
       let hi = to, n = 0;
       for (let g = 0; g < 20; g++) {
         let r; try { r = await c.send(CT_PT.DEALS, { ctidTraderAccountId: acc, fromTimestamp: Math.floor(Math.max(end, to - W)), toTimestamp: Math.floor(hi), maxRows: 500 }); } catch { ok = false; break; }
@@ -34,10 +43,10 @@ async function ftScan(c) {
       }
       vides = n ? 0 : vides + 1;
     }
-    F.full = ok; /* coupé au milieu : on recommence à la prochaine synchro, et d'ici là les jours ne sont pas affichés */
+    if (ok) { F.full = true; F.cov = F.at; } /* coupé au milieu : la première fois, les jours ne sont pas affichés ; ensuite, on repart de la dernière lecture complète */
   }
   if (Number(CT.acc) !== acc) return; /* compte changé pendant la lecture : ces chiffres ne sont pas les siens */
-  await ctSave({ ftmo: F }); ftRender();
+  await ctSave({ ftmo: F });
 }
 
 /* ---------- où j'en suis ---------- */
@@ -74,12 +83,12 @@ function ftHtml() {
   if (typeof CT === 'undefined' || !ctReady()) return '';
   const sec = (b, r = '') => evSec('Ton compte FTMO', b, r), C = ftCalc();
   if (!(num(settings.acctBase) > 0)) return sec(`<div class="ev-c ftm"><h4>Quel est ton capital de départ ?</h4><p>Il sert à placer la limite et l’objectif.</p><button type="button" class="ew-go" data-ft-set>Le remplir</button></div>`);
-  if (!C) return sec(`<div class="ev-c ftm"><h4>Ton solde n’est pas encore lu</h4><p>Il arrive avec la prochaine synchro cTrader.</p><button type="button" class="ew-go" data-ft-sync>Synchroniser</button></div>`);
+  if (!C) return sec(`<div class="ev-c ftm"><h4>${FT.busy ? 'Lecture de ton compte…' : 'Ton compte n’est pas encore lu'}</h4><p>${FT.busy ? 'La première fois, quelques secondes.' : esc(FT.err || 'Il faut une connexion à cTrader.')}</p>${FT.busy ? '' : '<button type="button" class="ew-go" data-ft-sync>Lire maintenant</button>'}</div>`);
   if (C.odd) return sec(`<div class="ev-c ftm"><h4>Ton capital de départ est à vérifier</h4><p>cTrader dit ${fmE(C.bal)}, tes Réglages ${fmE(C.base)}.</p><button type="button" class="ew-go" data-ft-set>Le corriger</button></div>`);
   if (!C.S) return sec(`<div class="ev-c ftm"><h4>Où en est ce compte ?</h4><p>cTrader ne le dit pas. Une seule fois, modifiable ici.</p>${ftPickHtml()}</div>`);
   const [k, h, s] = ftSay(C), md = C.min, d = C.days, at = new Date(C.at), old = Date.now() - C.at > 864e5;
   const T = [`<div${md ? '' : ' class="w"'}><small>Marge avant la limite</small><b class="${k === 'bad' ? 'bad' : k === 'warn' ? 'warn' : ''}">${ftPc(C.marge, false)}</b><span>${[C.j !== null ? (C.j < 1 ? 'moins d’une journée' : C.j > 20 ? 'plus de 20 journées' : plur(C.j, 'journée')) + ' à ta ligne d’arrêt' : '', money() ? fmE(C.eur) : ''].filter(Boolean).join(', ')}</span></div>`,
-    md ? `<div><small>Jours avec une position</small>${d === null ? '<b>…</b><span>lus à la prochaine synchro</span>' : `<b class="ft-d" aria-label="${Math.min(d, md)} sur ${md}">${Array.from({ length: md }, (_, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</b><span>${d >= md ? `${plur(d, 'jour')}, minimum ${md} : fait` : `${d} sur ${md} au minimum`}</span>`}</div>` : ''].join('');
+    md ? `<div><small>Jours avec une position</small>${d === null ? `<b>…</b><span>${FT.busy ? 'lecture en cours' : 'pas encore lus'}</span>` : `<b class="ft-d" aria-label="${Math.min(d, md)} sur ${md}">${Array.from({ length: md }, (_, i) => `<i class="${i < d ? 'on' : ''}"></i>`).join('')}</b><span>${d >= md ? `${plur(d, 'jour')}, minimum ${md} : fait` : `${d} sur ${md} au minimum`}</span>`}</div>` : ''].join('');
   return sec(`<div class="ev-c ftm ${k}">${FT.pick ? ftPickHtml() : ''}<h4>${hmNb(h)}</h4>${s ? `<p>${hmNb(s)}</p>` : ''}${ftRail(C)}
     ${C.ex > .004 ? `<p class="ft-w"><i></i>Si tous tes stops sautent : <b>${ftPc(C.worst)}</b></p>` : ''}${C.unk ? `<p class="ft-w o">${C.unk > 1 ? C.unk + ' positions ouvertes ne sont pas comptées' : 'Une position ouverte n’est pas comptée'} : sans stop, ou valeur du point inconnue.</p>` : ''}
     <div class="ft-f">${T}</div>${C.ty === '1step' ? '<p class="en">Ta limite monte avec ton plus haut solde de fin de journée. FTMO regarde aussi le poids de ton meilleur jour : à lire dans ton espace client.</p>' : ''}
@@ -93,6 +102,7 @@ document.addEventListener('click', async e => {
   if (b.dataset.ft) { try { await ctSave({ ftStep: b.dataset.ft }); FT.pick = false; ordVib([10, 30, 14]); } catch (x) { toast('Pas enregistré : ' + x.message, true); } }
   else if ('ftStep' in b.dataset) FT.pick = !FT.pick;
   else if ('ftSet' in b.dataset) { go('backup'); setGo('acct'); return; }
-  else { b.disabled = true; b.textContent = 'Lecture…'; $('evAcct').dataset.h = ''; await ctSync(true); }
+  else ftLook(true);
   ftRender();
 });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) ftLook(); });

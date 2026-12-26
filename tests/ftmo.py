@@ -1,4 +1,4 @@
-"""Ton compte FTMO (67-ftmo.js) : solde et jours lus chez cTrader pendant la synchro, limite, objectif, marge, étape par compte. Rien n'est envoyé."""
+"""Ton compte FTMO (67-ftmo.js) : solde et jours lus chez cTrader à part, jamais pendant la synchro (elle retarderait la ligne d'arrêt), limite, objectif, marge, étape par compte. Rien n'est envoyé."""
 from base import *
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else str(x)[:500])
@@ -10,24 +10,26 @@ D="""()=>{const D=864e5,n=Date.now(),S=__FK;S.reg=n-70*D;S.bal=99400;S.pos={};S.
  /* un ordre retiré ou refusé n'est pas une position */ S.deals.push({dealId:1,orderId:1,positionId:77,symbolId:101,tradeSide:1,volume:100,executionTimestamp:n-20*D,dealStatus:4});__FK.log.length=0}"""
 def neuf(b,sc='calme',w=412,h=915):
     ctx,p,e=opened(b,sc,w,h); p.wait_for_function("!ctBusy",timeout=30000); p.wait_for_timeout(300); p.wait_for_function("!ctBusy",timeout=30000) # la synchro de l'ouverture d'abord
-    p.evaluate("async()=>{await ctSave({deals:{},lastSync:'',ftmo:undefined,ftStep:undefined})}"); p.evaluate(D); return ctx,p,e
+    p.evaluate("async()=>{await ctSave({ftmo:undefined,ftStep:undefined})}"); p.evaluate(D); return ctx,p,e
 def voir(p): p.evaluate("()=>{go('evolution');setETab('stats');$('evAcct').dataset.h='';ftRender()}"); p.wait_for_timeout(300); return nb(p.inner_text('#evAcct'))
-pose="async([bal,step,x])=>{const n=Date.now(),op={};for(let i=0;i<(x.j??6);i++)op['x'+i]=n-(i+1)*864e5;await ctSave({ftStep:step,ftmo:{bal,at:x.at?n-x.at:n,reg:n-9e9,full:x.full??true,op,eb:x.eb||{}}})}"
+pose="async([bal,step,x])=>{const n=Date.now(),op={};for(let i=0;i<(x.j??6);i++)op['x'+i]=n-(i+1)*864e5;await ctSave({ftStep:step,ftmo:{bal,at:x.at?n-x.at:n,cov:n,reg:n-9e9,full:x.full??true,op,eb:x.eb||{}}});FT.try=n+9e9}"
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
-    # 1. la vraie lecture, pendant la synchro
-    ctx,p,e=neuf(b); s=voir(p); T('pas encore lu : dit, avec un bouton','pas encore lu' in s and p.locator('[data-ft-sync]').is_visible(),s)
-    p.tap('[data-ft-sync]'); p.wait_for_function("CT.ftmo&&CT.ftmo.full",timeout=30000); p.wait_for_timeout(400); s=nb(p.inner_text('#evAcct')); F=p.evaluate("CT.ftmo"); T('solde de cTrader',F['bal']==99400,F['bal'])
+    LU="()=>!FT.busy&&CT.ftmo&&CT.ftmo.full"; N="__FK.log.filter(x=>x[0]===2133).length"
+    # 1. la vraie lecture, quand l'écran s'ouvre
+    ctx,p,e=neuf(b); T('écran fermé : rien n’est lu',p.evaluate("!CT.ftmo&&!FT.busy")); p.evaluate("ctSync(true)"); p.wait_for_function("!ctBusy",timeout=20000); T('la synchro ne lit pas le compte : elle reste courte',p.evaluate("!CT.ftmo&&!__FK.log.some(x=>x[0]===2121)"))
+    p.evaluate("()=>{go('evolution');setETab('stats')}"); s=nb(p.inner_text('#evAcct')); T('lecture dite',"Lecture de ton compte" in s,s); T('la synchro reste libre pendant ce temps',p.evaluate("FT.busy&&!ctBusy")); p.wait_for_function(LU,timeout=30000); p.wait_for_timeout(300); s=nb(p.inner_text('#evAcct')); F=p.evaluate("CT.ftmo"); T('solde de cTrader',F['bal']==99400,F['bal'])
     T('tout l’historique, ordres refusés exclus',len(F['op'])==6,F['op']); T('5 jours pour 6 positions',p.evaluate("new Set(Object.values(CT.ftmo.op).map(ftDay)).size")==5)
-    T('l’étape n’est pas devinée','Où en est ce compte ?' in s and p.locator('[data-ft]').count()==4 and '%' in s and 'limite' not in s.split('Étape 1')[0],s); p.screenshot(path='ftmo-choix.png')
+    T('l’étape n’est pas devinée','Où en est ce compte ?' in s and p.locator('[data-ft]').count()==4 and 'limite' not in s,s); p.screenshot(path='ftmo-choix.png')
     p.locator('[data-ft="1"]').tap(); p.wait_for_timeout(400); s=nb(p.inner_text('#evAcct')); T('étape 1 : −0,6 %, limite −10 %, objectif +10 %, 5 jours sur 4',all(x in s for x in ('−0,6 %','−10 %','+10 %','9,4 %','5 jours, minimum 4 : fait','Loin de la limite')),s)
-    T('aucun ordre envoyé',p.evaluate("!__FK.log.some(x=>[2106,2107,2108,2109,2110,2111].includes(x[0]))")); n=p.evaluate("__FK.log.filter(x=>x[0]===2133).length"); p.evaluate("ctSync(true)"); p.wait_for_function("!ctBusy",timeout=20000); T('l’historique n’est relu qu’une fois',p.evaluate("__FK.log.filter(x=>x[0]===2133).length")-n<=2,p.evaluate("__FK.log.filter(x=>x[0]===2133).length")-n)
+    T('aucun ordre envoyé',p.evaluate("!__FK.log.some(x=>[2106,2107,2108,2109,2110,2111].includes(x[0]))")); n=p.evaluate(N); p.evaluate("()=>{go('home');go('evolution')}"); p.wait_for_timeout(600); T('revenir tout de suite : rien n’est relu',p.evaluate(N)==n)
+    p.evaluate("()=>{__FK.bal=98900;ftLook(true)}"); p.wait_for_function("()=>!FT.busy&&CT.ftmo.bal===98900",timeout=20000); T('ensuite : une seule demande, l’historique est gardé',p.evaluate(N)-n==1 and p.evaluate("ftCalc().days")==5,p.evaluate(N)-n)
     p.locator('[data-ft-step]').tap(); p.wait_for_timeout(200); T('l’étape se change au même endroit',p.locator('.ft-p button.on').get_attribute('data-ft')=='1'); p.locator('[data-ft="2"]').tap(); p.wait_for_timeout(300); s=nb(p.inner_text('#evAcct')); T('étape 2 : objectif 5 %','+5 %' in s and p.locator('.ft-p').count()==0,s)
     p.evaluate("go('home')"); p.wait_for_timeout(300); T('rien sur l’Accueil','FTMO' not in p.inner_text('#home')); T('aucune erreur',not e,e); ctx.close()
     # 2. pannes
-    ctx,p,e=neuf(b); p.evaluate("__FK.noTrader=true"); p.evaluate("ctSync(true)"); p.wait_for_function("!ctBusy",timeout=30000); T('solde refusé : la synchro aboutit quand même',p.evaluate("!CT.lastErr&&!!CT.lastSync&&!CT.ftmo"),p.evaluate("CT.lastErr"))
-    p.evaluate("()=>{__FK.noTrader=false;window.__s=ctClient;let k=0;ctClient=(...a)=>{const c=__s(...a),f=c.send.bind(c);c.send=(t,q,...r)=>t===2133&&CT.lastSync&&++k>4&&k<7?Promise.reject(new Error('coupé')):f(t,q,...r);return c}}"); p.evaluate("ctSync(true)"); p.wait_for_function("!ctBusy",timeout=30000); q=p.evaluate("[CT.ftmo.bal,CT.ftmo.full]"); p.evaluate("ctSave({ftStep:'1'})"); s=voir(p); T('coupé au milieu : le solde est là, les jours ne sont pas inventés',q==[99400,False] and 'lus à la prochaine synchro' in s,(q,s))
-    p.evaluate("()=>{ctClient=__s}"); p.evaluate("ctSync(true)"); p.wait_for_function("!ctBusy",timeout=30000); T('repris à la synchro suivante',p.evaluate("CT.ftmo.full&&ftCalc().days")==5,p.evaluate("ftCalc()"))
+    ctx,p,e=neuf(b); p.evaluate("__FK.noTrader=true"); p.evaluate("()=>{go('evolution');setETab('stats')}"); p.wait_for_function("!FT.busy",timeout=30000); s=nb(p.inner_text('#evAcct')); T('solde refusé : dit, avec « Lire maintenant »',p.locator('[data-ft-sync]').is_visible() and 'pas encore lu' in s,s)
+    p.evaluate("()=>{__FK.noTrader=false;window.__s=ctClient;let k=0;ctClient=(...a)=>{const c=__s(...a),f=c.send.bind(c);c.send=(t,q,...r)=>t===2133&&++k>4?Promise.reject(new Error('coupé')):f(t,q,...r);return c};ctSave({ftStep:'1'})}"); p.tap('[data-ft-sync]'); p.wait_for_function("()=>!FT.busy&&CT.ftmo",timeout=30000); p.wait_for_timeout(200); q=p.evaluate("[CT.ftmo.bal,!!CT.ftmo.full]"); s=nb(p.inner_text('#evAcct')); T('coupé au milieu : le solde est là, les jours ne sont pas inventés',q==[99400,False] and 'pas encore lus' in s,(q,s))
+    p.evaluate("()=>{ctClient=__s;ftLook(true)}"); p.wait_for_function(LU,timeout=30000); T('repris la fois suivante',p.evaluate("ftCalc().days")==5,p.evaluate("ftCalc()"))
     r=p.evaluate("async()=>{const a=CT.acc;await ctSave({...ctSwitch('9999'),acc:'9999'});const v=[CT.ftmo,CT.ftStep];await ctSave({...ctSwitch(a),acc:a});return [v,CT.ftmo.bal,CT.ftStep]}"); T('autre compte : rien n’est repris, tout revient avec le premier',r==[[None,None],99400,'1'],r); T('aucune erreur',not e,e); ctx.close()
     # 3. les règles
     ctx,p,e=opened(b,'calme'); C=lambda:p.evaluate("ftCalc()"); H=lambda:p.evaluate("ftSay(ftCalc())"); L=p.evaluate("arBaseLine()")

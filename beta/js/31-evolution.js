@@ -255,13 +255,14 @@ function renderEvolution() {
   const PE = trades.filter(t => isExec(t) && (!ePer || execTsOf(t) >= from)); /* règles et mental : date d'entrée ; résultats : date de clôture */
   evLists = {}; if ((evPick[0] === 'l' && !done.length)) evPick = '';
   evBilan(done, prev, from);
-  evRules(PE, done); setHtml($('eCal'), discCalHtml()); evResults(done, prev); ftRender(); evResLanes(done, PE, from); evMental(PE, done, from);
+  evRules(PE, done); setHtml($('eCal'), discCalHtml()); evResults(done, prev); ftRender(); ftLook(); evResLanes(done, PE, from); evMental(PE, done, from);
 }
 function setETab(k) {
   const was = $('eTabs').querySelector('.on')?.dataset.etab;
   $('eTabs').querySelectorAll('[data-etab]').forEach(x => { x.classList.toggle('on', x.dataset.etab === k); x.setAttribute('aria-pressed', x.dataset.etab === k); });
   $('evolution').querySelectorAll('.epanel').forEach(x => x.classList.toggle('on', x.dataset.pe === k));
   if (was !== k) scrollTo(0, 0);
+  if (k === 'stats') ftLook();
 }
 function goCommit() { go('evolution'); setETab('week'); setTimeout(() => $('evCommit').scrollIntoView({ behavior: 'smooth', block: 'center' }), 80); }
 

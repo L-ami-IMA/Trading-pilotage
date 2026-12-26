@@ -20,7 +20,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `entretien.py` (25/12, environ 1 min 30) : clé cTrader (renouvelée seule, partagée avec l'autre version, refusée, perdue), rappel du robot, copies automatiques et dossier, bilan prérempli.
 - `paroles.py` (25/12, environ 1 min 30) : les phrases (nombre, doublons, longueur, banalités interdites), leur rotation, le moment où elles viennent, celles qu'il écrit.
 - `idees.py` (24/12 au soir, environ 3 min) : une idée = un seul fil. Fiche unique et « Garder », « J'attends » surveillé (touche, clôture, oblique, rattrapage après 4 jours), idées sur le graphique, lectures comptées, leçon devant un setup pareil, point du matin. Prix imposés sur BTC, coté tout le temps : l'essai ne dépend pas de l'heure.
-- `ftmo.py` (1 min 30) : le compte FTMO (solde et jours lus pendant la synchro, coupure au milieu, autre compte, limite fixe ou qui monte, marge, position ouverte, tailles d'écran). `__FK.bal`, `__FK.reg`, `__FK.noTrader`.
+- `ftmo.py` (1 min 30) : le compte FTMO (solde et jours lus écran ouvert, jamais pendant la synchro, coupure au milieu, autre compte, limite fixe ou qui monte, marge, position ouverte, tailles d'écran). `__FK.bal`, `__FK.reg`, `__FK.noTrader`.
 - `cote.py` (2 min) : stop et objectif du bon côté, par de vrais touchers (prix, horizontale, oblique, canal, triangle, étiquette tirée), achat et vente ; l'UT ne change pas sous le doigt.
 - `visuel.py` (2 min) : dix-neuf écrans sans dessin de clavier, icônes à côté de leur mot, rien qui dépasse ; Journal en cartes séparées et « Comportement maintenant » (cases, réponse sous la rangée, rien ne bouge sous le doigt), quatre tailles d'écran.
 - `relire.py` : relire une idée (lecture, scénario, une UT à la fois, gérer).

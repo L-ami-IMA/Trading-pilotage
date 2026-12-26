@@ -179,7 +179,8 @@
 - TON COMPTE FTMO (`beta/js/67-ftmo.js`, `ft*`, style « TON COMPTE FTMO », 26/12, son accord). Évolution → Résultats, sous les chiffres. Essais : `tests/ftmo.py`.
   · Son accord porte sur : une seule barre, en %, JAMAIS sur l'Accueil, pour ne pas pousser vers l'argent. Donc jamais « encore tant à gagner » ni compte à rebours. En argent seulement si « montants » est allumé.
   · Le rail d'une position, à l'échelle du compte : limite rouge, départ bleu, objectif vert, point blanc = solde ; hachuré = ce que coûteraient tous les stops ouverts (`exNow`). La marge se compte stops touchés.
-  · Lu pendant `ctSync` (`ftScan`) : solde (2121), jours d'ouverture et soldes de fin de journée (transactions). L'historique complet une seule fois (`CT.ftmo.full`) ; coupé au milieu = jours pas affichés. `CT.ftmo` et `CT.ftStep` sont dans `CT_PER`.
+  · Lu à part (`ftLook` → `ftScan`), sur sa connexion, seulement écran ouvert : solde (2121), jours d'ouverture et soldes de fin de journée (transactions). JAMAIS dans `ctSync` : la ligne d'arrêt et la clé attendent la fin de la synchro.
+    L'historique complet une seule fois (`CT.ftmo.full`, `cov`) ; coupé au milieu = jours pas affichés. `CT.ftmo` et `CT.ftStep` sont dans `CT_PER`.
   · L'étape (1, 2, compte FTMO, essai gratuit) : choisie par lui, une touche, par compte. cTrader ne la donne pas.
   · Règles (ftmo.com, lues le 26/12/2026) : `FT_S`. 2 étapes : 10 % fixe sous le départ, objectif 10 puis 5 %, 4 jours avec une position OUVERTE. 1 étape : limite qui monte avec le plus haut solde de fin de journée ; la règle du meilleur jour n'est que rappelée.
     Certains comptes Swing achetés depuis le 17/12/2026 ont d'autres chiffres (6 % à l'étape 2, 3 % par jour) : pas gérés. Journée FTMO = heure de Prague (`ftDay`).

@@ -268,7 +268,6 @@ async function ctSync(manual) {
     const own = await ogAdopt().catch(() => 0), upd = await ctFollowLinked() + lnk;
     if (typeof opSyncRead === 'function') await opSyncRead(c).catch(() => { }); /* positions ouvertes : fiches créées, stops réels */
     const auto = await ctAfterScan(c) + fix;
-    await ftScan(c).catch(() => { }); /* solde et jours du compte FTMO (67-ftmo.js) */
     c.close();
     ctMsg = '';
     const pend = ctPending().filter(p => p.closed).length;
