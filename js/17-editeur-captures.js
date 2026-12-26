@@ -3,6 +3,7 @@
    Même main que le graphique : l'image prend toute la place, tout se règle sous le pouce.
    · Dessiner : l'outil reste actif, on enchaîne. Toucher une annotation = la choisir (poignées), on la glisse, on la recolore, on l'efface.
    · Outil éteint (le retoucher) = le doigt déplace l'image. Deux doigts = zoom, toujours. Deux tapes = zoom / vue entière.
+   · Rien en haut de l'écran : fermer, annuler et rétablir sont avec les outils ; réglages et mots s'ouvrent AU-DESSUS d'eux, donc ils ne bougent jamais.
    · Rien ne se perd : ✕ ou « retour » du téléphone demandent avant d'abandonner un dessin.
    ========================================================================== */
 const IE_COLORS = ['#3bc78b', '#e6535b', '#4b9af5', '#f0a13b', '#ffffff', '#c084fc'];
@@ -31,11 +32,11 @@ function openImageEditor(im) {
       const ptrs = new Map(), TAP = ['hline', 'dot', 'text'];
       const ov = document.createElement('div');
       ov.className = 'ie'; ov.setAttribute('data-noswipe', '');
-      ov.innerHTML = `<div class="ie-top"><button type="button" class="ie-rd" data-x aria-label="Fermer sans garder">${ieIc('x')}</button><span class="ie-sp"></span><button type="button" class="ie-all hide" data-clear>Tout effacer</button><button type="button" class="ie-rd" data-undo aria-label="Annuler le dernier geste">${ieIc('undo')}</button><button type="button" class="ie-rd" data-redo aria-label="Rétablir">${ieIc('redo')}</button></div>
-        <div class="ie-mid"><div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div><div class="ie-hint"></div><button type="button" class="ie-fit hide" data-fit>${ieIc('fit')}Voir tout</button><canvas class="ie-loupe hide" width="224" height="224"></canvas></div>
+      ov.innerHTML = `<div class="ie-mid"><div class="ie-stage"><canvas width="${W}" height="${H}"></canvas></div><div class="ie-hint"></div><button type="button" class="ie-fit hide" data-fit>${ieIc('fit')}Voir tout</button><canvas class="ie-loupe hide" width="224" height="224"></canvas></div>
         <div class="ie-bot">
           <div class="ie-txt hide"><div class="ie-words">${IE_WORDS.map(([w, c]) => `<button type="button" data-word="${w}"${c ? ` data-wc="${c}"` : ''}>${w}</button>`).join('')}</div><div class="ie-in"><input type="text" placeholder="Ou écris ici" maxlength="80" enterkeyhint="done" autocomplete="off"><button type="button" data-txtok>OK</button></div></div>
           <div class="ie-pan hide"><div class="ie-seg">${[1, 2, 3].map(n => `<button type="button" data-lw="${n}"></button>`).join('')}</div><div class="ie-seg" id="ieDash"><button type="button" data-dash="0" aria-label="Trait plein"><i></i></button><button type="button" data-dash="1" aria-label="Pointillés"><i class="dash"></i></button></div><button type="button" class="ie-ray" data-ray>Prolonger jusqu’au bord</button></div>
+          <div class="ie-hist"><button type="button" class="ie-rd" data-x aria-label="Fermer sans garder">${ieIc('x')}</button><button type="button" class="ie-all hide" data-clear>Tout effacer</button><span class="ie-sp"></span><button type="button" class="ie-rd ie-un" data-undo aria-label="Annuler le dernier geste">${ieIc('undo')}</button><button type="button" class="ie-rd ie-un" data-redo aria-label="Rétablir">${ieIc('redo')}</button></div>
           <div class="ie-sty"><div class="ie-cols">${IE_COLORS.map((c, n) => `<button type="button" data-col="${c}" style="--c:${c}" aria-label="${IE_NAMES[n]}"></button>`).join('')}</div><button type="button" class="ie-st" data-pan aria-label="Épaisseur et style"></button><span class="ie-act"><button type="button" data-dup aria-label="Copier">${ieIc('dup')}</button><button type="button" data-del class="del" aria-label="Effacer">${ieIc('del')}</button></span></div>
           <div class="ie-dock"><div class="ie-tools">${IE_TOOLS.map(([k, l]) => `<button type="button" data-tool="${k}" aria-label="${l}" title="${l}">${ieIc(k)}</button>`).join('')}</div><button type="button" class="ie-save" data-save>Terminé</button></div>
           <div class="ie-ask hide"><b>Abandonner ton dessin ?</b><div><button type="button" data-keep>Continuer</button><button type="button" class="del" data-drop>Abandonner</button></div></div>
@@ -277,8 +278,8 @@ function openImageEditor(im) {
         if ('pan' in D) { pan = !pan; syncUI(); return; }
         if (D.word) { const s = cur(); if (!s) return; txtIn.value = D.word; s.s = D.word; if (D.wc) s.c = D.wc; navigator.vibrate?.(8); drop(); return; }
         if ('txtok' in D) { drop(); return; }
-        if ('undo' in D) { undo(-1); return; }
-        if ('redo' in D) { undo(1); return; }
+        if ('undo' in D) { navigator.vibrate?.(8); undo(-1); return; }
+        if ('redo' in D) { navigator.vibrate?.(8); undo(1); return; }
         if ('del' in D) { shapes.splice(sel, 1); sel = -1; txtIn.blur(); navigator.vibrate?.(12); commit(); return; }
         if ('dup' in D) { const c = JSON.parse(JSON.stringify(cur())), o = 24 * scrPx(), mv = v => [v[0] + o, v[1] + o]; if (c.t === 'text' && !c.s) return; ['a', 'b'].forEach(k => { if (c[k]) c[k] = mv(c[k]); }); if (c.pts) c.pts = c.pts.map(mv); if (c.t === 'hline') c.y = c.y + o < H ? c.y + o : c.y - o; drop(); shapes.push(c); commit(); pick(shapes.length - 1); return; }
         if ('clear' in D) { drop(); shapes = []; commit(); toast('Tout est effacé. La flèche ↶ le ramène.'); return; }

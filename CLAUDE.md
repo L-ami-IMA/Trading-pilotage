@@ -13,7 +13,8 @@ sur le téléphone, dans IndexedDB : jamais dans le dépôt, qui est public.
   Ce qui peut la bloquer sans que ce soit un défaut : nombre de positions du jour (3), pause après une perte, prix déjà passé, Mon état chaud. À regarder en premier si rien ne s'arme : une capture d'Ordre → En cours et le journal du robot (lignes 📦).
   Pas encore vu en vrai : que cTrader accepte un ordre à 30 % / 190 % du prix, et la valeur du point lue par le robot. Si ça marche : essais C à F, un à la fois.
 
-- **EN ATTENTE DANS LA BÊTA (26/12, 7 h 34, sa capture ; publication demandée, pas encore répondue)** : la photo en grand, tout sous le pouce. Voir « UNE PHOTO EN GRAND ». L'essai G lui a été proposé juste avant : il voulait ça d'abord.
+- **PUBLIÉ LE 26/12 VERS 8 H 20 (`trading-v16`, sa demande de 7 h 56 : « met sur l'App originale »)** : la photo en grand et l'éditeur de captures, tout sous le pouce. Voir « UNE PHOTO EN GRAND » et « ÉDITEUR DE CAPTURES ». Rien n'attend dans la bêta. L'essai G lui a été proposé deux fois : il voulait ça d'abord.
+  Vu sur sa capture de 7 h 55 : « Dessiner mon scénario » marche avec le vrai cTrader (photo du Dow en H1, flèche posée).
   Vu sur sa capture (7 h 30, encore en v14) : l'appareil photo d'une ligne marche avec le vrai cTrader (BTC, six UT), son trait 4H est dessus, Préparer est bien au milieu.
   À ÉCLAIRCIR : sur cette photo M5 prise à 7 h 27, la dernière bougie tombe vers 6 h 55 (15 bougies après le repère 05:40). `phBars` redemande pourtant tout à cTrader (aucune mémoire). Soit un trou de cotation du BTC FTMO le samedi, soit un historique cTrader en retard : lui demander l'heure de la dernière bougie dans le graphique. Si retard : finir la photo avec le prix en direct, ou écrire l'heure de la dernière bougie.
 - **L'APPLI S'APPELLE CRAN (sa réponse du 26/12, 7 h 19, publié en `trading-v15`)** : nom et logo seulement. Icônes dessinées par `outils/icones.py` (`cran-*.png`, racine et `beta/`), titre, en-tête, manifeste. L'anneau de l'Accueil ouvert en C, trois crans, une bougie dans l'ouverture.
@@ -291,6 +292,8 @@ inventées dans la racine (version du 20/12) et la bêta, écrans dépliés, tex
       l'objectif d'une vente et le stop d'un achat. « Plus près » s'arrête à l'entrée. Le −/+ de l'entrée reste en prix.
     · Mode ligne : Contact / Cassure / Retour remplace « Au marché / À un prix » (‹ pour revenir). `data-*` et id du ticket inchangés.
   - ÉDITEUR DE CAPTURES (`beta/js/17-editeur-captures.js`, refonte du 22/12, à sa demande : même main que le graphique). Tout en `ie-*`, style « éditeur de captures » d'`app.css`. Format des annotations (`marks`) inchangé.
+    · PLUS RIEN EN HAUT (26/12, 7 h 56, sa demande : « les flèches sont tout en haut à droite, possible de les rendre accessibles au pouce ? ») : `.ie-hist` = ✕ et « Tout effacer » à gauche, annuler et rétablir à droite (62 px de large), au-dessus des couleurs.
+      Réglages du trait et mots tout prêts s'ouvrent AU-DESSUS de cette rangée : elle ne bouge jamais, on peut annuler plusieurs fois de suite sans regarder. Couché : à droite des couleurs, place de « Tout effacer » toujours réservée. Un seul éditeur pour toutes les photos.
     · Outils + « Terminé » sous le pouce ; couleurs, trait, copier, effacer au-dessus. L'outil reste actif (on enchaîne) ; un simple toucher choisit une annotation (`pick`), seule la choisie s'attrape ; outil éteint = le doigt déplace l'image.
     · « Demi-droite » = droite + « Prolonger jusqu'au bord ». Texte : toucher l'endroit, puis un mot tout prêt (`IE_WORDS`) ou le clavier. Loupe en posant un point. Dernier outil / couleur / trait repris (`localStorage.ieSty`).
     · Rien ne se perd : ✕ ET « retour » du téléphone (`ov._back`) demandent avant d'abandonner (avant : un retour effaçait tout) ; messages au-dessus de l'éditeur (avant : cachés derrière). « Terminé » sans changement ne réécrit rien.
@@ -721,7 +724,8 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 
 ## Où on en est (25/12/2026)
 
-**En service** : publié le 26/12 vers 7 h 40 (`trading-v15`) : le nom Cran et son logo, rien d'autre. Mise à jour simulée avant ; pas encore vu sur son téléphone.
+**En service** : publié le 26/12 vers 8 h 20 (`trading-v16`) : boutons sous le pouce pour une photo en grand et pour dessiner dessus. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
+**Avant** : publié le 26/12 vers 7 h 40 (`trading-v15`) : le nom Cran et son logo, rien d'autre. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 au matin (`trading-v14`) : voir en tête. Mise à jour simulée avant ; pas encore vu sur son téléphone.
 **Avant** : publié le 26/12 vers 0 h 10 (`trading-v13`, son « Ok. » de 23 h 56) : les chiffres « Prévu → réel » de la fiche. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
 **Avant** : publié le 25/12 vers 23 h 30 (`trading-v12`, sa demande de 21 h 57 : « Puis ensuite, publi sur l'app originale ») : Journal en blocs, « Comportement maintenant » et le même habillage sur tous les écrans. Mise à jour simulée avant (66/66) ; pas encore vu sur son téléphone.
@@ -733,7 +737,7 @@ mêmes fiches, six écrans, graphique, aucun ordre touché, hors ligne, retour e
 **Avant** : le 25/12 à 11 h 41 (`trading-v7`, son « Oui ») : H1 à 40 000 bougies, H3 à 13 000, pour remonter à novembre 2020 comme le 4H (25/12, 11 h 30 : « je préfère que ce soit inutile dans ce sens que ça me manque dans l'autre »). 4H confirmé par lui avec les vraies données FTMO.
 **Avant** : publié le 25/12 à 11 h 11 (`trading-v6`, son « Oui ») : historique plus long dans le fichier de tracés (25/12, 10 h 55, sa question : « pourquoi aussi peu d'historique ? » ; 4H s'arrêtait au 14/07/2026 sur le PC, contre 11/2020 sur le téléphone). Fichier ouvert par lui sur un PC Windows : ça marche.
   Cibles : W1 et D1 tout ou presque, 4H 10 500 (6 ans), H1 40 000 et H3 13 000 (6 ans), M15 6 000, M10 4 500, M5 6 000, M2 3 000. Limité par ce que donne le broker.
-**En service (racine, `trading-v15`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v15, racine et `beta/` sont identiques (au manifeste et au « β » près).
+**En service (racine, `trading-v16`, depuis le 26/12)** = tout ce qui est dans la bêta : entrée sur ligne, robot, nouveaux écrans, une seule fiche, entretien, mots, tracés à envoyer et recevoir… À la v16, racine et `beta/` sont identiques (au manifeste et au « β » près).
 Le robot (`robot/`) ne dépend pas de la publication : v5 installée le 25/12. La v6 : installée et en marche dans le cloud depuis le 25/12 au soir, confirmé par lui à 21 h 17 (voir en tête).
 
 **À essayer par lui** (en démo pour les ordres)

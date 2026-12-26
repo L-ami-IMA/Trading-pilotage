@@ -291,7 +291,9 @@ function openLightbox(arg, start = 0) {
   lb.className = 'lb';
   const draw = () => {
     const it = items[i];
-    lb.innerHTML = `<div class="lb-top">${phOpenable(it) ? `<button type="button" class="lb-chart" data-lbchart>${cvIc('chart')}Graphique</button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}Annoter</button></div>${items.length > 1 ? '<button type="button" class="lb-nav lb-prev" data-d="-1">‹</button><button type="button" class="lb-nav lb-next" data-d="1">›</button>' : ''}<div class="lb-label">${esc(it.label || '')}${it.label && items.length > 1 ? ' · ' : ''}${items.length > 1 ? `${i + 1} / ${items.length}` : ''}</div><img src="${it.data}" alt="${esc(it.name || '')}">${it.note ? `<p>${esc(it.note)}</p>` : ''}<button type="button" class="lb-close">Fermer</button>`;
+/* TOUT SOUS LE POUCE (26/12, sa demande) : Fermer, Graphique et Annoter sur la même rangée, en bas ; flèches juste au-dessus, plus jamais sur les prix. « Annoter » reste au même endroit d'une photo à l'autre. */
+    const many = items.length > 1, g = phOpenable(it), lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
+    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar">${many || lbl ? `<div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div>` : ''}<div class="lb-acts${g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
   };
   const step = d => { i = (i + d + items.length) % items.length; draw(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
@@ -303,10 +305,12 @@ function openLightbox(arg, start = 0) {
   lb._close = close;
   lb.onclick = e => {
     const n = e.target.closest('[data-d]');
-    if (n) { step(Number(n.dataset.d)); return; }
-    if (e.target.closest('[data-lbedit]')) { const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
-    if (e.target.closest('[data-lbchart]')) { const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
-    if (e.target.tagName !== 'IMG') close();
+    if (n) { ordVib(8); step(Number(n.dataset.d)); return; }
+    if (e.target.closest('[data-lbedit]')) { ordVib(10); const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
+    if (e.target.closest('[data-lbchart]')) { ordVib(10); const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
+    /* entre deux boutons, ou sur la note : rien, un doigt à côté ne ferme pas */
+    if (e.target.closest('.lb-close')) { ordVib(8); close(); return; }
+    if (!e.target.closest('img, p, .lb-bar')) close();
   };
   lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
   lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (items.length > 1 && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }, { passive: true });
