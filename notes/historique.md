@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 26/12, 11 h 45, `trading-v18` (son « Ok » de 11 h 39) : le graphique, le ticket et le stop ne bougent plus sous le doigt quand on tire l'étiquette hors de sa ligne ; titre de semaine du Journal sur une ligne.
 - 26/12, 9 h 34, `trading-v17` : annoter sans quitter la photo, zoom de la photo seule, « Ne cote plus ». Les précédentes : plus bas.
 
 ## Ce qui était en tête de CLAUDE.md

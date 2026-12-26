@@ -86,7 +86,7 @@ const jMon = ts => { const d = new Date(ts); d.setHours(12, 0, 0, 0); d.setDate(
 function jGrp(ts) {
   if (!Number.isFinite(ts)) return ['x', 'Sans date'];
   const k = dayOf(ts); if (k === todayKey() || k === dayOf(Date.now() - 864e5)) return [k, jDayLab(k)];
-  const m = jMon(ts), w = Math.round((jMon(Date.now()) - m) / 6048e5), e = new Date(+m + 6 * 864e5), mo = (d, y) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', ...(y ? { year: 'numeric' } : {}) });
+  const m = jMon(ts), w = Math.round((jMon(Date.now()) - m) / 6048e5), e = new Date(+m + 6 * 864e5), mo = (d, y) => d.toLocaleDateString('fr-FR', { day: 'numeric', month: m.getMonth() === e.getMonth() ? 'long' : 'short', /* à cheval sur deux mois : « 30 nov. au 6 déc. », sur une ligne même à 320 px */ ...(y ? { year: 'numeric' } : {}) });
   return ['w' + dayOf(+m), w === 0 ? 'Cette semaine' : w === 1 ? 'Semaine dernière' : `${m.getMonth() === e.getMonth() ? m.getDate() : mo(m)} au ${mo(e, e.getFullYear() !== new Date().getFullYear())}`];
 }
 const jWhen = ts => { if (!Number.isFinite(ts)) return ''; const d = new Date(ts), h = d.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' }); return jGrp(ts)[0][0] === 'w' ? `${d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '')} ${d.getDate()}, ${h}` : h; };
