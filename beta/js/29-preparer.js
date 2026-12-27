@@ -48,7 +48,7 @@ function ppRatios() {
   const full = !lastFx || lastFx.full, self = $('tSelfP').querySelector('.chip.on');
   return {
     uts: ((ppV('tInstrument') ? 1 : 0) + 2 * nT / need) / 3,
-    read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= 15, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
+    read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= RAISON_MIN, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
     levels: fuWait() ? (ppV('tWatch') || ppV('tWaitWhat') ? 1 : .5) : ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tMode'), ppV('tLotPlan'), ppV('tRisk')]),
     test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba')])
   };
@@ -69,7 +69,7 @@ function ppHead(o) {
 /* ---------- barre du pouce ---------- */
 /* étape où se règle un point manquant */
 const ppStepOf = l => l === 'instrument' || secOf(l) === 'state' ? 'uts' : l === 'raison écrite' || /signal|anticipation ou/.test(l) ? 'read' : secOf(l);
-const ppShort = l => l === 'relevé d’état (situation à risque)' ? 'ton état' : l.replace(/^réponse (\d).*/, 'question $1').replace(/ : risque réel incalculable$/, '');
+const ppShort = l => l === 'relevé d’état (situation à risque)' ? 'ton état' : l === 'raison écrite' ? (ppV('tReason') ? 'raison trop courte' : 'raison') : l.replace(/^réponse (\d).*/, 'question $1').replace(/ : risque réel incalculable$/, '');
 function ppChips(viol, todo, attr, steps, cur) {
   const here = todo.filter(l => l[1] === cur), last = steps[steps.length - 1][0] === cur, L = here.length ? here : last ? todo : [];
   return viol.map(m => `<button type="button" class="mchip m-miss" data-${attr}="${esc(m)}">⛔ ${esc(m)}</button>`).join('')
@@ -132,7 +132,7 @@ function ppStepShown(sc, from, to, scroll, sit) {
   if (pn && d && scroll) { pn.style.setProperty('--dx', (d > 0 ? 22 : -22) + 'px'); pn.classList.remove('slid'); void pn.offsetWidth; pn.classList.add('slid'); }
   /* toujours en haut de la page (27/12) : avant, on visait la place des étapes à l'écran ; une fois collées en haut, elle valait « là où tu es », donc le bas */
   if (sit || (scroll && d)) { kbTimers.forEach(clearTimeout); window.scrollTo(0, 0); }
-  if (dataLoaded) { ppSync(); }
+  if (dataLoaded) { if (to === 'test') updatePrepareStatus(); else ppSync(); } /* le verdict est relu à l'arrivée : il gardait « signal non écrit » d'avant la réponse */
 }
 
 /* ---------- ta situation : la même carte que l'Accueil, une seule fois, avec ce qu'elle exige ---------- */

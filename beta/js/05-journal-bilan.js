@@ -740,7 +740,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       /* friction asymétrique : protéger = 1 geste ; augmenter le risque = confrontation au plan figé + raison écrite */
       const box = $('cpBox'), sf = t0.snapshot?.fields || {}, plan = planInvalidation(t0);
       const planHtml = `<div class="cp-plan"><small>📸 Ton plan figé disait</small>${plan ? `<blockquote class="cf-quote">« ${esc(plan)} »</blockquote>` : '<p class="hint" style="margin:4px 0 0">Aucune invalidation écrite : c’est déjà un signal.</p>'}${S2(sf.tStop) ? `<small>Stop initial : <b>${esc(sf.tStop)}</b>${S2(t0.tStop) && S2(t0.tStop) !== S2(sf.tStop) ? ` · actuel : <b>${esc(t0.tStop)}</b>` : ''}</small>` : ''}</div>`;
-      const why = `<label style="margin-top:10px">Pourquoi changes-tu d’avis maintenant ? (une vraie phrase)</label><textarea data-cpwhy rows="2" placeholder="Ce qui a changé dans le marché, pas dans ton ressenti…"></textarea>`;
+      const why = `<label style="margin-top:10px">Pourquoi changes-tu d’avis maintenant ? (une vraie phrase)</label><textarea data-cpwhy data-min="15" rows="2" placeholder="Ce qui a changé dans le marché, pas dans ton ressenti…"></textarea>`;
       if (k === 'add') {
         const sc = parseScale(sf.tScale), used = new Set((t0.addsLog || []).filter(x => x.planIdx >= 0).map(x => x.planIdx));
         const planLine = sc.length ? `<p class="hint" style="margin:6px 0 0">📸 Niveaux prévus : ${sc.map((l, i) => `<b class="${used.has(i) ? 'tc-x' : ''}">${esc(l.raw)} × ${l.lot}${used.has(i) ? ' (fait)' : ''}</b>`).join(' · ')}</p>` : '<p class="hint" style="margin:6px 0 0">📸 Aucun renfort prévu dans ta préparation : tout renfort sera « non prévu ».</p>';

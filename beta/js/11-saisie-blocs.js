@@ -166,7 +166,7 @@ function markPTabs() {
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
     uts: !!v('tInstrument') && UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
-    test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
+    test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= RAISON_MIN : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
@@ -307,9 +307,25 @@ function foldify(ids, req, progId) {
 }
 /* « Suivant » n'ouvre que la prochaine question INDISPENSABLE encore vide. S'il n'y en a pas, le bouton ferme la carte et rien d'autre :
    la suite (plus de détails, capture, étape suivante) est à toi de choisir. */
+/* UNE seule règle pour la coche d'une carte et pour l'étape (27/12) : avant, une raison de moins de 15 lettres avait sa coche verte ici, et « raison non écrite » en Confrontation.
+   Renvoie ce qui manque, en mots, ou '' si la carte est bonne. */
+const RAISON_MIN = 15, encore = n => `encore ${n} lettre${n > 1 ? 's' : ''}`;
+function foldMiss(w) {
+  const id = w.dataset.fold, v = $(id).value.trim(); if (!v) return w.dataset.req ? 'à écrire · indispensable' : '';
+  if (id === 'tReason' && v.length < RAISON_MIN) return encore(RAISON_MIN - v.length);
+  if (id === 'tConfirm' && $('tEntryType').value === 'Confirmation' && !sigReal(v)) return 'ce n’est pas un signal';
+  return '';
+}
+/* LONGUEUR MINIMALE, dite pendant qu'il écrit : une barre qui se remplit et « Encore 5 lettres ». Partout où l'appli en demande une (data-min), jamais cachée. */
+function minShow(el) {
+  const n = Number(el.dataset.min), v = el.value.trim().length, f = el.closest('.fold-b'), nav = f && f.querySelector('.fold-nav'); let m = nav ? nav.querySelector('.lg-min') : el.nextElementSibling; if (m && !m.classList.contains('lg-min')) m = null;
+  if (!m) { m = document.createElement('div'); m.className = 'lg-min'; m.setAttribute('role', 'status'); m.innerHTML = '<i><u></u></i><span></span>'; if (nav) nav.prepend(m); else el.after(m); }
+  const ok = v >= n; m.classList.toggle('ok', ok); m.querySelector('u').style.width = Math.min(100, Math.round(100 * v / n)) + '%'; const t = ok ? 'C’est bon' : v ? encore(n - v).replace(/^e/, 'E') : `${n} lettres au moins`; if (m.lastElementChild.textContent !== t) m.lastElementChild.textContent = t;
+}
+['input', 'focusin'].forEach(k => document.addEventListener(k, e => { if (e.target.matches && e.target.matches('textarea[data-min]')) minShow(e.target); }, true));
 function foldNextOf(w) {
   const L = [...w.parentElement.querySelectorAll('.fold')], i = L.indexOf(w);
-  return L.slice(i + 1).find(x => x.dataset.req && !x.classList.contains('hide') && !x.closest('details:not([open])') && !$(x.dataset.fold).value.trim()) || null;
+  return L.slice(i + 1).find(x => x.dataset.req && !x.classList.contains('hide') && !x.closest('details:not([open])') && foldMiss(x)) || null;
 }
 function toggleFold(id, force) {
   const w = document.querySelector(`[data-fold="${id}"]`); if (!w) return;
@@ -321,11 +337,11 @@ function toggleFold(id, force) {
 }
 function refreshFold(w) {
   brRead(w.dataset.fold);
-  const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
-  w.classList.toggle('filled', !!v);
-  w.querySelector('.fold-st').textContent = v ? '✓' : w.dataset.req ? '!' : '+';
+  const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open'), miss = foldMiss(w), cut = v.replace(/\s+/g, ' ').slice(0, 80) + (v.length > 80 ? '…' : '');
+  w.classList.toggle('filled', !!v && !miss); w.classList.toggle('court', !!v && !!miss);
+  w.querySelector('.fold-st').textContent = miss ? '!' : v ? '✓' : '+';
   { const nb = w.querySelector('[data-foldnext]'), nt = open && foldNextOf(w) ? 'Suivant ›' : '✓ C’est noté'; if (nb && nb.textContent !== nt) nb.textContent = nt; }
-  w.querySelector('.fold-p').textContent = open ? '' : v ? (v.length > 80 ? v.replace(/\s+/g, ' ').slice(0, 80) + '…' : v.replace(/\s+/g, ' ')) : (w.dataset.req ? 'à écrire · indispensable' : 'facultatif');
+  w.querySelector('.fold-p').textContent = open ? '' : v ? (miss ? `${cut} · ${miss}` : cut) : miss || 'facultatif'; if (open) { const ta = $(w.dataset.fold); if (ta.dataset.min) minShow(ta); }
   if (w.dataset.prog) {
     const all = [...document.querySelectorAll(`.fold[data-req][data-prog="${w.dataset.prog}"]`)].filter(x => !x.classList.contains('hide')), n = all.filter(x => x.classList.contains('filled')).length, el = $(w.dataset.prog);
     if (el) { el.textContent = `${n}/${all.length}`; el.className = 'fold-prog' + (n === all.length ? ' ok' : ''); }

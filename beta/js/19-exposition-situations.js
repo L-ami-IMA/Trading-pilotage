@@ -268,7 +268,7 @@ function sitGate(c) {
       ${sitBlockHtml(keys, { ask: true })}
       ${gainsPhase() && keys.includes('gains') && num(c.tLotActual) > num(c.tLotPlan) ? '<div class="cf-ch bad">Lot au-dessus de ton plan, en pleine phase de gains : c’est exactement ton schéma.</div>' : ''}
       ${Q ? `<div class="sitg-q"><b>${esc(Q[0])}</b><div class="seg">${Q[1].map(([v, l]) => `<button type="button" data-sq="${v}">${esc(l)}</button>`).join('')}</div></div>` : ''}
-      <div class="sitg-why hide"><label>Écris en une phrase pourquoi ce trade est dans ton plan</label><textarea rows="2" data-sw placeholder="Le niveau, le signal, l’invalidation… pas ton envie."></textarea></div>
+      <div class="sitg-why hide"><label>Écris en une phrase pourquoi ce trade est dans ton plan</label><textarea rows="2" data-sw data-min="15" placeholder="Le niveau, le signal, l’invalidation… pas ton envie."></textarea></div>
       <button type="button" class="sitg-no" data-sg="skip">🚫 Je ne la prends pas</button>
       <button type="button" class="sitg-later" data-sg="later">⏳ Je reviens dans 10 min</button>
       <button type="button" class="sitg-go" data-sg="go" disabled>Je prends quand même <span data-cd></span></button>

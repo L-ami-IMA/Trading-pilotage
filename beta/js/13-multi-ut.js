@@ -94,7 +94,7 @@ function renderWork() {
   const gates = [
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
     full ? ['« Si ça tourne mal » est rempli', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
-    full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
+    full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= RAISON_MIN, ''],
     ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */

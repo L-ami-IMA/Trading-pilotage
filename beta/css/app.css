@@ -3142,3 +3142,8 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 @media(max-width:340px){.pp-r:has(.pp-b:not(.hide)) #btnExecuted{font-size:14px}.pp-r:has(.pp-b:not(.hide)) #btnExecuted svg{display:none}.pp-r:has(.pp-b:not(.hide)) .btn-save-pos{min-width:0;padding:0 9px;font-size:13.5px}}
 @media(max-height:480px) and (orientation:landscape){.ft.lqt{min-height:96px;flex-direction:row}.ft.lqt .lqd{width:84px;height:56px}}
 @media(prefers-reduced-motion:no-preference){.lq{animation:lqIn .2s cubic-bezier(.2,.8,.2,1)}@keyframes lqIn{from{opacity:0;transform:translateX(16px)}}}
+/* longueur minimale, dite pendant qu'on écrit */
+.lg-min{display:flex;align-items:center;gap:8px;min-height:20px;margin:7px 2px 0;font-size:13.5px;font-weight:600;color:#ffcf85}.lg-min i{flex:none;width:52px;height:6px;border-radius:9px;background:#0d1829;overflow:hidden}.lg-min u{display:block;height:100%;border-radius:9px;background:#f0a13b;transition:width .15s}.lg-min.ok{color:#8ff0c4}.lg-min.ok u{background:#3bc78b}
+.fold-nav .lg-min{flex:1;min-width:0;margin:0 0 0 2px}.fold-nav:has(.lg-min){align-items:center}
+#prepare .fold.court .fold-p{color:#ffcf85}
+@media(max-width:379px){.fold-nav:has(.lg-min) button{min-width:112px}.fold-nav .lg-min i{width:34px}}

@@ -94,7 +94,7 @@ function updatePrepareStatus() {
   need(v('tTarget') || isTrailPlan(), 'objectif');
   need(v('tLotPlan'), 'lot prévu');
   need(v('tRisk'), 'risque max');
-  need(v('tReason').length >= 15, 'raison écrite');
+  need(v('tReason').length >= RAISON_MIN, 'raison écrite');
   need($('tProba').value, 'faits du graphique');
   if (fx.full) {
     ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');

@@ -33,3 +33,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `etapes.py` (1 min) : Préparer d'une étape à l'autre (« ‹ », une réponse validée montre la suite de la page, clavier compris) et la feuille des repères dessinés.
 - `retour.py` (2 min 30) : après les captures, toujours Marché ; chaque étape s'ouvre en haut ; « Suivant » visible au-dessus du clavier et touche Entrée dans chaque question.
 - `vie.py` (1 min) : « Ton temps de vie » dessiné, changer d'avis, et la position de la page après la dernière réponse.
+- `raison.py` (30 s) : cartes vertes = étape verte = rien de réclamé en Confrontation (80 combinaisons), et la longueur minimale dite en écrivant.

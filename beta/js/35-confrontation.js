@@ -268,7 +268,7 @@ function renderConfront() {
   else setCh('cfChAccept', '', '');
   if ((!aA || !aP) && full) todo('si ça tourne mal', 'test|loss');
   /* le miroir */
-  const reason = v('tReason'); if (reason.length < 15) todo('raison non écrite', 'reason');
+  const reason = v('tReason'); if (reason.length < RAISON_MIN) todo(reason ? `raison trop courte : ${encore(RAISON_MIN - reason.length)}` : 'raison non écrite', 'reason');
   const h = v('tHonest');
   if (h === 'no') { setCh('cfChHonest', 'bad', shock('honest', ['Tu viens de l’admettre : tu te racontes une histoire. Qu’est-ce que tu ne veux pas voir ? Pas de position.', 'Tu le sais déjà, tu viens de l’écrire. Qu’est-ce que tu te caches ? Pas de position.', 'Une partie de toi sait que ce n’est pas honnête. Écoute-la : pas de position.'])); no('honest', 'tu reconnais ne pas être honnête avec toi'); }
   else if (h === 'half') { setCh('cfChHonest', 'warn', 'À moitié, c’est non. Qu’est-ce que tu te caches ? Relis le miroir.'); todo('honnêteté à moitié', 'test|mir'); }
@@ -319,7 +319,7 @@ function cfTrack(bad, good) {
 $('cfLossNext').onclick = () => { if (document.activeElement) document.activeElement.blur(); ordVib(8); const k = cfNextOf('loss'); if (k && k !== 'life') { cfGo(k); return; } CF.open = ''; cfSync(); cfGo('mir'); ppSync(); };
 $('tAcceptAmt').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); if (!$('cfQ4').classList.contains('hide')) $('tPremortem').focus(); else e.target.blur(); } });
 $('tReason').addEventListener('input', updatePrepareStatus);
-$('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / niveau suit ce que tu écris, sans bouger le champ */
+$('tConfirm').addEventListener('input', updatePrepareStatus); $('tConfirm').addEventListener('input', renderEtInfo); /* le message signal / niveau suit ce que tu écris, sans bouger le champ */
 /* « Suivant » de la barre du pouce : si la carte ouverte n'est pas finie, il montre ce qui manque au lieu d'avancer */
 function cfStep(k) {
   const D = cfDone(), o = CF.open;
