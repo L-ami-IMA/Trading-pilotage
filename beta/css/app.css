@@ -3126,3 +3126,19 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 /* avec « ‹ », la barre a un bouton de plus : l'avancement se lit sur deux étages (rien d'enlevé), et le nom de l'étape suivante tient toujours en entier */
 @media(max-width:430px){.pp-r:has(.pp-b:not(.hide)) .pd-stop{flex-direction:column;justify-content:center;gap:2px;width:52px!important;padding:0!important}.pp-r:has(.pp-b:not(.hide)) .pd-stop svg{width:24px;height:24px}.pp-r:has(.pp-b:not(.hide)) .pd-stop b{display:block!important;font-size:12px;line-height:1.1}}
 @media(max-width:340px){.pp-r:has(.pp-b:not(.hide)){gap:5px}.pp-r:has(.pp-b:not(.hide)) .pd-stop{width:44px!important}.pp-r .pp-b{width:40px}.pp-r .pp-keep:not(.main){padding:0 9px;font-size:13.5px}.pp-r:has(.pp-b:not(.hide)) .pp-n{font-size:14px;padding:0 4px;gap:2px}.pp-r:has(.pp-b:not(.hide)) .pp-n .hm-ic{width:15px;height:15px}}
+/* ---------- TON TEMPS DE VIE, dessiné (27/12) ---------- */
+/* les réponses avaient la couleur exacte de la carte ouverte : on ne voyait plus de boutons */
+#prepare .cq.open :is(.ft:not(.on),.seg button:not(.on),.chip:not(.on),.cf-amt button:not(.on),.fb button:not(.go)){background:#2d4465}
+.lqs{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;margin-top:2px}
+.lqs>*{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;height:74px;margin:0;padding:6px 3px 5px;border:0;border-radius:13px;background:#0d1829;color:#7f95b3;font-size:16px;font-weight:700;text-align:center}
+.lqs .cur{box-shadow:inset 0 0 0 2px #5b9cff;color:#cfe3ff}.lqs button{transition:transform .09s}.lqs button:active{transform:scale(.95)}
+.lqs .lqd{width:46px;height:31px;opacity:.92}.lqs b{font-size:12.5px;font-weight:650;line-height:1.1}.lqs .ok{box-shadow:inset 0 -3px 0 #3bc78b}.lqs .ok b{color:#8ff0c4}.lqs .bad{box-shadow:inset 0 -3px 0 #ef6a75}.lqs .bad b{color:#ff9aa3}
+.lq{margin-top:16px}.lq h5{margin:0 0 11px;font-size:18px;font-weight:700;line-height:1.3;text-align:center;color:#fff}
+.ft.lqt{min-height:132px;gap:9px;padding:12px 8px;border-radius:17px}.ft.lqt b{font-size:15.5px;min-height:2.4em;display:flex;align-items:center}.ft.lqt .lqd{width:100%;height:70px}.ft.lqt:active{background:#28619a}
+.cq.open .cq-h .fd{display:none}
+@media(max-width:379px){.lqs>*{height:70px;padding:5px 1px 4px}.lqs b{font-size:12px}.ft.lqt{min-height:118px;padding:10px 4px}.ft.lqt .lqd{height:56px}.ft.lqt b{font-size:14px}.lq{margin-top:10px}.lq h5{display:flex;align-items:center;justify-content:center;min-height:2.6em;margin-bottom:8px;font-size:16.5px}}
+/* avec « ‹ », « Passer l’ordre » passait sur deux lignes sur les petits écrans */
+@media(max-width:379px){.pp-r:has(.pp-b:not(.hide)) #btnExecuted{padding:0 6px;font-size:15px;white-space:nowrap;gap:4px}}
+@media(max-width:340px){.pp-r:has(.pp-b:not(.hide)) #btnExecuted{font-size:14px}.pp-r:has(.pp-b:not(.hide)) #btnExecuted svg{display:none}.pp-r:has(.pp-b:not(.hide)) .btn-save-pos{min-width:0;padding:0 9px;font-size:13.5px}}
+@media(max-height:480px) and (orientation:landscape){.ft.lqt{min-height:96px;flex-direction:row}.ft.lqt .lqd{width:84px;height:56px}}
+@media(prefers-reduced-motion:no-preference){.lq{animation:lqIn .2s cubic-bezier(.2,.8,.2,1)}@keyframes lqIn{from{opacity:0;transform:translateX(16px)}}}

@@ -32,3 +32,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `zoom.py` (1 min) : zoom d'une photo, en grand et en écrivant, par PETITS pas comme un vrai doigt (des bonds cachaient un zoom qui ne démarrait pas) ; page et boutons immobiles, un doigt déplace, glisser passe à la voisine, clavier gardé.
 - `etapes.py` (1 min) : Préparer d'une étape à l'autre (« ‹ », une réponse validée montre la suite de la page, clavier compris) et la feuille des repères dessinés.
 - `retour.py` (2 min 30) : après les captures, toujours Marché ; chaque étape s'ouvre en haut ; « Suivant » visible au-dessus du clavier et touche Entrée dans chaque question.
+- `vie.py` (1 min) : « Ton temps de vie » dessiné, changer d'avis, et la position de la page après la dernière réponse.

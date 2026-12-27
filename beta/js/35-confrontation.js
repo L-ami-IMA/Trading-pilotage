@@ -90,15 +90,28 @@ function fxExpect(p, F, ps, re, exec, rd) {
   if (F.ex === 'cas' && cfV('tEntryType') === 'Anticipation') h += '<p class="fn warn">Tu attends une cassure, mais ton entrée est posée sur le niveau : tu serais dedans avant elle.</p>';
   return h;
 }
-/* quatre duels : la question en cours en grand, les réponses données en lignes qu'on peut rouvrir */
-const FX_LQ = { q: ['Ce trade, c’est…', [['good', 'Un bon trade'], ['dk', 'Je ne sais pas', 1], ['pol', 'De la pollution', 1]]], t: ['Pendant qu’il vit, je…', [['calm', 'Ferme l’écran'], ['watch', 'Le surveille sans arrêt', 1]]], s: ['S’il touche mon stop, ma soirée…', [['ok', 'Reste bonne'], ['rum', 'Est gâchée', 1]]], r: ['Si je le laisse passer, demain je serai…', [['frust', 'Frustré'], ['relief', 'Soulagé', 1]]] };
+/* quatre questions, chacune avec ses réponses DESSINÉES (27/12, « plus visuel »). En haut, quatre cases : ce qu'il a répondu, en petit ; toucher une case = y revenir.
+   La carte garde la même hauteur d'une question à l'autre : rien ne bouge sous le doigt. Les dessins sont neutres (blanc, bleu) tant qu'il n'a pas répondu : aucun ne lui souffle la « bonne » réponse. */
+const FX_LQ = { q: ['Ce trade, c’est…', [['good', 'Un bon trade', 0, 'Bon trade'], ['dk', 'Je ne sais pas', 1, 'Pas sûr'], ['pol', 'De la pollution', 1, 'Pollution']]], t: ['Pendant qu’il vit, je…', [['calm', 'Ferme l’écran', 0, 'Écran fermé'], ['watch', 'Le surveille sans arrêt', 1, 'Surveillé']]], s: ['S’il touche mon stop, ma soirée…', [['ok', 'Reste bonne', 0, 'Soirée bonne'], ['rum', 'Est gâchée', 1, 'Soirée gâchée']]], r: ['Si je le laisse passer, demain je serai…', [['frust', 'Frustré', 0, 'Frustré'], ['relief', 'Soulagé', 1, 'Soulagé']]] };
+const FX_LD = (() => {
+  const P = '#e8eef7', G = '#8aa0bd', B = '#6fb2ff', w = b => `<svg class="lqd" viewBox="0 0 96 64" fill="none" stroke="${P}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
+  const phone = '<rect x="12" y="7" width="28" height="50" rx="6"/>', house = '<path d="M20 36 42 17l22 19"/><path d="M26 32v24h32V32"/>', sol = `<path d="M8 56h80" stroke="${G}"/>`, face = '<circle cx="48" cy="33" r="22"/>';
+  return {
+    good: w(`<path d="M6 51h84" stroke="${G}" stroke-dasharray="4 5"/><path d="M7 20 21 47l11-9 10 11 18-22 8 7 12-15"/><circle cx="83" cy="14" r="6.500" stroke="${B}"/><circle cx="83" cy="14" r="1.800" fill="${B}" stroke="none"/>`),
+    dk: w(`<path d="M7 20 21 47l11-9 9 10" /><path d="m46 42 4-5M53 33l3-4" stroke="${G}"/><path d="M64 23c0-6 4.500-10 10-10s10 4 10 9.500c0 7-10 7.500-10 15" stroke="${B}" stroke-width="3.400"/><circle cx="74" cy="47" r="2.400" fill="${B}" stroke="none"/>`),
+    pol: w(`<path d="m6 47 6-14 5 21 6-25 6 24 5-17 6 19 6-24 6 23 5-19 6 18 6-22 6 21 5-15 6 9" stroke-width="2.200"/><path d="M27 27a8 8 0 0 1-1-16 12 12 0 0 1 22-3 9.500 9.500 0 0 1 16 5 7.300 7.300 0 0 1 1 14z" fill="#53657f" stroke="${G}"/>`),
+    calm: w(`${phone}<path d="M21.500 27a8 8 0 1 0 9 0M26 22v9" stroke="${B}"/><path d="M52 31h26v14a10 10 0 0 1-10 10h-6a10 10 0 0 1-10-10z"/><path d="M78 35h3a5.500 5.500 0 0 1 0 11h-3.500"/><path d="M60 24c-3-4 3-6 0-10M70 24c-3-4 3-6 0-10" stroke="${G}"/>`),
+    watch: w(`${phone}<path d="M20 25v18M26 18v20M32 23v12" stroke="${G}"/><path d="M20 30v8M26 23v9M32 26v6" stroke-width="5"/><path d="M48 33c9-13 32-13 41 0-9 13-32 13-41 0z"/><circle cx="68.500" cy="33" r="7.500" stroke="${B}"/><circle cx="68.500" cy="33" r="2.400" fill="${B}" stroke="none"/><path d="m55 17-3-5M68.500 14V8M82 17l3-5" stroke="${G}"/>`),
+    ok: w(`${sol}${house}<rect x="35" y="38" width="14" height="11" rx="1.500" fill="${P}"/><path d="M80 25a9 9 0 1 1-6-15.500A7.500 7.500 0 0 0 80 25z" stroke="${B}"/><path d="M14 12v5M11.500 14.500h5M86 35v4M84 37h4" stroke="${G}" stroke-width="2"/>`),
+    rum: w(`${sol}<path d="M29 41 42 30l13 11"/><path d="M32 39v17h20V39"/><path d="M39 45h6v6h-6z" stroke="${G}" stroke-width="2"/><path d="M27 26a7.500 7.500 0 0 1 0-15 11.500 11.500 0 0 1 21-2.500 9.500 9.500 0 0 1 17 5 6.300 6.300 0 0 1 1 12.500z" fill="#53657f" stroke="${G}"/><path d="m18 31-3 7M25 31l-3 7M80 30l-3 7M87 30l-3 7" stroke="${G}"/><path d="m69 28-6 9h7l-5 9" stroke="${B}"/>`),
+    frust: w(`${face}<path d="m35.500 24 8 4M60.500 24l-8 4" stroke-width="3"/><path d="M40 33v1M56 33v1" stroke-width="4"/><path d="M39.500 46c4-5.500 13-5.500 17 0"/><path d="M18 14c-5 0-5-7 0-7M12 24c-6 0-6-7 0-7M78 14c5 0 5-7 0-7M84 24c6 0 6-7 0-7" stroke="${B}"/>`),
+    relief: w(`${face}<path d="M35.500 29c2 3 6 3 8 0M52.500 29c2 3 6 3 8 0"/><path d="M38.500 40c4 6.500 15 6.500 19 0"/><path d="M76 38c5-3 7 3 12 0M76 46c4-3 6 3 10 0" stroke="${B}"/>`)
+  };
+})();
 function fxLife(p, F, exec) {
   const ks = Object.keys(FX_LQ).filter(k => !exec || k !== 'r'), cur = ks.find(k => !F[k]), pn = fxPolN(F);
-  const h = ks.map(k => {
-    const [l, O] = FX_LQ[k], on = O.find(o => o[0] === F[k]);
-    if (on) return `<button type="button" class="fr" data-fxk="${k}" data-fxv="${on[0]}"><span>${l.replace(/…$/, '')}</span><b class="${on[2] ? 'bad' : 'ok'}">${on[1].toLowerCase()}</b></button>`;
-    return k === cur ? `<div class="fq"><h5>${l}</h5><div class="fg g${O.length}">${O.map(o => `<button type="button" data-fxk="${k}" data-fxv="${o[0]}" class="ft big"><b>${o[1]}</b></button>`).join('')}</div></div>` : '';
-  }).join('');
+  const cells = `<div class="lqs" style="--n:${ks.length}">${ks.map((k, i) => { const on = FX_LQ[k][1].find(o => o[0] === F[k]); return on ? `<button type="button" class="${on[2] ? 'bad' : 'ok'}" data-fxk="${k}" data-fxv="${on[0]}" aria-label="${esc(FX_LQ[k][0].replace(/…$/, ''))} : ${esc(on[1].toLowerCase())}. Changer">${FX_LD[on[0]]}<b>${on[3]}</b></button>` : `<span class="${k === cur ? 'cur' : ''}">${i + 1}</span>`; }).join('')}</div>`;
+  const h = cells + (cur ? (([l, O]) => `<div class="lq"><h5>${l}</h5><div class="fg g${O.length}">${O.map(o => `<button type="button" data-fxk="${cur}" data-fxv="${o[0]}" class="ft lqt">${FX_LD[o[0]]}<b>${o[1]}</b></button>`).join('')}</div></div>`)(FX_LQ[cur]) : '');
   const all = !cur, end = pn ? `<div class="fu bad"><p><b>${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution.</b> ${exec ? '' : 'Ce trade te coûtera du temps de vie, même gagnant.'}</p>${exec ? '' : '<button type="button" data-fx-skip>Je ne la prends pas</button>'}</div>` : '';
   return { h: h + end + (exec ? fxPolMirror() : cur && !CF.skip ? '<button type="button" class="cq-s" data-cf-pass>Passer, ce n’est pas obligatoire</button>' : ''), s: all ? (pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : 'Bon pour ta tête : stop et objectif posés, puis loin de l’écran') : pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : '', dots: `<span class="fd">${ks.map(k => { const o = FX_LQ[k][1].find(x => x[0] === F[k]); return `<i class="${!o ? '' : o[2] ? 'bad' : 'ok'}"></i>`; }).join('')}</span>` };
 }
@@ -124,8 +137,12 @@ const cfNextOf = k => { const D = cfDone(), S = cfSeq(), i = S.indexOf(k); retur
 const cfCardOf = l => /réponse 1/.test(l) ? 'head' : /réponse [35]/.test(l) ? 'loss' : /honnêteté/.test(l) ? 'mir' : 'fx';
 function cfGo(k, open) {
   if (k !== 'mir' && open !== false) CF.open = k; cfSync();
-  requestAnimationFrame(() => { const el = k === 'mir' ? $('cfMir') : document.querySelector(`#cfCards [data-cq="${k}"]`); if (!el || !el.offsetParent) return; const t = $('pTabs').getBoundingClientRect(), y = el.getBoundingClientRect().top - (t.top + t.height) - 6; if (Math.abs(y) > 4) scrollTo({ top: scrollY + y, behavior: 'smooth' }); });
+  requestAnimationFrame(() => { const el = k === 'mir' ? $('cfMir') : document.querySelector(`#cfCards [data-cq="${k}"]`); if (!el || !el.offsetParent) return; const t = $('pTabs'), y = el.getBoundingClientRect().top - ((parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight) - 6; /* la place des étapes une fois collées en haut, pas celle du moment */ if (Math.abs(y) > 4) scrollTo({ top: scrollY + y, behavior: 'smooth' }); });
 }
+/* plus rien à remplir dans les cartes : tout en bas, le verdict et le signal entiers (27/12, sa demande) ; refait quand le verdict a fini de se dessiner, sauf s'il a repris la main */
+function cfEnd() { const t0 = Date.now(), go = () => { if (pTab === 'test' && curPage === 'prepare' && kbTouch <= t0) scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }; requestAnimationFrame(go); setTimeout(go, 380); }
+/* après « Ton temps de vie » : seulement vers l'avant. Avant, une carte sautée plus haut se rouvrait et la page remontait ; elle est dans le gros bouton du bas. */
+const cfFwd = k => { const D = cfDone(), S = cfSeq(); return S.slice(S.indexOf(k) + 1).find(x => !D[x]) || ''; };
 var cfRes = { rd: [], or: [], tone: 'orange', hard: new Set() }; /* dernier verdict calculé (renderConfront) */
 /* quelle carte est ouverte, lesquelles se voient, où en est la barre du pouce */
 function cfSync() {
@@ -156,7 +173,7 @@ function cfNextCard() {
 $('cfCards').addEventListener('click', e => {
   CF.tap = Date.now(); const t = e.target.closest('[data-cq-t]');
   if (t) { ordVib(8); const k = t.dataset.cqT; if (CF.open === k) { CF.open = ''; cfSync(); } else cfGo(k); ppSoon(); return; }
-  if (e.target.closest('[data-cf-pass]')) { ordVib(8); CF.skip = true; CF.open = cfNextOf('life'); cfSync(); if (CF.open) cfGo(CF.open); else cfGo('mir'); ppSoon(); }
+  if (e.target.closest('[data-cf-pass]')) { ordVib(8); CF.skip = true; CF.open = cfFwd('life'); cfSync(); if (CF.open) cfGo(CF.open); else cfEnd(); ppSoon(); }
 }, true);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-ok],[data-cf-fix]')) {
@@ -168,7 +185,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-back]')) { const H = cfRes.hard; cfGo(H.has('fx') ? 'fx' : H.has('miss') || H.has('self') ? 'head' : H.has('accept') ? 'loss' : 'mir'); }
 });
 /* une carte vient d'être bouclée par la dernière touche : elle se replie, la suivante s'ouvre */
-function cfAfter(k, was) { if (!was && cfDone()[k] && CF.open === k) { CF.open = cfNextOf(k); CF.jump = CF.open || 'mir'; } }
+function cfAfter(k, was) { if (!was && cfDone()[k] && CF.open === k) { CF.open = k === 'life' ? cfFwd(k) : cfNextOf(k); CF.jump = CF.open || (cfFull() && !cfNextOf(k) ? 'mir' : 'bas'); } }
 
 /* ---------- toi, dans ce cas : en R, les pires d'abord, trois lignes au plus ---------- */
 function cfStats() {
@@ -290,7 +307,7 @@ function renderConfront() {
   /* un refus vient de tomber : on montre le verdict ; sinon la carte suivante */
   const fell = hard.size > (CF.nh || 0) && Date.now() - CF.tap < 1500 && pTab === 'test'; CF.nh = hard.size;
   if (fell) { CF.jump = ''; setTimeout(() => { const z = $('workTest').getBoundingClientRect(), d = z.bottom - (bottomObstacle() - 14); if (d > 0) scrollTo({ top: scrollY + d, behavior: 'smooth' }); }, 60); }
-  else if (CF.jump) { const j = CF.jump; CF.jump = ''; cfGo(j, false); }
+  else if (CF.jump) { const j = CF.jump; CF.jump = ''; if (j === 'bas') cfEnd(); else cfGo(j, false); }
   return tone === 'green';
 }
 /* une réponse passée de « non » à « oui » après un refus : gardée dans la fiche et redite dans le miroir (rien n'est bloqué) */

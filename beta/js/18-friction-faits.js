@@ -356,6 +356,7 @@ document.addEventListener('click', async e => {
   const p = h.dataset.fxh, F = fxGet(p);
   if (e.target.closest('[data-fx-skip]')) { if (p === 't') await saveTrade({ skip: 'risk' }); return; }
   const el = e.target.closest('[data-fxel]'), kv = e.target.closest('[data-fxk]'), rk = e.target.closest('[data-fxrk]');
+  if (kv && FX_LQ[kv.dataset.fxk]) { if (Date.now() - (CF.lq || 0) < 240) return; CF.lq = Date.now(); } /* les réponses suivantes arrivent à la même place : un double toucher ne répond pas à deux questions */
   const srm = e.target.closest('[data-fxsrm]');
   const sru = e.target.closest('[data-fxsru]');
   if (sru) { const i = +sru.dataset.fxsru, U = Array.isArray(F.srU) ? [...F.srU] : []; U[i] = U[i] === sru.dataset.fxv ? '' : sru.dataset.fxv; F.srU = U; }
