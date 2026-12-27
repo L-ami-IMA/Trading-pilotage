@@ -844,7 +844,7 @@ function cvDrRender(x) {
   const tags = [], names = [], notes = [], K = all.some(d => d.st) ? vtBound() : null;
   for (const d of all) {
     if (d.type === 'txt') { notes.push(d); continue; }
-    const st = vtSt(d, K), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), Q = vtLook(d, st, sel, { col: cvCol(d), lw: cvWd(d), dash: cvDsh(d) }), col = Q.col, lw = Q.lw + (sel ? 0.9 : 0), name = q => { if (st !== 'b' || sel || d.nt) names.push(q); }; /* un brouillon n'a pas de nom : rien à lire tant qu'il se construit */
+    const st = vtSt(d, K), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), Q = vtLook(d, st, sel, { col: cvCol(d), lw: cvWd(d), dash: cvDsh(d) }), col = Q.col, lw = Q.lw + (sel ? 0.9 : 0), name = q => { if (st !== 'b' || sel || d.nt || d.nt1) names.push(q); }; /* un brouillon n'a pas de nom : rien à lire tant qu'il se construit */
     if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : ce qui peut servir s'éclaire, jamais une ligne du mauvais côté */
       if (l.id === pEnt || lvBad(OT, OT.pick, lkAt({ did: l.id, geo: l }, CV.inst), pRef)) continue;
       const g = l.type === 'h' ? { s0: [cvHx(l)[0], cvYp(l.a.p)], s1: [cvHx(l)[1], cvYp(l.a.p)] } : cvSegPx(l);
@@ -880,7 +880,7 @@ function cvDrRender(x) {
     } else if (cvIsZone(d)) {
       cvEdges(d).forEach((l, n) => { const g = cvSegPx(l), on = sel && d.id === CV.sel && n === CV.selEdge; x.lineWidth = lw + (on ? 1.4 : 0); x.beginPath(); x.moveTo(...g.s0); x.lineTo(...g.s1); x.stroke(); });
       vtMid(x, d, lw); x.setLineDash([]);
-      name(cvEdges(d).map(l => { const g = cvSegPx(l); return [d, g.s0, g.s1]; })); /* une figure = un seul nom */
+      name(cvEdges(d).map((l, i) => { const g = cvSegPx(l); return [d, g.s0, g.s1, i, / bas$/.test(l.nm || '')]; })); /* une figure = un seul nom, mais un mot par ligne */
       if (sel) cvZoneKnobs(x, d, col);
     } else if (d.type === 'arr') {
       const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), an = Math.atan2(by - ay, bx - ax), hl = 10 + lw * 3;
@@ -911,9 +911,9 @@ function cvNames(x, L, PW, PH) {
     return false;
   };
   /* un trait annoté : son mot fait corps avec le nom de l'UT, placé d'abord ; les autres noms s'écartent (63-notes.js) */
-  const D = n => (Array.isArray(n[0]) ? n[0] : n)[0], lab = n => ntLab(x, ...n, PW, PH, done, cam);
-  L = L.slice().sort((p, q) => !!D(q).nt - !!D(p).nt);
-  for (const n of L) { const E = Array.isArray(n[0]) ? n : [n]; if (D(n).nt && E.some(lab)) continue; E.some(put); }
+  const D = n => (Array.isArray(n[0]) ? n[0] : n)[0], has = d => !!(d.nt || d.nt1), lab = ([d, p, q, i, low]) => ntLab(x, d, p, q, i, low, PW, PH, done, cam);
+  L = L.slice().sort((p, q) => has(D(q)) - has(D(p)));
+  for (const n of L) { const E = Array.isArray(n[0]) ? n : [n]; if (has(D(n)) && E.map(lab).some(Boolean)) continue; /* map : chaque ligne d'une figure écrit le sien */ E.some(put); }
   x.restore(); CV.names = done.length;
 }
 /* poignée « déplacer tout » : rond avec 4 flèches */
@@ -1020,7 +1020,7 @@ function cvDrChrome() {
     if (lk) { CV.lenMode = false; CV.endMode = false; }
     const lb = sb.querySelector('[data-cvact="lock"]'); lb.classList.toggle('on', lk); lb.querySelector('b').innerHTML = cvIc(lk ? 'lock' : 'unlock'); lb.querySelector('small').textContent = lk ? 'Verrouillé' : 'Verrou';
     sb.querySelector('[data-cvact="txt"]').classList.toggle('hide', !txt || lk); $('cvStyle').classList.toggle('nt', txt);
-    { const b = sb.querySelector('[data-cvact="nt"]'); b.classList.toggle('hide', ntFree(d)); b.classList.toggle('on', !!d.nt); } /* verrouillé : le trait ne bouge plus, mais son mot peut changer */
+    { const b = sb.querySelector('[data-cvact="nt"]'); b.classList.toggle('hide', ntFree(d)); b.classList.toggle('on', !!d[ntKey(d)]); } /* verrouillé : le trait ne bouge plus, mais son mot peut changer */
     sb.querySelector('[data-cvact="end"]').classList.toggle('hide', !arr || lk);
     sb.querySelector('[data-cvact="end"]').classList.toggle('on', !!CV.endMode);
     const sz = sb.querySelector('.cv-size'); sz.classList.toggle('hide', !arr);
