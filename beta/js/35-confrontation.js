@@ -51,13 +51,14 @@ const FX_TD = (() => {
     against: `<path d="m8 8 16 18 9-7 17 20 9-7 17 20"/><path d="M76 41v11H65"/><path d="M50 60V48m-5 5 5-5 5 5" stroke="${B}"/>`,
     brk: `<path d="m8 12 16 22 10-10 14 28 34-42"/><path d="M34 24h44" stroke="${B}" stroke-dasharray="4 5"/><circle cx="70.500" cy="24" r="4.500" fill="${B}" stroke="none"/>`,
     hl: `<path d="m8 10 20 42 16-28 14 18 26-32"/><path d="M28 52h52" stroke="${G}" stroke-dasharray="4 5"/><circle cx="58" cy="42" r="4.500" fill="${B}" stroke="none"/>`,
+    fig: `<path d="M10 8 70 27M10 56 70 37" stroke="${B}" stroke-dasharray="4 5"/><path d="m11 14 11 35 12-32 11 24 10-15 9 9 8-12"/><path d="M81 4v28"/><rect x="76" y="8" width="10" height="16" rx="1.500" fill="${B}" stroke="none"/>`,
     lvl: `<path d="M8 50h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m10 10 16 20 8-7 14 26 12-18 8 7 18-24"/><circle cx="48" cy="49" r="4.500" fill="${B}" stroke="none"/>`,
     sig: `<path d="M8 34h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m10 56 14-13 9 9 17-32 14 14 24-20"/><circle cx="64" cy="34" r="4.500" fill="${B}" stroke="none"/>`,
     wrap: (b, f) => `<svg class="lqd${f ? ' inv' : ''}" viewBox="0 0 96 64" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`
   };
 })();
 const fxTrd = (k, dir) => FX_TD.wrap(FX_TD[k], dir < 0);
-const fxTd = (key, v, l, on, dir, bad) => `<button type="button" data-fxk="${key}" data-fxv="${v}" class="ft lqt trd${on ? ' on' : ''}${bad ? ' bad' : ''}" aria-pressed="${on}">${fxTrd(v, dir)}<b>${l}</b></button>`;
+const fxTd = (key, v, l, on, dir, bad, sub) => `<button type="button" data-fxk="${key}" data-fxv="${v}" class="ft lqt trd${on ? ' on' : ''}${bad ? ' bad' : ''}" aria-pressed="${on}">${fxTrd(v, dir)}<b>${l}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
 const fxDir = rd => rd && rd.dir ? rd.dir : 1;
 function fxTrNote(F, rd) {
   if (!rd || !rd.tr) return ''; const w = { up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t], v = rd.tr.v;
@@ -70,8 +71,8 @@ function fxTurnHtml(F, c, rd) {
   if (F.tr !== 'turn') return ''; const dir = fxDir(rd), et = F.et || '';
   if (!et) return `<div class="lq" id="fxTurn"><h5>Tu entres comment ?</h5><div class="fg g2">${[['anti', 'lvl', 'Sur le niveau'], ['conf', 'sig', 'Après un signal']].map(([k, d, l]) => `<button type="button" data-fx-et="${k}" class="ft lqt trd">${fxTrd(d, dir)}<b>${l}</b></button>`).join('')}</div></div>`;
   const n = c ? c.n : 0, conf = et === 'Confirmation', K = [[F.w === 'dec', 'Niveau décisif'], [FX_TURN[et].includes(F.ut), conf ? 'Vu en H3 ou plus' : 'Vu en W1 ou D1'], [n >= 3, n >= 3 ? '3 éléments' : `${n} élément${n > 1 ? 's' : ''} sur 3`]];
-  return `<div class="tn-k">${K.map(([ok, l]) => `<span class="${ok ? 'ok' : 'no'}"><svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${ok ? '<path d="m5 12.500 4.500 4.500L19 7.500"/>' : '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'}</svg>${l}</span>`).join('')}</div>`
-    + (conf ? `<div class="lq" id="fxTurn"><h5>Ton signal, ce sera…</h5><div class="fg g2">${fxTd('tn', 'brk', dir < 0 ? 'Dernier creux cassé' : 'Dernier sommet cassé', F.tn === 'brk', dir)}${fxTd('tn', 'hl', dir < 0 ? 'Sommet plus bas' : 'Creux plus haut', F.tn === 'hl', dir)}</div></div>` : `<p class="fn warn" id="fxTurn">Rien ne prouve encore le retournement : c’est le niveau qui doit être solide.</p>`);
+  return `<div class="tn-k">${K.map(([ok, l]) => `<span class="${ok ? 'ok' : 'no'}"><svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${ok ? '<path d="m5 12.500 4.500 4.500L19 7.500"/>' : '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'}</svg>${l}</span>`).join('')}</div>${fxFig(F) ? '<p class="fn">Figure + cassure = 1 élément.</p>' : ''}`
+    + (conf ? `<div class="lq" id="fxTurn"><h5>Ton signal, ce sera…</h5><div class="fg g3">${fxTd('tn', 'brk', dir < 0 ? 'Dernier creux cassé' : 'Dernier sommet cassé', F.tn === 'brk', dir)}${fxTd('tn', 'hl', dir < 0 ? 'Sommet plus bas' : 'Creux plus haut', F.tn === 'hl', dir)}${fxTd('tn', 'fig', 'Figure cassée', F.tn === 'fig', dir, 0, 'clôture dehors')}</div></div>` : `<p class="fn warn" id="fxTurn">Rien ne prouve encore le retournement : c’est le niveau qui doit être solide.</p>`);
 }
 /* la question suivante vient à l'écran */
 function fxTurnSee() { requestAnimationFrame(() => { const x = $('fxTurn'); if (!x || !x.offsetParent) return; const d = x.getBoundingClientRect().bottom - (bottomObstacle() - 14); if (d > 0) scrollTo({ top: scrollY + d, behavior: 'smooth' }); }); }
@@ -281,7 +282,7 @@ function renderConfront() {
   if (lk.some(x => x.aNextKind === 'wait' && anaAns(x.id) !== 'ok')) todo('ton idée disait d’attendre : est-ce arrivé ?', 'uts');
   /* le graphique */
   const aQ = v('tAnsQual');
-  if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'turn' && F.et === 'Anticipation' && ['H3', 'H4'].includes(F.ut) ? 'retournement sur le niveau, il faut W1 ou D1' : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
+  if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' + (fxFig(F) ? ' (figure + cassure = 1)' : '') : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'turn' && F.et === 'Anticipation' && ['H3', 'H4'].includes(F.ut) ? 'retournement sur le niveau, il faut W1 ou D1' : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
   else if (!fq && aQ === 'no') no('fx', 'setup sous ton seuil de qualité');
   else if (!fq && aQ === 'yes' && pr && pr !== 'high') no('fx', 'qualité et avantage se contredisent');
   if (!aQ && full) todo('le graphique', 'test|fx');
@@ -339,7 +340,7 @@ function renderConfront() {
   if (tone !== 'red' && isNew) prepTodo.forEach(l => { if (ppStepOf(l) !== 'test' && !/^relevé|^raison|^niveaux/.test(l)) L.push([ppShort(l) + ' à remplir', '=' + l]); });
   cfRes = { rd, or, tone, hard, show: tone === 'red' };
   const OA = typeof ordAvail === 'function' && ordAvail(), row = ([t, go]) => { const g = tone === 'red' ? (go === 'fx' ? 'test|fx' : go === 'accept' || go === 'plan' ? 'test|loss' : go === 'honest' ? 'test|mir' : go ? 'test|head' : '') : go; return `<${g ? `button type="button" data-cf-go="${esc(g)}"` : 'div'} class="vdt-r">${esc(t).replace(/^./, x => x.toUpperCase())}${g ? hmIc('go') : ''}</${g ? 'button' : 'div'}>`; };
-  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
+  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
     : tone === 'red' ? `<div class="vdt bad"><i>${hmIc('stop')}</i><b>Ne prends pas ce trade</b>${L.map(row).join('')}${hard.size ? `<button type="button" class="vdt-go" data-cf-skip>Je ne la prends pas</button><small>Elle reste dans ton Journal, avec les « pas prises ».</small>` : ''}</div>`
     : L.length ? `<div class="vdt warn"><b>Avant de passer l’ordre</b>${L.map(row).join('')}</div>` : '');
   setHtml($('cfLes'), cfLessonHtml()); cfSync();

@@ -310,11 +310,14 @@ function fxSrCal() {
    · Après un signal : H3 suffit ; il dit quel signal (F.tn), et l'ordre attend qu'il soit là, comme toujours. */
 const FX_TURN = { Anticipation: ['W1', 'D1'], Confirmation: ['W1', 'D1', 'H3', 'H4'] };
 const fxEt = F => F.et || { early: 'Anticipation', level: 'Anticipation', signal: 'Confirmation', late: 'Confirmation' }[F.ent] || ''; /* noté après coup : « sur le niveau » ou « au signal » */
+/* 3ᵉ signal, « Figure cassée » (27/12, 13 h 11, son « oui ») : triangle, canal ou oblique, une bougie clôturée dehors. Le plus précoce, donc la figure et sa cassure ne comptent que pour UN élément : sinon le même triangle remplissait les conditions tout seul. */
+const fxFig = F => F.tr === 'turn' && F.et === 'Confirmation' && F.tn === 'fig' && ['tri', 'canal', 'obl'].some(k => (F.el || []).includes(k)) && ['cas', 'ret'].some(k => (F.el || []).includes(k)) ? 1 : 0;
+const FX_TS = { brk: 'dernier sommet cassé (ou creux)', hl: 'creux plus haut (ou sommet plus bas)', fig: 'figure cassée' };
 function fxCalc(F0, exec) {
   const F = fxParse(F0), el = F.el; if (!Array.isArray(el) || !el.length) return null;
   exec = exec || F.ent !== undefined || Array.isArray(F.rs);
   const none = el.includes('none'), SX = fxSrX(F), srOff = SX.st.length > 0 && fxSrCal().state === 'off';
-  const n = none ? 0 : el.length + (srOff ? 0 : SX.ok);
+  const n = none ? 0 : el.length + (srOff ? 0 : SX.ok) - fxFig(F);
   const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent'); else if (F.tr === 'turn') { need.push('et'); if (F.et === 'Confirmation') need.push('tn'); }
   const rs = exec ? fxRsN(F) : null;
   if (need.some(k => !F[k])) return { n, rs, done: false, miss: need.filter(k => !F[k]) };
@@ -329,7 +332,7 @@ function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => 
 function fxSumTxt(t) {
   const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
   const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
-  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr === 'turn' ? ' · retournement' + ({ Anticipation: ' sur le niveau', Confirmation: ' après un signal' }[fxEt(F)] || '') : F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
+  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr === 'turn' ? ' · retournement' + ({ Anticipation: ' sur le niveau', Confirmation: F.tn ? ', ' + FX_TS[F.tn] : ' après un signal' }[fxEt(F)] || '') : F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
 /* tes chiffres dans la même configuration */
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
@@ -404,7 +407,7 @@ function fxStatsHtml() {
   if (!done.length && !saved && !pol.length) return '';
   const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
   return `<div class="esub">🔍 Tes faits du graphique</div>${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), done.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
-    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', 'Retournement, sur le niveau'], ['Confirmation', 'Retournement, après un signal']].map(([et, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
+    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }
