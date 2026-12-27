@@ -130,9 +130,18 @@ $('gates').addEventListener('click', e => {
   if (i === 2 && !full) { prepGoto('raison écrite'); return; }
   setPTab('test', true);
 });
+/* « Passer l'ordre » éteint (27/12, sa capture : un pavé rouge qui disait cinq fois la même chose, par-dessus l'écran). Plus de message : on montre l'endroit qui bloque, il s'éclaire.
+   Un refus → le verdict ; quelque chose à remplir → la liste « Avant de passer l'ordre » ; plus que le signal → ses deux boutons. L'ordre reste bloqué exactement comme avant. */
+function goWhy() {
+  ordVib([10, 40, 10]); if (pTab !== 'test') setPTab('test', true);
+  const w = $('workTest'), sig = document.querySelector('#gates .go-sig'), see = x => !!x && !!x.offsetParent && !!x.firstElementChild;
+  const el = see(w) && w.querySelector('.vdt.bad,.vdt.warn') || ($('tEntryType').value === 'Confirmation' && !$('tTiming').checked && !goWait && see(sig) ? sig : null) || document.querySelector('#gates .gate.ko') || [...document.querySelectorAll('#cfCards .cq:not(.done)')].find(see);
+  if (!el) { toast($('tEntryActual').value.trim() ? 'Position déjà exécutée.' : 'Il reste : ' + (prepMissing[0] || $('btnExecuted').dataset.why.split(' · ')[0] || 'un point à revoir') + '.', true); return; }
+  requestAnimationFrame(() => { const r = el.getBoundingClientRect(), t = $('pTabs'), top = (parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight + 10, bot = bottomObstacle() - 12, d = r.height > bot - top || r.top < top ? r.top - top : r.bottom > bot ? r.bottom - bot : 0; if (Math.abs(d) > 2) scrollTo({ top: scrollY + d, behavior: 'smooth' }); ppFlash(el); });
+}
 $('btnExecuted').onclick = async () => {
   try { updatePrepareStatus(); renderWork(); } catch (e) { /* recalcul au clic : les limites ont pu changer depuis l'ouverture de la fiche */ }
-  if ($('btnExecuted').classList.contains('off')) { toast('🔒 Pas encore, il manque : ' + $('btnExecuted').dataset.why.split(' · ').map(x => '✗ ' + x).join(' · '), true); setPTab('go', true); return; } /* ✗ devant : ce sont les feux ROUGES, pas une liste de choses faites */
+  if ($('btnExecuted').classList.contains('off')) { goWhy(); return; }
   const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
   { const g = k => String($(k)?.value ?? '').trim();
     const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });

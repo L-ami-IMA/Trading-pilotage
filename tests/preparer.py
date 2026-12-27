@@ -57,7 +57,7 @@ with sync_playwright() as pw:
     p.tap('[data-pp-sit]'); p.wait_for_timeout(150); T('détail de la situation',vis(p,'#pStateCard .sc-grid')); p.tap('[data-pp-sit]')
     p.tap('.hw-q .ok'); p.wait_for_timeout(700); T('état noté',vis(p,'.hw-s.done')); T('« ton état » ne manque plus',not p.evaluate("prepMissing.some(x=>/relevé/.test(x))")); p.evaluate('scrollTo(0,0)'); snap(p,'r2',True)
     p.tap('[data-ptab=read]'); p.wait_for_timeout(300); T('situation absente des autres étapes',not vis(p,'.psit-wrap'))
-    p.tap('[data-ptab=test]'); p.wait_for_timeout(300); T('confrontation complète annoncée',vis(p,'.fxb.full')); T('Passer l’ordre bloqué',p.locator('#btnExecuted.off').count()==1); p.evaluate("$('btnExecuted').click()"); p.wait_for_timeout(200); T('dit ce qui manque',p.locator('.toast.err').count()>=1); clean(p)
+    p.tap('[data-ptab=test]'); p.wait_for_timeout(300); T('confrontation complète annoncée',vis(p,'.fxb.full')); T('Passer l’ordre bloqué',p.locator('#btnExecuted.off').count()==1); p.evaluate("$('btnExecuted').click()"); p.wait_for_timeout(200); T('montre ce qui bloque, sans pavé rouge',p.locator('.hflash').count()>=1 and p.locator('.toast.err').count()==0); clean(p)
     p.evaluate("setPTab('uts');prepGoto('faits du graphique')"); p.wait_for_timeout(500); T('« faits du graphique » mène à la confrontation',p.evaluate('pTab')=='test' and p.evaluate('CF.open')=='fx')
     snap(p,'r4'); print(' erreurs',e); R.append(not e); ctx.close()
     # ---- chaud : pause

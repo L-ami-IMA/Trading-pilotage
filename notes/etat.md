@@ -88,7 +88,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Décisions qui lui appartiennent
 
-- Règles de blocage : contre-tendance, seuil Faible / Moyenne / Forte, heure inhabituelle.
+- Contre-tendance (27/12, 11 h 24, « je suis en plein retournement et ça me pénalise ») : « Contre elle » vaut −1, donc 4 points au mieux pour 5 demandés, TOUJOURS refusé, alors qu'il voulait un simple rappel. Proposé, pas fait : 4ᵉ réponse « Elle se retourne » (compte 0), seulement si le prix l'a montré (dernier sommet cassé, ou creux plus haut ; l'inverse à la vente), suivie à part dans Évolution. Attend son oui.
+- Règles de blocage : seuil Faible / Moyenne / Forte, heure inhabituelle.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Une même ligne peut compter deux fois dans l'avantage (niveau + cassure, S/R + 3ᵉ passage). Question posée le 23/12.
 - Le résultat en € en tête d'une fiche clôturée : toujours, ou seulement si « montants » est allumé (aujourd'hui).

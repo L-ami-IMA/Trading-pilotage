@@ -34,3 +34,5 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `retour.py` (2 min 30) : après les captures, toujours Marché ; chaque étape s'ouvre en haut ; « Suivant » visible au-dessus du clavier et touche Entrée dans chaque question.
 - `vie.py` (1 min) : « Ton temps de vie » dessiné, changer d'avis, et la position de la page après la dernière réponse.
 - `raison.py` (30 s) : cartes vertes = étape verte = rien de réclamé en Confrontation (80 combinaisons), et la longueur minimale dite en écrivant.
+- `bloque.py` (30 s) : « Passer l'ordre » éteint montre l'endroit qui bloque, sans message par-dessus, et rien ne part.
+- Largeur de son téléphone (Pixel 8 Pro) : 448 px, pas 412. À ajouter dans tout nouvel essai d'écran.

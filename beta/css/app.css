@@ -3147,3 +3147,5 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .fold-nav .lg-min{flex:1;min-width:0;margin:0 0 0 2px}.fold-nav:has(.lg-min){align-items:center}
 #prepare .fold.court .fold-p{color:#ffcf85}
 @media(max-width:379px){.fold-nav:has(.lg-min) button{min-width:112px}.fold-nav .lg-min i{width:34px}}
+/* refus dans la petite pastille à deux étages : l'icône et le nombre sur une ligne, entiers */
+@media(max-width:430px){.pp-r:has(.pp-b:not(.hide)) .pd-stop b{display:flex!important;align-items:center;justify-content:center;gap:3px}.pp-r:has(.pp-b:not(.hide)) .pd-stop b svg{width:13px;height:13px;margin:0}}
