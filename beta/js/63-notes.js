@@ -1,13 +1,15 @@
 /* ---------- LES NOTES ÉCRITES SUR LE GRAPHIQUE (25/12, 16 h 43, sa demande : « que je puisse marquer une annotation en texte pour que j'explique et que je le vois sur le graphe ») ----------
    Un tracé comme les autres (`type: 'txt'` : a = l'endroit expliqué, s = le texte, ox / oy = place du texte par rapport à cet endroit, en pixels) : rangé, sauvegardé, envoyé avec eux.
    Sur SON UT : le texte entier, relié à l'endroit. Sur les plus petites : une bulle, un toucher la lit. Jamais sur les plus grandes (sa règle des traits).
-   Ce n'est pas une ligne : ni passage, ni élément, ni ordre ne la voient (`cvEdges` rend une liste vide). Le texte n'est jamais mis dans une page en HTML. */
-const NT = { R: new Map(), at: 0, d: null, isNew: false, was: '' }; /* R : place de chaque note au dernier dessin */
+   Ce n'est pas une ligne : ni passage, ni élément, ni ordre ne la voient (`cvEdges` rend une liste vide). Le texte n'est jamais mis dans une page en HTML.
+   LE MOT D'UN TRAIT (27/12, 21 h 40, « je la voulais sur le trait, là où il y a marqué D1, W1, et que ça suive ») : `d.nt`, une ligne, sur n'importe quel trait sauf flèche et note. Il prolonge le nom de l'UT, penche avec le trait et le suit partout (déplacé, copié, autres UT, photos). Même case pour l'écrire. */
+const NT = { k: 's', L: new Map(), R: new Map(), at: 0, d: null, isNew: false, was: '' }; /* R : place de chaque note au dernier dessin */
 const NT_MAX = 240, NT_F = '500 11px system-ui,sans-serif', NT_LH = 14, NT_WORDS = ['Support', 'Résistance', 'Cassure', 'Rejet', 'Fausse cassure', 'Retest', 'J’attends', 'Plus haut', 'Plus bas'];
 const ntFree = d => d.type === 'arr' || d.type === 'txt'; /* pas une ligne : ne suit pas les réglages d'épaisseur d'une UT */
 const ntClean = s => String(s || '').replace(/[\u0000-\u0009\u000b-\u001f\u007f\u2028\u2029]/g, ' ').replace(/ *\n\s*/g, '\n').trim().slice(0, NT_MAX);
-function ntLines(x, s, W, max) {
-  x.font = NT_F; const out = [];
+const NT_ONE = 80, NT_FL = '600 11.5px system-ui,sans-serif', ntOne = s => ntClean(s).replace(/\s+/g, ' ').slice(0, NT_ONE);
+function ntLines(x, s, W, max, F = NT_F) {
+  x.font = F; const out = [];
   for (const par of String(s).split('\n')) { let l = ''; for (let w of par.split(/\s+/)) {
     while (x.measureText(w).width > W && w.length > 1) { let k = w.length - 1; while (k > 1 && x.measureText((l ? l + ' ' : '') + w.slice(0, k)).width > W) k--; out.push((l ? l + ' ' : '') + w.slice(0, k)); l = ''; w = w.slice(k); } /* un mot plus long que la case */
     const t = l ? l + ' ' + w : w; if (x.measureText(t).width > W) { out.push(l); l = w; } else l = t; } out.push(l); }
@@ -47,6 +49,39 @@ function ntDraw(x, L, PW, PH) {
   }
   x.restore();
 }
+/* ---------- le mot d'un trait, à la suite du nom de son UT ---------- */
+const ntHitBox = (L, b) => L.some(r => b[0] < r[2] && b[2] > r[0] && b[1] < r[3] && b[3] > r[1]);
+/* p, q : les bouts du trait à l'écran. Rend vrai s'il a trouvé sa place : le plus à droite possible, au-dessus du trait (dessous s'il est tout en haut), jamais sur un autre nom.
+   Trait court ou serré : le mot raccourcit (…), puis devient une petite bulle. Trait touché : le mot entier. */
+function ntLab(x, d, p, q, PW, PH, done, cam) {
+  let [a, b] = p[0] <= q[0] ? [p, q] : [q, p]; const dx = b[0] - a[0], dy = b[1] - a[1], R = PW - (VT.tick.length ? 19 : 5); if (dx < 24) return false;
+  /* la partie visible seulement */
+  let k0 = Math.max(0, (3 - a[0]) / dx), k1 = Math.min(1, (R - a[0]) / dx); if (dy) { const u = (4 - a[1]) / dy, v = (PH - 4 - a[1]) / dy; k0 = Math.max(k0, Math.min(u, v)); k1 = Math.min(k1, Math.max(u, v)); } else if (a[1] < 4 || a[1] > PH - 4) return false;
+  if (k1 <= k0) return false; [a, b] = [[a[0] + dx * k0, a[1] + dy * k0], [a[0] + dx * k1, a[1] + dy * k1]];
+  let an = Math.atan2(dy, dx); const big = !CV.shot && d.id === CV.sel; if (Math.abs(an) > 1.05 && !big) return false; /* presque debout : illisible en penché, le nom seul reste */
+  let len = Math.hypot(b[0] - a[0], b[1] - a[1]) - 8; const txt = NT.d === d ? ntOne(NT.d.nt) : d.nt; if (!txt) return false;
+  x.save(); x.font = '600 10px system-ui,sans-serif'; const wu = x.measureText(d.ut).width + 6; x.font = NT_FL; let ok = false; const wt = x.measureText(txt).width;
+  if (big && (Math.abs(an) > 1.05 || len < Math.min(PW * .82, wu + wt))) { const w = Math.min(PW * .82, wu + wt), X = Math.max(w + 6, Math.min(R - 4, (a[0] + b[0]) / 2 + w / 2)), y = Math.min(a[1], b[1]); a = [X - w - 8, y]; b = [X + 4, y]; an = 0; len = w + 4; } /* trait court ou debout, touché : son mot entier, à plat au-dessus */
+  const c = Math.cos(an), s = Math.sin(an);
+  const tries = big ? [Math.min(PW * .82, len)] : [Math.min(PW * (Math.abs(an) < .1 ? .8 : .62), len), Math.min(PW * .62, len), Math.min(PW * .4, len), wu + 16];
+  for (const W of tries) {
+    const dot = W < wu + 76 && wt > W - wu; if (W < wu + 14) continue;
+    const T = dot ? [''] : ntLines(x, txt, W - wu, big ? 4 : 1, NT_FL), w = wu + (dot ? 13 : Math.max(...T.map(l => x.measureText(l).width))), h = T.length * 14 + 3;
+    for (let o = 0; o + w <= len + 4 && !ok; o += 10) for (const up of [1, -1]) {
+      const X = b[0] - c * (o + 4), Y = b[1] - s * (o + 4), gap = up > 0 ? -4 : 4 + h, P = [[-w, gap - h], [0, gap - h], [-w, gap], [0, gap]].map(([u, v]) => [X + u * c - v * s, Y + u * s + v * c]), B = [Math.min(...P.map(v => v[0])), Math.min(...P.map(v => v[1])), Math.max(...P.map(v => v[0])), Math.max(...P.map(v => v[1]))];
+      if (B[1] < 2 || B[3] > PH - 2 || (cam && B[3] > PH - 44 && B[2] > PW - 46) || ntHitBox(done, B)) continue;
+      done.push(B); x.save(); x.translate(X, Y); x.rotate(an); x.textAlign = 'left'; x.textBaseline = 'alphabetic'; x.lineJoin = 'round'; x.strokeStyle = CV_COL.bg;
+      x.globalAlpha = .62; x.fillStyle = '#0b121c'; cvRR(x, -w - 4, gap - h - 1, w + 8, h + 1, 4); x.fill(); x.globalAlpha = 1; /* un voile : les bougies restent devinées, le mot se lit */
+      const y0 = gap - h + 12; x.lineWidth = 3; x.font = '600 10px system-ui,sans-serif'; x.strokeText(d.ut, -w, y0); x.fillStyle = cvLabC(d); x.fillText(d.ut, -w, y0);
+      if (dot) { cvRR(x, -w + wu, y0 - 8.5, 12, 8.5, 2.5); x.fill(); x.fillStyle = '#0b1420'; x.fillRect(-w + wu + 2.6, y0 - 6.4, 6.8, 1.2); x.fillRect(-w + wu + 2.6, y0 - 3.8, 4.4, 1.2); }
+      else { x.font = NT_FL; x.fillStyle = '#eef4fb'; T.forEach((l, i) => { x.strokeText(l, -w + wu, y0 + 14 * i); x.fillText(l, -w + wu, y0 + 14 * i); }); }
+      x.restore(); NT.L.set(d.id, { B, T, dot, an }); ok = true; break;
+    }
+    if (ok) break;
+  }
+  x.restore(); return ok;
+}
+
 /* sous le doigt : le texte (ou la bulle), sinon le rond de l'endroit quand elle est choisie */
 function ntHit(d, px, py) {
   const r = NT.R.get(d.id); if (!r) return null; if (d.id === CV.sel && !d.lock && r.ax !== undefined && Math.hypot(px - r.ax, py - r.ay) < 20 && !(px > r.x && px < r.x + r.w && py > r.y && py < r.y + r.h)) return { dist: 0, handle: 'a' };
@@ -64,7 +99,7 @@ function ntInit() {
   e.addEventListener('click', ev => {
     if (Date.now() - NT.at < 400) return; /* la case vient de naître sous le doigt */
     const w = ev.target.closest('[data-ntw]'), b = ev.target.closest('[data-nt]');
-    if (w) { const s = T.selectionStart ?? T.value.length, v = T.value, a = v.slice(0, s); T.setRangeText((a && !/\s$/.test(a) ? ' ' : '') + w.dataset.ntw + ' ', s, T.selectionEnd ?? s, 'end'); if (T.value.length > NT_MAX) T.value = T.value.slice(0, NT_MAX); navigator.vibrate?.(6); ntLive(); }
+    if (w) { const M = T.maxLength, s = T.selectionStart ?? T.value.length, v = T.value, a = v.slice(0, s); T.setRangeText((a && !/\s$/.test(a) ? ' ' : '') + w.dataset.ntw + ' ', s, T.selectionEnd ?? s, 'end'); if (T.value.length > M) T.value = T.value.slice(0, M); navigator.vibrate?.(6); ntLive(); }
     if (b) ntEnd(b.dataset.nt === 'ok');
   });
   T.addEventListener('input', ntLive); T.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.shiftKey && !ev.isComposing) { ev.preventDefault(); ntEnd(true); } else if (ev.key === 'Escape') { ev.stopPropagation(); ntEnd(false); } });
@@ -73,17 +108,25 @@ function ntInit() {
 /* juste au-dessus du clavier */
 function ntKb() { const e = $('cvNt'), v = window.visualViewport; if (!e || !NT.d || !v) return; e.style.bottom = Math.max(0, innerHeight - v.offsetTop - v.height) + 'px'; ntSee(); }
 /* le texte se voit sur le graphique pendant qu'on l'écrit */
-function ntLive() { if (!NT.d) return; NT.d.s = $('ntTxt').value.slice(0, NT_MAX); const n = NT_MAX - NT.d.s.length; $('cvNt').querySelector('[data-nt=ok]').textContent = n < 30 ? `Garder (${n})` : 'Garder'; if (NT.isNew && NT.d.s.trim()) ntPlace(NT.d); cvDirty(); }
+function ntLive() { if (!NT.d) return; const M = NT.k === 'nt' ? NT_ONE : NT_MAX; NT.d[NT.k] = $('ntTxt').value.slice(0, M); const n = M - NT.d[NT.k].length; $('cvNt').querySelector('[data-nt=ok]').textContent = n < 30 ? `Garder (${n})` : 'Garder'; if (NT.isNew && NT.k === 's' && NT.d.s.trim()) ntPlace(NT.d); cvDirty(); }
 /* l'endroit caché par le clavier ou la case : l'échelle remonte, elle revient après */
-function ntSee() { if (!NT.d || !CV.yMap) return; const top = $('cvNt').getBoundingClientRect().top - CV.cv.getBoundingClientRect().top, y = cvYp(NT.d.a.p); if (y < top - 24 || top < 80) return; const m = CV.yMap; if (!NT.ym) NT.ym = [CV.ym]; const dv = (y - top * .55) / (cvPH() - 16) * (m.hi - m.lo); CV.ym = { mid: (m.hi + m.lo) / 2 - dv, span: m.hi - m.lo }; cvDirty(); }
-function ntEdit(d, isNew) {
-  NT.d = d; NT.isNew = !!isNew; NT.was = d.s || ''; NT.ym = null; NT.at = Date.now(); CV.styOpen = false; const T = $('ntTxt'); T.value = NT.was; $('cvNt').classList.remove('hide'); CV.el.classList.add('nt'); cvFull(false); ntLive(); ntKb();
+function ntSee() { if (!NT.d || !CV.yMap) return; const top = $('cvNt').getBoundingClientRect().top - CV.cv.getBoundingClientRect().top, l = NT.k === 'nt' && NT.L.get(NT.d.id), y = l ? l.B[3] : cvYp(NT.d.a.p); if (y < top - 24 || top < 80) return; const m = CV.yMap; if (!NT.ym) NT.ym = [CV.ym]; const dv = (y - top * .55) / (cvPH() - 16) * (m.hi - m.lo); CV.ym = { mid: (m.hi + m.lo) / 2 - dv, span: m.hi - m.lo }; cvDirty(); }
+/* line : le mot d'un trait (`nt`) ; sinon le texte d'une note posée (`s`). En grand écran, on y reste */
+function ntEdit(d, isNew, line) {
+  NT.k = line ? 'nt' : 's'; NT.d = d; NT.isNew = !!isNew; NT.was = d[NT.k] || ''; NT.ym = null; NT.at = Date.now(); CV.styOpen = false; const T = $('ntTxt'); T.maxLength = line ? NT_ONE : NT_MAX; T.placeholder = line ? `Ce que dit ce trait ${d.ut}` : 'Explique ce que tu vois ici'; T.value = NT.was; $('cvNt').classList.remove('hide'); CV.el.classList.add('nt'); if (!line) cvFull(false); ntLive(); ntKb();
   T.focus({ preventScroll: true }); T.setSelectionRange(T.value.length, T.value.length); setTimeout(() => { if (NT.d === d && document.activeElement !== T) T.focus({ preventScroll: true }); ntKb(); }, 320); cvDrChrome();
+}
+/* mot enlevé d'un trait : remis d'une touche, même si on a changé d'instrument entre-temps */
+function ntBack(id, inst, was) {
+  toast('Note enlevée du trait.'); const t = $('toastBox').lastElementChild; if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Remettre';
+  b.onclick = () => { const d = ((CV.drAll || {})[inst] || []).find(q => q.id === id); if (d && !d.nt) { d.nt = was; cvDrSave(); cvDrChrome(); cvDirty(); } t.remove(); }; t.insertBefore(b, t.querySelector('.t-x'));
 }
 /* fini : rien d'écrit = pas de note ; effacer tout le texte d'une note = l'effacer (avec « Remettre »). Quitter le graphique garde ce qui est écrit. */
 function ntEnd(keep) {
-  const d = NT.d; if (!d) return; const s = ntClean($('ntTxt').value), isNew = NT.isNew, was = NT.was; NT.d = null; $('ntTxt').blur(); $('cvNt').classList.add('hide'); CV.el.classList.remove('nt'); if (NT.ym) { CV.ym = NT.ym[0]; NT.ym = null; }
-  if (isNew) { if (keep && s) { d.s = s; cvDrSet([...cvDrList(), d]); CV.sel = CV.many ? null : d.id; if (!CV.many) CV.tool = null; navigator.vibrate?.(15); } else if (!CV.many) CV.tool = null; }
+  const d = NT.d; if (!d) return; const line = NT.k === 'nt', s = (line ? ntOne : ntClean)($('ntTxt').value), isNew = NT.isNew, was = NT.was; NT.d = null; $('ntTxt').blur(); $('cvNt').classList.add('hide'); CV.el.classList.remove('nt'); if (NT.ym) { CV.ym = NT.ym[0]; NT.ym = null; }
+  if (line) { /* vidé puis gardé = le trait n'a plus de mot */
+    const v = keep ? s : was; if (v) d.nt = v; else delete d.nt; if (keep && v !== was) { cvDrSet(cvDrList()); navigator.vibrate?.(12); if (!v) ntBack(d.id, CV.inst, was); } if (CV.full) CV.sel = null;
+  } else if (isNew) { if (keep && s) { d.s = s; cvDrSet([...cvDrList(), d]); CV.sel = CV.many ? null : d.id; if (!CV.many) CV.tool = null; navigator.vibrate?.(15); } else if (!CV.many) CV.tool = null; }
   else if (!keep) d.s = was;
   else if (s) { d.s = s; if (s !== was) { cvDrSet(cvDrList()); navigator.vibrate?.(12); } }
   else { d.s = was; cvDrSet(cvDrList().filter(q => q.id !== d.id)); CV.sel = null; CV.undo = { inst: CV.inst, d }; cvUndoToast(); }

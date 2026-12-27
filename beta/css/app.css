@@ -3180,3 +3180,4 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 
 @media(max-width:379px){.rb{padding:11px 9px}.rb-g{gap:6px}.rb-g b{font-size:17px}.rb-g small,.rb-g span{font-size:12px}}
 .rb-v{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:14.5px;line-height:1.4;color:#d5e0ef}.rb-v b{flex:none;padding:5px 11px;border-radius:99px;font-size:13.5px;color:#fff;background:#46586f}.rb-v.ok b{background:#28619a}.rb-v.far b{background:#8a5a1c}
+@media(max-width:340px){.cv-selbar{gap:0}.cv-selbar button small{font-size:9px;letter-spacing:-.25px}}

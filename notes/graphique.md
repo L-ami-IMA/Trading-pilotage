@@ -150,4 +150,7 @@
   · Sur SON UT : texte entier (4 lignes, tout une fois touchée) ; UT plus petites : une bulle, un toucher la lit ; plus grandes : rien (sa règle des traits). Toutes les UT, pas seulement W1 à H1.
   · Toucher encore = réécrire ; glisser le texte ou le rond ; quitter le graphique garde ce qui est écrit ; texte vidé = note effacée avec « Remettre ».
   · PAS une ligne (`cvEdges` = []) : ni passage, ni ordre, ni robot, ni élément. `ntFree(d)` = flèche ou note, à exclure partout où l'on veut des lignes. Texte jamais mis en HTML ; un fichier reçu est filtré (`ntClean`).
+  · LE MOT D'UN TRAIT (27/12, 21 h 40, « je la voulais sur le trait, là où il y a marqué D1, W1, et que ça suive ») : `d.nt`, 80 signes, une ligne, tout trait sauf flèche et note. « Note » dans `#cvSelBar` et dans la roue du plein écran (on y reste pour écrire). Essais : `tests/notetrait.py`.
+    `ntLab` prolonge le nom de l'UT : penché avec le trait (jusqu'à 60°), placé avant les autres noms, jamais sur un autre ; trop court = une bulle ; trait touché = tout le mot. Même UT que le trait, sur les photos, copié avec lui, dans les fichiers de tracés (`xtTrait`), redit dans la Confrontation quand la ligne est près de l'entrée. Vidé = enlevé, avec « Remettre ».
+    La note posée (sixième outil) reste, pour expliquer un endroit qui n'est pas un trait.
   · Clavier : `mousedown` empêché sur le graphique, sinon la fin du même toucher le refermait ; case posée au-dessus du clavier par `visualViewport`. Pas essayé avec un vrai clavier Android.

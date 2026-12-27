@@ -596,6 +596,7 @@ const cvFree = (px, py) => ({ t: cvTIdx(cvIdx(px)), p: cvPy(py), mag: false, key
 const cvPick = (type, px, py) => type === 'arr' ? cvFree(px, py) : cvSnap(px, py);
 /* icônes au trait du graphique et des ordres (même dessin que les autres écrans) */
 const CV_I = {
+  note: '<path d="M4 5h16v11H11l-4 4v-4H4z"/><path d="M8 9h8M8 12.300h5"/>',
   box: '<path d="M4 9.500h16V19a1.500 1.500 0 0 1-1.500 1.500h-13A1.500 1.500 0 0 1 4 19z"/><path d="M4 9.500 6.500 4h11L20 9.500M9.500 13.500h5"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>', up: '<path d="M12 15V4M7.500 8.500 12 4l4.500 4.500"/><path d="M5 14v5h14v-5"/>', down: '<path d="M12 4v11M7.500 10.500 12 15l4.500-4.500"/><path d="M5 14v5h14v-5"/>', chev: '<path d="m6.500 9.500 5.500 5.500 5.500-5.500"/>', bolt: '<path d="M13 2.500 5.500 13.500H12l-1 8L18.500 10.500H12z"/>',
   fit: '<path d="M12 3v18M8 7l4-4 4 4M8 17l4 4 4-4"/>', aim: '<circle cx="12" cy="12" r="6.500"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/>',
@@ -843,7 +844,7 @@ function cvDrRender(x) {
   const tags = [], names = [], notes = [], K = all.some(d => d.st) ? vtBound() : null;
   for (const d of all) {
     if (d.type === 'txt') { notes.push(d); continue; }
-    const st = vtSt(d, K), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), Q = vtLook(d, st, sel, { col: cvCol(d), lw: cvWd(d), dash: cvDsh(d) }), col = Q.col, lw = Q.lw + (sel ? 0.9 : 0), name = q => { if (st !== 'b' || sel) names.push(q); }; /* un brouillon n'a pas de nom : rien à lire tant qu'il se construit */
+    const st = vtSt(d, K), sel = d.id === CV.sel || d === (CV.ed && CV.ed.draft), Q = vtLook(d, st, sel, { col: cvCol(d), lw: cvWd(d), dash: cvDsh(d) }), col = Q.col, lw = Q.lw + (sel ? 0.9 : 0), name = q => { if (st !== 'b' || sel || d.nt) names.push(q); }; /* un brouillon n'a pas de nom : rien à lire tant qu'il se construit */
     if (pick) for (const l of cvEdges(d)) { /* le ticket attend une ligne ou un prix : ce qui peut servir s'éclaire, jamais une ligne du mauvais côté */
       if (l.id === pEnt || lvBad(OT, OT.pick, lkAt({ did: l.id, geo: l }, CV.inst), pRef)) continue;
       const g = l.type === 'h' ? { s0: [cvHx(l)[0], cvYp(l.a.p)], s1: [cvHx(l)[1], cvYp(l.a.p)] } : cvSegPx(l);
@@ -899,17 +900,20 @@ function cvDrRender(x) {
 /* nom de l'UT sur chaque trait, à son bout droit VISIBLE (avant : au point de départ d'une oblique, le plus souvent hors de l'écran, donc un trait sans nom).
    Liseré noir au lieu d'un pavé : ne cache pas les bougies. Deux noms au même endroit : le second glisse le long de son trait. */
 function cvNames(x, L, PW, PH) {
-  const done = []; x.save(); x.setLineDash([]); x.font = '600 10px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.lineJoin = 'round'; x.lineWidth = 3; const cam = !CV.shot && $('cvCam') && $('cvCam').offsetHeight > 0; /* jamais sous l'appareil photo */ x.strokeStyle = CV_COL.bg;
+  NT.L = new Map(); const done = []; x.save(); x.setLineDash([]); x.font = '600 10px system-ui,sans-serif'; x.textAlign = 'right'; x.textBaseline = 'bottom'; x.lineJoin = 'round'; x.lineWidth = 3; const cam = !CV.shot && $('cvCam') && $('cvCam').offsetHeight > 0; /* jamais sous l'appareil photo */ x.strokeStyle = CV_COL.bg;
   const put = ([d, p, q]) => {
     const [a, b] = p[0] <= q[0] ? [p, q] : [q, p], w = x.measureText(d.ut).width, at = X => Math.abs(b[0] - a[0]) < 1 ? a[1] : a[1] + (b[1] - a[1]) * (X - a[0]) / (b[0] - a[0]);
     for (let X = Math.min(PW - (VT.tick.length ? 19 : 5), b[0] - 4), n = 0; n < 60 && X - w >= Math.max(2, a[0]); X -= 8, n++) {
       const y = Math.min(at(X), at(X - w)) - 3; /* au-dessus du trait sur toute sa largeur, même en pente */
-      if (y < 13 || y > PH - 2 || (cam && y > PH - 44 && X > PW - 46) || done.some(r => X > r[0] - w - 6 && X - w < r[0] + 6 && Math.abs(y - r[1]) < 12)) continue;
-      done.push([X, y]); x.strokeText(d.ut, X, y); x.fillStyle = cvLabC(d); x.fillText(d.ut, X, y); return true;
+      if (y < 13 || y > PH - 2 || (cam && y > PH - 44 && X > PW - 46) || ntHitBox(done, [X - w - 4, y - 12, X + 4, y + 1])) continue;
+      done.push([X - w, y - 11, X, y]); x.strokeText(d.ut, X, y); x.fillStyle = cvLabC(d); x.fillText(d.ut, X, y); return true;
     }
     return false;
   };
-  for (const n of L) Array.isArray(n[0]) ? n.some(put) : put(n);
+  /* un trait annoté : son mot fait corps avec le nom de l'UT, placé d'abord ; les autres noms s'écartent (63-notes.js) */
+  const D = n => (Array.isArray(n[0]) ? n[0] : n)[0], lab = n => ntLab(x, ...n, PW, PH, done, cam);
+  L = L.slice().sort((p, q) => !!D(q).nt - !!D(p).nt);
+  for (const n of L) { const E = Array.isArray(n[0]) ? n : [n]; if (D(n).nt && E.some(lab)) continue; E.some(put); }
   x.restore(); CV.names = done.length;
 }
 /* poignée « déplacer tout » : rond avec 4 flèches */
@@ -1016,6 +1020,7 @@ function cvDrChrome() {
     if (lk) { CV.lenMode = false; CV.endMode = false; }
     const lb = sb.querySelector('[data-cvact="lock"]'); lb.classList.toggle('on', lk); lb.querySelector('b').innerHTML = cvIc(lk ? 'lock' : 'unlock'); lb.querySelector('small').textContent = lk ? 'Verrouillé' : 'Verrou';
     sb.querySelector('[data-cvact="txt"]').classList.toggle('hide', !txt || lk); $('cvStyle').classList.toggle('nt', txt);
+    { const b = sb.querySelector('[data-cvact="nt"]'); b.classList.toggle('hide', ntFree(d)); b.classList.toggle('on', !!d.nt); } /* verrouillé : le trait ne bouge plus, mais son mot peut changer */
     sb.querySelector('[data-cvact="end"]').classList.toggle('hide', !arr || lk);
     sb.querySelector('[data-cvact="end"]').classList.toggle('on', !!CV.endMode);
     const sz = sb.querySelector('.cv-size'); sz.classList.toggle('hide', !arr);
@@ -1140,7 +1145,7 @@ function cvDrInit() {
   const sb = document.createElement('div'); sb.className = 'cv-selbar hide'; sb.id = 'cvSelBar';
   const act = (k, ic, lab, x = '') => `<button type="button" data-cvact="${k}"${x}><b>${cvIc(ic)}</b><small>${lab}</small></button>`;
   sb.innerHTML = act('txt', 'pen', 'Modifier') + act('end', 'ends', 'Bouts') + `<div class="cv-size"><div><button type="button" data-cvact="w-" aria-label="Flèche plus fine">−</button><button type="button" data-cvact="w+" aria-label="Flèche plus grosse">+</button></div><small>Taille</small></div>`
-    + act('len', 'len', 'Allonger') + act('inf', 'inf', 'Infini') + act('dup', 'dup', 'Copier') + act('inv', 'inv', 'Inverser') + act('mid', 'mid', 'Milieu') + act('sty', 'sty', 'Style') + act('lock', 'unlock', 'Verrou') + act('del', 'del', 'Effacer', ' id="cvDel" class="del"');
+    + act('nt', 'note', 'Note') + act('len', 'len', 'Allonger') + act('inf', 'inf', 'Infini') + act('dup', 'dup', 'Copier') + act('inv', 'inv', 'Inverser') + act('mid', 'mid', 'Milieu') + act('sty', 'sty', 'Style') + act('lock', 'unlock', 'Verrou') + act('del', 'del', 'Effacer', ' id="cvDel" class="del"');
   const sp = document.createElement('div'); sp.className = 'cv-style hide'; sp.id = 'cvStyle';
   /* LA PALETTE (24/12) : trois rangées au lieu de sept. Le champ = couleur et nuance d'un seul geste ; le graphique se range au-dessus, le trait reste sous les yeux. */
   sp.innerHTML = `<div class="cvs-row cvs-c"><button type="button" data-cvcol="" class="auto" aria-label="Revenir au réglage de départ">Auto</button>${upField()}</div>
@@ -1186,6 +1191,7 @@ function cvDrInit() {
     const k = b.dataset.cvact;
     if (k === 'del') { if (!d.lock) { cvDrSet(L.filter(q => q.id !== d.id)); CV.sel = null; CV.undo = { inst: CV.inst, d }; navigator.vibrate?.(12); cvDrChrome(); cvDirty(); cvUndoToast(); } return; }
     if (k === 'txt') { ntEdit(d); return; }
+    if (k === 'nt') { ntEdit(d, false, true); return; }
     if (k === 'sty') { CV.styOpen = !CV.styOpen; CV.styAll = false; CV.styU = d.ut; cvDrChrome(); return; }
     if (k === 'lock') { if (d.lock) delete d.lock; else d.lock = true; cvDrSet(L); toast(d.type === 'txt' ? (d.lock ? 'Note verrouillée : elle ne bougera plus.' : 'Note libérée : tu peux la déplacer.') : d.lock ? 'Trait verrouillé : il ne bougera plus.' : 'Trait libéré : tu peux le déplacer.'); navigator.vibrate?.(d.lock ? [10, 40, 10] : 8); cvDrChrome(); cvDirty(); return; }
     if (k === 'w-' || k === 'w+') {

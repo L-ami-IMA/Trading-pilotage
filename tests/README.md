@@ -37,5 +37,6 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `bloque.py` (30 s) : « Passer l'ordre » éteint montre l'endroit qui bloque, sans message par-dessus, et rien ne part.
 - Largeur de son téléphone (Pixel 8 Pro) : 448 px, pas 412. À ajouter dans tout nouvel essai d'écran.
 - `faits.py` (4 min) : vert, orange, rouge sur plus de 20 000 combinaisons, puis au doigt sur quatre largeurs, à l'achat et à la vente ; exceptions, droit d'exposition, anciennes fiches.
+- `notetrait.py` (1 min) : le mot d'un trait : barre, roue du plein écran, suit le trait, autres UT, photos, fichiers.
 - `portee.py` (1 min 30) : le rebond possible par passage sur des bougies connues, montré dans la décision sans juger, réseau lent ou refus ; le ratio dans Évolution.
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.

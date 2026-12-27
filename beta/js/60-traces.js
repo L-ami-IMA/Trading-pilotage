@@ -20,6 +20,7 @@ function xtTrait(d) {
   for (const [k, v] of Object.entries(d)) {
     if (!/^\w{1,10}$/.test(k)) continue;
     if (['a', 'b', 'c', 'd'].includes(k)) { const p = xtPt(v); if (!p) return null; o[k] = p; }
+    else if (k === 'nt') { const n = ntOne(v); if (n && d.type !== 'txt' && d.type !== 'arr') o.nt = n; }
     else if (k === 's') { if (d.type === 'txt') o.s = ntClean(v); }
     else if (k === 'st') { if (['a', 'b', 'r'].includes(v)) o.st = v; }
     else if (k === 'col') { if (/^#[0-9a-f]{6}$/i.test(v)) o.col = v; }

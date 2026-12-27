@@ -1,7 +1,7 @@
 /* ==========================================================================
    47 — LE MENU ROND (24/12, sa demande : « en plein écran, quand je touche un trait, un pop-up super facile, juste une couche dessus, en rond »)
    Graphique seul, en grand : toucher un trait ouvre une roue autour du doigt. Le graphique ne bouge pas, ne rétrécit pas, rien d'autre ne revient.
-   Allonger · Dupliquer · Verrouiller · Supprimer · Réglages (= la vue normale avec toute la palette).
+   Note · Allonger · Dupliquer · Verrouiller · Supprimer · Réglages (= la vue normale avec toute la palette).
    Toucher ailleurs referme la roue ; toucher le vide ensuite ramène l'écran normal, comme avant.
    Aucune règle ici : chaque choix appuie sur le même bouton que la barre de réglages (`#cvSelBar`), donc même effet, même « Remettre ».
    ========================================================================== */
@@ -10,11 +10,11 @@ const RO_R = 76, RO_B = 30; /* rayon de la roue, demi-bouton */
 const roSel = () => CV.sel && cvDrList().find(d => d.id === CV.sel);
 function roItems(d) {
   const lk = !!d.lock, first = d.type === 'txt' ? ['txt', 'pen', 'Modifier'] : d.type === 'arr' ? ['end', 'ends', 'Bouts'] : d.type === 'h' ? ['inf', d.t1 ? 'inf' : 'len', d.t1 ? 'Infini' : 'Raccourcir'] : d.type === 'tri' ? null : ['len', 'len', 'Allonger'];
-  return [first && [...first, lk], ['dup', 'dup', 'Dupliquer'], vtLn(d) && [d.st ? 'st:' : 'st:a', d.st ? 'ok' : 'wait', d.st ? 'Au propre' : 'Ancien', !d.st && vtBound().has(d.id)], ['lock', lk ? 'unlock' : 'lock', lk ? 'Libérer' : 'Verrouiller'], ['del', 'del', 'Supprimer', lk], ['more', 'sty', 'Réglages']].filter(Boolean);
+  return [!ntFree(d) && ['nt', 'note', 'Note', false, !!d.nt], first && [...first, lk], ['dup', 'dup', 'Dupliquer'], vtLn(d) && [d.st ? 'st:' : 'st:a', d.st ? 'ok' : 'wait', d.st ? 'Au propre' : 'Ancien', !d.st && vtBound().has(d.id)], ['lock', lk ? 'unlock' : 'lock', lk ? 'Libérer' : 'Verrouiller'], ['del', 'del', 'Supprimer', lk], ['more', 'sty', 'Réglages']].filter(Boolean);
 }
 function roDraw() {
   const d = roSel(); if (!d) return roClose(); const L = roItems(d), n = L.length;
-  RO.el.innerHTML = `<i class="ro-d"></i>${L.map(([k, ic, lab, off], i) => { const a = (-90 + 360 / n * i) * Math.PI / 180; return `<button type="button" data-ro="${k}" class="${k === 'del' ? 'del' : k === 'lock' && d.lock ? 'on' : ''}" style="left:${(RO_R * Math.cos(a)).toFixed(1)}px;top:${(RO_R * Math.sin(a)).toFixed(1)}px"${off ? ' disabled' : ''}>${cvIc(ic)}<small>${lab}</small></button>`; }).join('')}`;
+  RO.el.innerHTML = `<i class="ro-d"></i>${L.map(([k, ic, lab, off, on], i) => { const a = (-90 + 360 / n * i) * Math.PI / 180; return `<button type="button" data-ro="${k}" class="${k === 'del' ? 'del' : on || (k === 'lock' && d.lock) ? 'on' : ''}" style="left:${(RO_R * Math.cos(a)).toFixed(1)}px;top:${(RO_R * Math.sin(a)).toFixed(1)}px"${off ? ' disabled' : ''}>${cvIc(ic)}<small>${lab}</small></button>`; }).join('')}`;
 }
 function roOpen(x, y) {
   if (!RO.el) { RO.el = document.createElement('div'); RO.el.id = 'cvRo'; RO.el.className = 'cv-ro hide'; RO.el.setAttribute('role', 'menu'); $('cvWrap').appendChild(RO.el); RO.el.addEventListener('click', roClick); }
