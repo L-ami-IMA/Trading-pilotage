@@ -84,7 +84,7 @@ function fmPack(I, B, F) {
 async function filmMake(c, t) {
   const I = fmIn(t); if (!I) return null; const B = await fmFetch(c, t, I); if (!B.some(q => q.t + q.m > I.a && q.t < I.b + 6e4)) throw new Error('cTrader n’a plus les bougies de cette date');
   const F = fmCalc(I, B), rec = { id: 'film-' + t.id, sig: I.sig, at: Date.now(), F, G: fmPack(I, B, F) }; await dbPut('meta', rec); FM.D[t.id] = rec;
-  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R' };
+  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R', tk: tkCalc(t, I, B) };
   if (JSON.stringify(cur.film) !== JSON.stringify(s)) { const u = { ...cur, film: s }; await dbPut('trades', u); upsert(trades, u); }
   return rec;
 }
@@ -165,7 +165,7 @@ function fmAvg(t) {
 const FM_IC = { ok: 'ok', more: 'go', same: 'loop', wait: 'wait' };
 function fmHtml(t, rec) {
   const I = fmIn(t), F = rec.F, [k, h, s] = fmSay(t, I, F);
-  return `<div class="fm-w" data-noswipe>${fmSvg(t, I, rec)}<div class="fm-c" id="fmCap">${FM_CAP}</div></div>${fmMovesHtml(t)}${fmFactsHtml(I, F)}<div class="fm-v ${k}">${hmIc(FM_IC[k])}<span><b>${hmNb(esc(h))}</b><small>${hmNb(esc(s))}</small></span></div>${fmAvg(t)}`;
+  return `<div class="fm-w" data-noswipe>${fmSvg(t, I, rec)}<div class="fm-c" id="fmCap">${FM_CAP}</div></div>${fmMovesHtml(t)}${fmFactsHtml(I, F)}${tkLine(t)}<div class="fm-v ${k}">${hmIc(FM_IC[k])}<span><b>${hmNb(esc(h))}</b><small>${hmNb(esc(s))}</small></span></div>${fmAvg(t)}`;
 }
 const FM_CAP = 'Pose le doigt pour lire le prix';
 /* dans la fiche : le film s'il est prêt, sinon le schéma, puis le film dès qu'il arrive */

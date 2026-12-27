@@ -2,7 +2,7 @@
    73. LE REBOND POSSIBLE, ET TON OBJECTIF APRÈS COUP (27/12, 19 h 14, sa demande remise au clair)
    « Un contrôle qui calcule quel rebond en points je peux prendre si c'est le premier passage, en fonction de la volatilité, me le dire dans la prise de décision, puis des stats uniquement dans Évolution. »
    · AVANT l'entrée : le rebond en POINTS et en prix, par passage (étape Trade, Confrontation, verdict). Il INFORME : ni feu orange, ni refus, ni ratio.
-   · APRÈS : le ratio R et l'objectif face à ce rebond, seulement dans Évolution › Résultats.
+   · APRÈS : le ratio R, le TP face à ce rebond, et tes rebonds (bien pris, coupé trop tôt, rendu, pas venu), dans Évolution › Résultats.
    Le calcul (rbCalc) : les anciens creux (achat) ou sommets (vente), repérés par l'appli sur 4 mois de bougies environ (pas ses lignes à lui). À chaque retour du prix : le combientième passage, et jusqu'où ça a rebondi
      pendant la durée du mode, avant que le niveau casse. Mesuré en hauteurs de bougie, puis remis à la volatilité de maintenant. Sans son stop ni ses trades.
    Moins de 20 cas = « pas assez de cas », jamais un chiffre.
@@ -36,7 +36,7 @@ function rbCalc(B, d, H) {
     /* un creux au prix d'un niveau encore vivant n'est pas un nouveau niveau : sinon son 2ᵉ passage compterait aussi comme un 1ᵉʳ */
     if (ok && !live.some(x => Math.abs(x.L - L) <= .5 * a)) live.push({ L, p: 0, away: B.slice(i + 1, j + 1).some(q => lo(q) > L + 1.5 * a) });
   }
-  const now = A[n - 1] || 0, q = L => { L.sort((x, y) => y - x); const at = f => +(L[Math.ceil(L.length * f) - 1] * now).toPrecision(5); return L.length >= PT_MIN && now > 0 ? { n: L.length, h: at(1 / 2), m: at(1 / 3) } : { n: L.length, h: null, m: null }; };
+  const now = A[n - 1] || 0, q = L => { L.sort((x, y) => y - x); const at = f => +(L[Math.ceil(L.length * f) - 1] * now).toPrecision(5); return L.length >= PT_MIN && now > 0 ? { n: L.length, h: at(1 / 2), m: at(1 / 3), L: L.map(v => v * now) } : { n: L.length, h: null, m: null }; };
   return { 1: q(V[1]), 2: q(V[2]), 3: q(V[3]), all: q(V.all) };
 }
 /* une seule demande, dans les limites de cTrader (14 000 bougies ; 5 semaines en M5, 35 au-dessus) ; refusée = une plage deux fois plus courte */
@@ -67,10 +67,16 @@ const RB_N = { 1: '1ᵉʳ passage', 2: '2ᵉ passage', 3: '3ᵉ passage et plus'
 /* ce qui vaut pour cette fiche : son passage s'il y a assez de cas, sinon tous passages confondus */
 function rbFor(F, V) { const p = rbPass(F), own = p ? V[p] : null; return own && own.m ? { k: p, p, ...own } : { k: 'all', p, few: own ? own.n : 0, ...V.all }; }
 const rbPx = v => fmPx(v > 500 ? Math.round(v) : v), rbPt = (v, ref) => `${rdNum(ref > 500 ? Math.round(v) : v, ref)} pts`;
+/* l'avis sur le TP, en points seulement (19 h 47, son « construit ») : combien de fois le prix est allé jusque-là. Des mots, jamais un blocage ni un ratio */
+function rbSay(q, o) {
+  const c = q.L.filter(v => v >= o).length, s = c / q.n, k = s >= .42 ? 'ok' : s >= .29 ? 'mid' : 'far'; /* mêmes bornes que les mots : « 1 fois sur 2 » = réaliste, « 1 fois sur 3 » = possible */
+  return { k, w: { ok: 'Réaliste', mid: 'Possible', far: 'Loin' }[k], s, f: !c ? `jamais allé jusque-là en ${q.n} fois` : `allé jusque-là ${s >= .58 ? `${Math.min(9, Math.round(10 * s))} fois sur 10` : s >= .42 ? '1 fois sur 2' : s >= .29 ? '1 fois sur 3' : `1 fois sur ${Math.round(1 / s)}`}` };
+}
+const rbSayHtml = (q, o, E) => { const y = rbSay(q, o); return `<p class="rb-v ${y.k}"><b>${y.w}</b><span>TP à ${rbPt(o, E)} : ${q.k === 'all' ? 'tous passages, ' : ''}le prix est ${y.f}.</span></p>`; };
 /* étape Trade : les trois passages côte à côte, avant de choisir l'objectif */
 function rbTradeHtml() {
-  const V = rbGet(); if (!V || V === 'err') return ''; const E = num(cfV('tEntryPlan')), d = sgn(cfV('tDirection'));
-  return `<div class="rb"><h5>Rebond possible<small>atteint 1 fois sur 3</small></h5><div class="rb-g">${[1, 2, 3].map(p => { const q = V[p] || {}, ref = E > 0 ? E : 1000; return `<div><small>${{ 1: '1ᵉʳ passage', 2: '2ᵉ passage', 3: '3ᵉ et +' }[p]}</small>${V === 'wait' ? '<b class="w">…</b><span>je calcule</span>' : q.m ? `<b>${rbPt(q.m, ref)}</b><span>${E > 0 ? rbPx(E + d * q.m) : `${q.n} cas`}</span>` : `<b class="w">—</b><span>${plur(q.n || 0, 'cas')}, trop peu</span>`}</div>`; }).join('')}</div></div>`;
+  const V = rbGet(); if (!V || V === 'err') return ''; const E = num(cfV('tEntryPlan')), d = sgn(cfV('tDirection')), o = isTrailPlan() ? NaN : d * (num(cfV('tTarget')) - E), F = fxGet('t'), q0 = V !== 'wait' && E > 0 && o > 0 && F.play !== 'cas' ? rbFor(F, V) : null;
+  return `<div class="rb"><h5>Rebond possible<small>atteint 1 fois sur 3</small></h5><div class="rb-g">${[1, 2, 3].map(p => { const q = V[p] || {}, ref = E > 0 ? E : 1000; return `<div><small>${{ 1: '1ᵉʳ passage', 2: '2ᵉ passage', 3: '3ᵉ et +' }[p]}</small>${V === 'wait' ? '<b class="w">…</b><span>je calcule</span>' : q.m ? `<b>${rbPt(q.m, ref)}</b><span>${E > 0 ? rbPx(E + d * q.m) : `${q.n} cas`}</span>` : `<b class="w">—</b><span>${plur(q.n || 0, 'cas')}, trop peu</span>`}</div>`; }).join('')}</div>${q0 && q0.m ? rbSayHtml(q0, o, E) : ''}</div>`;
 }
 /* Confrontation : son passage, la moitié du temps et une fois sur trois, et son objectif sur le même rail */
 function rbHtml() {
@@ -81,12 +87,12 @@ function rbHtml() {
   const o = d * (T - E), has = o > 0, mx = Math.max(q.m, has ? o : 0) * 1.12, X = v => (100 * v / mx).toFixed(1);
   return `<div class="rb"><h5>Rebond possible<small>${q.k === 'all' ? 'tous passages' : RB_N[q.k]}, ${q.n} cas</small></h5>${q.p && q.k === 'all' ? `<p class="rb-w">${RB_N[q.p]} : trop rare pour calculer (${q.few} cas). Voici tous les passages.</p>` : ''}
     <div class="rb-g two"><div><small>La moitié du temps</small><b>${rbPt(q.h, E)}</b><span>${rbPx(E + d * q.h)}</span></div><div><small>1 fois sur 3</small><b>${rbPt(q.m, E)}</b><span>${rbPx(E + d * q.m)}</span></div></div>
-    <div class="rb-r" aria-hidden="true"><i class="a" style="width:${X(q.m)}%"></i><i class="b" style="width:${X(q.h)}%"></i>${has ? `<u style="left:${X(o)}%"></u>` : ''}</div>${has ? `<p class="rb-o"><i></i>Ton objectif : <b>${rbPt(o, E)}</b></p>` : ''}</div>`;
+    <div class="rb-r" aria-hidden="true"><i class="a" style="width:${X(q.m)}%"></i><i class="b" style="width:${X(q.h)}%"></i>${has ? `<u style="left:${X(o)}%"></u>` : ''}</div>${has ? rbSayHtml(q, o, E) : ''}</div>`;
 }
 /* au verdict : une ligne grise, qui n'entre pas dans la couleur */
 function rbFact(F, rd) {
   if (F.play === 'cas' || !(rd.E > 0)) return null; const V = rbGet(), o = rd.dir * (rd.T - rd.E); if (!V || typeof V === 'string' || !(o > 0)) return null; const q = rbFor(F, V); if (!q.m) return null;
-  return { c: 'reb', v: 'i', t: `Ton objectif : ${rbPt(o, rd.E)}`, s: `${q.k === 'all' ? 'rebond habituel' : RB_N[q.k]} : ${rbPt(q.h, rd.E)} la moitié du temps, ${rbPt(q.m, rd.E)} 1 fois sur 3`, rb: { p: q.p, k: q.k, h: q.h, m: q.m, n: q.n } };
+  return { c: 'reb', v: 'i', t: `TP à ${rbPt(o, rd.E)} : ${rbSay(q, o).w.toLowerCase()}`, s: `${q.k === 'all' ? '' : RB_N[q.k] + ', '}le prix est ${rbSay(q, o).f}`, rb: { p: q.p, k: q.k, h: q.h, m: q.m, n: q.n, s: +rbSay(q, o).s.toFixed(3) } };
 }
 function rbSync() { if (curPage !== 'prepare') return; const a = $('rbTrade'), b = $('rbFx'); if (a) setHtml(a, notExecuted() ? rbTradeHtml() : ''); if (b) setHtml(b, rbHtml()); }
 
@@ -99,22 +105,48 @@ async function ptMake(c, t) {
 /* le rebond qui valait à l'entrée : celui qu'il a vu, sinon celui recalculé avec les bougies d'avant */
 const ptReach = t => { const r = fxParse(t.tFx).rb; return r && r.m > 0 ? r.m : t.reach && t.reach.v === 2 && t.reach.m > 0 ? t.reach.m : NaN; };
 /* JAMAIS dans la synchro : elle doit rester légère (essayé le 27/12, elle retardait la lecture des positions). Seulement Évolution ouverte sur Résultats, une position à la fois ; on s'arrête s'il quitte l'écran ou au premier refus */
-const PT = { busy: false, at: 0, L: [] };
+const PT = { busy: false, at: 0, L: [], ko: {} }; /* ko : cTrader n'a plus ces bougies, inutile de redemander aujourd'hui */
 const ptHere = () => curPage === 'evolution' && !document.hidden && !!$('evPt').offsetParent;
 async function ptAsk(done) {
   if (PT.busy || Date.now() - PT.at < 6e4 || typeof ctReady !== 'function' || !ctReady() || !ptHere()) return;
-  const L = done.filter(t => { const I = ptIn(t); return I && Date.now() - closedTs(t) < 180 * 864e5 && !(fxParse(t.tFx).rb || {}).m && (!t.reach || t.reach.v !== 2 || t.reach.sig !== ptSig(I)) && ctSymOf(t); }).sort((a, b) => closedTs(b) - closedTs(a)).slice(0, 6); if (!L.length) return;
+  const L = done.filter(t => { const I = ptIn(t); return I && Date.now() - closedTs(t) < 180 * 864e5 && !(fxParse(t.tFx).rb || {}).m && (!t.reach || t.reach.v !== 2 || t.reach.sig !== ptSig(I)) && ctSymOf(t); }).sort((a, b) => closedTs(b) - closedTs(a)).slice(0, 6), K = done.filter(t => tkMiss(t)).sort((a, b) => closedTs(b) - closedTs(a)).slice(0, 8); if (!L.length && !K.length) return;
   PT.busy = true; let n = 0;
-  try { const c = await rdConn(); for (const t of L) { if (!ptHere()) break; await ptMake(c, t); n++; await new Promise(r => setTimeout(r, 120)); } } catch { }
+  try { const c = await rdConn(); for (const t of K) { if (!ptHere()) break; try { await filmMake(c, trades.find(x => x.id === t.id) || t); } catch (e) { if (!/bougies|instrument/.test(e.message)) throw e; PT.ko[t.id] = 1; } n++; await new Promise(r => setTimeout(r, 120)); } for (const t of L) { if (!ptHere()) break; await ptMake(c, t); n++; await new Promise(r => setTimeout(r, 120)); } } catch { }
   PT.busy = false; PT.at = Date.now(); rdIdle(2e4); if (n && ptHere()) renderEvolution();
 }
 
+/* ---------- TES REBONDS (19 h 47) : bien pris, coupé trop tôt, rendu au marché, pas venu ---------- */
+/* calculé avec les bougies du film (40), gardé dans t.film.tk, en points : x = ce que tu as pris, p = le mieux pendant, a = le mieux après ta sortie.
+   Après la sortie, on ne compte que ce que tu aurais pu garder : tant que le prix n'est pas revenu à ton entrée (à ton stop si tu es sorti en perte), et pas plus longtemps que ton mode */
+function tkCalc(t, I, B, now = Date.now()) {
+  const { d, e, a, b } = I, fav = q => d * ((d > 0 ? q.hi : q.lo) - e), adv = q => d * ((d > 0 ? q.lo : q.hi) - e), x = d * (I.x - e), end = Math.min(b + FM_AFTER, Math.max(b, a + rbDur(ptMode(t) || styOfDur((b - a) / 6e4)) * 6e4));
+  let p = Math.max(0, x), s = 0, done = now >= end; if (I.how !== 'tp') B.forEach(q => { if (q.t >= a && q.t + q.m <= b) p = Math.max(p, fav(q)); });
+  if (I.how === 'sl' && x <= 0) done = true; else { const fl = x > 0 ? 0 : Number.isFinite(I.s0) ? d * (I.s0 - e) : -Infinity; for (const q of B) { if (q.t < b || q.t >= end) continue; if (adv(q) <= fl) { done = true; break; } s = Math.max(s, fav(q)); } }
+  const r = v => +v.toPrecision(6); return { v: 1, x: r(x), p: r(p), a: r(s), done };
+}
+/* un quart = la limite qu'il a acceptée : à moins d'un quart du bout, le rebond est bien pris */
+const TK_Q = .25, TK = { ok: ['Bien pris', 'sorti près du bout du rebond'], tot: ['Coupé trop tôt', 'le prix a continué'], rendu: ['Rendu au marché', 'tu avais mieux avant de sortir'], non: ['Pas de rebond', 'il n’est pas venu, ou presque pas'] };
+function tkOf(t) {
+  const K = t.film && t.film.tk, I = K && K.v === 1 ? fmIn(t) : null; if (!I || fxParse(t.tFx).play === 'cas') return null;
+  const p0 = num(tp0Of(t)), tp = Number.isFinite(p0) && I.d * (p0 - I.e) > 0 ? p0 : I.tp, ref = Number.isFinite(tp) ? Math.abs(tp - I.e) : I.R; if (!(ref > 0)) return null;
+  const { x, p, a } = K, top = Math.max(p, a), kept = top > 0 ? Math.max(0, x) / top : 0;
+  const k = x > 0 ? (top < TK_Q * ref ? 'non' : kept >= 1 - TK_Q ? 'ok' : a >= p ? 'tot' : 'rendu') : p >= ref / 2 ? 'rendu' : a >= (1 - TK_Q) * ref ? 'tot' : 'non';
+  return { k, x, top, kept, done: K.done };
+}
+const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && !(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) && !!fmIn(t) && !!ctSymOf(t); };
+function tkStatsHtml(done) {
+  const D = done.map(t => [t, tkOf(t)]).filter(x => x[1]), n = D.length; if (!n) return ''; const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
+  return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
+}
+/* dans la fiche fermée, sous le film : en points */
+function tkLine(t) { const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e); return `<p class="fm-n tk">${K.k === 'non' ? 'Rebond : pas venu, ou presque pas' : `Rebond de <b>${P(K.top)}</b>, tu ${K.x > 0 ? `en as pris <b>${P(K.x)}</b>` : 'n’en as rien gardé'}. ${TK[K.k][0]}`}${K.done ? '.' : ', pour l’instant.'}</p>`; }
+
 /* ---------- Évolution, onglet des résultats ---------- */
-const PT_B = [['a', 'Moins de 1,5 R visé', 0, 1.5], ['b', 'Entre 1,5 et 3 R', 1.5, 3], ['c', '3 R ou plus', 3, Infinity]];
+const PT_B = [['z', 'Moins de 1 R visé', 0, .995], ['a', 'Entre 1 et 1,5 R', .995, 1.5], ['b', 'Entre 1,5 et 3 R', 1.5, 3], ['c', '3 R ou plus', 3, Infinity]];
 function ptStatsHtml(done) {
-  const D = done.map(t => [t, ptIn(t)]).filter(([t, I]) => I && Number.isFinite(I.rv) && Number.isFinite(jR(t))); if (!D.length) return '';
+  const D = done.map(t => [t, ptIn(t)]).filter(([t, I]) => I && Number.isFinite(I.rv) && Number.isFinite(jR(t))); if (!D.length) return tkStatsHtml(done);
   const hit = ([t, I]) => Math.max(I.d * (I.x - I.e) / I.R, t.film && t.film.r ? t.film.mfe : 0) >= I.rv - .05;
-  const row = (k, l, X) => X.length ? evRow('pt' + k, l, X.filter(hit).length, X.length, { list: X.map(x => x[0]), cls: 'neu', txt: `touché ${evN(X.filter(hit).length, X.length)}`, sub: `${rR(evAvg(X.map(x => x[0])))} par position` }) : '';
+  const row = (k, l, X) => X.length ? evRow('pt' + k, l, X.filter(hit).length, X.length, { list: X.map(x => x[0]), cls: 'neu', txt: `touché ${evN(X.filter(hit).length, X.length)}`, sub: `${rR(evAvg(X.map(x => x[0])))} par position. Équilibre : touché ${Math.min(X.length, Math.ceil(X.reduce((a, [, I]) => a + 1 / (1 + I.rv), 0) - 1e-9))} sur ${X.length}` }) : '';
   const P = D.filter(([t]) => ptReach(t) > 0), A = P.filter(([t, I]) => I.dist <= ptReach(t)), Z = P.filter(([t, I]) => I.dist > ptReach(t));
-  return evSec('Ton objectif', `<div class="ev-c">${PT_B.map(([k, l, a, b]) => row(k, l, D.filter(([, I]) => I.rv >= a && I.rv < b))).join('')}</div>${P.length ? `<div class="ev-c">${row('in', 'Dans le rebond habituel', A)}${row('out', 'Plus loin que le rebond habituel', Z)}</div><p class="en">Rebond habituel : la distance que le prix atteignait 1 fois sur 3, à ce passage et avec la volatilité de ce jour-là.</p>` : ''}`, '<small>R visé et résultat</small>');
+  return tkStatsHtml(done) + evSec('Ton TP', `<div class="ev-c">${PT_B.map(([k, l, a, b]) => row(k, l, D.filter(([, I]) => I.rv >= a && I.rv < b))).join('')}</div>${P.length ? `<div class="ev-c">${row('in', 'Dans le rebond habituel', A)}${row('out', 'Plus loin que le rebond habituel', Z)}</div><p class="en">Rebond habituel : la distance que le prix atteignait 1 fois sur 3, à ce passage et avec la volatilité de ce jour-là.</p>` : ''}`, '<small>R visé et résultat</small>');
 }
