@@ -51,9 +51,9 @@ jobs:
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux' }
           - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes traces etats cadre' }
           - { nom: 'Second regard et origine', liste: 'regard origine film' }
-          - { nom: 'Préparer et idées', liste: 'preparer etapes retour vie raison bloque confrontation idees relire ftmo' }
+          - { nom: 'Préparer et idées', liste: 'preparer etapes retour vie raison bloque confrontation retournement relire' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal onglets memoire evolution mise reglages' }
-          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel depart' }
+          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel depart idees ftmo' }
           - { nom: 'Photos et publication', liste: 'photo lecture zoom auto editeur visionneuse reprise publication' }
     steps:
       - uses: actions/checkout@v5

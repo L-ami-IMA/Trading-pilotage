@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Dans la bêta seulement, pas encore publié : lire une UT sur le graphique (bulles, trois captures, écrire, zoom, supprimer depuis la photo), repères dessinés, « Photo de mes UT » enlevée (`photos.md`) ; « ‹ » et la suite de la page après une réponse validée, étapes ouvertes en haut, touche du clavier = question suivante, temps de vie dessiné, raison trop courte dite en écrivant (`ecrans.md`). Attend sa réponse : garder 15 lettres pour la raison, ou accepter toute raison écrite. Publication de cette bêta proposée le 27/12, sans réponse pour l'instant. Son ancien cadre de texte à croix, vu par lui le 27/12 dans Scénario, est celui de la vraie appli. Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
+- Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Dans la bêta seulement, pas encore publié : lire une UT sur le graphique (bulles, trois captures, écrire, zoom, supprimer depuis la photo), repères dessinés, « Photo de mes UT » enlevée (`photos.md`) ; « ‹ » et la suite de la page après une réponse validée, étapes ouvertes en haut, touche du clavier = question suivante, temps de vie dessiné, raison trop courte dite en écrivant, retournement de tendance (`ecrans.md`). Attend sa réponse : garder 15 lettres pour la raison, ou accepter toute raison écrite. Publication de cette bêta proposée le 27/12, sans réponse pour l'instant. Son ancien cadre de texte à croix, vu par lui le 27/12 dans Scénario, est celui de la vraie appli. Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -70,7 +70,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
-- Lire une UT (bêta) : les trois captures se comprennent-elles sans réfléchir ? Écrire avec le vrai clavier : la photo reste-t-elle assez grande ? Le 4H lui manque-t-il ici ? Les dessins du temps de vie se comprennent-ils sans réfléchir ? Après M5, revient-il toujours à Marché ? La touche du clavier mène-t-elle à la suite partout ? « ‹ » bien placé ? Les dessins des repères parlent-ils ?
+- Lire une UT (bêta) : les trois captures se comprennent-elles sans réfléchir ? Écrire avec le vrai clavier : la photo reste-t-elle assez grande ? Le 4H lui manque-t-il ici ? « Elle se retourne » : assez exigeant, trop ? (à revoir vers 10 trades). Les dessins du temps de vie se comprennent-ils sans réfléchir ? Après M5, revient-il toujours à Marché ? La touche du clavier mène-t-elle à la suite partout ? « ‹ » bien placé ? Les dessins des repères parlent-ils ?
 - Appareil photo du graphique : photos rangées là où il les attend ?
 - Idées sur le graphique : utiles ou de trop ? « J'attends » : l'heure annoncée est-elle la bonne ? Le point du matin ?
 - Ticket sur une ligne : trouve-t-il le lot, la sortie, l'entrée à un prix sans chercher ? La case de la palette, assez grande ?
@@ -88,7 +88,6 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Décisions qui lui appartiennent
 
-- Contre-tendance (27/12, 11 h 24, « je suis en plein retournement et ça me pénalise ») : « Contre elle » vaut −1, donc 4 points au mieux pour 5 demandés, TOUJOURS refusé, alors qu'il voulait un simple rappel. Proposé, pas fait : 4ᵉ réponse « Elle se retourne » (compte 0), seulement si le prix l'a montré (dernier sommet cassé, ou creux plus haut ; l'inverse à la vente), suivie à part dans Évolution. Attend son oui.
 - Règles de blocage : seuil Faible / Moyenne / Forte, heure inhabituelle.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Une même ligne peut compter deux fois dans l'avantage (niveau + cassure, S/R + 3ᵉ passage). Question posée le 23/12.

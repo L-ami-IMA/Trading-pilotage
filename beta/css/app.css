@@ -3149,3 +3149,9 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 @media(max-width:379px){.fold-nav:has(.lg-min) button{min-width:112px}.fold-nav .lg-min i{width:34px}}
 /* refus dans la petite pastille à deux étages : l'icône et le nombre sur une ligne, entiers */
 @media(max-width:430px){.pp-r:has(.pp-b:not(.hide)) .pd-stop b{display:flex!important;align-items:center;justify-content:center;gap:3px}.pp-r:has(.pp-b:not(.hide)) .pd-stop b svg{width:13px;height:13px;margin:0}}
+/* ---------- la grande tendance et son retournement (27/12) ---------- */
+.lqd.inv{transform:scaleY(-1)}.ft.lqt.trd{min-height:104px;gap:6px;padding:10px 6px 9px}.ft.lqt.trd b{min-height:0;font-size:14.5px}.ft.lqt.trd .lqd{height:58px}.ft.lqt.trd.bad.on{background:#93313d}
+.tn-k{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}.tn-k span{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;padding:7px 3px;border-radius:13px;font-size:13px;font-weight:650;line-height:1.2;text-align:center}.tn-k .ok{background:#123527;color:#8ff0c4}.tn-k .no{background:#2a2010;color:#ffcf85}.tn-k .hm-ic{width:18px;height:18px}
+.tn-q{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;margin-top:12px;padding:8px 14px;border:0;border-radius:15px;background:#2d4465;color:#e8eef7;text-align:left}.tn-q .lqd{flex:none;width:66px;height:44px}.tn-q>span{flex:1;min-width:0}.tn-q b{display:block;font-size:15.5px;font-weight:650}.tn-q small{display:block;margin-top:1px;font-size:13px;line-height:1.3;color:#a9bad0}.tn-q>.hm-ic{flex:none;width:17px;height:17px;opacity:.7}.tn-q:active{transform:scale(.98)}
+.vdt .vdt-rp{margin-top:12px;padding:10px 12px;border-radius:13px;background:#2a2010;color:#ffe2b0;font-weight:600}
+@media(max-width:379px){.ft.lqt.trd{min-height:92px}.ft.lqt.trd b{font-size:13.5px}.ft.lqt.trd .lqd{height:48px}.tn-k span{font-size:12px}}

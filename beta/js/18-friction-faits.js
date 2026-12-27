@@ -304,17 +304,24 @@ function fxSrCal() {
   res.state = A.length < NEED || B.length < NEED ? 'wait' : res.rb > res.ra ? 'on' : 'off';
   return (fxSrCalMemo = res);
 }
+/* RETOURNEMENT (27/12, 12 h 12, ses règles, son « oui ») : « Elle se retourne » ne retire ni n'ajoute rien (« Contre elle » retire 1, donc jamais le feu vert).
+   Le type d'entrée, déjà dit à l'étape Scénario, change ce qu'on demande. Toujours : niveau décisif, 3 éléments.
+   · Sur le niveau : le prix n'a rien prouvé, donc un niveau W1 ou D1, et un rappel avant l'ordre.
+   · Après un signal : H3 suffit ; il dit quel signal (F.tn), et l'ordre attend qu'il soit là, comme toujours. */
+const FX_TURN = { Anticipation: ['W1', 'D1'], Confirmation: ['W1', 'D1', 'H3', 'H4'] };
+const fxEt = F => F.et || { early: 'Anticipation', level: 'Anticipation', signal: 'Confirmation', late: 'Confirmation' }[F.ent] || ''; /* noté après coup : « sur le niveau » ou « au signal » */
 function fxCalc(F0, exec) {
   const F = fxParse(F0), el = F.el; if (!Array.isArray(el) || !el.length) return null;
   exec = exec || F.ent !== undefined || Array.isArray(F.rs);
   const none = el.includes('none'), SX = fxSrX(F), srOff = SX.st.length > 0 && fxSrCal().state === 'off';
   const n = none ? 0 : el.length + (srOff ? 0 : SX.ok);
-  const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent');
+  const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent'); else if (F.tr === 'turn') { need.push('et'); if (F.et === 'Confirmation') need.push('tn'); }
   const rs = exec ? fxRsN(F) : null;
   if (need.some(k => !F[k])) return { n, rs, done: false, miss: need.filter(k => !F[k]) };
   let pts = Math.min(n, 3) + (F.w === 'dec' ? 1 : 0) + (['W1', 'D1', 'H3', 'H4'].includes(F.ut) ? 1 : 0) + (F.tr === 'with' ? 1 : F.tr === 'against' ? -1 : 0) + (exec && (F.ent === 'late' || F.ent === 'early') ? -1 : 0);
   if (none) pts = Math.min(pts, 0);
   let pr = pts >= 5 ? 'high' : pts === 4 ? 'mid' : pts >= 2 ? 'low' : 'casino';
+  if (F.tr === 'turn' && pr === 'high' && !(FX_TURN[fxEt(F)] || []).includes(F.ut)) pr = 'mid';
   if (exec && rs <= 1 && (pr === 'high' || pr === 'mid')) pr = 'low';
   return { n, pts, pr, rs, done: true };
 }
@@ -322,7 +329,7 @@ function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => 
 function fxSumTxt(t) {
   const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
   const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
-  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
+  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr === 'turn' ? ' · retournement' + ({ Anticipation: ' sur le niveau', Confirmation: ' après un signal' }[fxEt(F)] || '') : F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
 /* tes chiffres dans la même configuration */
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
@@ -343,6 +350,7 @@ function fxSrRow(F) {
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
 }
 function fxWrite(p, F) {
+  if (p === 't') { const et = $('tEntryType').value; if (F.tr === 'turn' && et) F.et = et; else delete F.et; if (F.et !== 'Confirmation') delete F.tn; }
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
@@ -368,7 +376,7 @@ document.addEventListener('click', async e => {
   else return;
   if (el || srm) fxMove(F);
   if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
-    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); return;
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && kv.dataset.fxk === 'tr') fxTurnSee(); return;
   }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
@@ -388,6 +396,7 @@ document.addEventListener('input', e => {
 });
 /* « fxSync('t'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 /* Évolution : ce que tes faits et ton temps de vie t'apprennent */
+function fxTurnSync() { if (!notExecuted()) return; const F = fxGet('t'); if (F.tr === 'turn' && (F.et || '') !== $('tEntryType').value) fxWrite('t', F); } /* il change « sur le niveau » / « après un signal » : la règle suit aussitôt */
 function fxStatsHtml() {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[1] && x[1].done);
   const since = Date.now() - 30 * 864e5, saved = skipped.filter(t => t.skip && toTs(t.skip.at) >= since && fxPolN(t.tFx) > 0).length;
@@ -395,7 +404,7 @@ function fxStatsHtml() {
   if (!done.length && !saved && !pol.length) return '';
   const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
   return `<div class="esub">🔍 Tes faits du graphique</div>${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), done.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
-    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
+    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', 'Retournement, sur le niveau'], ['Confirmation', 'Retournement, après un signal']].map(([et, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }
