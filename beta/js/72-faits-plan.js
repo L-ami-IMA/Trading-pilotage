@@ -108,12 +108,13 @@ function fpFacts(F, o) {
   if (fpBusy(rd)) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
   const { E, S, T } = rd;
   if (pl !== 'cas' && [E, S].every(Number.isFinite) && dir) { const q = (rd.L || []).find(x => ['sr', 'hz', 'obl', 'canal', 'tri'].includes(x.k) && !(x.brk && x.brk.dir === -dir)); if (q && dir * (S - q.p) > 0) add('stop', 'no', `Stop devant ta ligne ${utNear(q.ut)}`, 'elle n’est pas cassée, et tu es déjà sorti'); }
-  /* l'objectif : seulement face à SES lignes. Ni ratio, ni distance au marché ne jugent l'entrée (27/12, 17 h 40, sa demande) : c'est dans Évolution, après coup (73-portee.js) */
+  /* l'objectif : seulement face à SES lignes. Le ratio ne juge jamais l'entrée ; le rebond possible en points est dit (rbFact, 73-portee.js), sans changer la couleur */
   if ([E, T].every(Number.isFinite) && dir && dir * (T - E) > 0) {
     const A = fpAhead(rd);
     if (A && A.hit) add('obj', pl === 'court' ? 'no' : 'q', pl === 'court' ? `Objectif derrière ta ligne ${A.hit.ut} (${rdNum(A.hit.p, A.hit.p)})` : `Une ligne ${A.hit.ut} sur le chemin (${rdNum(A.hit.p, A.hit.p)})`, pl === 'court' ? 'pour un rebond court' : '');
     else if (A && A.next && pl === 'court') add('obj', 'ok', `Objectif avant ta ligne ${A.next.ut}`);
   }
+  const rb = rbFact(F, rd); if (rb) L.push(rb);
   return L;
 }
 const fpDirC = () => { const t = trades.find(x => x.id === $('tDetail').dataset.tid) || trades.find(x => x.id === $('aDetail')?.dataset.tid) || {}; return sgn(t.tDirection); };
@@ -134,7 +135,7 @@ function fpJudge() {
   if (F.tr === 'turn' && cfV('tEntryType')) F.et = cfV('tEntryType'); /* avant de juger : fxWrite le ferait après */
   const c = fpCalc(F, false);
   if (c && c.done) {
-    const L = CF.fp = fpFacts(F, fpCtx()); F.vd = fpWorst(L); F.fl = L.filter(x => x.v === 'no' || x.v === 'x').map(x => x.c);
+    const L = CF.fp = fpFacts(F, fpCtx()); F.vd = fpWorst(L); F.fl = L.filter(x => x.v === 'no' || x.v === 'x').map(x => x.c); { const r = L.find(x => x.rb); if (r) F.rb = r.rb; else delete F.rb; }
     /* une exception vaut pour ce qu'il a lu : un fait nouveau qui contredit la rouvre */
     if (F.exc && (F.vd === 'r' || !F.fl.every(k => (F.exf || []).includes(k)))) { delete F.exc; delete F.exf; } if (F.exc && F.vd === 'g') { delete F.exc; delete F.exf; }
   } else { CF.fp = null; ['vd', 'fl', 'exc', 'exf'].forEach(k => delete F[k]); }
@@ -182,6 +183,7 @@ function fpHtml(p) {
     if (okEl) {
       h += q(exec ? 'Par rapport à la grande tendance, tu étais…' : 'Par rapport à la grande tendance, tu es…', [['with', 'Avec elle'], ['range', 'En range'], ['turn', 'Elle se retourne'], ['against', 'Contre elle', 1]].map(([v, l, bad]) => fxTd('tr', v, l, F.tr === v, fxDir(rx), bad)).join(''), 'g2') + fxTrNote(F, rd) + (exec ? '' : fxTurnHtml(F, c, rx));
       if (F.tr && (exec || F.tr !== 'turn' || (F.et && (F.et !== 'Confirmation' || F.tn)))) {
+        if (!exec) h += `<div id="rbFx">${rbHtml()}</div>`;
         h += `<div id="${exec ? 'fpPlayC' : 'fpPlay'}">${q(exec ? 'Tu jouais quoi ?' : 'Tu joues quoi ?', fxTd('play', 'court', 'Rebond court', F.play === 'court', fxDir(rx), 0, sr ? '1ᵉʳ, 2ᵉ passage' : '') + fxTd('play', 'grand', 'Grand rebond', F.play === 'grand', fxDir(rx), 0, sr ? '3ᵉ passage' : '') + fxTd('play', 'cas', 'Cassure', F.play === 'cas', fxDir(rx), 0, 'clôture dehors'), 'g3')}</div>`;
         if (exec && F.play) h += q('Mon entrée, je l’ai prise…', tile('ent', 'early', 'Trop tôt', 'avant niveau ou signal', 1) + tile('ent', 'level', 'Sur le niveau') + tile('ent', 'signal', 'Au signal') + tile('ent', 'late', 'En retard', 'le prix était parti', 1), 'g2');
       }
@@ -221,7 +223,7 @@ document.addEventListener('click', e => {
 });
 
 /* ---------- le verdict : les faits, puis ce qu'on en fait ---------- */
-const FP_IC = { ok: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', no: '<path d="M12 5.500v8M12 18.200v.300"/>', x: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', q: '<path d="M12 11v6.500M12 6.700v.300"/>', w: '<path d="M12 7v5.500l3.500 2"/>' };
+const FP_IC = { i: '<path d="M12 11v6.500M12 6.700v.300"/>', ok: '<path d="m5 12.500 4.500 4.500L19 7.500"/>', no: '<path d="M12 5.500v8M12 18.200v.300"/>', x: '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>', q: '<path d="M12 11v6.500M12 6.700v.300"/>', w: '<path d="M12 7v5.500l3.500 2"/>' };
 const fpRow = f => `<div class="fpf ${f.v}"><i><svg viewBox="0 0 24 24" aria-hidden="true">${FP_IC[f.v]}</svg></i><span><b>${esc(f.t)}</b>${f.s ? `<small>${esc(f.s)}</small>` : ''}</span></div>`;
 const fpRows = keep => (CF.fp || []).filter(f => !keep || keep.includes(f.v)).map(fpRow).join('');
 const FP_FIX = { obj: ['Corriger l’objectif', '=objectif'], stop: ['Corriger le stop', '=stop'] };
@@ -236,12 +238,12 @@ function fpRed() {
 /* le cadre orange est fixe dans la page : redessiner la liste n'efface jamais ce qu'il écrit */
 function fpExcSync(show) {
   const box = $('cfExc'), F = fxGet('t'), N = (CF.fp || []).filter(f => f.v === 'no'); box.classList.toggle('hide', !show); if (!show) return;
-  $('cfExcT').textContent = N.length > 1 ? `${N.length} faits te contredisent` : 'Un fait te contredit'; setHtml($('cfExcF'), fpRows(['no'])); 
+  $('cfExcT').textContent = N.length > 1 ? `${N.length} faits te contredisent` : 'Un fait te contredit'; setHtml($('cfExcF'), fpRows(['no', 'i'])); 
   const ta = $('tExcWhy'); if (document.activeElement !== ta && ta.value !== (F.why || '')) ta.value = F.why || '';
   const f = FP_FIX[(N.find(x => FP_FIX[x.c]) || {}).c] || ['Revoir mes réponses', 'test|fx'], b = $('cfExcFix'); if (b.textContent !== f[0]) b.textContent = f[0]; b.dataset.cfGo = f[1];
   $('cfExcGo').classList.toggle('off', ta.value.trim().length < RAISON_MIN); const n = fpWeek() + 1; $('cfExcN').textContent = `${n === 1 ? '1ʳᵉ' : n + 'ᵉ'} exception cette semaine. Elle ne compte pas pour ton droit d’exposition.`; if (ta.value) minShow(ta);
 }
-const fpExcOk = () => { const F = fxGet('t'), n = fpWeek() + 1; return `<div class="vdt vexc"><b>Tu passes en exception</b><blockquote>« ${esc(F.why || '')} »</blockquote>${fpRows(['no'])}<small>${n === 1 ? '1ʳᵉ' : n + 'ᵉ'} cette semaine. Ton bilan te la remontrera.</small><div class="fpb"><button type="button" class="q" data-fp-do="undo">Revenir dessus</button></div></div>`; };
+const fpExcOk = () => { const F = fxGet('t'), n = fpWeek() + 1; return `<div class="vdt vexc"><b>Tu passes en exception</b><blockquote>« ${esc(F.why || '')} »</blockquote>${fpRows(['no', 'i'])}<small>${n === 1 ? '1ʳᵉ' : n + 'ᵉ'} cette semaine. Ton bilan te la remontrera.</small><div class="fpb"><button type="button" class="q" data-fp-do="undo">Revenir dessus</button></div></div>`; };
 $('tExcWhy').addEventListener('input', e => { const F = fxGet('t'); F.why = e.target.value; $('tFx').value = JSON.stringify(F); const h = document.querySelector('[data-fxh="t"]'); if (h) h.dataset.sig = fxSig('t'); $('cfExcGo').classList.toggle('off', e.target.value.trim().length < RAISON_MIN); });
 $('cfExcGo').onclick = () => {
   const ta = $('tExcWhy'), F = fxGet('t'); if (ta.value.trim().length < RAISON_MIN) { ordVib([10, 40, 10]); minShow(ta); ta.focus(); return; }

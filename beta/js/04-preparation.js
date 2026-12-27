@@ -59,7 +59,7 @@ document.addEventListener('click', e => {
 function updatePrepareStatus() {
   applyExitMode();
   requestAnimationFrame(growAll);
-  fpJudge(); fxTurnSync(); fxSync('t');
+  fpJudge(); rbSync(); fxTurnSync(); fxSync('t');
   if (tplReady) { clearStubs(); applyTplHints(); renderEtInfo(); renderBridge(); renderLadderPos(); }
   syncAccept();
   $('tAcceptNo').classList.toggle('on', $('tAccept').value === 'no');
