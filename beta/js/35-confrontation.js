@@ -13,10 +13,10 @@ function cfReset() { Object.assign(CF, { open: null, cur: '', skip: false, bad: 
 const CF_N = { fx: 'Le graphique', life: 'Ton temps de vie', head: 'Ta tête', loss: 'Si ça tourne mal', mir: 'Le miroir' };
 const cfV = k => $(k).value.trim();
 /* OÙ tu es (neuf lieux, tous lus sur le prix), puis ce que le prix y FAIT : numéro du passage + réaction. Aucun indicateur. */
-const FX_PLC = ['sr', 'hz', 'obl', 'canal', 'tri', 'zone', 'ext', 'psy', 'gap'];
+const FX_PLC = ['sr', 'flip', 'obl', 'range', 'canal', 'tri', 'zone', 'psy'], FX_PLC0 = ['sr', 'hz', 'obl', 'canal', 'tri', 'zone', 'ext', 'psy', 'gap']; /* FX_PLC0 : fiches d'avant le 27/12 (il n'utilise ni gap ni plus haut / plus bas) */
 const FX_RT = [['att', 'Il arrive', 'pas de réaction'], ['rej', 'Il rejette', ''], ['cas', 'Il casse', ''], ['ret', 'Il casse et revient', ''], ['faux', 'Fausse cassure', ''], ['comp', 'Il se resserre', '']], FX_PT = [['1', '1ᵉʳ'], ['2', '2ᵉ'], ['3', '3ᵉ'], ['4', '4ᵉ et +']];
-const FX_LB = { sr: ['Support ou résistance', 'touché 2 fois ou plus'], hz: ['Niveau', 'peu ou pas touché'], obl: ['Oblique', 'ligne de tendance'], canal: ['Canal', 'un des bords'], tri: ['Triangle', 'un des bords'], zone: ['Zone de départ', 'd’un grand mouvement'], ext: ['Plus haut ou plus bas', 'hier, semaine'], psy: ['Prix rond', ''], gap: ['Gap', 'trou de cotation'], ind: ['Autre', ''] };
-const FX_NM = { sr: 'S/R', hz: 'niveau', obl: 'oblique', canal: 'canal', tri: 'triangle', zone: 'zone de départ', ext: 'plus haut / plus bas', psy: 'prix rond', gap: 'gap', ind: 'autre', p3: '3ᵉ passage', rej: 'rejet', cas: 'cassure', ret: 'cassure puis retour', faux: 'fausse cassure', none: 'rien' };
+const FX_LB = { flip: ['Cassé puis retesté', ''], range: ['Range', 'un des bords'], sr: ['Support ou résistance', 'touché 2 fois ou plus'], hz: ['Niveau', 'peu ou pas touché'], obl: ['Oblique', 'ligne de tendance'], canal: ['Canal', 'un des bords'], tri: ['Triangle', 'un des bords'], zone: ['Zone de départ', 'd’un grand mouvement'], ext: ['Plus haut ou plus bas', 'hier, semaine'], psy: ['Prix rond', ''], gap: ['Gap', 'trou de cotation'], ind: ['Autre', ''] };
+const FX_NM = { flip: 'cassé puis retesté', range: 'range', sr: 'S/R', hz: 'niveau', obl: 'oblique', canal: 'canal', tri: 'triangle', zone: 'zone de départ', ext: 'plus haut / plus bas', psy: 'prix rond', gap: 'gap', ind: 'autre', p3: '3ᵉ passage', rej: 'rejet', cas: 'cassure', ret: 'cassure puis retour', faux: 'fausse cassure', none: 'rien' };
 const FX_TRN = { with: 'avec la tendance', range: 'en range', against: 'contre la tendance', turn: 'retournement' };
 const FX_TW = { Anticipation: 'Retournement, sur le niveau', Confirmation: 'Retournement, après un signal' };
 
@@ -36,6 +36,7 @@ function cfAutoTr(F) { const t = cfRead().tr; if (t && Array.isArray(F.el) && F.
 
 /* ---------- force de l'avantage : quatre crans ---------- */
 function fxForce4(c) {
+  if (c && c.v2) return c.done ? `<span class="fs fv ${c.vd}"><b>${{ g: 'Vert', w: 'Je vérifie', o: c.exc ? 'Exception' : 'Orange', r: 'Rouge' }[c.vd]}</b></span>` : '';
   const n = c && c.done ? { casino: 1, low: 2, mid: 3, high: 4 }[c.pr] : 0; if (!n) return '';
   return `<span class="fs f${n}">${[1, 2, 3, 4].map(i => `<i class="${i <= n ? 'on' : ''}"></i>`).join('')}<b>${{ 1: 'Casino', 2: 'Faible', 3: 'Moyenne', 4: 'Forte' }[n]}</b></span>`;
 }
@@ -52,6 +53,9 @@ const FX_TD = (() => {
     brk: `<path d="m8 12 16 22 10-10 14 28 34-42"/><path d="M34 24h44" stroke="${B}" stroke-dasharray="4 5"/><circle cx="70.500" cy="24" r="4.500" fill="${B}" stroke="none"/>`,
     hl: `<path d="m8 10 20 42 16-28 14 18 26-32"/><path d="M28 52h52" stroke="${G}" stroke-dasharray="4 5"/><circle cx="58" cy="42" r="4.500" fill="${B}" stroke="none"/>`,
     fig: `<path d="M10 8 70 27M10 56 70 37" stroke="${B}" stroke-dasharray="4 5"/><path d="m11 14 11 35 12-32 11 24 10-15 9 9 8-12"/><path d="M81 4v28"/><rect x="76" y="8" width="10" height="16" rx="1.500" fill="${B}" stroke="none"/>`,
+    court: `<path d="M8 52h80" stroke="${B}" stroke-dasharray="4 5"/><path d="M54 27h34" stroke="${G}" stroke-width="2.200"/><path d="m10 10 15 22 8-8 14 27 20-17"/><path d="M56 32h12v12"/>`,
+    grand: `<path d="M8 52h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m8 14 11 17 6-6 12 26 14-20 9 8 25-31"/><path d="M74 7h12v12"/>`,
+    cas: `<path d="M8 25h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m8 52 12-24 11 18 12-17 11 12 12-14"/><path d="M77 3v31"/><rect x="71.500" y="7" width="11" height="22" rx="1.500" fill="${B}" stroke="none"/>`,
     lvl: `<path d="M8 50h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m10 10 16 20 8-7 14 26 12-18 8 7 18-24"/><circle cx="48" cy="49" r="4.500" fill="${B}" stroke="none"/>`,
     sig: `<path d="M8 34h80" stroke="${B}" stroke-dasharray="4 5"/><path d="m10 56 14-13 9 9 17-32 14 14 24-20"/><circle cx="64" cy="34" r="4.500" fill="${B}" stroke="none"/>`,
     wrap: (b, f) => `<svg class="lqd${f ? ' inv' : ''}" viewBox="0 0 96 64" fill="none" stroke="${P}" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`
@@ -70,14 +74,15 @@ function fxTrNote(F, rd) {
 function fxTurnHtml(F, c, rd) {
   if (F.tr !== 'turn') return ''; const dir = fxDir(rd), et = F.et || '';
   if (!et) return `<div class="lq" id="fxTurn"><h5>Tu entres comment ?</h5><div class="fg g2">${[['anti', 'lvl', 'Sur le niveau'], ['conf', 'sig', 'Après un signal']].map(([k, d, l]) => `<button type="button" data-fx-et="${k}" class="ft lqt trd">${fxTrd(d, dir)}<b>${l}</b></button>`).join('')}</div></div>`;
-  const n = c ? c.n : 0, conf = et === 'Confirmation', K = [[F.w === 'dec', 'Niveau décisif'], [FX_TURN[et].includes(F.ut), conf ? 'Vu en H3 ou plus' : 'Vu en W1 ou D1'], [n >= 3, n >= 3 ? '3 éléments' : `${n} élément${n > 1 ? 's' : ''} sur 3`]];
-  return `<div class="tn-k">${K.map(([ok, l]) => `<span class="${ok ? 'ok' : 'no'}"><svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${ok ? '<path d="m5 12.500 4.500 4.500L19 7.500"/>' : '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'}</svg>${l}</span>`).join('')}</div>${fxFig(F) ? '<p class="fn">Figure + cassure = 1 élément.</p>' : ''}`
+  const n = c ? c.n : 0, conf = et === 'Confirmation', K = [...(F.v === 2 ? [] : [[F.w === 'dec', 'Niveau décisif']]), [(F.v === 2 ? fpUts(F) : [F.ut]).some(u => FX_TURN[et].includes(u)), conf ? 'Vu en H3 ou plus' : 'Vu en W1 ou D1'], [n >= 3, n >= 3 ? '3 éléments' : `${n} élément${n > 1 ? 's' : ''} sur 3`]];
+  return `<div class="tn-k${F.v === 2 ? ' two' : ''}">${K.map(([ok, l]) => `<span class="${ok ? 'ok' : 'no'}"><svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${ok ? '<path d="m5 12.500 4.500 4.500L19 7.500"/>' : '<path d="M6.500 6.500l11 11M17.500 6.500l-11 11"/>'}</svg>${l}</span>`).join('')}</div>${fxFig(F) ? '<p class="fn">Figure + cassure = 1 élément.</p>' : ''}`
     + (conf ? `<div class="lq" id="fxTurn"><h5>Ton signal, ce sera…</h5><div class="fg g3">${fxTd('tn', 'brk', dir < 0 ? 'Dernier creux cassé' : 'Dernier sommet cassé', F.tn === 'brk', dir)}${fxTd('tn', 'hl', dir < 0 ? 'Sommet plus bas' : 'Creux plus haut', F.tn === 'hl', dir)}${fxTd('tn', 'fig', 'Figure cassée', F.tn === 'fig', dir, 0, 'clôture dehors')}</div></div>` : `<p class="fn warn" id="fxTurn">Rien ne prouve encore le retournement : c’est le niveau qui doit être solide.</p>`);
 }
 /* la question suivante vient à l'écran */
 function fxTurnSee() { requestAnimationFrame(() => { const x = $('fxTurn'); if (!x || !x.offsetParent) return; const d = x.getBoundingClientRect().bottom - (bottomObstacle() - 14); if (d > 0) scrollTo({ top: scrollY + d, behavior: 'smooth' }); }); }
 
 function fxHtml(p) {
+  if (fpNew(p)) return fpHtml(p); /* 72-faits-plan.js ; la suite ne sert plus qu'aux fiches d'avant */
   const F = fxGet(p), exec = p !== 't', c = fxCalc(F, exec), el = F.el || [], none = el.includes('none'), X = fxSrX(F), rd = exec ? null : cfRead(), Fs = rd ? rd.F : { el: [] };
   const tile = (k, v, w, sub, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="ft${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><b>${w}</b>${sub ? `<small>${sub}</small>` : ''}</button>`;
   const q = (lab, body, cls, hint) => `<div class="fq"><h5>${lab}${hint ? `<small>${hint}</small>` : ''}</h5><div class="fg ${cls}">${body}</div></div>`;
@@ -96,7 +101,7 @@ function fxHtml(p) {
       <div class="fb"><button type="button" class="go" data-cf-ok>C’est bien ça</button><button type="button" data-cf-fix>Corriger</button></div>`;
   } else {
     const Q = [
-      [() => q('Où es-tu ?', [...FX_PLC, ...(el.includes('ind') ? ['ind'] : [])].map(elTile).join(''), 'g3', 'plusieurs possibles') + fxSrRow(F) + (pl.length && !none ? '' : `<button type="button" data-fxel="none" class="f0${none ? ' on' : ''}">Nulle part, au milieu</button>`), () => pl.length],
+      [() => q('Où es-tu ?', [...FX_PLC0, ...(el.includes('ind') ? ['ind'] : [])].map(elTile).join(''), 'g3', 'plusieurs possibles') + fxSrRow(F) + (pl.length && !none ? '' : `<button type="button" data-fxel="none" class="f0${none ? ' on' : ''}">Nulle part, au milieu</button>`), () => pl.length],
       ...(none ? [] : [[() => q('Que fait le prix ?', FX_PT.map(([v, l]) => `<button type="button" data-fxk="ps" data-fxv="${v}" class="ft sm${ps === v ? ' on' : ''}"><b>${l}</b></button>`).join(''), 'g4', 'le combientième passage sur ce niveau') + `<div class="fg g3">${FX_RT.map(([v, l, sb]) => `<button type="button" data-fxk="re" data-fxv="${v}" class="ft elt re${re === v ? ' on' : ''}"><span class="fxi">${FX_ICON[v]}</span><b>${l}</b>${sb ? `<small>${sb}</small>` : ''}</button>`).join('')}</div>` + fxExpect(p, F, ps, re, exec, rd), () => (ps && re) || (F.w && F.ut)]]),
       ...(none ? [] : [[() => q('Quel poids a ce niveau ?', FX_UT.map(u => `<button type="button" data-fxk="ut" data-fxv="${u}" class="ft sm${F.ut === u ? ' on' : ''}"><b>${u}</b></button>`).join(''), 'g6', 'la plus grande UT où il se voit') + `<div class="fg g2">${tile('w', 'dec', 'Décisif', 'grande UT, déjà testé')}${tile('w', 'sec', 'Secondaire', 'petite UT, ou peu testé')}</div>`, () => F.w && F.ut]]),
       [() => q('Par rapport à la grande tendance, tu es…', [['with', 'Avec elle'], ['range', 'En range'], ['turn', 'Elle se retourne'], ['against', 'Contre elle', 1]].map(([v, l, bad]) => fxTd('tr', v, l, F.tr === v, fxDir(rd), bad)).join(''), 'g2') + fxTrNote(F, rd) + (exec ? '' : fxTurnHtml(F, c, rd)), () => F.tr && (exec || F.tr !== 'turn' || (F.et && (F.et !== 'Confirmation' || F.tn)))],
@@ -201,6 +206,7 @@ function cfSync() {
   const ready = D.fx && (!cfFull() || (D.head && D.loss)), mir = !notExecuted() || (ready && (!stop || H.has('honest')));
   $('cfMir').classList.toggle('hide', !mir || !cfV('tInstrument') || !cfV('tDirection')); $('cfHonest').classList.toggle('hide', !cfFull());
   $('workTest').classList.toggle('hide', notExecuted() && !stop && !ready && !cfRes.show);
+  fpExcSync(cfRes.exc && !stop && ready); /* le cadre orange */
   CF.cur = CF.open;
 }
 /* ce qui reste dans la confrontation : nom de la carte suivante, ou '' (barre du pouce, ppSync) */
@@ -215,8 +221,8 @@ $('cfCards').addEventListener('click', e => {
 }, true);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-ok],[data-cf-fix]')) {
-    const r = cfRead(), F = { ...fxGet('t'), ...r.F, seen: r.F.el.slice() }; if (r.tr) { F.tr = r.tr.v; F.trA = 1; } if (e.target.closest('[data-cf-turn]')) { F.tr = 'turn'; delete F.trA; } const fix = !!e.target.closest('[data-cf-fix]'); if (fix) CF.man = true;
-    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) fxTurnSee(); return;
+    const r = cfRead(), F = { ...fxGet('t'), ...fpRdF(r) }; F.seen = F.el.slice(); if (r.tr) { F.tr = r.tr.v; F.trA = 1; } if (e.target.closest('[data-cf-turn]')) { F.tr = 'turn'; delete F.trA; } const fix = !!e.target.closest('[data-cf-fix]'); if (fix) CF.man = true;
+    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); FP_OPEN.t = fpEl(F).find(k => !fpOk(F, k)) || ''; if (FP_OPEN.t) fxRender('t'); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) { if ($('fxTurn')) fxTurnSee(); else fpSee('#fpPlay'); } return;
   }
   const et = e.target.closest('[data-fx-et]'); if (et) { ordVib(8); const was = cfDone(); $('scnChips').querySelector(`[data-sc=${et.dataset.fxEt}]`).click(); cfAfter('fx', was.fx); updatePrepareStatus(); fxTurnSee(); return; }
   const g = e.target.closest('[data-cf-go]'); if (g) { ordVib(8); if (g.dataset.cfGo[0] === '=') { prepGoto(g.dataset.cfGo.slice(1)); return; } const [s, k] = g.dataset.cfGo.split('|'); if (s === 'reason') prepGoto('raison écrite'); else if (s === 'test') cfGo(k); else setPTab(s, true); return; }
@@ -231,12 +237,13 @@ function cfStats() {
   const done = trades.filter(isClosed), rows = [], add = (l, L) => { const S = fxStat(L); if (S.n >= 3 && Number.isFinite(S.r)) rows.push({ l, ...S }); };
   const F = fxGet('t'), c = fxCalc(F, false), D = done.filter(t => t.tFx).map(t => [t, fxParse(t.tFx), fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[2] && x[2].done), pr = cfV('tProba');
   if (c && c.done) {
-    add(c.n >= 3 ? '3 éléments ou plus' : c.n ? plur(c.n, 'élément') : 'Aucun élément', D.filter(x => Math.min(3, x[2].n) === Math.min(3, c.n)).map(x => x[0]));
+    if (!c.v2) add(c.n >= 3 ? '3 éléments ou plus' : c.n ? plur(c.n, 'élément') : 'Aucun élément', D.filter(x => Math.min(3, x[2].n) === Math.min(3, c.n)).map(x => x[0]));
     if (F.w) add(F.w === 'dec' ? 'Niveau décisif' : 'Niveau secondaire', D.filter(x => x[1].w === F.w).map(x => x[0]));
     if (F.tr === 'turn') add(FX_TW[F.et] || 'Retournement', D.filter(x => x[1].tr === 'turn' && fxEt(x[1]) === F.et).map(x => x[0]));
     else if (F.tr) add(FX_TRN[F.tr].replace(/^./, x => x.toUpperCase()), D.filter(x => x[1].tr === F.tr).map(x => x[0]));
   }
-  if (pr) add(`Avantage ${((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : '').toLowerCase()}`, done.filter(t => t.tProba === pr));
+  if (c && c.v2 && c.done) { const V = D.filter(x => x[1].v === 2); if (FP_PLAY[F.play]) add(FP_PLAY[F.play], V.filter(x => x[1].play === F.play).map(x => x[0])); if (fpD(F, 'sr').n) add(`Support, ${FP_ORD[fpD(F, 'sr').n]} passage`, V.filter(x => (x[1].el || []).includes('sr') && fpD(x[1], 'sr').n === fpD(F, 'sr').n).map(x => x[0])); if (c.vd === 'o') add('Tes exceptions', V.filter(x => x[1].exc).map(x => x[0])); }
+  else if (pr) add(`Avantage ${((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : '').toLowerCase()}`, done.filter(t => t.tProba === pr));
   const a = acts[0]; if (a && actAge() <= cfgN('fresh')) { const st = isRed(a) ? 'hot' : stTense(a) ? 'tense' : 'calm'; add({ calm: 'Quand tu es calme', tense: 'Quand tu es tendu', hot: 'Quand tu es chaud' }[st], done.filter(t => stateOf(t) === st)); }
   if (riskContext(Date.now(), '').length) add('Juste après une perte ou une frustration', done.filter(t => riskContext(entryTs(t), t.id).length));
   [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(b.textContent.replace(/^\S+\s/, ''), done.filter(t => (t.tSelf || []).includes(b.dataset.self))));
@@ -250,9 +257,9 @@ function cfStats() {
    Une seule, tirée de TES mots : la dernière fois au même endroit avec la même réaction du prix ; à défaut, au même endroit. Un trade où une règle a cédé passe avant.
    Rien de pareil = rien d'affiché (jamais une leçon au hasard). Avant, elle ne revenait que dans les situations à risque (sitLesson). */
 function cfLesson(F) {
-  const pl = fxPl(F).filter(k => k !== 'none'), re = fxRe(F); if (!pl.length) return null; let best = null;
+  const nk = L => L.map(k => k === 'hz' ? 'sr' : k), pl = nk(fxPl(F)).filter(k => k !== 'none'), re = fxRe(F); if (!pl.length) return null; let best = null;
   trades.forEach(t => {
-    const x = isClosed(t) && idS(t.close && t.close.lesson); if (!x) return; const G = fxParse(t.tFx), same = G ? fxPl(G).filter(k => pl.includes(k)) : []; if (!same.length) return;
+    const x = isClosed(t) && idS(t.close && t.close.lesson); if (!x) return; const G = fxParse(t.tFx), same = G ? nk(fxPl(G)).filter(k => pl.includes(k)) : []; if (!same.length) return;
     const r = !!re && !['att', 'comp'].includes(re) && fxRe(G) === re, P = processScore(t), sc = (r ? 4 : 0) + (!P.pending && P.n < 5 ? 2 : 0), q = { t, x, sc, pl: same[0], re: r ? re : '' };
     if (!best || sc > best.sc || sc === best.sc && closedTs(t) > closedTs(best.t)) best = q;
   });
@@ -282,10 +289,11 @@ function renderConfront() {
   if (lk.some(x => x.aNextKind === 'wait' && anaAns(x.id) !== 'ok')) todo('ton idée disait d’attendre : est-ce arrivé ?', 'uts');
   /* le graphique */
   const aQ = v('tAnsQual');
-  if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' + (fxFig(F) ? ' (figure + cassure = 1)' : '') : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'turn' && F.et === 'Anticipation' && ['H3', 'H4'].includes(F.ut) ? 'retournement sur le niveau, il faut W1 ou D1' : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
+  if (fq && fq.v2) { if (fq.done && fq.vd === 'r') (CF.fp || [{ v: 'x', t: 'Tu n’es nulle part' }]).filter(f => f.v === 'x').forEach(f => no('fx', f.t.toLowerCase())); else if (fq.done && fq.vd === 'o' && !fq.exc) todo('un fait contredit ton plan', 'exc'); else if (fq.done && fq.vd === 'w') todo('je vérifie tes lignes et ton objectif', 'test|fx'); }
+  else if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' + (fxFig(F) ? ' (figure + cassure = 1)' : '') : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'turn' && F.et === 'Anticipation' && ['H3', 'H4'].includes(F.ut) ? 'retournement sur le niveau, il faut W1 ou D1' : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
   else if (!fq && aQ === 'no') no('fx', 'setup sous ton seuil de qualité');
   else if (!fq && aQ === 'yes' && pr && pr !== 'high') no('fx', 'qualité et avantage se contredisent');
-  if (!aQ && full) todo('le graphique', 'test|fx');
+  if (!aQ && full && !(fq && fq.v2 && fq.done)) todo('le graphique', 'test|fx');
   /* ta tête */
   const aM = v('tAnsMiss');
   setHtml($('cfQ1'), ctx.length ? `Il y a ${mn} min : ${esc(ctxL)}. Sans ça, tu prendrais <b>exactement</b> ce trade ?` : 'Si ta journée commençait maintenant, sans perte ni occasion ratée, tu prendrais <b>exactement</b> ce trade ?');
@@ -321,7 +329,7 @@ function renderConfront() {
   if ((!a || !fresh) && sitsNow({}).length) todo('ton état, là, maintenant', 'state');
   if (!pr && !(or.some(x => x[1] === 'test|fx'))) todo('le graphique', 'test|fx');
 
-  cfTrack({ fx: !!(fq && fq.done && fq.pr !== 'high'), miss: aM === 'no', self: negOn.length > 0, accept: aA === 'no', honest: h === 'no' || h === 'half' }, { fx: !!(fq && fq.done && fq.pr === 'high'), miss: aM === 'yes', self: !negOn.length && selfOn.length > 0, accept: aA === 'yes', honest: h === 'yes' });
+  cfTrack({ fx: !!(fq && fq.done && fq.pr !== 'high' && !fq.exc), miss: aM === 'no', self: negOn.length > 0, accept: aA === 'no', honest: h === 'no' || h === 'half' }, { fx: !!(fq && fq.done && fq.pr === 'high'), miss: aM === 'yes', self: !negOn.length && selfOn.length > 0, accept: aA === 'yes', honest: h === 'yes' });
 
   /* la phrase : tout remis bout à bout */
   const dirW = v('tDirection') === 'Achat' ? 'acheter' : v('tDirection') === 'Vente' ? 'vendre' : '', N = [], chg = (fxGet('t').chg || []), CN = { fx: 'le graphique', miss: 'ce qui vient de se passer', self: 'ce qui te pousse', accept: 'la perte', honest: 'ta franchise' };
@@ -330,19 +338,22 @@ function renderConfront() {
   const sel = selfOn.map(b => b.textContent.replace(/^\S+\s/, '').toLowerCase()); if (sel.length && !negOn.length) N.push(['', `Ce qui te pousse : ${esc(sel.join(', ').replace('je suis mon plan', 'ton plan'))}.`]);
   lk.forEach(x => { const [tn, s] = paState(x), an = anaAns(x.id); if (tn === 'bad') N.push(['bad', `Ton idée : ${esc(s.toLowerCase())}.`]); else if (!an && isNew) N.push(['warn', 'Tu n’as pas revérifié ton idée.']); });
   if (!lk.length && isNew && !UTS.some(([k]) => (newPUT[k] || {}).trend)) N.push(['warn', 'Aucune tendance lue avant ce trade.']); /* la lecture est dans la fiche elle-même depuis le 24/12 : plus besoin d'une analyse à part */
-  if (chg.length) N.push(['warn', `Tu as changé d’avis après un refus (${esc(chg.map(k => CN[k] || k).join(', '))}). Qu’est-ce qui a changé sur le marché ?`]);
+  if (chg.length) N.push(['warn', `Tu as changé de réponse après un ${fq && fq.v2 ? 'feu orange ou rouge' : 'refus'} (${esc(chg.map(k => CN[k] || k).join(', '))}). Qu’est-ce qui a changé sur le marché ?`]);
   prepLines.forEach(([k, m]) => { if (!/^Séquence à risque|^Pause/.test(m)) N.push([k, esc(m)]); });
   setHtml($('cfMirror'), `<p>Tu t’apprêtes à ${q(dirW)} ${q([v('tLotPlan').replace('.', ','), Number(num(v('tLotPlan'))) > 1 ? 'lots' : 'lot'].filter(Boolean).join(' '))} de ${q(v('tInstrument'))} ${v('tEntryType') === 'Confirmation' ? 'après ton signal' : 'sur un niveau'}${F.tr === 'turn' ? ', pour un retournement' : ''}. ${Number.isFinite(loss) ? `Tu risques ${q(fmM(+loss.toFixed(loss < 10 ? 2 : 0)) + ' €')}` : `Ton risque : ${q('')}`} pour ${isTrailPlan() ? `sortir en ${q(rr)}` : `viser ${q(rr)}`}.</p>${reason.length >= 15 ? `<blockquote>« ${esc(reason)} »<small>Ça tiendrait devant un trader que tu respectes ?</small></blockquote>` : ''}${N.map(([k, t]) => `<p class="cm-n ${k}">${hmNb(t)}</p>`).join('')}`);
   { const s = cfStats(); setHtml($('cfStats'), s); $('cfStats').classList.toggle('hide', !s); }
 
-  const tone = rd.length ? 'red' : or.length ? 'orange' : 'green', L = rd.length ? rd : or.filter(x => !/^test\|(?!mir)/.test(x[1]) && !(x[1] === 'test|mir' && x[0] === 'le miroir')); /* les cartes disent déjà ce qui leur manque */
+  const tone = rd.length ? 'red' : or.length ? 'orange' : 'green', L = rd.length ? rd : or.filter(x => x[1] !== 'exc' && !/^test\|(?!mir)/.test(x[1]) && !(x[1] === 'test|mir' && x[0] === 'le miroir')); /* les cartes disent déjà ce qui leur manque */
   /* le reste de la fiche (stop, lot…) : dit ici, plus dans la barre du pouce */
   if (tone !== 'red' && isNew) prepTodo.forEach(l => { if (ppStepOf(l) !== 'test' && !/^relevé|^raison|^niveaux/.test(l)) L.push([ppShort(l) + ' à remplir', '=' + l]); });
   cfRes = { rd, or, tone, hard, show: tone === 'red' };
   const OA = typeof ordAvail === 'function' && ordAvail(), row = ([t, go]) => { const g = tone === 'red' ? (go === 'fx' ? 'test|fx' : go === 'accept' || go === 'plan' ? 'test|loss' : go === 'honest' ? 'test|mir' : go ? 'test|head' : '') : go; return `<${g ? `button type="button" data-cf-go="${esc(g)}"` : 'div'} class="vdt-r">${esc(t).replace(/^./, x => x.toUpperCase())}${g ? hmIc('go') : ''}</${g ? 'button' : 'div'}>`; };
-  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
+  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length && fq && fq.exc ? fpExcOk() : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${fq && fq.v2 ? (F.play === 'court' ? '<p class="vdt-c">Rebond court : tu sors à l’objectif, même si ça continue.</p>' : '') + fpRows() : ''}${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
+    : tone === 'red' && fq && fq.v2 && hard.has('fx') && hard.size === 1 && rd.length === rd.filter(x => x[1] === 'fx').length ? fpRed()
     : tone === 'red' ? `<div class="vdt bad"><i>${hmIc('stop')}</i><b>Ne prends pas ce trade</b>${L.map(row).join('')}${hard.size ? `<button type="button" class="vdt-go" data-cf-skip>Je ne la prends pas</button><small>Elle reste dans ton Journal, avec les « pas prises ».</small>` : ''}</div>`
+    : fq && fq.vd === 'w' && !L.length ? `<div class="vdt wait">${fpRows(['w'])}</div>`
     : L.length ? `<div class="vdt warn"><b>Avant de passer l’ordre</b>${L.map(row).join('')}</div>` : '');
+  cfRes.exc = isNew && tone !== 'red' && !!(fq && fq.v2 && fq.done && fq.vd === 'o' && !fq.exc);
   setHtml($('cfLes'), cfLessonHtml()); cfSync();
   /* un refus vient de tomber : on montre le verdict ; sinon la carte suivante */
   const fell = hard.size > (CF.nh || 0) && Date.now() - CF.tap < 1500 && pTab === 'test'; CF.nh = hard.size;

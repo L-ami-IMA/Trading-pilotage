@@ -263,7 +263,7 @@ document.addEventListener('click', async e => {
   syncSeg();
 });
 
-$('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol : prepMissing)[0]; if (m) prepGoto(m); else setPTab('go', true); };
+$('stickyGuardStatus').onclick = () => { const m = (prepViol.length ? prepViol : prepMissing)[0]; if (m) prepGoto(m); else { setPTab('go', true); if (!$('stickyGuardStatus').classList.contains('ok')) requestAnimationFrame(goWhy); } };
 $('pdMissing').onclick = e => { const b = e.target.closest('[data-gotol]'); if (b) prepGoto(b.dataset.gotol); };
 $('tCheckNotes').onclick = () => $('tCheckNotes').classList.toggle('open');
 

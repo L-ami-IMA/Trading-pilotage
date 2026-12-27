@@ -4,7 +4,7 @@ import re,os
 R=[]
 def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok else i)
 FILL=re.search(r'FILL="""(.*?)"""',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'confrontation.py'),encoding='utf-8').read(),re.S)[1]
-FX="()=>{fxWrite('t',{...fxGet('t'),el:['sr','canal','zone'],srN:2,ps:'3',re:'rej',ut:'D1',w:'dec',tr:'with'});fxRender('t');updatePrepareStatus()}"
+FX="()=>{fxWrite('t',{...fxGet('t'),v:2,el:['sr','canal'],d:{sr:{ut:'D1',n:'3'},canal:{ut:'H1',b:'bas'}},tr:'with',play:'grand'});fxRender('t');updatePrepareStatus()}"
 S="([k,v])=>{$(k).value=v;$(k).dispatchEvent(new Event('input',{bubbles:true}));$(k).dispatchEvent(new Event('change',{bubbles:true}))}"
 Q=(('q','good'),('t','calm'),('s','ok'),('r','frust'))
 BAS="()=>Math.abs(scrollY+innerHeight-document.documentElement.scrollHeight)<=2"

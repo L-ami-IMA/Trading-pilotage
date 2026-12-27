@@ -50,7 +50,7 @@ function ppRatios() {
     uts: ((ppV('tInstrument') ? 1 : 0) + 2 * nT / need) / 3,
     read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= RAISON_MIN, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
     levels: fuWait() ? (ppV('tWatch') || ppV('tWaitWhat') ? 1 : .5) : ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tMode'), ppV('tLotPlan'), ppV('tRisk')]),
-    test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba')])
+    test: full ? ppRt([ppV('tProba') && fpPass(), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba') && fpPass()])
   };
 }
 /* ---------- le titre : ton trade tel qu'il est maintenant ---------- */

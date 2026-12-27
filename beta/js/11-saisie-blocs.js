@@ -166,7 +166,7 @@ function markPTabs() {
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
     uts: !!v('tInstrument') && UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
-    test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= RAISON_MIN : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
+    test: lastFx && !lastFx.full ? fpPass() && v('tReason').length >= RAISON_MIN : !!v('tProba') && fpPass() && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));

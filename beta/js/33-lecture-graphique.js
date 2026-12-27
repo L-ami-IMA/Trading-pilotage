@@ -31,7 +31,7 @@ function rdBars(inst, ut) {
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
-  RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
+  RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); if (fpJudge()) updatePrepareStatus(); else { fxSync('t'); cfSync(); } } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k].filter(d => d.st !== 'r') : []; }; /* un brouillon rangé ne compte plus nulle part */
 
@@ -57,7 +57,7 @@ function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   L.sort((a, b) => RD_RANK.indexOf(a.ut) - RD_RANK.indexOf(b.ut) || a.dist - b.dist);
   const F = out.F, at = q => q.dist <= lnTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
   const say = (k, q, t) => { if (!F.el.includes(k)) F.el.push(k); (out.why[k] = out.why[k] || []).push(t); };
-  L.forEach(q => { say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
+  L.forEach(q => { q.t = `${q.e.nm ? (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`.replace(/^, /, ''); say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
   /* ce que fait le prix sur la ligne la plus forte : numéro du passage, puis réaction */
   const m = L.find(q => q.ev); if (m) {
     const ev = m.ev, B = rdBars(inst, m.ut), last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();

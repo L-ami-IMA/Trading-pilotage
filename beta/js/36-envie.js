@@ -9,7 +9,7 @@
 /* ---------- 1. ordre sans fiche : trois touches ---------- */
 const SF_ME = [['chart', 'Le graphique'], ['loss', 'Ma dernière perte'], ['gain', 'Mon dernier gain'], ['fomo', 'Peur de rater'], ['bored', 'L’ennui'], ['want', 'Juste l’envie']], SF_SELF = { loss: 'revenge', fomo: 'fomo', bored: 'bored' };
 const SF_Q = { pl: 'Où est le prix ?', re: 'Que fait-il ?', me: 'Ce qui te pousse ?' };
-const SF_LNP = { h: 'hz' }, SF_LNK = { touch: 'att', break: 'att', retest: 'ret' };
+const SF_LNP = { h: 'sr' }, SF_LNK = { touch: 'att', break: 'att', retest: 'ret' };
 /* entrée sur une ligne : l'appli sait déjà où, et ce qui est attendu ; on ne le redemande pas */
 function sfKnown(T) {
   const g = T.ln && (T.ln.geo || {}); if (!g) return {};
@@ -28,7 +28,7 @@ function sfAskHtml(T) {
   const k = sfNext(T), s = sfOf(T), K = ['pl', 're', 'me'], J = k === 'me' ? sfJust() : null, kn = sfKnown(T);
   const L = k === 'pl' ? FX_PLC.map(v => [v, FX_LB[v][0]]) : k === 're' ? FX_RT.map(x => [x[0], x[1]]) : SF_ME;
   return `<div class="sfq" role="group" aria-label="${SF_Q[k]}"><div class="sfq-h"><b>${SF_Q[k]}</b><span aria-hidden="true">${K.filter(x => !kn[x]).map(x => `<i class="${s[x] ? 'on' : x === k ? 'cur' : ''}"></i>`).join('')}</span><button type="button" data-or="prep">Préparer plutôt</button></div>
-    <div class="sfq-g">${L.map(([v, l]) => `<button type="button" data-sf="${k}" data-v="${v}">${k !== 'me' && FX_ICON[v] ? FX_ICON[v] : ''}<b>${l}</b>${J && J.k === v ? `<small>il y a ${Math.max(1, J.m)} min</small>` : ''}</button>`).join('')}</div>
+    <div class="sfq-g">${L.map(([v, l]) => `<button type="button" data-sf="${k}" data-v="${v}">${k === 'pl' ? fpIc(v) : k !== 'me' && FX_ICON[v] ? FX_ICON[v] : ''}<b>${l}</b>${J && J.k === v ? `<small>il y a ${Math.max(1, J.m)} min</small>` : ''}</button>`).join('')}</div>
     ${k !== 'pl' && s.pl && !kn.pl ? '<button type="button" class="sfq-b" data-sf="back">Revenir</button>' : ''}</div>`;
 }
 /* réponses données : une ligne au-dessus du bouton, avec la sortie toujours à portée de doigt */
@@ -51,7 +51,7 @@ const sfPack = T => { if (!sfOn(T)) return undefined; const s = sfOf(T); return 
 function sfToRec(rec, sf, nowIso) {
   if (!sf || !sf.me) return;
   rec.sf = sf; if (SF_SELF[sf.me]) rec.tSelf = [SF_SELF[sf.me]];
-  if (sf.pl) rec.tFx = JSON.stringify(fxMove({ el: [sf.pl], re: sf.re || '' }));
+  if (sf.pl) rec.tFx = JSON.stringify({ v: 2, el: [sf.pl], d: {}, re: sf.re || '' });
   rec.events.push({ date: nowIso, label: `Dit avant d’entrer : ${[sfLbl.pl(sf.pl), sfLbl.re(sf.re).toLowerCase()].filter(Boolean).join(', ')}. Ce qui te poussait : ${sfLbl.me(sf.me).toLowerCase()}` });
 }
 

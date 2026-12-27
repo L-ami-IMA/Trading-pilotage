@@ -6,7 +6,7 @@
    ========================================================================== */
 const KB_STICKY = 'header, #sessionBar, #pTabs, #eTabs, #tTabs, #aTabs, #rTabs, .ut-strip-wrap';
 /* « question » = le bloc qui donne son sens au champ ; un groupe (les trois prix) reste immobile quand on passe d'un champ à l'autre */
-const KB_Q = ['.fold', '.cfq', '.pxgrid', '.rcard', '#scaleRows', '.utblock', '.chk-big', '.full', '.duo > div', '.grid > div'];
+const KB_Q = ['.fold', '.cfq', '.pxgrid', '.rcard', '#cfExc', '#scaleRows', '.utblock', '.chk-big', '.full', '.duo > div', '.grid > div'];
 const kbQ = el => { for (const s of KB_Q) { const c = el.closest(s); if (c) return c; } return el; };
 let kbEl = null, kbMode = 'min', kbAt = 0, kbTouch = 0, kbTouchEl = null, kbTimers = [];
 function kbTop() {
@@ -129,7 +129,7 @@ document.addEventListener('keydown', e => {
    Restent libres, avec retour à la ligne : ce qu'il écrit à côté d'une photo et la note libre du bilan. Maj + Entrée = une ligne de plus partout. */
 const KB_FREE = '.annot, #cNote, #tNotes, #ntTxt';
 const kbQst = el => kbIsField(el) && el.tagName === 'TEXTAREA' && !el.matches(KB_FREE + ', .br-in');
-function kbBtn(el) { const f = el.closest('.fold'), b = f ? f.querySelector('[data-foldnext]') : el.id === 'tPremortem' ? $('cfLossNext') : null; return b && b.offsetParent ? b : null; }
+function kbBtn(el) { const f = el.closest('.fold'), b = f ? f.querySelector('[data-foldnext]') : el.id === 'tPremortem' ? $('cfLossNext') : el.id === 'tExcWhy' && el.value.trim().length >= RAISON_MIN ? $('cfExcGo') : null; return b && b.offsetParent ? b : null; }
 function kbAfter(el) { const nx = kbNext(el); return nx && nx.tagName === 'TEXTAREA' && kbScope(nx) === kbScope(el) ? nx : null; } /* un texte mène à un texte : jamais projeté sur un prix plus loin */
 function kbHint(el) {
   if (el.tagName === 'INPUT') { el.enterKeyHint = kbNext(el) ? 'next' : 'done'; return; }

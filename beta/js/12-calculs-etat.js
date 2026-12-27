@@ -35,8 +35,8 @@ function prepBadge(t) {
     if (t.auto && t.auto.from !== 'ext') m[1] = m[1].replace('hors app', 'sans fiche');
     out += `<span class="badge ${m[0]}">${m[1]}</span> `;
   }
-  const pm = PROBA[t.tProba];
-  if (pm && t.tProba !== 'mid') out += `<span class="badge ${pm[0]}">${pm[1]}</span> `;
+  const pm = probaOf(t);
+  if (pm && (t.tProba !== 'mid' || isExcT(t))) out += `<span class="badge ${pm[0]}">${pm[1]}</span> `;
   return out;
 }
 async function migrateEntry() {
@@ -294,9 +294,9 @@ function riskLogic(isNew) {
     out.lines.push(['bad', `Séquence à risque détectée : ${why} récent(e). C’est le moment exact où le cerveau veut se refaire : est-ce le marché qui t’appelle, ou ta perte ? Exigence maximale : aucun trade à faible avantage.`]);
     if (low) {
       out.missing.push('avantage faible après séquence à risque');
-    } else if (pr === 'mid') out.lines.push(['warn', 'Avantage « moyen » juste après une séquence à risque : est-ce vraiment un trade de ton plan ?']);
+    } else if (pr === 'mid') out.lines.push(['warn', fxGet('t').v === 2 ? 'Une exception juste après une séquence à risque : est-ce le marché, ou l’envie de te refaire ?' : 'Avantage « moyen » juste après une séquence à risque : est-ce vraiment un trade de ton plan ?']);
   }
-  if ($('tQuality').checked && ['mid', 'low', 'casino'].includes(pr)) {
+  if ($('tQuality').checked && fxGet('t').v !== 2 && ['mid', 'low', 'casino'].includes(pr)) {
     out.missing.push('contradiction qualité / avantage');
     out.lines.push(['bad', 'Contradiction : « aussi propre que mes meilleurs trades » avec un avantage moyen, faible ou 50/50.']);
   }

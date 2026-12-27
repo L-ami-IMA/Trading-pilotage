@@ -7,7 +7,7 @@ OU="document.querySelector('.fold.open')?.dataset.fold||''"
 def ecrit(p,t): p.keyboard.type(t); p.keyboard.press('Enter'); p.wait_for_timeout(450)
 def scenario(p): ecrit(p,'Rebond sur la zone'); p.keyboard.press('Enter'); p.wait_for_timeout(100); p.keyboard.press('Enter'); p.wait_for_timeout(500)
 ETAT="()=>{const F=[...document.querySelectorAll('[data-pp=read] .fold[data-req]:not(.hide)')];return {cartes:F.every(w=>w.classList.contains('filled')&&w.querySelector('.fold-st').textContent==='✓'),etape:$('pTabs').querySelector('[data-ptab=read]').classList.contains('full')}}"
-AV="()=>{$('tRisk').value='80';fxWrite('t',{el:['sr','canal','zone'],srN:2,ps:'3',re:'rej',ut:'D1',w:'dec',tr:'with'});fxRender('t');CF.open='';setPTab('test',true);return $('workTest').innerText}"
+AV="()=>{$('tRisk').value='80';fxWrite('t',{v:2,el:['sr','canal'],d:{sr:{ut:'D1',n:'3'},canal:{ut:'H1',b:'bas'}},tr:'with',play:'grand'});fxRender('t');CF.open='';setPTab('test',true);return $('workTest').innerText}"
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for W,H,K in ((412,780,404),(320,568,300)):

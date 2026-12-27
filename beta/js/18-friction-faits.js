@@ -15,8 +15,8 @@ function frictionMode(gate) {
     const xi = exposureInfo(num($('tRisk').value));
     if (xi && xi.high) why.push('risque au-dessus de ta médiane');
   }
-  const pr = $('tProba').value;
-  if (pr && pr !== 'high') why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
+  const pr = $('tProba').value, v2 = fxGet('t').v === 2; /* un fait qui contredit demande une phrase, pas toute la confrontation */
+  if (pr && pr !== 'high' && !v2) why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
   if (fxForce) why.push('choisie par toi');
   return { full: why.length > 0, why };
 }
@@ -243,7 +243,7 @@ document.addEventListener('click', e => {
    LES FAITS DU GRAPHIQUE : l'avantage se calcule, il ne se déclare pas.
    + Ton temps de vie : un trade qui pollue coûte sur tous les tableaux.
    ========================================================================== */
-var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
+var FX_EL = [['sr', '🧱 Support / résistance'], ['flip', '🔄 Cassé puis retesté'], ['range', '↔ Range'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
 /* ce que FAIT le prix : numéro du passage (F.ps) et réaction (F.re). Pour l'avantage, seuls comptent, comme avant, le 3ᵉ passage et UNE réaction faite (rejet, cassure, retour, fausse cassure) */
 var FX_RE = ['rej', 'cas', 'ret', 'faux'];
 const fxPs = F => F.ps || ((F.el || []).includes('p3') ? '3' : ''), fxRe = F => F.re || (F.el || []).find(k => FX_RE.includes(k)) || '', fxPl = F => (F.el || []).filter(k => k !== 'p3' && !FX_RE.includes(k));
@@ -274,7 +274,7 @@ var FX_ICON = (() => {
     none: w(`<circle cx="14" cy="11" r="7.5" stroke="#ff7a8a" stroke-width="2"/><line x1="8.7" y1="16.3" x2="19.3" y2="5.7" stroke="#ff7a8a" stroke-width="2"/>`)
   };
 })();
-var FX_RK = [...FX_EL.filter(x => x[0] !== 'ind'), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
+var FX_RK = [...FX_EL.filter(x => !['ind', 'gap', 'ext', 'hz'].includes(x[0])), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
 var FX_UT = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
 var FX_POL = [
   ['q', 'Bon trade ou trade de pollution ?', [['good', '🌿 Bon trade', 0], ['pol', '🗑 Pollution', 1], ['dk', '🤷 Je ne sais pas', 1]], 'Un vrai bon trade ne se discute pas : « je ne sais pas » compte comme pollution.'],
@@ -314,7 +314,8 @@ const fxEt = F => F.et || { early: 'Anticipation', level: 'Anticipation', signal
 const fxFig = F => F.tr === 'turn' && F.et === 'Confirmation' && F.tn === 'fig' && ['tri', 'canal', 'obl'].some(k => (F.el || []).includes(k)) && ['cas', 'ret'].some(k => (F.el || []).includes(k)) ? 1 : 0;
 const FX_TS = { brk: 'dernier sommet cassé (ou creux)', hl: 'creux plus haut (ou sommet plus bas)', fig: 'figure cassée' };
 function fxCalc(F0, exec) {
-  const F = fxParse(F0), el = F.el; if (!Array.isArray(el) || !el.length) return null;
+  const F = fxParse(F0), el = F.el; if (F.v === 2) return fpCalc(F, exec || F.ent !== undefined || Array.isArray(F.rs)); /* depuis le 27/12 : 72-faits-plan.js */
+  if (!Array.isArray(el) || !el.length) return null;
   exec = exec || F.ent !== undefined || Array.isArray(F.rs);
   const none = el.includes('none'), SX = fxSrX(F), srOff = SX.st.length > 0 && fxSrCal().state === 'off';
   const n = none ? 0 : el.length + (srOff ? 0 : SX.ok) - fxFig(F);
@@ -330,7 +331,7 @@ function fxCalc(F0, exec) {
 }
 function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => o.some(([v, , b]) => b && F[k] === v)).length; }
 function fxSumTxt(t) {
-  const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
+  const F = fxParse(t.tFx); if (F.v === 2) return fpSumTxt(t, F); const c = fxCalc(F, t.source === 'retro'); if (!c) return '';
   const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
   return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr === 'turn' ? ' · retournement' + ({ Anticipation: ' sur le niveau', Confirmation: F.tn ? ', ' + FX_TS[F.tn] : ' après un signal' }[fxEt(F)] || '') : F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
@@ -366,6 +367,7 @@ document.addEventListener('click', async e => {
   const h = e.target.closest('[data-fxh]'); if (!h) return;
   const p = h.dataset.fxh, F = fxGet(p);
   if (e.target.closest('[data-fx-skip]')) { if (p === 't') await saveTrade({ skip: 'risk' }); return; }
+  if (p === 't' && F.v !== 2 && notExecuted() && (F.el || []).length) Object.assign(F, fpMig(F)); if (!(F.el || []).length && !F.v) F.v = 2;
   const el = e.target.closest('[data-fxel]'), kv = e.target.closest('[data-fxk]'), rk = e.target.closest('[data-fxrk]');
   if (kv && FX_LQ[kv.dataset.fxk]) { if (Date.now() - (CF.lq || 0) < 240) return; CF.lq = Date.now(); } /* les réponses suivantes arrivent à la même place : un double toucher ne répond pas à deux questions */
   const srm = e.target.closest('[data-fxsrm]');
@@ -379,7 +381,7 @@ document.addEventListener('click', async e => {
   else return;
   if (el || srm) fxMove(F);
   if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
-    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && kv.dataset.fxk === 'tr') fxTurnSee(); return;
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = fpRd(cfRead()).map(x => x.k).filter((x, i, L) => F.el.includes(x) && L.indexOf(x) === i); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && ['tr', 'tn'].includes(kv.dataset.fxk) && CF.open === 'fx') { if ($('fxTurn') && kv.dataset.fxk === 'tr') fxTurnSee(); else fpSee('#fpPlay'); } return;
   }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
@@ -406,7 +408,8 @@ function fxStatsHtml() {
   const pol = trades.filter(t => isClosed(t) && t.exitm && t.exitm.pol), polY = pol.filter(t => t.exitm.pol === 'yes');
   if (!done.length && !saved && !pol.length) return '';
   const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
-  return `<div class="esub">🔍 Tes faits du graphique</div>${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), done.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
+  const old = done.filter(x => !x[1].v2);
+  return `<div class="esub">🔍 Tes faits du graphique</div>${fpStatsHtml(row)}${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), old.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
     ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;

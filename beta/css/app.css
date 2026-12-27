@@ -986,7 +986,7 @@ body:has(.ie) .beta-flag{display:none}body:has(.ie) .toast-box{z-index:80;pointe
 .pd-stop{gap:6px}
 .pring .pr-bg{fill:none;stroke:#2b3d56;stroke-width:4}
 .pring .pr-fg{fill:none;stroke:var(--blue);stroke-width:4;stroke-linecap:round;transition:stroke-dasharray .3s}
-.pring.ok .pr-fg{stroke:var(--green)}.pring.bad .pr-fg{stroke:var(--red)}
+.pring.warn .pr-fg{stroke:var(--amber)}.pring.ok .pr-fg{stroke:var(--green)}.pring.bad .pr-fg{stroke:var(--red)}
 .pd-stop:has(.pring){height:44px;padding:0 12px 0 4px}
 .mchip.m-next{border-color:var(--blue);background:#16304f;color:#dbeaff}
 .mchip.m-next b{color:#fff}
@@ -3158,3 +3158,18 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 /* trois signaux de retournement côte à côte */
 #fxTurn .g3 .ft.lqt.trd{justify-content:flex-start;padding:10px 4px 8px;gap:4px}#fxTurn .g3 .ft.lqt.trd b{font-size:14px}#fxTurn .g3 .ft.lqt.trd small{font-size:12.5px}
 @media(max-width:379px){#fxTurn .g3 .ft.lqt.trd b{font-size:13px}#fxTurn .g3 .ft.lqt.trd small{font-size:12px}}
+/* ---------- LES FAITS FACE AU PLAN (27/12) ---------- */
+.fpg{align-items:stretch}.fpg .elt{min-height:92px}.fpg .elt.cur{box-shadow:inset 0 0 0 2px #cfe3ff}
+.fpp{grid-column:1/-1;padding:12px 11px 13px;border-radius:17px;background:#0f1d31}.fpp-h{display:flex;align-items:center;justify-content:space-between;min-height:40px}.fpp-h b{font-size:16.5px;color:#fff}.fpp-h button{min-height:40px;padding:0 10px;border:0;background:none;color:#9db8dc;font-size:14px}.fpp h6{margin:10px 2px 7px;font-size:14px;font-weight:650;color:#c6d3e6}.fpp-a{width:100%;min-height:44px;margin-top:11px;border:0;border-radius:13px;background:#1c2f4b;color:#cfe3ff;font-size:14.5px;font-weight:600}
+#prepare .cq.open .fpp .ft:not(.on){background:#26405f}.fpp .ft.sm b{white-space:nowrap}
+.tn-k.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+#fpPlay .ft.lqt.trd,#fpPlayC .ft.lqt.trd{justify-content:flex-start;padding:10px 4px 8px;gap:4px}#fpPlay .ft.lqt.trd small,#fpPlayC .ft.lqt.trd small{font-size:12.5px}
+.fs.fv b{display:inline-block;padding:4px 10px;border-radius:99px;font-size:13px;color:#fff}.fs.fv.g b{background:#1d8a5f}.fs.fv.o b{background:#8a5a1c}.fs.fv.r b{background:#a8323f}
+.fpf{display:flex;align-items:center;gap:11px;padding:7px 0;text-align:left}.fpf i{flex:none;display:grid;place-items:center;width:29px;height:29px;border-radius:50%;background:#46586f;color:#fff}.fpf.ok i{background:#1f8a5b}.fpf.no i{background:#c07a22}.fpf.x i{background:#b03643}.fpf svg{width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}.fpf span{flex:1;min-width:0}.fpf b{display:block;font-size:15.5px;font-weight:650;line-height:1.3;color:#fff}.vdt .fpf small{display:block;margin:1px 0 0;font-size:13.5px;line-height:1.35;color:#b9c8db}
+.vdt.ok .fpf:first-of-type,.vdt>.fpf:first-of-type{margin-top:10px}.vdt.ok .vdt-c{margin-top:8px;font-weight:600;color:#c9f5df}
+.vdt.vexc{margin-top:12px;background:#33250f}.vdt.vexc.hide{display:none}.vdt.vexc>b{margin:0 0 4px;font-size:19px;color:#ffd79a}.vdt.vexc blockquote{margin:8px 0 4px;padding:0;border:0;font-size:16px;line-height:1.4;color:#fff}.vdt.vexc small{color:#e6c48f}
+.vexc .exc-l{display:block;margin:12px 2px 6px;font-size:14.5px;font-weight:650;color:#ffe2b0;text-align:left}.vdt.vexc textarea{width:100%;min-height:62px;padding:11px 12px;border:0;border-radius:13px;background:#0d1829;color:#eef4fc;font-size:16px;line-height:1.4;resize:none}
+.fpb{display:flex;gap:8px;margin-top:12px}.fpb button{flex:1;min-width:0;min-height:52px;padding:0 8px;border:0;border-radius:15px;background:#28619a;color:#fff;font-size:15px;font-weight:650}.fpb button.w{background:#9a641d}.fpb button.off{opacity:.45}.fpb button:active{transform:scale(.98)}
+@media(max-width:379px){.fpg .elt{min-height:84px}.fpp{padding:10px 8px 11px}.fpp .ft.sm{padding:0 2px}.fpp .ft.sm b{font-size:13px}.fpb button{font-size:14px}}
+.fpb button.q{min-height:44px;background:#4a3717;color:#ffe2b0}
+.vdt.wait{background:#14233a}.fs.fv.w b{background:#46586f}

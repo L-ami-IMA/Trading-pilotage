@@ -95,7 +95,7 @@ function renderWork() {
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
     full ? ['« Si ça tourne mal » est rempli', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= RAISON_MIN, ''],
-    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
+    fxGet('t').v === 2 ? ['Les faits vont avec ton plan, ou tu as dit pourquoi', fpPass(), ''] : ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */
     [et === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là : j’entre maintenant', $('tTiming').checked || (OA && (et === 'Anticipation' || (et === 'Confirmation' && goWait))), ''],
@@ -103,9 +103,9 @@ function renderWork() {
   ];
   const can = gates.every(g => g[1]), GI = ['📋', '✍️', '🎯', '📈', '🪞', '⏱'];
   /* seulement ce qui bloque encore : la confrontation dit déjà son verdict juste au-dessus, et les points manquants ne sont pas comptés deux fois */
-  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 0 && i !== 4 && i !== 6 && /* 0 : ce qui manque à la fiche est déjà dans la barre du bas */ !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
+  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 0 && !(fxGet('t').v === 2 && (i === 3 || (full && i === 2))) && i !== 4 && i !== 6 && /* 0 : ce qui manque à la fiche est déjà dans la barre du bas */ !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
   const sigTxt = v('tConfirm').slice(0, 90);
-  const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ ${fxGet('t').tn === 'fig' ? 'Clôturé dehors' : 'Il est là, maintenant'}</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
+  const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ ${(fxGet('t').tn === 'fig' || (fxGet('t').v === 2 && fxGet('t').play === 'cas')) ? 'Clôturé dehors' : 'Il est là, maintenant'}</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
   setHtml($('gates'), sigBox + (left.length ? `<div class="gates">${left.map(([[l, , why], i]) => `<div class="gate ko tap" data-gate="${i}"><span class="g-ic">${GI[i]}</span><div><b>${esc(l)}</b>${why ? `<small>${esc(why)}</small>` : ''}</div><span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span></div>`).join('')}</div>` : ''));
   document.querySelectorAll('#goZone .go-man').forEach(el => el.classList.toggle('hide', OA)); /* prix et lot réels : c'est le ticket, puis cTrader, qui les donnent */
   const bx = $('btnExecuted');
@@ -135,7 +135,7 @@ $('gates').addEventListener('click', e => {
 function goWhy() {
   ordVib([10, 40, 10]); if (pTab !== 'test') setPTab('test', true);
   const w = $('workTest'), sig = document.querySelector('#gates .go-sig'), see = x => !!x && !!x.offsetParent && !!x.firstElementChild;
-  const el = see(w) && w.querySelector('.vdt.bad,.vdt.warn') || ($('tEntryType').value === 'Confirmation' && !$('tTiming').checked && !goWait && see(sig) ? sig : null) || document.querySelector('#gates .gate.ko') || [...document.querySelectorAll('#cfCards .cq:not(.done)')].find(see);
+  const el = see(w) && w.querySelector('.vdt.bad') || see($('cfExc')) && $('cfExc') || see(w) && w.querySelector('.vdt.warn') || ($('tEntryType').value === 'Confirmation' && !$('tTiming').checked && !goWait && see(sig) ? sig : null) || document.querySelector('#gates .gate.ko') || [...document.querySelectorAll('#cfCards .cq:not(.done)')].find(see);
   if (!el) { toast($('tEntryActual').value.trim() ? 'Position déjà exécutée.' : 'Il reste : ' + (prepMissing[0] || $('btnExecuted').dataset.why.split(' · ')[0] || 'un point à revoir') + '.', true); return; }
   requestAnimationFrame(() => { const r = el.getBoundingClientRect(), t = $('pTabs'), top = (parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight + 10, bot = bottomObstacle() - 12, d = r.height > bot - top || r.top < top ? r.top - top : r.bottom > bot ? r.bottom - bot : 0; if (Math.abs(d) > 2) scrollTo({ top: scrollY + d, behavior: 'smooth' }); ppFlash(el); });
 }

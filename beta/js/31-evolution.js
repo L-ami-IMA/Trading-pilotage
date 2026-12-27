@@ -175,7 +175,7 @@ function evResults(done, prev) {
   const pl = v => done.filter(t => v.includes(t.close.plan)), sd = done.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode && Number.isFinite(r.dur));
   setHtml($('evCDuel'), rcHtml(ePer ? Date.now() - ePer * 864e5 : 0) + mtHtml() + evSec('Ce qui paie', evDuels([
     evDuel('Plan', 'Suivi', pl(['yes']), 'Pas suivi', pl(['no', 'partial']), 1), evDuel('Préparation', 'Avec fiche', done.filter(t => t.source !== 'retro'), 'Sans fiche', done.filter(t => t.source === 'retro'), 1),
-    evDuel('Avantage', 'Fort', done.filter(t => t.tProba === 'high'), 'Faible', done.filter(t => ['low', 'casino'].includes(t.tProba)), 1), evDuel('Durée', 'Dans ton style', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Hors style', sd.filter(([, r]) => r.drift).map(x => x[0]), 1),
+    evDuel('Faits et plan', 'Vert', done.filter(t => fxParse(t.tFx).v === 2 && fxParse(t.tFx).vd === 'g'), 'Exception', done.filter(isExcT), 1), evDuel('Avantage', 'Fort', done.filter(t => t.tProba === 'high' && fxParse(t.tFx).v !== 2), 'Faible', done.filter(t => ['low', 'casino'].includes(t.tProba)), 1), evDuel('Durée', 'Dans ton style', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Hors style', sd.filter(([, r]) => r.drift).map(x => x[0]), 1),
     evDuel('Entrée', 'Sur le niveau', done.filter(t => t.tEntryType === 'Anticipation'), 'Après un signal', done.filter(t => t.tEntryType === 'Confirmation')), evDuel('Fiche', 'Express', done.filter(t => t.prepMode === 'express'), 'Complète', done.filter(t => t.prepMode === 'full'))
   ]), '<small>R moyen par position</small>'));
 }

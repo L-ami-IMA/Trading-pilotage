@@ -6,7 +6,7 @@ def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok
 FILL=re.search(r'FILL="""(.*?)"""',open(os.path.join(os.path.dirname(os.path.abspath(__file__)),'confrontation.py'),encoding='utf-8').read(),re.S)[1]
 S="([k,v])=>{$(k).value=v;$(k).dispatchEvent(new Event('input',{bubbles:true}));$(k).dispatchEvent(new Event('change',{bubbles:true}))}"
 FX="F=>{fxWrite('t',F);fxRender('t');CF.open='';CF.skip=true;updatePrepareStatus()}"
-FORT={'el':['sr','canal','zone'],'srN':2,'ps':'3','re':'rej','ut':'D1','w':'dec','tr':'with'}; CASINO={'el':['tri','cas'],'ps':'1','re':'cas','ut':'M15','w':'sec','tr':'against'}
+FORT={'v':2,'el':['sr','canal'],'d':{'sr':{'ut':'D1','n':'3'},'canal':{'ut':'H1','b':'bas'}},'tr':'with','play':'grand'}; CASINO={'v':2,'el':['tri'],'d':{'tri':{'ut':'M15','b':'mid'}},'tr':'against','play':'court'}
 def deb(b,F,signal=0,W=412,H=780):
     ctx,p,e=opened(b,'calme',W,H); p.evaluate(FILL); p.wait_for_timeout(500)
     if signal: p.evaluate(S,['tEntryType','Confirmation']); p.evaluate(S,['tConfirm','Clôture M5 au-dessus de la mèche'])

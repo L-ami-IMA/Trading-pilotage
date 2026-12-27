@@ -406,7 +406,7 @@ function posReadView(t) {
   const st = stateOf(t), ent = [], cx = (k, on) => on && coldWrong(t, k) ? ' cx' : '';
   if (t.source === 'retro' && t.tPrep) { const m = { thought: ['ok', '🧠 Préparé (hors app)'], mixed: ['warn', '🫀 Au feeling'], impulse: ['bad', '⚡ Impulsif'] }[t.tPrep]; if (m) ent.push(vc(m[0] + cx('prep', t.tPrep === 'thought'), m[1])); }
   if (st && STATE_L[st]) ent.push(vc(STATE_L[st][0] + cx('calm', st === 'calm'), 'État ' + STATE_L[st][1]));
-  if (t.tProba && PROBA[t.tProba]) ent.push(vc(PROBA[t.tProba][0] + cx('proba', t.tProba === 'high'), PROBA[t.tProba][1] + (fxCalc(t.tFx, t.source === 'retro')?.done ? ' · calculé' : '')));
+  if (t.tProba && probaOf(t)) ent.push(vc(probaOf(t)[0] + cx('proba', t.tProba === 'high'), probaOf(t)[1] + (fxCalc(t.tFx, t.source === 'retro')?.done && fxParse(t.tFx).v !== 2 ? ' · calculé' : '')));
   { const fs = fxSumTxt(t); if (fs) ent.push(vc('', fs)); const pn = fxPolN(t.tFx); if (pn) ent.push(vc('bad', `🗑 ${pn} ${pn > 1 ? 'signaux' : 'signal'} de pollution avant d’entrer`)); }
   if (t.tHonest && HONEST_L[t.tHonest]) ent.push(vc(HONEST_L[t.tHonest][0] + cx('honest', t.tHonest === 'yes'), HONEST_L[t.tHonest][1]));
   const selfs = SELF.filter(([k]) => (t.tSelf || []).includes(k)).map(([k, l, tn]) => vc((tn === 'neg' ? 'bad' : tn === 'pos' ? 'ok' : '') + cx(k, true), l)).join('');

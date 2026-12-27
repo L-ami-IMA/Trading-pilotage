@@ -36,4 +36,5 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `raison.py` (30 s) : cartes vertes = étape verte = rien de réclamé en Confrontation (80 combinaisons), et la longueur minimale dite en écrivant.
 - `bloque.py` (30 s) : « Passer l'ordre » éteint montre l'endroit qui bloque, sans message par-dessus, et rien ne part.
 - Largeur de son téléphone (Pixel 8 Pro) : 448 px, pas 412. À ajouter dans tout nouvel essai d'écran.
+- `faits.py` (4 min) : vert, orange, rouge sur plus de 20 000 combinaisons, puis au doigt sur quatre largeurs, à l'achat et à la vente ; exceptions, droit d'exposition, anciennes fiches.
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.
