@@ -115,14 +115,15 @@ function chartOpen() {
   if (typeof ordEnsure === 'function') ordEnsure();
 }
 function chartClose(fromPop) {
-  if (!CV.on) return;
+  if (!CV.on) return; const read = luOn() ? PHO.mode.read : '';
   ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
   phReset(); upReset(); idReset(); vtReset();
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
-  if (!fromPop && history.state && history.state.chart) { ignorePop++; history.back(); }
+  const pop = !fromPop && !!(history.state && history.state.chart); if (pop) { ignorePop++; history.back(); }
+  if (read) { LU.hold = Date.now() + 450; luHome(read, pop); } /* il lisait une UT : quelle que soit la façon de fermer, retour à Marché, les six UT à l'écran */
 }
 
 /* ---------- connexion cTrader ---------- */

@@ -114,7 +114,7 @@ function ppBack() { /* [où, son nom] */
 }
 function ppPrevSync() { const b = $('ppPrev'), w = ppBack(); b.classList.toggle('hide', !w); if (w) { setHtml(b, hmIc('go')); b.setAttribute('aria-label', 'Revenir : ' + w[1]); } }
 $('ppPrev').onclick = () => { const w = ppBack(); if (!w) return; ordVib(8); if (document.activeElement) document.activeElement.blur(); if (w[0].startsWith('cf:')) { cfGo(w[0].slice(3)); ppSync(); } else setPTab(w[0], true); };
-$('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
+$('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); };
 $('pdMissing').addEventListener('click', e => {
   const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { 'ce que tu attends': ['levels', '#fuWait'], mode: ['levels', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;
   e.stopImmediatePropagation(); ordVib(8); setPTab(T[0], pTab !== T[0]); if (l === 'scénario') { toggleFold('tAnticip', true); return; }
@@ -126,11 +126,12 @@ ppWipe('ppClear', () => clearT());
 
 /* changement d'étape : l'écran glisse dans le sens du parcours et repart d'en haut */
 function ppStepShown(sc, from, to, scroll, sit) {
-  const O = PP_ORDER, root = $('prepPos'), tabs = $('pTabs');
+  const O = PP_ORDER, root = $('prepPos');
   document.body.dataset.pt = to;
   const pn = root.querySelector(`.ppanel[data-pp="${to}"]`), d = O.indexOf(to) - O.indexOf(from);
   if (pn && d && scroll) { pn.style.setProperty('--dx', (d > 0 ? 22 : -22) + 'px'); pn.classList.remove('slid'); void pn.offsetWidth; pn.classList.add('slid'); }
-  if (scroll || sit) { const y = tabs.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--subtop')) || 50); window.scrollTo({ top: sit ? 0 : Math.min(scrollY, Math.max(0, y)), behavior: d ? 'auto' : 'smooth' }); }
+  /* toujours en haut de la page (27/12) : avant, on visait la place des étapes à l'écran ; une fois collées en haut, elle valait « là où tu es », donc le bas */
+  if (sit || (scroll && d)) { kbTimers.forEach(clearTimeout); window.scrollTo(0, 0); }
   if (dataLoaded) { ppSync(); }
 }
 

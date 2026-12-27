@@ -150,7 +150,7 @@ function autoGrow(el) {
   /* dans une rangée ou une colonne flex, la zone est étirée par son parent : mesurée ainsi, elle gagnait 2 px à chaque lettre (26/12). On la mesure détachée. */
   const as = el.style.alignSelf, fx = el.style.flex, col = p && /column/.test(getComputedStyle(p).flexDirection); el.style.alignSelf = 'flex-start'; if (col) { el.style.flex = 'none'; el.style.width = '100%'; }
   el.style.height = 'auto';
-  const h = Math.max(52, el.scrollHeight + 2);
+  const h = el.matches('.br-in:not([data-k=main])') ? Math.max(31, el.scrollHeight) : Math.max(52, el.scrollHeight + 2); /* « Alternative », « Invalidation » : une ligne, sinon la carte grandissait à la première lettre et « Suivant » passait sous le clavier */
   el.style.height = h + 'px'; el.style.alignSelf = as; if (col) { el.style.flex = fx; el.style.width = ''; }
   if (p) p.style.minHeight = pm;
   if (scrollY !== y) scrollTo(0, y);

@@ -1,0 +1,64 @@
+"""Retrouver sa place dans Préparer : après les captures (toujours Marché, jamais l'Accueil), d'une étape à l'autre (toujours en haut), et la touche en bas à droite du clavier."""
+from base import *
+R=[]
+def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok else i)
+PIC="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+def deb(b,w,h,sc='calme'): ctx,p,e=opened(b,sc,w,h); p.evaluate("()=>{newTrade();go('prepare');setPTab('uts');document.querySelector('#instChips [data-v=DAX]').click()}"); p.wait_for_timeout(500); return ctx,p,e
+def glisse(p,c,x,y,dx):
+    c.send('Input.dispatchTouchEvent',{'type':'touchStart','touchPoints':[{'x':x,'y':y}]})
+    for i in range(1,8): c.send('Input.dispatchTouchEvent',{'type':'touchMove','touchPoints':[{'x':x+dx*i/7,'y':y+i/4}]}); p.wait_for_timeout(18)
+    c.send('Input.dispatchTouchEvent',{'type':'touchEnd','touchPoints':[]}); p.wait_for_timeout(500)
+MARCHE="""()=>{const a=utBlk('p','W1').getBoundingClientRect(),z=utBlk('p','M5').getBoundingClientRect(),b=$('prepareStickyBar'),bas=b.offsetHeight?b.getBoundingClientRect().top:innerHeight;return {page:curPage,etape:pTab,graph:CV.on,haut:Math.round(a.top-kbTop()),fin:Math.round(bas-z.bottom),tient:z.bottom-a.top<=bas-kbTop()-16,ouvertes:document.querySelectorAll('.utblock:not(.ut-closed)').length}}"""
+def marche(q): return q['page']=='prepare' and q['etape']=='uts' and not q['graph'] and q['ouvertes']==0 and q['haut']>=0 and (q['fin']>=0 or not q['tient'])
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    # ---------- les six captures d'affilée, puis Marché ----------
+    for W,H in ((412,780),(360,640),(320,568)):
+        ctx,p,e=deb(b,W,H); c=ctx.new_cdp_session(p); t=f'{W} : '; p.locator('[data-utcam=W1]').tap(); p.wait_for_timeout(1300)
+        for k in ('D1','H3','H1','M15','M5'): p.tap('[data-luc=next]'); p.wait_for_timeout(1100)
+        T(t+'arrivé à M5, plus d’« UT suivante »',p.evaluate('PHO.mode.read')=='M5' and p.locator('[data-luc=next]').count()==0)
+        for s in ('[data-luc=end]','[data-lu=up]','.cv-top'): x=p.locator(s).first.bounding_box(); glisse(p,c,x['x']+x['width']/2-30,x['y']+x['height']/2,75)
+        T(t+'le doigt glisse sur les boutons du graphique : l’écran derrière ne change pas',p.evaluate('curPage')=='prepare' and p.evaluate('CV.on'),p.evaluate('curPage'))
+        x=p.locator('[data-luc=end]').bounding_box(); X,Y=x['x']+x['width']/2,x['y']+x['height']/2; p.touchscreen.tap(X,Y); p.wait_for_timeout(330); p.touchscreen.tap(X,Y); p.wait_for_timeout(900); q=p.evaluate(MARCHE)
+        T(t+'M5 capturée (deux touchers) : Marché, les six UT',marche(q) and p.evaluate("UTS.every(([k])=>luSeen(k))"),q); p.screenshot(path=f're-fin-{W}.png'); p.tap('#ppNext'); p.wait_for_timeout(500); T(t+'puis Scénario, en haut',p.evaluate("[pTab,scrollY].join()")=='read,0'); T(t+'aucune erreur',not e,e); ctx.close()
+    # ---------- toutes les façons de quitter la lecture ----------
+    ctx,p,e=deb(b,412,780); p.evaluate("d=>['W1','D1','H1','M15'].forEach(k=>newPUT[k].images.push({id:k,data:d,name:k,note:''}))",PIC)
+    def lit(k): p.evaluate("()=>{go('prepare');setPTab('uts');renderAllPUT();scrollTo(0,99999)}"); p.wait_for_timeout(500); p.evaluate(f"luOpen('{k}')"); p.wait_for_timeout(1200)
+    lit('M5'); T('H3 sautée : M5 reste la fin',p.locator('[data-luc=next]').count()==0); p.tap('[data-luc=txt]'); p.wait_for_timeout(500); T('« écrire » : un seul bouton, Mes UT',p.locator('[data-le=next]').count()==0); p.keyboard.type('Range serré'); x=p.locator('[data-le=end]').bounding_box(); p.touchscreen.tap(70,x['y']+x['height']/2); p.wait_for_timeout(120); p.touchscreen.tap(70,x['y']+x['height']/2+15); p.wait_for_timeout(1000); q=p.evaluate(MARCHE); T('écrire puis Mes UT (deux touchers) : Marché, le texte gardé',marche(q) and p.evaluate("newPUT.M5.images[0].note")=='Range serré',(q,p.evaluate("newPUT.M5.images.map(r=>r.note)"))); T('l’appareil photo d’H3, sautée, est allumé',p.evaluate("[...document.querySelectorAll('[data-utcam].nx')].map(x=>x.dataset.utcam).join()")=='H3')
+    lit('H1'); p.tap('.cv-phb [data-cvx]'); p.wait_for_timeout(900); q=p.evaluate(MARCHE); T('fermé par la croix : Marché',marche(q),q)
+    lit('H1'); p.evaluate("history.back()"); p.wait_for_timeout(900); q=p.evaluate(MARCHE); T('« retour » du téléphone : Marché',marche(q),q)
+    lit('H1'); p.tap('[data-luc=txt]'); p.wait_for_timeout(500); p.evaluate("history.back()"); p.wait_for_timeout(900); q=p.evaluate(MARCHE); T('« retour » en écrivant : Marché, une seule marche en arrière',marche(q) and p.locator('#cvLe:not(.hide)').count()==0 and p.evaluate("history.state.page")=='prepare',q)
+    # la page se recharge toute seule
+    p.touchscreen.tap(200,300); p.evaluate("saveDraftT()"); p.wait_for_timeout(1500); p.reload(); p.wait_for_timeout(2500); q=p.evaluate(MARCHE); T('page rechargée par le téléphone : son idée, sur Marché, photos comprises',marche(q) and p.evaluate("newPUT.M5.images.length")==1,q); p.evaluate("history.back()"); p.wait_for_timeout(500); T('… et « retour » mène à l’Accueil, comme d’habitude',p.evaluate('curPage')=='home')
+    p.reload(); p.wait_for_timeout(2000); T('rechargée depuis l’Accueil : l’Accueil',p.evaluate('curPage')=='home'); p.evaluate("go('prepare')"); p.wait_for_timeout(300); p.evaluate("sessionStorage.setItem(LU_VU,Date.now()-36e5)"); p.reload(); p.wait_for_timeout(2000); T('une heure plus tard : l’Accueil',p.evaluate('curPage')=='home'); T('aucune erreur',not e,e); ctx.close()
+    # ---------- d'une étape à l'autre : toujours en haut ----------
+    ctx,p,e=deb(b,412,780); bas=lambda a:(p.evaluate("a=>{setPTab(a);scrollTo(0,99999)}",a),p.wait_for_timeout(300),p.evaluate('scrollY'))[-1]
+    for a,z in (('uts','read'),('read','levels'),('levels','test'),('test','levels'),('levels','read'),('read','uts'),('uts','test')): y=bas(a); p.locator(f'#pTabs [data-ptab={z}]').tap(); p.wait_for_timeout(600); T(f'{a} (tout en bas) → {z} : en haut',y>100 and p.evaluate("[pTab,scrollY].join()")==z+',0',(y,p.evaluate('scrollY')))
+    for a,z in (('uts','read'),('read','levels'),('levels','test')): bas(a); p.tap('#ppNext'); p.wait_for_timeout(600); T(f'bouton bleu, {a} → {z} : en haut',p.evaluate("[pTab,scrollY].join()")==z+',0',p.evaluate("[pTab,scrollY].join()"))
+    bas('levels'); p.tap('#ppPrev'); p.wait_for_timeout(600); T('« ‹ » : en haut aussi',p.evaluate("[pTab,scrollY].join()")=='read,0'); p.evaluate('scrollTo(0,99999)'); p.locator('#pTabs [data-ptab=read]').tap(); p.wait_for_timeout(900); T('toucher l’étape où l’on est : remonte',p.evaluate('scrollY')==0)
+    p.tap('[data-sc=conf]'); p.wait_for_timeout(300); p.evaluate("setPTab('uts')"); p.tap('#ppNext'); p.wait_for_timeout(700); T('Scénario déjà commencé : en haut, sans clavier',p.evaluate("scrollY==0&&!kbIsField(document.activeElement)&&!document.querySelector('.fold.open')")); ctx.close()
+    # ---------- le clavier : « Suivant » visible, la touche mène à la suite ----------
+    for W,H,K in ((412,780,404),(412,915,480),(360,640,330),(320,568,300)):
+        ctx,p,e=deb(b,W,H); t=f'clavier {W}×{K} : '; p.evaluate("setPTab('read')"); p.tap('[data-sc=conf]'); p.wait_for_timeout(300); p.locator('[data-fold=tAnticip] .fold-h').tap(); p.wait_for_timeout(120); p.set_viewport_size({'width':W,'height':K}); p.wait_for_timeout(800)
+        VU="()=>{const b=document.querySelector('.fold.open [data-foldnext]').getBoundingClientRect(),f=document.activeElement.getBoundingClientRect(),w=document.querySelector('.fold.open').getBoundingClientRect();return {bouton:Math.round(innerHeight-b.bottom),champ:Math.round(f.top-kbTop()),tient:w.height<innerHeight-kbTop()-20,h:Math.round(w.height)}}"
+        ok=lambda q:q['champ']>=0 and (q['bouton']>=0 or not q['tient'])
+        h0=p.evaluate(VU)['h']; p.keyboard.type('Rebond',delay=40); p.wait_for_timeout(600); q=p.evaluate(VU); T(t+'première lettre : la carte ne grandit pas, « Suivant » entier s’il y a la place',ok(q) and abs(q['h']-h0)<=3 and (W!=412 or q['bouton']>=0),(h0,q)); p.screenshot(path=f're-kb-{W}-{K}.png')
+        p.keyboard.type(' sur le bas du canal puis retour vers le plus haut de la semaine, avec une pause sous la zone du milieu avant de repartir'); p.wait_for_timeout(600); q=p.evaluate(VU); T(t+'texte long : le champ se voit, « Suivant » suit si la place existe',ok(q) or q['champ']>-200 and not q['tient'],q)
+        p.keyboard.press('Enter'); p.wait_for_timeout(500); p.keyboard.type('Cassure'); p.keyboard.press('Enter'); p.wait_for_timeout(500); p.keyboard.type('Clôture sous la zone'); p.wait_for_timeout(500); q=p.evaluate(VU); T(t+'Invalidation : « Suivant » visible',q['bouton']>=0,q); p.keyboard.press('Enter'); p.wait_for_timeout(700)
+        F="document.querySelector('.fold.open')?.dataset.fold||''"; T(t+'puis « Pourquoi elle mérite »',p.evaluate(F)=='tReason' and p.evaluate("document.activeElement.id")=='tReason' and p.evaluate("document.activeElement.enterKeyHint")=='next',p.evaluate(F))
+        p.keyboard.type('Zone testée trois fois'); p.keyboard.press('Enter'); p.wait_for_timeout(700); T(t+'la touche ferme et ouvre « Le signal exact »',p.evaluate(F)=='tConfirm' and p.evaluate("$('tReason').value")=='Zone testée trois fois' and p.evaluate("document.activeElement.enterKeyHint")=='done',(p.evaluate(F),p.evaluate("$('tReason').value")))
+        p.keyboard.type('Clôture M5 au-dessus'); p.keyboard.press('Enter'); p.wait_for_timeout(200); p.set_viewport_size({'width':W,'height':H}); p.wait_for_timeout(900); T(t+'dernière question : carte fermée, clavier rangé, la suite à l’écran',p.evaluate(F)=='' and p.evaluate("document.activeElement===document.body") and p.evaluate("$('tConfirm').value")=='Clôture M5 au-dessus' and p.evaluate("$('tName').getBoundingClientRect().top<innerHeight"))
+        p.locator('[data-fold=tContext] .fold-h').tap(); p.wait_for_timeout(500); p.keyboard.type('W1 haussier'); p.keyboard.press('Shift+Enter'); p.keyboard.type('H3 corrige'); p.keyboard.press('Enter'); p.wait_for_timeout(600); T(t+'Contexte : Maj + Entrée va à la ligne, la touche seule valide',p.evaluate("$('tContext').value")=='W1 haussier\nH3 corrige' and p.evaluate(F)=='',p.evaluate("$('tContext').value"))
+        T(t+'aucune erreur',not e,e); ctx.close()
+    # les autres questions
+    ctx,p,e=deb(b,412,780); p.evaluate("setPTab('levels')"); p.tap('#fuKindBox [data-v=wait]'); p.wait_for_timeout(400); p.tap('#tWaitWhat'); p.keyboard.type('Une réaction'); p.keyboard.press('Enter'); p.wait_for_timeout(400); T('« J’attends » : la touche ferme le clavier, sans ligne vide',p.evaluate("$('tWaitWhat').value")=='Une réaction' and p.evaluate("document.activeElement===document.body"),p.evaluate("[$('tWaitWhat').value,document.activeElement.id]"))
+    p.evaluate("$('fuWaitMore').open=true"); p.tap('#tWaitUntil'); T('… détails ouverts : elle annonce la suite',p.evaluate("$('tWaitUntil').enterKeyHint")=='next'); p.keyboard.type('16 h'); p.keyboard.press('Enter'); p.wait_for_timeout(400); T('… et y mène',p.evaluate("document.activeElement.id")=='tWaitScn' and p.evaluate("$('tWaitUntil').value")=='16 h')
+    p.evaluate("()=>{document.activeElement.blur();document.querySelector('#fuKindBox [data-v=\"\"]').click();setPTab('test');cfGo('loss')}"); p.wait_for_timeout(500)
+    if p.locator('#tPremortem').is_visible() is False: p.evaluate("()=>{$('cfQ4').classList.remove('hide')}")
+    p.tap('#tPremortem'); p.keyboard.type('Je suis entré trop tôt'); p.wait_for_timeout(300); p.keyboard.press('Enter'); p.wait_for_timeout(600); T('Confrontation, « ce trade a mal fini » : pas de ligne vide, clavier rangé',p.evaluate("$('tPremortem').value")=='Je suis entré trop tôt' and p.evaluate("document.activeElement.id!=='tPremortem'"),p.evaluate("[$('tPremortem').value,document.activeElement.id]"))
+    # un clavier qui n'envoie pas la touche, seulement le retour à la ligne
+    p.evaluate("()=>{setPTab('read');toggleFold('tReason',true)}"); p.wait_for_timeout(500); p.evaluate("()=>document.activeElement.dispatchEvent(new InputEvent('beforeinput',{inputType:'insertLineBreak',bubbles:true,cancelable:true}))"); p.wait_for_timeout(400); T('clavier sans touche Entrée : même résultat',p.evaluate("!$('tReason').closest('.fold').classList.contains('open')"))
+    # à côté d'une photo : il écrit librement
+    p.evaluate("d=>{setPTab('uts');newPUT.D1.images.push({id:'z',data:d,name:'x',note:''});renderPUT('D1');utToggle('p','D1')}",PIC); p.wait_for_timeout(600); p.locator('[data-put=D1] [data-lun]').tap(); p.wait_for_timeout(300); p.keyboard.type('un'); p.keyboard.press('Enter'); p.keyboard.type('deux'); T('à côté d’une photo : le retour à la ligne reste',p.evaluate("newPUT.D1.images[0].note")=='un\ndeux',p.evaluate("newPUT.D1.images[0].note")); T('aucune erreur',not e,e); ctx.close()
+    b.close()
+print(f'{sum(R)} / {len(R)}')

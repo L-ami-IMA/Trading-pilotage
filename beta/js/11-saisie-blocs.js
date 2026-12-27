@@ -48,6 +48,7 @@ function swipeAllowed(el, x) {
   const f = el.closest('input, textarea, select');
   if (f && (f.type === 'range' || f === document.activeElement)) return false;
   if (el.closest('canvas, .lb, .ie, .sess, nav, [data-noswipe]')) return false;
+  if (el.closest('body > *') && !el.closest('.page, main, header')) return false; /* graphique, feuilles et messages sont posés par-dessus : y glisser changeait l'écran derrière (retour à l'Accueil, 27/12) */
   if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
   return curScreen() >= 0;
 }
@@ -171,7 +172,7 @@ function markPTabs() {
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
   if (typeof ppSoon === 'function') ppSoon();
 }
-$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { setPTab(b.dataset.ptab, true); if (b.dataset.ptab === 'read') openFirstFold('[data-pp="read"]'); } };
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (!b) return; if (b.dataset.ptab === pTab) scrollTo({ top: 0, behavior: 'smooth' }); else setPTab(b.dataset.ptab, true); }; /* ni carte ouverte ni clavier à l'arrivée : la page se voit d'abord en entier, d'en haut */
 /* ==========================================================================
    BLOCS COMMUNS DE SAISIE (position et analyse)
    1. Scénario en branches : principal / alternative / invalidation (/ condition), stocké en lignes « Libellé : texte »
@@ -336,11 +337,6 @@ function refreshFolds() {
   if (sw) { if (cf) sw.dataset.req = '1'; else delete sw.dataset.req; sw.classList.toggle('hide', !cf && !sigReal($('tConfirm').value)); }
   $('pMore')?.classList.toggle('hide', !$('tExecution').value.trim() && !$('tManagement').value.trim());
   document.querySelectorAll('.fold').forEach(refreshFold); }
-function openFirstFold(panelSel) {
-  const p = document.querySelector(panelSel); if (!p || p.querySelector('.fold.open')) return;
-  const f = [...p.querySelectorAll('.fold[data-req]')].find(x => !x.classList.contains('filled') && !x.classList.contains('hide'));
-  if (f) toggleFold(f.dataset.fold, true);
-}
 /* réponse validée, plus rien d'indispensable après elle : elle remonte tout en haut, sous les étapes, et la suite de la page prend l'écran (27/12, sa demande).
    Refait quand le clavier a fini de se fermer, sauf s'il a déjà repris la main. */
 function foldAfter(w) {
