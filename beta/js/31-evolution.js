@@ -167,7 +167,7 @@ function evReadHtml(done) {
 /* ---------- 3. Résultats ---------- */
 function evResults(done, prev) {
   const L = done.filter(t => Number.isFinite(jR(t))).sort((a, b) => closeTsOf(a) - closeTsOf(b)); evSeq = L;
-  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evCDuel'), rcHtml(ePer ? Date.now() - ePer * 864e5 : 0) + mtHtml()); return; }
+  if (!L.length) { setHtml($('evCTop'), evHead('Pas encore de résultat sur cette période', 'Tes positions clôturées dessineront deux lignes : tes règles, et le reste.')); setHtml($('evPt'), ''); setHtml($('evCDuel'), rcHtml(ePer ? Date.now() - ePer * 864e5 : 0) + mtHtml()); return; }
   const R = L.map(jR), n = R.length, tot = evSum(L), ok = L.filter(t => jTone(t) !== 'bad'), bad = L.filter(t => jTone(t) === 'bad'), g = evSum(ok), b = evSum(bad);
   const h = bad.length ? `Tes règles : ${rR(g)}. Tes écarts : ${rR(b)}` : `${rR(tot)} en suivant tes règles`;
   const s = !bad.length ? `${plur(n, 'position')}, aucun écart.` : b < -0.2 ? `Sans tes écarts, tu serais à ${rR(g)} au lieu de ${rR(tot)}.` : b > 0.2 ? 'Tes écarts ont payé cette fois. C’est de la chance, ne compte pas dessus.' : `${rR(tot)} au total.`;
@@ -178,6 +178,7 @@ function evResults(done, prev) {
     evDuel('Faits et plan', 'Vert', done.filter(t => fxParse(t.tFx).v === 2 && fxParse(t.tFx).vd === 'g'), 'Exception', done.filter(isExcT), 1), evDuel('Avantage', 'Fort', done.filter(t => t.tProba === 'high' && fxParse(t.tFx).v !== 2), 'Faible', done.filter(t => ['low', 'casino'].includes(t.tProba)), 1), evDuel('Durée', 'Dans ton style', sd.filter(([, r]) => !r.drift).map(x => x[0]), 'Hors style', sd.filter(([, r]) => r.drift).map(x => x[0]), 1),
     evDuel('Entrée', 'Sur le niveau', done.filter(t => t.tEntryType === 'Anticipation'), 'Après un signal', done.filter(t => t.tEntryType === 'Confirmation')), evDuel('Fiche', 'Express', done.filter(t => t.prepMode === 'express'), 'Complète', done.filter(t => t.prepMode === 'full'))
   ]), '<small>R moyen par position</small>'));
+  setHtml($('evPt'), ptStatsHtml(done)); PT.L = done; ptAsk(done);
 }
 function evLines(L) {
   const W = 340, H = 168, Lm = 4, Rm = 46, T = 12, B = 20, n = L.length, X = i => Lm + (W - Lm - Rm) * (i + 1) / n, f = v => v.toFixed(1); let g = 0, b = 0; const G = [[0, 0]], K = [[0, 0]];
@@ -260,6 +261,7 @@ function renderEvolution() {
 function setETab(k) {
   const was = $('eTabs').querySelector('.on')?.dataset.etab;
   $('eTabs').querySelectorAll('[data-etab]').forEach(x => { x.classList.toggle('on', x.dataset.etab === k); x.setAttribute('aria-pressed', x.dataset.etab === k); });
+  if (k === 'stats') requestAnimationFrame(() => ptAsk(PT.L));
   $('evolution').querySelectorAll('.epanel').forEach(x => x.classList.toggle('on', x.dataset.pe === k));
   if (was !== k) scrollTo(0, 0);
   if (k === 'stats') ftLook();

@@ -289,7 +289,7 @@ function renderConfront() {
   if (lk.some(x => x.aNextKind === 'wait' && anaAns(x.id) !== 'ok')) todo('ton idée disait d’attendre : est-ce arrivé ?', 'uts');
   /* le graphique */
   const aQ = v('tAnsQual');
-  if (fq && fq.v2) { if (fq.done && fq.vd === 'r') (CF.fp || [{ v: 'x', t: 'Tu n’es nulle part' }]).filter(f => f.v === 'x').forEach(f => no('fx', f.t.toLowerCase())); else if (fq.done && fq.vd === 'o' && !fq.exc) todo('un fait contredit ton plan', 'exc'); else if (fq.done && fq.vd === 'w') todo('je vérifie tes lignes et ton objectif', 'test|fx'); }
+  if (fq && fq.v2) { if (fq.done && fq.vd === 'r') (CF.fp || [{ v: 'x', t: 'Tu n’es nulle part' }]).filter(f => f.v === 'x').forEach(f => no('fx', f.t.toLowerCase())); else if (fq.done && fq.vd === 'o' && !fq.exc) todo('un fait contredit ton plan', 'exc'); else if (fq.done && fq.vd === 'w') todo('je vérifie tes lignes', 'test|fx'); }
   else if (fq && fq.done) { if (aQ !== 'yes') no('fx', `avantage ${{ mid: 'moyen', low: 'faible', casino: 'casino' }[fq.pr] || ''} : ${[!fq.n ? 'aucun élément' : fq.n < 3 ? plur(fq.n, 'élément') + ' seulement' + (fxFig(F) ? ' (figure + cassure = 1)' : '') : '', F.w === 'sec' ? 'niveau secondaire' : '', F.ut && !FX_BIG.slice(0, 4).includes(F.ut) ? `vu en ${F.ut} au plus` : '', F.tr === 'turn' && F.et === 'Anticipation' && ['H3', 'H4'].includes(F.ut) ? 'retournement sur le niveau, il faut W1 ou D1' : '', F.tr === 'against' ? 'contre la tendance' : F.tr === 'range' ? 'en range' : ''].filter(Boolean).join(', ')}`); }
   else if (!fq && aQ === 'no') no('fx', 'setup sous ton seuil de qualité');
   else if (!fq && aQ === 'yes' && pr && pr !== 'high') no('fx', 'qualité et avantage se contredisent');

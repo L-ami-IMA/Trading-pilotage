@@ -16,8 +16,6 @@ const FP_BORD = { k: 'b', l: 'Tu es où dedans ?', o: [['haut', 'Bord haut'], ['
 const FP_Q = { sr: { k: 'n', l: 'Quel passage ?', o: [['1', '1ᵉʳ'], ['2', '2ᵉ'], ['3', '3ᵉ'], ['4', '4ᵉ et +']] }, range: FP_BORD, canal: FP_BORD, tri: FP_BORD, zone: { k: 'f', l: 'Le prix y revient…', o: [['1', 'Pour la 1ʳᵉ fois'], ['2', 'Encore une fois']] } };
 const FP_PLAY = { court: 'Rebond court', grand: 'Grand rebond', cas: 'Cassure' };
 const FP_GROS = ['W1', 'D1', 'H3', 'H4'], FP_RK = ['W1', 'D1', 'H4', 'H3', 'H1', 'M15', 'M5'];
-/* au-delà, un « rebond court » n'en est plus un : en journées de mouvement moyen (choix de départ du 27/12, à régler avec lui) */
-const FP_LOIN = { 'Scalping': .5, 'Day trading': 1, 'Swing': 3 };
 const FP_OPEN = { t: '', c: '' }; /* le lieu dont la question est ouverte */
 
 const fpD = (F, k) => (F.d || {})[k] || {}, fpEl = F => (F.el || []).filter(k => FP_PL.includes(k));
@@ -78,16 +76,13 @@ function fpAhead(rd) {
   H.sort((a, b) => a.d - b.d); const past = H.filter(h => dir * (T - h.p) > h.tol);
   return { hit: past[0] || null, next: H.find(h => !past.includes(h)) || null };
 }
-/* une journée moyenne : hauteur des 14 dernières bougies D1 closes */
-function fpDay(inst) { const B = rdBars(inst, 'D1'); if (!B) return NaN; const L = B.filter(b => b.t + cvPer('D1') <= Date.now()).slice(-14); return L.length >= 5 ? L.reduce((a, b) => a + b.h - b.l, 0) / L.length : NaN; }
-/* traits ou bougies en route : pas de vert avant de les avoir lus (sinon l'ordre pouvait partir juste avant l'orange). 8 s au plus : sans réponse, « pas vérifié » */
-function fpBusy(rd, pl) {
+/* traits ou bougies en route : pas de vert avant de les avoir lus (sinon l'ordre pouvait partir juste avant l'orange). 8 s au plus, puis il décide sans */
+function fpBusy(rd) {
   const k = String(rd.inst || '').trim().toUpperCase() + '|', no = u => { const X = RD.C[k + u]; return !!X && X.busy && !(X.B && X.B.length); };
-  const b = !!rd.inst && (!rd.ready || (pl === 'court' && no('D1')) || (!rd.bars && Object.keys(RD.C).some(x => x.startsWith(k) && no(x.slice(k.length)))));
+  const b = !!rd.inst && (!rd.ready || (!rd.bars && Object.keys(RD.C).some(x => x.startsWith(k) && no(x.slice(k.length)))));
   if (!b) { CF.fw = 0; return false; }
   if (!CF.fw) { CF.fw = Date.now(); setTimeout(() => { if (curPage === 'prepare') updatePrepareStatus(); }, 8100); } return Date.now() - CF.fw < 8000;
 }
-const fpDays = x => `${frN(x, 1).replace(',0', '')} journée${x >= 2 ? 's' : ''} de mouvement moyen`;
 function fpFacts(F, o) {
   const L = [], add = (c, v, t, s) => L.push({ c, v, t, s: s || '' }), dir = o.dir || 0, rd = o.rd, live = fpLive(F), U = fpUts(F), pl = F.play, ach = dir > 0 ? 'à l’achat' : 'à la vente';
   /* 1. l'endroit */
@@ -110,22 +105,19 @@ function fpFacts(F, o) {
   if (pl === 'cas' && o.et === 'Anticipation' && !(F.el || []).includes('flip')) add('ordre', 'x', 'Ordre posé sur le niveau', 'tu serais dedans avant la cassure');
   if (!rd) return L;
   if (rd.against) add('ligne', 'no', 'Ta ligne a cédé', rd.against);
-  if (fpBusy(rd, pl)) { add('wait', 'w', 'Je vérifie tes lignes et ton objectif', 'une seconde'); return L; }
+  if (fpBusy(rd)) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
   const { E, S, T } = rd;
   if (pl !== 'cas' && [E, S].every(Number.isFinite) && dir) { const q = (rd.L || []).find(x => ['sr', 'hz', 'obl', 'canal', 'tri'].includes(x.k) && !(x.brk && x.brk.dir === -dir)); if (q && dir * (S - q.p) > 0) add('stop', 'no', `Stop devant ta ligne ${utNear(q.ut)}`, 'elle n’est pas cassée, et tu es déjà sorti'); }
+  /* l'objectif : seulement face à SES lignes. Ni ratio, ni distance au marché ne jugent l'entrée (27/12, 17 h 40, sa demande) : c'est dans Évolution, après coup (73-portee.js) */
   if ([E, T].every(Number.isFinite) && dir && dir * (T - E) > 0) {
-    const A = fpAhead(rd), day = fpDay(rd.inst), x = day > 0 ? Math.abs(T - E) / day : NaN, sx = Number.isFinite(x) ? fpDays(x) : '';
-    if (pl === 'court') {
-      if (A && A.hit) add('obj', 'no', `Objectif derrière ta ligne ${A.hit.ut} (${rdNum(A.hit.p, A.hit.p)})`, sx || 'pour un rebond court');
-      else if (Math.round(x * 10) / 10 > (FP_LOIN[o.mode] || 1)) add('obj', 'no', 'Objectif loin pour un rebond court', sx);
-      else if (A && A.next) add('obj', 'ok', `Objectif avant ta ligne ${A.next.ut}`, sx); else if (sx) add('obj', 'ok', 'Objectif proche', sx + ', aucune ligne tracée en face');
-      else add('obj', 'q', 'Objectif pas vérifié', 'aucune ligne tracée en face, pas de bougies');
-    } else if (A && A.hit) add('obj', 'q', `Une ligne ${A.hit.ut} sur le chemin (${rdNum(A.hit.p, A.hit.p)})`, sx); else if (sx) add('obj', 'q', 'Ton objectif', sx);
+    const A = fpAhead(rd);
+    if (A && A.hit) add('obj', pl === 'court' ? 'no' : 'q', pl === 'court' ? `Objectif derrière ta ligne ${A.hit.ut} (${rdNum(A.hit.p, A.hit.p)})` : `Une ligne ${A.hit.ut} sur le chemin (${rdNum(A.hit.p, A.hit.p)})`, pl === 'court' ? 'pour un rebond court' : '');
+    else if (A && A.next && pl === 'court') add('obj', 'ok', `Objectif avant ta ligne ${A.next.ut}`);
   }
   return L;
 }
 const fpDirC = () => { const t = trades.find(x => x.id === $('tDetail').dataset.tid) || trades.find(x => x.id === $('aDetail')?.dataset.tid) || {}; return sgn(t.tDirection); };
-const fpCtx = () => ({ rd: cfRead(), dir: sgn(cfV('tDirection')), et: cfV('tEntryType'), mode: cfV('tMode') });
+const fpCtx = () => ({ rd: cfRead(), dir: sgn(cfV('tDirection')), et: cfV('tEntryType') });
 
 /* une fiche préparée avant : ses réponses reprises quand elles veulent dire la même chose ; le reste est redemandé */
 function fpMig(F) {
@@ -138,7 +130,7 @@ function fpMig(F) {
 function fpJudge() {
   if (!dataLoaded || !notExecuted()) { CF.fp = null; return false; }
   let F = fxGet('t'); if (!(F.el || []).length) { CF.fp = null; return false; }
-  const was = JSON.stringify(F), seen = JSON.stringify(CF.fp || 0); if (F.v !== 2) F = fpMig(F); rdBars(cfV('tInstrument'), 'D1'); /* demandées dès le premier lieu coché, pour être là au verdict */
+  const was = JSON.stringify(F), seen = JSON.stringify(CF.fp || 0); if (F.v !== 2) F = fpMig(F);
   if (F.tr === 'turn' && cfV('tEntryType')) F.et = cfV('tEntryType'); /* avant de juger : fxWrite le ferait après */
   const c = fpCalc(F, false);
   if (c && c.done) {

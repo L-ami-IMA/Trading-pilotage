@@ -199,7 +199,7 @@ function h3Mig(o) {
 function recFix(t) {
   ['images', 'links', 'events', 'tSelf', 'tSelfG', 'stopLog', 'addsLog', 'execBreach', 'tMoments', 'styMoments'].forEach(k => { if (t[k] === undefined) return; t[k] = Array.isArray(t[k]) ? t[k].filter(x => x !== null && x !== undefined) : []; });
   ['close', 'exitm'].forEach(k => { if (t[k] === null || (t[k] !== undefined && typeof t[k] !== 'object')) t[k] = {}; }); if (t.close && t.close.pnl === null) t.close.pnl = '';
-  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
+  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'reach', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
   if (t.snapshot && typeof t.snapshot.fields !== 'object') delete t.snapshot; /* photographie vide : refaite au démarrage */
   TF.forEach(k => { if (t[k] === null) t[k] = ''; else if (typeof t[k] === 'number') t[k] = String(t[k]); });
   return t;
