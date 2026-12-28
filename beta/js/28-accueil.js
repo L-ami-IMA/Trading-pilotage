@@ -13,6 +13,7 @@ var hmInfo = false, hmSits = false, hmDaySel = '', hmDirty = false, hmSegs = nul
 
 /* ---------- petites icônes au trait (même dessin partout sur l'Accueil) ---------- */
 const HM_I = {
+  dare: '<path d="M9.500 21V5.500a1.800 1.800 0 0 1 3.600 0V11l4.400 1a2.500 2.500 0 0 1 2 2.900L18.500 21M9.500 13 7 11.500a1.700 1.700 0 0 0-2.300 2.400L9.500 21"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
   read: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 12l2-3 2 2 2-3"/>',
   chart: '<path d="M6 3v4M6 15v6M12 2v3M12 13v5M18 6v3M18 17v4"/><rect x="4" y="7" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="8" rx="1"/><rect x="16" y="9" width="4" height="8" rx="1"/>',

@@ -100,7 +100,8 @@ function passStatus(t, st) {
   return true;
 }
 
-const SKIP_R = [['risk', '⚠️ Situation à risque'], ['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['invalid', '📉 Scénario invalidé / contexte changé'], ['other', '↔ Autre']];
+const SKIP_R = [['risk', '⚠️ Situation à risque'], ['signal', '📡 Signal pas venu'], ['gone', '🏃 Prix parti sans moi'], ['chart', '🤔 Le graphique me fait douter'], ['fear', '✋ J’ai eu peur d’y aller'], ['doubt', '🤔 J’ai renoncé (doute)'], ['state', '🔥 État pas bon'], ['limit', '🛑 Limite du jour'], ['invalid', '📉 Scénario invalidé / contexte changé'], ['other', '↔ Autre']];
+const SKIP_OLD = ['doubt']; /* mélangeait le graphique et la peur : plus proposée depuis le 28/12, les anciennes fiches gardent leur mot */
 function xcHtml(t, compact) {
   const noExec = !String(t.tEntryActual || '').trim(), OA = typeof ordAvail === 'function' && ordAvail(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
   /* ordre déjà chez cTrader : ni « exécuté » (il le dira), ni « pas prise » (l'ordre partirait quand même) → on gère l'ordre d'abord */
@@ -109,7 +110,7 @@ function xcHtml(t, compact) {
     ${noExec && OA ? `<button type="button" class="small-btn btn-green" data-ord-go="${t.id}">⚡ Passer l’ordre</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
-      <div class="sk-r xseg" data-g="skr">${SKIP_R.map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
+      <div class="sk-r xseg" data-g="skr">${SKIP_R.filter(([k]) => !SKIP_OLD.includes(k)).map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
       <input data-f="note" placeholder="Précision (facultatif)" autocomplete="off">
       <button type="button" class="small-btn" data-xc-ok="sk" style="margin-top:8px">Enregistrer</button>
     </div>` : ''}
@@ -162,6 +163,7 @@ const xcHandler = async e => {
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
       if (DISC_SKIP.includes(reason)) fwPassed({ signal: 'Le signal n’est pas venu', state: 'Ton état n’était pas bon', limit: 'Ta limite était atteinte', invalid: 'Le scénario ne tenait plus' }[reason] || 'Rangée dans « Pas prises »');
+      else if (reason === 'fear') toast(sitGreen(rec) ? 'Noté. Elle était au feu vert : la prochaine, à la taille prévue.' : 'Noté. Elle n’était pas au feu vert : la laisser ne t’a rien fait rater de ton plan.');
       else toast(`Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal, Finies.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;

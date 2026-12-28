@@ -107,7 +107,9 @@ var OBST = [['revenge', '📉 Vouloir me refaire après une perte', 'Si je perds
   ['gains', '🚀 Grossir après des gains', 'Si je viens de gagner, alors mon lot reste celui du plan, et une position de moins que prévu.'],
   ['stop', '↕ Toucher à mon stop', 'Si j’ai envie de bouger mon stop, alors je lâche la souris et je relis mon invalidation.'],
   ['bored', '😴 Trader par ennui', 'Si rien ne se présente, alors je ferme les graphiques : pas de setup, pas de trade.'],
-  ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.']];
+  ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.'],
+  ['dare', 'Ne pas oser, alors que le plan est bon', 'Si ma fiche est au vert et que le prix est là, alors je la prends, à la taille prévue.'],
+  ['none', 'Rien de particulier', 'Je suis mon plan, ni plus ni moins.']];
 const dayPlan = (k = todayKey()) => (settings.dayPlans || {})[k] || null;
 function knownInstr() { return [...new Set([...Object.keys(pvMap() || {}), ...trades.map(t => String(t.tInstrument || '').trim().toUpperCase()).filter(Boolean)])].slice(0, 8); }
 /* l'écran du plan du jour : 38-plan-jour.js */

@@ -197,8 +197,8 @@ var TAG_UI = {
   'Accumulation': ['🧱', 'Accumulation', 'Tout s’empile : une vraie pause avant toute nouvelle fiche.']
 };
 var CK_STATE = {
-  cold: ['🧊', 'Froid', 'Peu d’engagement : gare aux signaux ratés et aux sorties trop tôt.', 'Qu’est-ce qui pèse ?'],
-  calm: ['😌', 'Calme', 'Feu vert pour préparer, pas pour improviser.', 'Calme… vraiment ? Coche ce qui est là quand même.'],
+  cold: ['🧊', 'Froid', 'Peu d’engagement : gare aux signaux ratés et aux sorties trop tôt.', 'Quelque chose pèse ?'],
+  calm: ['😌', 'Calme', 'Feu vert pour préparer, pas pour improviser.', 'Quelque chose à signaler ?'],
   tense: ['😬', 'Tendu', 'Prudence : tu acceptes moins bien l’incertitude.', 'Qu’est-ce qui te tend ?'],
   hot: ['🔥', 'Chaud', 'Pas de position. Ton seul travail : redescendre.', 'Mets un mot sur ce qui se passe.']
 };
@@ -215,6 +215,8 @@ const trigIc = t => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">$
 function ckTilesHtml(on, attr) {
   return TAGS.map(t => { const u = TAG_UI[t] || ['•', t]; return `<button type="button" class="ck-t${on.includes(t) ? ' on' : ''}${TRIG_RISK.includes(t) ? ' risk' : ''}" ${attr}="${esc(t)}" aria-pressed="${on.includes(t)}"><i>${trigIc(t)}</i><span>${esc(u[1])}</span></button>`; }).join('');
 }
+/* la réponse neutre de « Mon état » (28/12) : seule, elle décoche les autres */
+const ckNoneHtml = () => `<button type="button" class="ck-t ck-none" data-none aria-pressed="false"><i>${moIc('calm')}</i><span>Rien de spécial</span></button>`;
 function ckWhyHtml(on) {
   const why = on.map(t => { const u = TAG_UI[t]; if (!u) return ''; const st = trigStats(t); return `<div class="ck-why${TRIG_RISK.includes(t) ? ' risk' : ''}"><b>${esc(u[1])}</b><span>${esc(u[2])}</span>${st ? `<small>Après « ${esc(u[1].toLowerCase())} », tes ${st.n} dernières positions : <b class="${st.ok === st.n ? 'tc-ok' : 'tc-bad'}">${st.ok}/${st.n} conformes</b>.</small>` : ''}</div>`; }).join('');
   const seq = on.some(t => TRIG_RISK.includes(t)) ? `<div class="ck-seq">Séquence à risque pendant ${cfgN('recMin')} min : l’app exigera un avantage fort et refusera les trades « faible avantage » sans justification écrite.</div>` : '';
@@ -225,7 +227,7 @@ function relDetailHtml() {
   if (!a || !detailPending()) return '';
   const left = pauseLeft(), k = left > 0 ? 'hot' : (stateKey(a.level, a.urge) || 'calm'), S = CK_STATE[k], on = a.triggers || [];
   const foot = left > 0 ? '' : on.length || a.note ? '<button type="button" class="small-btn" data-rdone>C’est noté</button>'
-    : (k === 'calm' || k === 'cold') ? '<button type="button" class="small-btn ck-clear" data-rclear>✓ Rien de tout ça</button><button type="button" class="ghost small-btn" data-rpass>Plus tard</button>'
+    : (k === 'calm' || k === 'cold') ? '<button type="button" class="small-btn ck-clear" data-rclear>Rien de spécial</button><button type="button" class="ghost small-btn" data-rpass>Plus tard</button>'
     : '<button type="button" class="ghost small-btn" data-rpass>Plus tard</button>';
   return `<div class="ckin ck-${k}">
     <div class="ck-h"><span class="ck-e">${hmIc(k === 'hot' ? 'stop' : k === 'tense' ? 'alert' : k === 'cold' ? 'wait' : 'temp')}</span><div><b>${S[1]}${left > 0 ? ` · pause ${left} min` : ''}</b><small>${S[2]}</small></div></div>

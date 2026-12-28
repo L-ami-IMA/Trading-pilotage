@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     for W,H in ((412,780),(360,640),(320,568)):
         ctx,p,e=deb(b,W,H,signal=1); t=f'{W} : '; Y=[]
         for i,(k,v) in enumerate(Q):
-            n=p.locator('[data-cq=life] .lqt').count(); T(t+f'question {i+1} : chaque réponse a son dessin, tout tient',n==p.locator('[data-cq=life] .lqt svg').count()==(3 if k in ('q','r') else 2) and p.evaluate(TIENT)); x=p.locator('[data-cq=life] .lqt').first.bounding_box(); Y.append((round(x['y']),round(x['height']))); p.screenshot(path=f'vi-{W}-{i+1}.png')
+            n=p.locator('[data-cq=life] .lqt').count(); T(t+f'question {i+1} : chaque réponse a son dessin, tout tient',n==p.locator('[data-cq=life] .lqt svg').count()==(3 if k in ('q','t','r') else 2) and p.evaluate(TIENT)); x=p.locator('[data-cq=life] .lqt').first.bounding_box(); Y.append((round(x['y']),round(x['height']))); p.screenshot(path=f'vi-{W}-{i+1}.png')
             if i==0: T(t+'les boutons se détachent de la carte',p.evaluate("getComputedStyle(document.querySelector('.lqt')).backgroundColor!==getComputedStyle(document.querySelector('.cq.open')).backgroundColor"))
             rep(p,k,v)
         T(t+'les réponses restent à la même place d’une question à l’autre',max(y for y,_ in Y)-min(y for y,_ in Y)<=2,Y); p.wait_for_timeout(800)
@@ -37,5 +37,5 @@ with sync_playwright() as pw:
     # version complète : elle est après les cartes qui comptent, et n'en rouvre aucune
     ctx,p,e=deb(b,412,780); p.locator('[data-fxforce]').first.evaluate('x=>x.click()'); p.wait_for_timeout(400); p.evaluate("cfGo('life')"); p.wait_for_timeout(600); T('version complète : rangée sous « Ta tête » et « Si ça tourne mal »',p.evaluate("['head','loss'].every(k=>document.querySelector(`[data-cq=${k}]`).getBoundingClientRect().top<document.querySelector('[data-cq=life]').getBoundingClientRect().top)")); [rep(p,k,v) for k,v in Q]; p.wait_for_timeout(800); T('… finie : elle se replie, le bouton du bas mène à « Ta tête »',p.evaluate("CF.open===''") and 'Ta tête' in p.inner_text('#ppNext'),(p.evaluate('CF.open'),p.inner_text('#ppNext'))); p.screenshot(path='vi-tete.png'); ctx.close()
     # dans le Journal : trois questions, mêmes dessins
-    ctx,p,e=opened(b,'calme',360,700); p.evaluate("()=>{const d=document.createElement('div');d.className='fx-new';d.id='zz';d.innerHTML=fxLife('c',{q:'good'},true).h;$('home').prepend(d)}"); p.wait_for_timeout(300); T('fiche du Journal : trois cases, dessins compris',p.evaluate("document.querySelectorAll('#zz .lqs>*').length===3&&document.querySelectorAll('#zz .lqt svg').length===2")); p.screenshot(path='vi-journal.png'); T('aucune erreur',not e,e); ctx.close(); b.close()
+    ctx,p,e=opened(b,'calme',360,700); p.evaluate("()=>{const d=document.createElement('div');d.className='fx-new';d.id='zz';d.innerHTML=fxLife('c',{q:'good'},true).h;$('home').prepend(d)}"); p.wait_for_timeout(300); T('fiche du Journal : trois cases, dessins compris',p.evaluate("document.querySelectorAll('#zz .lqs>*').length===3&&document.querySelectorAll('#zz .lqt svg').length===3")); p.screenshot(path='vi-journal.png'); T('aucune erreur',not e,e); ctx.close(); b.close()
 print(f'{sum(R)} / {len(R)}')

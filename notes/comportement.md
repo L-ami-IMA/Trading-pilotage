@@ -33,6 +33,16 @@
   alerte lourde dans le ticket (`opWarn`), mais sans questionnaire ni « reprise » le lendemain si rien n'est arrivé (`volOnly`, `dayVol`). Avant d'arrêter : relit cTrader (`hmWaitRead`) et annule les ordres et
   entrées armées ANNONCÉS (un nouveau venu = on redemande) ; jamais le battement ni les marques du robot, jamais une position ouverte. Annulation pas confirmée = `ordKo` : la journée est arrêtée quand même et la carte propose « Vérifier ».
 
+## La peur d'agir compte aussi (28/12, son « Oui » aux cinq points)
+
+- Règle pour toute question : une réponse neutre existe, et la bonne réponse n'est jamais mise en doute. Un fait ou un rappel, pas un soupçon.
+- « Sans ta perte, tu prendrais ce trade ? » → « Oui » : `cfPlanTs` plus ancien que tout `riskContext` = « Ton plan est écrit depuis 13 h 35, avant ça. Tu peux le suivre. » Sinon « S'il tient sur le graphique seul, suis-le. » « Non » reste un refus. `cfBefore` suit `recMin` (sa fenêtre), plus une heure écrite en dur.
+- Mon état : « Quelque chose à signaler ? », « Rien de spécial » (`data-none`, décoche le reste ; `none`, et `checked` si calme ou froid).
+- Plan du jour : `OBST` a deux clés de plus. `dare` (ne pas oser) : sa parade est redite au feu vert (`cfBefore`), compté sur les fiches laissées par peur. `none` : aucune parade à écrire.
+- « Pas prise » : `chart` (le graphique me fait douter) et `fear` (peur d'y aller). `doubt` n'est plus proposé (`SKIP_OLD`) mais les anciennes fiches gardent leur mot. Ni l'un ni l'autre n'est de la discipline (`DISC_SKIP`). Évolution : « La peur t'a fait laisser 3 fiches, dont 2 au feu vert ».
+- Temps de vie : « Un œil de temps en temps » (`t: some`), neutre. « Je ne sais pas » compte toujours comme pollution : c'est sa règle.
+- Essais : `tests/neutre.py`.
+
 ## Plan du jour
 
 - PLAN DU JOUR (`beta/js/38-plan-jour.js`, refait le 23/12, à sa demande ; `pl*`, style « PLAN DU JOUR »). Une ligne (`hmPlanRow`), dépliée au toucher sur l'Accueil ET dans Préparer (`[data-dplan]`, même brouillon `planDraft`).

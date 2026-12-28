@@ -3267,3 +3267,6 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .mv>div{display:flex;gap:8px}.mv button{flex:1 1 0;min-height:50px;padding:0 8px;border:0;border-radius:16px;background:#22334b;color:#dbe7f5;font-size:15px;font-weight:700}.mv button.go{background:#2a639f;color:#fff}.mv button:active{filter:brightness(1.2)}
 .cv:has(#mvAsk) :is(#vtBar,#cvSelU){visibility:hidden}
 @keyframes mvIn{from{transform:translateY(12px);opacity:0}}@media(prefers-reduced-motion:reduce){.mv{animation:none}}
+
+/* « Rien de spécial » (Mon état) : toute la largeur, à plat, sous les six raisons (28/12) */
+#activation .ck-none{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;min-height:54px;padding:8px}#activation .ck-none.on{background:#1f6b48}

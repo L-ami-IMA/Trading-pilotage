@@ -74,9 +74,9 @@ function renderActLive() {
   $('actDiag').innerHTML = `<div class="act-diag ${dk}">${dt}</div>`;
   /* même check-in que les boutons rapides : question adaptée à l'état, tuiles, ce que chaque réponse déclenche */
   $('actCk').className = 'ckin act-ck ck-' + sk; $('actQ').textContent = CS[3];
-  if (!$('actTrig').children.length) $('actTrig').innerHTML = ckTilesHtml([], 'data-trig');
+  if (!$('actTrig').children.length) $('actTrig').innerHTML = ckTilesHtml([], 'data-trig') + ckNoneHtml();
   const tr = actSel('actTrig', 'data-trig'), risky = tr.filter(t => TRIG_RISK.includes(t));
-  $('actTrig').querySelectorAll('[data-trig]').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
+  $('actTrig').querySelectorAll('.ck-t').forEach(b => b.setAttribute('aria-pressed', b.classList.contains('on')));
   $('actTrigInfo').innerHTML = ckWhyHtml(tr);
   /* ce que l'enregistrement va déclencher, juste au-dessus du bouton */
   const will = [];
@@ -87,7 +87,7 @@ function renderActLive() {
   const sb = $('saveAct'); sb.className = 'act-save z-' + (isRed({ level: l, urge: u }) ? 'bad' : zg.k); sb.innerHTML = `Noter : ${CS[1].toLowerCase()}<small>ressenti ${l}, envie ${u}</small>`;
 }
 ['actRange', 'actUrgeRange'].forEach(id => $(id).addEventListener('input', () => { $('actDone').innerHTML = ''; renderActLive(); }));
-$('actTrig').onclick = e => { const b = e.target.closest('[data-trig]'); if (!b) return; ordVib(8); b.classList.toggle('on'); renderActLive(); };
+$('actTrig').onclick = e => { const b = e.target.closest('.ck-t'); if (!b) return; ordVib(8); const on = b.classList.toggle('on'), none = 'none' in b.dataset; if (on) $('actTrig').querySelectorAll(none ? '[data-trig]' : '[data-none]').forEach(x => x.classList.remove('on')); renderActLive(); };
 $('actCtx').onclick = e => { const b = e.target.closest('[data-ctx]'); if (b) { ordVib(8); b.classList.toggle('on'); } };
 function openActPage() {
   const a = acts[0];
@@ -112,6 +112,7 @@ $('saveAct').onclick = async () => {
     }
   }
   const entry = { date: new Date().toISOString(), level, urge, triggers: actSel('actTrig', 'data-trig'), ctx: actSel('actCtx', 'data-ctx'), note: $('actNote').value.trim() };
+  if ($('actTrig').querySelector('[data-none].on')) { entry.none = true; if (['calm', 'cold'].includes(stateKey(level, urge) || 'calm')) entry.checked = true; } /* « Rien de spécial » : même trace que sur l'Accueil */
   const nextActs = [entry, ...acts];
   try {
     await dbPut('meta', { id: 'acts', items: nextActs });
@@ -199,7 +200,7 @@ function renderActs() {
   $('actHistory').innerHTML = acts.slice(0, 30).map(a => {
     const ts = toTs(a.date), dl = dayLabel(ts), z = stZone(a.level, a.urge); let head = '';
     if (dl !== lastDay) head = (dl !== todayL && !opened ? (opened = true, '<details class="act-old"><summary>Jours précédents</summary>') : '') + `<div class="act-hday">${dl}</div>`;
-    lastDay = dl; const tags = [...(a.triggers || []).map(t => (TAG_UI[t] || [, t])[1]), ...(a.ctx || [])], h = new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
+    lastDay = dl; const tags = [...(a.triggers || []).map(t => (TAG_UI[t] || [, t])[1]), ...(a.none && !a.checked ? ['rien de spécial'] : []), ...(a.ctx || [])], h = new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
     return `${head}<div class="act-hi" style="--z:${z.c}"><em>${h}</em><i>${a.level}</i><div><b>${CK_STATE[stateKey(a.level, a.urge) || 'calm'][1]}<span>envie ${a.urge}${a.checked ? ', calme vérifié' : ''}</span></b>${tags.length ? `<small>${tags.map(esc).join(', ')}</small>` : ''}${a.note ? `<small class="q">« ${esc(a.note)} »</small>` : ''}</div></div>`;
   }).join('') + (opened ? '</details>' : '') || '<div class="en-0"><p>Aucun relevé.</p></div>';
   if ($('activation').classList.contains('active')) { renderActDay(); renderActInsight(); }
