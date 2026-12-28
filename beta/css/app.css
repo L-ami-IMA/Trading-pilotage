@@ -3326,3 +3326,6 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .mi-u{position:absolute;left:0;top:0;display:flex;align-items:center;gap:1px;height:26px;padding:0 5px 0 9px!important;border-radius:13px 0 11px 0;background:#22344cf2;font-size:12.5px;font-weight:750}.mi-u .ci{width:14px;height:14px}.mi-u::after{content:"";position:absolute;left:-4px;top:-4px;width:58px;height:44px}
 .cv.back .cv-mi{pointer-events:none}.cv:has(.cv-mi.on:not(.hide)) .cv-hint{left:auto;right:62px;transform:none;max-width:calc(61% - 76px)}
 @media(orientation:landscape) and (max-height:500px){.cv-mi.on{width:170px;height:96px}.cv:has(.cv-mi.on:not(.hide)) .cv-hint{max-width:50%}}
+
+/* ce qu'il a dit dans le ticket, redit dans la fiche (36-envie.js) */
+.fn.sf-tk{margin:8px 2px 10px}.fn.sf-tk b{color:#e6eefa}.fn.sf-tk:empty{display:none}

@@ -459,9 +459,10 @@ function ordToPrep() {
     const F = ORD_PLF.t; lkWrite(F, 'price', T.ln ? { did: T.ln.did, geo: T.ln.geo } : null, T.inst); lkWrite(F, 'sl', T.lk.sl, T.inst); lkWrite(F, 'tp', T.lk.tp, T.inst); } /* les lignes suivent dans la fiche */
   if (X.S && X.lot > ordLotMin(X.S) + 1e-9) set('tLotPlan', ordRaw(X.lot, 3));
   if (T.exit.m !== 'tp') { $('tExitMode').value = T.exit.m; if (T.exit.m === 'trail') $('tTrailD').value = String(T.exit.d); else { $('tBeR').value = String(T.exit.be); $('tTrailAt').value = String(T.exit.at); } }
+  const said = sfToFiche(sfOf(T), sfKnown(T)); /* 36-envie.js */
   ordDraftClear(ordSlot(T)); OT = null;
   go('prepare'); prepShow(); setPTab('uts'); updatePrepareStatus(); saveDraftT();
-  if (dir) toast('📋 Tes niveaux sont dans la fiche. Reste ta lecture et ta raison.');
+  if (dir) toast(`Tes niveaux${said ? ' et tes réponses' : ''} sont dans la fiche. Reste ta lecture et ta raison.`);
 }
 async function ordLoadSpec() {
   if (!OT) return;

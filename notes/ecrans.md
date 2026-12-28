@@ -20,7 +20,9 @@
     d'entrée) · Break even · Stop / TP · clôtures. Stop en gain = Stop / TP ; renfort = dans la fiche. Plus de listes « en cours » dans Préparer.
   · Voie « Préparées » : ⚡ Passer l'ordre (`data-ord-go`, direct au ticket si tout est vert) ; ordre en attente (`ordPendOf`) → Graph / Gérer l'ordre,
     jamais « pas prise » tant que l'ordre vit. Ordre annulé appli fermée → `status: 'gone'` (`ordReconcile`).
-  · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « Préparer » du ticket libre emporte ses niveaux (`ordToPrep`).
+  · Brouillon du ticket : la clé contient les niveaux de la fiche (fiche modifiée = nouveaux niveaux). « Préparer » du ticket libre emporte ses niveaux (`ordToPrep`) et ses réponses (`sfToFiche`, 36) ; pareil pour une entrée armée sans fiche.
+    Le lieu est coché dans « Où es-tu ? », sa question ouverte, corrigible ; un lieu déjà répondu n'est pas touché, et ce que l'appli lit sur ses traits passe devant (son lieu s'y ajoute). « Que fait-il » et « ce qui te pousse » sont seulement REDITS
+    (`tFx.tk`, 6 h) : la fiche ne pose plus la première, et l'envie dite dans le ticket n'est pas cochée à sa place dans « Ta tête ».
   · Fiche d'une position cTrader : entrée, lot, heures, sortie, résultat, BE / partiel / suiveur en lignes de faits (`.ct-facts`, « corriger » pour ouvrir, `emFacts`) ;
     « en profit ? pic ? » rempli par les bougies M1 (`ctPeakScan`, 0,1 à 0,5 R = la question reste).
   · SÉCURITÉ : après un toucher sur le graphique, le ticket ignore 450 ms de clics (`ordTapGuard`) : il change de taille sous le doigt, le même toucher tombait sur « Vendre ».

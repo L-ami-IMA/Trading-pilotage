@@ -324,6 +324,7 @@ async function opPrepStart(sid, btn) {
   { const F = ORD_PLF.t; lkWrite(F, 'price', { did: s.did, geo: s.geo }, s.inst); if (s.lk) { lkWrite(F, 'sl', s.lk.sl, s.inst); lkWrite(F, 'tp', s.lk.tp, s.inst); } }
   if (pv) set('tRisk', String(Math.ceil(s.slD * s.lot * pv * 100 - 1e-6) / 100)); /* arrondi au-dessus : 0,422 € n'est pas « au-delà de 0,42 » */
   if (X.m) { set('tExitMode', X.m); if (X.m === 'trail') set('tTrailD', String(X.d || 1)); if (X.m === 'betrail') { set('tBeR', String(X.be || 1)); set('tTrailAt', String(X.at || 2)); } }
+  sfToFiche(s.sf, sfKnown({ ln: { geo: g || s.geo, kind: s.kind } }));
   await ctSave({ prepLn: { sid, at: new Date().toISOString() } });
   ['tInstrument', 'tDirection', 'tExitMode'].forEach(k => $(k).dispatchEvent(new Event('change', { bubbles: true })));
   if (typeof syncSeg === 'function') syncSeg();
