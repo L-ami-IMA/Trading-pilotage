@@ -46,7 +46,7 @@ with sync_playwright() as pw:
     T('une copie de l’appli a été faite juste avant',p.evaluate("BK.list.some(x=>/reprise$/.test(x.id))")); T('la bêta n’a pas changé',beta(ctx,FIN)==zb)
     # ---------- 3. voir, puis Journal ----------
     tape(p,'.bt-sh .nx-go'); p.wait_for_timeout(2500); T('« Voir le graphique » : le bon instrument, ses traits',p.evaluate("CV.on&&CV.inst")=='DAX' and p.evaluate("cvDrList().length")==5,p.evaluate("[CV.on,CV.inst]")); p.screenshot(path='/tmp/essais/rep-3-graph.png'); p.evaluate("chartClose()"); p.wait_for_timeout(300)
-    p.evaluate("go('analyses')"); p.wait_for_timeout(500); T('Journal, Idées : « déjà tradée »','déjà tradée' in p.inner_text('#aList')); p.screenshot(path='/tmp/essais/rep-4-idees.png')
+    p.evaluate("()=>{go('analyses');aOpen.end=true;renderAnalyses()}"); p.wait_for_timeout(500); T('Journal, Idées, terminées : « Déjà tradée »','Déjà tradée' in p.inner_text('#aList')); p.screenshot(path='/tmp/essais/rep-4-idees.png')
     # ---------- 4. deuxième passage ----------
     p.reload(); p.wait_for_timeout(1800); F2=p.evaluate(FIN); T('tout est encore là après un rechargement',F2['d']==F['d'] and F2['a']==F['a']); reg(p); tape(p,'#btRow [data-bt=open]'); p.wait_for_timeout(700); T('deuxième passage : tout est déjà ici','déjà ici' in sheet(p),sheet(p)); tape(p,'.bt-sh .nx-go')
     p.evaluate("async()=>{await cvDrLoad();CV.drAll.DAX=CV.drAll.DAX.filter(d=>d.id!=='b1');cvDrSave()}"); p.wait_for_timeout(300); tape(p,'#btRow [data-bt=open]'); p.wait_for_timeout(700); T('un trait repris puis effacé ici n’est pas reproposé','déjà ici' in sheet(p),sheet(p)); tape(p,'.bt-sh .nx-go'); T('aucune erreur',not e,e); ctx.close()

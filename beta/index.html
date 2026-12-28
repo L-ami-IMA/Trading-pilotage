@@ -86,12 +86,10 @@
 
   <!-- ANALYSES -->
   <section id="analyses" class="page">
-    <div class="jsw"><button type="button" class="" onclick="go('journal')">Positions</button><button type="button" class="on" onclick="go('analyses')">Idées</button></div>
+    <div class="jsteps" role="tablist" aria-label="Étapes"></div>
     <div class="card" id="aListCard">
-      <select id="aSuiteF" class="hide" aria-hidden="true"><option value=""></option><option value="opp">opp</option><option value="wait">wait</option><option value="none">none</option></select>
-      <div id="aTop" class="hide">
-        <h2 id="aCount" class="jh2"></h2>
-        <div class="jbar2"><div id="aLeg"></div><button type="button" class="jfb" id="aFiltBtn" aria-label="Rechercher et filtrer" aria-expanded="false"></button></div>
+      <div id="aTop" class="jbar2 hide">
+        <h2 id="aCount" class="jh2"></h2><button type="button" class="jfb" id="aFiltBtn" aria-label="Rechercher et filtrer" aria-expanded="false"></button>
       </div>
       <div id="aFilt" class="jfilt hide">
         <input id="aSearch" type="search" placeholder="Un mot de ta lecture, un instrument" autocomplete="off" aria-label="Rechercher">
@@ -295,12 +293,14 @@
   <!-- POSITION DÉJÀ EXÉCUTÉE -->
   <!-- JOURNAL -->
   <section id="journal" class="page">
-    <div class="jsw"><button type="button" class="on" onclick="go('journal')">Positions</button><button type="button" class="" onclick="go('analyses')">Idées</button></div>
+    <div class="jsteps" role="tablist" aria-label="Étapes"></div>
     <div class="card" id="jListCard">
-      <select id="jStatus" class="hide" aria-hidden="true"><option value=""></option><option value="ok">ok</option><option value="ko">ko</option><option value="bil">bil</option><option value="prep">prep</option><option value="open">open</option><option value="done">done</option><option value="today">today</option><option value="review">review</option><option value="retro">retro</option><option value="impulse">impulse</option><option value="skip">skip</option></select>
+      <select id="jStatus" class="hide" aria-hidden="true"><option value=""></option><option value="ok">ok</option><option value="ko">ko</option><option value="bil">bil</option><option value="today">today</option><option value="review">review</option><option value="retro">retro</option><option value="impulse">impulse</option><option value="skip">skip</option></select>
       <select id="jMode" class="hide" aria-hidden="true"><option value=""></option><option value="Scalping">Scalping</option><option value="Day trading">Day trading</option><option value="Swing">Swing</option></select>
       <input id="jSearch" type="hidden" value="">
-      <div id="jOpen"></div>
+      <div id="jOpen" data-jp="live"></div>
+      <div id="jWait" class="hide" data-jp="wait"></div>
+      <div class="hide" data-jp="done">
       <div id="jTop" class="jtop hide">
         <h2 id="jHead"></h2>
         <div id="jFr" data-noswipe></div>
@@ -310,7 +310,8 @@
       <div id="jFilt" class="jfilt hide"></div>
       <div id="jAct"></div>
       <div id="tList"></div>
-      <button type="button" class="linkbtn jext" data-nx-open></button>
+      </div>
+      <button type="button" class="linkbtn jext" data-nx-open data-jp="live done"></button>
     </div>
     <div id="tDetail" class="card hide"></div>
   </section>
@@ -477,6 +478,7 @@
 <script src="js/73-portee.js"></script>
 <script src="js/74-ecrire-face.js"></script>
 <script src="js/75-ligne-armee.js"></script>
+<script src="js/76-journal-etapes.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>

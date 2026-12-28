@@ -70,7 +70,7 @@ function daGo(e) {
   OT.typeAuto = false; chartOpen(); cvSet(e.inst, line && CV_UTS.includes(e.geo.ut) ? e.geo.ut : CV.ut); ordOpen({ fresh: false });
 }
 document.addEventListener('click', async ev => {
-  if (ev.target.closest('[data-da-all]')) { ordVib(8); go('journal'); $('jStatus').value = 'skip'; renderTrades(); return; }
+  if (ev.target.closest('[data-da-all]')) { ordVib(8); jDone('skip'); return; }
   const b = ev.target.closest('[data-da-go],[data-da-see],[data-da-no]'), c = b && b.closest('[data-da]'); if (!c || b.disabled) return;
   const e = daList().find(x => x.id === c.dataset.da); if (!e) return; ordVib(8);
   if (b.hasAttribute('data-da-no')) { b.disabled = true; await daMark(e.id, 'no'); renderAll(); return; }

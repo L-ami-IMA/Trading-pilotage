@@ -42,6 +42,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `faits.py` (4 min) : vert, orange, rouge sur plus de 20 000 combinaisons, puis au doigt sur quatre largeurs, à l'achat et à la vente ; exceptions, droit d'exposition, anciennes fiches.
 - `matin.py` (30 s) : « Pendant ton absence », ce que chaque ligne a vécu, 6 000 nuits au hasard.
 - `notetrait.py` (1 min) : le mot d'un trait : barre, roue du plein écran, suit le trait, autres UT, photos, fichiers.
+- `fil.py` (2 min) : le Journal par étapes (où il s'ouvre, doigt, glissé, retour), rien de caché, idées rangées par ce qu'elles demandent, « Pas prise » en cours de saisie, cinq tailles d'écran.
 - `portee.py` (1 min 30) : le rebond possible par passage sur des bougies connues, montré dans la décision sans juger, réseau lent ou refus ; le ratio dans Évolution.
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.
 - `risque.py` (30 s) : entrée sur ligne partie loin du prix prévu : risque, stop, échelle et R comptés depuis le stop réellement en place.

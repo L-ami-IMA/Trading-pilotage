@@ -4,8 +4,10 @@
 const SCREENS = [
   { page: 'home' },
   { page: 'prepare' },
-  { page: 'journal' },
-  { page: 'analyses' },
+  { page: 'analyses', jst: 'idea' },
+  { page: 'journal', jst: 'wait' },
+  { page: 'journal', jst: 'live' },
+  { page: 'journal', jst: 'done' },
   { page: 'evolution', etab: 'week' },
   { page: 'evolution', etab: 'disc' },
   { page: 'evolution', etab: 'stats' },
@@ -13,11 +15,13 @@ const SCREENS = [
 ];
 function curScreen() {
   if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
+  if (curPage === 'journal') return SCREENS.findIndex(x => x.jst === jStep);
   return SCREENS.findIndex(x => x.page === curPage);
 }
 /* ce qui bouge sous le doigt : le sous-écran si on reste sur la même page, sinon la page entière */
 function swipePart(page) {
   if (page === 'evolution') return $('evolution').querySelector('.epanel.on');
+  if (page === 'journal') return $('jListCard');
   return null;
 }
 function swipeTarget(n) {
@@ -26,7 +30,8 @@ function swipeTarget(n) {
 }
 function gotoScreen(i, dir) {
   const sc = SCREENS[i], same = sc.page === curPage;
-  if (!same) go(sc.page);
+  if (!same && !(sc.jst && ['journal', 'analyses'].includes(curPage))) go(sc.page);
+  if (sc.jst) jGo(sc.jst); /* l'étape voisine, pas celle où le Journal s'ouvrirait */
   if (sc.etab) setETab(sc.etab);
   const el = (same && swipePart(sc.page)) || $(sc.page);
   el.classList.remove('slide-l', 'slide-r');

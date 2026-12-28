@@ -26,8 +26,8 @@ with sync_playwright() as pw:
         tx=p.locator('#evolution').inner_text(); T(f'période {d}','NaN' not in tx and 'undefined' not in tx)
     # Accueil : goCommit ; Journal : frise sans changement d'écran
     p.evaluate("go('home')"); p.wait_for_timeout(200); p.evaluate("goCommit()"); p.wait_for_timeout(900); T('aller à l’engagement',p.locator('#evCommit').bounding_box()['y']<700)
-    p.evaluate("go('journal')"); p.wait_for_timeout(300)
-    p.evaluate("""()=>{const f=document.querySelector('#jFrise'),r=f.getBoundingClientRect(),t=(x)=>new Touch({identifier:1,target:f,clientX:x,clientY:r.top+40});const ev=(k,x)=>f.dispatchEvent(new TouchEvent(k,{bubbles:true,cancelable:true,touches:k==='touchend'?[]:[t(x)],changedTouches:[t(x)]}));ev('touchstart',300);for(let x=290;x>100;x-=20)ev('touchmove',x);ev('touchend',100)}"""); p.wait_for_timeout(500); T('glisser sur la frise ne change pas d’écran',p.evaluate('curPage')=='journal')
+    p.evaluate("go('journal');jGo('done')"); p.wait_for_timeout(300)
+    p.evaluate("""()=>{const f=document.querySelector('#jFrise'),r=f.getBoundingClientRect(),t=(x)=>new Touch({identifier:1,target:f,clientX:x,clientY:r.top+40});const ev=(k,x)=>f.dispatchEvent(new TouchEvent(k,{bubbles:true,cancelable:true,touches:k==='touchend'?[]:[t(x)],changedTouches:[t(x)]}));ev('touchstart',300);for(let x=290;x>100;x-=20)ev('touchmove',x);ev('touchend',100)}"""); p.wait_for_timeout(500); T('glisser sur la frise ne change pas d’écran',p.evaluate('[curPage,jStep]')==['journal','done'])
     print(' erreurs',e); T('aucune erreur',not e); ctx.close()
     for w in (360,320,768):
         ctx,p,e=opened(b,'plein',w); p.evaluate(RICH); p.evaluate("go('evolution')"); ov=[]

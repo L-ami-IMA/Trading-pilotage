@@ -162,7 +162,7 @@ const xcHandler = async e => {
       trades = trades.filter(x => x.id !== t0.id); skipped.push(rec);
       renderAll();
       if (DISC_SKIP.includes(reason)) fwPassed({ signal: 'Le signal n’est pas venu', state: 'Ton état n’était pas bon', limit: 'Ta limite était atteinte', invalid: 'Le scénario ne tenait plus' }[reason] || 'Rangée dans « Pas prises »');
-      else toast(`Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal › 🚫 Pas prises.`);
+      else toast(`Notée comme pas prise. Tu as ${plur(skipped.length, 'position abandonnée')} dans Journal, Finies.`);
     } catch (err) { toast('Erreur : ' + err.message, true); }
     return;
   }
@@ -196,7 +196,7 @@ const xcHandler = async e => {
     toast(msg);
   } catch (err) { toast('Erreur : ' + err.message, true); }
 };
-$('tList').addEventListener('click', xcHandler);
+$('jWait').addEventListener('click', xcHandler);
 $('hTodo').addEventListener('click', xcHandler);
 
 /* --- accueil --- */
@@ -234,7 +234,7 @@ function statusBadgeCore(t) {
 }
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
-  const today = () => { $('jStatus').value = 'today'; renderTrades(); go('journal'); };
+  const today = jToday;
   if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };

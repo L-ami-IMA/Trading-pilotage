@@ -384,6 +384,7 @@ function pickFiles(cb) {
    ========================================================================== */
 function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (!fromPop && pageId === 'journal' && curPage !== 'journal' && typeof jEnter === 'function') try { jEnter(); } catch (e) { } /* ce qui vit d'abord */
   if (curPage === 'backup' && pageId !== 'backup') setLeave();
   curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
@@ -394,6 +395,7 @@ function go(pageId, fromPop) {
   syncDock();
   if (pageId === 'home') renderHome();
   if (pageId === 'journal' && typeof jOpenRender === 'function') try { jOpenRender(); } catch (e) { }
+  if (pageId === 'analyses' && typeof jStepsDraw === 'function') try { jStepsDraw(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'evolution') { ftRender(); ftLook(); }
   if (pageId === 'prepare') onEnterPrepare();

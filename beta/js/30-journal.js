@@ -1,5 +1,5 @@
 /* ==========================================================================
-   JOURNAL (refonte du 22/12) : se relire d'un coup d'œil, Positions ET Analyses.
+   JOURNAL (refonte du 22/12) : se relire d'un coup d'œil. La rangée Idées / En attente / En cours / Finies : 76-journal-etapes.js.
    · UNE COULEUR = UN SENS : vert = dans tes règles, rouge = un écart, bleu = bilan à faire. Le gain ou la perte se lit
      à la hauteur (au-dessus / au-dessous de zéro), jamais à la couleur : une perte propre est verte, un gain de chance est rouge.
    · LA FRISE = tes dernières positions côte à côte. On la parcourt au doigt, on touche la légende pour ne garder qu'une couleur.
@@ -122,35 +122,29 @@ function jRow(t, rv) {
   const cl = isClosed(t), tn = cl ? jTone(t) : 'live', N = jNotes(t, rv), when = jWhen(execTsOf(t)), ic = { ok: 'ok', bad: 'no', wait: 'pen' }[tn];
   return `<div class="jw"><button type="button" class="jr ${tn}" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${jArw(t.tDirection)}<small>${when}</small></b><span class="jr-s">${ic ? hmIc(ic) : ''}${esc(cl ? jWord(t, true) : stopState(t).label || 'En cours')}</span>${N.length ? `<small>${esc(N.join(', '))}</small>` : ''}</span><b class="jr-r">${cl ? jRes(t) : ''}${jLot(t) ? `<small>${jLot(t)}</small>` : ''}</b></button>${cl && processScore(t).pending ? jAskHtml(t) : ''}</div>`;
 }
-/* préparée, pas encore prise : ses niveaux et ses gestes */
-function jPrepRow(t) {
-  const px = pxTxt;
-  return `<div class="jw"><button type="button" class="jr prep" data-t="${t.id}">${jTrace(t)}<span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}</b><span class="jr-s">entrée ${esc(px(t.tEntryPlan))}, stop ${esc(px(t.tStop))}</span></span>${hmIc('go')}</button>${xcHtml(t, true)}</div>`;
-}
 const jSec = (h, r, body) => `<section class="js"><h3><span>${h}</span><i></i>${r}</h3><div class="js-l">${body}</div></section>`;
 
 /* ---------- filtres : la légende d'abord, le reste dans un tiroir ---------- */
-const J_MORE = [['today', 'Aujourd’hui'], ['review', 'Sortie à relire'], ['prep', 'Préparées'], ['open', 'En cours'], ['retro', 'Sans fiche avant'], ['impulse', 'Impulsives'], ['skip', 'Pas prises']];
+const J_MORE = [['today', 'Aujourd’hui'], ['review', 'Sortie à relire'], ['retro', 'Sans fiche avant'], ['impulse', 'Impulsives'], ['skip', 'Pas prises']];
 const jQ = () => $('jSearch').value.trim().toLowerCase(), jM = () => $('jMode').value;
 const jMatch = t => (t.tInstrument || '').toLowerCase().includes(jQ()) && (!jM() || t.tMode === jM());
 function jFiltHtml() {
   const st = $('jStatus').value, chip = (a, v, l, n, on) => `<button type="button" class="jx${on ? ' on' : ''}" data-${a}="${esc(v)}" aria-pressed="${!!on}">${esc(l)}${n !== '' ? `<i>${n}</i>` : ''}</button>`;
-  const T = trades.filter(jMatch), row = (l, h) => h ? `<div class="jx-r"><small>${l}</small><div>${h}</div></div>` : '';
+  const T = trades.filter(t => isClosed(t) && jMatch(t)), row = (l, h) => h ? `<div class="jx-r"><small>${l}</small><div>${h}</div></div>` : '';
   const cnt = (f, L) => { const m = {}; L.forEach(t => { const k = f(t); if (k) m[k] = (m[k] || 0) + 1; }); return Object.entries(m).sort((a, b) => b[1] - a[1]); };
-  const ins = cnt(t => String(t.tInstrument || '').trim(), trades), md = cnt(t => t.tMode, trades);
+  const ins = cnt(t => String(t.tInstrument || '').trim(), trades.filter(isClosed)), md = cnt(t => t.tMode, trades.filter(isClosed));
   return row('Montrer', J_MORE.map(([k, l]) => { const n = k === 'skip' ? skipped.filter(jMatch).length + daList().filter(daMatch).length : T.filter(t => passStatus(t, k)).length; return n || st === k ? chip('jst', k, l, n, st === k) : ''; }).join(''))
     + (ins.length > 1 ? row('Instrument', ins.map(([k, n]) => chip('jin', k, k, n, jQ() === k.toLowerCase())).join('')) : '')
     + (md.length > 1 ? row('Mode', md.map(([k, n]) => chip('jmd', k, k, n, jM() === k)).join('')) : '');
 }
 const jActive = () => { const st = $('jStatus').value, m = J_MORE.find(x => x[0] === st); return [m ? ['st', m[1]] : null, jQ() ? ['in', $('jSearch').value.toUpperCase()] : null, jM() ? ['md', jM()] : null].filter(Boolean); };
 
-/* ---------- en cours et armées : en tête, dès qu'elles existent ---------- */
-let jHeld = new Set(); /* fiches dont l'ordre est montré en tête : pas répétées dans « Préparées » */
-function jOpenRender() { const J = mlJournal(); jHeld = J.ids; setHtml($('jOpen'), J.h); }
+/* ---------- en cours et en attente : redessinés seuls quand cTrader parle ---------- */
+function jOpenRender() { const S = jState(); jLiveDraw(S); jPanes(); jStepsDraw(S); }
 
-/* ---------- l'écran Positions ---------- */
+/* ---------- l'écran : tout est dessiné, une seule étape est montrée (jPanes) ---------- */
 function renderTrades() {
-  syncSeg();
+  syncSeg(); $('jListCard').querySelector('.jext').textContent = typeof ordAvail === 'function' && ordAvail() ? 'Prise ailleurs que dans cTrader ? La noter' : 'Déjà en position ? La noter';
   const st = $('jStatus').value, act = jActive(), L = trades.filter(t => isClosed(t) && jMatch(t)).sort((a, b) => execTsOf(b) - execTsOf(a));
   jOpenRender();
   const lines = $('jFiltBtn'); lines.classList.toggle('on', jFold || act.length > 0); lines.setAttribute('aria-expanded', jFold);
@@ -159,7 +153,7 @@ function renderTrades() {
   const N = { ok: 0, bad: 0, wait: 0 }; L.forEach(t => N[jTone(t)]++);
   const cat = Object.entries(J_CAT).find(([, c]) => c[1] === st), sel = st ? new Set(L.filter(t => passStatus(t, st)).map(t => t.id)) : null, shown = sel ? L.filter(t => sel.has(t.id)) : L;
   if (jPick && !L.slice(0, J_BARS).some(t => t.id === jPick)) jPick = '';
-  $('jTop').classList.toggle('hide', !L.length || st === 'skip'); $('jFiltBtn').parentNode.classList.toggle('hide', !trades.length && !skipped.length);
+  $('jTop').classList.toggle('hide', !L.length || st === 'skip'); $('jFiltBtn').parentNode.classList.toggle('hide', !L.length && !skipped.length && !act.length && !daList().length);
   if (L.length) {
     const ev = N.ok + N.bad;
     setHtml($('jHead'), ev ? `<b>${N.ok}</b> position${N.ok > 1 ? 's' : ''} sur ${ev} dans tes règles` : 'Dis si ton plan a été respecté pour voir ta discipline');
@@ -167,17 +161,14 @@ function renderTrades() {
     setHtml($('jLeg'), Object.entries(J_CAT).filter(([k]) => N[k]).map(([k, [l, v]]) => `<button type="button" class="jl ${k}${cat && cat[0] === k ? ' on' : ''}" data-jcat="${v}" aria-pressed="${!!(cat && cat[0] === k)}" aria-label="${N[k]} ${l}"><i class="jd-o ${k}"></i><b>${N[k]}</b>${{ ok: 'tenue' + (N[k] > 1 ? 's' : ''), bad: 'écart' + (N[k] > 1 ? 's' : ''), wait: 'bilan' + (N[k] > 1 ? 's' : '') }[k]}</button>`).join(''));
   }
   if (st === 'skip') { jIds = []; renderSkipped(); return; }
-  const rv = new Set(reviewQueue().map(x => x.id)), P = trades.filter(t => !isClosed(t) && !isExec(t) && !jHeld.has(t.id) && jMatch(t) && passStatus(t, st)).sort((a, b) => toTs(b.tDate || b.created) - toTs(a.tDate || a.created));
+  const rv = new Set(reviewQueue().map(x => x.id));
   const pick = jShowAll ? shown : shown.slice(0, J_MAX), more = shown.length - pick.length, D = jGroups(pick, execTsOf);
   jIds = shown.map(t => t.id);
   const dayR = T => { const r = T.map(jR).filter(Number.isFinite); return r.length > 1 ? `<b>${rR(r.reduce((a, b) => a + b, 0))}</b>` : ''; };
-  const h = (P.length ? jSec(P.length > 1 ? 'Préparées' : 'Préparée', '', P.map(jPrepRow).join('')) : '')
-    + D.map(d => jSec(esc(d.l), dayR(d.T), d.T.map(t => jRow(t, rv)).join(''))).join('')
+  const h = D.map(d => jSec(esc(d.l), dayR(d.T), d.T.map(t => jRow(t, rv)).join(''))).join('')
     + (more > 0 ? `<button type="button" class="jmore2" data-jmore>${more > 1 ? `Voir les ${more} plus anciennes` : 'Voir la plus ancienne'}</button>` : '');
-  $('jListCard').querySelector('.jext').textContent = typeof ordAvail === 'function' && ordAvail() ? 'Prise ailleurs que dans cTrader ? La noter' : 'Déjà en position ? La noter';
-  const top = $('jOpen').innerHTML;
-  $('tList').innerHTML = h || (top ? '' : trades.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-jclr="all">Tout afficher</button></div>`
-    : `<div class="je big">${jEmptyArt()}<b>Ton journal commence ici</b><span>Chaque position y laissera son tracé. Tout part d’une fiche préparée avant l’entrée.</span><button type="button" class="ha-go" data-jnew>${hmIc('target')}Préparer une position</button></div>`);
+  $('tList').innerHTML = h || (act.length || trades.some(isClosed) ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-jclr="all">Tout afficher</button></div>`
+    : trades.length ? jNone('Aucune position finie', 'Chacune y laissera son tracé, une fois fermée.') : `<div class="je big">${jEmptyArt()}<b>Ton journal commence ici</b><span>Chaque position y laissera son tracé. Tout part d’une fiche préparée avant l’entrée.</span><button type="button" class="ha-go" data-jnew>${hmIc('target')}Préparer une position</button></div>`);
 }
 const jEmptyArt = () => '<svg class="jt big" viewBox="0 0 220 90" aria-hidden="true"><line x1="0" x2="220" y1="14" y2="14" class="lv"/><line x1="0" x2="220" y1="78" y2="78" class="lv"/><path class="pv" d="M12 56C70 56 60 70 96 62S150 14 206 14"/><circle cx="12" cy="56" r="5" class="o"/></svg>';
 
@@ -265,39 +256,36 @@ $('tDetail').addEventListener('click', async e => {
 });
 
 /* ==========================================================================
-   Idées (avant le 24/12 : « Analyses ») : la même liste, avec la structure dessinée à la place du tracé
+   Idées (avant le 24/12 : « Analyses ») : rangées par ce qu'elles demandent, les terminées repliées (lignes et groupes : 76-journal-etapes.js)
    ========================================================================== */
-var aFold = false;
-const A_CAT = { opp: ['ok', 'niveaux'], wait: ['warn', 'attente'], none: ['grey', 'lecture'] }, aCat = a => a.aNextKind === 'opp' ? 'opp' : a.aNextKind === 'wait' ? 'wait' : 'none';
+var aFold = false, aOpen = { old: false, end: false };
 const aSeen = u => UTS.map(([k]) => k).filter(k => (u || {})[k] && u[k].trend);
 function renderAnalyses() {
   syncSeg();
-  const q = $('aSearch').value.toLowerCase().trim(), su = $('aSuiteF').value, per = Number($('aPeriod').value) || 0;
-  $('aFiltBtn').classList.toggle('on', aFold || !!q || !!per); $('aFiltBtn').setAttribute('aria-expanded', aFold); $('aFilt').classList.toggle('hide', !aFold);
+  const q = $('aSearch').value.toLowerCase().trim(), per = Number($('aPeriod').value) || 0, filt = !!q || !!per;
+  $('aFiltBtn').classList.toggle('on', aFold || filt); $('aFiltBtn').setAttribute('aria-expanded', aFold); $('aFilt').classList.toggle('hide', !aFold);
   const base = analyses.filter(a => !q || [a.aName, a.aInstrument, a.aUT, a.aType, a.aReading, a.aScenario, a.aNote, ...Object.values(a.uts || {}).map(u => u.note)].some(x => String(x || '').toLowerCase().includes(q)))
-    .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5).sort((a, b) => toTs(b.aDate || b.created) - toTs(a.aDate || a.created));
-  const N = { opp: 0, wait: 0, none: 0 }; base.forEach(a => N[aCat(a)]++);
-  const arr = su ? base.filter(a => aCat(a) === su) : base, used = base.filter(a => posOf(a).length).length;
+    .filter(a => !per || toTs(a.aDate || a.created) >= Date.now() - per * 864e5), G = aGroups(base), you = G.came.length + G.opp.length;
   $('aTop').classList.toggle('hide', !analyses.length);
-  setHtml($('aCount'), `<b>${base.length}</b> idée${base.length > 1 ? 's' : ''}${used ? `, ${used} suivie${used > 1 ? 's' : ''} d’une position` : ''}`);
-  setHtml($('aLeg'), Object.entries(A_CAT).filter(([k]) => N[k]).map(([k, [tn, l]]) => `<button type="button" class="jl ${tn}${su === k ? ' on' : ''}" data-acat="${k}" aria-pressed="${su === k}"><i class="jd-o ${tn}"></i><b>${N[k]}</b>${l}</button>`).join(''));
-  const row = a => {
-    const im = (a.images || []).find(x => x && x.data), K = aSeen(a.uts), c = aCat(a), up = K.filter(k => a.uts[k].trend === 'up').length, dn = K.filter(k => a.uts[k].trend === 'down').length, ps = posOf(a), done = ps.filter(isClosed);
-    const rs = done.map(jR).filter(Number.isFinite), rated = done.filter(t => ['ok', 'partial', 'ko'].includes(t.close?.read)), ok = rated.filter(t => t.close.read === 'ok').length;
-    const say = c === 'opp' ? `${a.aOppDir === 'Vente' ? '▼ Vente' : a.aOppDir === 'Achat' ? '▲ Achat' : 'Opportunité'}${ps.length || a.end || a.rd ? '' : ' à préparer'}` : c === 'wait' ? a.hit ? 'C’est arrivé' : a.watch ? wtTxt(a.watch) : 'En attente' : 'Lecture seule', fin = [a.end ? a.end.k === 'inv' ? 'invalidée' : a.end.k === 'beta' ? 'déjà tradée' : 'rangée' : '', a.rd ? RC_L[a.rd.r] : ''].filter(Boolean).join(', ');
-    const out = ps.length ? `${plur(ps.length, 'position')}${rated.length ? `, scénario juste ${ok} fois sur ${rated.length}` : ps.length > done.length ? ', en cours' : ''}` : K.length ? (up === dn ? `${K.length} UT lues` : `${Math.max(up, dn)} UT sur ${K.length} en ${up > dn ? 'hausse' : 'baisse'}`) : '';
-    return `<div class="jw"><button type="button" class="jr an ${A_CAT[c][0]}" data-a="${a.id}">${im ? `<img src="${im.data}" alt="" loading="lazy">` : K.length ? ppUtPath(a.uts, K, 86, 48) : `<span class="jr-0">${hmIc('read')}</span>`}<span class="jr-m"><b>${a.aInstrument && !anaTitle(a).includes(a.aInstrument) ? esc(a.aInstrument) + ', ' : ''}${esc(anaTitle(a))}<small>${jWhen(toTs(a.aDate || a.created))}</small></b><span class="jr-s">${esc(say)}${fin ? `<i class="jr-f">${fin}</i>` : ''}</span>${out ? `<small>${out}</small>` : ''}</span>${rs.length ? `<b class="jr-r">${rR(rs.reduce((x, y) => x + y, 0))}</b>` : hmIc('go')}</button>${c === 'opp' && !ps.length && !a.end ? `<div class="jq"><button type="button" class="go" data-aprep="${a.id}">Préparer cette position</button></div>` : ''}</div>`;
-  };
-  $('aList').innerHTML = jGroups(arr, a => toTs(a.aDate || a.created)).map(d => jSec(esc(d.l), '', d.T.map(row).join(''))).join('') || (analyses.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-aclr>Tout afficher</button></div>`
-    : `<div class="je big">${jEmptyArt()}<b>Aucune idée pour l’instant</b><span>Tout part de la lecture du marché : une idée finit en position, ou rangée.</span><button type="button" class="ha-go" data-anew>${hmIc('read')}Commencer ma première idée</button></div>`);
+  setHtml($('aCount'), you ? `<b>${you}</b> à toi de jouer` : G.wait.length ? 'Rien à faire : le prix d’abord' : G.n ? 'Rien ne presse' : 'Aucune idée en cours');
+  const sec = (l, L, g) => L.length ? jSec(l, '', L.map(a => aRowLive(a, g)).join('')) : '';
+  /* repliées : ouvertes d'elles-mêmes quand on cherche, ou quand il n'y a rien d'autre à montrer */
+  const fold = (k, l, sub, body) => { const on = aOpen[k] || filt || !G.n && k === 'end'; return `<section class="js jfold"><button type="button" class="jfo" data-afold="${k}" aria-expanded="${on}"><span><b>${l}</b><small>${sub}</small></span>${hmIc('down')}</button>${on ? body() : ''}</section>`; };
+  const pos = G.end.filter(a => posOf(a).length).length;
+  setHtml($('aList'), sec('C’est arrivé', G.came, 'came') + sec('À préparer', G.opp, 'opp') + sec('J’attends', G.wait, 'wait') + sec('À finir', G.draft, 'draft') + sec(G.past.length > 1 ? 'Dépassées par le prix' : 'Dépassée par le prix', G.past, 'past')
+    + (G.old.length ? fold('old', `${G.old.length} oubliée${G.old.length > 1 ? 's' : ''}`, 'Plus touchée' + (G.old.length > 1 ? 's' : '') + ' depuis deux semaines', () => `<div class="js-l">${G.old.map(a => aRowLive(a, 'old')).join('')}</div>`) : '')
+    + (G.end.length ? fold('end', `${G.end.length} terminée${G.end.length > 1 ? 's' : ''}`, pos ? `dont ${pos} devenue${pos > 1 ? 's' : ''} une position` : 'rangées ou invalidées', () => jGroups(G.end, a => toTs(a.aDate || a.created)).map(d => jSec(esc(d.l), '', d.T.map(aRowEnd).join(''))).join('')) : '')
+    || (analyses.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-aclr>Tout afficher</button></div>`
+    : `<div class="je big">${jEmptyArt()}<b>Aucune idée pour l’instant</b><span>Tout part de la lecture du marché : une idée finit en position, ou rangée.</span><button type="button" class="ha-go" data-anew>${hmIc('read')}Commencer ma première idée</button></div>`));
+  if (curPage === 'analyses') jStepsDraw();
 }
-$('aSearch').oninput = renderAnalyses; $('aPeriod').onchange = $('aSuiteF').onchange = renderAnalyses;
+$('aSearch').oninput = renderAnalyses; $('aPeriod').onchange = renderAnalyses;
 $('aFiltBtn').onclick = () => { ordVib(8); aFold = !aFold; renderAnalyses(); };
 $('aFiltReset').onclick = () => { $('aSearch').value = ''; $('aPeriod').value = ''; renderAnalyses(); };
 $('aListCard').addEventListener('click', e => {
   const q = s => e.target.closest(s); let b;
-  if ((b = q('[data-acat]'))) { ordVib(8); $('aSuiteF').value = $('aSuiteF').value === b.dataset.acat ? '' : b.dataset.acat; renderAnalyses(); }
-  else if (q('[data-aclr]')) { ['aSearch', 'aPeriod', 'aSuiteF'].forEach(k => { $(k).value = ''; }); renderAnalyses(); }
+  if (q('[data-aclr]')) { ['aSearch', 'aPeriod'].forEach(k => { $(k).value = ''; }); renderAnalyses(); }
+  else if ((b = q('[data-afold]'))) { ordVib(8); const k = b.dataset.afold; aOpen[k] = b.getAttribute('aria-expanded') !== 'true'; renderAnalyses(); }
   else if (q('[data-anew]')) newTrade();
   else if ((b = q('[data-aprep]'))) { ordVib(8); positionFromAnalysis(b.dataset.aprep); }
   else if ((b = q('[data-a]'))) showA(b.dataset.a);

@@ -2132,8 +2132,6 @@ body:is([data-pt=uts],[data-pt=read],[data-pt=test]) #tCheckNotes{display:none} 
 :is(#journal,#analyses).active{max-width:560px;margin:auto}
 :is(#journal,#analyses) :focus-visible:not(input,textarea){outline:3px solid var(--blue);outline-offset:2px}
 :is(#jListCard,#aListCard,#tDetail,#aDetail).card{padding:0;margin:0;border:0;background:none}
-.jsw{display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:2px 0 14px;padding:4px;border-radius:16px;background:var(--hs)}
-.jsw button{min-height:44px;border-radius:12px;background:none;color:var(--soft);font-size:15.5px}.jsw button.on{background:#28619a;color:#fff;font-weight:700}
 :is(.jr,.jl,.jd-o,.jh,.j5 span).ok{--k:#3bc78b;--kt:#8ff0c4}:is(.jr,.jl,.jd-o,.jh,.j5 span).bad{--k:#ef6a75;--kt:#ff9aa3}:is(.jr,.jl,.jd-o,.jh,.j5 span):is(.wait,.live,.prep){--k:#5b9cff;--kt:#a9cdf8}:is(.jr,.jl,.jd-o).warn{--k:#f0a13b;--kt:#ffcf85}:is(.jr,.jl,.jd-o).grey{--k:#7f93ad;--kt:#b3c1d3}
 .jd-o{display:inline-block;flex:none;width:11px;height:11px;border-radius:50%;background:var(--k)}
 
@@ -2179,6 +2177,28 @@ body:is([data-pt=uts],[data-pt=read],[data-pt=test]) #tCheckNotes{display:none} 
 :is(#journal,#analyses) .jw{border-radius:18px;background:#17273e;overflow:hidden}:is(#journal,#analyses) .jw+.jw{box-shadow:none}:is(#journal,#analyses) .jw button.jr:active{background:#1f3350}
 #journal .jw>.jq{padding:10px 12px;background:#101d30}
 #jOpen .ml-r:not(.pend,.rsv){background:#17335a}#jOpen .ml-r:not(.pend,.rsv):active{background:#1d3f6e}#jOpen .ml-r:not(.pend,.rsv) .r-now{box-shadow:0 0 0 3px #17335a}
+
+/* LE JOURNAL PAR ÉTAPES (76-journal-etapes.js) : une rangée, dans l'ordre où une position se vit. Orange = on attend le prix, bleu = maintenant ; le reste est neutre */
+.jsteps{position:sticky;top:var(--subtop,56px);z-index:8;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;margin:-4px -12px 10px;padding:6px 12px 8px;background:var(--bg)}
+.jsteps button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;min-height:62px;margin:0;padding:6px 2px;border:0;border-radius:16px;background:var(--hs);color:var(--soft);font-size:13.5px;font-weight:600;white-space:nowrap;transition:background .15s,transform .09s}.jsteps button:active{transform:scale(.96)}
+.jsteps b{position:relative;display:grid;place-items:center;min-width:26px;height:26px;font-size:21px;font-weight:800;line-height:1;color:#dbe6f3;font-variant-numeric:tabular-nums}.jsteps .nil:not(.on) b{color:#62768f}.jsteps .hm-ic{width:22px;height:22px;stroke-width:2.6}
+.jsteps b i{position:absolute;top:-1px;right:-8px;width:9px;height:9px;border-radius:50%;background:#58a6ff}.jsteps b i.r{background:#ff5c6c}.jsteps .on b i.b{background:#cfe6ff}
+.jsteps .on{background:#2a4263;color:#fff}.jsteps .on b{color:#fff}.jsteps .live.on{background:#1f558f}.jsteps .wait.on{background:#5a3f14}
+.jsay{margin:4px 4px 12px;font-size:14.5px;line-height:1.35;color:var(--soft)}.jsay b{font-size:16.5px;color:#fff;font-variant-numeric:tabular-nums}.jsay em{font-style:normal;font-weight:700;color:#ff8a96}
+/* une attente et son geste = une seule carte */
+#jWait .ml-g{border-radius:17px;background:var(--or-s1);overflow:hidden}#jWait .ml-g .op-prep{width:calc(100% - 24px);min-height:46px;margin:2px 12px 12px;border:0;border-radius:13px;background:#1d3558;color:#dcebff;font-size:15px;font-weight:650}#jWait .ml-g .op-prep:active{transform:scale(.98)}
+#jOpen .ml{gap:9px}#jWait .ml{gap:9px;margin:0}:is(#jOpen,#jWait) .je{margin-top:6px}
+:is(#jWait,#aList)>.js:first-child{margin-top:14px}
+.jr-t{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;margin:1px 0 2px;font-size:15px;line-height:1.32;color:#dbe6f3}.jr-t::first-letter{text-transform:uppercase}
+.jr:is(.an,.prep){align-items:flex-start}.jr:is(.an,.prep)>.hm-ic{align-self:center}.rd .jr.prep .jr-s{color:var(--kt)}
+.jr-px{display:flex;gap:22px;padding:0 14px 11px;font-size:15.5px;font-weight:700;font-variant-numeric:tabular-nums}.jr-px small{display:block;font-size:12px;font-weight:500;color:var(--soft)}
+.rd>.xc.row{margin:0!important;padding:0 12px 12px;gap:8px}.rd .xc>button{flex:1;min-height:48px;margin:0;border-radius:13px;font-size:15px}.rd.past .xc .btn-green{background:#1d3558!important;color:#dcebff!important}.jr.prep{min-height:0;padding-bottom:8px}.jr.prep.grey{--kt:#b3c1d3}
+:is(.past,.old,.end) .jr.an>:first-child{opacity:.55}.jw:is(.past,.old,.end) .jr-t{color:#a9bad0}
+#aList .jq{padding:0 12px 12px}#aList .jq button{flex:1;min-height:46px}
+#aTop.jbar2{align-items:center;margin:0}#aTop .jh2{flex:1}
+.jfo{display:flex;align-items:center;gap:12px;width:100%;min-height:60px;padding:9px 16px;border-radius:18px;background:var(--hs);color:inherit;text-align:left}.jfo:active{background:var(--hs2)}.jfo span{flex:1;min-width:0}.jfo b{display:block;font-size:16px}.jfo small{font-size:13px;color:var(--soft)}.jfo .hm-ic{width:20px;height:20px;color:var(--soft);transition:transform .2s}.jfo[aria-expanded=true] .hm-ic{transform:rotate(180deg)}
+.jfold>.js{margin-top:18px!important}.jfold>.js-l{margin-top:9px}.jfold+.jfold{margin-top:9px!important}
+@media(max-width:360px){.jsteps button{font-size:12.5px}.rd .xc>button{padding:0 6px;font-size:14px;white-space:nowrap}.jr-px{gap:16px;font-size:14.5px}}
 
 /* fiche ouverte */
 .jn{display:flex;align-items:center;justify-content:space-between;margin:-2px 0 8px;font-size:14px;color:var(--soft)}.jn button{display:grid;place-items:center;width:52px;height:44px;border-radius:14px;background:var(--hs);color:#c8d6e8}.jn button:active{background:var(--hs2)}.jn button:disabled{opacity:.3}
@@ -2735,7 +2755,7 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 #fuWait .place-btn{margin-bottom:14px}#fuWaitMore{margin-top:10px}
 .pp-r .pp-keep{flex:0 0 auto;min-height:52px;padding:0 16px;border:0;border-radius:15px;background:#1b2d47;color:#dcebff;font-size:15.5px;font-weight:650}.pp-r .pp-keep.main{flex:1;background:#2f6fd0;color:#fff;font-size:16.5px;font-weight:700}.pp-r .pp-keep:active{transform:scale(.98)}
 .pa h4.pa-o{margin-top:18px}.capbig small{display:block}
-.idc.dead .xc .btn-green{background:#1b2d47;color:#dcebff}
+.idc.dead .xc .btn-green{background:#1b2d47!important;color:#dcebff!important}
 .idc .xc{flex-wrap:wrap}.idc .xc>button{min-height:46px;border-radius:13px;font-size:15px}
 /* tes lectures (55-lectures.js) : violet = lecture du marché, jamais de vert ni de rouge pour un résultat */
 .rc-h{display:block;font-size:21px}.rc-b{position:relative;height:14px;margin-top:13px;border-radius:9px;background:#22344c}.rc-b i{display:block;height:100%;border-radius:9px;background:#a08bf0}.rc-b u{position:absolute;top:-4px;bottom:-4px;width:3px;margin-left:-1.5px;border-radius:3px;background:#fff}
