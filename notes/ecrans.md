@@ -40,11 +40,15 @@
 ## Accueil
 
 - ACCUEIL (`beta/js/28-accueil.js`, refonte du 22/12, à sa demande : visuel, pratique, envie de venir). `renderHome` est là, tout en `hm*`, style en fin d'`app.css`.
-  · Ordre de l'écran : date + pastille cTrader · protocole · ANNEAU · positions ouvertes (`#hLive`, `#lane-live`) · une carte d'attention (`#hWatch`) · pause · plan du jour (une ligne,
-    `hmPlanRow`) · « Préparer une position » + 3 tuiles · À faire (`#hTodo`, une ligne dépliable par tâche, `#lane-<clé>`, la première ouverte) · Ta progression (20 cases, 7 jours) · Ton cap.
+  · PLUS LISIBLE (28/12, 12 h 45, sa demande). Avant : 1 550 à 2 650 px de haut, « À faire » sous la position ouverte, exposition dite deux fois, « Ton cap » à moitié vide. Maintenant, au calme, verdict, attention, plan et actions tiennent sur le premier écran (448 × 867).
+  · Ordre : date + pastille cTrader · protocole · ANNEAU à gauche, verdict à côté (même place avec ou sans position) · positions ouvertes (`#hLive`, `#lane-live`) · une carte d'attention (`#hWatch`) · pause ·
+    À FAIRE (`#hTodoSec` : `#hTodo`, une ligne par tâche, `#lane-<clé>`, puis les rappels `#hRemind`) · plan du jour · « Nouvelle idée » + Mon état, J'ai envie, J'arrête · Ta progression (UNE carte `.hz` : 7 jours, 20 cases, sa règle).
+    Rien qui presse (idées en cours, relecture de la semaine) = À faire passe APRÈS les actions (`.late`, `hmTodoTop`). Toutes les lignes sont fermées au départ : on voit la liste avant d'ouvrir.
+  · Enlevé : la phrase sous les 7 jours (les ronds le disent), « 80 € exposés » dans la carte d'une position seule quand la jauge de l'anneau le dit (sans ligne d'arrêt réglée, il reste), « 3 positions max » dans l'attention, le chiffre de l'anneau en Stop (une icône).
+  · PIÈGE : `_hit` (un bloc touché se redessine toujours) se pose sur le bloc écrit par `hmSet`, pas sur l'enfant direct de l'Accueil ; sinon un bouton « Je regarde… » reste bloqué. Essais : `accueil.py`, 24 cas de place.
   · L'anneau (`hmRing`) = un segment par position permise (`dayMaxPos`). Il est ENTIER le matin et s'use : plein = disponible, fin = utilisé (✓ / ✕ / horloge = bilan à faire), bleu = en cours.
     Règle de fond : rien ne récompense le nombre de trades (étude OSC : des points pour trader → 39 % de trades en plus) ; un jour sans position est un jour tenu. Pas de prix qui défilent ni de gain en €.
-    Position ouverte = anneau réduit (`.mini`). Toucher l'anneau = d'où viennent les chiffres (`hmInfoHtml`).
+    Position ouverte = anneau plus petit (`.mini`). Toucher l'anneau = d'où viennent les chiffres (`hmInfoHtml`).
   · « Clore ma séance » SUPPRIMÉ (plus de `syncLog` lu ; données anciennes gardées) : cTrader sait seul ce qui est ouvert, clôturé ou à relier → pastille `hmSync` (à jour / n à relier / injoignable), toucher = synchro.
   · Verdict : `hmVerdict` (ok / warn / bad). En Stop : ni « Préparer » ni « Graphique » proposés, « Relire mes positions du jour » si le jour a des positions.
   · Parade du plan affichée une seule fois : dans la carte d'attention si l'obstacle arrive (`hmRuleNow`), sinon dans la ligne du plan. Bilans attendus sous 48 h = 1ʳᵉ ligne d'À faire (`bil`).
@@ -84,7 +88,7 @@
     · ÉCARTÉ : « objectif touché avant le stop, comparé à 1 / (1 + R) » : le plafond se resserre quand le stop s'éloigne et saute de 0 à 140 points avec 36 cas.
     CONTRE ELLE, JUSQU'OÙ ? (28/12, son « Ok », après sa vente du DAX : biseau et canal cassés, retour vers son H3) : une question de plus (`F.to`). « Jusqu'à un niveau » = VERT, sans phrase, si la figure est cassée (triangle, canal, range ou oblique ; H1 ou plus, ou deux UT ; `fpFig`) et l'objectif sur sa prochaine ligne H3 ou plus, ou avant (`fpNext`). Sinon orange. « Plus loin » = orange.
     · Vérifié sur ses traits (`fpOut`) : dernière bougie close dehors, cassure de moins de 60 bougies, traits « ancien » compris (l'appli propose de les ranger juste après la cassure). Pas tracé = on le croit, et c'est dit. Après un signal : vert, l'ordre attend ; « Clôturé dehors » touché alors que ses bougies disent non = orange.
-    · Cassure vue par l'appli : « Ordre posé sur le niveau, tu serais dedans avant la cassure » n'est plus dit contre la tendance (c'était faux). AVEC la tendance, ce refus existe toujours même si la cassure est faite : à lui de décider.
+    · Cassure vue par l'appli : « Ordre posé sur le niveau, tu serais dedans avant la cassure » n'est plus dit (c'était faux). Depuis 12 h 45, son « Oui » : AVEC la tendance aussi. Pas encore cassé, ou pas tracé = refusé comme avant.
     · Compte pour le droit d'exposition comme un vert normal (il le sait). Sa ligne dans Évolution : « Retour vers un niveau ». L'autre trade de son image (achat du H3 devenu support, avec la tendance) passait déjà. Essais : `tests/niveau.py`.
     CONFRONTATION ALLÉGÉE (28/12, « une vraie usine à gaz », son « Ok ») : 2ᵉ position du jour ou heure inhabituelle, rien d'autre = le graphique puis « Ta tête » (`lastFx.mid`, `cfHeadOn`), sans perte acceptée, « mal fini » ni « Franchement ? ». Version longue : perte, série de gains, tendu ou chaud, risque au-dessus de l'habitude ou du droit, et aussi hors du plan du jour, gage, pollution (gardés : ce sont ses propres engagements).
     · « Ton temps de vie » : facultatif, rangé après les autres cartes (`order:9`), jamais ouvert tout seul, plus de bouton « Passer ».

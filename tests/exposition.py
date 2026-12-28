@@ -15,7 +15,7 @@ with sync_playwright() as pw:
     # une position, un ordre : les nombres
     ctx,p,e=mk(b,[A],[(906,100,1,24230,24170)]); x=p.evaluate(EX); T('1 lot × 40 pts = 40 €, 1 lot × 60 pts = 60 €, il reste le reste',x=={'lim':300,'loss':0,'eur':40,'wait':60,'free':260,'n':1,'nw':1,'unk':0},x)
     g=nb(p.inner_text('.hd .ex')); T('Accueil : exposé en %, disponible, et après l’ordre',all(s in g for s in ('40 € exposés, 13 %','260 € disponibles','60 €, 20 %','resterait 200 € au pire','Ou 240 € si ta position en cours finit à BE ou mieux')),g)
-    T('… carte de la position : sa part','40 € exposés, 13 %' in nb(p.inner_text('#hLive .lv-card')))
+    T('… une seule fois : dans l’anneau, pas répété sur la carte','40 € exposés, 13 %' in nb(p.inner_text('#hDial')) and 'exposés' not in p.inner_text('#hLive .lv-card'),p.inner_text('#hLive .lv-card'))
     T('… même total que la ligne d’arrêt (dayStats)',p.evaluate("Math.abs(dayStats().exposed-exNow().eur)<.01"))
     p.evaluate("mlShow('o906')"); p.wait_for_timeout(1200); c=nb(p.inner_text('#orMain .ml-o')); T('carte de l’ordre : montant, part, ce qu’il resterait, distance',all(s in c for s in ('60 € de plus si elle est prise, 20 %','Il te resterait 200 € au pire, 240 € si ta position en cours finit à BE ou mieux','81 pts','Graph','Annuler')),c)
     bb=[q.bounding_box() for q in p.locator('#orMain .ml-o .or-closes button').all()]; T('… boutons d’au moins 44 px',all(q['height']>=44 for q in bb),bb)

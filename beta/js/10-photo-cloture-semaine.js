@@ -395,8 +395,6 @@ function renderRemind() {
   else if (trades.length + analyses.length && bd.due)
     items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${bd.txt}</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');
-  box.className = 'tl-list' + (items.length ? '' : ' hide');
-  box.style.marginTop = '10px';
   box.innerHTML = items.join('');
   const rb = $('hReviewBtn'), eb = $('hExportBtn');
   if (rb) rb.onclick = async () => {
@@ -404,6 +402,7 @@ function renderRemind() {
     go('evolution');
   };
   if (eb) eb.onclick = () => $('export').click();
+  hmTodoTop();
 }
 
 /* l'écran Préparer à l'écran : barre du pouce à jour, en haut */

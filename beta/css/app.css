@@ -3204,3 +3204,28 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 @media(orientation:landscape) and (max-height:500px){.eg-w,.eg-n{display:none}}
 /* « Ton temps de vie » : après les cartes qui comptent */
 #cfCards{display:flex;flex-direction:column}#cfCards>[data-fxh]{display:contents}#cfCards [data-cq=life]{order:9}
+
+/* ---------- Accueil : ce qui sert sur le premier écran (28/12) ---------- */
+#home.active{gap:10px}#home .hm-day{margin:-6px 4px -6px}
+#home #hTodoSec,#home #hProgSec{margin-top:10px}#home .hm-sec>h2{margin-bottom:9px;font-size:17.5px}#hTodoSec.late{order:1}#hProgSec{order:2}#hTodoSec.hide{display:none}
+/* l'anneau à gauche, le verdict à côté : même place avec ou sans position ouverte */
+.hd{border-radius:22px;background:radial-gradient(circle at 66px 62px,color-mix(in srgb,var(--st) 22%,transparent),transparent 160px),var(--hs)}
+.hd-b{grid-template-columns:104px minmax(0,1fr) auto;gap:16px;padding:14px 16px;text-align:left}
+.hd:not(.mini) .hd-n{font-size:34px}.hd:not(.mini) .hr-s{stroke-width:19}.hd:not(.mini) :is(.hr-s.ok,.hr-s.wait,.hr-s.bad){stroke-width:8}.hd:not(.mini) .hr-m circle{r:15px}.hd:not(.mini) .hr-m path{transform:scale(1.5)}
+.hd-n .hm-ic{width:38px;height:38px}.hd.mini .hd-n .hm-ic{width:25px;height:25px}.hd-w b{font-size:25px}.hd-w small{line-height:1.3}.hd-w .p{margin-top:3px;font-size:13px;color:var(--soft)}.hd-w .p b{font-size:13.5px;font-weight:700;color:#fff;letter-spacing:0}
+.hd-st{align-items:flex-end;text-align:right}.hd.mini .hd-w .p{display:none}
+.hw{padding:2px 15px 12px}.fw{margin:0;padding:14px 16px}.fw p{font-size:17.5px}.fw>small{margin-top:6px}
+.hp{min-height:56px}.ha-go{min-height:58px}.ha .ha-t{min-height:60px;min-width:0;padding:9px 2px 8px}.ha .jext{margin-top:6px}
+/* une liste, une hauteur de ligne ; le rappel de la semaine a la même forme que le reste */
+.hl-h{min-height:58px;padding-block:8px}.hl-i{width:38px;height:38px}.hl+.hl{margin-top:8px}
+#home #hRemind{margin:0;border:0;background:none;border-radius:0}#hTodo:not(:empty)+#hRemind:not(:empty){margin-top:8px}#hRemind .todo-row{min-height:58px;padding:7px 9px 7px 15px;border:0;border-radius:18px;background:var(--hs)}#hRemind .todo-row+.todo-row{margin-top:8px}#hRemind .todo-row b{font-size:15.5px}#hRemind .todo-row small{font-size:13px;color:var(--soft)}#hRemind .small-btn{min-height:42px;border-radius:13px}
+/* la semaine, le palier et la règle : une seule carte */
+.hz{border-radius:18px;background:var(--hs);overflow:hidden}.hz>div:not(:empty)+div:not(:empty){border-top:1px solid #22344c}
+.hz :is(.hk,.hg,.hc){margin:0;border-radius:0;background:none}.hz .hk{padding:7px 8px}.hz .hk-d{min-height:60px;gap:4px;padding:4px 0}.hz .hk-d svg{width:30px;height:30px}
+.hz .hg{padding:11px 16px 13px}.hz .hg-h>b{font-size:20px}.hz .hg-b{margin-top:9px}.hz .hg-b i{height:11px;border-radius:4px}
+.hz .hc-g{grid-template-columns:minmax(0,1fr);gap:0}.hz .hc{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:1px 12px;width:100%;padding:10px 16px 12px}.hz .hc+.hc{border-top:1px solid #22344c}.hz button.hc:active{background:var(--hs2)}
+.hz .hc>small{grid-area:1/1}.hz .hc>b{grid-area:2/1}.hz .hc>.hc-p{grid-area:2/1}.hz .hc>span:last-child{grid-area:1/2/3/3;margin:0;max-width:132px;text-align:right;line-height:1.3}.hz .hc .gl{grid-area:3/1/4/3;margin:8px 0 0}
+/* position ouverte : ce que la carte de l'anneau dit déjà n'est pas répété */
+#hDial:has(.ex)~#hLive #lane-live>.lv-card .ex-l:not(.o,.ok){display:none} /* sans ligne d'arrêt réglée, l'anneau ne le dit pas : la ligne reste */
+@media(max-width:379px){.hd-b{grid-template-columns:86px minmax(0,1fr) auto;gap:11px;padding:12px}.hd-w b{font-size:21px}.hd-st b{font-size:16px}.hd:not(.mini) .hd-n{font-size:29px}.ha .ha-t{font-size:13px}.hz .hc>span:last-child{max-width:104px}}
+@media(max-width:340px){.hd-b{grid-template-columns:72px minmax(0,1fr) auto;gap:9px;padding:12px 11px}.hd-w b{font-size:19px}.hd-w small{font-size:12.5px}.hd:not(.mini) .hd-n{font-size:25px}.hm-day>b{font-size:15.5px}.hm-sync{font-size:12px;white-space:nowrap}}

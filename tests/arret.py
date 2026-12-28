@@ -13,7 +13,7 @@ with sync_playwright() as pw:
     p.locator('[data-hm-stop=ask]').tap(); p.wait_for_timeout(150); p.locator('[data-hm-stop=yes]').dispatch_event('click'); p.wait_for_timeout(100); T('double toucher ignoré',log(p) is None)
     p.wait_for_timeout(1200); snap(p,'1'); p.tap('[data-hm-stop=no]'); p.wait_for_timeout(200); T('pas encore : rien changé',log(p) is None and vis(p,'[data-hm-stop=ask]'))
     p.tap('[data-hm-stop=ask]'); p.wait_for_timeout(1300); p.tap('[data-hm-stop=yes]'); p.wait_for_timeout(1500)
-    L=log(p); print(L); T('journée arrêtée',L and L['vol'] and not L.get('ordKo')); T('anneau Stop par choix',p.locator('.hd.vol .hd-c b').inner_text()=='Stop'); T('plus de Préparer ni de Graphique',not vis(p,'[data-hm-act=prep]') and not vis(p,'[data-hm-act=chart]') and not vis(p,'[data-hm-stop=ask]')); T('pas de questionnaire',not vis(p,'#hProto .proto')); snap(p,'2')
+    L=log(p); print(L); T('journée arrêtée',L and L['vol'] and not L.get('ordKo')); T('anneau Stop par choix',p.locator('.hd.vol .hd-w b').inner_text()=='Stop'); T('plus de Préparer ni de Graphique',not vis(p,'[data-hm-act=prep]') and not vis(p,'[data-hm-act=chart]') and not vis(p,'[data-hm-stop=ask]')); T('pas de questionnaire',not vis(p,'#hProto .proto')); snap(p,'2')
     p.reload(); p.wait_for_timeout(1800); T('tient après rechargement',vis(p,'.hd.vol'))
     T('ticket : alerte lourde',p.evaluate("opWarn({fid:''},10).some(w=>w.heavy&&/arrêté/.test(w.t))")); T('entrée ensuite = hors limites',p.evaluate("execBreaches({id:'q',tDirection:'Achat',tEntryActual:'24000',tStop:'23990',tLotActual:'1',tInstrument:'DAX'},Date.now(),true).join('|')").find('arrêtée par toi')>=0)
     # entrée malgré l'arrêt

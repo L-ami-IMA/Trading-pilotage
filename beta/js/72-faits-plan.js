@@ -111,7 +111,7 @@ function fpBusy(rd, more) {
   if (!CF.fw) { CF.fw = Date.now(); setTimeout(() => { if (curPage === 'prepare') updatePrepareStatus(); }, 8100); } return Date.now() - CF.fw < 8000;
 }
 function fpFacts(F, o) {
-  const L = [], add = (c, v, t, s) => L.push({ c, v, t, s: s || '' }), dir = o.dir || 0, rd = o.rd, live = fpLive(F), U = fpUts(F), pl = F.play, ach = dir > 0 ? 'à l’achat' : 'à la vente', niv = fpNiv(F), G = F.tr === 'against' ? fpFig(F, o) : null;
+  const L = [], add = (c, v, t, s) => L.push({ c, v, t, s: s || '' }), dir = o.dir || 0, rd = o.rd, live = fpLive(F), U = fpUts(F), pl = F.play, ach = dir > 0 ? 'à l’achat' : 'à la vente', niv = fpNiv(F), G = F.tr === 'against' || pl === 'cas' ? fpFig(F, o) : null;
   /* 1. l'endroit */
   if (!live.length) add('lieu', 'x', 'Tu n’es nulle part', (F.el || []).includes('none') ? 'au milieu, sans repère' : 'au milieu de la figure, loin des bords');
   else {
@@ -139,7 +139,7 @@ function fpFacts(F, o) {
   if (pl === 'cas' && o.et === 'Anticipation' && !(F.el || []).includes('flip') && !(G && G.out)) add('ordre', 'x', 'Ordre posé sur le niveau', 'tu serais dedans avant la cassure');
   if (!rd) return L;
   if (rd.against) add('ligne', 'no', 'Ta ligne a cédé', rd.against);
-  if (fpBusy(rd, G && G.load)) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
+  if (fpBusy(rd, G && G.load && (niv || o.et === 'Anticipation'))) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
   const { E, S, T } = rd;
   if (pl !== 'cas' && [E, S].every(Number.isFinite) && dir) { const q = (rd.L || []).find(x => ['sr', 'hz', 'obl', 'canal', 'tri'].includes(x.k) && !(x.brk && x.brk.dir === -dir)); if (q && dir * (S - q.p) > 0) add('stop', 'no', `Stop devant ta ligne ${utNear(q.ut)}`, 'elle n’est pas cassée, et tu es déjà sorti'); }
   /* l'objectif : seulement face à SES lignes. Le ratio ne juge jamais l'entrée ; le rebond possible en points est dit (rbFact, 73-portee.js), sans changer la couleur */

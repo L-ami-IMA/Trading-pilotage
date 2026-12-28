@@ -1,6 +1,6 @@
 from base import *
 import re
-def T(name,cond): print(('OK   ' if cond else 'ECHEC ')+name)
+def T(name,cond,x=''): print(('OK   ' if cond else 'ECHEC ')+name,'' if cond else x)
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     # --- matin : plan, anneau, état, semaine
@@ -30,12 +30,12 @@ with sync_playwright() as pw:
     # --- plein
     ctx,p,e=opened(b,'plein'); p.wait_for_timeout(800)
     T('position en tête',p.locator('#hLive .lv-card').bounding_box()['y']<400); r1=p.locator('.rruler text').first.text_content(); p.wait_for_timeout(1500); T('prix en direct bouge',r1!=p.locator('.rruler text').first.text_content())
-    T('bilan ouvert en premier',p.locator('#lane-bil.open').count()==1); T('les autres fermés',p.locator('.hl.open').count()==1)
+    T('à faire : toutes les lignes fermées, le bilan en premier',p.locator('#home .hl.open').count()==0 and p.evaluate("document.querySelector('#hTodo .hl').id")=='lane-bil'); p.tap('[data-hm-lane=bil]'); p.wait_for_timeout(400); T('une touche : il s’ouvre',p.locator('#lane-bil.open').count()==1); p.tap('[data-hm-lane=bil]'); p.wait_for_timeout(300)
     T('une seule ligne pour tes idées',p.locator('#lane-idee').count()==1 and p.locator('#lane-prep,#lane-armed,#lane-opp,#lane-wait').count()==0); p.locator('[data-hm-lane=idee]').tap(); p.wait_for_timeout(400); T('ligne dépliée',p.locator('#lane-idee [data-ord-go]').is_visible()); p.locator('#hTodo').scroll_into_view_if_needed(); p.screenshot(path='i-todo.png')
     p.locator('#lane-idee [data-xc-open=sk]').tap(); p.wait_for_timeout(100); p.evaluate('renderHome()'); T('panneau « pas prise » gardé',p.locator('#lane-idee .xc-panel[data-panel=sk]').is_visible())
     p.evaluate("goHomeTo('prep1')"); p.wait_for_timeout(500); T('goHomeTo clignote',p.evaluate("!!document.querySelector('[data-open-t=prep1].hflash')"))
     p.locator('#lane-idee [data-prep-a]').first.tap(); p.wait_for_timeout(400); T('opportunité -> préparer',p.locator('#prepPos').is_visible()); p.evaluate("go('home')")
-    p.locator('[data-hm-bil]').tap(); p.wait_for_timeout(500); T('bilan -> fiche, étape bilan',p.evaluate("document.querySelector('#tTabs .on')?.dataset.tab")=='s4'); p.evaluate("go('home')")
+    p.evaluate("()=>{const l=document.querySelector('[data-hm-bil]').closest('.hl');if(!l.classList.contains('open'))hmLane(l.id.slice(5),true)}"); p.wait_for_timeout(400); p.locator('[data-hm-bil]').tap(); p.wait_for_timeout(500); T('bilan -> fiche, étape bilan',p.evaluate("document.querySelector('#tTabs .on')?.dataset.tab")=='s4'); p.evaluate("go('home')")
     p.evaluate("window.scrollTo(0,0)"); p.locator('#hLive [data-graph-t]').tap(); p.wait_for_timeout(900); T('graph ouvert',p.evaluate('CV.on')); p.screenshot(path='i-graph.png'); p.evaluate("chartClose&&chartClose()"); p.wait_for_timeout(300)
     p.locator('#hLive [data-lv-act=be]').tap(); p.wait_for_timeout(1500); T('BE parti chez cTrader',p.evaluate("Object.values(__FK.pos)[0].stopLoss")==24280); p.screenshot(path='i-be.png')
     bx=p.locator('#hLive [data-hold=pclose]').bounding_box(); p.mouse.move(bx['x']+30,bx['y']+20); p.mouse.down(); p.wait_for_timeout(500); p.evaluate('renderHome()'); p.wait_for_timeout(900); p.mouse.up(); p.wait_for_timeout(4500)
@@ -46,6 +46,21 @@ with sync_playwright() as pw:
     # --- position sans fiche, hors appli
     ctx,p,e=opened(b,'matin'); p.evaluate("""()=>{const n=Date.now();__FK.pos['7']={positionId:7,tradeData:{symbolId:101,volume:1,tradeSide:2,openTimestamp:n-6e4},price:24320,stopLoss:24350,positionStatus:1};__FK.deals.push({dealId:77,orderId:77,positionId:7,executionPrice:24320,volume:1,filledVolume:1,tradeSide:2,symbolId:101,executionTimestamp:n-6e4,dealStatus:2});__FK.socks.forEach(x=>x.out(2126,{executionType:3,position:__FK.pos['7'],order:{orderId:77,orderType:1,orderStatus:2,tradeData:__FK.pos['7'].tradeData}}));ctSyncNow(false)}"""); p.wait_for_timeout(2500)
     T('position 0,01 lot sans fiche visible en tête',p.locator('#hLive .lv-card').count()==1); p.evaluate("window.scrollTo(0,0)"); p.screenshot(path='i-sansfiche.png'); print(' erreurs',e); ctx.close()
+    # --- la place de chaque chose (28/12) : ce qui sert sur le premier écran, rien en double, rien de coupé
+    Y="s=>{const x=document.querySelector(s);return x&&x.offsetParent?Math.round(x.getBoundingClientRect().top+scrollY):null}"; BAS="()=>Math.round(document.querySelector('#nav').getBoundingClientRect().top)"
+    for w,h in ((448,867),(412,820),(360,640),(320,568)):
+        for sc in ('matin','calme','perte','plein','stop','vide'):
+            ctx,p,e=opened(b,sc,w,h); p.wait_for_timeout(700); y=lambda s:p.evaluate(Y,s); n=f'{w}, {sc} : '
+            T(n+'rien ne dépasse, rien n’est coupé, touches de 40 px',p.evaluate("()=>document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('.hd-w b,.hd-st b,.ha-t span,.hl-t b,.hz .hc>b,.hg-h>b')].filter(x=>x.offsetParent).every(x=>x.scrollWidth<=x.clientWidth+1||getComputedStyle(x).display==='inline')&&[...document.querySelectorAll('.ha button,.hp,.hl-h,#hRemind button')].filter(x=>x.offsetParent).every(x=>x.getBoundingClientRect().height>=40)"))
+            T(n+'verdict, puis position, puis le reste',y('#hDial')<(y('#hLive') or 9999) and (y('#hLive') or 0)<(y('#hAct') or 9999)<y('#hProgSec'))
+            if sc in ('matin','calme','perte','vide') and w>=412: T(n+'verdict, attention, plan et actions sur le premier écran',p.evaluate("Math.round(document.querySelector('.ha-g').getBoundingClientRect().bottom)")<=p.evaluate(BAS),(p.evaluate("Math.round(document.querySelector('.ha-g').getBoundingClientRect().bottom)"),p.evaluate(BAS)))
+            if sc=='plein': T(n+'ce qui presse passe avant « Nouvelle idée »',y('#hTodoSec')<y('#hAct')); T(n+'l’exposition n’est dite qu’une fois',p.evaluate("document.querySelector('#home').innerText.match(/exposés/g).length")==1)
+            if sc=='matin': T(n+'un simple rappel passe après',y('#hTodoSec')>y('#hAct') and 'Relecture de la semaine' in p.inner_text('#hTodoSec'))
+            if sc=='vide': T(n+'rien à faire : pas de titre vide',not p.locator('#hTodoSec').is_visible())
+            if sc=='stop': T(n+'Stop : pas de chiffre de positions restantes',p.locator('.hd-n svg').count()==1 and p.inner_text('.hd-n').strip()=='')
+            T(n+'aucune erreur',not e); w in (448,320) and p.screenshot(path=f'i-place-{w}-{sc}.png'); ctx.close()
+    # « J'arrête » : une touche dans la rangée, la question au-dessous, jamais arrêté d'un seul toucher
+    ctx,p,e=opened(b,'calme',448,867); p.tap('.ha-g [data-hm-stop=ask]'); p.wait_for_timeout(1200); T('J’arrête : la question s’affiche, rien n’est arrêté',p.locator('.ha-q').is_visible() and p.evaluate("!(settings.dayLog||{})[todayKey()]")); p.screenshot(path='i-arrete.png'); p.tap('[data-hm-stop=no]'); p.wait_for_timeout(200); T('Pas encore : la touche revient',p.locator('.ha-g [data-hm-stop=ask]').is_visible()); T('aucune erreur',not e); ctx.close()
     # largeurs
     for w in (360,320,768):
         ctx,p,e=opened(b,'plein',w=w); T(f'{w}px sans débordement',p.evaluate('document.documentElement.scrollWidth')<=w); p.screenshot(path=f'i-w{w}.png',full_page=True); ctx.close()

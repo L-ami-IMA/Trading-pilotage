@@ -70,6 +70,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
+- Accueil réorganisé (bêta, 28/12) : trouve-t-il tout ? Les lignes fermées au départ lui font-elles oublier un bilan ? L'anneau plus petit lui manque-t-il ?
 - « Contre elle, jusqu'à un niveau » (bêta, 28/12) : ses figures sont-elles bien vues cassées sur de vraies bougies ? Confrontation allégée : assez légère, trop ? (à revoir vers 10 trades, avec sa ligne dans Évolution)
 - Scénario face au graphique (bêta, 28/12) : le prix touché est-il le bon sous son doigt ? Les mots en touches sont-ils les siens ?
 - Lire une UT (bêta) : les trois captures se comprennent-elles sans réfléchir ? Écrire avec le vrai clavier : la photo reste-t-elle assez grande ? Le 4H lui manque-t-il ici ? « Elle se retourne » : assez exigeant, trop ? (à revoir vers 10 trades). Les dessins du temps de vie se comprennent-ils sans réfléchir ? Après M5, revient-il toujours à Marché ? La touche du clavier mène-t-elle à la suite partout ? « ‹ » bien placé ? Les dessins des repères parlent-ils ?
@@ -101,7 +102,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Idées pas commencées
 
-- Proposé le 26/12, à lui de choisir : entraînement sur bougies passées ; Accueil réduit quand une position est ouverte.
+- Proposé le 26/12, à lui de choisir : entraînement sur bougies passées.
 - Zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
 
 ## Repères
