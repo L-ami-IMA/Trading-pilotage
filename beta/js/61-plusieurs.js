@@ -95,23 +95,21 @@ function mlSheet(P, O, LN, RV = []) { /* '' = une seule chose en cours : les car
 /* un ordre ou une entrée précise, dans Ordre → En cours, sa carte ouverte */
 function mlShow(k) { ML.s = k; ML.at = Date.now(); ordOpen({ fresh: false, tab: 'pos' }); setTimeout(mlSee, 80); }
 
-/* Journal, tout en haut : ce qui est ouvert, ce qui attend un prix, ce qui attend une ligne. Une liste à la fois, les nombres toujours visibles.
-   Avant (25/12, sa question) : les entrées armées étaient plus bas, sous la frise, et un ordre à un prix passé sans fiche n'apparaissait nulle part. */
-let mlJ = 'p';
-function mlJournal() { /* { h: ce qui s'affiche, ids: fiches déjà montrées par leur ordre } */
-  const st = $('jStatus').value, asks = ['', 'today', 'open'].includes(st) && !jQ() && !jM(), wait = ['', 'open', 'today', 'prep'].includes(st) && !jM(), me = i => !jQ() || String(i || '').toLowerCase().includes(jQ());
-  const A = asks ? opAsk() : [], M = mlSort(trades.filter(t => isExec(t) && !isClosed(t) && jMatch(t) && passStatus(t, st)).map(mlOfT)), sp = exSpec;
-  const O = wait ? ordListOrds().filter(o => me(sp(o).inst)) : [], L = wait ? lnList().filter(s => me(s.inst)).sort((a, b) => a.exp - b.exp) : [], V = wait ? rsList().filter(r => me(r.inst)) : [];
-  const fo = o => trades.find(t => ordPendOf(t) && String(t.ctOrd.orderId || '') === String(o.orderId)), fic = t => t ? `<button type="button" class="op-prep" data-t="${t.id}">Voir ma fiche</button>` : '', g = (a, b) => b ? `<div class="ml-g">${a}${b}</div>` : a, plus = v => exWith(v, `${opEur(v)} de plus si tout part`) + (exPc(v) ? ' ' + EX_L : '');
-  const S = [
-    ['p', 'En cours', A.length + M.length, [mlSum(M.map(m => m.risk), v => exWith(v, expTxt(v)) + (exPc(v) ? ' ' + EX_L : '')), mlNoSl(M)].filter(Boolean).join(', '), () => `${opFreshHtml()}${A.length ? `<div class="js-l">${opAskRows(A)}</div>` : ''}${M.map(m => mlRow('j', m)).join('')}`],
-    ['o', O.length > 1 ? 'Attendent un prix' : 'Attend un prix', O.length, mlSum(O.map(exOrd), plus), () => O.map(o => g(mlOrdRow(o, 'j'), fic(fo(o)))).join('')],
-    ['l', L.length > 1 ? 'Attendent ta ligne' : 'Attend ta ligne', L.length, mlSum(L.map(exLn), plus), () => L.map(s => g(mlLnRow(s, 'j'), s.fid ? fic(trades.find(t => t.id === s.fid)) : opPrepBtn(s))).join('')],
-    ['r', 'En réserve', V.length, V.length ? 'Rien n’est posé chez cTrader' : '', () => V.map(r => g(rsRow(r, 'j'), r.fid ? fic(trades.find(t => t.id === r.fid)) : '')).join('')]
-  ].filter(x => x[2]), ids = new Set([...O.map(fo).filter(Boolean).map(t => t.id), ...L.map(s => s.fid).filter(Boolean), ...V.map(r => r.fid).filter(Boolean)]);
-  if (!S.length) return { h: '', ids }; const on = S.find(x => x[0] === mlJ) || S[0];
-  const head = S.length > 1 ? `<div class="ml-tabs" role="tablist">${S.map(x => `<button type="button" role="tab" class="${x === on ? 'on' : ''} ${x[0]}" aria-selected="${x === on}" data-mljt="${x[0]}"><b>${x[2]}</b><span>${x[1]}</span></button>`).join('')}</div><p class="ml-sum">${[on[3]].filter(Boolean).join(', ')}</p>` : mlHead(on[2], on[1].replace(/^./, c => c.toLowerCase()), on[3]);
-  return { h: `<section class="ml">${head}${on[4]()}</section>`, ids };
+/* Journal, En cours et En attente (75-journal-etapes.js) : ce qui est ouvert, puis chaque attente sous son nom, tout visible d'un coup.
+   Jamais filtré : une position ouverte ou un ordre posé ne se cache pas. */
+function mlJournal() { /* { ids: fiches déjà montrées par leur ordre, live, wait: un groupe par sorte d'attente, hot: une réserve attend sa réponse } */
+  const A = opAsk(), M = mlSort(trades.filter(t => isExec(t) && !isClosed(t)).map(mlOfT)), O = ordListOrds(), L = lnList().slice().sort((a, b) => a.exp - b.exp), V = rsList();
+  const fo = o => trades.find(t => ordPendOf(t) && String(t.ctOrd.orderId || '') === String(o.orderId)), fic = t => t ? `<button type="button" class="op-prep" data-t="${t.id}">Voir ma fiche</button>` : '', g = (a, b) => b ? `<div class="ml-g">${a}${b}</div>` : a, sum = B => B.length > 1 ? mlSum(B, opEur) : '';
+  return {
+    ids: new Set([...O.map(fo).filter(Boolean).map(t => t.id), ...L.map(s => s.fid).filter(Boolean), ...V.map(r => r.fid).filter(Boolean)]), hot: V.some(rsHot),
+    live: { n: A.length + M.length, ask: A.length, noSl: M.some(m => !(m.sl > 0)), s: [mlSum(M.map(m => m.risk), v => exWith(v, expTxt(v)) + (exPc(v) ? ' ' + EX_L : '')), mlNoSl(M)].filter(Boolean).join(', '),
+      h: `${opFreshHtml()}${A.length ? `<div class="js-l">${opAskRows(A)}</div>` : ''}${M.map(m => mlRow('j', m)).join('')}` },
+    wait: [
+      { k: 'o', n: O.length, l: O.length > 1 ? 'Attendent un prix' : 'Attend un prix', r: sum(O.map(exOrd)), h: O.map(o => g(mlOrdRow(o, 'j'), fic(fo(o)))).join('') },
+      { k: 'l', n: L.length, l: L.length > 1 ? 'Attendent ta ligne' : 'Attend ta ligne', r: sum(L.map(exLn)), h: L.map(s => g(mlLnRow(s, 'j'), s.fid ? fic(trades.find(t => t.id === s.fid)) : opPrepBtn(s))).join('') },
+      { k: 'r', n: V.length, l: 'En réserve', r: 'pas chez cTrader', h: V.map(r => g(rsRow(r, 'j'), r.fid ? fic(trades.find(t => t.id === r.fid)) : '')).join('') }
+    ].filter(x => x.n)
+  };
 }
 
 /* chiffres en direct des lignes, sans les redessiner */
@@ -136,8 +134,8 @@ function mlTog(w, k, el) {
   if (r.bottom > bas) sc.scrollBy({ top: Math.max(0, Math.min(r.bottom - bas, r.top - haut)), behavior: 'smooth' }); /* la carte entière si elle tient, sinon son début */
 }
 document.addEventListener('click', e => {
-  const j = e.target.closest && e.target.closest('[data-mlj],[data-mljt]');
-  if (j) { ordVib(8); const k = j.dataset.mlj; if (!k) { mlJ = j.dataset.mljt; jOpenRender(); } else if (trades.some(t => t.id === k)) showT(k); else mlShow(k); return; }
+  const j = e.target.closest && e.target.closest('[data-mlj]');
+  if (j) { ordVib(8); const k = j.dataset.mlj; if (trades.some(t => t.id === k)) showT(k); else mlShow(k); return; }
   const b = e.target.closest && e.target.closest('[data-ml]'); if (b) { mlTog(b.dataset.ml, b.dataset.mlk, b.closest('.ml-o') || b); return; }
   const h = e.target.closest && e.target.closest('.ml-o .lv-head,.ml-o .or-pos-h'); if (h && !e.target.closest('button')) { const o = h.closest('.ml-o'); mlTog(o.dataset.mlo, o.dataset.mlk, o); }
 });

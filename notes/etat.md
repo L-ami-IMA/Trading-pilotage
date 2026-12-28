@@ -71,6 +71,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
 - Plus de fenêtre avant l'ordre quand la fiche est au vert et préparée avant (bêta, 28/12) : à relire vers 10 trades, ses positions « 2ᵉ du jour » et « après une perte » font-elles mieux ou moins bien ?
+- Journal par étapes (bêta, 28/12) : trouve-t-il tout de suite ce qu'il cherche ? S'ouvrir sur « En cours », bon choix ? Les idées rangées par ce qu'elles demandent, plutôt que par marché ? Les terminées repliées lui manquent-elles ?
 - Accueil réorganisé (bêta, 28/12) : trouve-t-il tout ? Les lignes fermées au départ lui font-elles oublier un bilan ? L'anneau plus petit lui manque-t-il ?
 - « Contre elle, jusqu'à un niveau » (bêta, 28/12) : ses figures sont-elles bien vues cassées sur de vraies bougies ? Confrontation allégée : assez légère, trop ? (à revoir vers 10 trades, avec sa ligne dans Évolution)
 - Scénario face au graphique (bêta, 28/12) : le prix touché est-il le bon sous son doigt ? Les mots en touches sont-ils les siens ?

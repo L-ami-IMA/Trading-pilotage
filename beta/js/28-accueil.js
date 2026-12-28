@@ -362,7 +362,7 @@ $('home').addEventListener('click', async e => {
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
     if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep' || k === 'ana') newTrade(); /* en Stop, lire le marché reste possible : une idée n'est pas une entrée */
-    else if (k === 'review') { $('jStatus').value = 'today'; renderTrades(); go('journal'); }
+    else if (k === 'review') jToday();
     else { hqOpen = !hqOpen; hmSet('hState', hmStateHtml()); hmHead(); }
   }
 });

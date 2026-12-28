@@ -173,7 +173,7 @@ function planInvalidation(t) {
 function showT(id, fromPop, mode, tab0) {
   const t = trades.find(x => x.id === id);
   if (!t) return;
-  const d = $('tDetail'); d.dataset.tid = id;
+  const d = $('tDetail'); d.dataset.tid = id; jStepFor(t);
   const RV = posReadView(t), LK = opLinked(t), ctF = !!(t.ct && t.ct.posId && isExec(t)); /* cTrader donne déjà entrée, lot, heures, sortie, résultat : montrés comme des faits, corrigeables d'une touche */
   d.classList.remove('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');

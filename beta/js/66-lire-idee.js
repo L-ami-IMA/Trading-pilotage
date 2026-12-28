@@ -74,7 +74,7 @@ function showA(id, fromPop) {
   const fut = (a.images || []).filter(x => x && x.data), pic = im => { gal.push({ data: im.data, name: im.name, note: im.note, cv: im.cv, label: 'Mon scénario' }); return `<img src="${im.data}" alt="Mon scénario" loading="lazy" data-gz="${gal.length - 1}">${S(im.note) ? `<p class="av-cap">${esc(im.note)}</p>` : ''}`; };
   const scn = (scnHtml(a.aScenario) || richText(a.aScenario)) + fut.map(pic).join('') + (richText(f.tReason) ? `<div class="av-n"><small>Pourquoi elle mérite ton capital</small><div class="rtext">${avRt(f.tReason)}</div></div>` : '');
   const read = (richText(a.aReading) ? `<div class="rtext">${avRt(a.aReading)}</div>` : '') + (richText(a.aNote) ? `<div class="av-n"><small>Notes</small><div class="rtext">${avRt(a.aNote)}</div></div>` : '');
-  const ups = a.updates || [], pos = ps.length ? `${anaMarketHtml(a)}<div class="js-l">${ps.map(t => isExec(t) || isClosed(t) ? jRow(t, new Set()) : jPrepRow(t)).join('')}</div>` : '';
+  const ups = a.updates || [], pos = ps.length ? `${anaMarketHtml(a)}<div class="js-l">${ps.map(t => isExec(t) || isClosed(t) ? jRow(t, new Set()) : jReadyRow({ t, say: paState(idAs(t)) })).join('')}</div>` : '';
   const go1 = a.aNextKind === 'opp' && !a.rd && !a.end ? 'Préparer la position' : a.hit && !a.end ? 'Préparer maintenant' : 'Reprendre cette idée', gr = ctReady() && idList().some(o => o.id === id && o.inst);
   d.innerHTML = `<div class="av">
     <button type="button" class="av-back" id="closeAD">${avIc('back')}Idées</button>
@@ -96,6 +96,7 @@ function showA(id, fromPop) {
     <div class="a-dock">${gr ? `<button type="button" class="g" id="aGraph">${cvIc('chart')}<small>Graphique</small></button>` : ''}<button type="button" class="m" id="editA">${go1}${hmIc('go')}</button></div></div>`;
   d.querySelectorAll('[data-gz]').forEach(el => el.onclick = () => openLightbox(gal, Number(el.dataset.gz)));
   d.querySelectorAll('.jr[data-t]').forEach(el => el.onclick = e => { e.stopPropagation(); go('journal'); showT(el.dataset.t); });
+  d.querySelectorAll('.xc').forEach(x => x.addEventListener('click', async e => { const n = dataRev; await xcHandler(e); if (dataRev !== n && !d.classList.contains('hide')) showA(id, true); })); /* « Pas prise » d'ici : le bouton ne faisait rien */
   $('closeAD').onclick = () => closeDetail(d); $('editA').onclick = () => { ordVib(10); positionFromAnalysis(a.id); }; $('aGraph')?.addEventListener('click', () => { ordVib(8); idGraph(a.id); });
   $('endA')?.addEventListener('click', async () => { await idEndAsk(a.id); showA(a.id, true); }); $('backA')?.addEventListener('click', async () => { ordVib(10); await idEnd(a.id, true); toast('Idée remise.'); showA(a.id, true); });
   $('deleteA').onclick = () => {

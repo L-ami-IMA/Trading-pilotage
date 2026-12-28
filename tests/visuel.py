@@ -7,7 +7,7 @@ BOX="s=>[...document.querySelectorAll(s)].filter(x=>x.offsetParent).map(x=>{cons
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for w,h in ((412,915),(360,740),(320,640),(844,390)):
-        ctx,p,e=opened(b,'plein',w=w,h=h); p.evaluate("go('journal')"); p.wait_for_timeout(800); p.evaluate(OFF)
+        ctx,p,e=opened(b,'plein',w=w,h=h); p.evaluate("go('journal');jGo('done')"); p.wait_for_timeout(800); p.evaluate(OFF)
         C=p.evaluate(BOX,'#tList .jw'); T(f'{w} px : une carte par position, jamais collées',len(C)>=8 and all(b2[1]-(a[1]+a[3])>=8 for a,b2 in zip(C,C[1:])),[round(b2[1]-a[1]-a[3]) for a,b2 in zip(C,C[1:])])
         H=p.evaluate(BOX,'#tList .js h3'); T('… deux groupes nettement séparés',all(min(abs(x[1]-(c[1]+c[3])) for c in C if c[1]<x[1])>=28 for x in H if any(c[1]<x[1] for c in C))); T('… un filet à côté de chaque titre',p.evaluate("[...document.querySelectorAll('#tList .js h3 i')].every(x=>x.offsetWidth>20&&x.offsetHeight===1)"))
         T('… la question du plan est dans la carte de sa position',p.evaluate("[...document.querySelectorAll('#tList .jq')].every(q=>q.parentNode.matches('.jw')&&q.parentNode.querySelector('.jr').dataset.t===q.dataset.jq)")); p.screenshot(path=f'visuel-j{w}.png',full_page=w==412)
