@@ -2256,7 +2256,8 @@ body:is([data-pt=uts],[data-pt=read],[data-pt=test]) #tCheckNotes{display:none} 
 .es-c>i{position:relative;display:block;width:100%;max-width:46px;height:132px;border-radius:9px;background:var(--bdc);overflow:hidden;transition:opacity .15s}
 .es-c>i u{position:absolute;inset:auto 0 0;background:var(--okc);box-shadow:0 3px 0 var(--bg);transform:translateY(0)}.es-c>i u[style*="height:100%"]{box-shadow:none}
 .es-c>i.rest{background:linear-gradient(transparent calc(100% - 4px),#2b3d57 0);border-radius:2px}.es-c>i.wait{background:linear-gradient(transparent calc(100% - 26px),var(--wtc) 0);border-radius:0 0 9px 9px}
-.es-c>small{height:19px;margin-top:6px;font-size:12px;color:var(--soft);white-space:nowrap}.es-g:has(.on) .es-c:not(.on)>i{opacity:.36}.es-c.on>small{color:#fff}
+.es-c>small{height:19px;margin-top:6px;font-size:12px;color:var(--soft);white-space:nowrap}/* touchée : un liseré clair sur ELLE seule ; les autres ne changent pas (28/12) */
+.es-c.on>i{box-shadow:0 0 0 2px #e8f0fa}.es-c.on>small{color:#fff;font-weight:700}.es-c>span.z{color:var(--soft);font-weight:600}
 .ec{display:flex;align-items:center;min-height:58px;margin:2px 4px 0}.ec>*{flex:1}.ec-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin:0;font-size:13.5px;color:var(--soft)}.ec-l span{display:inline-flex;align-items:center;gap:7px}.ev-c .ec-l{margin-top:13px}
 .ec-p{margin:0}.ec-p b{display:block;font-size:15.5px}.ec-p span{font-size:13.5px;line-height:1.4;color:var(--soft)}
 
@@ -3285,6 +3286,25 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 @media(max-width:430px){.cv-selbar{gap:1px}.cv-selbar>button small{letter-spacing:-.35px}}@media(max-width:379px){.cv-selz:not(.cv-selu){padding-left:3px;padding-right:3px}.cv-selbar button small{font-size:9.2px}}@media(max-width:339px){.cv-selbar button small{font-size:8.6px}}
 @media(prefers-reduced-motion:reduce){.cv-un{animation:none}}
 
+/* « Les lire » (étape Trade) : héritait de la hauteur des trois modes, d'où un bouton étiré (28/12) */
+#prepare .pp-mode #utModeHint .linkbtn{display:inline-block;min-height:40px;padding:8px 14px;border-radius:13px}
+
+/* ÉVOLUTION, plus douce à lire (28/12) : un écart se voit sans crier ; le vert, lui, ressort */
+#evolution,#jFr{-webkit-tap-highlight-color:transparent}
+#evolution{--bdq:#7d3a47}
+#evolution button:active{filter:brightness(1.25)}
+.es-c>i:not(.rest,.wait),.er-b:not(.bad,.ok,.neu,.vi){background:var(--bdq)}#evolution .er-b.bad i{background:#b04f5c}
+#evolution :is(#evCap,#eCal) .jd-o.bad{--k:#a34a58}#evolution .dcal .dc.bad{background:#6d3340}
+.ec{min-height:78px}.ec-v{flex:none!important;min-width:76px;min-height:46px;margin-left:12px;border-radius:14px;background:#1d3558;color:#dcebff;font-size:15px;font-weight:650}
+#evWk .ev-l{margin:4px 0 0}.ew-d em:first-child{margin-left:0}
+.ew-r{display:flex;gap:3px;height:22px;margin-top:13px}.ew-r i{min-width:5px;border-radius:6px;background:var(--bdq)}.ew-r .ok,.ew-l .ok{background:var(--okc)}
+.ew-r .po,.ew-l .po{background:repeating-linear-gradient(115deg,#2f8f69 0 5px,#1c5540 5px 10px)}
+.ev-w .ew-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:14px;color:var(--soft)}.ew-l span{display:inline-flex;align-items:center;gap:7px}.ew-l i{width:12px;height:12px;border-radius:4px}
+.ev-w .ew-r~p b{color:#fff}
+.ev-m{display:flex;align-items:center;gap:13px;width:100%;min-height:72px;padding:12px 15px;border-radius:20px;background:#143329;color:#eafff5;text-align:left}.ev-m>i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1d7350}.ev-m>i .hm-ic{color:#dfffee}.ev-m>span{flex:1;min-width:0}.ev-m b{display:flex;align-items:baseline;gap:8px;font-size:17px}.ev-m b small{font-size:13.5px;font-weight:500;color:#a9d8c2}.ev-m span>small{display:block;margin-top:3px;font-size:14px;color:#a9d8c2}.ev-m>.hm-ic{flex:none;color:#7fc7a5}
+.ev-x li.z span{color:#dbe6f3}
+.ev-em{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
+@media(prefers-reduced-motion:no-preference){#evolution .epanel.on .es-c>i u{animation:evUp .45s cubic-bezier(.2,.8,.2,1) both;transform-origin:bottom}@keyframes evUp{from{transform:scaleY(0)}}}
 /* mesurer (28/12) : la règle à côté de l'appareil photo, la bulle du réticule, la rangée pendant la mesure */
 .cv-msb{right:102px}.cv-msb .ci{width:20px;height:20px}
 .cv-msp{position:absolute;left:50%;bottom:32px;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:46px;min-height:0;margin:0;padding:0 20px;border:0;border-radius:99px;background:#2f81e0;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 18px #000a}

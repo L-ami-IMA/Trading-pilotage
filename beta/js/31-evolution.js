@@ -58,26 +58,36 @@ function evBuckets(L, from) {
   return B.map(b => ({ ...b, ...evCnt(b.T) }));
 }
 function evSlope(B) {
-  return `<div class="es-g" id="evSlope" style="--n:${B.length}">${B.map((b, i) => `<div class="es-c${evPick === 'b' + i ? ' on' : ''}" data-evb="${i}"><span>${B.length <= 7 && b.n ? `${b.ok}/${b.n}` : ''}</span><i class="${b.n ? '' : b.wait ? 'wait' : 'rest'}">${b.n ? `<u style="height:${100 * b.ok / b.n}%"></u>` : ''}</i><small>${B.length <= 7 || i === 0 || i === B.length - 1 || (B.length <= 16 && i % 3 === 0 && i < B.length - 2) ? b.l : ''}</small></div>`).join('')}</div>`;
+  return `<div class="es-g" id="evSlope" style="--n:${B.length}">${B.map((b, i) => `<div class="es-c${evPick === 'b' + i ? ' on' : ''}" data-evb="${i}"><span class="${b.ok ? '' : 'z'}">${B.length <= 7 && b.n ? `${b.ok}/${b.n}` : ''}</span><i class="${b.n ? '' : b.wait ? 'wait' : 'rest'}">${b.n ? `<u style="height:${100 * b.ok / b.n}%"></u>` : ''}</i><small>${B.length <= 7 || i === 0 || i === B.length - 1 || (B.length <= 16 && i % 3 === 0 && i < B.length - 2) ? b.l : ''}</small></div>`).join('')}</div>`;
 }
 function evSlopeCap() {
   const b = evPick[0] === 'b' && evB[+evPick.slice(1)];
-  if (!b) return '<p class="ec-l"><span><i class="jd-o ok"></i>tenues</span><span><i class="jd-o bad"></i>écarts</span></p>';
-  const br = [...new Set(b.T.flatMap(jBroke))].map(x => x.toLowerCase());
-  return `<p class="ec-p"><b>${esc(b.t)}</b><span>${b.n ? `${evN(b.ok, b.n)} dans tes règles, ${rR(evSum(b.T))}` : b.wait ? `${plur(b.wait, 'bilan')} à faire` : 'Aucune position'}${br.length ? `<br>Écart : ${esc(br.join(', '))}` : ''}</span></p>`;
+  if (!b) return '<p class="ec-l"><span><i class="jd-o ok"></i>tenues</span><span><i class="jd-o bad"></i>écarts</span>' + (evB.some(x => x.wait && !x.n) ? '<span><i class="jd-o wait"></i>bilan à faire</span>' : '') + '</p>';
+  const N = {}; b.T.flatMap(jBroke).forEach(x => { N[x] = (N[x] || 0) + 1; }); const br = Object.entries(N).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([x, n]) => `${x.toLowerCase()} ${n} fois`); /* les deux causes qui pèsent, comptées */
+  return `<p class="ec-p"><b>${esc(b.t)}</b><span>${b.n ? `${evN(b.ok, b.n)} dans tes règles, ${rR(evSum(b.T))}` : b.wait ? `${plur(b.wait, 'bilan')} à faire` : 'Aucune position'}${br.length ? `<br>${esc(br.join(', ').replace(/^./, c => c.toUpperCase()))}` : ''}</span></p>${b.T.length ? `<button type="button" class="ec-v" data-ev-wk aria-expanded="${!!evOpen.wk}">${evOpen.wk ? 'Fermer' : 'Voir'}</button>` : ''}`;
 }
+/* la semaine ouverte vient à l'écran SOUS les onglets collants : la date et « Fermer » restent visibles */
+function evSeeWk() { const r = $('evCap').getBoundingClientRect(), z = $('evWk').getBoundingClientRect().bottom, bot = bottomObstacle() - 14, top = $('eTabs').getBoundingClientRect().bottom + 8, y = Math.min(z - bot, r.top - top); if (y > 4) scrollTo({ top: scrollY + y, behavior: 'smooth' }); }
+/* les positions de la barre touchée, juste dessous */
+const evWk = () => { const b = evPick[0] === 'b' && evB[+evPick.slice(1)]; return b && evOpen.wk && b.T.length ? evListHtml(b.T) : ''; };
+/* ce qui casse le plus parmi les 5 règles, et combien de positions n'ont QUE ça */
+const EV_LEV = ['pas de fiche avant d’entrer', 'le stop éloigné', 'le lot dépassé', 'un renfort hors règle', 'le plan pas suivi'];
+const evBk = t => { const P = processScore(t); return P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? i : -1).filter(i => i >= 0); };
+function evLever(L) { const K = L.map(evBk).filter(x => x.length), R = [0, 1, 2, 3, 4].map(i => ({ i, n: K.filter(x => x.includes(i)).length, solo: K.filter(x => x.length === 1 && x[0] === i).length })).sort((a, b) => b.n - a.n || b.solo - a.solo); return K.length && R[0].n ? { ...R[0], of: K.length } : null; }
 
 /* ---------- 1. Bilan ---------- */
 function evBilan(done, prev, from) {
   const C = evCnt(done), P = evCnt(prev), p = evPc(C.ok, C.n), q = P.n >= 3 && C.n >= 3 ? evPc(P.ok, P.n) : null;
   /* le titre dit la même chose que le dessin : 2ᵉ moitié de la période face à la 1ʳᵉ ; la période d'avant est donnée à côté */
   const E = done.filter(t => jTone(t) !== 'wait'), m = E.length >> 1, A = evCnt(E.slice(0, m)), B = evCnt(E.slice(m)), d = C.n >= 6 ? evPc(B.ok, B.n) - evPc(A.ok, A.n) : null;
-  const h = !C.n ? 'Ta pente se dessinera ici' : p === 100 ? 'Tes règles tiennent' : d === null ? `${evN(C.ok, C.n)} dans tes règles` : d >= 10 ? (q !== null && p < q ? 'Tu remontes' : 'Tu progresses') : d <= -10 ? 'Ta discipline baisse' : p >= 85 ? 'Tu tiens bon' : 'Ta discipline est stable';
+  const h = !C.n ? 'Ta pente se dessinera ici' : p === 100 ? 'Tes règles tiennent' : d === null ? `${evN(C.ok, C.n)} dans tes règles` : d >= 10 ? (q !== null && p < q ? 'Tu remontes' : 'Tu progresses') : d <= -10 ? 'Ta discipline baisse' : p >= 85 ? 'Tu tiens bon' : p >= 50 ? 'Ta discipline est stable' : `${evN(C.ok, C.n)} dans tes règles`; /* « stable » à 1 sur 29 ne disait rien (28/12) : le chiffre, puis le levier */
+  const LV = p !== null && p < 50 ? evLever(done) : null, bas = h.startsWith(evN(C.ok, C.n)), lev = LV && LV.n >= LV.of / 2 && LV.of >= 3 ? `Ce qui casse le plus : ${EV_LEV[LV.i]}, ${LV.n} fois sur ${LV.of}.` : '';
   const s = !C.n ? 'Dès ta première position clôturée avec son bilan.' : p === 100 ? `${plur(C.n, 'position')}, aucun écart.${q !== null && q < 100 ? ` Les ${ePer} jours d’avant : ${evN(P.ok, P.n)}.` : ''}`
-    : [d === null ? '' : `${evN(C.ok, C.n)} dans tes règles`, q !== null ? `${d === null ? 'C’était ' : 'contre '}${evN(P.ok, P.n)} les ${ePer} jours d’avant` : ''].filter(Boolean).join(', ') + (d === null && q === null ? 'Encore quelques positions pour voir ta tendance' : '') + '.';
+    : [d === null || bas ? '' : `${evN(C.ok, C.n)} dans tes règles`, q !== null ? `${d === null || bas ? 'C’était ' : 'contre '}${evN(P.ok, P.n)} les ${ePer} jours d’avant` : ''].filter(Boolean).join(', ') + (d === null && q === null ? 'Encore quelques positions pour voir ta tendance' : '');
+  const S = [s && !/\.$/.test(s) ? s + '.' : s, lev].filter(Boolean).join(' ');
   evB = evBuckets(done, from);
-  setHtml($('evTop'), `${evHead(h, s)}${C.n || C.wait ? `<div data-noswipe>${evSlope(evB)}</div><div id="evCap" class="ec">${evSlopeCap()}</div>` : ''}`);
-  setHtml($('evWork'), evWorkHtml(C)); evCommit(); setHtml($('evStairs'), evStairs());
+  setHtml($('evTop'), `${evHead(h, S)}${C.n || C.wait ? `<div data-noswipe>${evSlope(evB)}</div><div id="evCap" class="ec">${evSlopeCap()}</div><div id="evWk">${evWk()}</div>` : ''}`);
+  setHtml($('evWork'), evWorkHtml(C)); setHtml($('evModel'), evModel()); evCommit(); setHtml($('evStairs'), evStairs());
 }
 /* ce que ce point faible a coûté, en R ; s'il a rapporté, on le dit aussi : c'est de la chance */
 function evCost(L) {
@@ -89,8 +99,19 @@ function evWorkHtml(C) {
   if (C.n < 3) return '';
   const w = topWeakness(ePer), W = w && WEAK.find(x => x[0] === w.label);
   if (!W) return evSec('À travailler en premier', `<div class="ev-c ev-w ok">${hmIc('ok')}<b>Rien qui revienne assez souvent</b><p>Garde le même cadre.</p></div>`);
-  const L = trades.filter(t => (!ePer || closeTsOf(t) >= Date.now() - ePer * 864e5)).filter(weakBase(w.label)).filter(W[1]); evLists.work = L;
-  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div>${evCost(L)}<p>${esc(W[2])}</p><button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
+  const L = trades.filter(t => (!ePer || closeTsOf(t) >= Date.now() - ePer * 864e5)).filter(weakBase(w.label)).filter(W[1]); evLists.work = L; const RE = evReach(w.label, L, C);
+  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 && !RE ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div>${RE || ''}${evCost(L)}${RE ? '' : `<p>${esc(W[2])}</p>`}<button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
+}
+/* le point faible dit en une barre : ce qui tient, ce qui n'a QUE cet écart (à portée), le reste */
+const EV_WR = { 'position saisie après coup': 0, 'stop éloigné après l’entrée': 1, 'plan non respecté': 4 };
+function evReach(label, L, C) {
+  const i = EV_WR[label], n = i === undefined ? 0 : L.filter(t => { const k = evBk(t); return k.length === 1 && k[0] === i; }).length; if (!n || !C.n) return '';
+  const w = v => `flex:${v}`, r = Math.max(0, C.n - C.ok - n); return `<div class="ew-r" role="img" aria-label="${C.ok} tenues, ${n} à ta portée, ${r} autres">${C.ok ? `<i class="ok" style="${w(C.ok)}"></i>` : ''}<i class="po" style="${w(n)}"></i>${r ? `<i style="${w(r)}"></i>` : ''}</div><p class="ew-l"><span><i class="ok"></i>${C.ok} tenue${C.ok > 1 ? 's' : ''}</span><span><i class="po"></i>${n} à ta portée</span></p><p><b>${n > 1 ? `Sur ${n} de ces positions` : 'Sur une de ces positions'}, c’est le seul écart.</b> ${esc(WEAK.find(x => x[0] === label)[2])}</p>`;
+}
+/* la dernière position où tout a tenu : ce qu'il sait déjà faire. Choisie par la date, jamais par le gain. */
+function evModel() {
+  const L = trades.filter(t => isClosed(t) && jTone(t) === 'ok').sort((a, b) => closedTs(b) - closedTs(a)), t = L[0]; if (!t) return '';
+  return evSec('À refaire', `<button type="button" class="ev-m" data-ev-t="${t.id}"><i>${hmIc('ok')}</i><span><b>${esc(t.tInstrument || '—')} ${jArw(t.tDirection)}<small>${esc(jDayLab(dayOf(closeTsOf(t))))}</small></b><small>Tes 5 règles tenues, du début à la fin</small></span>${hmIc('go')}</button>`, L.length > 1 ? `<small>la dernière de ${L.length}</small>` : '');
 }
 /* une seule règle à la fois, comptée en occasions : 10 cases, acquise à 9 (37-apprendre.js) */
 function evCommit() {
@@ -125,10 +146,10 @@ function evStairs() {
   const X = expoLadder(); if (!X) return '';
   const n = EXPO_T.length, W = 340, H = 104, w = W / n, y = i => H - 14 - (H - 40) * (i + 1) / n, f = v => v.toFixed(1);
   const S = EXPO_T.map((_, i) => `<rect x="${f(i * w + 1.5)}" y="${f(y(i))}" width="${f(w - 3)}" height="${f(H - 14 - y(i))}" rx="4" class="${i <= X.lvl ? 'on' : i === X.lvl + 1 ? 'nx' : ''}"/>`).join(''), cx = X.lvl * w + w / 2;
-  const H6 = X.hist.slice(-5).reverse();
+  const H6 = X.hist.filter(h => h.to !== h.from).slice(-4).reverse(), Z = X.hist.filter(h => h.to === h.from), zw = {}; Z.forEach(h => { zw[h.why] = (zw[h.why] || 0) + 1; }); const zt = Object.entries(zw).sort((a, b) => b[1] - a[1])[0]; /* cinq « Compteur à zéro » de suite décourageaient sans rien apprendre (28/12) */
   return evSec('Ton droit d’exposition', `<div class="ev-c ev-x"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Palier ${X.lvl + 1} sur ${n}">${S}<circle cx="${f(cx)}" cy="${f(y(X.lvl) - 9)}" r="6"/><text x="${f(Math.max(16, cx))}" y="${H}" text-anchor="middle" class="on">${fpct(X.pct).replace(' %', '')}</text>${X.lvl < n - 1 ? `<text x="${f(W - w / 2)}" y="${H}" text-anchor="middle">${fpct(EXPO_T[n - 1]).replace(' %', '')}</text>` : ''}</svg>
     <p><b>${fpct(X.pct)} du compte, ${Math.round(X.eur)} € par trade.</b> ${X.next ? `La marche suivante : ${fpct(X.next)}.` : 'C’est la dernière marche.'}</p>
-    ${H6.length ? `<ul>${H6.map(h => `<li class="${h.to > h.from ? 'ok' : 'bad'}"><small>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</small><span>${h.to > h.from ? `Monté à ${fpct(EXPO_T[h.to])}` : h.to < h.from ? `Descendu à ${fpct(EXPO_T[h.to])}` : 'Compteur à zéro'}<em>${esc(h.why)}</em></span></li>`).join('')}</ul>` : ''}</div>`, '<button type="button" class="ev-lk" data-exi>Les règles</button>');
+    ${H6.length || Z.length ? `<ul>${H6.map(h => `<li class="${h.to > h.from ? 'ok' : 'bad'}"><small>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</small><span>${h.to > h.from ? `Monté à ${fpct(EXPO_T[h.to])}` : `Descendu à ${fpct(EXPO_T[h.to])}`}<em>${esc(h.why)}</em></span></li>`).join('')}${Z.length ? `<li class="z"><small>${esc(new Date(Z[Z.length - 1].at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</small><span>Compteur reparti à zéro${Z.length > 1 ? ` ${Z.length} fois` : ''}<em>${Z.length > 1 ? 'le plus souvent : ' : ''}${esc(zt[0])}</em></span></li>` : ''}</ul>` : ''}</div>`, '<button type="button" class="ev-lk" data-exi>Les règles</button>');
 }
 
 /* ---------- 2. Règles ---------- */
@@ -233,7 +254,7 @@ function evMental(PE, done, from) {
   const none = !E.length && !G.length && !sn, low = s => s.replace(/^./, c => c.toLowerCase());
   const h = none ? 'Ton état d’esprit n’est pas encore noté' : e || g ? `Ce qui te pilote : ${low((e || g).l)}${e && g && e.l !== g.l ? `, puis ${low(g.l)}` : ''}` : 'Aucune émotion ne t’a piloté';
   const s = none ? 'Dis comment tu te sens en entrant : tes règles et ton humeur se liront ensemble.' : e || g ? [e ? `${low(e.l)} ${e.n} fois en entrant` : '', g ? `${low(g.l)} ${g.n} fois en position` : ''].filter(Boolean).join(', ').replace(/^./, c => c.toUpperCase()) + '.' : 'Tu as suivi ton plan, avec patience.';
-  setHtml($('evMTop'), evHead(esc(h), esc(s)) + (sn >= 3 ? evSec('Ton état et tes règles', `<div class="ev-c"><div class="em-g">${st.map(x => `<div class="${x.n ? '' : 'z'}"><i>${x.n ? `<u style="height:${100 * x.ok / x.n}%"></u>` : ''}</i><b>${x.l}</b><span>${x.n ? evN(x.ok, x.n) : 'jamais'}</span></div>`).join('')}</div>${calm.n >= 3 && off.n >= 3 ? `<p class="en">${hmNb(`Calme, tu tiens tes règles à ${evPc(calm.ok, calm.n)} %. Tendu ou chaud, à ${evPc(off.ok, off.n)} %.`)}</p>` : ''}</div>`) : '') + evAfter(done));
+  setHtml($('evMTop'), evHead(esc(h), esc(s)) + (none ? `<button type="button" class="ew-go ev-em" data-ev-act>${hmIc('temp')}Dire comment je suis, là</button>` : '') + (sn >= 3 ? evSec('Ton état et tes règles', `<div class="ev-c"><div class="em-g">${st.map(x => `<div class="${x.n ? '' : 'z'}"><i>${x.n ? `<u style="height:${100 * x.ok / x.n}%"></u>` : ''}</i><b>${x.l}</b><span>${x.n ? evN(x.ok, x.n) : 'jamais'}</span></div>`).join('')}</div>${calm.n >= 3 && off.n >= 3 ? `<p class="en">${hmNb(`Calme, tu tiens tes règles à ${evPc(calm.ok, calm.n)} %. Tendu ou chaud, à ${evPc(off.ok, off.n)} %.`)}</p>` : ''}</div>`) : '') + evAfter(done));
   const rows = (L, p) => { const mx = Math.max(...L.map(x => x.n)); return `<div class="ev-c">${L.slice(0, 6).map((x, i) => evRow(p + i, esc(x.l), x.n, mx, { cls: x.tn === 'neg' ? 'bad' : x.tn === 'pos' ? 'ok' : 'neu', txt: `${x.n} fois${Number.isFinite(x.avg) ? `, ${rR(x.avg)}` : ''}`, list: x.L })).join('')}</div>`; };
   const nE = ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'], pE = ['control', 'patient', 'plan'], nG = ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'], pG = ['discipline', 'cool', 'patience'], hs = (A, L) => A.some(k => L.includes(k));
   setHtml($('eMind'), nvEvoHtml(ePer) + cwEvoHtml(PE) + (E.length ? evSec('Ce qui te fait entrer', rows(E, 'me')) : '') + (G.length ? evSec('Ce qui te guide en position', rows(G, 'mg')) : '') + evSec('Émotion ou maîtrise', evDuels([
@@ -280,6 +301,8 @@ $('evolution').addEventListener('click', async e => {
   if ((b = q('[data-ev-lane]'))) { ordVib(8); const k = b.dataset.evLane, el = $('ev-' + k); evLanes[k] = !evLanes[k]; el.classList.toggle('open', evLanes[k]); el.querySelector('.hl-w').inert = !evLanes[k]; b.setAttribute('aria-expanded', evLanes[k]); return; }
   if ((b = q('.jq [data-v]'))) { const w = b.closest('.jq'); if (!w.classList.contains('busy')) { b.classList.add('on'); await jPlanSave(w.dataset.jq, b.dataset.v, w); } return; }
   if ((b = q('.ev-l [data-t],[data-ev-t]'))) { const id = b.dataset.t || b.dataset.evT, L = b.closest('.ev-l'); go('journal'); if (L) jIds = [...L.querySelectorAll('[data-t]')].map(x => x.dataset.t); showT(id); return; }
+  if (q('[data-ev-act]')) { ordVib(8); goAct('now'); return; }
+  if (q('[data-ev-wk]')) { ordVib(8); evOpen.wk = !evOpen.wk; setHtml($('evCap'), evSlopeCap()); setHtml($('evWk'), evWk()); if (evOpen.wk) flAfter(evSeeWk, 60, 0); return; }
   if ((b = q('[data-ev-open]'))) { ordVib(8); const k = b.dataset.evOpen; evOpen[k] = !evOpen[k]; renderEvolution(); return; }
   if ((b = q('[data-cm]'))) { $('cmRules').querySelectorAll('[data-cm]').forEach(x => x.classList.toggle('on', x === b)); return; }
   if (q('#weekSave')) evCommitSave();
@@ -287,12 +310,15 @@ $('evolution').addEventListener('click', async e => {
 /* les deux graphiques se parcourent au doigt */
 {
   let on = '';
-  const at = e => {
+  const at = (e, bas) => {
     const el = $(on === 'b' ? 'evSlope' : 'evLines'); if (!el) return; const r = el.getBoundingClientRect(), n = on === 'b' ? evB.length : evSeq.length, x = on === 'b' ? (e.clientX - r.left) / r.width : ((e.clientX - r.left) / r.width * 340 - 4) / 290, i = Math.max(0, Math.min(n - 1, on === 'b' ? Math.floor(x * n) : Math.round(x * n) - 1)), k = on + i;
-    if (evPick === k) return; evPick = k; ordVib(4);
-    if (on === 'b') { el.querySelectorAll('.es-c').forEach((c, j) => c.classList.toggle('on', j === i)); setHtml($('evCap'), evSlopeCap()); } else { $('evCur').innerHTML = evCur(evSeq, i); setHtml($('evCap2'), evLineCap()); }
+    if (evPick === k && !(bas && on === 'b')) return; evPick = evPick === k ? '' : k; ordVib(4); /* retoucher la même barre la relâche */
+    if (on === 'b') { el.querySelectorAll('.es-c').forEach((c, j) => c.classList.toggle('on', j === i && !!evPick)); setHtml($('evCap'), evSlopeCap()); setHtml($('evWk'), evWk()); } else { $('evCur').innerHTML = evCur(evSeq, i); setHtml($('evCap2'), evLineCap()); }
   };
-  $('evolution').addEventListener('pointerdown', e => { on = e.target.closest('#evSlope') ? 'b' : e.target.closest('#evLines') ? 'l' : ''; if (on) at(e); });
-  $('evolution').addEventListener('pointermove', e => { if (on) at(e); });
-  ['pointerup', 'pointercancel', 'pointerleave'].forEach(k => $('evolution').addEventListener(k, () => { on = ''; }));
+  /* rien au simple contact : un défilé qui part d'une barre ne la choisit pas et ne fait rien sauter. Glisser de côté parcourt, un appui bref choisit ou relâche. */
+  let x0 = 0, glisse = false;
+  $('evolution').addEventListener('pointerdown', e => { on = e.target.closest('#evSlope') ? 'b' : e.target.closest('#evLines') ? 'l' : ''; x0 = e.clientX; glisse = false; });
+  $('evolution').addEventListener('pointermove', e => { if (on && (glisse || Math.abs(e.clientX - x0) > 8)) { glisse = true; at(e); } });
+  $('evolution').addEventListener('pointerup', e => { if (on && !glisse) at(e, true); on = ''; });
+  ['pointercancel', 'pointerleave'].forEach(k => $('evolution').addEventListener(k, () => { on = ''; }));
 }
