@@ -2855,7 +2855,7 @@ body :is(.on,.btn-green,.toast,.ha-go,.xc-go,.ew-go) .tx,.beta-tag .tx{color:inh
 .hl+.hl{margin-top:10px}.hl{background:var(--hs)}
 
 /* Préparer : une idée = une carte */
-.pa-s{background:none;border-radius:0;overflow:visible;display:grid;gap:9px}.pa-s>*{border:0!important;border-radius:18px!important;background:var(--hs)!important;box-shadow:none!important}.pa-s>*:active{background:var(--hs2)!important}
+.pa-s{background:none;border-radius:0;overflow:visible;display:grid;grid-template-columns:minmax(0,1fr);gap:9px}.pa-s>*{border:0!important;border-radius:18px!important;background:var(--hs)!important;box-shadow:none!important}.pa-s>*:active{background:var(--hs2)!important}
 
 /* carte « En cours » : les quatre chiffres alignés, dans l'ordre de la barre */
 .lv-pxs{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin:10px 0 2px}

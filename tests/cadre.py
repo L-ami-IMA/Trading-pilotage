@@ -34,6 +34,12 @@ with sync_playwright() as pw:
             p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(450); p.evaluate("()=>{CV.ym={mid:CV.last||24300,span:900};cvDraw()}"); q=p.evaluate(BAS)
             if not q['keep'] or q['keep'][3]>h-4 or q['keep'][2]>w-4 or q['auto'][2]>w-54: mal.append([u,q])
         T(f'{k} : photo cadrée à la main, « Garder » entier sur chaque UT',not mal,mal[:2]); p.screenshot(path=f'ca-{w}-photo.png'); T(f'{k} : aucune erreur',not e,e[:2]); ctx.close()
+    # ses idées (28/12, sa capture) : un nom ou une attente trop longs ne poussent plus la carte hors de l'écran (la page, elle, ne s'élargit pas : il faut mesurer la carte)
+    for w,h in ((448,923),(320,568)):
+        ctx,p,e=opened(b,'plein',w,h); p.evaluate("go('prepare')"); p.wait_for_timeout(500)
+        q=p.evaluate("""()=>{const n='Cassure du biseau et du canal haussier par le bas Alternative : rebond sur le support';analyses.forEach((a,i)=>{a.aName=i%2?n.replace(/ /g,'_'):n;a.aNextKind='wait';a.watch=null;a.aWaitUntil=n});bridgeKey='';bridgeAll=true;renderBridge();
+          return [...document.querySelectorAll('#anaBridge .pa-c')].map(c=>[c,c.querySelector('small'),c.querySelector(':scope>.hm-ic')].map(x=>Math.round(x.getBoundingClientRect().right)))}""")
+        T(f'{w}×{h} : cartes d’idées entières, date et flèche visibles',len(q)>1 and all(max(x)<=w-8 for x in q),q[:3]); p.screenshot(path=f'ca-{w}-idees.png'); T(f'{w}×{h} : idées, aucune erreur',not e,e[:2]); ctx.close()
     # une page trop large, quelle que soit la cause (le cas de son téléphone : 457 au lieu de 448)
     for nom,sans in (('',False),(' (même si le téléphone ignore la consigne de largeur)',True)):
         ctx,p,e=opened(b,'calme',448,923)

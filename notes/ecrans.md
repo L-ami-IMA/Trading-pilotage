@@ -236,7 +236,7 @@
   · ICÔNES (`65-icones.js`, `TX_M` = emoji → dessin et couleur, `TX_P` = dessins) : le code et les données gardent leurs emojis, un observateur les remplace À L'AFFICHAGE, avant que l'écran se peigne. L'emoji reste dans `<desc>` : `textContent` rend le même texte, `inner_text` non.
     Nouvel emoji dans un écran = l'ajouter à `TX_M`, sinon l'essai le signale. Exclus : champs qu'il tape, feuille d'ordre, graphique, éditeur de captures (`TX_OUT`). Un emoji écrit par lui dans une note est aussi dessiné au trait quand elle s'affiche ; sa note n'est pas modifiée.
     Une boîte en colonne (flex column, grid) sépare l'icône de son mot : mettre les deux dans un `<span>`. Ne jamais comparer `innerHTML` à ce qu'on vient d'écrire (il a changé) : garder `el._h`.
-  · Cartes nettement plus claires que le fond (`--hs`), un filet et 32 px à chaque titre de groupe (Accueil, Évolution, Préparer, Réglages), une idée = une carte. Fiche du Journal : plus de cadre dans un cadre ni de barre à gauche.
+  · Cartes nettement plus claires que le fond (`--hs`), un filet et 32 px à chaque titre de groupe (Accueil, Évolution, Préparer, Réglages), une idée = une carte. Piège (28/12) : une liste en `display:grid` prend la largeur de son texte le plus long et sort de l'écran ; toujours `grid-template-columns:minmax(0,1fr)` (essai : `cadre.py`). Fiche du Journal : plus de cadre dans un cadre ni de barre à gauche.
   · Carte « En cours » : Stop, Entrée, Objectif, Lot en quatre cases, dans l'ordre de la barre ; mêmes boutons, mêmes gestes, mêmes sécurités.
   · Corrigé au passage : à 320 px, la fiche en gestion dépassait de 14 px.
   · Pas touchés : graphique et ticket (déjà au trait).
