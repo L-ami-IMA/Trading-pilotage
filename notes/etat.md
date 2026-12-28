@@ -74,6 +74,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
+- Tablettes et ordinateur (bêta, 28/12) : l'a-t-il ouverte sur sa tablette, laquelle ? Ses données ne suivent pas d'un appareil à l'autre.
 - Enchaînements (bêta, 28/12) : avec son vrai clavier, la suite arrive-t-elle au bon endroit ? La page bouge-t-elle quand il ne veut pas ?
 - La peur d'agir (bêta, 28/12) : note-t-il « J'ai eu peur d'y aller » ? À relire vers 5 fiches laissées, avec la ligne d'Évolution.
 - Plus de fenêtre avant l'ordre quand la fiche est au vert et préparée avant (bêta, 28/12) : à relire vers 10 trades, ses positions « 2ᵉ du jour » et « après une perte » font-elles mieux ou moins bien ?

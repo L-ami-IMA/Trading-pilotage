@@ -55,7 +55,7 @@ Il ne travaille que le prix : aucun indicateur type RSI. Pas de blocage sans rai
 - Racine (`index.html`, `css/`, `js/`, `sw.js`) : version en service, GÉNÉRÉE par `python3 outils/publier-beta.py`. Ne jamais la modifier à la main.
   `sw.js` de la racine ignore `/beta/` et ne supprime que ses propres caches.
 - `beta/` : là où l'on travaille. Même code, base séparée (`tradingPilotageBeta`) ; `IS_BETA` (`01-base.js`) est vrai sous `/beta/`.
-  - `beta/index.html` : les écrans. `beta/css/app.css` : le style.
+  - `beta/index.html` : les écrans. `beta/css/app.css` : le style (le téléphone d'abord). `beta/css/large.css` : tablettes et ordinateur seulement, jamais appliqué sur un téléphone.
   - `beta/js/NN-nom.js` : chargés dans l'ordre des numéros. Scripts classiques, pas de modules : mêmes variables globales partout.
   - Un appel au chargement ne peut utiliser que des fichiers déjà chargés ; sinon il va dans `99-demarrage.js`.
   - Nouveau fichier : un numéro avant 99, une ligne dans `beta/index.html`, puis les contrôles rapides (aucun nom déclaré deux fois).

@@ -9,6 +9,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <title>β · Cran, journal de trading</title>
 <link rel="stylesheet" href="css/app.css">
+<link rel="stylesheet" href="css/large.css" media="(min-width:1024px),(min-width:740px) and (min-height:560px)">
 </head>
 <body>
 
@@ -32,20 +33,20 @@
 <main>
   <!-- ACCUEIL -->
   <section id="home" class="page active">
-    <div class="hm-day"><b id="hDate"></b><span id="hSync"></span></div>
+    <div class="w2 w2-g"><div class="hm-day"><b id="hDate"></b><span id="hSync"></span></div>
     <div id="hProto"></div>
     <div id="hDial"></div>
     <div id="hWord"></div>
     <div id="hLive"></div>
     <div id="hMorn"></div>
     <div id="hWatch"></div>
-    <div id="pauseSasH"></div>
-    <section class="hm-sec" id="hTodoSec"><h2 id="hTodoH"></h2><div id="hTodo"></div><div id="hRemind"></div></section>
+    <div id="pauseSasH"></div></div>
+    <div class="w2 w2-d">    <section class="hm-sec" id="hTodoSec"><h2 id="hTodoH"></h2><div id="hTodo"></div><div id="hRemind"></div></section>
     <div id="hPlan" data-dplan="home"></div>
     <div id="hAct"></div>
     <div id="hState"></div>
     <div id="relDetailH"></div>
-    <section class="hm-sec" id="hProgSec"><h2>Ta progression</h2><div class="hz"><div id="hWeek"></div><div id="hProg"></div><div id="hAlert"></div></div></section>
+    <section class="hm-sec" id="hProgSec"><h2>Ta progression</h2><div class="hz"><div id="hWeek"></div><div id="hProg"></div><div id="hAlert"></div></div></section></div>
   </section>
 
   <!-- ACTIVATION -->
@@ -140,12 +141,12 @@
       </div>
 
       <div class="ppanel" data-pp="uts"><h3 class="sec-title">🔭 Lecture des marchés</h3>
-        <input type="hidden" id="tAnaOk"><div id="anaBridge"></div>
+        <div class="w2 w2-g"><input type="hidden" id="tAnaOk"><div id="anaBridge"></div>
         <div class="instcol"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <label class="pp-l">Tendance, de la plus grande UT à la plus petite</label>
         <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
-        <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div>
-        <div class="utblock" data-put="W1">
+        <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div></div>
+        <div class="w2 w2-d"><div class="utblock" data-put="W1">
           <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
           <div class="srows" data-putshots="W1"></div>
           <div class="ut-prev hide"></div>
@@ -181,7 +182,7 @@
           <div class="ut-prev hide"></div>
           <div class="ut-tools"><button type="button" class="ut-tool hide" data-luadd="M5"></button><button type="button" class="ut-tool" data-phgal="p:M5"></button><button type="button" class="ut-tool" data-utnote="p:M5">✍️ Note</button><button type="button" class="ut-tool ut-tagbtn" data-lurep="M5">🏷 Repères</button></div>
         </div>
-      </div>
+      </div></div>
 
       <div class="ppanel" data-pp="read"><h3 class="sec-title">🧠 Synthèse et scénario <span class="fold-prog" id="tFoldProg"></span></h3>
         
@@ -206,7 +207,7 @@
         <div class="full kw hide" id="fuWait"><input type="hidden" id="tWatch"><div id="fuWatch"></div>
           <label>Ce que tu attends, ou ne comprends pas encore <small class="hint" id="fuWaitH"></small></label><textarea id="tWaitWhat" rows="2" placeholder="Ex. Une vraie réaction sur le bas du canal, ou que la nouvelle de 14 h 30 soit passée."></textarea>
           <details class="dt" id="fuWaitMore"><summary>Plus de détails</summary><label>Jusqu’où tu attends</label><textarea id="tWaitUntil" rows="1" placeholder="Un niveau, une heure, une structure"></textarea><label>Le scénario qui lèverait le doute</label><textarea id="tWaitScn" rows="1"></textarea></details></div>
-        <div class="full" id="tPlaceBox"><button type="button" class="place-btn" id="tPlace"><span>📈 Placer sur le graphique</span><small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
+        <div class="w2 w2-g"><div class="full" id="tPlaceBox"><button type="button" class="place-btn" id="tPlace"><span>📈 Placer sur le graphique</span><small>3 touches : une ligne ― ╱ ou un prix</small></button></div>
         <div class="full"><label>Direction <small class="hint">· après ta lecture</small></label><div class="seg" data-for="tDirection"><button type="button" data-v="Achat">Achat</button><button type="button" data-v="Vente">Vente</button></div><select id="tDirection" class="hide"><option value="">Choisir</option><option>Achat</option><option>Vente</option></select><div id="pUtAlign2" style="margin-top:8px"></div></div>
         <select id="tMode" class="hide"><option value="">Choisir</option><option>Scalping</option><option>Day trading</option><option>Swing</option></select>
         <select id="tEntryType" class="hide"><option value="">Choisir</option><option>Anticipation</option><option>Confirmation</option></select>
@@ -223,7 +224,7 @@
           <div class="pxrow pr-sl"><span class="pxlab">⛔ Stop<small class="pxln" id="tLnSN"></small></span><input id="tStop" inputmode="decimal" autocomplete="off" placeholder="prix"><div class="fld-usd pxusd"><input id="tLoss" type="number" step="0.01" inputmode="decimal" placeholder="💲 perte"></div></div>
         </div>
         <div class="full"><div class="rrq" data-rrctx="pos"><small>TP à</small><button type="button" data-rr="1">1 R</button><button type="button" data-rr="1.5">1,5 R</button><button type="button" data-rr="2">2 R</button><button type="button" data-rr="3">3 R</button></div></div>
-        <div class="full pp-mode"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint"></p></div>
+        </div><div class="w2 w2-d"><div class="full pp-mode"><label>Mode</label><div class="seg" data-for="tMode"><button type="button" data-v="Scalping">Scalping</button><button type="button" data-v="Day trading">Day trading</button><button type="button" data-v="Swing">Swing</button></div><p class="hint" id="utModeHint"></p></div>
         <div class="full" id="rbTrade"></div>
         <div class="full rcard"><div class="rcard-h"><label for="tRisk">💲 Risque max · le lot en découle</label><div class="fld-usd"><input id="tRisk" type="number" step="0.01" inputmode="decimal" placeholder="100"></div></div>
           <div class="riskq" id="riskChips"></div>
@@ -236,7 +237,7 @@
           <div id="scaleRows"></div>
           <button type="button" class="ghost small-btn" id="scaleAdd">+ Niveau</button>
           <div id="scaleRisk"></div>
-        </details>
+        </details></div>
         </div>
       </div>
 

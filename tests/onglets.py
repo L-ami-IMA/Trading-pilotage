@@ -16,7 +16,7 @@ with sync_playwright() as pw:
     p.tap('nav [data-page=home]'); p.wait_for_timeout(200)
     q=p.locator('nav [data-page=prepare]').bounding_box(); T('Préparer : au milieu, plus grand que les autres',abs(q['x']+q['width']/2-206)<8 and q['width']>=90 and q['height']>=60,q)
     for w in (360,320): p.set_viewport_size({'width':w,'height':780}); p.wait_for_timeout(200); T(f'onglets entiers à {w}px',p.evaluate("[...document.querySelectorAll('nav button')].filter(b=>b.offsetParent).every(b=>b.scrollWidth<=b.clientWidth+1)&&document.documentElement.scrollWidth<=innerWidth"))
-    p.set_viewport_size({'width':900,'height':800}); snap(p,'large'); T('écran large : Réglages aussi',vis(p,'nav [data-page=backup]')); T('aucune erreur',not e,e); ctx.close()
+    p.set_viewport_size({'width':900,'height':800}); snap(p,'large'); p.tap('#gearBtn'); p.wait_for_timeout(300); T('tablette debout : Réglages en haut à droite, une seule fois',p.evaluate('curPage')=='backup' and not vis(p,'nav [data-page=backup]')); p.evaluate("go('home')"); p.set_viewport_size({'width':1280,'height':800}); p.wait_for_timeout(300); p.tap('nav [data-page=backup]'); p.wait_for_timeout(300); T('ordinateur : Réglages dans la barre, une seule fois',p.evaluate('curPage')=='backup' and not vis(p,'#gearBtn')); T('aucune erreur',not e,e); ctx.close()
     ctx,p,e=opened(b,'stop'); T('Stop : Préparer et Graphique s’effacent',p.evaluate("document.getElementById('nav').classList.contains('rest')")); ctx.close()
     # position prise ailleurs
     ctx,p,e=opened(b,'calme'); n=p.evaluate(N0); p.tap('nav [data-page=journal]'); p.wait_for_timeout(300); p.locator('.jext').scroll_into_view_if_needed(); p.tap('.jext'); p.wait_for_timeout(300); go=lambda:p.locator('[data-nx-go]').inner_text()
