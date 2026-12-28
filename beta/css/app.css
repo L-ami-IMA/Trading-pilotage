@@ -2353,7 +2353,6 @@ nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
 .cq-h>span:nth-of-type(1){flex:1;min-width:0}.cq-h b{display:block;font-size:16.5px;font-weight:700}.cq-h small{display:block;margin-top:1px;font-size:13.5px;line-height:1.35;color:var(--soft)}.cq-h small:empty,.cq.open .cq-h small{display:none}
 .cq-h>.hm-ic{flex:none;width:17px;height:17px;color:var(--soft);transition:transform .2s}.cq.open .cq-h>.hm-ic{transform:rotate(180deg)}.cq:not(.open,.done,.bad) .cq-h b{color:#a9bad0;font-weight:600}
 .cq-b{display:none;padding:2px 14px 15px}.cq.open .cq-b{display:block}
-#prepare .cq-s{display:block;margin:8px auto -10px;min-height:44px;border:0;background:none;color:var(--soft);font-size:14px}
 .fs{flex:none;display:inline-grid;grid-template-columns:repeat(4,11px);gap:3px;justify-content:end}.fs i{height:6px;border-radius:3px;background:#2b3d57}.fs b{grid-column:1/-1;font-size:13px!important;font-weight:700;text-align:right;white-space:nowrap}.fs.f4 i{background:#3bc78b}.fs.f4 b{color:#8ff0c4}.fs.f3 .on{background:#f0a13b}.fs.f3 b{color:#ffcf85}.fs:is(.f1,.f2) .on{background:#ef6a75}.fs:is(.f1,.f2) b{color:#ff9aa3}
 .fd{flex:none;display:inline-flex;gap:5px}.fd i{width:10px;height:10px;border-radius:50%;background:#2b3d57}.fd .ok{background:#3bc78b}.fd .bad{background:#ef6a75}
 /* questions et tuiles (aussi dans la fiche du Journal : couleurs écrites en dur) */
@@ -3203,3 +3202,5 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 @media(max-height:470px){.eg-w{display:none}}@media(max-height:350px){.eg{gap:4px}.eg-u button,.eg-t button,.eg .cv-luc button{height:40px}.eg textarea{min-height:44px;padding:6px 12px;height:44px}}
 @media(max-width:379px){.eg-u button{font-size:13.5px;gap:3px}.eg-t button{font-size:13px;gap:5px}.eg-w button{font-size:14px;padding:0 9px}}
 @media(orientation:landscape) and (max-height:500px){.eg-w,.eg-n{display:none}}
+/* « Ton temps de vie » : après les cartes qui comptent */
+#cfCards{display:flex;flex-direction:column}#cfCards>[data-fxh]{display:contents}#cfCards [data-cq=life]{order:9}

@@ -3,22 +3,21 @@
    ========================================================================== */
 var lastFx = null, fxForce = false, prepViol = [];
 function frictionMode(gate) {
-  const why = [];
+  const why = []; let mid = false; /* mid : 2ᵉ position ou heure inhabituelle, rien d'autre = « Ta tête » en plus, pas toute la confrontation (28/12, son accord) */
   if (gate) {
     const sk = sitsNow({ tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value });
-    sk.filter(k => k !== 'rush').forEach(k => why.push(SIT_DEF[k][1].toLowerCase()));
+    sk.filter(k => !['rush', 'nth', 'late'].includes(k)).forEach(k => why.push(SIT_DEF[k][1].toLowerCase())); mid = sk.includes('nth') || sk.includes('late');
     if (!sk.includes('loss') && lossPauseLeft() > 0) why.push('perte récente');
     const a = acts[0];
     if (a && actAge() <= cfgN('fresh')) { const k = stateKey(a.level, a.urge); if (k === 'hot' || k === 'tense') why.push('état ' + (k === 'hot' ? 'chaud' : 'tendu')); }
-    const n = dayStats().n;
-    if (n >= 1 && !why.includes(SIT_DEF.nth[1].toLowerCase())) why.push(`${n + 1}ᵉ position du jour`);
+    if (dayStats().n >= 1) mid = true;
     const xi = exposureInfo(num($('tRisk').value));
     if (xi && xi.high) why.push('risque au-dessus de ta médiane');
   }
   const pr = $('tProba').value, v2 = fxGet('t').v === 2; /* un fait qui contredit demande une phrase, pas toute la confrontation */
   if (pr && pr !== 'high' && !v2) why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
   if (fxForce) why.push('choisie par toi');
-  return { full: why.length > 0, why };
+  const full = why.length > 0; return { full, mid: mid && !full, why };
 }
 function renderFxUI(fx, gate) {
   const b = $('fxBanner'), p = document.querySelector('[data-pp="test"]');
@@ -26,7 +25,7 @@ function renderFxUI(fx, gate) {
   if (!gate) { setHtml(b, ''); return; }
   setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
     ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
-    : '<div class="fxb exp"><span><b>Contexte calme.</b> Version courte.</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>');
+    : `<div class="fxb exp"><span><b>Contexte calme.</b> ${fx.mid ? 'Le graphique, puis ta tête.' : 'Version courte.'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -354,7 +353,7 @@ function fxSrRow(F) {
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
 }
 function fxWrite(p, F) {
-  if (p === 't') { const et = $('tEntryType').value; if (F.tr === 'turn' && et) F.et = et; else delete F.et; if (F.et !== 'Confirmation') delete F.tn; }
+  if (p === 't') { const et = $('tEntryType').value; if (F.tr === 'turn' && et) F.et = et; else delete F.et; if (F.et !== 'Confirmation') delete F.tn; } if (F.tr !== 'against') delete F.to;
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
@@ -376,12 +375,12 @@ document.addEventListener('click', async e => {
   else if (srm) { const n = Math.max(1, Number(F.srN) || 1) - 1; if (n >= 1) { F.srN = n; if (Array.isArray(F.srU)) F.srU = F.srU.slice(0, n - 1); } else { F.el = (F.el || []).filter(x => x !== 'sr'); delete F.srN; delete F.srU; } }
   else if (el && el.dataset.fxel === 'sr' && (F.el || []).includes('sr')) { F.srN = Math.min(5, Math.max(1, Number(F.srN) || 1) + 1); }
   else if (el) { const k = el.dataset.fxel, cur = F.el || []; F.el = k === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(k) ? cur.filter(x => x !== k) : [...cur.filter(x => x !== 'none'), k]); if (k === 'sr') { F.srN = 1; delete F.srU; } if (k === 'none') { delete F.srN; delete F.srU; } }
-  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
+  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'to' && F.to === 'niv' && !F.play && fpLive(F).some(x => FP_CAS.includes(x))) F.play = 'cas'; /* un retour vers un niveau part d'une cassure : une question de moins */ if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
   else if (rk) { const i = +rk.dataset.fxri, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), k: rs[i]?.k === rk.dataset.fxrk ? '' : rk.dataset.fxrk }; F.rs = rs; }
   else return;
   if (el || srm) fxMove(F);
   if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
-    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = fpRd(cfRead()).map(x => x.k).filter((x, i, L) => F.el.includes(x) && L.indexOf(x) === i); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && ['tr', 'tn'].includes(kv.dataset.fxk) && CF.open === 'fx') { if ($('fxTurn') && kv.dataset.fxk === 'tr') fxTurnSee(); else fpSee('#fpPlay'); } return;
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = fpRd(cfRead()).map(x => x.k).filter((x, i, L) => F.el.includes(x) && L.indexOf(x) === i); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && ['tr', 'tn', 'to'].includes(kv.dataset.fxk) && CF.open === 'fx') { if ($('fxTurn') && kv.dataset.fxk === 'tr') fxTurnSee(); else fpSee(F.tr === 'against' && !F.to ? '#fpTo' : '#fpPlay'); } return;
   }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
@@ -410,7 +409,7 @@ function fxStatsHtml() {
   const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
   const old = done.filter(x => !x[1].v2);
   return `<div class="esub">🔍 Tes faits du graphique</div>${fpStatsHtml(row)}${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), old.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
-    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
+    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'against' && !fpNiv(G); }).map(x => x[0]))}
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }

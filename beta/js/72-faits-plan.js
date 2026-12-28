@@ -6,6 +6,7 @@
      2. CE QU'IL JOUE : rebond court, grand rebond, cassure ;
      3. l'appli compare. VERT = tout va ensemble. ORANGE = un fait contredit le plan : il passe en écrivant pourquoi (une EXCEPTION).
         ROUGE = nulle part, ou un plan qui se contredit : refusé.
+   CONTRE ELLE, JUSQU'OÙ ? (28/12, son accord) : « jusqu'à un niveau » (F.to = niv) = vert si la figure est cassée (H1 ou plus, ou deux UT) et l'objectif sur sa prochaine ligne H3 ou plus, ou avant. « Plus loin » (far) = orange, comme avant.
    Les règles d'argent, d'état, de stop et de signal ne sont pas ici : elles n'ont pas bougé.
    Données dans tFx : v: 2, el (lieux), d (réponses par lieu), srU (autres supports au même endroit), tr, tn, play, vd (g/o/r), fl (ce qui contredit), why, exc.
    Les fiches d'avant (sans v: 2) gardent leur calcul et leur affichage (18, 35).
@@ -32,7 +33,7 @@ const fpNew = p => { const F = fxGet(p); return F.v === 2 || !(F.el || []).lengt
 function fpCalc(F, exec) {
   const el = F.el; if (!Array.isArray(el) || !el.length) return null;
   const none = el.includes('none'), rs = exec ? fxRsN(F) : null, miss = [];
-  if (!none) { if (!fpEl(F).every(k => fpOk(F, k))) miss.push('el'); if (!F.tr) miss.push('tr'); if (!exec && F.tr === 'turn') { if (!F.et) miss.push('et'); else if (F.et === 'Confirmation' && !F.tn) miss.push('tn'); } if (!F.play) miss.push('play'); }
+  if (!none) { if (!fpEl(F).every(k => fpOk(F, k))) miss.push('el'); if (!F.tr) miss.push('tr'); if (!exec && F.tr === 'turn') { if (!F.et) miss.push('et'); else if (F.et === 'Confirmation' && !F.tn) miss.push('tn'); } if (!exec && F.tr === 'against' && !F.to) miss.push('to'); if (!F.play) miss.push('play'); }
   if (exec && !F.ent) miss.push('ent');
   const n = none ? 0 : fpN(F); if (miss.length) return { v2: 1, n, rs, done: false, miss };
   let vd = none ? 'r' : exec || !F.vd ? fpWorst(fpFacts(F, { exec })) : F.vd; if (exec && vd === 'g' && F.vd === 'o') vd = 'o'; /* passé en exception : compléter la fiche après coup ne l'efface pas */
@@ -59,7 +60,7 @@ function fpSay(F, k, dir) {
 const fpSub = (F, k) => { const D = fpD(F, k); return [D.ut, k === 'sr' ? D.n && `${{ 1: '1ᵉʳ', 2: '2ᵉ', 3: '3ᵉ', 4: '4ᵉ et +' }[D.n]} passage` : FP_FIG.includes(k) ? { haut: 'bord haut', mid: 'au milieu', bas: 'bord bas' }[D.b] : k === 'zone' ? { 1: '1ʳᵉ fois', 2: 'déjà revue' }[D.f] : ''].filter(Boolean).join(' · '); };
 function fpSum(F, dir) {
   if ((F.el || []).includes('none')) return 'Nulle part, au milieu';
-  return [fpEl(F).map((k, i) => { const s = fpSay(F, k, dir) + (k === 'sr' && fpSup(F).length ? ` (+${fpSup(F).length})` : ''); return i ? s.replace(/^./, x => x.toLowerCase()) : s; }).join(' + '), F.tr === 'turn' ? 'retournement' : FX_TRN[F.tr], (FP_PLAY[F.play] || '').toLowerCase()].filter(Boolean).join(' · ');
+  return [fpEl(F).map((k, i) => { const s = fpSay(F, k, dir) + (k === 'sr' && fpSup(F).length ? ` (+${fpSup(F).length})` : ''); return i ? s.replace(/^./, x => x.toLowerCase()) : s; }).join(' + '), F.tr === 'turn' ? 'retournement' : fpNiv(F) ? 'retour vers un niveau' : FX_TRN[F.tr], (FP_PLAY[F.play] || '').toLowerCase()].filter(Boolean).join(' · ');
 }
 function fpSumTxt(t, F) {
   const c = fxCalc(F, t.source === 'retro'); if (!c) return '';
@@ -69,29 +70,53 @@ function fpSumTxt(t, F) {
 const FP_PB = { high: ['ok', '✅ Faits d’accord'], mid: ['warn', '⚠️ Exception'], low: ['bad', '⚠️ Plan contredit'], casino: ['bad', '⚠️ Nulle part'] };
 const probaOf = t => fxParse(t.tFx).v === 2 ? FP_PB[t.tProba] : PROBA[t.tProba];
 
+/* ---------- contre la tendance, jusqu'à un niveau ---------- */
+const fpNiv = F => F.tr === 'against' && F.to === 'niv', FP_CAS = ['tri', 'canal', 'range', 'obl'], FP_TRAIT = { tri: d => d.type === 'tri', canal: d => d.type === 'chan', obl: d => d.type === 'seg' && lnOblique(d) };
+/* sa figure est-elle cassée dans SON sens ? Lu sur ses traits (rangés en « ancien » compris : l'appli le propose justement quand il les quitte). Dernière bougie CLOSE franchement dehors ; une mèche ne suffit pas.
+   out : vue cassée ; in : vue encore dedans ; '' : pas tracée, on le croit ; load : bougies en route */
+function fpOut(rd, k, ut) {
+  const T = FP_TRAIT[k], all = rd && rd.dir && T ? rdDraws(rd.inst) : null; if (!all) return ''; const C = rd.fig || (rd.fig = {}), key = k + ut; if (C[key]) return C[key];
+  const want = rd.dir > 0 ? 'haut' : 'bas'; let r = '', near = Infinity;
+  for (const d of all) {
+    if (!T(d) || utNear(d.ut) !== ut) continue; const u = CV_UT[d.ut] ? d.ut : 'H1', B = rdBars(rd.inst, u); if (!B) { const Z = RD.C[rd.inst.toUpperCase() + '|' + u]; if (Z && Z.busy) return 'load'; continue; }
+    const e = cvEdges(d, rd.inst).find(x => k === 'obl' || String(x.nm || '').includes(want)); if (!e) continue;
+    const V = lnEvents(e, B, cvPer(u), rd.inst, true), gap = Math.abs(lnAt(e, Date.now(), rd.inst) - rd.ref);
+    if (V.side === rd.dir && V.brk && V.brk.dir === rd.dir && B.length - V.brk.i <= 60) { r = 'out'; break; } /* une vieille cassure n'est pas SA cassure */
+    if (V.side && gap < near) { near = gap; r = V.side === -rd.dir ? 'in' : ''; } /* sinon, c'est la plus proche qui parle */
+  }
+  return (C[key] = r);
+}
+function fpFig(F, o) {
+  const dir = o.dir || 0, want = dir > 0 ? 'haut' : 'bas', L = fpLive(F).filter(k => FP_CAS.includes(k) && (k === 'obl' || !dir || fpD(F, k).b === want)).map(k => ({ k, ut: fpD(F, k).ut, s: fpOut(o.rd, k, fpD(F, k).ut) }));
+  const big = Q => Q.some(x => [...FP_GROS, 'H1'].includes(x.ut)) || new Set(Q.map(x => x.ut)).size > 1, K = L.filter(x => x.s !== 'in'), O = L.filter(x => x.s === 'out'), wait = o.et === 'Confirmation' && !o.now; /* son ordre attend encore le signal : la cassure peut venir */
+  return { L, load: L.some(x => x.s === 'load'), out: big(O), ok: F.play === 'cas' && big(wait ? L : K), big: big(L), wait: wait && !big(K) };
+}
+/* sa prochaine ligne H3 ou plus devant l'entrée ; undefined = traits pas encore lus */
+function fpNext(rd) { const A = fpAhead(rd, RD_BIG); return A ? A.hit || A.next : undefined; }
+
 /* ---------- ce que l'appli compare ---------- */
 /* tes lignes entre l'entrée et l'objectif (H1 et plus, ni brouillon ni rangée), et la première après */
-function fpAhead(rd) {
+function fpAhead(rd, UT = [...RD_BIG, 'H1']) {
   const { inst, dir, E, S, T } = rd, all = rdDraws(inst); if (!all || !dir || ![E, T].every(Number.isFinite)) return null;
   const R = Number.isFinite(S) ? Math.abs(E - S) : 0, now = Date.now(), H = [];
-  all.filter(d => !['a', 'b'].includes(d.st) && [...RD_BIG, 'H1'].includes(d.ut)).forEach(d => cvEdges(d, inst).forEach(e => { const p = lnAt(e, now, inst), tol = lnTol(e); if (Number.isFinite(p) && dir * (p - E) > Math.max(3 * tol, .25 * R)) H.push({ p, tol, ut: utNear(d.ut), d: dir * (p - E) }); }));
+  all.filter(d => !['a', 'b'].includes(d.st) && UT.includes(d.ut)).forEach(d => cvEdges(d, inst).forEach(e => { const p = lnAt(e, now, inst), tol = lnTol(e); if (Number.isFinite(p) && dir * (p - E) > Math.max(3 * tol, .25 * R)) H.push({ p, tol, ut: utNear(d.ut), d: dir * (p - E) }); }));
   H.sort((a, b) => a.d - b.d); const past = H.filter(h => dir * (T - h.p) > h.tol);
   return { hit: past[0] || null, next: H.find(h => !past.includes(h)) || null };
 }
 /* traits ou bougies en route : pas de vert avant de les avoir lus (sinon l'ordre pouvait partir juste avant l'orange). 8 s au plus, puis il décide sans */
-function fpBusy(rd) {
+function fpBusy(rd, more) {
   const k = String(rd.inst || '').trim().toUpperCase() + '|', no = u => { const X = RD.C[k + u]; return !!X && X.busy && !rdOk(X); };
-  const b = !!rd.inst && (!rd.ready || (!rd.bars && Object.keys(RD.C).some(x => x.startsWith(k) && no(x.slice(k.length)))));
+  const b = !!more || !!rd.inst && (!rd.ready || (!rd.bars && Object.keys(RD.C).some(x => x.startsWith(k) && no(x.slice(k.length)))));
   if (!b) { CF.fw = 0; return false; }
   if (!CF.fw) { CF.fw = Date.now(); setTimeout(() => { if (curPage === 'prepare') updatePrepareStatus(); }, 8100); } return Date.now() - CF.fw < 8000;
 }
 function fpFacts(F, o) {
-  const L = [], add = (c, v, t, s) => L.push({ c, v, t, s: s || '' }), dir = o.dir || 0, rd = o.rd, live = fpLive(F), U = fpUts(F), pl = F.play, ach = dir > 0 ? 'à l’achat' : 'à la vente';
+  const L = [], add = (c, v, t, s) => L.push({ c, v, t, s: s || '' }), dir = o.dir || 0, rd = o.rd, live = fpLive(F), U = fpUts(F), pl = F.play, ach = dir > 0 ? 'à l’achat' : 'à la vente', niv = fpNiv(F), G = F.tr === 'against' ? fpFig(F, o) : null;
   /* 1. l'endroit */
   if (!live.length) add('lieu', 'x', 'Tu n’es nulle part', (F.el || []).includes('none') ? 'au milieu, sans repère' : 'au milieu de la figure, loin des bords');
   else {
     const S = live.slice().sort((a, b) => (FP_RK.indexOf(fpD(F, a).ut) + 9) % 9 - (FP_RK.indexOf(fpD(F, b).ut) + 9) % 9), top = S[0], rest = [...S.slice(1).map(k => fpNm(F, k).toLowerCase() + (fpD(F, k).ut ? ' ' + fpD(F, k).ut : '')), ...fpSup(F).map(u => 'autre support ' + u)];
-    if (U.some(u => FP_GROS.includes(u)) || U.length >= 2) add('lieu', 'ok', fpSay(F, top, dir), rest.length ? 'avec ' + rest.join(', ') : '');
+    if (U.some(u => FP_GROS.includes(u)) || U.length >= 2 || (niv && G.ok)) add('lieu', 'ok', fpSay(F, top, dir), rest.length ? 'avec ' + rest.join(', ') : '');
     else add('lieu', 'no', U.length ? `Endroit faible : ${U[0]} seulement` : 'Endroit faible : prix rond seul', 'fort = vu en H3 ou plus, ou deux UT au même endroit');
     /* le bon bord : acheter un rebond en bas, une cassure en haut (l'inverse à la vente) */
     const fig = live.filter(k => FP_FIG.includes(k)), want = (dir > 0) === (pl !== 'cas') ? 'bas' : 'haut', off = dir && F.tn !== 'fig' ? fig.filter(k => fpD(F, k).b !== want) : [];
@@ -100,18 +125,30 @@ function fpFacts(F, o) {
   /* 2. la tendance */
   const tw = rd && rd.tr ? `tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}` : '';
   if (F.tr === 'with') add('tr', 'ok', 'Avec la tendance', tw); else if (F.tr === 'range') add('tr', 'ok', 'En range', tw);
+  else if (niv) {
+    const N = rd && !o.exec ? fpNext(rd) : null, x = G.L.find(q => q.s === 'in') || G.L[0], nm = x ? `${fpNm(F, x.k)} ${x.ut}` : '', f = x && x.k === 'obl' ? 'cassée' : 'cassé';
+    add('tr', 'ok', `Retour vers ${N ? `ton niveau ${N.ut} (${rdNum(N.p, N.p)})` : 'un niveau'}`, tw ? 'contre la tendance : ' + tw : 'contre la tendance');
+    if (!G.L.length) add('fig', 'no', 'Pas de figure cassée', 'triangle, canal, range ou oblique'); else if (pl !== 'cas') add('fig', 'no', 'Tu ne joues pas la cassure', 'un retour vers un niveau part d’une figure cassée');
+    else if (!G.big) add('fig', 'no', `Figure trop petite : ${G.L[0].ut} seulement`, 'il faut H1 ou plus, ou deux UT'); else if (!G.ok) add('fig', 'no', `${nm} pas encore ${f}`, 'aucune bougie clôturée dehors');
+    else add('fig', 'ok', G.wait ? `${nm} : l’ordre attend la cassure` : `${G.out ? `${fpNm(F, G.L.find(q => q.s === 'out').k)} ${G.L.find(q => q.s === 'out').ut}` : nm} ${(G.out ? G.L.find(q => q.s === 'out').k : x.k) === 'obl' ? 'cassée' : 'cassé'}`, G.wait ? 'une clôture dehors, pas une mèche' : G.out ? 'clôturé dehors, vu sur tes bougies' : 'd’après toi : pas tracé près d’ici');
+  }
   else if (F.tr === 'against') add('tr', 'no', 'Contre la tendance', tw);
   else if (F.tr === 'turn') { const et = fxEt(F), n = fpN(F), ut = U.some(u => (FX_TURN[et] || FP_GROS).includes(u)), M = [ut ? '' : et === 'Anticipation' ? 'il faut W1 ou D1' : 'il faut H3 ou plus', n >= 3 ? '' : `${plur(n, 'élément')} sur 3`].filter(Boolean); add('turn', M.length ? 'no' : 'ok', M.length ? 'Retournement peu appuyé' : 'Retournement appuyé', M.join(', ') || (et === 'Anticipation' ? 'mais rien ne le prouve encore' : tw)); }
   if (o.exec) { if (F.ent === 'early') add('ent', 'no', 'Entrée trop tôt', 'avant le niveau ou le signal'); if (F.ent === 'late') add('ent', 'no', 'Entrée en retard', 'le prix était parti'); return L; }
   /* 3. l'ordre face au plan */
-  if (pl === 'cas' && o.et === 'Anticipation' && !(F.el || []).includes('flip')) add('ordre', 'x', 'Ordre posé sur le niveau', 'tu serais dedans avant la cassure');
+  if (pl === 'cas' && o.et === 'Anticipation' && !(F.el || []).includes('flip') && !(G && G.out)) add('ordre', 'x', 'Ordre posé sur le niveau', 'tu serais dedans avant la cassure');
   if (!rd) return L;
   if (rd.against) add('ligne', 'no', 'Ta ligne a cédé', rd.against);
-  if (fpBusy(rd)) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
+  if (fpBusy(rd, G && G.load)) { add('wait', 'w', 'Je vérifie tes lignes', 'une seconde'); return L; }
   const { E, S, T } = rd;
   if (pl !== 'cas' && [E, S].every(Number.isFinite) && dir) { const q = (rd.L || []).find(x => ['sr', 'hz', 'obl', 'canal', 'tri'].includes(x.k) && !(x.brk && x.brk.dir === -dir)); if (q && dir * (S - q.p) > 0) add('stop', 'no', `Stop devant ta ligne ${utNear(q.ut)}`, 'elle n’est pas cassée, et tu es déjà sorti'); }
   /* l'objectif : seulement face à SES lignes. Le ratio ne juge jamais l'entrée ; le rebond possible en points est dit (rbFact, 73-portee.js), sans changer la couleur */
-  if ([E, T].every(Number.isFinite) && dir && dir * (T - E) > 0) {
+  if (niv) {
+    const N = fpNext(rd);
+    if (!Number.isFinite(T)) add('obj', 'no', 'Pas d’objectif', N ? `ton niveau ${N.ut} est à ${rdNum(N.p, N.p)}` : 'tu vises un niveau : écris-le');
+    else if (N && dir && dir * (T - N.p) > N.tol) add('obj', 'no', `Objectif derrière ton niveau ${N.ut} (${rdNum(N.p, N.p)})`, 'tu vises ce niveau, pas plus loin');
+    else if (N) add('obj', 'ok', `Objectif au niveau ${N.ut}, ou avant`); else if (N === null) add('obj', 'q', 'Pas de ligne H3 ou plus devant toi', 'trace ton niveau : je vérifierai ton objectif');
+  } else if ([E, T].every(Number.isFinite) && dir && dir * (T - E) > 0) {
     const A = fpAhead(rd);
     if (A && A.hit) add('obj', pl === 'court' ? 'no' : 'q', pl === 'court' ? `Objectif derrière ta ligne ${A.hit.ut} (${rdNum(A.hit.p, A.hit.p)})` : `Une ligne ${A.hit.ut} sur le chemin (${rdNum(A.hit.p, A.hit.p)})`, pl === 'court' ? 'pour un rebond court' : '');
     else if (A && A.next && pl === 'court') add('obj', 'ok', `Objectif avant ta ligne ${A.next.ut}`);
@@ -120,7 +157,7 @@ function fpFacts(F, o) {
   return L;
 }
 const fpDirC = () => { const t = trades.find(x => x.id === $('tDetail').dataset.tid) || trades.find(x => x.id === $('aDetail')?.dataset.tid) || {}; return sgn(t.tDirection); };
-const fpCtx = () => ({ rd: cfRead(), dir: sgn(cfV('tDirection')), et: cfV('tEntryType') });
+const fpCtx = () => ({ rd: cfRead(), dir: sgn(cfV('tDirection')), et: cfV('tEntryType'), now: $('tTiming').checked });
 
 /* une fiche préparée avant : ses réponses reprises quand elles veulent dire la même chose ; le reste est redemandé */
 function fpMig(F) {
@@ -169,6 +206,8 @@ function fpGrid(p, F) {
     if (i % 3 === 2) { const o = all.slice(i - 2, i + 1).find(x => x === open && el.includes(x) && x !== 'none' && x !== 'psy'); if (o) h += fpPanel(p, F, o); }
   }); return `<div class="fg g3 fpg">${h}</div>`;
 }
+/* « Contre elle » : une seule question de plus, dessinée */
+const fpToHtml = (F, rx, exec) => F.tr !== 'against' ? '' : `<div class="fq" id="fpTo"><h5>${exec ? 'Tu visais jusqu’où ?' : 'Jusqu’où ?'}</h5><div class="fg g2">${fxTd('to', 'niv', 'Jusqu’à un niveau', F.to === 'niv', fxDir(rx))}${fxTd('to', 'far', 'Plus loin', F.to === 'far', fxDir(rx), 1)}</div>${F.to === 'niv' && !exec ? '<p class="fn">Figure cassée, objectif sur ton prochain niveau H3 ou plus, ou avant.</p>' : ''}</div>`;
 function fpHtml(p) {
   const F0 = fxGet(p), F = F0.v === 2 || !(F0.el || []).length ? F0 : fpMig(F0), exec = p !== 't', c = fxCalc(F, exec), el = F.el || [], E = fpEl(F), none = el.includes('none'), rd = exec ? null : cfRead(), dir = exec ? fpDirC() : sgn(cfV('tDirection')), rx = rd || { dir };
   const q = (l, body, g, hint) => `<div class="fq"><h5>${l}${hint ? `<small>${hint}</small>` : ''}</h5><div class="fg ${g}">${body}</div></div>`, tile = (k, v, w, s, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="ft${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><b>${w}</b>${s ? `<small>${s}</small>` : ''}</button>`;
@@ -183,8 +222,8 @@ function fpHtml(p) {
     const okEl = E.length && E.every(k => fpOk(F, k)), sr = E.includes('sr');
     if (rd && sr && rd.pn && fpD(F, 'sr').n && rd.pn.n !== fpD(F, 'sr').n) h += `<p class="fn warn">Sur ta ligne ${utNear(rd.pn.ut)}, l’appli compte le ${FP_ORD[rd.pn.n]} passage.</p>`;
     if (okEl) {
-      h += q(exec ? 'Par rapport à la grande tendance, tu étais…' : 'Par rapport à la grande tendance, tu es…', [['with', 'Avec elle'], ['range', 'En range'], ['turn', 'Elle se retourne'], ['against', 'Contre elle', 1]].map(([v, l, bad]) => fxTd('tr', v, l, F.tr === v, fxDir(rx), bad)).join(''), 'g2') + fxTrNote(F, rd) + (exec ? '' : fxTurnHtml(F, c, rx));
-      if (F.tr && (exec || F.tr !== 'turn' || (F.et && (F.et !== 'Confirmation' || F.tn)))) {
+      h += q(exec ? 'Par rapport à la grande tendance, tu étais…' : 'Par rapport à la grande tendance, tu es…', [['with', 'Avec elle'], ['range', 'En range'], ['turn', 'Elle se retourne'], ['against', 'Contre elle', F.to === 'far']].map(([v, l, bad]) => fxTd('tr', v, l, F.tr === v, fxDir(rx), bad)).join(''), 'g2') + fxTrNote(F, rd) + fpToHtml(F, rx, exec) + (exec ? '' : fxTurnHtml(F, c, rx));
+      if (F.tr && (exec || F.tr !== 'turn' || (F.et && (F.et !== 'Confirmation' || F.tn))) && (exec || F.tr !== 'against' || F.to)) {
         if (!exec) h += `<div id="rbFx">${rbHtml()}</div>`;
         h += `<div id="${exec ? 'fpPlayC' : 'fpPlay'}">${q(exec ? 'Tu jouais quoi ?' : 'Tu joues quoi ?', fxTd('play', 'court', 'Rebond court', F.play === 'court', fxDir(rx), 0, sr ? '1ᵉʳ, 2ᵉ passage' : '') + fxTd('play', 'grand', 'Grand rebond', F.play === 'grand', fxDir(rx), 0, sr ? '3ᵉ passage' : '') + fxTd('play', 'cas', 'Cassure', F.play === 'cas', fxDir(rx), 0, 'clôture dehors'), 'g3')}</div>`;
         if (exec && F.play) h += q('Mon entrée, je l’ai prise…', tile('ent', 'early', 'Trop tôt', 'avant niveau ou signal', 1) + tile('ent', 'level', 'Sur le niveau') + tile('ent', 'signal', 'Au signal') + tile('ent', 'late', 'En retard', 'le prix était parti', 1), 'g2');
@@ -220,7 +259,7 @@ document.addEventListener('click', e => {
   /* tous remplis sauf un : sa question s'ouvre d'elle-même */
   if (!FP_OPEN[p]) { const w = fpEl(F).find(k => !fpOk(F, k)); if (w) { FP_OPEN[p] = w; see = see || `[data-fpp=${w}]`; } }
   F.v = 2; ordVib(8);
-  if (p === 't') { const was = cfDone(), done = b.dataset.fpd || b.dataset.fpsu; cfAutoTr(F); fxWrite(p, F); fxRender(p); if (!FP_OPEN.t && (done || F.el.includes('none'))) cfAfter('fx', was.fx && !done); fxAfter(p, h); if (see) fpSee(see); else if (done && CF.open === 'fx' && !fxCalc(F, false)?.done) fpSee(F.tr ? '#fpPlay' : '[data-cq=fx] [data-fxk=tr][data-fxv=against]'); return; }
+  if (p === 't') { const was = cfDone(), done = b.dataset.fpd || b.dataset.fpsu; cfAutoTr(F); fxWrite(p, F); fxRender(p); if (!FP_OPEN.t && (done || F.el.includes('none'))) cfAfter('fx', was.fx && !done); fxAfter(p, h); if (see) fpSee(see); else if (done && CF.open === 'fx' && !fxCalc(F, false)?.done) fpSee(F.tr === 'against' && !F.to ? '#fpTo' : F.tr ? '#fpPlay' : '[data-cq=fx] [data-fxk=tr][data-fxv=against]'); return; }
   fxWrite(p, F); fxRender(p); fxAfter(p, h); const d = h.getBoundingClientRect().top - y; if (Math.abs(d) > 2) scrollBy(0, d);
 });
 
@@ -262,5 +301,5 @@ document.addEventListener('click', e => {
 /* ---------- Évolution : tes verts, tes exceptions, tes passages ---------- */
 function fpStatsHtml(row) {
   const D = trades.filter(t => isClosed(t) && fxParse(t.tFx).v === 2).map(t => [t, fxParse(t.tFx)]).filter(([t, F]) => fpCalc(F, t.source === 'retro')?.done), sel = f => D.filter(x => f(x[1], x[0])).map(x => x[0]); if (!D.length) return '';
-  return `${row('Verts', sel((F, t) => t.source !== 'retro' && F.vd === 'g'))}${row('Exceptions', sel(F => F.exc))}${['1', '2', '3', '4'].map(n => row(`${{ 1: '1ᵉʳ', 2: '2ᵉ', 3: '3ᵉ', 4: '4ᵉ et +' }[n]} passage`, sel(F => (F.el || []).includes('sr') && fpD(F, 'sr').n === n))).join('')}${Object.keys(FP_PLAY).map(k => row(FP_PLAY[k], sel(F => F.play === k))).join('')}`;
+  return `${row('Verts', sel((F, t) => t.source !== 'retro' && F.vd === 'g'))}${row('Exceptions', sel(F => F.exc))}${row('Retour vers un niveau', sel(fpNiv))}${['1', '2', '3', '4'].map(n => row(`${{ 1: '1ᵉʳ', 2: '2ᵉ', 3: '3ᵉ', 4: '4ᵉ et +' }[n]} passage`, sel(F => (F.el || []).includes('sr') && fpD(F, 'sr').n === n))).join('')}${Object.keys(FP_PLAY).map(k => row(FP_PLAY[k], sel(F => F.play === k))).join('')}`;
 }

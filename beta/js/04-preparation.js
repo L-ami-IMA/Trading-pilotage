@@ -96,6 +96,7 @@ function updatePrepareStatus() {
   need(v('tRisk'), 'risque max');
   need(v('tReason').length >= RAISON_MIN, 'raison écrite');
   need($('tProba').value, 'faits du graphique');
+  if (fx.mid) ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');
   if (fx.full) {
     ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');
     { const c = fxCalc($('tFx').value, false); if (!(c && c.v2)) ans('tAnsQual', 'tQuality', 'réponse 2 : qualité', 'réponse 2 : setup sous ton seuil'); } /* v2 : le verdict (vert, orange, rouge) s'en charge */

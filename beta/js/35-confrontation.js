@@ -1,15 +1,15 @@
 /* ==========================================================================
    CONFRONTATION (refonte du 23/12) : une carte ouverte à la fois, du plus objectif au plus intime.
    1. LE GRAPHIQUE    ce que l'appli voit sur tes traits, tu confirmes ou tu corriges (33-lecture-graphique.js)
-   2. TON TEMPS DE VIE   ce trade va-t-il t'encombrer la tête ? (jamais bloquant)
+   2. TON TEMPS DE VIE   ce trade va-t-il t'encombrer la tête ? (facultatif, rangé après les autres cartes depuis le 28/12)
    3. TA TÊTE         sans ce qui vient de se passer, le prendrais-tu ? qu'est-ce qui te pousse ?
    4. SI ÇA TOURNE MAL   combien, et pourquoi
    5. LE MIROIR       tout remis bout à bout, tes chiffres dans le même cas, puis « franchement ? »
-   Version courte (contexte calme, avantage fort) : 1, 2, 5. Le verdict tombe au premier refus : inutile de répondre à la suite.
+   Au calme : 1, 5 ; à la 2ᵉ position du jour : 1, 3, 5 ; tout le reste (perte, série de gains, état tendu, gros risque…) : 1, 3, 4, 5. Le verdict tombe au premier refus : inutile de répondre à la suite.
    Les RÈGLES de blocage n'ont pas changé (rd = refus, or = incomplet, feu vert = ni l'un ni l'autre).
    ========================================================================== */
-var CF = { open: null, cur: '', skip: false, bad: null, form: null, man: false, tap: 0, was: '' };
-function cfReset() { Object.assign(CF, { open: null, cur: '', skip: false, bad: null, man: false, was: '', nh: 0 }); }
+var CF = { open: null, cur: '', bad: null, form: null, man: false, tap: 0, was: '' };
+function cfReset() { Object.assign(CF, { open: null, cur: '', bad: null, man: false, was: '', nh: 0 }); }
 const CF_N = { fx: 'Le graphique', life: 'Ton temps de vie', head: 'Ta tête', loss: 'Si ça tourne mal', mir: 'Le miroir' };
 const cfV = k => $(k).value.trim();
 /* OÙ tu es (neuf lieux, tous lus sur le prix), puis ce que le prix y FAIT : numéro du passage + réaction. Aucun indicateur. */
@@ -50,6 +50,8 @@ const FX_TD = (() => {
     range: `<path d="M8 12h80M8 52h80" stroke="${G}" stroke-dasharray="4 5"/><path d="m10 44 14-26 16 28 16-28 16 28 14-24"/>`,
     turn: `<path d="m8 10 14 20 8-8 16 30 11-17 9 9 20-32"/><path d="M75 12h11v11"/><path d="M28 22h44" stroke="${B}" stroke-dasharray="4 5"/><circle cx="46" cy="52" r="4" fill="${B}" stroke="none"/>`,
     against: `<path d="m8 8 16 18 9-7 17 20 9-7 17 20"/><path d="M76 41v11H65"/><path d="M50 60V48m-5 5 5-5 5 5" stroke="${B}"/>`,
+    niv: `<path d="M8 30 56 60" stroke="${G}" stroke-dasharray="4 5"/><path d="M46 14h42" stroke="${B}" stroke-dasharray="4 5"/><path d="m8 8 12 24 8-6 12 24 12-11 5 4 15-27"/><circle cx="73" cy="14" r="4.500" fill="${B}" stroke="none"/>`,
+    far: `<path d="M8 34 50 60" stroke="${G}" stroke-dasharray="4 5"/><path d="M46 28h42" stroke="${G}" stroke-dasharray="4 5"/><path d="m8 14 12 22 8-6 11 22 12-13 5 4 26-37"/><path d="M71 6h11v11"/>`,
     brk: `<path d="m8 12 16 22 10-10 14 28 34-42"/><path d="M34 24h44" stroke="${B}" stroke-dasharray="4 5"/><circle cx="70.500" cy="24" r="4.500" fill="${B}" stroke="none"/>`,
     hl: `<path d="m8 10 20 42 16-28 14 18 26-32"/><path d="M28 52h52" stroke="${G}" stroke-dasharray="4 5"/><circle cx="58" cy="42" r="4.500" fill="${B}" stroke="none"/>`,
     fig: `<path d="M10 8 70 27M10 56 70 37" stroke="${B}" stroke-dasharray="4 5"/><path d="m11 14 11 35 12-32 11 24 10-15 9 9 8-12"/><path d="M81 4v28"/><rect x="76" y="8" width="10" height="16" rx="1.500" fill="${B}" stroke="none"/>`,
@@ -156,7 +158,7 @@ function fxLife(p, F, exec) {
   const cells = `<div class="lqs" style="--n:${ks.length}">${ks.map((k, i) => { const on = FX_LQ[k][1].find(o => o[0] === F[k]); return on ? `<button type="button" class="${on[2] ? 'bad' : 'ok'}" data-fxk="${k}" data-fxv="${on[0]}" aria-label="${esc(FX_LQ[k][0].replace(/…$/, ''))} : ${esc(on[1].toLowerCase())}. Changer">${FX_LD[on[0]]}<b>${on[3]}</b></button>` : `<span class="${k === cur ? 'cur' : ''}">${i + 1}</span>`; }).join('')}</div>`;
   const h = cells + (cur ? (([l, O]) => `<div class="lq"><h5>${l}</h5><div class="fg g${O.length}">${O.map(o => `<button type="button" data-fxk="${cur}" data-fxv="${o[0]}" class="ft lqt">${FX_LD[o[0]]}<b>${o[1]}</b></button>`).join('')}</div></div>`)(FX_LQ[cur]) : '');
   const all = !cur, end = pn ? `<div class="fu bad"><p><b>${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution.</b> ${exec ? '' : 'Ce trade te coûtera du temps de vie, même gagnant.'}</p>${exec ? '' : '<button type="button" data-fx-skip>Je ne la prends pas</button>'}</div>` : '';
-  return { h: h + end + (exec ? fxPolMirror() : cur && !CF.skip ? '<button type="button" class="cq-s" data-cf-pass>Passer, ce n’est pas obligatoire</button>' : ''), s: all ? (pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : 'Bon pour ta tête : stop et objectif posés, puis loin de l’écran') : pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : '', dots: `<span class="fd">${ks.map(k => { const o = FX_LQ[k][1].find(x => x[0] === F[k]); return `<i class="${!o ? '' : o[2] ? 'bad' : 'ok'}"></i>`; }).join('')}</span>` };
+  return { h: h + end + (exec ? fxPolMirror() : ''), s: all ? (pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : 'Bon pour ta tête : stop et objectif posés, puis loin de l’écran') : pn ? `${pn} signa${pn > 1 ? 'ux' : 'l'} de pollution` : exec ? '' : 'facultatif', dots: `<span class="fd">${ks.map(k => { const o = FX_LQ[k][1].find(x => x[0] === F[k]); return `<i class="${!o ? '' : o[2] ? 'bad' : 'ok'}"></i>`; }).join('')}</span>` };
 }
 /* après coup : cite tes raisons, une par ligne */
 function fxReasons(F) {
@@ -171,10 +173,10 @@ const cfHead = (k, s, right) => `<i class="cq-i"></i><span><b>${CF_N[k]}</b><sma
 function cfCard(k, s, body, right) { return `<div class="cq" data-cq="${k}"><button type="button" class="cq-h" data-cq-t="${k}">${cfHead(k, s, right)}</button><div class="cq-b">${body}</div></div>`; }
 function cfDone() {
   const F = fxGet('t'), c = fxCalc(F, false);
-  return { fx: !!(c && c.done), life: FX_POL.every(([k]) => F[k]) || CF.skip, head: !!cfV('tAnsMiss') && !!$('tSelfP').querySelector('.chip.on'), loss: !!cfV('tAccept') && cfV('tPremortem').length >= 10 };
+  return { fx: !!(c && c.done), life: FX_POL.every(([k]) => F[k]), head: !!cfV('tAnsMiss') && !!$('tSelfP').querySelector('.chip.on'), loss: !!cfV('tAccept') && cfV('tPremortem').length >= 10 };
 }
-const cfFull = () => !lastFx || lastFx.full;
-const cfSeq = () => cfFull() ? ['fx', 'life', 'head', 'loss'] : ['fx', 'life'];
+const cfFull = () => !lastFx || lastFx.full, cfHeadOn = () => cfFull() || lastFx.mid; /* « Ta tête » : version complète, ou 2ᵉ position au calme */
+const cfSeq = () => cfFull() ? ['fx', 'head', 'loss'] : cfHeadOn() ? ['fx', 'head'] : ['fx']; /* « Ton temps de vie » n'est plus sur le chemin : rangé en dernier, il l'ouvre s'il veut */
 const cfNextOf = k => { const D = cfDone(), S = cfSeq(), i = S.indexOf(k); return S.slice(i + 1).find(x => !D[x]) || S.find(x => !D[x]) || ''; };
 /* carte où se règle un point manquant */
 const cfCardOf = l => /réponse 1/.test(l) ? 'head' : /réponse [35]/.test(l) ? 'loss' : /honnêteté/.test(l) ? 'mir' : 'fx';
@@ -184,18 +186,16 @@ function cfGo(k, open) {
 }
 /* plus rien à remplir dans les cartes : tout en bas, le verdict et le signal entiers (27/12, sa demande) ; refait quand le verdict a fini de se dessiner, sauf s'il a repris la main */
 function cfEnd() { const t0 = Date.now(), go = () => { if (pTab === 'test' && curPage === 'prepare' && kbTouch <= t0) scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }; requestAnimationFrame(go); setTimeout(go, 380); }
-/* après « Ton temps de vie » : seulement vers l'avant. Avant, une carte sautée plus haut se rouvrait et la page remontait ; elle est dans le gros bouton du bas. */
-const cfFwd = k => { const D = cfDone(), S = cfSeq(); return S.slice(S.indexOf(k) + 1).find(x => !D[x]) || ''; };
 var cfRes = { rd: [], or: [], tone: 'orange', hard: new Set() }; /* dernier verdict calculé (renderConfront) */
 /* quelle carte est ouverte, lesquelles se voient, où en est la barre du pouce */
 function cfSync() {
   const box = $('cfCards'); if (!box || !dataLoaded) return;
   const D = cfDone(), S = cfSeq(), H = cfRes.hard, stop = H.size > 0 && notExecuted();
-  if (CF.open === null || (CF.open && !S.includes(CF.open))) CF.open = S.find(k => !D[k]) || '';
+  if (CF.open === null || (CF.open && CF.open !== 'life' && !S.includes(CF.open))) CF.open = S.find(k => !D[k]) || '';
   const bad = { fx: H.has('fx'), head: H.has('miss') || H.has('self'), loss: H.has('accept') };
   box.querySelectorAll('[data-cq]').forEach(el => {
     const k = el.dataset.cq, on = CF.open === k; el.classList.toggle('open', on); el.classList.toggle('done', !!D[k]); el.classList.toggle('bad', !!bad[k]);
-    el.classList.toggle('hide', !S.includes(k) || (stop && !D[k] && !bad[k])); el.querySelector('.cq-h').setAttribute('aria-expanded', on);
+    el.classList.toggle('hide', !(k === 'life' || S.includes(k)) || (stop && !D[k] && !bad[k])); el.querySelector('.cq-h').setAttribute('aria-expanded', on);
   });
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')].map(b => b.textContent.replace(/^\S+\s/, ''));
   setHtml(box.querySelector('[data-cq-t=head]'), cfHead('head', [cfV('tAnsMiss') === 'yes' ? 'Je le prendrais quand même' : cfV('tAnsMiss') === 'no' ? 'Sans ça, je ne le prendrais pas' : '', selfOn.join(', ')].filter(Boolean).join(', ')));
@@ -203,7 +203,7 @@ function cfSync() {
   $('cfQ2').classList.toggle('hide', cfV('tAnsMiss') !== 'yes' && !H.has('self')); $('cfQ4').classList.toggle('hide', cfV('tAccept') !== 'yes' && !cfV('tPremortem'));
   $('cfLossNext').classList.toggle('hide', !D.loss || CF.open !== 'loss' || !notExecuted()); /* au-dessus du clavier : la barre du pouce se cache pendant la saisie */
   /* le miroir : quand tout ce qui compte est répondu, ou si c'est lui qui a fait tomber le verdict */
-  const ready = D.fx && (!cfFull() || (D.head && D.loss)), mir = !notExecuted() || (ready && (!stop || H.has('honest')));
+  const ready = D.fx && (!cfHeadOn() || D.head) && (!cfFull() || D.loss), mir = !notExecuted() || (ready && (!stop || H.has('honest')));
   $('cfMir').classList.toggle('hide', !mir || !cfV('tInstrument') || !cfV('tDirection')); $('cfHonest').classList.toggle('hide', !cfFull());
   $('workTest').classList.toggle('hide', notExecuted() && !stop && !ready && !cfRes.show);
   fpExcSync(cfRes.exc && !stop && ready); /* le cadre orange */
@@ -217,12 +217,11 @@ function cfNextCard() {
 $('cfCards').addEventListener('click', e => {
   CF.tap = Date.now(); const t = e.target.closest('[data-cq-t]');
   if (t) { ordVib(8); const k = t.dataset.cqT; if (CF.open === k) { CF.open = ''; cfSync(); } else cfGo(k); ppSoon(); return; }
-  if (e.target.closest('[data-cf-pass]')) { ordVib(8); CF.skip = true; CF.open = cfFwd('life'); cfSync(); if (CF.open) cfGo(CF.open); else cfEnd(); ppSoon(); }
 }, true);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-ok],[data-cf-fix]')) {
     const r = cfRead(), F = { ...fxGet('t'), ...fpRdF(r) }; F.seen = F.el.slice(); if (r.tr) { F.tr = r.tr.v; F.trA = 1; } if (e.target.closest('[data-cf-turn]')) { F.tr = 'turn'; delete F.trA; } const fix = !!e.target.closest('[data-cf-fix]'); if (fix) CF.man = true;
-    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); FP_OPEN.t = fpEl(F).find(k => !fpOk(F, k)) || ''; if (FP_OPEN.t) fxRender('t'); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) { if ($('fxTurn')) fxTurnSee(); else fpSee('#fpPlay'); } return;
+    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); FP_OPEN.t = fpEl(F).find(k => !fpOk(F, k)) || ''; if (FP_OPEN.t) fxRender('t'); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) { if ($('fxTurn')) fxTurnSee(); else fpSee(F.tr === 'against' && !F.to ? '#fpTo' : '#fpPlay'); } return;
   }
   const et = e.target.closest('[data-fx-et]'); if (et) { ordVib(8); const was = cfDone(); $('scnChips').querySelector(`[data-sc=${et.dataset.fxEt}]`).click(); cfAfter('fx', was.fx); updatePrepareStatus(); fxTurnSee(); return; }
   const g = e.target.closest('[data-cf-go]'); if (g) { ordVib(8); if (g.dataset.cfGo[0] === '=') { prepGoto(g.dataset.cfGo.slice(1)); return; } const [s, k] = g.dataset.cfGo.split('|'); if (s === 'reason') prepGoto('raison écrite'); else if (s === 'test') cfGo(k); else setPTab(s, true); return; }
@@ -230,7 +229,7 @@ document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-back]')) { const H = cfRes.hard; cfGo(H.has('fx') ? 'fx' : H.has('miss') || H.has('self') ? 'head' : H.has('accept') ? 'loss' : 'mir'); }
 });
 /* une carte vient d'être bouclée par la dernière touche : elle se replie, la suivante s'ouvre */
-function cfAfter(k, was) { if (!was && cfDone()[k] && CF.open === k) { CF.open = k === 'life' ? cfFwd(k) : cfNextOf(k); CF.jump = CF.open || (cfFull() && !cfNextOf(k) ? 'mir' : 'bas'); } }
+function cfAfter(k, was) { if (!was && cfDone()[k] && CF.open === k) { CF.open = k === 'life' ? '' : cfNextOf(k); CF.jump = CF.open || (cfFull() && !cfNextOf(k) ? 'mir' : 'bas'); } }
 
 /* ---------- toi, dans ce cas : en R, les pires d'abord, trois lignes au plus ---------- */
 function cfStats() {
@@ -240,7 +239,7 @@ function cfStats() {
     if (!c.v2) add(c.n >= 3 ? '3 éléments ou plus' : c.n ? plur(c.n, 'élément') : 'Aucun élément', D.filter(x => Math.min(3, x[2].n) === Math.min(3, c.n)).map(x => x[0]));
     if (F.w) add(F.w === 'dec' ? 'Niveau décisif' : 'Niveau secondaire', D.filter(x => x[1].w === F.w).map(x => x[0]));
     if (F.tr === 'turn') add(FX_TW[F.et] || 'Retournement', D.filter(x => x[1].tr === 'turn' && fxEt(x[1]) === F.et).map(x => x[0]));
-    else if (F.tr) add(FX_TRN[F.tr].replace(/^./, x => x.toUpperCase()), D.filter(x => x[1].tr === F.tr).map(x => x[0]));
+    else if (F.tr) add(fpNiv(F) ? 'Retour vers un niveau' : FX_TRN[F.tr].replace(/^./, x => x.toUpperCase()), D.filter(x => x[1].tr === F.tr && fpNiv(x[1]) === fpNiv(F)).map(x => x[0]));
   }
   if (c && c.v2 && c.done) { const V = D.filter(x => x[1].v === 2); if (FP_PLAY[F.play]) add(FP_PLAY[F.play], V.filter(x => x[1].play === F.play).map(x => x[0])); if (fpD(F, 'sr').n) add(`Support, ${FP_ORD[fpD(F, 'sr').n]} passage`, V.filter(x => (x[1].el || []).includes('sr') && fpD(x[1], 'sr').n === fpD(F, 'sr').n).map(x => x[0])); if (c.vd === 'o') add('Tes exceptions', V.filter(x => x[1].exc).map(x => x[0])); }
   else if (pr) add(`Avantage ${((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : '').toLowerCase()}`, done.filter(t => t.tProba === pr));
@@ -275,7 +274,7 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-cf-l
 function setCh(id, cls, html) { const el = $(id); if (!el) return; const k = cls + '|' + html; if (el.dataset.k === k) return; el.dataset.k = k; el.className = 'cf-ch' + (cls ? ' ' + cls : ''); el.innerHTML = html; }
 var prepLines = []; /* remarques de la fiche (updatePrepareStatus) : dites dans le miroir, au lieu de la barre du pouce */
 function renderConfront() {
-  const v = cfV, isNew = notExecuted(), pr = v('tProba'), low = ['low', 'casino'].includes(pr), full = cfFull();
+  const v = cfV, isNew = notExecuted(), pr = v('tProba'), low = ['low', 'casino'].includes(pr), full = cfFull(), head = cfHeadOn();
   const a = acts[0], fresh = actAge() <= cfgN('fresh'), red = isRed(a), ctx = isNew ? riskContext(Date.now(), '') : [];
   const mn = ctx.length ? Math.round((Date.now() - ctx[0].ts) / 60000) : 0, ctxL = [...new Set(ctx.map(c => c.label))].join(' + ');
   const e = num(v('tEntryPlan')), st = num(v('tStop')), tp = num(v('tTarget')), F = fxGet('t'), fq = fxCalc(F, false);
@@ -300,9 +299,9 @@ function renderConfront() {
   if (aM === 'no') { setCh('cfChMiss', 'bad', shock('miss', ['Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.', 'Tu viens de le dire toi-même : sans ça, tu ne serais pas là. Ce n’est pas un trade, c’est une revanche. Ferme la fiche.', 'Ce n’est pas le marché qui t’appelle, c’est ce que tu as raté. Ferme la fiche avant qu’elle te coûte.'])); no('miss', 'tu ne le prendrais pas sans ce qui vient de se passer'); }
   else if (aM === 'yes' && ctx.length) setCh('cfChMiss', 'warn', 'C’est exactement ce que répond quelqu’un qui veut se refaire. Tu es sûr ?');
   else setCh('cfChMiss', '', '');
-  if (!aM && full) todo('ta tête', 'test|head');
+  if (!aM && head) todo('ta tête', 'test|head');
   if (negOn.length) { const N = negOn.map(b => b.textContent.replace(/^\S+\s/, '')).join(', '); setCh('cfChSelf', 'bad', `${esc(N)} : ${shock('self', ['ce trade n’est pas pour le marché, il est pour toi. Qu’est-ce que tu cherches vraiment à obtenir ?', 'c’est ton émotion qui tient la souris. Qu’est-ce que ce trade est censé réparer ?', 'tu l’as reconnu toi-même. Si tu entres maintenant, tu nourris ce moteur. C’est ce que tu veux ?'])}`); no('self', 'ce qui te pousse : ' + N.toLowerCase()); }
-  else { setCh('cfChSelf', '', ''); if (!selfOn.length && full) todo('ce qui te pousse', 'test|head'); }
+  else { setCh('cfChSelf', '', ''); if (!selfOn.length && head) todo('ce qui te pousse', 'test|head'); }
   /* si ça tourne mal */
   const aP = v('tAnsPlan'), holes = [['entrée', 'tEntryPlan'], ['stop', 'tStop'], ['objectif', 'tTarget'], ['lot', 'tLotPlan'], ['scénario', 'tAnticip']].filter(([, k]) => !v(k) && !(k === 'tTarget' && isTrailPlan())).map(([l]) => l);
   if (aP === 'yes' && holes.length) { setCh('cfChPlan', 'bad', `Il manque : ${esc(holes.join(', '))}. ${shock('plan', ['Oubli, incohérence, ou tu viens de te mentir ?', 'Distraction, ou tu voulais tellement entrer que tu as répondu sans vérifier ?', 'Simple oubli, ou une partie de toi a déjà décidé d’entrer ?'])}`); no('plan', 'plan incomplet : ' + holes.join(', ')); }
@@ -340,7 +339,7 @@ function renderConfront() {
   if (!lk.length && isNew && !UTS.some(([k]) => (newPUT[k] || {}).trend)) N.push(['warn', 'Aucune tendance lue avant ce trade.']); /* la lecture est dans la fiche elle-même depuis le 24/12 : plus besoin d'une analyse à part */
   if (chg.length) N.push(['warn', `Tu as changé de réponse après un ${fq && fq.v2 ? 'feu orange ou rouge' : 'refus'} (${esc(chg.map(k => CN[k] || k).join(', '))}). Qu’est-ce qui a changé sur le marché ?`]);
   prepLines.forEach(([k, m]) => { if (!/^Séquence à risque|^Pause/.test(m)) N.push([k, esc(m)]); });
-  setHtml($('cfMirror'), `<p>Tu t’apprêtes à ${q(dirW)} ${q([v('tLotPlan').replace('.', ','), Number(num(v('tLotPlan'))) > 1 ? 'lots' : 'lot'].filter(Boolean).join(' '))} de ${q(v('tInstrument'))} ${v('tEntryType') === 'Confirmation' ? 'après ton signal' : 'sur un niveau'}${F.tr === 'turn' ? ', pour un retournement' : ''}. ${Number.isFinite(loss) ? `Tu risques ${q(fmM(+loss.toFixed(loss < 10 ? 2 : 0)) + ' €')}` : `Ton risque : ${q('')}`} pour ${isTrailPlan() ? `sortir en ${q(rr)}` : `viser ${q(rr)}`}.</p>${reason.length >= 15 ? `<blockquote>« ${esc(reason)} »<small>Ça tiendrait devant un trader que tu respectes ?</small></blockquote>` : ''}${N.map(([k, t]) => `<p class="cm-n ${k}">${hmNb(t)}</p>`).join('')}`);
+  setHtml($('cfMirror'), `<p>Tu t’apprêtes à ${q(dirW)} ${q([v('tLotPlan').replace('.', ','), Number(num(v('tLotPlan'))) > 1 ? 'lots' : 'lot'].filter(Boolean).join(' '))} de ${q(v('tInstrument'))} ${v('tEntryType') === 'Confirmation' ? 'après ton signal' : 'sur un niveau'}${F.tr === 'turn' ? ', pour un retournement' : fpNiv(F) ? ', pour un retour vers un niveau' : ''}. ${Number.isFinite(loss) ? `Tu risques ${q(fmM(+loss.toFixed(loss < 10 ? 2 : 0)) + ' €')}` : `Ton risque : ${q('')}`} pour ${isTrailPlan() ? `sortir en ${q(rr)}` : `viser ${q(rr)}`}.</p>${reason.length >= 15 ? `<blockquote>« ${esc(reason)} »<small>Ça tiendrait devant un trader que tu respectes ?</small></blockquote>` : ''}${N.map(([k, t]) => `<p class="cm-n ${k}">${hmNb(t)}</p>`).join('')}`);
   { const s = cfStats(); setHtml($('cfStats'), s); $('cfStats').classList.toggle('hide', !s); }
 
   const tone = rd.length ? 'red' : or.length ? 'orange' : 'green', L = rd.length ? rd : or.filter(x => x[1] !== 'exc' && !/^test\|(?!mir)/.test(x[1]) && !(x[1] === 'test|mir' && x[0] === 'le miroir')); /* les cartes disent déjà ce qui leur manque */
@@ -348,7 +347,7 @@ function renderConfront() {
   if (tone !== 'red' && isNew) prepTodo.forEach(l => { if (ppStepOf(l) !== 'test' && !/^relevé|^raison|^niveaux/.test(l)) L.push([ppShort(l) + ' à remplir', '=' + l]); });
   cfRes = { rd, or, tone, hard, show: tone === 'red' };
   const OA = typeof ordAvail === 'function' && ordAvail(), row = ([t, go]) => { const g = tone === 'red' ? (go === 'fx' ? 'test|fx' : go === 'accept' || go === 'plan' ? 'test|loss' : go === 'honest' ? 'test|mir' : go ? 'test|head' : '') : go; return `<${g ? `button type="button" data-cf-go="${esc(g)}"` : 'div'} class="vdt-r">${esc(t).replace(/^./, x => x.toUpperCase())}${g ? hmIc('go') : ''}</${g ? 'button' : 'div'}>`; };
-  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length && fq && fq.exc ? fpExcOk() : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${fq && fq.v2 ? (F.play === 'court' ? '<p class="vdt-c">Rebond court : tu sors à l’objectif, même si ça continue.</p>' : '') + fpRows() : ''}${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
+  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length && fq && fq.exc ? fpExcOk() : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${fq && fq.v2 ? (F.play === 'court' ? '<p class="vdt-c">Rebond court : tu sors à l’objectif, même si ça continue.</p>' : fpNiv(F) ? '<p class="vdt-c">Tu sors au niveau, même si ça continue.</p>' : '') + fpRows() : ''}${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
     : tone === 'red' && fq && fq.v2 && hard.has('fx') && hard.size === 1 && rd.length === rd.filter(x => x[1] === 'fx').length ? fpRed()
     : tone === 'red' ? `<div class="vdt bad"><i>${hmIc('stop')}</i><b>Ne prends pas ce trade</b>${L.map(row).join('')}${hard.size ? `<button type="button" class="vdt-go" data-cf-skip>Je ne la prends pas</button><small>Elle reste dans ton Journal, avec les « pas prises ».</small>` : ''}</div>`
     : fq && fq.vd === 'w' && !L.length ? `<div class="vdt wait">${fpRows(['w'])}</div>`
@@ -375,6 +374,5 @@ $('tConfirm').addEventListener('input', updatePrepareStatus); $('tConfirm').addE
 function cfStep(k) {
   const D = cfDone(), o = CF.open;
   if (o && o !== 'life' && !D[o]) { const c = document.querySelector(`#cfCards [data-cq="${o}"]`), z = o === 'head' ? (cfV('tAnsMiss') ? $('cfQ2') : c.querySelector('.cfq')) : o === 'loss' ? (cfV('tAccept') ? $('cfQ4') : c.querySelector('.cfq')) : c.querySelector('.fb') || [...c.querySelectorAll('.fq')].pop(); ordVib([10, 40, 10]); z.scrollIntoView({ block: 'center', behavior: 'smooth' }); ppFlash(z); return; }
-  if (o === 'life' && !D.life) CF.skip = true;
   if (k === 'mir') { CF.open = ''; cfSync(); cfGo('mir'); } else cfGo(k); ppSync();
 }
