@@ -3182,3 +3182,4 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .rb-v{display:flex;align-items:center;gap:10px;margin:12px 2px 0;font-size:14.5px;line-height:1.4;color:#d5e0ef}.rb-v b{flex:none;padding:5px 11px;border-radius:99px;font-size:13.5px;color:#fff;background:#46586f}.rb-v.ok b{background:#28619a}.rb-v.far b{background:#8a5a1c}
 @media(max-width:340px){.cv-selbar{gap:0}.cv-selbar button small{font-size:9px;letter-spacing:-.25px}}
 .mn-r small{display:block;line-height:1.35}.mn-r small strong{display:block;margin:1px 0;font-size:14px;font-weight:650;color:#ffcf85}.mn-r.v svg{stroke:#8fc0ff}
+.mn p.mn-w{min-height:54px;display:flex;align-items:center;margin:6px 0 0;padding:7px 13px;border-radius:13px;background:#0c1829}

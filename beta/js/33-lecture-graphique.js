@@ -17,6 +17,9 @@ async function rdConn() {
 }
 function rdIdle(ms) { clearTimeout(RD.offT); RD.offT = setTimeout(() => { if (ms && typeof OGA !== 'undefined' && OGA.busy) return rdIdle(ms); /* une fiche attend encore sa réponse */ const c = RD.c; RD.c = null; if (c) c.close(); }, ms); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) rdIdle(0); });
+/* BOUGIES PÉRIMÉES (28/12, sa remarque : la phrase a changé sous ses yeux) : l'appli restée ouverte la nuit jugeait d'abord avec les bougies de la veille (« elle a tenu »), puis se corrigeait 3 s après.
+   Au-delà de 8 min, elles ne servent plus à juger : rdBars rend null et redemande ; chacun dit « je regarde ». `bt` = heure des dernières bougies REÇUES (`at` compte aussi les échecs) */
+const RD_OLD = 48e4, rdOk = X => !!(X && X.B && X.B.length && Date.now() - (X.bt || 0) < RD_OLD);
 function rdBars(inst, ut) {
   inst = String(inst || '').trim(); if (!inst || typeof ctReady !== 'function' || !ctReady() || !CV_UT[ut]) return null;
   const k = inst.toUpperCase() + '|' + ut, X = RD.C[k] || (RD.C[k] = {}), now = Date.now();
@@ -24,10 +27,10 @@ function rdBars(inst, ut) {
     X.busy = true;
     (async () => {
       const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error('instrument inconnu');
-      X.B = await cvFetch(c, sym, ut, Date.now() + 6e4, 300); X.err = false;
+      X.B = await cvFetch(c, sym, ut, Date.now() + 6e4, 300); X.bt = Date.now(); X.err = false;
     })().catch(() => { X.err = true; }).finally(() => { X.busy = false; X.at = Date.now(); rdIdle(2e4); rdDone(); });
   }
-  return X.B && X.B.length ? X.B : null;
+  return rdOk(X) ? X.B : null;
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
@@ -60,7 +63,7 @@ function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   L.forEach(q => { q.t = `${q.e.nm ? (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`.replace(/^, /, ''); say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
   /* ce que fait le prix sur la ligne la plus forte : numéro du passage, puis réaction */
   const m = L.find(q => q.ev); if (m) {
-    const ev = m.ev, B = rdBars(inst, m.ut), last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();
+    const ev = m.ev, B = rdBars(inst, m.ut) || RD.C[inst.toUpperCase() + '|' + m.ut].B /* passées de date entre les deux lignes */, last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();
     /* après une cassure, on compte les retours, comme sur le graphique */
     const n = Math.max(1, ev.brk ? ev.nR + (ev.armed ? 1 : 0) : m.next || 1); F.ps = String(Math.min(4, n)); out.pn = { ut: m.ut, n: F.ps }; out.why.ps = [ev.brk ? `Ligne ${m.ut} cassée ${rdAgo(ev.brk.t)}, ${ev.nR ? `${ev.nR} retour${ev.nR > 1 ? 's' : ''} depuis` : 'pas revue depuis'}` : n === 1 ? `Jamais touchée avant, ta ligne ${m.ut}` : `Déjà ${n - 1} passage${n > 2 ? 's' : ''} sur ta ligne ${m.ut}`];
     if (b1 && old(b1) <= 15) {

@@ -78,7 +78,7 @@ function fpAhead(rd) {
 }
 /* traits ou bougies en route : pas de vert avant de les avoir lus (sinon l'ordre pouvait partir juste avant l'orange). 8 s au plus, puis il décide sans */
 function fpBusy(rd) {
-  const k = String(rd.inst || '').trim().toUpperCase() + '|', no = u => { const X = RD.C[k + u]; return !!X && X.busy && !(X.B && X.B.length); };
+  const k = String(rd.inst || '').trim().toUpperCase() + '|', no = u => { const X = RD.C[k + u]; return !!X && X.busy && !rdOk(X); };
   const b = !!rd.inst && (!rd.ready || (!rd.bars && Object.keys(RD.C).some(x => x.startsWith(k) && no(x.slice(k.length)))));
   if (!b) { CF.fw = 0; return false; }
   if (!CF.fw) { CF.fw = Date.now(); setTimeout(() => { if (curPage === 'prepare') updatePrepareStatus(); }, 8100); } return Date.now() - CF.fw < 8000;

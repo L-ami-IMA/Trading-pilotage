@@ -142,10 +142,10 @@ function mnJudge(B, lev, tol, from, P, now, near) {
 }
 /* null = bougies pas encore là */
 function mnData(from) {
-  const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = []; let wait = false, any = false;
+  const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = [], miss = []; let wait = false, any = false;
   for (const inst of I) {
     const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !['armed', 'res'].includes(o.st)); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && !ntFree(d)); if (!Lz.length && !ids.length) continue; any = true;
-    const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { if (!((RD.C[inst.toUpperCase() + '|' + ut] || {}).err)) wait = true; continue; }
+    const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { const X = RD.C[inst.toUpperCase() + '|' + ut] || {}, w = !X.err; if (w) wait = true; miss.push({ inst, w }); continue; }
     const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
     const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];
     for (const d of Lz) { const E = cvEdges(d, inst); E.forEach((e, i) => {
@@ -158,7 +158,7 @@ function mnData(from) {
     const ev = ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean);
     out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows, ev });
   }
-  return wait && !out.length ? null : { L: out, any, wait };
+  return { L: out, any, wait, miss };
 }
 const MN_SVG = { x: '<path class="l" d="M2 12h28"/><path d="M4 20 11 16l5 3 6-11 6-3"/>', xd: '<path class="l" d="M2 12h28"/><path d="M4 4 11 8l5-3 6 11 6 3"/>', t: '<path class="l" d="M2 18h28"/><path d="M4 5 13 16l4-2 5-7 6 1"/>', on: '<path class="l" d="M2 12h28"/><path d="M4 4 12 8l6-2 6 6"/><circle cx="25" cy="12" r="3"/>', n: '<path class="l" d="M2 20h28"/><path d="M4 4 12 9l6-2 9 7"/>' };
 /* en mots : ce qui s'est passé en dernier d'abord, puis ce qui l'a précédé */
@@ -178,7 +178,9 @@ function mnHtml() {
   const h = `<div class="mn"><div class="mn-h">${hmIc('wait')}<div><b>Pendant ton absence</b><small>depuis ${wtWhen(m.from).replace(/^à /, '').replace(/^hier à /, 'hier ').replace(/^le (.*) à /, 'le $1, ')}</small></div></div>`;
   const nR = D.L.reduce((s, x) => s + x.rows.length, 0), max = mnAll ? 99 : D.L.length > 1 ? 2 : 4; let cut = 0;
   const body = D.L.map(x => { const R = x.rows.slice(0, max); cut += x.rows.length - R.length; if (!R.length && !x.ev.length) return ''; return `<section><h4>${esc(x.inst)} <span>${wtPx(x.px)}</span><small>${x.ch > 0 ? '+' : ''}${frN(100 * x.ch, 1).replace('-', '−')} %</small></h4>${x.ev.map(v => `<button type="button" class="mn-e ${v.k}" data-mn-id="${v.o.id}"><i></i><span><b>${v.o.dir ? `${idArw(v.o.dir)} ${v.o.dir > 0 ? 'Achat' : 'Vente'}` : 'Ton attente'}</b><small>${esc(v.t)}</small></span>${hmIc('go')}</button>`).join('')}${R.map(mnRow).join('')}</section>`; }).join('');
-  return h + (body || `<p>Aucune de tes lignes n’a été touchée${D.wait ? ' pour l’instant' : ''}. Rien à rattraper.</p>`) + `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`;
+  /* pas encore lues, ou cTrader muet : on le dit, on ne conclut pas (avant : « aucune ligne touchée » sans avoir rien lu) */
+  const M = w => D.miss.filter(x => x.w === w).map(x => x.inst).join(', '), mw = M(true), me = M(false), miss = (mw ? `<p class="mn-w">${esc(mw)} : je lis les bougies…</p>` : '') + (me ? `<p class="mn-w">${esc(me)} : bougies pas reçues. Regarde ton graphique.</p>` : '');
+  return h + (body + miss || '<p>Aucune de tes lignes n’a été touchée. Rien à rattraper.</p>') + (!body && D.wait ? '</div>' : `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`); /* pas de « Vu » tant qu'il n'y a rien à voir */
 }
 function mnDraw(V) { hmSet('hMorn', V && V.vt === 'bad' ? '' : mnHtml()); } /* journée finie : le graphique n'est pas remis sous ton nez */
 document.addEventListener('click', e => {
