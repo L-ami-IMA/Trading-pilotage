@@ -67,3 +67,10 @@ $('cfHonest').addEventListener('click', e => { if (e.target.closest('button')) s
 
 /* un message vert d'avant ne couvre pas l'écran où il vient d'arriver ; une alerte, ou « Annuler », reste */
 function flToasts() { $('toastBox').querySelectorAll('.toast:not(.err)').forEach(x => { if (!x.querySelector('.t-act') && Date.now() - (x._at || 0) > 600) x.remove(); }); }
+
+/* ---------- ordinateur : Échap ferme ce qui est ouvert, du dessus vers le dessous (comme ✕, rien n'est envoyé ni perdu) ---------- */
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape' || e.defaultPrevented || document.querySelector('.ie,.lb,.ask,.sitg,.cv-le')) return;
+  const a = document.activeElement; if (a && a.matches && a.matches(TYPING_SEL)) { a.blur(); return; }
+  if (EG.on) history.back(); else if (OR.sheet) ordClose(); else if (CV.on && !CV.tool) chartClose();
+});

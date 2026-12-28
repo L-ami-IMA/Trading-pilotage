@@ -127,6 +127,15 @@
     sans idée, la fiche elle-même, comme avant. Les situations déjà figées dans une fiche (`t.sits`) ne changent pas.
   · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
 
+## Tablettes et ordinateur
+
+- GRANDS ÉCRANS (28/12, 19 h 33 : « c'est juste un plus, ne change rien sur mon téléphone »). Tout est dans `css/large.css`, chargé avec `media="(min-width:1024px),(min-width:740px) and (min-height:560px)"` : un téléphone couché (moins de 1000 × 480) n'en applique rien. Preuve faite : 108 captures de six tailles de téléphone, identiques au pixel près, sauf ce qui bouge tout seul (prix en direct, lissage des traits du graphique).
+  · Debout (740 à 1023) : barre du bas du téléphone, colonne de 720 px, Accueil et Journal en deux colonnes dès 800, ticket sur toute la largeur.
+  · Couché et ordinateur (1024 et plus) : écrans à gauche (`--rail`), deux colonnes partout, verdict à droite des questions (`cfCote`), ticket à droite du graphique (même principe que le téléphone couché).
+  · Les colonnes : conteneurs `.w2` d'`index.html`, `display:contents` ailleurs. PIÈGE : un sélecteur `>` qui saute un `.w2` ne trouve plus rien.
+  · PIÈGE : le clavier d'une tablette Android réduit la hauteur. D'où « 1024 de large » sans condition de hauteur ; sinon la page repassait en colonne étroite en écrivant.
+  · Échap ferme le dessus (feuille, ticket, graphique). Jamais essayé sur une vraie tablette ni un vrai iPad. Essais : `tests/large.py`.
+
 ## La suite vient à lui
 
 - LES ENCHAÎNEMENTS (28/12, 18 h 10 : « que je ne perde pas de temps à cliquer, à remonter, à changer »). `77-suite.js` : `flSee` (le plus petit mouvement qui montre la suite en entier ; déjà visible = rien), `flAfter` (après la barre et le clavier ; rien s'il a retouché l'écran), `flTrade` (étape Trade : ce qui manque APRÈS ce qu'il vient de toucher, jamais en arrière). Essais : `tests/enchaine.py`, à compléter pour tout nouveau parcours.
