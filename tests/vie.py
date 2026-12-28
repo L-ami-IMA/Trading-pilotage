@@ -21,7 +21,7 @@ with sync_playwright() as pw:
     for W,H in ((412,780),(360,640),(320,568)):
         ctx,p,e=deb(b,W,H,signal=1); t=f'{W} : '; Y=[]
         for i,(k,v) in enumerate(Q):
-            n=p.locator('[data-cq=life] .lqt').count(); T(t+f'question {i+1} : chaque réponse a son dessin, tout tient',n==p.locator('[data-cq=life] .lqt svg').count()==(3 if k=='q' else 2) and p.evaluate(TIENT)); x=p.locator('[data-cq=life] .lqt').first.bounding_box(); Y.append((round(x['y']),round(x['height']))); p.screenshot(path=f'vi-{W}-{i+1}.png')
+            n=p.locator('[data-cq=life] .lqt').count(); T(t+f'question {i+1} : chaque réponse a son dessin, tout tient',n==p.locator('[data-cq=life] .lqt svg').count()==(3 if k in ('q','r') else 2) and p.evaluate(TIENT)); x=p.locator('[data-cq=life] .lqt').first.bounding_box(); Y.append((round(x['y']),round(x['height']))); p.screenshot(path=f'vi-{W}-{i+1}.png')
             if i==0: T(t+'les boutons se détachent de la carte',p.evaluate("getComputedStyle(document.querySelector('.lqt')).backgroundColor!==getComputedStyle(document.querySelector('.cq.open')).backgroundColor"))
             rep(p,k,v)
         T(t+'les réponses restent à la même place d’une question à l’autre',max(y for y,_ in Y)-min(y for y,_ in Y)<=2,Y); p.wait_for_timeout(800)
