@@ -51,7 +51,7 @@ function cvBuild() {
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
-  phInit(); upInit(); idInit();
+  phInit(); upInit(); uiInit(); idInit();
   cvDrInit(); ntInit(); vtInit(); unInit(); msInit(); miInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
@@ -1128,9 +1128,9 @@ function cvHintSync() {
 }
 /* les gestes invisibles, rappelés aux premières ouvertures seulement (une phrase, 5 s) */
 function cvTips() {
-  let n = 0; try { n = Number(localStorage.getItem('cvTips')) || 0; if (n < 6) localStorage.setItem('cvTips', n + 1); } catch { n = 9; }
-  if (n >= 6) return;
-  CV.tip = ['Pince pour zoomer, deux tapes pour revenir au présent', 'Appui long : le détail d’une bougie', 'Touche un trait pour le régler'][n % 3];
+  let n = 0; try { n = Number(localStorage.getItem('cvTips')) || 0; if (n < 8) localStorage.setItem('cvTips', n + 1); } catch { n = 9; }
+  if (n >= 8) return;
+  CV.tip = ['Pince pour zoomer, deux tapes pour revenir au présent', 'Appui long : le détail d’une bougie', 'Touche un trait pour le régler', 'Glisse sur le nom du marché pour en changer'][n % 4];
   setTimeout(() => { CV.tip = ''; cvHintSync(); }, 5000);
 }
 /* bouton « en cours » du bas : R de la position si elle est seule, sinon le nombre */
