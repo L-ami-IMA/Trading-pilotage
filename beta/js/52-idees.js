@@ -128,7 +128,7 @@ function idDraw(x, PW, PH) {
   L.slice().sort((a, b) => (b === sel) - (a === sel)).forEach(o => {
     const out = o.E <= m.lo ? -1 : o.E >= m.hi ? 1 : 0; if (out > 0 ? up++ : out < 0 ? dn++ : 0) return; /* hors de l'écran : une seule étiquette par côté */
     const t = `${out > 0 ? '↑ ' : out < 0 ? '↓ ' : ''}${o.w ? '' : idArw(o.dir) + ' '}${o.w ? 'J’attends' : o.st === 'prep' ? 'Prête' : 'Idée'}${out ? ' ' + rdNum(o.E, o.E) : ''}`, w = Math.ceil(x.measureText(t).width) + 14, h = 19, col = idCol(o);
-    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 9; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; }
+    let bx = out ? PW - w - 6 : 6, by = out > 0 ? 40 : out < 0 ? PH - 92 : Math.round(y(o.E)) - 9; if (!out) { by = Math.max(4, Math.min(PH - 26, by)); if (by + h > srT - 3 && by < srT + sr.offsetHeight + 3) bx = srW + 8; else bx = miX(by, by + h) || bx; }
     for (let i = 0; i < 6 && boxes.some(b => bx < b.x + b.w + 4 && bx + w + 4 > b.x && by < b.y + b.h + 3 && by + h + 3 > b.y); i++) by += 22;
     x.fillStyle = o === sel ? col : '#0d1826f2'; cvRR(x, bx, by, w, h, 8); x.fill(); x.strokeStyle = col; x.lineWidth = 1.2; x.stroke(); x.fillStyle = o === sel ? '#06121d' : col; x.fillText(t, bx + 7, by + 10);
     boxes.push({ x: bx, y: by, w, h }); ID.hits.push({ id: o.id, x: bx, y: by, w, h, out });

@@ -28,6 +28,8 @@ function miChrome() {
   e.classList.toggle('hide', !show); e.classList.toggle('on', on); if (!show) return;
   const o = e.querySelector('.mi-o'), t = e.querySelector('.mi-u'), h = `${cvIc('chart')}Vue ${u}`; if (o._h !== h) { o._h = h; o.innerHTML = h; } const g = u + (miOver(CV.ut).length > 1 ? cvIc('chev') : ''); if (t._h !== g) { t._h = g; t.innerHTML = g; t.setAttribute('aria-label', `Petite vue en ${u} : changer d’UT`); }
 }
+/* une étiquette du bord gauche (position hors de l'écran, idée, entrée qui attend) se touche : elle se pose à droite de la petite vue ou de son bouton, jamais dessous. Rend 0 s'il n'y a rien à éviter. */
+function miX(y0, y1) { const e = MI.el; if (!e || CV.shot || OR.sheet || !e.offsetHeight) return 0; return y1 > e.offsetTop - 4 && y0 < e.offsetTop + e.offsetHeight + 4 ? e.offsetLeft + e.offsetWidth + 8 : 0; }
 /* bougies : null = pas encore là ; false = rien à montrer */
 function miBars(u) {
   if (ctReady()) { const B = rdBars(CV.inst, u); if (B) return B; const X = RD.C[CV.inst.toUpperCase() + '|' + u]; return X && X.err && !X.busy ? false : null; }

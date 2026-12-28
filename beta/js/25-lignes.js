@@ -141,7 +141,7 @@ function lnChartDraw(x, PW, PH) {
     } }
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
     const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Attend : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
-    const x0 = 8;
+    const x0 = miX(yy - 23, yy - 4) || 8;
     x.fillStyle = '#111c2df2'; cvRR(x, x0, yy - 23, tw, 19, 6); x.fill();
     x.fillStyle = '#cfe4ff'; x.fillText(lab, x0 + 6, yy - 13);
   }

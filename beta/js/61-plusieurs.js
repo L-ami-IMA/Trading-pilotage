@@ -162,7 +162,7 @@ function mlLines(lines, x, y, PW, PH) {
 function mlEdges(x, far, edge, PH) {
   for (const k of ['u', 'd']) {
     const F = far[k]; if (!F.length) continue; const o = F.filter(L => L.mk[0] === 'o').length, p = F.length - o, n = edge[k] || 0;
-    const s = `${k === 'u' ? '↑' : '↓'} ${[p ? plur(p, 'position') : '', o ? plur(o, 'ordre') : ''].filter(Boolean).join(', ')}`, tw = x.measureText(s).width + 16, xx = k === 'u' && OR.sheet ? 54 : 6, yo = k === 'u' ? (CV.shot ? 58 : 14) + n * 20 : PH - 14 - n * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42);
+    const s = `${k === 'u' ? '↑' : '↓'} ${[p ? plur(p, 'position') : '', o ? plur(o, 'ordre') : ''].filter(Boolean).join(', ')}`, tw = x.measureText(s).width + 16, yo = k === 'u' ? (CV.shot ? 58 : 14) + n * 20 : PH - 14 - n * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42), xx = k === 'u' && OR.sheet ? 54 : miX(yo - 11, yo + 11) || 6;
     x.fillStyle = '#111c2df2'; cvRR(x, xx, yo - 11, tw, 22, 7); x.fill(); x.fillStyle = F.some(L => L.txt) ? '#ff8a96' : p ? ORC.e : ORC.pend; x.textAlign = 'left'; x.fillText(s, xx + 8, yo);
     ML.hits.push({ k: '*', x0: xx, x1: xx + tw, y0: yo - 11, y1: yo + 11 });
   }
