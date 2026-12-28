@@ -190,7 +190,8 @@ function cfGo(k, open) {
   requestAnimationFrame(() => { const el = k === 'mir' ? $('cfMir') : document.querySelector(`#cfCards [data-cq="${k}"]`); if (!el || !el.offsetParent) return; const t = $('pTabs'), y = el.getBoundingClientRect().top - ((parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight) - 6; /* la place des étapes une fois collées en haut, pas celle du moment */ if (Math.abs(y) > 4) scrollTo({ top: scrollY + y, behavior: 'smooth' }); });
 }
 /* plus rien à remplir dans les cartes : tout en bas, le verdict et le signal entiers (27/12, sa demande) ; refait quand le verdict a fini de se dessiner, sauf s'il a repris la main */
-function cfEnd() { const t0 = Date.now(), go = () => { if (pTab === 'test' && curPage === 'prepare' && kbTouch <= t0) scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }; requestAnimationFrame(go); setTimeout(go, 380); }
+const cfCote = () => { const w = $('workTest'); return !!w.offsetParent && w.getBoundingClientRect().left > $('cfCards').getBoundingClientRect().right - 4; }; /* grand écran (large.css) : le verdict est à droite des questions */
+function cfEnd() { const t0 = Date.now(), go = () => { if (pTab === 'test' && curPage === 'prepare' && kbTouch <= t0) if (cfCote()) flSee('#workTest'); else scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' }); }; requestAnimationFrame(go); setTimeout(go, 380); }
 var cfRes = { rd: [], or: [], tone: 'orange', hard: new Set() }; /* dernier verdict calculé (renderConfront) */
 /* quelle carte est ouverte, lesquelles se voient, où en est la barre du pouce */
 function cfSync() {

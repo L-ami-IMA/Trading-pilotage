@@ -1,0 +1,66 @@
+"""Le graphique sous le doigt : la roue à chaque toucher, rien ne bouge sans vrai glissé, deux doigts zooment même outil en main, « Annuler », réticule qui reste, trait jamais caché par ses réglages."""
+from base import *
+R=[]
+def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
+SET="()=>{CV.sel=null;CV.tool=null;CV.ym=null;CV.off=0;CV.vel=0;CV.bw=9;CV.cross=null;cvDraw();const B=CV.bars,m=CV.yMap,n=B.length,at=new Date().toISOString(),y=f=>m.lo+(m.hi-m.lo)*f;CV.drAll=CV.drAll||{};CV.drAll[CV.inst]=[{id:'h',ut:'H1',at,type:'h',a:{t:B[n-30].t,p:y(.4)}},{id:'z',ut:'H1',at,type:'h',a:{t:B[n-24].t,p:y(.62)},t1:B[n-12].t},{id:'o',ut:'H1',at,type:'seg',ext:0,a:{t:B[n-30].t,p:y(.9)},b:{t:B[n-8].t,p:y(.8)}},{id:'c',ut:'H1',at,type:'chan',ext:0,a:{t:B[n-30].t,p:y(.3)},b:{t:B[n-8].t,p:y(.24)},dp:-(m.hi-m.lo)*.08}];cvDrSave();unClear();cvDrChrome();cvDirty()}"
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    for w,h in ((448,923),(412,915),(360,640),(915,412)):
+        ctx,p,e=opened(b,'calme',w,h); p.evaluate("()=>{localStorage.cvTips=9}"); p.evaluate("()=>{__FK.still=true;chartOpen();cvSet('DAX','H1')}"); p.wait_for_timeout(1500); c=ctx.new_cdp_session(p)
+        ev=lambda k,*P:c.send('Input.dispatchTouchEvent',{'type':'touch'+k,'touchPoints':[{'x':q[0],'y':q[1],'id':i} for i,q in enumerate(P)]})
+        def doigt(P,dt=12,tenu=0,fin=350):
+            ev('Start',P[0])
+            for q in P[1:]: p.wait_for_timeout(dt); ev('Move',q)
+            if tenu: p.wait_for_timeout(tenu)
+            ev('End'); p.wait_for_timeout(fin)
+        J=p.evaluate; at=lambda i,f=.3:J("([i,f])=>{const d=cvDrList().find(d=>d.id===i),b=CV.cv.getBoundingClientRect();if(d.type==='h'&&!d.t1)return [b.x+cvPW()*f,b.y+cvYp(d.a.p)];const x=d.t1?(cvHx(d)[0]+cvHx(d)[1])/2:(cvX(cvIdxT(d.a.t))+cvX(cvIdxT(d.b.t)))/2;return [b.x+x,b.y+cvYp(d.t1?d.a.p:(d.a.p+d.b.p)/2)]}",[i,f])
+        px=lambda i:J("i=>cvDrList().find(d=>d.id===i).a.p",i); full=lambda:J("!!CV.full"); roue=lambda i:J("i=>RO.on&&CV.sel===i&&!!CV.full&&document.querySelector('#cvRo').offsetParent!==null",i)
+        def pret(grand=True): J("()=>{document.querySelectorAll('.toast').forEach(x=>x.remove())}"); J("v=>{roClose();CV.sel=null;cvDrChrome();cvFull(v)}",grand); p.wait_for_timeout(420); J(SET); p.wait_for_timeout(150)
+        mv=lambda q,dx,dy:[q[0]+dx,q[1]+dy]
+        # 1. la roue, à chaque toucher
+        pret(); doigt([at('h')]); T(f'{w} px : toucher un trait en grand ouvre sa roue',roue('h'))
+        pret(); y=h*.5; J("()=>{CV.ym={mid:(CV.yAuto.lo+CV.yAuto.hi)/2,span:CV.yAuto.hi-CV.yAuto.lo}}"); doigt([[w*.75,y],[w*.72,y],[w*.6,y],[w*.45,y],[w*.35,y]],8,fin=40); v=J("CV.vel"); doigt([at('h')]); T('même quand le graphique glisse encore',abs(v)>0 and roue('h'),(v,J("[CV.sel,RO.on]")))
+        pret(); J("()=>{CV.off=60;CV.vel=.05;cvDirty()}"); p.wait_for_timeout(60); q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.5,b.y+20]}"); doigt([q]); T('dans le vide, il s’arrête et c’est tout',full() and not J("CV.sel") and J("CV.vel")==0)
+        pret(); J("()=>{CV.sel='z';cvDrChrome();cvDirty()}"); q=J("()=>{const d=cvDrList().find(d=>d.id==='z'),b=CV.cv.getBoundingClientRect();return [b.x+cvHx(d)[1],b.y+cvYp(d.a.p)]}"); doigt([q]); T('sur le bout carré d’un trait déjà choisi',roue('z'))
+        pret(); q=at('h',.2); doigt([mv(q,0,18)]); T('à 18 px du trait : c’est bien lui',roue('h'),J("[CV.sel,RO.on,CV.full]"))
+        pret(); q0=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.5,b.y+14]}"); doigt([q0],fin=70); doigt([at('h',.2)]); T('deux touchers rapides à deux endroits : le 2ᵉ compte',roue('h'),J("[CV.sel,RO.on,CV.full]"))
+        if w<900: # un autre trait, hors de la roue ouverte
+            pret(); doigt([at('o')]); o=roue('o'); doigt([at('c')]); q=J("()=>Math.hypot(0,RO.y-cvYp((d=>(d.a.p+d.b.p)/2)(cvDrList().find(d=>d.id==='c'))))"); T('toucher un autre trait passe à sa roue',o and roue('c'),(o,J("[CV.sel,RO.on]"),q))
+        # 2. rien ne bouge sans vrai glissé
+        for g in (True,False):
+            pret(g); a=px('h'); J("()=>{CV.sel='h';cvDrChrome();cvDirty()}"); p.wait_for_timeout(80); n=J("CV.drUp.h"); q=at('h'); doigt([q,mv(q,1,2),mv(q,2,4),mv(q,1,5)]); T(f'doigt qui tremble sur un trait choisi ({"en grand" if g else "vue normale"}) : son prix ne bouge pas',px('h')==a and J("CV.drUp.h")==n and (roue('h') if g else J("CV.sel")=='h'),(a,px('h')))
+        pret(False); a=px('h'); J("()=>{CV.sel='h';cvDrChrome();cvDirty()}"); q=at('h'); doigt([q]+[mv(q,0,-i*8) for i in range(1,9)]); T('un vrai glissé le déplace toujours',px('h')>a)
+        J(SET); J("()=>{CV.sel='o';cvDrChrome();cvDirty()}"); p.wait_for_timeout(80); a=J("JSON.stringify(cvDrList())"); q=at('o'); ev('Start',q); [(ev('Move',mv(q,0,i*9)),p.wait_for_timeout(12)) for i in range(1,6)]; m=J("JSON.stringify(cvDrList())"); ev('Cancel'); p.wait_for_timeout(200); T('geste repris par le téléphone : le trait revient à sa place',m!=a and J("JSON.stringify(cvDrList())")==a)
+        # 3. annuler
+        un=lambda:p.locator('#cvUn').is_visible(); tap=lambda:(p.tap('#cvUn'),p.wait_for_timeout(200))
+        pret(False); T('« Annuler » absent tant que rien n’a changé',not un()); s0=J("JSON.stringify(cvDrList())"); J("()=>{CV.sel='h';cvDrChrome();cvDirty()}"); q=at('h'); doigt([q]+[mv(q,0,-i*8) for i in range(1,7)]); T('trait déplacé : « Annuler » est là, touchable, rien par-dessus',un() and J("()=>{const r=document.querySelector('#cvUn').getBoundingClientRect(),e=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return r.height>=40&&r.right<=innerWidth&&!!e.closest('#cvUn')}")); p.screenshot(path=f'ai-{w}-un.png')
+        J("document.querySelector('[data-cvact=dup]').click()"); p.wait_for_timeout(100); T('dupliqué : cinq traits',J("cvDrList().length")==5); tap(); T('un pas : la copie s’en va',J("cvDrList().length")==4 and un()); tap(); T('deux pas : le trait est revenu à son prix exact',J("JSON.stringify(cvDrList())")==s0 and not un(),J("JSON.stringify(cvDrList())")); p.wait_for_timeout(100); T('et c’est enregistré',J("dbGet('meta','cvDraws').then(r=>JSON.stringify(r.byInst.DAX))")==s0)
+        pret(True); J("()=>{CV.sel='o';cvDrChrome()}"); J("document.querySelector('[data-cvact=inv]').click()"); p.wait_for_timeout(120); T('en grand aussi',un() and full()); tap(); T('l’inversion est annulée',J("JSON.stringify(cvDrList())")==J("(()=>{const o=cvDrList();return JSON.stringify(o)})()") and J("(d=>d.a.p>d.b.p)(cvDrList().find(d=>d.id==='o'))"))
+        pret(False); J("()=>{CV.sel='h';cvDrChrome()}"); J("document.querySelector('[data-cvact=del]').click()"); p.wait_for_timeout(120); T('effacé : le message « Remettre » suffit, pas deux boutons',p.locator('.t-act').count()==1 and not un()); J("cvUndoDel()"); T('remis',J("cvDrList().length")==4)
+        J(SET); J("()=>{const L=cvDrList();L[0].w=5;cvDrSet(L);L[0].w=4;cvDrSave()}"); J("unDo()"); T('changé ailleurs depuis : on n’écrit pas par-dessus',J("cvDrList().find(d=>d.id==='h').w")==4)
+        J(SET); J("()=>{window.__mh=mvHeld;mvHeld=(id,i)=>id==='h'?{e:1,p:0}:__mh(id,i)}"); a=px('h'); J("()=>{const L=cvDrList(),d=L.find(d=>d.id==='h');d.a={...d.a,p:d.a.p+20};cvDrSet(L)}"); T('trait d’un ordre : pas de bouton',not un()); J("unDo()"); T('et il ne revient jamais tout seul',px('h')==a+20); J("()=>{mvHeld=__mh}")
+        J(SET); J("()=>{const L=cvDrList();L[0].w=5;cvDrSet(L)}"); T('changer d’UT l’oublie',un()); J("cvSet('DAX','M15')"); p.wait_for_timeout(700); T('plus rien à annuler',not un() and J("UN.S.length")==0); J("cvSet('DAX','H1')"); p.wait_for_timeout(900)
+        # 4. deux doigts, outil en main ou doigt sur un trait choisi
+        for k in ('h','seg','chan'):
+            pret(False); J("k=>cvToolSet(k)",k); p.wait_for_timeout(150); z=J("CV.bw"); n=J("cvDrList().length"); bx=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x,b.y,cvPW(),cvPH()]}"); A=[bx[0]+bx[2]*.45,bx[1]+bx[3]*.5]; B=[bx[0]+bx[2]*.6,A[1]]
+            ev('Start',A); p.wait_for_timeout(50); ev('Start',A,B); [(p.wait_for_timeout(14),ev('Move',mv(A,-i*7,0),mv(B,i*7,0))) for i in range(1,11)]; ev('End'); p.wait_for_timeout(300); T(f'outil « {k} » en main : deux doigts zooment, rien n’est tracé, l’outil reste',J("CV.bw")>z*1.4 and J("cvDrList().length")==n and J("CV.tool")==k and not J("!!CV.pendA||!!CV.ed"),(z,J("CV.bw"),J("[cvDrList().length,CV.tool]")))
+        q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.3,b.y+cvPH()*.5]}"); J("cvToolSet('h')"); doigt([q]); T('puis un doigt trace comme avant',J("cvDrList().length")==5)
+        pret(False); J("()=>{CV.sel='h';cvDrChrome();cvDirty()}"); p.wait_for_timeout(80); a=px('h'); z=J("CV.bw"); A=at('h',.3); B=mv(A,60,0); ev('Start',A); p.wait_for_timeout(40); ev('Start',A,B); [(p.wait_for_timeout(14),ev('Move',mv(A,-i*5,0),mv(B,i*7,0))) for i in range(1,11)]; ev('End'); p.wait_for_timeout(300); T('zoom avec un doigt sur le trait choisi : il ne bouge pas',px('h')==a and J("CV.bw")>z*1.3)
+        pret(False); J("()=>{CV.off=40;cvDirty()}"); p.wait_for_timeout(100); o=J("CV.off"); z=J("CV.bw"); q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.3,b.y+cvPH()*.8]}"); A=q; B=mv(q,80,0); ev('Start',A,B); [(p.wait_for_timeout(14),ev('Move',mv(A,i*6,0),mv(B,i*6,0))) for i in range(1,11)]; ev('End'); p.wait_for_timeout(300); T('deux doigts qui glissent ensemble : le graphique suit, même zoom',abs((J("CV.off")-o)*z-60)<4 and abs(J("CV.bw")-z)<.05,(o,J("CV.off"),z))
+        # 5. le réticule
+        pret(True); q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.5,b.y+cvPH()*.5]}"); doigt([q],tenu=480); T('appui long, doigt levé : le réticule reste',J("!!CV.cross") and full()); p.screenshot(path=f'ai-{w}-ret.png'); k=J("({...CV.cross})"); q2=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.2,b.y+cvPH()*.85]}"); doigt([q2]+[mv(q2,i*5,-i*3) for i in range(1,11)]); k2=J("({...CV.cross})"); T('un doigt posé ailleurs le pousse, sans le faire sauter',abs(k2['x']-k['x']-50)<2 and abs(k2['y']-k['y']+30)<2,(k,k2)); o=J("CV.off"); doigt([q2]); T('un toucher le ferme, et seulement ça',not J("!!CV.cross") and full() and J("CV.off")==o)
+        # 6. le trait choisi n'est jamais sous ses réglages
+        if w<900:
+            pret(False); J("()=>{const L=cvDrList(),m=CV.yMap;L.length=1;L[0].a={...L[0].a,p:cvPy(cvPH()-34)};cvDrSave();cvDirty()}"); p.wait_for_timeout(120); m0=J("({...CV.yMap})"); doigt([at('h',.55)]); T('trait tout en bas : choisi, il reste visible au-dessus de ses réglages',J("CV.sel")=='h' and at('h')[1]<J("document.querySelector('#cvSelU').getBoundingClientRect().top")-20,(at('h'),J("document.querySelector('#cvSelU').getBoundingClientRect().top"))); T('sans faire apparaître « Échelle auto »',not p.locator('#cvAuto').is_visible()); p.screenshot(path=f'ai-{w}-bas.png')
+            q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.5,b.y+20]}"); doigt([q]); T('à côté : l’échelle revient comme avant',J("CV.ym")is None and abs(J("CV.yMap.lo")-m0['lo'])<1e-6 and not J("CV.sel"),J("[CV.ym,CV.yMap,CV.sel,CV.full]")+[m0,w])
+        for f,dy in ((.5,34),(.8,60),(.8,90),(.2,100)): # le même toucher ne presse pas un réglage né sous le doigt
+            pret(False); J("dy=>{const L=cvDrList();L.length=1;L[0].a={...L[0].a,p:cvPy(cvPH()-dy)};cvDrSave();cvDirty()}",dy); p.wait_for_timeout(120); a=J("JSON.stringify(cvDrList())"); doigt([at('h',f)]); T(f'trait en bas ({f}, {dy}) : le toucher le choisit, sans ouvrir le ticket ni changer son état',not J("!!OR.sheet") and J("JSON.stringify(cvDrList())")==a,J("[!!OR.sheet,cvDrList()[0].st]"))
+            if J("!!OR.sheet"): J("ordClose()"); p.wait_for_timeout(400)
+        pret(False); J("cvToolSet('h')"); q=J("()=>{const b=CV.cv.getBoundingClientRect();return [b.x+cvPW()*.5,b.y+cvPH()-34]}"); doigt([q]); T('trait tracé tout en bas : pareil',not J("!!OR.sheet") and J("cvDrList().length")==5)
+        # 7. les mêmes mots partout, et tout tient
+        def mots(i): J("cvFull(false)"); J("i=>{CV.sel=i;CV.selEdge=0;cvDrChrome()}",i); return J("()=>[...document.querySelectorAll('#cvSelBar>button:not(.hide)')].map(b=>{const s=b.querySelector('small'),g=document.createRange();g.selectNodeContents(s);const r=g.getBoundingClientRect(),q=b.getBoundingClientRect();return [s.textContent,r.left,r.right,q.width,q.height]})")
+        for i in ('h','z','o','c'):
+            m=mots(i); N=[x[0] for x in m]; T(f'« {i} » : Dupliquer, Supprimer, Verrouiller, jamais « Copier »',{'Dupliquer','Supprimer','Verrouiller'}<=set(N) and 'Copier' not in N,N); T('aucun mot ne touche son voisin ni ne sort',all(a[2]+1<=b_[1] for a,b_ in zip(m,m[1:])) and m[0][1]>=0 and m[-1][2]<=w,[(a[0],round(b_[1]-a[2],1)) for a,b_ in zip(m,m[1:])]); 
+        T('horizontale : « Raccourcir », comme dans la roue ; raccourcie : « Infini »','Raccourcir' in [x[0] for x in mots('h')] and 'Infini' in [x[0] for x in mots('z')]); mots('c'); p.screenshot(path=f'ai-{w}-barre.png'); mots('h'); J("()=>{CV.styOpen=true;cvDrChrome()}"); p.wait_for_timeout(250); p.screenshot(path=f'ai-{w}-sty.png'); T('aucune erreur',not e,e); ctx.close()
+    b.close()
+print(f'{sum(R)}/{len(R)}')

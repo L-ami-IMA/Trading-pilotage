@@ -55,7 +55,7 @@ Il ne travaille que le prix : aucun indicateur type RSI. Pas de blocage sans rai
 - Racine (`index.html`, `css/`, `js/`, `sw.js`) : version en service, GÉNÉRÉE par `python3 outils/publier-beta.py`. Ne jamais la modifier à la main.
   `sw.js` de la racine ignore `/beta/` et ne supprime que ses propres caches.
 - `beta/` : là où l'on travaille. Même code, base séparée (`tradingPilotageBeta`) ; `IS_BETA` (`01-base.js`) est vrai sous `/beta/`.
-  - `beta/index.html` : les écrans. `beta/css/app.css` : le style.
+  - `beta/index.html` : les écrans. `beta/css/app.css` : le style (le téléphone d'abord). `beta/css/large.css` : tablettes et ordinateur seulement, jamais appliqué sur un téléphone.
   - `beta/js/NN-nom.js` : chargés dans l'ordre des numéros. Scripts classiques, pas de modules : mêmes variables globales partout.
   - Un appel au chargement ne peut utiliser que des fichiers déjà chargés ; sinon il va dans `99-demarrage.js`.
   - Nouveau fichier : un numéro avant 99, une ligne dans `beta/index.html`, puis les contrôles rapides (aucun nom déclaré deux fois).
@@ -68,7 +68,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 
 | Tu touches à… | Code (`beta/js/`) | Lire |
 |---|---|---|
-| Graphique, traits, unités de temps, couleurs, second regard, notes écrites, brouillon / au propre / ancien | 23, 27, 42, 46, 47, 63, 69 | `notes/graphique.md` |
+| Graphique, traits, unités de temps, couleurs, second regard, notes écrites, brouillon / au propre / ancien, « Annuler » | 23, 27, 42, 46, 47, 63, 69, 78 | `notes/graphique.md` |
 | Ordres, lignes, positions, exposition, garde-fous, réserve | 21, 24 à 27, 41, 48 à 51, 61, 62, 64, 75 | `notes/ordres.md` (« Fiabilité » d'abord) |
 | Robot cloud | `robot/` et 25, 27, 48, 51, 64 | `notes/robot.md`, puis `notes/ordres.md` |
 | Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76, 77 | `notes/ecrans.md` |

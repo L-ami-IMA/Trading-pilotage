@@ -71,6 +71,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Tracés vers la tablette : comment passe le fichier, la tablette l'ouvre-t-elle, le retour est-il juste ? Android ou iPad ?
 - Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
 
+- Graphique sous le doigt (bêta, 28/12 au soir) : la roue s'ouvre-t-elle à chaque fois en grand ? Le réticule qui reste, plus pratique ou gênant ? « Annuler » au bon endroit ? Le zoom à deux doigts avec un outil en main ?
 - Bêta du 28/12 : fiche « après un signal » → le ticket dit-il assez clairement « ton prix » ? Tirer une ligne armée → la question apparaît-elle, et seulement là ?
 
 **La vie d'un trait** (en service depuis v20)
@@ -79,6 +80,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 **Son avis, à l'usage**
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
+- Tablettes et ordinateur (bêta, 28/12) : l'a-t-il ouverte sur sa tablette, laquelle ? Ses données ne suivent pas d'un appareil à l'autre.
 - Enchaînements (bêta, 28/12) : avec son vrai clavier, la suite arrive-t-elle au bon endroit ? La page bouge-t-elle quand il ne veut pas ?
 - La peur d'agir (bêta, 28/12) : note-t-il « J'ai eu peur d'y aller » ? À relire vers 5 fiches laissées, avec la ligne d'Évolution.
 - Plus de fenêtre avant l'ordre quand la fiche est au vert et préparée avant (bêta, 28/12) : à relire vers 10 trades, ses positions « 2ᵉ du jour » et « après une perte » font-elles mieux ou moins bien ?
@@ -117,7 +119,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 ## Idées pas commencées
 
 - Proposé le 26/12, à lui de choisir : entraînement sur bougies passées.
-- Zone (rectangle) sur le graphique ; rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
+- Proposé le 28/12 au soir pour lire le graphique, à lui de choisir : mesurer entre deux points (points, bougies, durée) ; zone (rectangle) au lieu d'une ligne ; petite vue de l'UT au-dessus dans un coin.
+- Rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
 
 ## Repères
 
