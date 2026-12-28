@@ -137,7 +137,7 @@ function fxExpect(p, F, ps, re, exec, rd) {
 }
 /* quatre questions, chacune avec ses réponses DESSINÉES (27/12, « plus visuel »). En haut, quatre cases : ce qu'il a répondu, en petit ; toucher une case = y revenir.
    La carte garde la même hauteur d'une question à l'autre : rien ne bouge sous le doigt. Les dessins sont neutres (blanc, bleu) tant qu'il n'a pas répondu : aucun ne lui souffle la « bonne » réponse. */
-const FX_LQ = { q: ['Ce trade, c’est…', [['good', 'Un bon trade', 0, 'Bon trade'], ['dk', 'Je ne sais pas', 1, 'Pas sûr'], ['pol', 'De la pollution', 1, 'Pollution']]], t: ['Pendant qu’il vit, je…', [['calm', 'Ferme l’écran', 0, 'Écran fermé'], ['watch', 'Le surveille sans arrêt', 1, 'Surveillé']]], s: ['S’il touche mon stop, ma soirée…', [['ok', 'Reste bonne', 0, 'Soirée bonne'], ['rum', 'Est gâchée', 1, 'Soirée gâchée']]], r: ['Si je le laisse passer, demain je serai…', [['frust', 'Frustré', 0, 'Frustré'], ['relief', 'Soulagé', 1, 'Soulagé']]] };
+const FX_LQ = { q: ['Ce trade, c’est…', [['good', 'Un bon trade', 0, 'Bon trade'], ['dk', 'Je ne sais pas', 1, 'Pas sûr'], ['pol', 'De la pollution', 1, 'Pollution']]], t: ['Pendant qu’il vit, je…', [['calm', 'Ferme l’écran', 0, 'Écran fermé'], ['watch', 'Le surveille sans arrêt', 1, 'Surveillé']]], s: ['S’il touche mon stop, ma soirée…', [['ok', 'Reste bonne', 0, 'Soirée bonne'], ['rum', 'Est gâchée', 1, 'Soirée gâchée']]], r: ['Si je le laisse passer, demain je serai…', [['frust', 'Frustré', 0, 'Frustré'], ['flat', 'Ni chaud, ni froid', 0, 'Neutre'], ['relief', 'Soulagé', 1, 'Soulagé']]] };
 const FX_LD = (() => {
   const P = '#e8eef7', G = '#8aa0bd', B = '#6fb2ff', w = b => `<svg class="lqd" viewBox="0 0 96 64" fill="none" stroke="${P}" stroke-width="2.600" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`;
   const phone = '<rect x="12" y="7" width="28" height="50" rx="6"/>', house = '<path d="M20 36 42 17l22 19"/><path d="M26 32v24h32V32"/>', sol = `<path d="M8 56h80" stroke="${G}"/>`, face = '<circle cx="48" cy="33" r="22"/>';
@@ -150,6 +150,7 @@ const FX_LD = (() => {
     ok: w(`${sol}${house}<rect x="35" y="38" width="14" height="11" rx="1.500" fill="${P}"/><path d="M80 25a9 9 0 1 1-6-15.500A7.500 7.500 0 0 0 80 25z" stroke="${B}"/><path d="M14 12v5M11.500 14.500h5M86 35v4M84 37h4" stroke="${G}" stroke-width="2"/>`),
     rum: w(`${sol}<path d="M29 41 42 30l13 11"/><path d="M32 39v17h20V39"/><path d="M39 45h6v6h-6z" stroke="${G}" stroke-width="2"/><path d="M27 26a7.500 7.500 0 0 1 0-15 11.500 11.500 0 0 1 21-2.500 9.500 9.500 0 0 1 17 5 6.300 6.300 0 0 1 1 12.500z" fill="#53657f" stroke="${G}"/><path d="m18 31-3 7M25 31l-3 7M80 30l-3 7M87 30l-3 7" stroke="${G}"/><path d="m69 28-6 9h7l-5 9" stroke="${B}"/>`),
     frust: w(`${face}<path d="m35.500 24 8 4M60.500 24l-8 4" stroke-width="3"/><path d="M40 33v1M56 33v1" stroke-width="4"/><path d="M39.500 46c4-5.500 13-5.500 17 0"/><path d="M18 14c-5 0-5-7 0-7M12 24c-6 0-6-7 0-7M78 14c5 0 5-7 0-7M84 24c6 0 6-7 0-7" stroke="${B}"/>`),
+    flat: w(`${face}<path d="M40 30v1M56 30v1" stroke-width="4"/><path d="M39 43h18"/><path d="M7 29h11M7 37h11M78 29h11M78 37h11" stroke="${B}"/>`),
     relief: w(`${face}<path d="M35.500 29c2 3 6 3 8 0M52.500 29c2 3 6 3 8 0"/><path d="M38.500 40c4 6.500 15 6.500 19 0"/><path d="M76 38c5-3 7 3 12 0M76 46c4-3 6 3 10 0" stroke="${B}"/>`)
   };
 })();
@@ -167,6 +168,9 @@ function fxReasons(F) {
     ${[0, 1, 2].map(i => { const r = rs[i] || {}, show = i === 0 || String((rs[i - 1] || {}).txt || '').trim().length >= 3 || r.txt; return `<div class="fx-r${show ? '' : ' hide'}" data-fxrow="${i}"><div class="fx-rk">${FX_RK.filter(([k]) => ['trend', 'sig'].includes(k) || (F.el || []).includes(k) || rs.some(x => x && x.k === k)).map(([k]) => `<button type="button" data-fxri="${i}" data-fxrk="${k}" class="${r.k === k ? 'on' : ''}"><span class="fxi sm">${FX_ICON[k]}</span> ${({ trend: 'Tendance', sig: 'Signal' }[k] || FX_NM[k]).replace(/^./, x => x.toUpperCase())}</button>`).join('')}</div><input data-fxrt="${i}" value="${esc(r.txt || '')}" placeholder="${i ? 'Une autre ?' : 'Ma raison n°1'}" autocomplete="off"></div>`; }).join('')}
     <div class="fq"><h5>Mon invalidation, au moment de cliquer</h5><input data-fxinv value="${esc(F.inv || '')}" placeholder="Un prix ou une phrase (vide = aucune)" autocomplete="off"></div></div>`;
 }
+
+/* « oui » et « non », dessinés aussi */
+document.querySelectorAll('.seg[data-for=tAnsMiss] button').forEach(b => { b.innerHTML = SELF_D[b.dataset.v] + `<b>${b.textContent}</b>`; b.addEventListener('click', () => setTimeout(() => { if (cfV('tAnsMiss') === 'yes' && CF.open === 'head') fpSee('#cfQ2'); }, 60)); }); /* « oui » : ce qui te pousse arrive en entier à l'écran */
 
 /* ---------- les cartes ---------- */
 const cfHead = (k, s, right) => `<i class="cq-i"></i><span><b>${CF_N[k]}</b><small>${esc(s || '')}</small></span>${right || ''}${hmIc('down')}`;
@@ -197,7 +201,7 @@ function cfSync() {
     const k = el.dataset.cq, on = CF.open === k; el.classList.toggle('open', on); el.classList.toggle('done', !!D[k]); el.classList.toggle('bad', !!bad[k]);
     el.classList.toggle('hide', !(k === 'life' || S.includes(k)) || (stop && !D[k] && !bad[k])); el.querySelector('.cq-h').setAttribute('aria-expanded', on);
   });
-  const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')].map(b => b.textContent.replace(/^\S+\s/, ''));
+  const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')].map(b => selfTx(b));
   setHtml(box.querySelector('[data-cq-t=head]'), cfHead('head', [cfV('tAnsMiss') === 'yes' ? 'Je le prendrais quand même' : cfV('tAnsMiss') === 'no' ? 'Sans ça, je ne le prendrais pas' : '', selfOn.join(', ')].filter(Boolean).join(', ')));
   setHtml(box.querySelector('[data-cq-t=loss]'), cfHead('loss', [cfV('tAccept') === 'yes' ? (cfV('tAcceptAmt') ? `−${cfV('tAcceptAmt')} accepté` : 'Perte acceptée') : cfV('tAccept') === 'no' ? 'Perte refusée' : '', cfV('tPremortem')].filter(Boolean).join(' : ')));
   $('cfQ2').classList.toggle('hide', cfV('tAnsMiss') !== 'yes' && !H.has('self')); $('cfQ4').classList.toggle('hide', cfV('tAccept') !== 'yes' && !cfV('tPremortem'));
@@ -245,7 +249,7 @@ function cfStats() {
   else if (pr) add(`Avantage ${((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : '').toLowerCase()}`, done.filter(t => t.tProba === pr));
   const a = acts[0]; if (a && actAge() <= cfgN('fresh')) { const st = isRed(a) ? 'hot' : stTense(a) ? 'tense' : 'calm'; add({ calm: 'Quand tu es calme', tense: 'Quand tu es tendu', hot: 'Quand tu es chaud' }[st], done.filter(t => stateOf(t) === st)); }
   if (riskContext(Date.now(), '').length) add('Juste après une perte ou une frustration', done.filter(t => riskContext(entryTs(t), t.id).length));
-  [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(b.textContent.replace(/^\S+\s/, ''), done.filter(t => (t.tSelf || []).includes(b.dataset.self))));
+  [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(selfTx(b), done.filter(t => (t.tSelf || []).includes(b.dataset.self))));
   if (cfV('tInstrument') && sgn(cfV('tDirection'))) add(`${cfV('tInstrument')}, ${cfV('tDirection') === 'Achat' ? 'à l’achat' : 'à la vente'}`, done.filter(t => String(t.tInstrument || '').toUpperCase() === cfV('tInstrument').toUpperCase() && t.tDirection === cfV('tDirection')));
   if (!rows.length) return '';
   const T = rows.sort((x, y) => x.r - y.r).slice(0, 3), m = Math.max(1, ...T.map(r => Math.abs(r.r)));
@@ -295,12 +299,12 @@ function renderConfront() {
   if (!aQ && full && !(fq && fq.v2 && fq.done)) todo('le graphique', 'test|fx');
   /* ta tête */
   const aM = v('tAnsMiss');
-  setHtml($('cfQ1'), ctx.length ? `Il y a ${mn} min : ${esc(ctxL)}. Sans ça, tu prendrais <b>exactement</b> ce trade ?` : 'Si ta journée commençait maintenant, sans perte ni occasion ratée, tu prendrais <b>exactement</b> ce trade ?');
+  setHtml($('cfQ1'), ctx.length ? `Il y a ${mn} min : ${esc(ctxL)}. Sans ça, tu prendrais <b>exactement</b> ce trade ?` : 'Si ta journée commençait maintenant, tu prendrais <b>exactement</b> ce trade ?');
   if (aM === 'no') { setCh('cfChMiss', 'bad', shock('miss', ['Alors ce trade n’est pas le tien : c’est la perte qui veut trader. Ferme la fiche.', 'Tu viens de le dire toi-même : sans ça, tu ne serais pas là. Ce n’est pas un trade, c’est une revanche. Ferme la fiche.', 'Ce n’est pas le marché qui t’appelle, c’est ce que tu as raté. Ferme la fiche avant qu’elle te coûte.'])); no('miss', 'tu ne le prendrais pas sans ce qui vient de se passer'); }
   else if (aM === 'yes' && ctx.length) setCh('cfChMiss', 'warn', 'C’est exactement ce que répond quelqu’un qui veut se refaire. Tu es sûr ?');
   else setCh('cfChMiss', '', '');
   if (!aM && head) todo('ta tête', 'test|head');
-  if (negOn.length) { const N = negOn.map(b => b.textContent.replace(/^\S+\s/, '')).join(', '); setCh('cfChSelf', 'bad', `${esc(N)} : ${shock('self', ['ce trade n’est pas pour le marché, il est pour toi. Qu’est-ce que tu cherches vraiment à obtenir ?', 'c’est ton émotion qui tient la souris. Qu’est-ce que ce trade est censé réparer ?', 'tu l’as reconnu toi-même. Si tu entres maintenant, tu nourris ce moteur. C’est ce que tu veux ?'])}`); no('self', 'ce qui te pousse : ' + N.toLowerCase()); }
+  if (negOn.length) { const N = negOn.map(b => selfTx(b)).join(', '); setCh('cfChSelf', 'bad', `${esc(N)} : ${shock('self', ['ce trade n’est pas pour le marché, il est pour toi. Qu’est-ce que tu cherches vraiment à obtenir ?', 'c’est ton émotion qui tient la souris. Qu’est-ce que ce trade est censé réparer ?', 'tu l’as reconnu toi-même. Si tu entres maintenant, tu nourris ce moteur. C’est ce que tu veux ?'])}`); no('self', 'ce qui te pousse : ' + N.toLowerCase()); }
   else { setCh('cfChSelf', '', ''); if (!selfOn.length && head) todo('ce qui te pousse', 'test|head'); }
   /* si ça tourne mal */
   const aP = v('tAnsPlan'), holes = [['entrée', 'tEntryPlan'], ['stop', 'tStop'], ['objectif', 'tTarget'], ['lot', 'tLotPlan'], ['scénario', 'tAnticip']].filter(([, k]) => !v(k) && !(k === 'tTarget' && isTrailPlan())).map(([l]) => l);
@@ -334,7 +338,7 @@ function renderConfront() {
   const dirW = v('tDirection') === 'Achat' ? 'acheter' : v('tDirection') === 'Vente' ? 'vendre' : '', N = [], chg = (fxGet('t').chg || []), CN = { fx: 'le graphique', miss: 'ce qui vient de se passer', self: 'ce qui te pousse', accept: 'la perte', honest: 'ta franchise' };
   if (ctx.length) N.push(['bad', `Il y a ${mn} min : ${esc(ctxL)}.`]);
   if (a && fresh && stTense(a)) N.push([red ? 'bad' : 'warn', `Tu es ${red ? 'chaud' : 'tendu'} (relevé ${esc(ago(a.date))}).`]);
-  const sel = selfOn.map(b => b.textContent.replace(/^\S+\s/, '').toLowerCase()); if (sel.length && !negOn.length) N.push(['', `Ce qui te pousse : ${esc(sel.join(', ').replace('je suis mon plan', 'ton plan'))}.`]);
+  const sel = selfOn.map(b => selfTx(b).toLowerCase()); if (sel.length && !negOn.length) N.push(['', `Ce qui te pousse : ${esc(sel.join(', ').replace('je suis mon plan', 'ton plan'))}.`]);
   lk.forEach(x => { const [tn, s] = paState(x), an = anaAns(x.id); if (tn === 'bad') N.push(['bad', `Ton idée : ${esc(s.toLowerCase())}.`]); else if (!an && isNew) N.push(['warn', 'Tu n’as pas revérifié ton idée.']); });
   if (!lk.length && isNew && !UTS.some(([k]) => (newPUT[k] || {}).trend)) N.push(['warn', 'Aucune tendance lue avant ce trade.']); /* la lecture est dans la fiche elle-même depuis le 24/12 : plus besoin d'une analyse à part */
   if (chg.length) N.push(['warn', `Tu as changé de réponse après un ${fq && fq.v2 ? 'feu orange ou rouge' : 'refus'} (${esc(chg.map(k => CN[k] || k).join(', '))}). Qu’est-ce qui a changé sur le marché ?`]);
@@ -347,7 +351,7 @@ function renderConfront() {
   if (tone !== 'red' && isNew) prepTodo.forEach(l => { if (ppStepOf(l) !== 'test' && !/^relevé|^raison|^niveaux/.test(l)) L.push([ppShort(l) + ' à remplir', '=' + l]); });
   cfRes = { rd, or, tone, hard, show: tone === 'red' };
   const OA = typeof ordAvail === 'function' && ordAvail(), row = ([t, go]) => { const g = tone === 'red' ? (go === 'fx' ? 'test|fx' : go === 'accept' || go === 'plan' ? 'test|loss' : go === 'honest' ? 'test|mir' : go ? 'test|head' : '') : go; return `<${g ? `button type="button" data-cf-go="${esc(g)}"` : 'div'} class="vdt-r">${esc(t).replace(/^./, x => x.toUpperCase())}${g ? hmIc('go') : ''}</${g ? 'button' : 'div'}>`; };
-  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length && fq && fq.exc ? fpExcOk() : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${fq && fq.v2 ? (F.play === 'court' ? '<p class="vdt-c">Rebond court : tu sors à l’objectif, même si ça continue.</p>' : fpNiv(F) ? '<p class="vdt-c">Tu sors au niveau, même si ça continue.</p>' : '') + fpRows() : ''}${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
+  setHtml($('workTest'), !isNew ? '' : tone === 'green' && !L.length && fq && fq.exc ? fpExcOk() : tone === 'green' && !L.length ? `<div class="vdt ok"><i>${hmIc('plan')}</i><b>Feu vert</b><p>${v('tEntryType') === 'Anticipation' && OA ? 'Passe l’ordre : il attendra ton prix à ta place.' : F.tr === 'turn' && F.tn ? `Attends ton signal, sans le forcer : ${F.tn === 'fig' ? 'une bougie clôturée hors de la figure' : F.tn === 'brk' ? `le dernier ${dirW === 'vendre' ? 'creux' : 'sommet'} cassé` : dirW === 'vendre' ? 'un sommet plus bas' : 'un creux plus haut'}.` : 'Attends ton signal, sans le forcer.'}</p>${fq && fq.v2 ? (F.play === 'court' ? '<p class="vdt-c">Rebond court : tu sors à l’objectif, même si ça continue.</p>' : fpNiv(F) ? '<p class="vdt-c">Tu sors au niveau, même si ça continue.</p>' : '') + fpRows() + cfBefore() : ''}${F.tr === 'turn' && v('tEntryType') === 'Anticipation' ? '<p class="vdt-rp">Rien ne prouve encore le retournement. Si le niveau casse, tu sors.</p>' : ''}${fwLine(fwGoK(), ($('tId').value || 'n') + '|' + v('tInstrument') + v('tDirection') + todayKey())}</div>`
     : tone === 'red' && fq && fq.v2 && hard.has('fx') && hard.size === 1 && rd.length === rd.filter(x => x[1] === 'fx').length ? fpRed()
     : tone === 'red' ? `<div class="vdt bad"><i>${hmIc('stop')}</i><b>Ne prends pas ce trade</b>${L.map(row).join('')}${hard.size ? `<button type="button" class="vdt-go" data-cf-skip>Je ne la prends pas</button><small>Elle reste dans ton Journal, avec les « pas prises ».</small>` : ''}</div>`
     : fq && fq.vd === 'w' && !L.length ? `<div class="vdt wait">${fpRows(['w'])}</div>`
@@ -359,6 +363,12 @@ function renderConfront() {
   if (fell) { CF.jump = ''; setTimeout(() => { const z = $('workTest').getBoundingClientRect(), d = z.bottom - (bottomObstacle() - 14); if (d > 0) scrollTo({ top: scrollY + d, behavior: 'smooth' }); }, 60); }
   else if (CF.jump) { const j = CF.jump; CF.jump = ''; if (j === 'bas') cfEnd(); else cfGo(j, false); }
   return tone === 'green';
+}
+/* feu vert : ce plan existe depuis quand ? Un fait, qui répond à « est-ce ma perte qui parle ? » (28/12 : la peur d'agir est un ennemi aussi) */
+function cfBefore() {
+  const old = trades.find(x => x.id === $('tId').value), t0 = thinkTs(old && old.created ? toTs(old.created) : window.__prepOpenedAt || 0, linkedIds(), cfV('tInstrument')), now = Date.now(); if (!(t0 > 0) || now - t0 < 3 * 6e4) return '';
+  const h = dayOf(t0) === todayKey() ? 'à ' + new Date(t0).toLocaleTimeString('fr-FR', { hour: 'numeric', minute: '2-digit' }).replace(':', ' h ') : ago(t0), L = trades.filter(t => isClosed(t) && isLossT(t) && now - closedTs(t) <= 36e5).sort((a, b) => closedTs(b) - closedTs(a))[0], T = trades.filter(t => isExec(t) && dayOf(execTsOf(t)) === todayKey()).sort((a, b) => execTsOf(a) - execTsOf(b))[0];
+  return fpRow({ v: 'ok', t: `Plan écrit ${h}`, s: L ? (t0 < closedTs(L) ? 'avant ta dernière perte : elle n’y change rien' : '') : T && t0 < execTsOf(T) ? 'avant ta première position du jour' : '' });
 }
 /* une réponse passée de « non » à « oui » après un refus : gardée dans la fiche et redite dans le miroir (rien n'est bloqué) */
 function cfTrack(bad, good) {

@@ -55,7 +55,7 @@ jobs:
           - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries' }
           - { nom: 'Réserve', liste: 'reserve' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
-          - { nom: 'Pannes et calculs', liste: 'pannes calculs deux' }
+          - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete' }
           - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes notetrait traces etats cadre' }
           - { nom: 'Second regard et origine', liste: 'regard origine film risque prixfixe' }
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin' }

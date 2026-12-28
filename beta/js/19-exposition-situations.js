@@ -241,12 +241,6 @@ function sitLesson(keys) {
   return t ? { txt: String(t.close.lesson).trim(), when: new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) } : null;
 }
 /* bloc « ton passé » : situations, chiffres, ta leçon */
-function sitBlockHtml(keys, opts = {}) {
-  if (!keys.length) return '';
-  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k), i = opts.ask && !sitQuiet(k) ? msgPick(k, m ? 1 : 0) : m ? 'm' : 0; return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${sitQuiet(k) ? esc(SIT_DEF[k][2]) : i === 'm' ? m : esc(msgTxt(k, i))}</span></div>`; }).join('');
-  const les = opts.lesson === false ? null : sitLesson(keys), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), nm = String(settings.firstName || '').trim();
-  return `<div class="sit-box ${keys.length >= 2 ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
-}
 /* phase de gains : ton schéma à toi */
 function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
 /* une position classée « pas prise » pour cause de situation à risque (compte comme patience) */
@@ -260,25 +254,28 @@ async function skipTrade(t0, reason, note = '') {
 /* Sas de situation, au moment d'entrer (jamais pour une entrée déjà faite : la réalité ne se bloque pas).
    1 situation = 30 s ; 2 ou plus, ou une réponse qui avoue = 30 s + une phrase. « Je ne la prends pas » est le gros bouton.
    Résout 'go', 'skip' ou 'cancel'. */
+/* PRÉPARÉE EN AMONT (28/12, sa demande : « Si le plan est bon, il faut le suivre », « ça me pousse plus à l'inaction ») : fiche au vert et pas remplie dans la foulée = plus de fenêtre, même en 2ᵉ position ou après une perte
+   (la Confrontation a déjà posé la question, la pause après une perte reste). Trois cas l'ouvrent encore, ses propres engagements : gage, droit d'exposition, plan du jour. La situation reste notée dans la fiche : ses chiffres diront si ça lui coûte. */
+const SIT_HARD = ['gage', 'overright', 'offplan'];
+const sitGreen = c => { const k = fxCalc(fxParse(c.tFx) || {}, false); return !!(k && k.done && (k.v2 ? k.vd === 'g' : k.pr === 'high')); };
+const sitPrep = (c, keys) => !keys.includes('rush') && !keys.includes('noprep') && sitGreen(c);
 function sitGate(c) {
-  const keys = sitsNow({ ...c, forEntry: true });
-  if (!keys.length) return Promise.resolve({ v: 'go', keys, q: null });
+  const all = sitsNow({ ...c, forEntry: true }), prep = sitPrep(c, all), keys = prep ? all.filter(k => SIT_HARD.includes(k)) : all;
+  if (!keys.length) return Promise.resolve({ v: 'go', keys: all, q: null, prep });
   return new Promise(res => {
-    const k0 = keys[0], Q = SIT_Q[k0];
+    const k0 = keys[0], Q = SIT_Q[k0], mir = sitMirrorTxt(k0), i0 = !sitQuiet(k0) ? msgPick(k0, mir ? 1 : 0) : mir ? 'm' : 0, say = sitQuiet(k0) ? esc(SIT_DEF[k0][2]) : i0 === 'm' ? mir : esc(msgTxt(k0, i0));
     const el = document.createElement('div'); el.className = 'sitg';
     el.innerHTML = `<div class="sitg-card" role="dialog" aria-modal="true">
-      ${sitBlockHtml(keys, { ask: true })}
+      <div class="sg-h">${hmIc('alert')}<b>${esc(SIT_DEF[k0][1])}</b></div><p class="sg-p">${say}</p>${keys.length > 1 ? `<div class="sg-k">${keys.slice(1).map(k => `<span>${esc(SIT_DEF[k][1])}</span>`).join('')}</div>` : ''}
       ${gainsPhase() && keys.includes('gains') && num(c.tLotActual) > num(c.tLotPlan) ? '<div class="cf-ch bad">Lot au-dessus de ton plan, en pleine phase de gains : c’est exactement ton schéma.</div>' : ''}
       ${Q ? `<div class="sitg-q"><b>${esc(Q[0])}</b><div class="seg">${Q[1].map(([v, l]) => `<button type="button" data-sq="${v}">${esc(l)}</button>`).join('')}</div></div>` : ''}
       <div class="sitg-why hide"><label>Écris en une phrase pourquoi ce trade est dans ton plan</label><textarea rows="2" data-sw data-min="15" placeholder="Le niveau, le signal, l’invalidation… pas ton envie."></textarea></div>
-      <button type="button" class="sitg-no" data-sg="skip">🚫 Je ne la prends pas</button>
-      <button type="button" class="sitg-later" data-sg="later">⏳ Je reviens dans 10 min</button>
-      <button type="button" class="sitg-go" data-sg="go" disabled>Je prends quand même <span data-cd></span></button>
-      <button type="button" class="linkbtn sitg-x" data-sg="cancel">Revenir à ma fiche</button>
+      <div class="sg-b"><button type="button" class="sitg-no" data-sg="skip">Je ne la prends pas</button><button type="button" class="sitg-go" data-sg="go" disabled>Je la prends <span data-cd></span></button></div>
+      <div class="sg-l"><button type="button" class="sitg-later" data-sg="later">Dans 10 min</button><button type="button" class="sitg-x" data-sg="cancel">Revenir à ma fiche</button></div>
     </div>`;
     document.body.appendChild(el);
     const LT = settings.laterT, lLeft = LT && LT.id === (c.id || '__new') ? Math.ceil((toTs(LT.until) - Date.now()) / 1000) : 0;
-    let left = Math.max(30, lLeft), ans = null, done = false;
+    let left = prep && !keys.includes('gage') && !keys.includes('overright') ? 0 : Math.max(30, lLeft), ans = null, done = false;
     const level = () => keys.length + (ans && Q && Q[1].find(x => x[0] === ans)?.[2] ? 1 : 0);
     const upd = () => {
       const need = level() >= 2, why = el.querySelector('[data-sw]').value.trim();
@@ -288,9 +285,9 @@ function sitGate(c) {
       el.querySelector('[data-cd]').textContent = left > 0 ? `· ${left} s` : Q && !ans ? '· réponds d’abord' : need && why.length < 15 ? '· une phrase' : '';
     };
     const tm = setInterval(() => { left--; upd(); if (left <= 0) clearInterval(tm); }, 1000);
-    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove(); if (v !== 'cancel') msgOut(keys.slice(0, 2), v !== 'go'); /* « revenir à ma fiche » ne dit rien de l'effet */
+    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove(); if (v !== 'cancel') msgOut(keys.slice(0, 1), v !== 'go'); /* « revenir à ma fiche » ne dit rien de l'effet */
       if (v === 'later') { patchSettings({ laterT: { id: c.id || '__new', instr: c.tInstrument || '', until: new Date(Date.now() + 10 * 6e4).toISOString() } }).then(() => { renderHome(); updateHeaderBadge(); }); toast('⏳ Ta fiche t’attend. Dans 10 min, relis-la : si elle tient toujours, elle tiendra aussi à froid.'); }
-      res({ v, keys, q: Q && ans ? { k: k0, a: ans, bad: !!Q[1].find(x => x[0] === ans)?.[2] } : null, why: el.querySelector('[data-sw]').value.trim() }); };
+      res({ v, keys: all, prep, q: Q && ans ? { k: k0, a: ans, bad: !!Q[1].find(x => x[0] === ans)?.[2] } : null, why: el.querySelector('[data-sw]').value.trim() }); };
     el.addEventListener('input', upd);
     el.addEventListener('click', e => {
       const q = e.target.closest('[data-sq]'); if (q) { ans = q.dataset.sq; el.querySelectorAll('[data-sq]').forEach(b => b.classList.toggle('on', b === q)); upd(); return; }
@@ -301,7 +298,7 @@ function sitGate(c) {
 }
 /* ce que la position garde de ce moment */
 function sitPatch(g, nowIso) {
-  const ev = g.keys.length ? [{ date: nowIso, label: 'Situation à risque : ' + g.keys.map(k => SIT_DEF[k][1].toLowerCase()).join(', ') + (g.q ? ` · « ${SIT_Q[g.q.k][0]} » ${SIT_Q[g.q.k][1].find(x => x[0] === g.q.a)?.[1] || ''}` : '') + (g.why ? ` · « ${g.why} »` : '') }] : [];
+  const ev = g.keys.length ? [{ date: nowIso, label: 'Situation à risque : ' + g.keys.map(k => SIT_DEF[k][1].toLowerCase()).join(', ') + (g.q ? ` · « ${SIT_Q[g.q.k][0]} » ${SIT_Q[g.q.k][1].find(x => x[0] === g.q.a)?.[1] || ''}` : '') + (g.why ? ` · « ${g.why} »` : '') + (g.prep ? ' · fiche préparée avant' : '') }] : [];
   return { sits: g.keys, ...(g.q ? { sitQ: g.q } : {}), ev };
 }
 /* la fiche mise de côté 10 min : visible sur l'accueil, puis « c'est l'heure » */

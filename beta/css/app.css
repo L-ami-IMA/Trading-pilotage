@@ -1069,14 +1069,10 @@ body:has(.ie) .beta-flag{display:none}body:has(.ie) .toast-box{z-index:80;pointe
 .sitg{position:fixed;inset:0;z-index:60;background:rgba(5,10,18,.78);display:flex;align-items:flex-end;justify-content:center;padding:12px}
 .sitg-card{width:100%;max-width:520px;max-height:92vh;overflow:auto;background:#0f1a2b;border:1px solid #3a4a63;border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px;animation:tIn .2s ease-out}
 .sitg-q b{display:block;margin-bottom:6px;font-size:15px}.sitg-q .seg button.on{box-shadow:0 0 0 2px #5b9be0 inset;background:#1f3d63}
-.sitg-no{background:#1f6b48;font-size:17px;padding:14px;font-weight:800}
-.sitg-go{background:transparent;border:1px solid #3a4a63;color:#9fb0c6;font-size:13.5px;padding:9px}.sitg-go:disabled{opacity:.55}
-.sitg-x{align-self:center;margin:0}
 .hb-quiet{background:transparent!important;border-color:transparent!important;opacity:.7;font-size:15px}
 .mg-mo-d{margin-top:12px}.mg-mo-d>summary{cursor:pointer;font-size:14px;color:#cfe0f5;padding:6px 2px}
 .sit-ask{font-size:15px;margin:0 0 8px;color:#fff}
 .sit-later{display:flex;flex-direction:column;gap:4px;padding:10px 12px;border-radius:12px;background:#151d2a;border:1px dashed #4a566a;margin:0 0 10px}.sit-later.ready{border-style:solid;border-color:#c9952f;background:#2a2010}.sit-later span{font-size:13px;color:#c9d6e6}.sit-later .small-btn{margin-top:4px}
-.sitg-later{background:#1a2b42;border:1px solid #3f7cc4;color:#b9d8ff;font-size:14.5px;padding:11px}
 .sit-gage{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:12px;background:#221117;border:1px solid #8a3b47;margin:0 0 10px}.sit-gage b{color:#ffb3bd}.sit-gage span{font-size:13px;color:#d6dfeb}
 .gage-step{border-color:#8a3b47!important;background:#221117!important}.gage-step.off{display:flex;flex-direction:column;gap:3px;padding:12px;border-radius:12px;border:1px dashed #8a3b47;opacity:.9;margin:0 0 10px}
 .gage-set{display:flex;flex-direction:column;gap:4px;margin-top:14px;padding:12px;border:1px solid #8a3b47;border-radius:12px;background:#1a0f14}.gage-set .check{margin:2px 0}
@@ -3229,6 +3225,22 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 #hDial:has(.ex)~#hLive #lane-live>.lv-card .ex-l:not(.o,.ok){display:none} /* sans ligne d'arrêt réglée, l'anneau ne le dit pas : la ligne reste */
 @media(max-width:379px){.hd-b{grid-template-columns:86px minmax(0,1fr) auto;gap:11px;padding:12px}.hd-w b{font-size:21px}.hd-st b{font-size:16px}.hd:not(.mini) .hd-n{font-size:29px}.ha .ha-t{font-size:13px}.hz .hc>span:last-child{max-width:104px}}
 @media(max-width:340px){.hd-b{grid-template-columns:72px minmax(0,1fr) auto;gap:9px;padding:12px 11px}.hd-w b{font-size:19px}.hd-w small{font-size:12.5px}.hd:not(.mini) .hd-n{font-size:25px}.hm-day>b{font-size:15.5px}.hm-sync{font-size:12px;white-space:nowrap}}
+
+/* « Ta tête », dessinée (28/12) : trois par ligne, tout à l'écran */
+#prepare #tSelfP{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+#prepare #tSelfP .sf-t{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-width:0;min-height:80px;margin:0;padding:7px 4px;border-radius:15px;font-size:14px;line-height:1.15;white-space:normal;text-align:center;transition:transform .09s,background .15s}#prepare #tSelfP .sf-t:active{transform:scale(.96)}#prepare #tSelfP .sf-t:not(.on){background:#2d4465}
+.slfd{flex:none;width:58px;height:40px}.sf-t b{font-weight:650}#prepare #tSelfP .sf-t:last-child{grid-column:1/-1;flex-direction:row;gap:12px;min-height:54px}
+#prepare #cfQ2 h5 small{display:inline;margin-left:7px}#prepare .cq .cfq+#cfQ2{margin-top:15px}
+#prepare .seg[data-for=tAnsMiss] button{display:flex;align-items:center;justify-content:center;gap:8px;min-height:62px}.seg[data-for=tAnsMiss] .slfd{width:54px;height:38px;margin-left:-8px}
+@media(max-width:379px){#prepare #tSelfP .sf-t{min-height:74px;font-size:12.5px;padding:6px 2px}.slfd{width:50px;height:34px}}
+/* la fenêtre avant l'ordre : le fait, une question, deux boutons de même poids */
+.sitg-card{border:0;border-radius:24px;padding:18px 16px 12px;gap:12px}.sg-h{display:flex;align-items:center;gap:11px;color:#ffcf85}.sg-h b{font-size:19px;line-height:1.25}.sg-p{margin:-4px 0 0;font-size:15.5px;line-height:1.42;color:#dbe6f3}
+.sg-k{display:flex;flex-wrap:wrap;gap:6px}.sg-k span{padding:5px 11px;border-radius:99px;background:#2a2010;color:#ffcf85;font-size:13.5px}
+.sitg-q .seg button{min-height:52px;border:0;border-radius:14px;background:#1f2f47;font-size:15px}.sitg-q b{font-size:16.5px;line-height:1.3}
+.sg-b{display:grid;grid-template-columns:1fr 1fr;gap:8px}.sg-b button{min-height:58px;margin:0;padding:6px 8px;border:0;border-radius:16px;background:#28425f;color:#fff;font-size:15.5px;font-weight:700}.sg-b button:disabled{opacity:.5}.sg-b button:active{transform:scale(.97)}
+.sg-l{display:flex;justify-content:space-between}.sg-l button{min-height:44px;margin:0;padding:0 8px;border:0;background:none;color:#a9cdf8;font-size:14.5px;font-weight:600}
+/* la pastille du verdict dans l'en-tête d'une carte : elle héritait d'une autre règle, le mot débordait */
+.fs.fv{display:block;padding:0;background:none}
 /* ligne armée bougée au doigt : l'ordre attend une réponse (75-ligne-armee.js) */
 .mv{position:absolute;left:10px;right:10px;bottom:10px;z-index:9;padding:14px;border-radius:20px;background:#132033;box-shadow:0 10px 30px #0009;color:#e6edf7;animation:mvIn .18s ease-out}
 .mv>b{display:block;font-size:16px;line-height:1.25}.mv p{display:flex;align-items:center;gap:9px;margin:5px 0 12px;font-size:16px;font-weight:700;color:#9fb2ca;font-variant-numeric:tabular-nums}.mv p i{font-style:normal;color:#6f86a3}.mv p span:last-child{color:#fff}
