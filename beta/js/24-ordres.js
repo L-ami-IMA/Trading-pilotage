@@ -1428,7 +1428,8 @@ function ordChartDraw(x, y, PW, PH, dg) {
     if (obl) { x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); lnStroke(x, lnPx(L.g, PW), L.col, L.w ? L.w + 1.2 : 3); x.restore(); }
     if (L.p < m.lo || L.p > m.hi) { /* hors de l'écran : une étiquette au bord, flèche vers le niveau */
       const up = L.p > m.hi, k = up ? 'u' : 'd', n = edge[k] = (edge[k] || 0) + 1; /* plusieurs niveaux du même côté : empilés */
-      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFit(L.p)}`, tw = x.measureText(s0).width + 12, xx = up && OR.sheet ? 54 : 6, /* à gauche : l'échelle et les étiquettes des lignes sont à droite */ yo = up ? (CV.shot ? 58 : 12) + (n - 1) * 20 : PH - 12 - (n - 1) * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42); /* au-dessus du bouton « Second regard », jamais dessous */
+      const s0 = `${up ? '↑' : '↓'} ${L.lab} ${cvFit(L.p)}`, tw = x.measureText(s0).width + 12, yo = up ? (CV.shot ? 58 : 12) + (n - 1) * 20 : PH - 12 - (n - 1) * 20 - (CV.shot || !$('srBtn') || !$('srBtn').offsetHeight ? 0 : 42); /* au-dessus du bouton « Second regard », jamais dessous */
+      const xx = up && OR.sheet ? 54 : miX(yo - 9, yo + 9) || 6; /* à gauche : l'échelle et les étiquettes des lignes sont à droite */
       x.fillStyle = '#111c2de6'; cvRR(x, xx, yo - 9, tw, 18, 6); x.fill();
       x.fillStyle = L.col; x.textAlign = 'left'; x.fillText(s0, xx + 6, yo);
       return;
@@ -1510,7 +1511,7 @@ function ordChartGestures(cv) {
 /* le ticket attendait une ligne et tu viens de la tracer : c'est elle, pas besoin de la retoucher */
 function ordLineDrawn(d) {
   if (!ordPicking()) return;
-  if (cvIsZone(d)) { CV.sel = null; toast('Touche maintenant le bord que tu veux utiliser.'); return; }
+  if (cvIsZone(d) || cvIsBox(d)) { CV.sel = null; toast('Touche maintenant le bord que tu veux utiliser.'); return; }
   if (!cvIsLine(d)) return;
   CV.sel = null; ordTapGuard(); if (OT.pick === 'line') lnBind(OT, d); else ordPickLine(d);
 }

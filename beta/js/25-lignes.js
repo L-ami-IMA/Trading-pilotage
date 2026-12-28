@@ -101,7 +101,7 @@ function lnChartDraw(x, PW, PH) {
   const inst = CV.inst, P = cvPer(CV.ut), list = cvDrList();
   const armed = Object.values((CT && CT.orLines) || {}).filter(s => !CV.shotT && lnActive(s) && String(s.inst).toUpperCase() === String(inst).toUpperCase());
   const tk = OR.sheet && OT && OT.ln && String(OT.inst).toUpperCase() === String(inst).toUpperCase() ? OT.ln : null;
-  const show = cvDrVis().flatMap(d => cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
+  const show = cvDrVis().flatMap(d => cvIsBox(d) && d.pass ? [bxMid(d), ...cvEdges(d)] : cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
   x.font = 'bold 10.5px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
   for (const d of show) {
@@ -113,7 +113,7 @@ function lnChartDraw(x, PW, PH) {
         x.fillStyle = e.dir > 0 ? '#3bc78b' : '#ff5c6c'; x.beginPath(); x.moveTo(xx, yy - 9); x.lineTo(xx + 8, yy); x.lineTo(xx, yy + 9); x.lineTo(xx - 8, yy); x.closePath(); x.fill();
         x.fillStyle = '#05080f'; x.fillText('✕', xx, yy + 0.5);
       } else {
-        const off = (E.r.side || 1) > 0 ? 13 : -13; /* le rond se pose du côté où le prix revient */
+        const off = ((E.r.side || 1) > 0 ? 1 : -1) * (13 + (d.zone ? Math.abs(cvYp(d.a.p) - cvYp(d.a.p + d.tol)) : 0)); /* le rond se pose du côté où le prix revient */
         x.fillStyle = e.after ? '#f0a13b' : '#e6edf7'; x.beginPath(); x.arc(xx, yy + off, 8.5, 0, 7); x.fill();
         x.fillStyle = '#05080f'; x.fillText(String(e.n), xx, yy + off + 0.5);
       }
@@ -141,7 +141,7 @@ function lnChartDraw(x, PW, PH) {
     } }
     const d = lnGeo(s, list), L = d ? lnAt(d, cvTIdx(cvIdx(PW - 8)), inst) : NaN; if (!Number.isFinite(L)) continue;
     const yy = cvYp(L), lab = `${s.side > 0 ? '▲' : '▼'} Attend : ${lnStateTxt(s, true).replace('☁️ ', '')}`, tw = x.measureText(lab).width + 12;
-    const x0 = 8;
+    const x0 = miX(yy - 23, yy - 4) || 8;
     x.fillStyle = '#111c2df2'; cvRR(x, x0, yy - 23, tw, 19, 6); x.fill();
     x.fillStyle = '#cfe4ff'; x.fillText(lab, x0 + 6, yy - 13);
   }
@@ -155,9 +155,9 @@ function lnFind(did, list, inst) {
 /* géométrie à jour d'une ligne (si tu la déplaces, l'entrée suit) ; sinon celle gardée à l'armement */
 function lnGeo(s, list) { return lnFind(s.did, list || (CV.drAll || {})[s.inst] || [], s.inst) || s.geo || null; }
 const lnCopy = d => ({ type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id, ...(d.nm ? { nm: d.nm } : {}) });
-const lnIc = g => !g ? '📏' : g.type === 'h' ? '―' : /^canal/.test(g.nm || '') ? '▱' : g.nm ? '△' : '╱';
-const lnName = g => !g ? 'ligne' : g.px ? 'ton prix' : `${lnIc(g)} ${g.type === 'h' ? 'horizontale' : g.nm || 'oblique'}`;
-const lnGn = g => g && g.px ? 'ton prix' : `${g && g.type === 'h' ? 'horizontale' : (g && g.nm) || 'oblique'} ${(g && g.ut) || ''}`.trim();
+const lnIc = g => !g ? '📏' : g.type === 'h' ? (g.nm ? '▭' : '―') : /^canal/.test(g.nm || '') ? '▱' : g.nm ? '△' : '╱';
+const lnName = g => !g ? 'ligne' : g.px ? 'ton prix' : `${lnIc(g)} ${g.nm || (g.type === 'h' ? 'horizontale' : 'oblique')}`;
+const lnGn = g => g && g.px ? 'ton prix' : `${(g && g.nm) || (g && g.type === 'h' ? 'horizontale' : 'oblique')} ${(g && g.ut) || ''}`.trim();
 /* la ligne choisie doit passer par maintenant : trop courte, elle est prolongée vers la droite (null = impossible) */
 function lnReach(l, inst) {
   const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id); if (d && d.x0 !== undefined) { delete d.x0; cvDrSave(); } /* un ancien prolongé, choisi ici : il ne raccourcira plus (69-etats.js) */
@@ -260,7 +260,7 @@ function lnStroke(x, A, col, w, dash) { x.strokeStyle = col; x.lineWidth = w; x.
 
 /* ---------- barre du trait sélectionné : passages, tolérance, entrée ---------- */
 function lnSelAct(k, d, L) {
-  if (k === 'pass') { if (d.pass) delete d.pass; else d.pass = true; cvDrSet(L); toast(d.pass ? `①②③ Passages affichés · contact à ±${ordFmt(lnTol(d), lnTol(d) < 1 ? 2 : 0)} pts` : 'Passages masqués.'); return true; }
+  if (k === 'pass') { if (d.pass) delete d.pass; else d.pass = true; cvDrSet(L); toast(d.pass && cvIsBox(d) ? 'Passages affichés : chaque retour dans la zone.' : d.pass ? `①②③ Passages affichés · contact à ±${ordFmt(lnTol(d), lnTol(d) < 1 ? 2 : 0)} pts` : 'Passages masqués.'); return true; }
   if (k === 'tol-' || k === 'tol+') { const t = lnTol(d), st = lnNice(t / 4); d.tol = Math.max(st, +(t + (k === 'tol+' ? st : -st)).toFixed(6)); cvDrSet(L); LN.ev = {}; return true; }
   if (k === 'lnent') {
     if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return true; }

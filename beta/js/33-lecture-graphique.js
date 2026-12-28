@@ -44,13 +44,14 @@ const rdAgo = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); 
 
 /* ---------- autour de ton entrée ---------- */
 const RD_RANK = CV_UTS, RD_BIG = ['W1', 'D1', '4H', 'H3']; /* la fiche ne connaît que six UT : un trait 4H y compte comme H3, M10 comme M15, M2 comme M5 (`utNear`) */
+const rdTol = x => x.zone ? lnTol({ ...x, tol: 0 }) : lnTol(x); /* « près » d'une zone : comme près d'une ligne, compté depuis son bord */
 function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   const L = [], all = rdDraws(inst), out = { L, F: { el: [] }, why: {}, ready: !!all, bars: true, all: all || [] };
   if (!all || !Number.isFinite(E)) return out;
   const now = Date.now(), R = Number.isFinite(S) ? Math.abs(E - S) : 0;
   for (const d of all) {
-    const e = cvEdges(d, inst).map(x => ({ x, p: lnAt(x, now, inst) })).filter(x => Number.isFinite(x.p)).sort((a, b) => Math.abs(a.p - E) - Math.abs(b.p - E))[0]; if (!e) continue;
-    const dist = Math.abs(e.p - E); if (dist > Math.max(3 * lnTol(e.x), .25 * R)) continue;
+    const e = cvReads(d, inst).map(x => ({ x, p: lnAt(x, now, inst) })).filter(x => Number.isFinite(x.p)).sort((a, b) => Math.abs(a.p - E) - Math.abs(b.p - E))[0]; if (!e) continue;
+    const dist = cvIsBox(d) ? bxGap(d, E) : Math.abs(e.p - E); if (dist > Math.max(3 * rdTol(e.x), .25 * R)) continue; /* zone : 0 dedans, sinon jusqu'à son bord */
     const ut = CV_UT[d.ut] ? d.ut : 'H1', B = rdBars(inst, ut), ev = B ? lnEvents(e.x, B, cvPer(ut), inst) : null; if (!B) out.bars = false;
     const n = ev ? ev.n : NaN, brk = ev && ev.brk, bk = brk && B.length - 1 - brk.i <= 15 && (!dir || brk.dir === dir) ? brk : null;
     const k = d.type === 'chan' ? 'canal' : d.type === 'tri' ? 'tri' : lnOblique(d) ? 'obl' : n >= 2 ? 'sr' : 'hz';
@@ -58,7 +59,7 @@ function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
     L.push({ k, d, e: e.x, p: e.p, dist, ut, n, ev, brk, bk, next: ev && !brk ? (ev.armed ? n + 1 : n) : 0 });
   }
   L.sort((a, b) => RD_RANK.indexOf(a.ut) - RD_RANK.indexOf(b.ut) || a.dist - b.dist);
-  const F = out.F, at = q => q.dist <= lnTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
+  const F = out.F, at = q => q.dist <= rdTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
   const say = (k, q, t) => { if (!F.el.includes(k)) F.el.push(k); (out.why[k] = out.why[k] || []).push(t); };
   L.forEach(q => { q.t = `${q.e.nm ? (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`.replace(/^, /, ''); say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
   /* ce que fait le prix sur la ligne la plus forte : numéro du passage, puis réaction */

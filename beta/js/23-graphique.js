@@ -52,7 +52,7 @@ function cvBuild() {
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
   phInit(); upInit(); idInit();
-  cvDrInit(); ntInit(); vtInit(); unInit();
+  cvDrInit(); ntInit(); vtInit(); unInit(); msInit(); miInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
   el.addEventListener('click', e => {
@@ -60,7 +60,7 @@ function cvBuild() {
     if (e.target.closest('[data-cvord]')) { if (typeof ordPlanOn === 'function' && ordPlanOn()) return; if (typeof ordOpen === 'function') { if (OR.sheet && OT) { OT.compact = false; ordRender(); } else ordOpen({ inst: CV.inst, from: 'chart' }); } return; }
     if (e.target.closest('[data-cvdraw]')) { cvToolSet(CV.last5 || cvTool0()); return; }
     if (e.target.closest('[data-cvmany]')) { CV.many = !CV.many; navigator.vibrate?.(8); cvDrChrome(); return; } /* l'outil reste en main : plusieurs traits de suite */
-    if (e.target.closest('[data-cvfin]')) { CV.tool = null; CV.many = false; CV.pendA = null; CV.triS = null; navigator.vibrate?.(8); cvDrChrome(); cvDirty(); return; }
+    if (e.target.closest('[data-cvfin]')) { msClear(); CV.tool = null; CV.many = false; CV.pendA = null; CV.triS = null; navigator.vibrate?.(8); cvDrChrome(); cvDirty(); return; }
     if (e.target.closest('[data-cvpos]')) { ordOpen({ tab: 'pos', fresh: false }); mlSee(); return; }
     const u = e.target.closest('[data-cvut]'); if (u) { cvSet(CV.inst, u.dataset.cvut); return; }
     if (e.target.closest('[data-cvinsttog]')) { CV.instOpen = !CV.instOpen; navigator.vibrate?.(6); cvChrome(); return; }
@@ -98,7 +98,7 @@ function cvMsg(html) { const m = $('cvMsg'); if (!m) return; if (html) cvFull(fa
 /* le graphique seul, en grand : plus d'UT, d'outils ni de boutons autour. Tes traits, les prix et « Prix figé » restent. */
 function cvFull(v) {
   if (!CV.el || !!CV.full === v) return;
-  CV.full = v; CV.el.classList.toggle('full', v); roSync();
+  CV.full = v; CV.el.classList.toggle('full', v); roSync(); msChrome(); miChrome();
   if (!v) cvInert(); /* les boutons reviennent : pas touchables tout de suite, le doigt peut être dessus */
 }
 /* des boutons apparaissent là où le doigt vient de se lever : ce même toucher ne doit rien presser. Aussi pour les réglages d'un trait (28/12) : toucher un trait en bas de l'écran ouvrait le ticket (« Entrer sur cette ligne ») ou le passait en « Ancien ». */
@@ -120,7 +120,7 @@ function chartClose(fromPop) {
   if (!CV.on) return; mvOff(); const read = luOn() ? PHO.mode.read : '';
   ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
-  phReset(); upReset(); idReset(); vtReset(); unClear(); CV.seeY = CV.seeP = null;
+  phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -264,7 +264,7 @@ function cvEndMark(x, PH) {
 async function cvSet(inst, ut) {
   if (!inst || !CV_UT[ut]) return;
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
-  upLeave(); unClear();
+  upLeave(); unClear(); msClear();
   if (ut !== CV.ut) CV.bw = cvBwFor(ut);
   if (inst !== CV.inst) mvOff();
   CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null; CV.sel = null; CV.pendA = null; CV.triS = null; CV.tool = null; CV.many = false; CV.more = true; CV.endWhy = ''; upEnter(); cvDrChrome();
@@ -439,7 +439,7 @@ function cvDraw() {
   }
   phDots(x, y);
   if (CV.shot) return; /* photo : rien d'autre que le dessin */
-  cvLoupe(x); cvHintSync(); cvPosSync(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
+  msDraw(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync(); msChrome(); miDraw(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
 }
 /* rectangle arrondi (étiquettes, poignées) */
 function cvRR(x, l, t, w, h, r) { x.beginPath(); if (x.roundRect) x.roundRect(l, t, w, h, r); else x.rect(l, t, w, h); }
@@ -470,12 +470,12 @@ setInterval(() => { if (CV.on && CV.live && !document.hidden) cvDirty(); }, 1000
 function cvOhlc(x, b, dg, v, cy) {
   if (!b) return;
   const g = Math.min(dg, cvDec() + 1), pts = q => `${cvFmt(q, g).replace(/,0+$/, '')} pts`, d = v - CV.last;
-  const L1 = [['O', b.o], ['H', b.h], ['B', b.l], ['C', b.c]].map(([k, q]) => [k, cvFmt(q, dg)]), L2 = [['Bougie', pts(b.h - b.l)], ...(Number.isFinite(d) ? [[d >= 0 ? 'Au-dessus du prix' : 'Sous le prix', pts(Math.abs(d))]] : [])]; /* ce qu'il lit : la taille de la bougie, et la distance entre l'endroit visé et le prix */
+  let L1 = [['O', b.o], ['H', b.h], ['B', b.l], ['C', b.c]]; const D1 = n => L1.map(([k, q]) => [k, cvFmt(q, n)]), L2 = [['Bougie', pts(b.h - b.l)], ...(Number.isFinite(d) ? [[d >= 0 ? 'Au-dessus du prix' : 'Sous le prix', pts(Math.abs(d))]] : [])]; /* ce qu'il lit : la taille de la bougie, et la distance entre l'endroit visé et le prix */
   x.font = '12px system-ui,sans-serif'; x.textAlign = 'left'; x.textBaseline = 'middle';
-  const wd = L => L.reduce((a, [k, q]) => a + x.measureText(k + ' ' + q).width + 12, 8), w = Math.min(cvPW() - 12, Math.max(wd(L1), wd(L2)) + 20), y0 = cy < 84 ? cvPH() - 54 : 6; /* réticule tout en haut : la case passe en bas */
+  const wd = L => L.reduce((a, [k, q]) => a + x.measureText(k + ' ' + q).width + 12, 8), full = wd(D1(dg)) <= cvPW() - 12; L1 = D1(full ? dg : g); /* petit écran : une décimale de moins plutôt qu'un chiffre coupé */ const w = Math.min(cvPW() - 12, Math.max(wd(L1), wd(L2) + 20)), mi = MI.el && MI.el.classList.contains('on') && !MI.el.classList.contains('hide') ? MI.el.offsetTop + MI.el.offsetHeight : 0, top = mi ? mi + 6 : 6, y0 = cy > top - 14 && cy < top + 78 ? cvPH() - 136 : top; /* sous la petite vue si elle est ouverte ; en bas (au-dessus de « Mesurer d'ici ») si le réticule passe là */
   x.fillStyle = 'rgba(17,28,45,.94)'; cvRR(x, 6, y0, w, 46, 10); x.fill();
   [L1, L2].forEach((L, n) => { let xx = 14; const yy = y0 + 14 + n * 19; for (const [k, q] of L) { x.fillStyle = CV_COL.axis; x.fillText(k, xx, yy); xx += x.measureText(k + ' ').width; x.fillStyle = CV_COL.txt; x.fillText(q, xx, yy); xx += x.measureText(q).width + 12; } });
-  x.strokeStyle = CV_COL.axis; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); const cx = w - 8, yy = y0 + 14; x.moveTo(cx - 4, yy - 4); x.lineTo(cx + 4, yy + 4); x.moveTo(cx + 4, yy - 4); x.lineTo(cx - 4, yy + 4); x.stroke(); x.lineCap = 'butt';
+  x.strokeStyle = CV_COL.axis; x.lineWidth = 1.6; x.lineCap = 'round'; x.beginPath(); const cx = w - 8, yy = y0 + 33; x.moveTo(cx - 4, yy - 4); x.lineTo(cx + 4, yy + 4); x.moveTo(cx + 4, yy - 4); x.lineTo(cx - 4, yy + 4); x.stroke(); x.lineCap = 'butt';
 }
 
 /* ---------- gestes ---------- */
@@ -639,6 +639,7 @@ const cvOrd = (p, q) => p.t <= q.t ? [p, q] : [q, p];
 const cvEdC = new Map();
 function cvEdges(d, inst = CV.inst) {
   if (cvIsLine(d)) return [d];
+  if (cvIsBox(d)) return bxEdges(d); /* zone : ses deux bords, deux horizontales (79-zone.js) */
   if (!cvIsZone(d)) return [];
   const key = JSON.stringify([inst, d.type, d.a, d.b, d.c, d.d, d.dp, d.ka, d.kb, d.ext, d.tol, d.pass, d.col, d.w, d.dash, d.lock, d.ut, !!(typeof lnSym === 'function' && (lnSym(inst) || {}).sched)]);
   const C = cvEdC.get(d.id); if (C && C.key === key) return C.E;
@@ -666,7 +667,7 @@ function cvEdges(d, inst = CV.inst) {
   cvEdC.set(d.id, { key, E }); return E;
 }
 /* le nom d'une figure : canal, triangle ou biseau ('' pour un simple trait) */
-const cvFig = (d, inst) => d.type === 'chan' ? 'canal' : d.type === 'tri' ? cvEdges(d, inst).fig || 'triangle' : '';
+const cvFig = (d, inst) => d.type === 'chan' ? 'canal' : d.type === 'box' ? 'zone' : d.type === 'tri' ? cvEdges(d, inst).fig || 'triangle' : '';
 /* la ligne utilisable pour trader : le trait lui-même, ou le bord touché d'un canal / triangle */
 const cvLineOf = (d, n) => { const E = cvEdges(d); return E[n] || E[0] || null; };
 /* points remis dans l'ordre du temps : « prolonger » va toujours vers la droite */
@@ -710,7 +711,7 @@ function cvBound() {
 /* `raw` = aussi les anciens en veille. Brouillon, ancien, rangé : 69-etats.js. */
 function cvDrVis(raw) { const r = CV_UTS.indexOf(CV.ut), L = cvDrList(), st = L.some(d => d.st); if (!st && L.every(d => CV_UTS.indexOf(d.ut) <= r)) return L; const K = cvBound(), Q = st ? vtBound() : null; return L.filter(d => K.has(d.id) || (CV_UTS.indexOf(d.ut) <= r && (!st || vtSee(d, Q, raw)))); }
 /* horizontale bornée (`t1` = sa fin) : du premier contact au dernier. Seul le DESSIN est borné : pour un ordre, un passage ou un élément, c'est la même horizontale qu'avant. */
-const cvHx = d => { if (!d.t1) return [0, cvPW()]; const a = cvX(cvIdxT(d.a.t)), b = d.st === 'a' ? Math.max(cvPW(), cvX(cvIdxT(d.t1))) : cvX(cvIdxT(d.t1)); /* ancien : jusqu'au bord, là où le prix le retrouve */ return a <= b ? [a, b] : [b, a]; };
+const cvHx = d => { if (!d.t1) return [d.par ? Math.min(cvPW(), cvX(cvIdxT(d.a.t))) : 0, cvPW()]; /* bord d'une zone : à partir de son début */ const a = cvX(cvIdxT(d.a.t)), b = d.st === 'a' ? Math.max(cvPW(), cvX(cvIdxT(d.t1))) : cvX(cvIdxT(d.t1)); /* ancien : jusqu'au bord, là où le prix le retrouve */ return a <= b ? [a, b] : [b, a]; };
 const cvHEnd = i => cvTIdx(Math.round(i));
 function cvDrSet(list) { if (!CV.drAll) { toast('Tes traits ne se lisent pas : celui-ci n’est pas gardé. Je réessaie.', true); cvDrLoad(); return; } const O = CV.drJ; CV.drAll[CV.inst] = list; cvDrSave(); unNote(O, CV.drJ); }
 
@@ -827,8 +828,8 @@ function cvDrAll() {
 }
 /* intérieur des canaux et des triangles : gris léger, sous les bougies */
 function cvDrZones(x, PW, PH) {
-  const Z = cvDrAll().filter(d => cvIsZone(d) && cvFill(d)); if (!Z.length) return;
-  x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); x.fillStyle = CV_ZONE;
+  const A = cvDrAll(), Z = A.filter(d => cvIsZone(d) && cvFill(d)), X = A.filter(cvIsBox); if (!Z.length && !X.length) return;
+  x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); if (X.length) { const K = X.some(d => d.st) ? vtBound() : null; X.forEach(d => bxFill(x, d, K)); } x.fillStyle = CV_ZONE;
   for (const d of Z) {
     const E = cvEdges(d); if (E.length < 2) continue;
     const g = cvSegPx(E[0]), h = cvSegPx(E[1]);
@@ -895,6 +896,8 @@ function cvDrRender(x) {
       vtMid(x, d, lw); x.setLineDash([]);
       name(cvEdges(d).map((l, i) => { const g = cvSegPx(l); return [d, g.s0, g.s1, i, / bas$/.test(l.nm || '')]; })); /* une figure = un seul nom, mais un mot par ligne */
       if (sel) cvZoneKnobs(x, d, col);
+    } else if (cvIsBox(d)) {
+      bxDraw(x, d, lw, col, sel); const [x0, y0, x1, y1] = bxPx(d); name([d, [x0, y0], [x1, y0]]); if (x1 > 0 && x0 < PW) for (const l of cvEdges(d)) tags.push([l.a.p, col]);
     } else if (d.type === 'arr') {
       const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), an = Math.atan2(by - ay, bx - ax), hl = 10 + lw * 3;
       const ex = bx - Math.cos(an) * hl * 0.8, ey = by - Math.sin(an) * hl * 0.8;
@@ -978,6 +981,7 @@ function cvDrHit(px, py, tol = 16) {
   for (const d of L) {
     let dist = Infinity, handle = null, edge = 0;
     if (d.type === 'txt') { const q = ntHit(d, px, py); if (!q) continue; dist = q.dist; handle = q.handle; }
+    else if (cvIsBox(d)) ({ dist, handle, edge } = bxHit(d, px, py, tol));
     else if (d.type === 'h') {
       const [h0, h1] = cvHx(d), y = cvYp(d.a.p); dist = Math.hypot(px < h0 ? h0 - px : px > h1 ? px - h1 : 0, y - py);
       if (d.t1 && d.id === CV.sel && !d.lock) { const q0 = Math.hypot(px - h0, py - y), q1 = Math.hypot(px - h1, py - y); if (Math.min(q0, q1) < 28) { handle = q0 < q1 ? 'h0' : 'h1'; dist = 0; } }
@@ -1036,7 +1040,7 @@ function cvDrChrome() {
   $('cvDel').classList.toggle('hide', !d || !!d.lock);
   sb.classList.toggle('hide', !d);
   if (d) {
-    const txt = d.type === 'txt', seg = d.type === 'seg' || d.type === 'chan', arr = d.type === 'arr', zone = cvIsZone(d), lk = !!d.lock, e = seg ? cvExt(d) : 0;
+    const txt = d.type === 'txt', seg = d.type === 'seg' || d.type === 'chan', arr = d.type === 'arr', box = cvIsBox(d), zone = cvIsZone(d) || box, lk = !!d.lock, e = seg ? cvExt(d) : 0;
     if (lk) { CV.lenMode = false; CV.endMode = false; }
     const lb = sb.querySelector('[data-cvact="lock"]'); lb.classList.toggle('on', lk); lb.querySelector('b').innerHTML = cvIc(lk ? 'unlock' : 'lock'); lb.querySelector('small').textContent = lk ? 'Libérer' : 'Verrouiller';
     sb.querySelector('[data-cvact="txt"]').classList.toggle('hide', !txt || lk); $('cvStyle').classList.toggle('nt', txt);
@@ -1052,19 +1056,19 @@ function cvDrChrome() {
     sb.querySelector('[data-cvact="len"]').classList.toggle('hide', !seg || lk);
     sb.querySelector('[data-cvact="len"]').classList.toggle('on', !!CV.lenMode);
     { const m = sb.querySelector('[data-cvact="mid"]'); m.classList.toggle('hide', d.type !== 'chan' || lk); m.classList.toggle('on', !!d.mid); }
-    const hz = d.type === 'h';
+    const hz = d.type === 'h' || box, inf = box ? !!d.ext : !d.t1;
     sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !(seg || hz) || lk);
-    { const b = sb.querySelector('[data-cvact="inf"]'), k = hz && !d.t1 ? 'len' : 'inf'; b.classList.toggle('on', !hz && e > 0); if (b.dataset.i !== k) { b.dataset.i = k; b.querySelector('b').innerHTML = cvIc(k); } b.querySelector('small').textContent = hz ? (d.t1 ? 'Infini' : 'Raccourcir') : ['Infini', '→ ∞', '↔ ∞'][e]; } /* horizontale : le bouton dit ce qu'il va faire, comme dans la roue */
+    { const b = sb.querySelector('[data-cvact="inf"]'), k = hz && inf ? 'len' : 'inf'; b.classList.toggle('on', !hz && e > 0); if (b.dataset.i !== k) { b.dataset.i = k; b.querySelector('b').innerHTML = cvIc(k); } b.querySelector('small').textContent = hz ? (inf ? 'Raccourcir' : 'Infini') : ['Infini', '→ ∞', '↔ ∞'][e]; } /* horizontale : le bouton dit ce qu'il va faire, comme dans la roue */
     sb.querySelector('[data-cvact="inv"]').classList.toggle('hide', !(seg || arr) || lk);
     const lnb = $('cvLnBar'), lineOk = (cvIsLine(d) || zone) && typeof lnTol === 'function';
     if (lnb) {
       lnb.classList.toggle('hide', !lineOk || !!CV.styOpen); /* pendant un réglage de style : la place va au graphique */
-      if (lineOk) { lnb.querySelector('[data-cvact="pass"]').classList.toggle('on', !!d.pass); const tl = lnb.querySelector('.cv-tol'); tl.classList.toggle('hide', !d.pass); const t = lnTol(d); tl.querySelector('small').textContent = `± ${cvFmt(t, t < 1 ? 2 : t < 10 ? 1 : 0).replace(/,0+$/, '')} pts`; const eb = lnb.querySelector('[data-cvact="lnent"] small'); eb.textContent = zone ? `Entrer sur ${(cvLineOf(d, CV.selEdge) || {}).nm || 'ce bord'}` : 'Entrer sur cette ligne'; }
+      if (lineOk) { lnb.querySelector('[data-cvact="pass"]').classList.toggle('on', !!d.pass); const tl = lnb.querySelector('.cv-tol'); tl.classList.toggle('hide', !d.pass || box); const t = lnTol(d); /* une zone : c'est sa hauteur qui fait le contact */ tl.querySelector('small').textContent = `± ${cvFmt(t, t < 1 ? 2 : t < 10 ? 1 : 0).replace(/,0+$/, '')} pts`; const eb = lnb.querySelector('[data-cvact="lnent"] small'); eb.textContent = box ? `Entrer en ${CV.selEdge ? 'bas' : 'haut'} de la zone` : zone ? `Entrer sur ${(cvLineOf(d, CV.selEdge) || {}).nm || 'ce bord'}` : 'Entrer sur cette ligne'; }
     }
   } else {
     const lnb = $('cvLnBar'); if (lnb) lnb.classList.add('hide'); CV.lenMode = false; CV.endMode = false; CV.styOpen = false; cvSelBack(); const sp = $('cvStyle'); if (sp) sp.classList.add('hide'); }
   if (typeof srChrome === 'function') srChrome();
-  vtChrome(); idChrome(); roSync(); cvHintSync(); unPos();
+  vtChrome(); idChrome(); roSync(); cvHintSync(); unPos(); msChrome(); miChrome();
 }
 /* le style : ce trait seul, ou toute une UT d'un coup (sur tous les instruments). En « Toute une UT », la rangée UT choisit celle qu'on règle : on les enchaîne sans quitter le panneau. */
 const cvStyAll = d => !!CV.styAll && !ntFree(d);
@@ -1102,6 +1106,8 @@ function cvHintTxt() {
   if (CV.tool) return CV.tool === 'txt' ? 'Touche l’endroit à expliquer' : CV.tool === 'h' ? 'Touche le niveau : il s’accroche au plus proche'
     : CV.tool === 'seg' ? (CV.pendA ? 'Touche le 2ᵉ point' : 'Glisse du 1ᵉʳ au 2ᵉ point')
     : CV.tool === 'chan' ? (CV.pendA ? 'Touche le 2ᵉ point : la parallèle se place seule' : 'Trace un bord : la parallèle se place seule')
+    : CV.tool === 'box' ? (CV.pendA ? 'Touche le coin opposé' : 'Glisse d’un coin à l’autre')
+    : CV.tool === 'mes' ? (CV.pendA ? 'Glisse jusqu’à l’autre point' : MS.d ? '' : 'Glisse d’un point à l’autre')
     : CV.tool === 'tri' ? (CV.pendA ? 'Touche le 2ᵉ point de ce côté' : CV.triS ? 'Trace maintenant l’autre bord' : 'Trace un premier bord')
     : CV.pendA ? 'Touche la pointe de la flèche' : 'Glisse du départ vers la pointe';
   if (pk) return pk === 'line' ? (OT.wait ? 'Touche la ligne que le prix doit casser' : 'Touche la ligne où entrer') : `Touche ${({ sl: 'ton stop', tp: 'ton objectif', price: 'ton entrée' })[pk]}${pk !== 'price' && OT.side && !(OT.mode === 'plan' && (pk === 'sl' || !Number.isFinite(ordNum(OT.sl)))) ? (pk === 'sl') !== (OT.side > 0) ? ' plus haut : prix ou ligne' : ' plus bas : prix ou ligne' : ' : un prix ou une ligne'}`;
@@ -1110,6 +1116,7 @@ function cvHintTxt() {
     : d.type === 'txt' ? 'Glisse-la, ou touche-la encore pour écrire'
     : d.type === 'arr' && CV.endMode ? 'Tire un bout pour changer la flèche'
     : CV.lenMode ? 'Tire un bout carré : la ligne s’allonge, même angle'
+    : d.type === 'box' ? 'Tire un rond, ou glisse-la'
     : d.type === 'chan' ? '⇕ règle la largeur, les ronds règlent l’angle'
     : d.type === 'tri' ? 'Les ronds ajustent, touche un bord pour le choisir'
     : d.type === 'seg' ? 'Glisse la ligne, ou un rond pour changer l’angle' : d.t1 ? 'Tire un bout carré pour l’allonger ou le raccourcir' : 'Glisse pour déplacer';
@@ -1140,12 +1147,14 @@ function cvDraft(base, a, b) {
   const o = { ...(base || {}), id: (base && base.id) || 'd' + Date.now().toString(36), type: CV.tool };
   if (CV.tool === 'tri') return CV.triS ? { ...CV.triS, id: o.id, c: a, d: b } : { ...o, a, b };
   if (CV.tool === 'chan') { const d = { ...o, ext: 1, a, b, dp: 0, ...(vtMid0() ? { mid: true } : {}) }; d.dp = cvChanFit(d); return d; }
-  return { ...o, ...(CV.tool === 'seg' ? { ext: 0 } : {}), a, b };
+  return { ...o, ...(CV.tool === 'seg' ? { ext: 0 } : CV.tool === 'box' && bxExt0() ? { ext: 1 } : {}), a, b };
 }
 /* doigt levé : le trait est fini (sauf 1ᵉʳ côté du triangle, on attend l'autre) */
 function cvDrDone(d, y) {
   cvInert();
   if (d.type === 'txt') { ntEdit(d, true); return; }
+  if (d.type === 'mes') { msDone(d); return; }
+  if (cvIsBox(d) && !bxOk(d)) { toast('Trop petite : glisse en diagonale, d’un coin à l’autre.', true); return; }
   const flat = (p, q) => !p || !q || Math.abs(cvX(cvIdxT(p.t)) - cvX(cvIdxT(q.t))) < 24;
   if (d.type === 'chan' && flat(d.a, d.b) || d.type === 'tri' && flat(...(d.c ? [d.c, d.d] : [d.a, d.b]))) { toast('Trop court ou vertical : trace ce bord dans la longueur.', true); return; }
   if (d.type === 'tri' && !d.c) { CV.triS = d; navigator.vibrate?.(12); return; }
@@ -1160,7 +1169,7 @@ function cvUndoDel() { const u = CV.undo; if (!u) return; CV.undo = null; const 
 function cvDrInit() {
   const wrap = $('cvWrap');
   const tb = document.createElement('div'); tb.className = 'cv-tools'; tb.id = 'cvTools';
-  tb.innerHTML = `<button type="button" data-cvtool="h" aria-label="Tracer une horizontale">${CV_ICO.h}</button><button type="button" data-cvtool="seg" aria-label="Tracer une oblique">${CV_ICO.seg}</button><button type="button" data-cvtool="chan" aria-label="Tracer un canal">${CV_ICO.chan}</button><button type="button" data-cvtool="tri" aria-label="Tracer un triangle ou un biseau">${CV_ICO.tri}</button><button type="button" data-cvtool="arr" aria-label="Dessiner une flèche">${CV_ICO.arr}</button><button type="button" data-cvtool="txt" aria-label="Écrire une note">${CV_ICO.txt}</button>`;
+  tb.innerHTML = `<button type="button" data-cvtool="h" aria-label="Tracer une horizontale">${CV_ICO.h}</button><button type="button" data-cvtool="seg" aria-label="Tracer une oblique">${CV_ICO.seg}</button><button type="button" data-cvtool="chan" aria-label="Tracer un canal">${CV_ICO.chan}</button><button type="button" data-cvtool="tri" aria-label="Tracer un triangle ou un biseau">${CV_ICO.tri}</button><button type="button" data-cvtool="box" aria-label="Tracer une zone">${CV_ICO.box}</button><button type="button" data-cvtool="arr" aria-label="Dessiner une flèche">${CV_ICO.arr}</button><button type="button" data-cvtool="txt" aria-label="Écrire une note">${CV_ICO.txt}</button>`;
   tb.insertAdjacentHTML('afterbegin', `<button type="button" class="cv-pen" data-cvpen aria-label="Outils de tracé">${cvIc('pen')}</button>`); /* ticket ouvert : un seul bouton, il déplie les outils */
   $('cvDock').prepend(tb); const zone = $('cvSelZ'), above = $('cvSelU');
   const sb = document.createElement('div'); sb.className = 'cv-selbar hide'; sb.id = 'cvSelBar';
@@ -1222,6 +1231,7 @@ function cvDrInit() {
     else if (k === 'mid') { if (d.mid) delete d.mid; else d.mid = true; try { localStorage.setItem('cvMid', d.mid ? '1' : ''); } catch { } cvDrSet(L); }
     else if (k === 'end') CV.endMode = !CV.endMode;
     else if (k === 'len') CV.lenMode = !CV.lenMode;
+    else if (k === 'inf' && cvIsBox(d)) { if (d.ext) delete d.ext; else d.ext = 1; try { localStorage.setItem('cvBox', d.ext ? '1' : ''); } catch { } cvDrSet(L); }
     else if (k === 'inf' && d.type === 'h') { if (d.t1) { delete d.t1; d.inf = true; } else { delete d.inf; const n = CV.bars.length - 1; if (cvIdxT(d.a.t) > n - 5) d.a = { ...d.a, t: cvHEnd(n - 30) }; d.t1 = cvHEnd(n + 8); } cvDrSet(L); }
     else if (k === 'inf') { d.ext = (cvExt(d) + 1) % 3; cvDrSet(L); }
     else if (k === 'dup') {
@@ -1298,10 +1308,10 @@ function cvDrInit() {
       else if (ed.handle === 'w') { /* largeur du canal : la parallèle s'aimante au haut / bas de bougie sous le doigt */
         const sn = cvSnap(p.x, p.y), v = sn.p - cvBaseP(d, cvX(cvIdxT(sn.t))), min = 6 / (cvPH() - 16) * (CV.yMap.hi - CV.yMap.lo); ed.snap = sn; if (Math.abs(v) >= min) d.dp = v;
       }
-      else if (ed.handle) { const sn = cvPick(d.type, p.x, p.y); ed.snap = sn; d[ed.handle] = { t: sn.t, p: sn.p }; }
+      else if (ed.handle) { const sn = cvPick(d.type, p.x, p.y); ed.snap = sn; const q = { t: sn.t, p: sn.p }; if (!cvIsBox(d) || bxOk({ ...d, [ed.handle]: q })) d[ed.handle] = q; } /* une zone ne s'écrase jamais jusqu'à disparaître */
       else {
         const di = cvIdx(p.x) - cvIdx(ed.p0.x), dp = cvPy(p.y) - cvPy(ed.p0.y);
-        cvPts(o).forEach(k => { d[k] = { t: cvTIdx(cvIdxT(o[k].t) + di), p: o[k].p + dp }; }); ed.snap = null; if (cvIsZone(d)) ed.noLoupe = true;
+        cvPts(o).forEach(k => { d[k] = { t: cvTIdx(cvIdxT(o[k].t) + di), p: o[k].p + dp }; }); ed.snap = null; if (cvIsZone(d) || cvIsBox(d)) ed.noLoupe = true;
         if (d.type === 'arr') ed.noLoupe = true; /* flèche glissée en entier : pas de loupe, elle gênerait */
       }
     }

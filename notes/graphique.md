@@ -148,6 +148,17 @@
   · « Annuler » (`78-annuler.js`) : 8 s après chaque geste sur un trait, 20 pas. Branché dans `cvDrSet`. JAMAIS sur un trait dont dépend un ordre, une réserve ou une position.
   · Barre et roue : mêmes mots (Dupliquer, Verrouiller / Libérer, Supprimer, Raccourcir / Infini). Une phrase devant la rangée des UT du Style : essayée, retirée, elle agrandissait la palette (il la veut petite).
 
+## Mieux lire : mesurer, zone, petite vue
+
+- MESURER, ZONE, PETITE VUE (28/12, 21 h 41, son « Les 3 » et « la petite vue, je pourrais l'activer et la désactiver facilement ? »). Essais : `tests/lire.py`.
+  · MESURER (`80-mesurer.js`) : la règle à côté de l'appareil photo, ou « Mesurer d'ici » au réticule (en grand aussi). Points, bougies, durée. Un outil (`CV.tool = 'mes'`) qui n'enregistre rien et n'est jamais « dernier outil ». S'en va en changeant d'UT.
+  · ZONE (`79-zone.js`, `type: 'box'`, septième outil) : deux coins opposés aimantés ; `ext` = jusqu'au bord droit (« Infini »), son dernier choix vaut pour la suivante. Brouillon / au propre / ancien, note, style, roue : comme un trait.
+    ORDRES : ses deux bords sont deux horizontales (`cvEdges`, « #0 » le haut, « #1 » le bas) : ticket, stop, objectif, robot v6 et v7 n'ont rien à apprendre.
+    LECTURE : une seule ligne, son milieu, avec sa demi-hauteur comme tolérance (`cvReads`, `bxMid`) : passages, Confrontation (support ou résistance, entrée dedans = « sur ton entrée »), point du matin. Tout nouveau code qui LIT des traits passe par `cvReads`, tout code qui TRADE une ligne par `cvEdges`.
+    `cvIsZone` veut dire canal / triangle / biseau, PAS cette zone (`cvIsBox`).
+  · PETITE VUE (`81-petite-vue.js`) : fermée au départ. « Vue D1 » en haut à gauche l'ouvre, un toucher dessus la referme, son nom change l'UT (gardé par UT, `CT.cvMi`). Ses bougies (`rdBars`), ses traits au propre, le cadre clair = ce qu'il regarde en grand. Reste en grand si ouverte ; absente du ticket, des photos et en W1.
+  · Case du réticule : sous la petite vue ; en bas si le réticule passe là. Réticule posé = les autres boutons du graphique s'effacent.
+
 ## Graphique plus fin
 
 - GRAPHIQUE PLUS FIN (25/12, 16 h 43, sa demande : « le code couleur, la grosseur… lisible au maximum. Pour l'instant c'est trop gros »). SES couleurs d'UT n'ont pas été touchées (interdit d'en proposer).
@@ -159,7 +170,7 @@
 ## Notes écrites
 
 - NOTES ÉCRITES (`63-notes.js`, `nt*`, même message : « marquer une annotation en texte pour que j'explique et que je le vois sur le graphe »). Essais : `tests/notes.py`.
-  · Sixième outil du crayon. `type: 'txt'` dans `cvDraws` : `a` = l'endroit (aimanté), `s` = le texte (240 signes), `ox` / `oy` = place du texte en pixels par rapport à l'endroit, choisie une fois (`ntPlace` : le moins de bougies et de traits cachés), puis à lui.
+  · Dernier outil du crayon. `type: 'txt'` dans `cvDraws` : `a` = l'endroit (aimanté), `s` = le texte (240 signes), `ox` / `oy` = place du texte en pixels par rapport à l'endroit, choisie une fois (`ntPlace` : le moins de bougies et de traits cachés), puis à lui.
   · Sur SON UT : texte entier (4 lignes, tout une fois touchée) ; UT plus petites : une bulle, un toucher la lit ; plus grandes : rien (sa règle des traits). Toutes les UT, pas seulement W1 à H1.
   · Toucher encore = réécrire ; glisser le texte ou le rond ; quitter le graphique garde ce qui est écrit ; texte vidé = note effacée avec « Remettre ».
   · PAS une ligne (`cvEdges` = []) : ni passage, ni ordre, ni robot, ni élément. `ntFree(d)` = flèche ou note, à exclure partout où l'on veut des lignes. Texte jamais mis en HTML ; un fichier reçu est filtré (`ntClean`).

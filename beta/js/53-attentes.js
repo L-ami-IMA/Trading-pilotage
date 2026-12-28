@@ -11,7 +11,7 @@ var WT = { on: null, busy: false, last: 0, ok: {} };
 const wtGeo = w => w.geo ? lnGeo({ did: w.did, geo: w.geo, inst: w.inst }) : null;
 function wtAt(w, t) { const g = wtGeo(w); return g ? lnAt(g, t, w.inst) : Number(w.p); }
 /* « ton canal bas D1 », « ton horizontale H1 » */
-const wtLn = g => `${g.type === 'h' ? 'ton horizontale' : g.nm ? 'ton ' + g.nm : 'ton oblique'} ${g.ut || ''}`.trim();
+const wtLn = g => `${g.zone ? 'ta zone' : /zone$/.test(g.nm || '') ? `le ${g.nm.replace('zone', 'ta zone')}` : g.type === 'h' ? 'ton horizontale' : g.nm ? 'ton ' + g.nm : 'ton oblique'} ${g.ut || ''}`.trim();
 const wtPx = v => Number.isFinite(v) ? rdNum(v, v) : '—';
 function wtTxt(w) { const v = wtAt(w, Date.now()), g = wtGeo(w); return `${w.k === 'touch' ? 'Le prix touche' : `Clôture ${w.ut} ${w.k === 'up' ? 'au-dessus' : 'au-dessous'} de`} ${wtPx(v)}${g ? `, ${wtLn(g)}` : ''}`; }
 /* « à 14 h 35 », « hier à 22 h 10 », « le 21 à 9 h 05 » */
@@ -148,7 +148,7 @@ function mnData(from) {
     const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { const X = RD.C[inst.toUpperCase() + '|' + ut] || {}, w = !X.err; if (w) wait = true; miss.push({ inst, w }); continue; }
     const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
     const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];
-    for (const d of Lz) { const E = cvEdges(d, inst); E.forEach((e, i) => {
+    for (const d of Lz) { const E = cvReads(d, inst); E.forEach((e, i) => {
       const q = mnJudge(B, t => lnAt(e, t, inst), lnTol(e), from, P, now, .2 * rng); if (!q || !q.k || rows.some(r => r.k === q.k && Math.abs(r.p - q.p) <= lnTol(e))) return;
       /* canal, triangle : sorti de la figure, ou rentré dedans */
       const m = (e.nm || '').match(/^(canal|triangle|biseau) (haut|bas)$/), o = E.length === 2 ? lnAt(E[1 - i], Math.min(now, last.t + P), inst) : NaN, inn = Number.isFinite(o) && (last.c - q.p) * (last.c - o) < 0;

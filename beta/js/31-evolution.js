@@ -55,25 +55,28 @@ function evBuckets(L, from) {
   }
   B.forEach(b => { b.T = []; }); L.forEach(t => { const b = B.find(x => x.k === key(closeTsOf(t))); if (b) b.T.push(t); });
   while (mode !== 'd' && B.length > 1 && !B[0].T.length) B.shift(); /* la période commence rarement un lundi */
-  return B.map(b => ({ ...b, ...evCnt(b.T) }));
+  return B.map(b => ({ ...b, ...evCnt(b.T), one: b.T.filter(t => evOne(t) >= 0).length }));
 }
 function evSlope(B) {
-  return `<div class="es-g" id="evSlope" style="--n:${B.length}">${B.map((b, i) => `<div class="es-c${evPick === 'b' + i ? ' on' : ''}" data-evb="${i}"><span class="${b.ok ? '' : 'z'}">${B.length <= 7 && b.n ? `${b.ok}/${b.n}` : ''}</span><i class="${b.n ? '' : b.wait ? 'wait' : 'rest'}">${b.n ? `<u style="height:${100 * b.ok / b.n}%"></u>` : ''}</i><small>${B.length <= 7 || i === 0 || i === B.length - 1 || (B.length <= 16 && i % 3 === 0 && i < B.length - 2) ? b.l : ''}</small></div>`).join('')}</div>`;
+  return `<div class="es-g" id="evSlope" style="--n:${B.length}">${B.map((b, i) => `<div class="es-c${evPick === 'b' + i ? ' on' : ''}" data-evb="${i}"><span class="${b.ok ? '' : 'z'}">${B.length <= 7 && b.n ? `${b.ok}/${b.n}` : ''}</span><i class="${b.n ? '' : b.wait ? 'wait' : 'rest'}">${b.one ? `<u class="po" style="height:${100 * (b.ok + b.one) / b.n}%"></u>` : ''}${b.n ? `<u style="height:${100 * b.ok / b.n}%"></u>` : ''}</i><small>${B.length <= 7 || i === 0 || i === B.length - 1 || (B.length <= 16 && i % 3 === 0 && i < B.length - 2) ? b.l : ''}</small></div>`).join('')}</div>`;
 }
 function evSlopeCap() {
   const b = evPick[0] === 'b' && evB[+evPick.slice(1)];
-  if (!b) return '<p class="ec-l"><span><i class="jd-o ok"></i>tenues</span><span><i class="jd-o bad"></i>écarts</span>' + (evB.some(x => x.wait && !x.n) ? '<span><i class="jd-o wait"></i>bilan à faire</span>' : '') + '</p>';
+  if (!b) return '<p class="ec-l"><span><i class="jd-o ok"></i>tenues</span>' + (evB.some(x => x.one) ? '<span><i class="jd-o po"></i>à une règle près</span>' : '') + '<span><i class="jd-o bad"></i>écarts</span>' + (evB.some(x => x.wait && !x.n) ? '<span><i class="jd-o wait"></i>bilan à faire</span>' : '') + '</p>';
   const N = {}; b.T.flatMap(jBroke).forEach(x => { N[x] = (N[x] || 0) + 1; }); const br = Object.entries(N).sort((x, y) => y[1] - x[1]).slice(0, 2).map(([x, n]) => `${x.toLowerCase()} ${n} fois`); /* les deux causes qui pèsent, comptées */
-  return `<p class="ec-p"><b>${esc(b.t)}</b><span>${b.n ? `${evN(b.ok, b.n)} dans tes règles, ${rR(evSum(b.T))}` : b.wait ? `${plur(b.wait, 'bilan')} à faire` : 'Aucune position'}${br.length ? `<br>${esc(br.join(', ').replace(/^./, c => c.toUpperCase()))}` : ''}</span></p>${b.T.length ? `<button type="button" class="ec-v" data-ev-wk aria-expanded="${!!evOpen.wk}">${evOpen.wk ? 'Fermer' : 'Voir'}</button>` : ''}`;
+  return `<p class="ec-p"><b>${esc(b.t)}</b><span>${b.n ? `${evN(b.ok, b.n)} dans tes règles${b.one ? `, ${b.one} à une règle près` : ''}, ${rR(evSum(b.T))}` : b.wait ? `${plur(b.wait, 'bilan')} à faire` : 'Aucune position'}${br.length ? `<br>${esc(br.join(', ').replace(/^./, c => c.toUpperCase()))}` : ''}</span></p>${b.T.length ? `<button type="button" class="ec-v" data-ev-wk aria-expanded="${!!evOpen.wk}">${evOpen.wk ? 'Fermer' : 'Voir'}</button>` : ''}`;
 }
 /* la semaine ouverte vient à l'écran SOUS les onglets collants : la date et « Fermer » restent visibles */
 function evSeeWk() { const r = $('evCap').getBoundingClientRect(), z = $('evWk').getBoundingClientRect().bottom, bot = bottomObstacle() - 14, top = $('eTabs').getBoundingClientRect().bottom + 8, y = Math.min(z - bot, r.top - top); if (y > 4) scrollTo({ top: scrollY + y, behavior: 'smooth' }); }
 /* les positions de la barre touchée, juste dessous */
 const evWk = () => { const b = evPick[0] === 'b' && evB[+evPick.slice(1)]; return b && evOpen.wk && b.T.length ? evListHtml(b.T) : ''; };
-/* ce qui casse le plus parmi les 5 règles, et combien de positions n'ont QUE ça */
+/* ce qui casse le plus parmi les 5 règles. « À une règle près » = UN seul écart ET le bilan fait : sans sa réponse sur le plan, on ne peut pas le dire (`evAsk`) */
 const EV_LEV = ['pas de fiche avant d’entrer', 'le stop éloigné', 'le lot dépassé', 'un renfort hors règle', 'le plan pas suivi'];
 const evBk = t => { const P = processScore(t); return P.items.map(([, o], i) => !o && !(i === 4 && P.pending) ? i : -1).filter(i => i >= 0); };
-function evLever(L) { const K = L.map(evBk).filter(x => x.length), R = [0, 1, 2, 3, 4].map(i => ({ i, n: K.filter(x => x.includes(i)).length, solo: K.filter(x => x.length === 1 && x[0] === i).length })).sort((a, b) => b.n - a.n || b.solo - a.solo); return K.length && R[0].n ? { ...R[0], of: K.length } : null; }
+const evOne = t => { const k = evBk(t); return k.length === 1 && !processScore(t).pending ? k[0] : -1; };
+const evAsk = t => processScore(t).pending && evBk(t).length === 1;
+const evNoF = t => t.source === 'retro' || !t.snapshot || !!t.snapshot.legacy || !t.snapshot.preExec; /* vraiment sans fiche, pas « hors de tes limites » */
+function evLever(L) { const K = L.map(evBk).filter(x => x.length), R = [0, 1, 2, 3, 4].map(i => ({ i, n: K.filter(x => x.includes(i)).length, t: i || L.every(t => !evBk(t).includes(0) || evNoF(t)) ? EV_LEV[i] : 'la préparation' })).sort((a, b) => b.n - a.n); return K.length && R[0].n ? { ...R[0], of: K.length } : null; }
 
 /* ---------- 1. Bilan ---------- */
 function evBilan(done, prev, from) {
@@ -81,7 +84,7 @@ function evBilan(done, prev, from) {
   /* le titre dit la même chose que le dessin : 2ᵉ moitié de la période face à la 1ʳᵉ ; la période d'avant est donnée à côté */
   const E = done.filter(t => jTone(t) !== 'wait'), m = E.length >> 1, A = evCnt(E.slice(0, m)), B = evCnt(E.slice(m)), d = C.n >= 6 ? evPc(B.ok, B.n) - evPc(A.ok, A.n) : null;
   const h = !C.n ? 'Ta pente se dessinera ici' : p === 100 ? 'Tes règles tiennent' : d === null ? `${evN(C.ok, C.n)} dans tes règles` : d >= 10 ? (q !== null && p < q ? 'Tu remontes' : 'Tu progresses') : d <= -10 ? 'Ta discipline baisse' : p >= 85 ? 'Tu tiens bon' : p >= 50 ? 'Ta discipline est stable' : `${evN(C.ok, C.n)} dans tes règles`; /* « stable » à 1 sur 29 ne disait rien (28/12) : le chiffre, puis le levier */
-  const LV = p !== null && p < 50 ? evLever(done) : null, bas = h.startsWith(evN(C.ok, C.n)), lev = LV && LV.n >= LV.of / 2 && LV.of >= 3 ? `Ce qui casse le plus : ${EV_LEV[LV.i]}, ${LV.n} fois sur ${LV.of}.` : '';
+  const LV = p !== null && p < 50 ? evLever(done) : null, bas = h.startsWith(evN(C.ok, C.n)), lev = LV && LV.n >= LV.of / 2 && LV.of >= 3 ? `Ce qui casse le plus : ${LV.t}, ${LV.n} fois sur ${LV.of}.` : '';
   const s = !C.n ? 'Dès ta première position clôturée avec son bilan.' : p === 100 ? `${plur(C.n, 'position')}, aucun écart.${q !== null && q < 100 ? ` Les ${ePer} jours d’avant : ${evN(P.ok, P.n)}.` : ''}`
     : [d === null || bas ? '' : `${evN(C.ok, C.n)} dans tes règles`, q !== null ? `${d === null || bas ? 'C’était ' : 'contre '}${evN(P.ok, P.n)} les ${ePer} jours d’avant` : ''].filter(Boolean).join(', ') + (d === null && q === null ? 'Encore quelques positions pour voir ta tendance' : '');
   const S = [s && !/\.$/.test(s) ? s + '.' : s, lev].filter(Boolean).join(' ');
@@ -100,13 +103,14 @@ function evWorkHtml(C) {
   const w = topWeakness(ePer), W = w && WEAK.find(x => x[0] === w.label);
   if (!W) return evSec('À travailler en premier', `<div class="ev-c ev-w ok">${hmIc('ok')}<b>Rien qui revienne assez souvent</b><p>Garde le même cadre.</p></div>`);
   const L = trades.filter(t => (!ePer || closeTsOf(t) >= Date.now() - ePer * 864e5)).filter(weakBase(w.label)).filter(W[1]); evLists.work = L; const RE = evReach(w.label, L, C);
-  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 40 && !RE ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div>${RE || ''}${evCost(L)}${RE ? '' : `<p>${esc(W[2])}</p>`}<button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
+  return evSec('À travailler en premier', `<div class="ev-c ev-w"><b>${esc(evCap(w.label.replace(/\s*\([^)]*\)/, '')))}</b><div class="ew-d" aria-label="${w.n} fois sur ${w.total}">${w.total <= 14 ? Array.from({ length: w.total }, (_, i) => `<i class="${i < w.n ? 'on' : ''}"></i>`).join('') : ''}<em>${w.n} fois sur ${w.total}</em></div>${RE[0]}${evCost(L)}<p>${esc(W[2])}</p>${RE[1]}<button type="button" class="ew-b" data-ev-open="work" aria-expanded="${!!evOpen.work}">${evOpen.work ? 'Refermer' : L.length > 1 ? `Voir ces ${L.length} positions` : 'Voir cette position'}${hmIc('down')}</button>${evOpen.work ? evListHtml(L) : ''}</div>`);
 }
-/* le point faible dit en une barre : ce qui tient, ce qui n'a QUE cet écart (à portée), le reste */
+/* ce que ce SEUL geste aurait changé, compté sur ses positions (la part se voit dans la pente) ; et celles où il ne manque que sa réponse */
 const EV_WR = { 'position saisie après coup': 0, 'stop éloigné après l’entrée': 1, 'plan non respecté': 4 };
+const EV_IF = { 0: 'Avec une fiche avant', 1: 'Le stop laissé en place', 4: 'Le plan suivi' };
 function evReach(label, L, C) {
-  const i = EV_WR[label], n = i === undefined ? 0 : L.filter(t => { const k = evBk(t); return k.length === 1 && k[0] === i; }).length; if (!n || !C.n) return '';
-  const w = v => `flex:${v}`, r = Math.max(0, C.n - C.ok - n); return `<div class="ew-r" role="img" aria-label="${C.ok} tenues, ${n} à ta portée, ${r} autres">${C.ok ? `<i class="ok" style="${w(C.ok)}"></i>` : ''}<i class="po" style="${w(n)}"></i>${r ? `<i style="${w(r)}"></i>` : ''}</div><p class="ew-l"><span><i class="ok"></i>${C.ok} tenue${C.ok > 1 ? 's' : ''}</span><span><i class="po"></i>${n} à ta portée</span></p><p><b>${n > 1 ? `Sur ${n} de ces positions` : 'Sur une de ces positions'}, c’est le seul écart.</b> ${esc(WEAK.find(x => x[0] === label)[2])}</p>`;
+  const i = EV_WR[label], n = i === undefined ? 0 : L.filter(t => evOne(t) === i).length, M = i === undefined ? [] : L.filter(t => evAsk(t) && evBk(t)[0] === i), o = !!evOpen.ask; evLists.ask = M;
+  return [n && C.n ? `<p class="ew-s">${EV_IF[i]} : <b>${evN(C.ok + n, C.n)}</b> au lieu de ${C.ok}.</p>` : '', M.length ? `<button type="button" class="ew-q" data-ev-open="ask" aria-expanded="${o}"><span>${M.length > 1 ? `Sur ${M.length} positions, il manque` : 'Sur une position, il manque'} ta réponse : plan respecté ?</span>${hmIc('down')}</button>${o ? evListHtml(M) : ''}` : ''];
 }
 /* la dernière position où tout a tenu : ce qu'il sait déjà faire. Choisie par la date, jamais par le gain. */
 function evModel() {
