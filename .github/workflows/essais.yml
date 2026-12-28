@@ -56,7 +56,7 @@ jobs:
           - { nom: 'Réserve', liste: 'reserve' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
-          - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes notetrait traces etats cadre' }
+          - { nom: 'Graphique', liste: 'plein aise couleurs historique rond pouce notes notetrait traces etats cadre' }
           - { nom: 'Second regard et origine', liste: 'regard origine film risque prixfixe' }
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin' }
           - { nom: 'Confrontation', liste: 'faits niveau portee confrontation retournement raison bloque' }

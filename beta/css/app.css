@@ -3270,3 +3270,10 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 
 /* « Rien de spécial » (Mon état) : toute la largeur, à plat, sous les six raisons (28/12) */
 #activation .ck-none{grid-column:1/-1;flex-direction:row;justify-content:center;gap:10px;min-height:54px;padding:8px}#activation .ck-none.on{background:#1f6b48}
+
+/* le graphique, plus simple au doigt (28/12, soir) : « Annuler » après un geste sur un trait */
+.cv-un{position:absolute;left:8px;bottom:26px;z-index:5;display:flex;align-items:center;gap:7px;height:42px;min-height:0;margin:0;padding:0 15px 0 11px;border:0;border-radius:99px;background:#22344cf2;color:#e6eefa;font-size:14px;font-weight:700;box-shadow:0 4px 16px #000a;animation:mvIn .16s ease-out}
+.cv-un .ci{width:19px;height:19px}.cv-un:active{filter:brightness(1.3)}.cv-un.hide,body.or-on .cv-un,.cv:is(.ph,.wt,.nt) .cv-un,.cv:has(#mvAsk) .cv-un{display:none}
+.cv-selbar>button small{letter-spacing:-.15px}.cv-selbar>[data-cvact=lock]{flex-grow:1.35}.cv-selbar>:is([data-cvact=dup],[data-cvact=del]){flex-grow:1.18}
+@media(max-width:430px){.cv-selbar{gap:1px}.cv-selbar>button small{letter-spacing:-.35px}}@media(max-width:379px){.cv-selz:not(.cv-selu){padding-left:3px;padding-right:3px}.cv-selbar button small{font-size:9.2px}}@media(max-width:339px){.cv-selbar button small{font-size:8.6px}}
+@media(prefers-reduced-motion:reduce){.cv-un{animation:none}}

@@ -14,7 +14,7 @@
     La ligne des UT n'est JAMAIS recouverte et ne bouge pas : trait choisi = `#cvSelZ` remplace les outils ; style, « Entrer sur cette ligne » et « Second regard » s'ouvrent au-dessus d'elle (`#cvSelU`). Ticket ouvert : elle est au bas du graphique. Essais : `tests/auto.py`.
   Glissé vertical dès l'ouverture : un geste nettement vertical (> 12 px) fige l'échelle auto (`CV.ym`) puis la déplace ; « Auto » / double toucher = retour auto.
   GRAPHIQUE SEUL (23/12, 22 h, sa demande : « quand je clique une fois, ça l'affiche en grand sans rien autour », un autre toucher ramène UT et outils) : `cvFull`, `CV.full`. Toucher dans le VIDE seulement (sur un trait = ses réglages).
-    En grand : tout se cache sauf bougies, tracés, échelles et « Prix figé » ; un toucher ramène tout et n'attrape jamais un trait. Décidé après 240 ms (un 2ᵉ toucher = retour au présent, sans changer de vue). Fermer le réticule, arrêter l'élan, refermer la liste = seulement ça.
+    En grand : tout se cache sauf bougies, tracés, échelles et « Prix figé » ; un toucher ramène tout et n'attrape jamais un trait. Décidé après 240 ms (un 2ᵉ toucher = retour au présent, sans changer de vue). Fermer le réticule, arrêter l'élan (dans le vide), refermer la liste = seulement ça.
     Ticket ouvert, message à lire, graphique fermé → vue normale. Les boutons qui reviennent sont inertes 350 ms (« Ordre » peut être sous le doigt). Essai : `tests/plein.py`.
   Fond noir (son choix). Futur : défilement jusqu'à 3 écrans, échelle de temps prolongée (`cvT` = `cvTIdx`, même conversion que les traits).
   Le futur ne compte que les heures cotées (`cvFut`/`cvOpen`) : horaires cTrader du symbole (`schedule`, `scheduleTimeZone`, gardés dans
@@ -135,6 +135,18 @@
   · 4H, M10, M2 : dans le GRAPHIQUE seulement (`CV_UTS`, neuf). Fiches, analyses, robot et photos automatiques gardent les six (`CV_UT6`) ; `utNear` donne la plus proche (4H → H3, M10 → M15, M2 → M5) pour ranger une photo, compter les passages, le poids d'un niveau.
     La clé est « 4H », JAMAIS « H4 » : `h3Mig` transforme tout « H4 » en H3 à chaque ouverture. Dans un sélecteur : `[data-cvut="4H"]`, avec guillemets. Teintes de départ ajoutées pour ces trois-là seulement, il les règle lui-même.
   · Barre : neuf UT sur toute la largeur (44 px à 412) ; ✕, instrument, crayon, en cours, Ordre dessous. Le crayon remet en main le dernier outil (`cvToolSet`, `localStorage.cvTool`) ; les cinq outils prennent la rangée tant qu'on trace, « Fini » la rend. Ticket ouvert : crayon et instrument en haut à gauche.
+
+## Le graphique sous le doigt
+
+- LE GRAPHIQUE SOUS LE DOIGT (28/12 au soir, sa demande : « en grand, ça la sélectionne sans m'ouvrir le rond », « je préfère Dupliquer », et rendre les outils plus faciles). Essais : `tests/aise.py`, avec de vrais touchers (CDP).
+  · Cause du rond absent : un toucher pendant l'élan (`quiet`) passait par le chemin de la vue normale. Maintenant `roTap` d'abord, toujours. Aussi : bout carré d'un trait déjà choisi, deux touchers rapides à deux endroits (`dbl` seulement à moins de 44 px), un autre trait touché = sa roue. Toucher : 20 px autour (`CV_TAP`) ; glisser ou viser pour un ordre : 16, inchangé.
+  · `cvInert` : UN TOUCHER NE PRESSE PAS UN BOUTON NÉ SOUS LUI. Un trait touché en bas de l'écran ouvrait le ticket (« Entrer sur cette ligne ») ou passait en « Ancien », car ses réglages apparaissent là. Tout panneau qui s'ouvre sous le doigt doit l'appeler. Encore ainsi dans la version en service (v22).
+  · Un trait choisi ne bouge qu'après 7 px (`CV_GO`, `ed.go`) : avant, un doigt qui tremble changeait son prix. Geste repris par le téléphone (`pointercancel`) = le trait revient (`cvEdBack`), rien n'est tracé.
+  · Deux doigts : zoom même avec un outil en main ou un doigt sur le trait choisi (2ᵉ doigt dans les 350 ms, `CV.join`) ; et le graphique suit les deux doigts quand ils glissent.
+  · Réticule : reste au lever, se pousse de n'importe où sans être sous le doigt, un toucher le ferme. Sa case dit aussi la taille de la bougie et la distance au prix, en points.
+  · Trait choisi en bas : l'échelle remonte juste assez pour le voir au-dessus de ses réglages (`cvSelSee`), et revient après (`cvSelBack`), sauf s'il l'a bougée.
+  · « Annuler » (`77-annuler.js`) : 8 s après chaque geste sur un trait, 20 pas. Branché dans `cvDrSet`. JAMAIS sur un trait dont dépend un ordre, une réserve ou une position.
+  · Barre et roue : mêmes mots (Dupliquer, Verrouiller / Libérer, Supprimer, Raccourcir / Infini). Une phrase devant la rangée des UT du Style : essayée, retirée, elle agrandissait la palette (il la veut petite).
 
 ## Graphique plus fin
 
