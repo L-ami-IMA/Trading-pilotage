@@ -206,6 +206,7 @@ function cfSync() {
   const selfOn = [...$('tSelfP').querySelectorAll('.chip.on')].map(b => selfTx(b));
   setHtml(box.querySelector('[data-cq-t=head]'), cfHead('head', [cfV('tAnsMiss') === 'yes' ? 'Je le prendrais quand même' : cfV('tAnsMiss') === 'no' ? 'Sans ça, je ne le prendrais pas' : '', selfOn.join(', ')].filter(Boolean).join(', ')));
   setHtml(box.querySelector('[data-cq-t=loss]'), cfHead('loss', [cfV('tAccept') === 'yes' ? (cfV('tAcceptAmt') ? `−${cfV('tAcceptAmt')} accepté` : 'Perte acceptée') : cfV('tAccept') === 'no' ? 'Perte refusée' : '', cfV('tPremortem')].filter(Boolean).join(' : ')));
+  { const k = sfTk(fxGet('t')); setHtml($('cfTk'), k && k.me ? `Dans le ticket, tu as dit : <b>${esc(sfLbl.me(k.me))}</b>` : ''); }
   $('cfQ2').classList.toggle('hide', cfV('tAnsMiss') !== 'yes' && !H.has('self')); $('cfQ4').classList.toggle('hide', cfV('tAccept') !== 'yes' && !cfV('tPremortem'));
   $('cfLossNext').classList.toggle('hide', !D.loss || CF.open !== 'loss' || !notExecuted()); /* au-dessus du clavier : la barre du pouce se cache pendant la saisie */
   /* le miroir : quand tout ce qui compte est répondu, ou si c'est lui qui a fait tomber le verdict */
@@ -226,8 +227,10 @@ $('cfCards').addEventListener('click', e => {
 }, true);
 document.addEventListener('click', e => {
   if (e.target.closest('[data-cf-ok],[data-cf-fix]')) {
-    const r = cfRead(), F = { ...fxGet('t'), ...fpRdF(r) }; F.seen = F.el.slice(); if (r.tr) { F.tr = r.tr.v; F.trA = 1; } if (e.target.closest('[data-cf-turn]')) { F.tr = 'turn'; delete F.trA; } const fix = !!e.target.closest('[data-cf-fix]'); if (fix) CF.man = true;
-    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); FP_OPEN.t = fpEl(F).find(k => !fpOk(F, k)) || ''; if (FP_OPEN.t) fxRender('t'); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) { if ($('fxTurn')) fxTurnSee(); else fpSee(F.tr === 'against' && !F.to ? '#fpTo' : '#fpPlay'); } return;
+    const r = cfRead(), F = { ...fxGet('t'), ...fpRdF(r) }; F.seen = F.el.slice();
+    if (F.tk && F.tk.n) { const k = F.tk.pl, ln = ['sr', 'flip', 'obl']; if (k && !F.el.includes(k) && !(ln.includes(k) && ln.some(x => F.el.includes(x)))) F.el.push(k); F.tk = { ...F.tk, n: 0 }; } /* son lieu dit dans le ticket s'ajoute à ce que l'appli a lu */
+     if (r.tr) { F.tr = r.tr.v; F.trA = 1; } if (e.target.closest('[data-cf-turn]')) { F.tr = 'turn'; delete F.trA; } const fix = !!e.target.closest('[data-cf-fix]'); if (fix) CF.man = true;
+    ordVib(8); fxWrite('t', F); fxRender('t'); if (fix) CF.open = 'fx'; else cfAfter('fx', false); FP_OPEN.t = fpEl(F).find(k => !fpOk(F, k)) || ''; if (FP_OPEN.t) fxRender('t'); fxAfter('t', document.querySelector('[data-fxh="t"]')); if (!fix) { if (FP_OPEN.t) fpSee(`[data-fpp=${FP_OPEN.t}]`); else if ($('fxTurn')) fxTurnSee(); else fpSee(F.tr === 'against' && !F.to ? '#fpTo' : '#fpPlay'); } return;
   }
   const et = e.target.closest('[data-fx-et]'); if (et) { ordVib(8); const was = cfDone(); $('scnChips').querySelector(`[data-sc=${et.dataset.fxEt}]`).click(); cfAfter('fx', was.fx); updatePrepareStatus(); fxTurnSee(); return; }
   const g = e.target.closest('[data-cf-go]'); if (g) { ordVib(8); if (g.dataset.cfGo[0] === '=') { prepGoto(g.dataset.cfGo.slice(1)); return; } const [s, k] = g.dataset.cfGo.split('|'); if (s === 'reason') prepGoto('raison écrite'); else if (s === 'test') cfGo(k); else setPTab(s, true); return; }

@@ -47,6 +47,17 @@ function sfClick(b) {
 }
 /* ce qui part avec l'ordre */
 const sfPack = T => { if (!sfOn(T)) return undefined; const s = sfOf(T); return s.me ? { pl: s.pl, re: s.re, me: s.me } : undefined; };
+/* « Préparer » : ce qu'il a répondu le suit dans la fiche (28/12, son accord). Le lieu y est coché, sa question ouverte ; il peut le corriger.
+   Ce que fait le prix et ce qui le poussait sont REDITS (`tk`), jamais cochés : la fiche ne pose plus la première question, et une envie dite dans le ticket n'est pas forcément la sienne une fois qu'il prépare.
+   Un lieu déjà répondu dans la fiche n'est pas touché. `n` = pas encore confirmé : ce que l'appli lit sur ses traits passe devant. */
+function sfToFiche(s, kn) {
+  s = s || {}; kn = kn || {}; if (!s.pl && !s.re && !s.me) return false; const F = fxGet('t');
+  F.tk = { at: Date.now(), ...(s.pl && !kn.pl ? { pl: s.pl } : {}), ...(s.re && !kn.re ? { re: s.re } : {}), ...(s.me ? { me: s.me } : {}) };
+  if (s.pl && FP_PL.includes(s.pl) && !(F.el || []).length) { F.v = 2; F.el = [s.pl]; F.d = {}; F.tk.n = 1; FP_OPEN.t = s.pl === 'psy' ? '' : s.pl; }
+  fxWrite('t', F); return !!(F.tk.pl || F.tk.re || F.tk.me);
+}
+const SF_TK = 6 * 36e5, sfTk = F => F.tk && Date.now() - F.tk.at < SF_TK ? F.tk : null; /* redit le jour même seulement */
+const sfTkHtml = F => { const k = sfTk(F), w = k && [sfLbl.pl(k.pl), sfLbl.re(k.re)].filter(Boolean).map((x, i) => i ? x.toLowerCase() : x).join(', '); return w ? `<p class="fn sf-tk">Dans le ticket, tu as dit : <b>${esc(w)}</b></p>` : ''; };
 /* … et ce que la fiche créée seule en garde (opAdopt) */
 function sfToRec(rec, sf, nowIso) {
   if (!sf || !sf.me) return;
