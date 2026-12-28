@@ -26,9 +26,9 @@ def joue(b,o,ex): # ex : a appli seule · ra appli + robot · rf robot seul, app
         if ex in('a','ra'): p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[0,end,ex])
         else:
             p.evaluate("m=>SIM.go(0,1,m)",'ra' if rob else 'a'); p.evaluate("()=>{window.__hid=true;__FK.fail=true;ordDisconnect();[...__FK.socks].forEach(x=>x.close());__FK.socks=[]}")
-            p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[2,min(cut-1,end),'r' if rob else '-']); p.evaluate("()=>{window.__hid=false;__FK.fail=false}")
+            p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[2,min(cut-1,end),'r' if rob else '-']); p.evaluate("async()=>{window.__hid=false;__FK.fail=false;for(let i=0;i<40&&!(OR.c&&OR.rec===OR.gen);i++){await ordC().catch(()=>{});await SIM.sleep(150)}}")
             if cut<=end: p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[cut,end,'ra' if rob else 'a'])
-        p.evaluate("SIM.go(%d,%d,'%s')"%(end+1,end+3,'ra' if rob else 'a')); p.wait_for_timeout(1700); p.evaluate("SIM.app()"); p.wait_for_timeout(300)
+        p.evaluate("SIM.go(%d,%d,'%s')"%(end+1,end+3,'ra' if rob else 'a')); p.wait_for_timeout(1700); p.evaluate("async()=>{for(let i=0;i<3;i++){await SIM.app();await SIM.sleep(300)}}"); p.wait_for_timeout(300)
         r=p.evaluate("()=>({ev:SIM.ev,st:Object.values(CT.orLines||{}).map(s=>[s.state,s.msg]),ord:Object.values(__FK.ord).filter(o=>/^TP-app/.test(o.tradeData.comment||'')).length,mk:Object.values(__FK.ord).filter(o=>/ F=/.test(o.tradeData.comment||'')).length})"); r['arm']=a
         if o.get('fiche'): p.evaluate('ctSyncNow(false)'); p.wait_for_timeout(4000); r['f']=p.evaluate("()=>{const t=trades.find(t=>t.id==='ff'),c=t.ctOrd||{};return {st:c.status,ent:t.tEntryActual,lot:t.tLotActual,stop:num(stop0(t)||t.tStop)===num(t.tStop)?t.tStop:stop0(t),pnl:t.close&&t.close.pnl,risk:riskR1(t)}}")
         r['err']=[x for x in e if 'PAGEERR' in x]; return r
