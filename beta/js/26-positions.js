@@ -202,7 +202,7 @@ function opBook(fid) {
   const B = { n: open.length + ask.length, eur: ds.exposed, est: ds.expEst, unk, wait: A.length, waitEur: A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0), day: ds.n, loss: Math.max(0, -ds.pnl), lim: dayStopLine(), mp: dayMaxPos() };
   OP.bookC = { at: Date.now(), fid, B }; return B;
 }
-const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' €'; /* petits risques au centime : 0,5 € et non 1 € */
+const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' ' + cuS(); /* petits risques au centime : 0,5 € et non 1 € */
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Une entrée attend déjà ta ligne : ce serait un 2ᵉ ordre', heavy: 1 });

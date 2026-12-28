@@ -78,7 +78,7 @@ function updatePrepareStatus() {
   { const cap = riskCap(), r0 = num(v('tRisk'));
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
-    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
+    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} ${cuS()} : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
   if (gate) lotFill('tLotPlan', v('tInstrument'), num(v('tEntryPlan')), num(v('tStop')), num(v('tRisk')));
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
@@ -153,8 +153,8 @@ function updatePrepareStatus() {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${fmM(rl)}</b>${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
     { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: inst, tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: dir });
-      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `<span data-exi>🎚 Droit <b>${Math.round(XC.eurT)} €</b> ⓘ</span>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
-        if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} €) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} €)${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
+      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `<span data-exi>🎚 Droit <b>${Math.round(XC.eurT)} ${cuS()}</b> ⓘ</span>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
+        if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} ${cuS()}) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} ${cuS()})${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;

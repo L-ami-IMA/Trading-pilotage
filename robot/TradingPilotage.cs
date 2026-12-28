@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 7
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 8
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -21,7 +21,13 @@
 //       La place disparaît : il repart en réserve. Il me faut l'autorisation du jour, laissée par l'appli dans « TP-place … » : sans elle, rien ne s'arme.
 //    8. Cassure trop loin (version 7) : à la clôture, si le prix est plus loin de la ligne que la distance de ton stop, je n'entre pas.
 //       L'ordre est retiré et mon journal dit pourquoi. Avant, j'entrais au marché quel que soit le prix.
-//    9. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    9. Cassure, les mêmes règles que l'appli (version 8) :
+//       a. prix revenu de l'autre côté de la ligne = rien ne part ; il la repasse dans les 5 min : elle compte encore ;
+//       b. plus de 5 min après la clôture = rien ne part (avant : jusqu'à une bougie entière) ;
+//       c. un stop ou un objectif qui a SA place (prix écrit dans la fiche, ou ligne) y reste ; le lot baisse si le stop est plus loin de l'entrée que prévu ;
+//       d. je laisse la raison de chaque retrait dans une marque « TP-suit <cid> F=… » : l'appli te la dit avec les mêmes mots que si elle avait décidé elle-même.
+//   10. Ordre que le prix doit franchir (version 8) : c'est un stop limite, avec un écart maximum. Je le garde quand je le déplace.
+//   11. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -41,10 +47,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "7";
+        const string Ver = "8";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v7"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v8"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -59,6 +65,7 @@ namespace cAlgo.Robots
         const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
         const long Minute = 60000L, Hour = 3600000L, Day = 86400000L, Week = 7 * 86400000L;
+        const long Late = 5 * 60000L; // cassure : plus de 5 min après la clôture, trop tard
         const long Gtd = 15 * 60000L; // un ordre sur OBLIQUE expire seul 15 min après son dernier recalage
         static readonly CultureInfo Inv = CultureInfo.InvariantCulture;
         static readonly DateTime Epoch = new DateTime(1970, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -330,7 +337,8 @@ namespace cAlgo.Robots
             public bool Seg; public long Ta; public double Pa, Slope, Lo, Hi; // oblique : prix à l'armement, pente / heure cotée, bornes (min cotées, NaN = prolongée)
             public string W, ExitTxt; public double[] Ws; // horaires : minutes depuis dimanche 00:00 UTC
             public char Kind; public int MinN; public string Ut; public long ArmT, Exp; public double Tol; public int Side;
-            public double Lot, SlD, TpD; public bool Native;
+            public double Lot, SlD, TpD, SlD0, TpD0; public bool Native;
+            public char SlOwn = '-', TpOwn = '-'; // cassure : ce niveau a sa propre place (f = prix fixe, l = ligne)
             public List<long[]> Shut; // heures cotées où le marché était en fait fermé
         }
         class Bar1 { public long T; public double H, L, C; }
@@ -361,12 +369,12 @@ namespace cAlgo.Robots
             if (PartnerIn(Cid(o.Comment))) return; // l'autre des deux est partie : celle-ci n'entre plus, même si son retrait a échoué
             long now = Ms(Server.Time);
             L.Shut = Shut(o.SymbolName, L, now);
-            if (now > L.Exp) { Cancel(o, "⌛ entrée sur ligne expirée"); return; }
+            if (now > L.Exp) { Cancel(o, "⌛ entrée sur ligne expirée", "e"); return; }
             bool parked = Parked(o, s);
             double Ln = LineAt(L, now);
             if (double.IsNaN(Ln))
             {
-                if (!double.IsNaN(LineAt(L, L.ArmT))) { Cancel(o, "la ligne s'arrête ici"); return; }
+                if (!double.IsNaN(LineAt(L, L.ArmT))) { Cancel(o, "la ligne s'arrête ici", "l"); return; }
                 if (!parked) Park(o, L, s); // la ligne ne commence pas encore
                 return;
             }
@@ -384,32 +392,39 @@ namespace cAlgo.Robots
                 if (hit == null) { if (!parked) Park(o, L, s); return; } // pas encore de cassure clôturée
                 if (L.Kind == 'b')
                 {
-                    if (hit.T + P < now - Math.Max(P, 5 * Minute)) { Cancel(o, "💥 cassure passée (mon arrêt, ou spread trop large) : pas d'entrée en retard"); return; }
+                    bool back = sd * (s.Bid - Ln) <= 0; // comme les clôtures : au prix de vente
+                    if (hit.T + P < now - Late)
+                    {
+                        if (back) Cancel(o, "💥 cassure ratée : le prix est revenu de l'autre côté", "r");
+                        else Cancel(o, "💥 cassure passée depuis plus de 5 min (mon arrêt, ou spread trop large) : pas d'entrée en retard", "p");
+                        return;
+                    }
+                    if (back) { Say("w" + o.Id, "💥 " + o.SymbolName + " #" + o.Id + " : cassure clôturée, mais le prix est revenu : rien ne part"); return; }
                     // version 7 : jamais une entrée plus loin de la ligne que la distance du stop
-                    if (L.SlD > 0 && Math.Abs(px - Ln) > L.SlD) { Cancel(o, "💥 cassure trop loin de ta ligne (" + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + " pts, limite " + F(L.SlD) + ") : rien n'est parti"); return; }
+                    if (L.SlD > 0 && Math.Abs(px - Ln) > L.SlD) { Cancel(o, "💥 cassure trop loin de ta ligne (" + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + " pts, limite " + F(L.SlD) + ") : rien n'est parti", "t," + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + "," + F(L.SlD)); return; }
                     if (Wide(o, L, s)) return; // je réessaie tant que la cassure est fraîche
-                    Market(o, L, s, "💥 Cassure clôturée en " + L.Ut);
+                    Market(o, L, s, Ln, px, fols, true, "💥 Cassure clôturée en " + L.Ut);
                     return;
                 }
                 long brkT = hit.T + P;
-                if (closed.Any(b => b.T + P > brkT && clo(b) < -tol)) { Cancel(o, "↩ cassure ratée : clôture revenue de l'autre côté"); return; }
+                if (closed.Any(b => b.T + P > brkT && clo(b) < -tol)) { Cancel(o, "↩ cassure ratée : clôture revenue de l'autre côté", "a"); return; }
             }
             else
             {
-                if (closed.Any(b => clo(b) < -tol)) { Cancel(o, "clôture de l'autre côté de la ligne : contact annulé"); return; }
+                if (closed.Any(b => clo(b) < -tol)) { Cancel(o, "clôture de l'autre côté de la ligne : contact annulé", "c"); return; }
                 if (L.MinN > 0 && parked)
                 {
                     var hist = B.Skip(Math.Max(0, B.Count - 300)).ToList();
                     var r = Events(L, hist, P, now);
-                    if (r.N >= L.MinN) { Cancel(o, "le " + L.MinN + "ᵉ passage a déjà eu lieu sans toi"); return; }
+                    if (r.N >= L.MinN) { Cancel(o, "le " + L.MinN + "ᵉ passage a déjà eu lieu sans toi", "n," + L.MinN); return; }
                     if (r.N < L.MinN - 1) { Say("w" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : " + r.N + " passage(s), j'attends le " + (L.MinN - 1) + "ᵉ avant le tien"); return; }
                     if (!r.Armed) { Say("w" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : passage en cours, j'attends que le prix s'éloigne"); return; }
                 }
             }
-            OnLine(o, L, s, Ln, px, tol, parked);
+            OnLine(o, L, s, Ln, px, tol, parked, fols);
         }
 
-        void OnLine(PendingOrder o, Line L, Symbol s, double Ln, double px, double tol, bool parked)
+        void OnLine(PendingOrder o, Line L, Symbol s, double Ln, double px, double tol, bool parked, Dictionary<string, Fol> fols)
         {
             int sd = L.Side, dg = s.Digits;
             double tick = Math.Pow(10, -dg);
@@ -422,7 +437,7 @@ namespace cAlgo.Robots
             if (sd * (px - price) <= 0)
             {
                 // le prix est déjà sur la ligne (ou au-delà) : une limite serait refusée
-                if (Math.Abs(px - price) <= tol) Market(o, L, s, "👆 Contact");
+                if (Math.Abs(px - price) <= tol && sd * (px - sl) >= L.SlD / 4) Market(o, L, s, Ln, px, fols, false, "👆 Contact"); // jamais collé à son stop
                 return;
             }
             if (!parked)
@@ -435,7 +450,7 @@ namespace cAlgo.Robots
                 if (!lv && move < Math.Max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; // pas de requête inutile (FTMO : 2 000 / jour)
             }
             double vol = parked ? RealVol(L, s) : o.VolumeInUnits;
-            var r = ModifyPendingOrder(o, price, sl, tp, ProtectionType.Absolute, Dt(exp), vol, L.Native);
+            var r = Mod(o, price, sl, tp, Dt(exp), vol, L.Native);
             if (r.IsSuccessful)
             {
                 _ordFails.Remove(o.Id);
@@ -445,29 +460,104 @@ namespace cAlgo.Robots
             else Fail(o, "pose sur la ligne refusée : " + r.Error);
         }
 
+        // déplacer un ordre sans rien perdre : un stop limite garde son écart maximum
+        TradeResult Mod(PendingOrder o, double price, double? sl, double? tp, DateTime? exp, double vol, bool trail)
+        {
+            if (o.OrderType == PendingOrderType.StopLimit)
+                return ModifyPendingOrder(o, price, sl, tp, ProtectionType.Absolute, exp, vol, trail, o.StopLossTriggerMethod, o.StopOrderTriggerMethod, o.StopLimitRangePips);
+            return ModifyPendingOrder(o, price, sl, tp, ProtectionType.Absolute, exp, vol, trail);
+        }
+
         void Park(PendingOrder o, Line L, Symbol s)
         {
             double m = (s.Bid + s.Ask) / 2;
             double pk = Math.Round(L.Side > 0 ? m * 0.5 : m * 1.5, s.Digits), sl = Math.Round(pk - L.Side * L.SlD, s.Digits);
-            var r = ModifyPendingOrder(o, pk, sl, null, ProtectionType.Absolute, Dt(L.Exp), s.VolumeInUnitsMin, false);
+            var r = Mod(o, pk, sl, null, Dt(L.Exp), s.VolumeInUnitsMin, false);
             if (r.IsSuccessful) Print("🅿️ {0} #{1} : ordre regaré (le scénario n'est plus d'actualité pour l'instant)", o.SymbolName, o.Id);
             else Fail(o, "impossible de regarer l'ordre : " + r.Error);
         }
 
-        void Market(PendingOrder o, Line L, Symbol s, string why)
+        // où vont le stop et l'objectif quand l'entrée part au marché, exactement comme l'appli (lnLevels) :
+        //   contact, retour : là où l'ordre limite les aurait mis ; cassure : un prix fixe ou une ligne reste à sa place, une distance se compte depuis l'entrée
+        void Levels(Line L, string cid, Dictionary<string, Fol> fols, double Ln, double px, bool brk, out double sl, out double tp)
         {
-            double pip = s.PipSize;
-            double? tpPips = L.TpD > 0 ? L.TpD / pip : (double?)null;
-            var r = ExecuteMarketOrder(L.Side > 0 ? TradeType.Buy : TradeType.Sell, o.SymbolName, RealVol(L, s), OrdLabel,
-                L.SlD / pip, tpPips, o.Comment, L.Native);
-            if (!r.IsSuccessful) { Fail(o, "entrée au marché refusée : " + r.Error); return; }
-            CancelPendingOrder(o); // si l'annulation échoue, le tour suivant voit la position (HasPos) et réessaie
-            Print("{0} : entrée au marché {1} {2} · position #{3}", why, o.SymbolName, L.Side > 0 ? "▲" : "▼",
-                r.Position != null ? r.Position.Id.ToString(Inv) : "?");
+            int sd = L.Side;
+            long now = Ms(Server.Time);
+            Fol f;
+            sl = double.NaN; tp = double.NaN;
+            if (!brk || L.SlOwn != '-')
+            {
+                if (brk) sl = fols.TryGetValue(cid + "|S", out f) ? LineAt(f.L, now) : L.SlOwn == 'f' ? L.Pa - sd * L.SlD0 : double.NaN;
+                if (!(sd * (px - sl) >= L.SlD0 / 4)) sl = Ln - sd * L.SlD; // NaN compris
+            }
+            if (!(sd * (px - sl) > 0)) sl = px - sd * L.SlD;
+            if (!(L.TpD > 0)) return;
+            if (!brk || L.TpOwn != '-')
+            {
+                if (brk) tp = fols.TryGetValue(cid + "|T", out f) ? LineAt(f.L, now) : L.TpOwn == 'f' ? L.Pa + sd * L.TpD0 : double.NaN;
+                if (double.IsNaN(tp)) tp = Ln + sd * L.TpD;
+            }
+            else tp = px + sd * L.TpD;
         }
 
-        void Cancel(PendingOrder o, string why)
+        // stop plus loin que prévu : le lot baisse pour garder le même risque (lnLotFit). Au pas le plus proche, jamais plus d'un quart de risque en trop ; 0 = même le plus petit lot risquerait trop
+        double LotFit(double v0, double d0, double dist, Symbol s)
         {
+            if (!(dist > d0 * 1.0001)) return v0;
+            double st = s.VolumeInUnitsStep, mn = Math.Max(s.VolumeInUnitsMin, st), raw = v0 * d0 / dist;
+            double v = Math.Max(mn, Math.Floor(raw / st + 0.5) * st);
+            if (v > raw * 1.25) v -= st;
+            return v >= mn - st * 1e-6 ? s.NormalizeVolumeInUnits(Math.Min(v, v0), RoundingMode.ToNearest) : 0;
+        }
+
+        void Market(PendingOrder o, Line L, Symbol s, double Ln, double px, Dictionary<string, Fol> fols, bool brk, string why)
+        {
+            double pip = s.PipSize, tick = Math.Pow(10, -s.Digits), sl, tp;
+            string cid = Cid(o.Comment);
+            int sd = L.Side;
+            Levels(L, cid, fols, Ln, px, brk, out sl, out tp);
+            double dist = sd * (px - sl), v0 = RealVol(L, s), vol = LotFit(v0, L.SlD0, dist, s);
+            if (!(vol > 0)) { Cancel(o, "💥 cassure : ton stop serait à " + F(Math.Round(dist, s.Digits)) + " pts de l'entrée, trop pour le plus petit lot : rien n'est parti", "m," + F(Math.Round(dist, s.Digits))); return; }
+            if (!double.IsNaN(tp) && sd * (tp - px) <= tick) { Cancel(o, "💥 cassure : le prix est déjà à ton objectif, rien n'est parti", "o"); return; }
+            double? tpPips = double.IsNaN(tp) ? (double?)null : Math.Abs(tp - px) / pip;
+            // le commentaire de la position dit sa vraie distance (1 R) : le pilote, ici comme dans l'appli, lit la même
+            string cm = AppTag + cid;
+            if (L.ExitTxt != "-") cm += " x=" + L.ExitTxt.Substring(0, 1) + "," + L.ExitTxt.Substring(1) + "," + Math.Round(dist, s.Digits).ToString(Inv);
+            var r = ExecuteMarketOrder(sd > 0 ? TradeType.Buy : TradeType.Sell, o.SymbolName, vol, OrdLabel, dist / pip, tpPips, cm, L.Native);
+            if (!r.IsSuccessful) { Fail(o, "entrée au marché refusée : " + r.Error); return; }
+            CancelPendingOrder(o); // si l'annulation échoue, le tour suivant voit la position (HasPos) et réessaie
+            Print("{0} : entrée au marché {1} {2} · position #{3}{4}", why, o.SymbolName, sd > 0 ? "▲" : "▼",
+                r.Position != null ? r.Position.Id.ToString(Inv) : "?", vol < v0 ? " · lot réduit, ton stop est à " + F(dist) + " pts" : "");
+            if (r.Position != null && !L.Native) Exact(r.Position, sl, tp, dist, !brk || L.SlOwn != '-', !brk || L.TpOwn != '-', s);
+        }
+
+        // l'entrée a glissé d'un rien : stop et objectif remis au prix exact voulu
+        void Exact(Position p, double sl, double tp, double dist, bool fixSl, bool fixTp, Symbol s)
+        {
+            int d = p.TradeType == TradeType.Buy ? 1 : -1;
+            double tick = Math.Pow(10, -s.Digits), px = d > 0 ? s.Bid : s.Ask;
+            double? wsl = p.StopLoss, wtp = p.TakeProfit;
+            sl = Math.Round(sl, s.Digits);
+            if (fixSl && wsl.HasValue && Math.Abs(wsl.Value - sl) > tick / 2 && d * (px - sl) > 0) wsl = sl;
+            if (fixTp && wtp.HasValue && !double.IsNaN(tp) && Math.Abs(wtp.Value - Math.Round(tp, s.Digits)) > tick / 2 && d * (tp - px) > 0) wtp = Math.Round(tp, s.Digits);
+            if (wsl == p.StopLoss && wtp == p.TakeProfit) return;
+            var r = ModifyPosition(p, wsl, wtp, ProtectionType.Absolute, p.HasTrailingStop);
+            if (!r.IsSuccessful) Say("ex" + p.Id, "⚠️ " + p.SymbolName + " #" + p.Id + " : stop gardé à la distance prévue (" + r.Error + ")");
+        }
+
+        // la raison part AVANT le retrait : « TP-suit <cid> F=<lettre>,<chiffres> » (l'appli la lit, la dit, puis la retire ; sinon elle expire en 3 jours)
+        void LeaveWhy(PendingOrder o, string code)
+        {
+            string t = FolTag + Cid(o.Comment) + " F=" + code;
+            if (!(Symbol.Bid > 0) || PendingOrders.Any(x => x.Comment != null && x.Comment.StartsWith(FolTag + Cid(o.Comment) + " F="))) return;
+            double px = Math.Round(Symbol.Bid * 0.5, Symbol.Digits);
+            var r = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, "TP-raison", Math.Round(px * 0.98, Symbol.Digits), null, ProtectionType.Absolute, Server.Time.AddDays(3), t);
+            if (!r.IsSuccessful) Say("why", "⚠️ Raison non notée pour l'appli (" + r.Error + ")");
+        }
+
+        void Cancel(PendingOrder o, string why, string code = null)
+        {
+            if (code != null) LeaveWhy(o, code);
             var r = CancelPendingOrder(o);
             if (r.IsSuccessful) Print("🎯 {0} #{1} : {2} → ordre retiré", o.SymbolName, o.Id, why);
             else Fail(o, why + " mais annulation refusée : " + r.Error);
@@ -641,7 +731,7 @@ namespace cAlgo.Robots
         }
 
         // plan écrit par l'appli dans le commentaire (100 caractères max chez cTrader) :
-        //  TP-app <cid> L<t|b|r, MAJUSCULE = achat><N><UT : 5 f h 3>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<sortie>/<ligne>/<horaires>
+        //  TP-app <cid> L<t|b|r, MAJUSCULE = achat><N><UT : 5 f h 3>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>[f|l]/<obj pts>[f|l]/<sortie>/<ligne>/<horaires>
         //  sortie : - | bBE,act,dist | tBE,act,dist   (R = stop)
         //  ligne  : h,<prix>,<minutes ancre→armement b36>  |  s,<prix à l'armement>,<pente/heure cotée>,<début b36>,<fin b36> (vide = prolongée)
         //  horaires (oblique) : c 24/7 | d fermé ven 21 h → dim 22 h UTC | <début jour>.<durée>.<jours> b36 (plusieurs : joints par +) | <déb-fin>.<déb-fin>… b36 | -
@@ -670,6 +760,12 @@ namespace cAlgo.Robots
             return true;
         }
 
+        static string Own(string v, out char own)
+        {
+            own = v.EndsWith("f") ? 'f' : v.EndsWith("l") ? 'l' : '-';
+            return own == '-' ? v : v.Substring(0, v.Length - 1);
+        }
+
         Line ParseLine(string c)
         {
             if (!IsApp(c)) return null;
@@ -689,8 +785,9 @@ namespace cAlgo.Robots
             L.ArmT = am * Minute;
             L.Exp = L.ArmT + hours * Hour;
             L.Tol = N(f[3]);
-            L.Lot = N(f[4]); L.SlD = N(f[5]); L.TpD = N(f[6]);
+            L.Lot = N(f[4]); L.SlD = N(Own(f[5], out L.SlOwn)); L.TpD = N(Own(f[6], out L.TpOwn));
             if (double.IsNaN(L.TpD)) L.TpD = 0;
+            L.SlD0 = L.SlD; L.TpD0 = L.TpD;
             L.ExitTxt = f[7];
             if (L.ExitTxt != "-" && (L.ExitTxt.Length < 2 || (L.ExitTxt[0] != 'b' && L.ExitTxt[0] != 't'))) L.ExitTxt = "-";
             var ex = L.ExitTxt == "-" ? new string[0] : L.ExitTxt.Substring(1).Split(',');
@@ -773,7 +870,7 @@ namespace cAlgo.Robots
             var h = new Dictionary<string, Fol>();
             foreach (var o in PendingOrders)
             {
-                if (o.Comment == null || !o.Comment.StartsWith(FolTag)) continue;
+                if (o.Comment == null || !o.Comment.StartsWith(FolTag) || IsWhy(o.Comment)) continue;
                 var f = ParseFol(o.Comment);
                 if (f == null) { Say("fp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : ligne à suivre illisible, je n'y touche pas"); continue; }
                 f.O = o;
@@ -915,7 +1012,7 @@ namespace cAlgo.Robots
             }
             if (!ch) return;
             Later(key);
-            var r = ModifyPendingOrder(o, o.TargetPrice, sl, tp, ProtectionType.Absolute, o.ExpirationTime);
+            var r = Mod(o, o.TargetPrice, sl, tp, o.ExpirationTime, o.VolumeInUnits, o.HasTrailingStop);
             if (!r.IsSuccessful) Say("fn" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : niveaux non recalés (" + r.Error + ")");
         }
 
@@ -933,7 +1030,7 @@ namespace cAlgo.Robots
             foreach (var o in PendingOrders) if (IsApp(o.Comment)) live.Add(Cid(o.Comment));
             foreach (var o in PendingOrders.ToList())
             {
-                if (o.Comment == null || !o.Comment.StartsWith(FolTag)) continue;
+                if (o.Comment == null || !o.Comment.StartsWith(FolTag) || IsWhy(o.Comment)) continue; // une raison attend d'être lue par l'appli
                 if (live.Contains(Cid(o.Comment))) { _orphan.Remove(o.Id); continue; }
                 DateTime t;
                 if (!_orphan.TryGetValue(o.Id, out t)) { _orphan[o.Id] = Server.Time; continue; }
@@ -1463,7 +1560,20 @@ namespace cAlgo.Robots
                 L.Shut = Shut(x.O.SymbolName, L, now);
                 long P = Per(L.Ut);
                 var B = UtBars(x.O.SymbolName, L.Ut, L.ArmT, now).Where(b => b.T >= L.ArmT).ToList();
-                if (L.Kind != 't') hit = B.Any(b => L.Side * (b.C - LineAt(L, b.T + P)) > L.Tol); // NaN (hors de la ligne) = faux
+                if (L.Kind != 't')
+                {
+                    // la cassure se lit comme dans LineStep : clôture de SON unité de temps, bougie en cours à l'armement comprise
+                    var cl = UtBars(x.O.SymbolName, L.Ut, L.ArmT, now).Where(b => b.T + P <= now && b.T + P > L.ArmT).ToList();
+                    var c = cl.FirstOrDefault(b => L.Side * (b.C - LineAt(L, b.T + P)) > L.Tol); // NaN (hors de la ligne) = faux
+                    if (c == null || L.Kind == 'b') hit = c != null;
+                    else
+                    {
+                        // retour (version 8) : la clôture n'est que la première étape ; trop tard si elle a raté, ou si le prix est déjà revenu sur la ligne
+                        long T0 = c.T + P, M5 = 5 * Minute;
+                        hit = cl.Any(b => b.T + P > T0 && L.Side * (b.C - LineAt(L, b.T + P)) < -L.Tol) || L.Side * (s.Bid - LineAt(L, now)) <= 0
+                            || UtBars(x.O.SymbolName, "M5", T0, now).Any(b => b.T >= T0 && L.Side * ((L.Side > 0 ? b.L : b.H) - LineAt(L, b.T + M5 / 2)) <= 0);
+                    }
+                }
                 else if (L.MinN > 0) hit = false; // « dès le Nᵉ passage » : LineStep compte lui-même
                 else hit = L.Side * ((L.Side > 0 ? s.Ask : s.Bid) - LineAt(L, now)) <= 0 || B.Any(b => { double v = LineAt(L, b.T + P / 2); return b.L <= v && b.H >= v; });
             }
@@ -1562,12 +1672,12 @@ namespace cAlgo.Robots
             if (x.L != null)
             {
                 double m = (s.Bid + s.Ask) / 2, pk = Math.Round(x.D > 0 ? m * 0.5 : m * 1.5, s.Digits);
-                r = ModifyPendingOrder(o, pk, Math.Round(pk - x.D * x.L.SlD, s.Digits), null, ProtectionType.Absolute, Dt(x.L.Exp), s.VolumeInUnitsMin, false);
+                r = Mod(o, pk, Math.Round(pk - x.D * x.L.SlD, s.Digits), null, Dt(x.L.Exp), s.VolumeInUnitsMin, false);
             }
             else
             {
                 double? tp = x.Tp > 0 ? x.Tp : (double?)null;
-                r = ModifyPendingOrder(o, x.E, x.Sl, tp, ProtectionType.Absolute, (DateTime?)null, Units(x.Lot, s), x.Native);
+                r = Mod(o, x.E, x.Sl, tp, null, Units(x.Lot, s), x.Native);
             }
             if (!r.IsSuccessful) { Fail(o, "la place est là, mais cTrader refuse de l'armer : " + r.Error); return; }
             _ordFails.Remove(o.Id);
@@ -1583,12 +1693,13 @@ namespace cAlgo.Robots
             bool low = (x.D > 0) != x.Stp; // achat limite ou vente stop : sous le prix ; achat stop ou vente limite : au-dessus
             double m = (s.Bid + s.Ask) / 2, pk = Math.Round(low ? m * 0.3 : m * 1.9, s.Digits), dist = x.L != null ? x.L.SlD : x.D * (x.E - x.Sl);
             DateTime? exp = x.L != null ? Dt(x.L.Exp) : (DateTime?)null;
-            var r = ModifyPendingOrder(o, pk, Math.Round(pk - x.D * dist, s.Digits), null, ProtectionType.Absolute, exp, s.VolumeInUnitsMin, false);
+            var r = Mod(o, pk, Math.Round(pk - x.D * dist, s.Digits), null, exp, s.VolumeInUnitsMin, false);
             if (r.IsSuccessful) { _ordFails.Remove(o.Id); Print("📦 {0} #{1} : retourne en réserve, {2}", o.SymbolName, o.Id, why); }
             else Fail(o, "à remettre en réserve (" + why + ") mais refusé : " + r.Error);
         }
 
         // ------------------------------------------------------------------ outils
+        static bool IsWhy(string c) { return c != null && c.StartsWith(FolTag) && c.Contains(" F="); }
         static bool IsApp(string c) { return c != null && c.StartsWith(AppTag); }
 
         static Dictionary<string, string> Kv(string c)

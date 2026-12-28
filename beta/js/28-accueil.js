@@ -28,7 +28,7 @@ const HM_I = {
   alert: '<path d="M12 3 2.500 20h19ZM12 10v4.500M12 17.300v.2"/>', stop: '<path d="M8 2.500h8L21.500 8v8L16 21.500H8L2.500 16V8ZM8 12h8"/>',
   go: '<path d="m9 5 7 7-7 7"/>', wave: '<path d="M2 16c4 0 4.500-9 9-9s3.500 6 6 6 2.500-2 5-2M2 20.500h20"/>', down: '<path d="m5 9 7 7 7-7"/>', book: '<path d="M5 3.500h11.500a2.500 2.500 0 0 1 2.500 2.500v14.500H7.500A2.500 2.500 0 0 1 5 18ZM5 18a2.500 2.500 0 0 1 2.500-2.500H19M9 8h6"/>'
 };
-const hmNb = s => String(s).replace(/ ([?!:;»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const hmNb = s => String(s).replace(/ ([?!:;»%€$£])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const hmIc = k => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${HM_I[k]}</svg>`;
 
 /* n'écrit que si le contenu change (pas de clignotement, un panneau ouvert reste ouvert) ; un bloc touché depuis se redessine toujours */
@@ -104,14 +104,14 @@ function hmRingMove() {
 function hmDialHtml(V) {
   const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), E = exNow(), lost = E.loss, used = E.loss + E.eur, live = hmLiveN() > 0, left = mp ? Math.max(0, mp - d.n) : 0;
   const sub = V.vol ? 'Par choix, jusqu’à demain' : V.pause > 0 ? `Pause : ${V.pause} min` : V.vt === 'bad' ? 'Plus d’entrée aujourd’hui' : !mp ? (d.n ? `${plur(d.n, 'position')} aujourd’hui` : 'Aucune position') : !left ? 'Plus de position' : d.n ? `Encore ${left} position${left > 1 ? 's' : ''}` : `${plur(left, 'position')} max`;
-  const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} € par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} €` : ''].filter(Boolean).join(', ');
+  const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} ${cuS()} par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} ${cuS()}` : ''].filter(Boolean).join(', ');
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
-  const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
+  const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} ${cuS()}`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
   const use = exGauge(E, V.vt === 'bad' || !!V.vol); /* petites mises : les centimes comptent aussi */
   return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
       <span class="hd-ring">${hmRing(V.vt, d, mp)}<b class="hd-n">${V.vt === 'bad' ? hmIc(V.vol ? 'moon' : V.pause > 0 ? 'wait' : 'stop') : mp ? left : d.n}</b></span>
-      <span class="hd-w"><b>${V.word}</b><small>${esc(sub)}</small>${per && V.vt !== 'bad' ? `<small class="p"><b>${Math.round(per)} €</b> max par trade</small>` : ''}</span>${stR}
+      <span class="hd-w"><b>${V.word}</b><small>${esc(sub)}</small>${per && V.vt !== 'bad' ? `<small class="p"><b>${Math.round(per)} ${cuS()}</b> max par trade</small>` : ''}</span>${stR}
     </button>
     ${use}${hmInfo ? hmInfoHtml(d, mp, per, stop, used, lost) : ''}</div>`;
 }
@@ -122,9 +122,9 @@ function hmInfoHtml(d, mp, per, stop, used, lost) {
   const ec = [d.moved ? plur(d.moved, 'stop éloigné') : '', d.over ? `${plur(d.over, 'lot')} au-dessus du plan` : '', d.addViol ? `${plur(d.addViol, 'renfort')} hors règle` : '', d.breach ? `${plur(d.breach, 'entrée')} hors limites` : ''].filter(Boolean);
   return `<div class="hi">
     ${row('Positions aujourd’hui', mp ? `${d.n} sur ${mp}` : d.n)}
-    ${row('Max par trade', per ? Math.round(per) + ' €' : 'à fixer', X ? `ton droit gagné : ${fpct(X.pct)} du compte` : per ? 'ton réglage' : 'Réglages')}
-    ${row('Ligne d’arrêt', stop ? `−${Math.round(stop)} €` : 'à fixer', !stop ? 'Réglages' : byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 && L0 > 0 && R0 > 0 ? `ta règle de ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour × ${Math.round(per)} €` : esc(dayStopSrc()))}
-    ${stop && used > 0.004 ? row('Avant la ligne d’arrêt', `${used < 10 ? frN(left, 2) : Math.round(left)} €`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
+    ${row('Max par trade', per ? Math.round(per) + ' ' + cuS() : 'à fixer', X ? `ton droit gagné : ${fpct(X.pct)} du compte` : per ? 'ton réglage' : 'Réglages')}
+    ${row('Ligne d’arrêt', stop ? `−${Math.round(stop)} ${cuS()}` : 'à fixer', !stop ? 'Réglages' : byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 && L0 > 0 && R0 > 0 ? `ta règle de ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour × ${Math.round(per)} ${cuS()}` : esc(dayStopSrc()))}
+    ${stop && used > 0.004 ? row('Avant la ligne d’arrêt', `${used < 10 ? frN(left, 2) : Math.round(left)} ${cuS()}`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
     ${row('Écarts aujourd’hui', ec.length ? `<span class="tc-bad">${esc(ec.join(', '))}</span>` : '<span class="tc-ok">aucun</span>')}
     <p>La ligne d’arrêt ne bouge pas quand tu perds : tes pertes s’en rapprochent. C’est ton pire cas, pas un budget à dépenser.</p>
     ${X ? '<button type="button" class="ghost small-btn" data-exi>Comment monte mon droit</button>' : ''}</div>`;

@@ -53,7 +53,7 @@ function expoRulesHtml() {
   const X = expoLadder();
   return `<div class="sitg-card exi" role="dialog" aria-modal="true">
     <div class="exi-h"><b>🎚 Ton droit d’exposition · les règles</b><button type="button" class="ghost small-btn" data-exi-close aria-label="Fermer">✕</button></div>
-    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} € par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}
+    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} ${cuS()} par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}
     <p class="exi-n">Pour compter, un trade doit engager <b>au moins ${jEur(X.min)}</b>, la moitié de ton droit.${X.nSmall ? ` ${plur(X.nSmall, 'mise')} plus petite${X.nSmall > 1 ? 's' : ''} depuis le dernier changement : sans effet.` : ''}</p>` : ''}
     <h4>✅ Un trade « propre » respecte ces 5 règles</h4>
     <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade pris sans fiche ne compte jamais.</li>
@@ -517,7 +517,7 @@ function renderProto() {
       <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc(((L.why || []).length ? L.why : M.why || []).join(', '))}).${L.tom ? ` Tu avais écrit pour aujourd’hui :</p>
       <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>` : '</p>'}
       ${trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
-      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} € par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} €` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} €)${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} ${cuS()} par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} ${cuS()}` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} ${cuS()})${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;
   }
@@ -576,7 +576,7 @@ $('hProto').addEventListener('click', async e => {
   const h = e.target.closest('[data-rep-half]');
   if (h) {
     try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    toast(`Aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Demain, retour à ton droit normal.`);
+    toast(`Aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Demain, retour à ton droit normal.`);
     renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }

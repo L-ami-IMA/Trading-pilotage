@@ -62,7 +62,7 @@ function ftCalc() {
 function ftSay(C) {
   const near = C.j !== null ? C.j : C.marge / .75, hit = C.tgt && C.pct >= C.tgt - 1e-9, md = C.min && C.days !== null ? Math.max(0, C.min - C.days) : 0;
   if (C.pct <= C.lo + 1e-9) return ['bad', 'La limite de perte totale est touchée', 'Vérifie ton espace FTMO avant de reprendre une position.'];
-  if (near < 1) return ['bad', 'Une seule mauvaise journée peut finir ce compte', `Ta ligne d’arrêt (${Math.round(C.line)} €) est plus grande que la marge qui reste.`];
+  if (near < 1) return ['bad', 'Une seule mauvaise journée peut finir ce compte', `Ta ligne d’arrêt (${Math.round(C.line)} ${cuS()}) est plus grande que la marge qui reste.`];
   if (hit && C.open) return ['ok', 'Objectif atteint, une fois tout fermé', 'FTMO le valide quand il n’y a plus aucune position ouverte.'];
   if (hit && md) return ['ok', 'Objectif atteint', `Il manque ${plur(md, 'jour')} : FTMO compte les jours où une position est ouverte.`];
   if (hit) return ['ok', 'Objectif atteint', 'Plus rien à prouver sur ce compte. Vérifie ton espace FTMO avant tout nouvel ordre.'];
@@ -94,7 +94,7 @@ function ftHtml() {
     <div class="ft-f">${T}</div>${C.ty === '1step' ? '<p class="en">Ta limite monte avec ton plus haut solde de fin de journée. FTMO regarde aussi le poids de ton meilleur jour : à lire dans ton espace client.</p>' : ''}
     <p class="ft-n${old ? ' o' : ''}">Solde de cTrader, lu ${old ? 'le ' + at.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) : 'à ' + at.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}, positions fermées seulement.</p></div>`, `<button type="button" class="ev-lk" data-ft-step aria-expanded="${FT.pick}">${C.S[0]}</button>`);
 }
-const fmE = v => `${Math.round(v).toLocaleString('fr-FR')} €`;
+const fmE = v => `${Math.round(v).toLocaleString('fr-FR')} ${cuS()}`;
 function ftRender() { setHtml($('evAcct'), ftHtml()); }
 
 document.addEventListener('click', async e => {

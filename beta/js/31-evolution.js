@@ -127,7 +127,7 @@ function evStairs() {
   const S = EXPO_T.map((_, i) => `<rect x="${f(i * w + 1.5)}" y="${f(y(i))}" width="${f(w - 3)}" height="${f(H - 14 - y(i))}" rx="4" class="${i <= X.lvl ? 'on' : i === X.lvl + 1 ? 'nx' : ''}"/>`).join(''), cx = X.lvl * w + w / 2;
   const H6 = X.hist.slice(-5).reverse();
   return evSec('Ton droit d’exposition', `<div class="ev-c ev-x"><svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Palier ${X.lvl + 1} sur ${n}">${S}<circle cx="${f(cx)}" cy="${f(y(X.lvl) - 9)}" r="6"/><text x="${f(Math.max(16, cx))}" y="${H}" text-anchor="middle" class="on">${fpct(X.pct).replace(' %', '')}</text>${X.lvl < n - 1 ? `<text x="${f(W - w / 2)}" y="${H}" text-anchor="middle">${fpct(EXPO_T[n - 1]).replace(' %', '')}</text>` : ''}</svg>
-    <p><b>${fpct(X.pct)} du compte, ${Math.round(X.eur)} € par trade.</b> ${X.next ? `La marche suivante : ${fpct(X.next)}.` : 'C’est la dernière marche.'}</p>
+    <p><b>${fpct(X.pct)} du compte, ${Math.round(X.eur)} ${cuS()} par trade.</b> ${X.next ? `La marche suivante : ${fpct(X.next)}.` : 'C’est la dernière marche.'}</p>
     ${H6.length ? `<ul>${H6.map(h => `<li class="${h.to > h.from ? 'ok' : 'bad'}"><small>${esc(new Date(h.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}</small><span>${h.to > h.from ? `Monté à ${fpct(EXPO_T[h.to])}` : h.to < h.from ? `Descendu à ${fpct(EXPO_T[h.to])}` : 'Compteur à zéro'}<em>${esc(h.why)}</em></span></li>`).join('')}</ul>` : ''}</div>`, '<button type="button" class="ev-lk" data-exi>Les règles</button>');
 }
 

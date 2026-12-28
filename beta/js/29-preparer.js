@@ -61,7 +61,7 @@ function ppHead(o) {
   if (set.length) { const w = dir ? (dir > 0 ? up : dn) : Math.max(up, dn), ag = dir ? (dir > 0 ? dn : up) : Math.min(up, dn), a = dir || up !== dn ? (dir || (up > dn ? 1 : -1)) > 0 ? '▲' : '▼' : ''; c.push([ag > w ? 'bad' : ag ? 'warn' : w ? 'ok' : '', `${w} UT sur ${set.length}${a ? ' ' + a : ''}`]); }
   if (o.exit) c.push(['ok', o.exit]);
   else if ([e, st, tp].every(Number.isFinite) && e !== st) { const bad = dir && (dir * (e - st) <= 0 || dir * (tp - e) <= 0), r = Math.abs(tp - e) / Math.abs(e - st); c.push([bad ? 'bad' : r >= 1 ? 'ok' : 'warn', bad ? 'niveaux inversés' : `${frN(r, 1).replace(',0', '')} R`]); }
-  if (pv && lot > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) { const rk = lot * Math.abs(e - st) * pv; c.push([num(o.risk) > 0 && rk > num(o.risk) * 1.05 ? 'bad' : '', `${fmM(+rk.toFixed(rk < 10 ? 2 : 0))} € risqués`]); }
+  if (pv && lot > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) { const rk = lot * Math.abs(e - st) * pv; c.push([num(o.risk) > 0 && rk > num(o.risk) * 1.05 ? 'bad' : '', `${fmM(+rk.toFixed(rk < 10 ? 2 : 0))} ${cuS()} risqués`]); }
   const has = !!o.inst; $(o.h).classList.toggle('hide', has); $(o.title).classList.toggle('hide', !has);
   setHtml($(o.title), has ? `${esc(o.inst)}${dirPill(o.dir)}` : ''); setHtml($(o.sum), c.map(([t, x]) => `<span class="${t}">${esc(x)}</span>`).join(''));
 }

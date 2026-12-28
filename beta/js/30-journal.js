@@ -101,7 +101,7 @@ function jCapHtml(L) {
 /* ---------- la mise ----------
    À R égal, 0,01 lot et 0,1 lot ne se vivent pas pareil (sa remarque du 23/12). La liste montre le lot sous le résultat ; la fiche le compare à ce que son droit permettait CE JOUR-LÀ. */
 const jLot = t => { const v = num(String(t.tLotActual ?? '').trim() || t.tLotFirst); return v > 0 ? `${String(+v.toFixed(3)).replace('.', ',')} lot${v >= 2 ? 's' : ''}` : ''; };
-const jEur = v => v < 10 ? frN(v, 2) + ' €' : Math.round(v) + ' €';
+const jEur = v => v < 10 ? frN(v, 2) + ' ' + cuS() : Math.round(v) + ' ' + cuS();
 function jMise(t) {
   const lot = jLot(t), r = riskReal(t, { entry: t.tEntryFirst || t.tEntryActual, lot: t.tLotFirst || t.tLotActual, stop: stop0(t) || t.tStop }), X = expoLadder(), at = execTsOf(t);
   let right = NaN; if (X && at >= X.start) { const h = X.hist.filter(x => x.at < at).pop(); right = EXPO_T[h ? h.to : 0] * X.base / 100; }

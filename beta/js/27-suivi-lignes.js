@@ -85,6 +85,8 @@ async function folMarks() {
   }
   const W = new Set(want.map(w => w.cid + w.role));
   for (const o of Object.values(OR.ord).filter(ordIsFolMark)) {
+    const why = (/^TP-suit (\S+) F=/.exec(ordCmt(o)) || [])[1]; /* raison laissée par le robot (25, `lnTrace`) : gardée tant qu'elle n'est pas lue ; celle de l'autre version de l'appli expire seule */
+    if (why) { if (cidMine(why) && !lnList().some(s => s.cid === why || s.rcid === why) && !rsAll().some(x => x.cid === why)) await cancel(o); continue; }
     const [, cid, r] = /^TP-suit (\S+) ([ST])/.exec(ordCmt(o)) || []; if (W.has(cid + r)) continue;
     if (live.has(cid)) { delete flags[cid + r]; ch = true; await cancel(o); continue; } /* plus à suivre */
     if (!cidMine(cid) && cidLive(cid)) { delete FO.orph[o.orderId]; continue; } /* armé par l'autre version, encore vivant : le robot continue de le suivre */
@@ -149,7 +151,7 @@ async function folOrd(o, F) {
   const mv = (a, b, g) => g && Math.abs(a - b) >= Math.max(tick, lnTol(g) / 4); if (!mv(sl, cur, gS) && !mv(tp, curT, gT)) return;
   FO.at[k] = now;
   const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId), volume: Number(o.tradeData.volume), stopLoss: sl };
-  if (o.limitPrice) req.limitPrice = Number(o.limitPrice); else req.stopPrice = Number(o.stopPrice);
+  if (o.limitPrice) req.limitPrice = Number(o.limitPrice); else { req.stopPrice = Number(o.stopPrice); if (Number(o.slippageInPoints) > 0) req.slippageInPoints = Number(o.slippageInPoints); /* un champ absent est effacé : l'écart maximum reste */ }
   if (tp > 0) req.takeProfit = tp; if (Number(o.expirationTimestamp) > 0) req.expirationTimestamp = Number(o.expirationTimestamp); if (o.trailingStopLoss) req.trailingStopLoss = true;
   const c = await ordC(), r = await c.send(OR_PT.AMEND_ORD, req, 15000); ordExec(r); FO.note[k] = '';
   const s = (CT.orSent || {})[F.cid]; if (s) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...s, sl, ...(tp > 0 ? { tp } : {}) } } }); /* stop de départ = celui de l'ordre au moment où il se remplit */

@@ -62,6 +62,9 @@ function toTs(val) {
 const plur = (n, w) => `${n} ${Number(n) > 1 ? w.split(' ').map(x => /[sx]$/.test(x) ? x : x + 's').join(' ') : w}`;
 const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
 /* montant affiché : arrondi au centime, sans zéros inutiles (50 et non 50.00 ; 49,5 ; 12,35) */
+/* monnaie du compte cTrader (`CT.cur`, demandée à la connexion, 24) ; sans compte : l'euro. Jamais « € » écrit en dur : son compte peut être en dollars (28/12) */
+const cuS = () => (typeof CT !== 'undefined' && CT && CT.cur) || '€';
+const cuShow = () => document.querySelectorAll('[data-cu]').forEach(e => { if (e.placeholder !== undefined && e.tagName === 'INPUT') e.placeholder = 'Montant en ' + cuS(); else e.textContent = cuS(); });
 const fmM = v => Number.isFinite(Number(v)) ? String(+Number(v).toFixed(2)).replace('.', ',') : '—';
 
 function esc(s) {

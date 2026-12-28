@@ -33,7 +33,7 @@ function plRing(n) {
 }
 function plHead(d) {
   const per = riskCap(), l = dayLossLim(), w = per > 0 ? d.maxPos * per : 0, stop = l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w;
-  return `<div class="pl-h">${plRing(d.maxPos)}<span><b>Ton plan du jour</b><small>${plur(d.maxPos, 'position')} au plus${stop ? `, arrêt à −${Math.round(stop)} €` : ''}</small></span><button type="button" class="or-x" data-plan-close aria-label="Replier">${cvIc('x')}</button></div>`;
+  return `<div class="pl-h">${plRing(d.maxPos)}<span><b>Ton plan du jour</b><small>${plur(d.maxPos, 'position')} au plus${stop ? `, arrêt à −${Math.round(stop)} ${cuS()}` : ''}</small></span><button type="button" class="or-x" data-plan-close aria-label="Replier">${cvIc('x')}</button></div>`;
 }
 /* ce qui s'élargit par rapport au plan déjà posé, une fois qu'une position a été prise */
 function plLoosen(d) {

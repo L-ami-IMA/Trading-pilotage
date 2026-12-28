@@ -73,7 +73,7 @@ function renderPvTable() {
   Object.values((typeof CT !== 'undefined' && CT && CT.syms) || {}).forEach(y => { if (y.name) br[ctInstr(y.name).toUpperCase()] = y.name; });
   box.innerHTML = (rows.length ? '<div class="pv-h"><span></span><span>Instrument</span><span>1 point =</span></div>' : '') + rows.map(([k, v, f], i) => pvRowHtml(k, v, f, i, br[k.toUpperCase()])).join('') + '<button type="button" class="hl-do" data-pvadd>Ajouter un instrument</button>';
 }
-const pvRowHtml = (k, v, f, i, b) => `<div class="pv-row" data-pvr><button type="button" class="pv-st${f ? ' on' : ''}" data-pvstar aria-pressed="${!!f}" aria-label="Favori">${hmIc('star')}</button><label><input data-pvk value="${esc(k)}" placeholder="DAX" autocomplete="off" aria-label="Nom">${b && b.toUpperCase() !== k.toUpperCase() ? `<small>${esc(b)}</small>` : ''}</label><span class="${v || !k ? '' : 'miss'}"><input data-pvv value="${esc(v)}" placeholder="?" inputmode="decimal" autocomplete="off" aria-label="Valeur d’un point"><em>€</em></span><button type="button" data-pvup aria-label="Monter"${i ? '' : ' disabled'}>${hmIc('up')}</button><button type="button" data-pvdel aria-label="Retirer">${cvIc('x')}</button></div>`;
+const pvRowHtml = (k, v, f, i, b) => `<div class="pv-row" data-pvr><button type="button" class="pv-st${f ? ' on' : ''}" data-pvstar aria-pressed="${!!f}" aria-label="Favori">${hmIc('star')}</button><label><input data-pvk value="${esc(k)}" placeholder="DAX" autocomplete="off" aria-label="Nom">${b && b.toUpperCase() !== k.toUpperCase() ? `<small>${esc(b)}</small>` : ''}</label><span class="${v || !k ? '' : 'miss'}"><input data-pvv value="${esc(v)}" placeholder="?" inputmode="decimal" autocomplete="off" aria-label="Valeur d’un point"><em>${cuS()}</em></span><button type="button" data-pvup aria-label="Monter"${i ? '' : ' disabled'}>${hmIc('up')}</button><button type="button" data-pvdel aria-label="Retirer">${cvIc('x')}</button></div>`;
 function syncPvFromTable() {
   const L = [...$('pvTable').querySelectorAll('[data-pvr]')].map(r => [r.querySelector('[data-pvk]').value.trim(), r.querySelector('[data-pvv]').value.trim(), r.querySelector('[data-pvstar]').classList.contains('on')]).filter(x => x[0]);
   /* rien n'est réécrit si seul l'ordre d'affichage diffère : ouvrir l'écran ne compte pas comme un changement */
@@ -345,8 +345,8 @@ function renderSession() {
   const chips = [
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
-    ...(per ? [`<span class="badge">Par trade ${Math.round(per)} € max</span>`] : []),
-    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt −${Math.round(loss)} € · aujourd’hui −${Math.round(dayLoss(d))} €</span>`] : []),
+    ...(per ? [`<span class="badge">Par trade ${Math.round(per)} ${cuS()} max</span>`] : []),
+    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt −${Math.round(loss)} ${cuS()} · aujourd’hui −${Math.round(dayLoss(d))} ${cuS()}</span>`] : []),
     ...(d.exposed > 0 ? [`<span class="badge ${pc}" title="Perte possible si tous les stops ouverts sont touchés. Ce n’est pas le drawdown réel du compte.">Risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops éloignés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
@@ -354,7 +354,7 @@ function renderSession() {
   const tones = [sc, nc, pc, d.moved ? 'bad' : '', d.over ? 'bad' : ''];
   const worst = tones.includes('bad') ? 'bad' : tones.includes('warn') ? 'warn' : 'ok';
   const em = left > 0 ? '⏸' : skS.length ? '⚠️' : '✅';
-  const sum = [em + (left > 0 ? ` pause ${left} min` : skS.length ? ' situation à risque' : ''), `${d.n}${mp ? '/' + mp : ''} position${(mp || d.n) > 1 ? 's' : ''}`, ...(per ? [`${Math.round(per)} €/trade`] : []), ...(loss && dayLoss(d) >= loss ? ['ligne d’arrêt atteinte'] : []), ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
+  const sum = [em + (left > 0 ? ` pause ${left} min` : skS.length ? ' situation à risque' : ''), `${d.n}${mp ? '/' + mp : ''} position${(mp || d.n) > 1 ? 's' : ''}`, ...(per ? [`${Math.round(per)} ${cuS()}/trade`] : []), ...(loss && dayLoss(d) >= loss ? ['ligne d’arrêt atteinte'] : []), ...(d.moved || d.over ? ['⚠ écart'] : [])].join(' · ');
   $('sessionBar').innerHTML = `<button type="button" class="sess-sum ${worst === 'ok' ? '' : worst}" data-sess aria-expanded="${sessOpen}"><b class="dot ${worst}"></b><span>${esc(sum)}</span><i>${sessOpen ? '▴' : '▾'}</i></button>${sessOpen ? `<div class="sess-det">${chips.join('')}</div>` : ''}`;
 }
 var sessOpen = false;
