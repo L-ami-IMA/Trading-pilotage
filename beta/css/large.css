@@ -105,7 +105,6 @@ main{max-width:none;padding:16px 20px}
 
 /* clavier d'une tablette ouvert : les barres laissent la place, comme sur le téléphone */
 @media(pointer:coarse){body.typing :is(#nav,.pdock,.sticky-bar,.a-dock){visibility:hidden}}
-#prepare .pp-mode #utModeHint .linkbtn{display:inline-block;min-height:38px;padding:6px 14px;border-radius:12px}
 /* souris : ce qui se touche répond au survol */
 @media(hover:hover) and (pointer:fine){
   :is(.page,#nav,.pdock,.sticky-bar,.cv,.or-panel,.nx-p,.eg) button:not(:disabled,.or-hold):hover{filter:brightness(1.14)}
