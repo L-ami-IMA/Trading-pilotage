@@ -364,7 +364,7 @@ function posReadView(t) {
   const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
   const lotP = sf.tLotPlan || t.tLotPlan, RT = t.source === 'retro', lt = v => esc(String(v || '—').replace('.', ','));
   /* perte au stop, gain visé : écrits dans la fiche, sinon calculés (lot, distance, valeur du point) ; jamais « — » quand l'appli sait */
-  const pvt = pvMap()[String(t.tInstrument || '').trim().toUpperCase()], e0 = num((!RT && sf.tEntryPlan) || t.tEntryFirst || t.tEntryActual || t.tEntryPlan), lq = num((!RT && lotP) || t.tLotFirst || t.tLotActual), amt = (own, lvl) => { const w = num(own), d = Math.abs(num(lvl) - e0) * lq * pvt; return w > 0 ? opEur(w) : d > 0 ? opEur(d) : '—'; };
+  const pvt = pvMap()[String(t.tInstrument || '').trim().toUpperCase()], e0 = num((!RT && !t.stopLn && sf.tEntryPlan) || t.tEntryFirst || t.tEntryActual || t.tEntryPlan), lq = num((!RT && lotP) || t.tLotFirst || t.tLotActual), amt = (own, lvl) => { const w = num(own), d = Math.abs(num(lvl) - e0) * lq * pvt; return w > 0 ? opEur(w) : d > 0 ? opEur(d) : '—'; };
   const lossT = amt(sf.tLoss || t.tLoss, stop0(t) || t.tStop), gainT = amt(sf.tGain || t.tGain, tp0Of(t)), rkP = num(sf.tRisk || t.tRisk);
   const lad = posLadder(t);
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');

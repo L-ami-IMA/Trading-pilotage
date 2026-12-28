@@ -64,6 +64,13 @@
   Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.
   Rattrapage du pilote : seulement les minutes complètes APRÈS l'entrée (la minute d'entrée peut contenir des prix d'avant).
 
+- ENTRÉE PARTIE LOIN DE SA LIGNE (28/12 : entrée partie à plus de trois distances de stop de sa ligne, « j'ai dû la lancer avec mon pouce »). Reproduit, PAS corrigé, attend son accord (touche l'envoi) :
+  · CASSURE : une seule condition d'âge (clôture de moins d'une bougie, 1 h en H1, 3 h en H3), AUCUNE limite de distance. Armée alors que le prix est déjà passé, ou appli rouverte tard = entrée au marché à la clôture suivante, où que soit le prix. Le robot fait pareil (`LineStep`, 'b').
+  · LIGNE GLISSÉE AU DOIGT : « ligne déplacée = l'entrée suit », sans rien demander ; l'ordre se repose sur le nouveau prix.
+  · Pas un appui sur « Passer l'ordre » au marché : le stop serait resté à celui de la fiche. Ici il est exactement à la distance prévue de l'entrée.
+  · Proposé : pas d'entrée si le prix est à plus d'une distance de stop de la ligne, et une ligne armée déplacée demande confirmation.
+- PRÉVU / RÉEL SUR UNE LIGNE (28/12, `tests/risque.py`, bêta) : risque, stop, échelle et R du bilan partent de `stop0(t)`, jamais du stop de la fiche (risque affiché quatre fois trop grand). Entrée plus loin du prévu que la distance du stop = un écart.
+
 ## Positions ouvertes
 
 - `beta/js/26-positions.js` : POSITIONS OUVERTES visibles et comptées dès l'entrée (accord du 21/12). Vérité = Reconcile (2124), lu sur la

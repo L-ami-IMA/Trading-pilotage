@@ -91,6 +91,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Décisions qui lui appartiennent
 
+- URGENT, question posée le 28/12 : bloquer une entrée sur ligne trop loin de sa ligne, et confirmer une ligne armée déplacée (`ordres.md`, « ENTRÉE PARTIE LOIN DE SA LIGNE »). Robot compris si oui.
+
 - Règles de blocage : seuil Faible / Moyenne / Forte, heure inhabituelle.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.
 - Une même ligne peut compter deux fois dans l'avantage (niveau + cassure, S/R + 3ᵉ passage). Question posée le 23/12.

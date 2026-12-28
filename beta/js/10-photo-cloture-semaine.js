@@ -62,7 +62,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const execInfo = t.tExecAt ? ` · exécutée à ${new Date(t.tExecAt).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })}${toTs(sn.takenAt) ? ` (${Math.round((new Date(t.tExecAt) - new Date(sn.takenAt)) / 60000)} min après la photographie)` : ''}` : '';
   const moved = f.tStop.trim() && String(t.tStop || '').trim() && f.tStop.trim() !== String(t.tStop).trim();
   const lotOver = lotOverPlan(t, f.tLotPlan);
-  const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(f.tStop);
+  const pv = pvMap()[String(f.tInstrument).trim().toUpperCase()], es = num(stop0(t));
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && realRisk > Number(f.tRisk) * 1.05;
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());

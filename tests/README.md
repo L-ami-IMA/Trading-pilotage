@@ -43,3 +43,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `notetrait.py` (1 min) : le mot d'un trait : barre, roue du plein écran, suit le trait, autres UT, photos, fichiers.
 - `portee.py` (1 min 30) : le rebond possible par passage sur des bougies connues, montré dans la décision sans juger, réseau lent ou refus ; le ratio dans Évolution.
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.
+- `risque.py` (30 s) : entrée sur ligne partie loin du prix prévu : risque, stop, échelle et R comptés depuis le stop réellement en place.

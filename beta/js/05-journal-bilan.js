@@ -475,7 +475,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   latentMsg('cPeak', 'cPnl', 'cLatentMsg');
   const updHints = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    const sug = prideSuggest({ hasPlan: t0.source !== 'retro', dir: t0.tDirection, addViol: addViolation(t0), lot: num(t0.tLotFirst || $('cLot').value), lotPlan: num(sf.tLotPlan), stop: $('cStopF').value.trim(), stopPlan: String(sf.tStop || ''), adds: Number($('cAdds').value) || 0, latent: $('cLatent').value, secure: $('cSecure').value, entered: !!$('cEntry').value.trim() && !!$('cLot').value.trim() });
+    const sug = prideSuggest({ hasPlan: t0.source !== 'retro', dir: t0.tDirection, addViol: addViolation(t0), lot: num(t0.tLotFirst || $('cLot').value), lotPlan: num(sf.tLotPlan), stop: $('cStopF').value.trim(), stopPlan: String(stop0(t0) || ''), adds: Number($('cAdds').value) || 0, latent: $('cLatent').value, secure: $('cSecure').value, entered: !!$('cEntry').value.trim() && !!$('cLot').value.trim() });
     showPrideHint('cPrRiskHint', sug.risk);
     showPrideHint('cPrSecureHint', sug.secure);
   };
@@ -537,7 +537,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* gestion de la sortie (formulaire) */
   const ctxC = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    return { dir: t0.tDirection, entry: num($('cEntry').value || sf.tEntryPlan || t0.tEntryPlan), stop: num(sf.tStop || t0.stopInit || $('cStopF').value), tp: num(sf.tTarget || $('cTargetF').value), exit: num($('cExit').value), pnl: num($('cPnl').value), lot: num($('cLot').value || sf.tLotPlan), inst: t0.tInstrument, loss: num(sf.tLoss || t0.tLoss), risk: num(sf.tRisk || t0.tRisk) };
+    return { dir: t0.tDirection, entry: num($('cEntry').value || sf.tEntryPlan || t0.tEntryPlan), stop: num(stop0(t0) || $('cStopF').value), tp: num(tp0Of(t0) || $('cTargetF').value), exit: num($('cExit').value), pnl: num($('cPnl').value), lot: num($('cLot').value || sf.tLotPlan), inst: t0.tInstrument, loss: num(sf.tLoss || t0.tLoss), risk: num(sf.tRisk || t0.tRisk) };
   };
   emMount('c', emDefaults(t), ctxC, emFacts(t));
   $('cEm')?.classList.toggle('em-trail', trailOf(t)); /* suiveur prévu : l'après coup se calcule avec cTrader, pas de question à la main */
@@ -613,7 +613,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   drawLive();
   const drawRR = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: sf.tStop || t0.stopInit || $('cStopF').value, target: sf.tTarget || $('cTargetF').value, exit: $('cExit').value });
+    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: stop0(t0) || $('cStopF').value, target: tp0Of(t0) || $('cTargetF').value, exit: $('cExit').value });
     $('cRR').innerHTML = `<div class="pd-metrics" style="flex-wrap:wrap">${rrChips(rr)}</div>${Number(t0.tAdds) > 0 || Number($('cAdds').value) > 0 ? '<p class="hint" style="margin:6px 0 0">Position renforcée : le R du bilan se base sur le résultat / risque max.</p>' : ''}`;
   };
   ['cEntry', 'cExit', 'cStopF', 'cTargetF', 'cAdds'].forEach(i => $(i).addEventListener('input', drawRR));

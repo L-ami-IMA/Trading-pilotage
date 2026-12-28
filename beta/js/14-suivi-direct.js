@@ -343,13 +343,14 @@ function ladderSvg(levels, opts = {}) {
 function posLadder(t) {
   const sf = t.snapshot?.fields || {}, em = t.exitm || {};
   const s = v => String(v ?? '').trim();
-  const tp0 = s(sf.tTarget) || s(t.tTarget), tp1 = s(t.tTarget), e0 = s(sf.tEntryPlan) || s(t.tEntryPlan), e1 = s(t.tEntryActual), s0 = s(sf.tStop) || s(t.stopInit) || s(t.tStop), s1 = s(t.tStop);
+  const tp0 = s(tp0Of(t)), tp1 = s(t.tTarget), e0 = s(sf.tEntryPlan) || s(t.tEntryPlan), e1 = s(t.tEntryActual), s0 = s(stop0(t)) || s(t.tStop), s1 = s(t.tStop);
   const L = [], add = (label, raw, c, o = {}) => { const px = num(raw); if (Number.isFinite(px)) L.push({ label, raw: s(raw), px, c, ...o }); };
   add('Objectif', tp0, '#3bc78b', { strong: 1 });
   if (tp1 && tp1 !== tp0) add('Objectif final', tp1, '#3bc78b', { dash: 1 });
   if (e1 && e0 && e1 !== e0) { add('Entrée prévue', e0, '#4b9af5', { dash: 1 }); add('Entrée réelle', e1, '#4b9af5', { strong: 1 }); }
   else add('Entrée', e1 || e0, '#4b9af5', { strong: 1 });
   const moved = s1 && s0 && s1 !== s0;
+  if (t.stopLn && s(sf.tStop) && num(sf.tStop) !== num(s0)) add('Stop prévu', sf.tStop, '#e6535b', { dash: 1 }); /* sur ligne : celui de la fiche n'a jamais été en place */
   add(moved ? 'Stop initial' : 'Stop', s0, '#e6535b', { strong: 1 });
   if (moved) add('Stop final', s1, '#f0a13b', { dash: 1 });
   if (em.part === 'yes') add('Sortie partielle', em.partPrice, '#6dd5ed', { dot: 1 });
@@ -371,19 +372,22 @@ function planVsRealHtml(t) {
   if (t.source === 'retro') return levelsHtml(t);
   const f = t.snapshot?.fields || {}, s = v => String(v ?? '').trim();
   const pv = pvMap()[s(f.tInstrument || t.tInstrument).toUpperCase()];
-  const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(f.tStop || t.stopInit), er0 = num(t.tEntryFirst || t.tEntryActual);
+  const ea = num(f.tEntryPlan), er = num(t.tEntryActual), es = num(stop0(t)), er0 = num(t.tEntryFirst || t.tEntryActual);
   const R = [];
   const row = (l, a, b, chip) => { R.push({ ok: !chip || /dchip (ok|)"/.test(chip), html: `<div class="cmprow"><span class="cl">${l}</span><span class="cvl"><small>Prévu</small>${esc(a || '—')}</span><span class="ca">→</span><span class="cvl"><small>Réel</small>${esc(b || '—')}</span><span>${chip || ''}</span></div>` }); return ''; };
   const ch = (tone, txt) => `<span class="dchip ${tone}">${esc(txt)}</span>`, px = v => s(v) ? pxTxt(v) : '', fr = v => s(v).replace('.', ',');
   const moved = s(f.tStop) && s(t.tStop) && s(f.tStop) !== s(t.tStop);
+  /* entrée sur ligne : le stop part de la vraie entrée, on compare des DISTANCES. Avant (28/12) : vraie entrée et stop de la fiche mélangés, risque bien trop grand */
+  /* entrée plus loin du prix prévu que ton stop : un écart, pas « conforme » */
+  const Dp = Math.abs(ea - num(f.tStop)), Dr = Math.abs(er0 - es), lnCh = !t.stopLn ? '' : stopWidened(t) ? ch('bad', 'éloigné') : num(t.tStop) !== es ? ch('ok', 'rapproché') : !(Dp > 0) || !(Dr > 0) ? ch('ok', 'tenu') : Dr > Dp * 1.05 ? ch('bad', 'plus large') : Dr < Dp * 0.95 ? ch('ok', 'plus serré') : ch('ok', 'même écart');
   const lotOver = lotOverPlan(t, f.tLotPlan);
   const realRisk = pv && Number.isFinite(er) && Number.isFinite(es) && Number(t.tLotActual) > 0 ? Math.abs(er - es) * Number(t.tLotActual) * pv : NaN;
   const riskOver = Number.isFinite(realRisk) && Number(f.tRisk) > 0 && realRisk > Number(f.tRisk) * 1.05;
   const slip = Number.isFinite(ea) && Number.isFinite(er0) ? er0 - ea : NaN;
   const _ = '<div class="cmp">' +
     (t.tEntryFirst ? row('PRU', px(t.tEntryFirst), px(t.tEntryActual), ch('warn', `${plur(t.tAdds || 1, 'renfort')}`)) : '') +
-    row('Entrée', px(f.tEntryPlan), px(t.tEntryFirst || t.tEntryActual), Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
-    row('Stop', px(f.tStop), px(t.tStop), moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun')) +
+    row('Entrée', px(f.tEntryPlan), px(t.tEntryFirst || t.tEntryActual), Number.isFinite(slip) ? ch(slip === 0 ? 'ok' : Dp > 0 && Math.abs(slip) > Dp ? 'warn' : '', slip === 0 ? 'pile' : (slip > 0 ? '+' : '') + slip.toFixed(Math.min(5, decOf(t.tEntryActual)))) : '') +
+    row('Stop', px(f.tStop), px(t.tStop), lnCh || (moved ? (stopWidened(t) ? ch('bad', 'éloigné') : ch('ok', 'rapproché')) : s(t.tStop) ? ch('ok', 'tenu') : ch('bad', 'aucun'))) +
     row('Objectif', px(f.tTarget), px(t.tTarget), s(f.tTarget) && s(t.tTarget) && s(f.tTarget) !== s(t.tTarget) ? ch('warn', 'modifié') : '') +
     row('Lot', fr(f.tLotPlan), fr(t.tLotActual), lotOver ? ch('bad', '> plan') : Number(t.tLotActual) > 0 && Number(f.tLotPlan) > 0 ? ch('ok', 'conforme') : '') +
     row('Risque', Number(f.tRisk) > 0 ? opEur(Number(f.tRisk)) : '', Number.isFinite(realRisk) ? opEur(realRisk) : '', riskOver ? ch('bad', '> plan') : Number.isFinite(realRisk) && Number(f.tRisk) > 0 ? ch('ok', 'dans le plan') : '') +
