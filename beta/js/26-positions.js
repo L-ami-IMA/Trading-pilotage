@@ -55,7 +55,8 @@ function opOrigin(p) {
   /* stop prévu à l'envoi : 1 R reste juste même si le robot a déjà remonté le stop appli fermée */
   let s0 = sent && Number.isFinite(Number(sent.sl)) && Number(sent.sl) > 0 ? Number(sent.sl) : NaN;
   const lkD = ln && ln.lk && ln.lk.sl && ln.state !== 'filled' ? lnLkDist(ln, lnAt(lnGeo(ln), p.openTs, ln.inst), p.openTs).slD : 0; /* stop sur sa propre ligne : sa distance au moment de l'entrée */
-  const R = lkD > 0 ? lkD : ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
+  const Dm = / D=([\d.]+)/.exec(p.cmt); /* entrée au marché : sa vraie distance est écrite dans l'ordre (un stop resté à son prix n'est pas à la distance prévue) */
+  const R = Dm ? +Dm[1] : lkD > 0 ? lkD : ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
   if ((from === 'line' || !Number.isFinite(s0)) && R > 0) s0 = p.entry - d * R; /* sur ligne : la distance en points fait foi, le prix noté à l'envoi a pu être recalé avec la ligne */
   if (!Number.isFinite(s0) && p.slSent > 0) s0 = p.slSent;
   if (from !== 'line' && sent && sent.fol && sent.fol.sl) { /* stop sur une ligne, ordre rempli appli fermée : le robot l'avait recalé, on relit sa ligne à l'heure de l'entrée */

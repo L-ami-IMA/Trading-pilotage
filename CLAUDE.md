@@ -99,7 +99,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 2. Modifier `beta/` seulement.
 3. Contrôles rapides : `python3 outils/controles.py` (1 min 30).
 4. Essais du sujet : `python3 tests/tout.py ordres fiabilite` (noms dans `tests/README.md`). Nouveau geste ou écran = nouvel essai.
-   - Ordres, lignes ou exposition touchés : ajouter `multi`, puis `reserve`, `robot6` et `pannes` (5 à 6 min chacun, un par commande).
+   - Ordres, lignes ou exposition touchés : ajouter `multi`, puis `coherence`, `reserve`, `robot6` et `pannes` (5 à 9 min chacun, un par commande).
    - L'heure des essais est FIXE (un mercredi à 15 h 10, `tests/base.py`) : un échec est un vrai échec, à toute heure.
 5. Envoyer `beta/`. GitHub lance alors TOUTE la série (`.github/workflows/essais.yml`, environ 15 min) : attendre le résultat.
    Gros changement : l'envoyer d'abord sur une branche `essai/…`, puis sur `main` une fois vert.

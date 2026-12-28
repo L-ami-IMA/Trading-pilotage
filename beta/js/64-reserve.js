@@ -272,7 +272,7 @@ async function rsRob(r) {
   if (o && r.pk) { await rsSave(r.id, { pk: '', rob: true, cid: c }); r = rsGet(r.id); if (r.hx) await hxSave({ hx: r.hx, inst: r.inst }, 'c:' + c); }
   const L = r.sid && (CT.orLines || {})[r.sid];
   if (!o) {
-    const po = rsPosOf(c), dl = po ? null : await lnDealOf({ symId: r.symId, lot: r.lot, side: r.side, armT: r.at, orderId: '', cid: c }, r.at), pid = po ? String(po.positionId) : dl ? String(dl.positionId) : '';
+    const po = rsPosOf(c), dl = po ? null : await lnDealOf({ ...(r.ln || {}), sid: r.sid, rcid: '', pk: '', symId: r.symId, lot: r.lot, side: r.side, armT: r.at, orderId: '', cid: c }, r.at), pid = po ? String(po.positionId) : dl ? String(dl.positionId) : '';
     if (pid) { /* partie : une position, ouverte ou déjà refermée */
       if (L && L.state !== 'filled') await ctSave({ orLines: { ...CT.orLines, [r.sid]: { ...L, state: 'filled', robot: false, orderId: '', msg: 'Entrée déclenchée par le robot', end: new Date().toISOString() } } });
       if (r.fid) await rsFiche(r.fid, 'Armée puis déclenchée par le robot', { kind: L ? 'line' : r.stp ? 'stop' : 'limit', status: 'filled', posId: pid, orderId: '' }, c); await rsSave(r.id, { st: 'in', cid: c, rob: false, pk: '', end: Date.now() }); toast(`${rsNm(r)} a été armé par le robot, et il est parti.`); setTimeout(() => ctSyncNow(false), 2500); return false;

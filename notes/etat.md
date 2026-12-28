@@ -6,7 +6,9 @@
 ## En service
 
 - Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Dans la bêta seulement, pas encore publié : lire une UT sur le graphique (bulles, trois captures, écrire, zoom, supprimer depuis la photo), repères dessinés, « Photo de mes UT » enlevée (`photos.md`) ; « ‹ » et la suite de la page après une réponse validée, étapes ouvertes en haut, touche du clavier = question suivante, temps de vie dessiné, raison trop courte dite en écrivant, nouvelle Confrontation vert / orange / rouge sans points (`ecrans.md`, « LES FAITS FACE AU PLAN ») : il la teste dans la bêta depuis le 27/12, la vraie appli garde les points ; le rebond possible en points y est dit, par passage, sans juger ; le ratio n'est que dans Évolution (« Ton TP », avec « Tes rebonds »). À voir avec lui sur de vraies bougies : les points sont-ils justes ? Attend sa réponse : garder 15 lettres pour la raison, ou accepter toute raison écrite. Publication de cette bêta : à ne reproposer qu'une fois la Confrontation validée par lui. Son ancien cadre de texte à croix, vu par lui le 27/12 dans Scénario, est celui de la vraie appli. Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
-- **Robot v7 prêt, PAS installé** (28/12 : limite de distance sur « Cassure »). D'ici là, la bêta garde les cassures elle-même, appli ouverte. La vraie appli (v22) et le robot v6 entrent encore à n'importe quelle distance : lui proposer la publication.
+- **Robot v8 prêt, PAS installé** (28/12, remplace la v7 jamais installée). D'ici là, la bêta garde les cassures elle-même, appli ouverte. À installer une seule fois, sur le PC ou depuis le téléphone (`.algo`).
+- **La vraie appli (v22) a encore ces défauts**, corrigés dans la bêta (`ordres.md`, « COHÉRENCE DES ORDRES ») : entrée sur ligne faite par le robot, sortie « BE puis suiveur » ou suiveur à plus de 1 R, appli rouverte = stop collé au prix ; cassure à n'importe quelle distance ; ordre à franchir sans écart maximum. Lui proposer la publication.
+  En attendant, dit le 28/12 : sur une ligne, un objectif ou un suiveur à 1 R.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -55,7 +57,11 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 8. Photo automatique : les deux photos sont-elles dans la fiche, avec la bonne UT ?
 9. Couper le réseau sur le graphique : « Prix figé » apparaît-il ?
 
+10. Un ordre que le prix doit franchir (stop limite, bêta puis vraie appli) : FTMO l'accepte-t-il ? Si le prix saute, cTrader retire-t-il l'ordre ou attend-il ?
+11. Une cassure avec stop de la fiche : lot réduit, stop au bon prix, raison lisible quand rien ne part.
+
 **À vérifier sur son téléphone**
+- Monnaie de son compte affichée partout (bêta) ; la valeur du point du DAX et du BTC dans Réglages est-elle bien dans cette monnaie ?
 - Alignement des bougies H3 avec cTrader ; aimant des traits au doigt ; son canal W1 en place en D1.
 - Éditeur de captures : couleur en glissant depuis le trait, flèche recolorée, mots au clavier, zoom à deux doigts, geste « retour ».
 - Séparer la fiche mal reliée du 23/12 (Accueil → « Fiche à vérifier »), puis lire le film d'une position fermée.

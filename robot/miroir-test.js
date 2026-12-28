@@ -253,6 +253,7 @@
     if (!(vol > 0)) { Cancel(o, 'plus petit lot trop gros', 'm,' + round(dist, s.Digits)); return; }
     if (!isNaN(tp) && sd * (tp - px) <= tick) { Cancel(o, 'déjà à l’objectif', 'o'); return; }
     let cm = AppTag + cid; if (L.ExitTxt !== '-') cm += ' x=' + L.ExitTxt[0] + ',' + L.ExitTxt.slice(1) + ',' + round(dist, s.Digits);
+    cm += ' D=' + round(dist, s.Digits);
     const r = ExecuteMarketOrder(sd > 0 ? 'Buy' : 'Sell', vol, 'Trading-pilotage', dist / pip, isNaN(tp) ? null : Math.abs(tp - px) / pip, cm, L.Native);
     if (!r.ok) { Fail(o, 'marché refusé'); return; }
     CancelPendingOrder(o); Print(`${why} : entrée au marché · position #${r.pos.positionId}${vol < v0 ? ' · lot réduit' : ''}`);

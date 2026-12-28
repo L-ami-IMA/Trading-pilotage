@@ -4,7 +4,8 @@ from base import *
 MI=lire('../robot/miroir-test.js'); SIMJ=lire('marche.js'); R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else str(x)[:700],flush=True)
 # arme par le vrai ticket : ordOpen puis ordSend
-ARMT="""async o=>{const L=SIM.L0,d=o.dir;ordOpen({inst:'DAX',fresh:true});for(let i=0;i<40&&!(OT&&OT.spec&&ordQuote(OT.spec.id).ask>0);i++){SIM.push();await SIM.sleep(25)}
+ARMT="""async o=>{const L=SIM.L0,d=o.dir;if(o.fiche){const D=new Date().toISOString(),t={id:'ff',source:'prep',created:D,updated:D,tDate:D,events:[],images:[],links:[],tSelf:[],tSelfG:[],tInstrument:'DAX',tDirection:d>0?'Achat':'Vente',tMode:'Day trading',tEntryPlan:String(L),tStop:String(L-d*40),tTarget:String(L+d*80),tLotPlan:'1',tRisk:'40',tExitMode:'tp'};await dbPut('trades',t);upsert(trades,t)}
+ ordOpen({inst:'DAX',...(o.fiche?{fid:'ff'}:{}),fresh:true});for(let i=0;i<40&&!(OT&&OT.spec&&ordQuote(OT.spec.id).ask>0);i++){SIM.push();await SIM.sleep(25)}
  const T=OT;T.side=d;T.lot=String(o.lot||1);T.exit=o.exit||{m:'tp',d:1,be:1,at:2};T.sf={pl:'sr',re:'rej',me:'chart'};
  const D=o.D||40,G=o.G||80,n=Date.now();
  if(o.k==='px'){T.type='px';T.price=String(L);T.sl=String(L-d*D);T.tp=String(L+d*G);}
@@ -28,7 +29,9 @@ def joue(b,o,ex): # ex : a appli seule · ra appli + robot · rf robot seul, app
             p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[2,min(cut-1,end),'r' if rob else '-']); p.evaluate("()=>{window.__hid=false;__FK.fail=false}")
             if cut<=end: p.evaluate("([a,b,m])=>SIM.go(a,b,m)",[cut,end,'ra' if rob else 'a'])
         p.evaluate("SIM.go(%d,%d,'%s')"%(end+1,end+3,'ra' if rob else 'a')); p.wait_for_timeout(1700); p.evaluate("SIM.app()"); p.wait_for_timeout(300)
-        r=p.evaluate("()=>({ev:SIM.ev,st:Object.values(CT.orLines||{}).map(s=>[s.state,s.msg]),ord:Object.values(__FK.ord).filter(o=>/^TP-app/.test(o.tradeData.comment||'')).length,mk:Object.values(__FK.ord).filter(o=>/ F=/.test(o.tradeData.comment||'')).length})"); r['arm']=a; r['err']=[x for x in e if 'PAGEERR' in x]; return r
+        r=p.evaluate("()=>({ev:SIM.ev,st:Object.values(CT.orLines||{}).map(s=>[s.state,s.msg]),ord:Object.values(__FK.ord).filter(o=>/^TP-app/.test(o.tradeData.comment||'')).length,mk:Object.values(__FK.ord).filter(o=>/ F=/.test(o.tradeData.comment||'')).length})"); r['arm']=a
+        if o.get('fiche'): p.evaluate('ctSyncNow(false)'); p.wait_for_timeout(4000); r['f']=p.evaluate("()=>{const t=trades.find(t=>t.id==='ff'),c=t.ctOrd||{};return {st:c.status,ent:t.tEntryActual,lot:t.tLotActual,stop:num(stop0(t)||t.tStop)===num(t.tStop)?t.tStop:stop0(t),pnl:t.close&&t.close.pnl,risk:riskR1(t)}}")
+        r['err']=[x for x in e if 'PAGEERR' in x]; return r
     finally: ctx.close()
 # même résultat : mêmes gestes dans le même ordre, à un demi-point et deux minutes près (l'appli et le robot ne regardent pas à la même seconde)
 def pareil(x,y):
@@ -62,7 +65,7 @@ CAS=[ # nom, réglages, sens, ce qui doit se passer
  ('à un prix, petit saut',{'k':'px','pts':[[0,-30],[10,-30],[11,5],[30,95]]},1,lambda E:E and E[0][0]=='IN' and E[0][2]<=10.1 and abs(stop0(E)+40)<.3),
  ('à un prix, gros saut',{'k':'px','pts':[[0,-30],[10,-30],[11,45],[30,95]]},-1,lambda E:[x[0] for x in E]==['RETIRE']),
 ]
-# grille complète : `coherence.py grille 1 4` = 1er quart. Toutes les entrées, tous les chemins, achat ET vente : seul critère, le même résultat partout
+# grille complète : `coherence.py grille 1 9` = 1re part sur 9. Toutes les entrées, tous les chemins, achat ET vente : seul critère, le même résultat partout
 CH={'contact':[[0,30],[12,0],[14,-3],[40,90],[55,90]],'proche':PRO,'presque':[[0,-30],[6,-30],[7,38],[20,38],[50,95]],'loin':[[0,-30],[6,-30],[7,60],[20,60],[30,-2],[50,95]],'revenue':[[0,-30],[6,-30],[7,12],[7.6,12],[8,-25],[20,-25],[40,95],[55,95]],
  'reviens':[[0,-30],[6,-30],[7,12],[7.6,12],[8,-8],[10,14],[20,14],[50,95]],'dejaloin':[[0,60],[20,60],[30,-2],[50,95]],'traverse':[[0,30],[12,-3],[30,-60],[50,-60]],'saut':[[0,-30],[10,-30],[11,45],[30,95],[50,95]],'pilote':PIL,'pilcas':PCA}
 def grille():
@@ -103,6 +106,9 @@ with sync_playwright() as pw:
     P15=[[0,-30],[6,-30],[7,12],[40,14]]
     r=joue(b,{'k':'break','ut':'M15','dir':1,'pts':P15,'back':21},'f'); T('cassure M15, appli rouverte plus de 5 min après : rien, et c’est dit',r['ev']==[] and 'plus de 5 min' in r['st'][0][1],(r['ev'],r['st']))
     r=joue(b,{'k':'break','ut':'M15','dir':1,'pts':P15,'back':15},'f'); T('… moins de 5 min après : elle part',entre(12)(r['ev']),(r['ev'],r['st']))
+    # depuis une fiche, stop et objectif à un prix, lot réduit : la fiche dit le vrai lot, le vrai stop de départ et le vrai risque, même si le robot a tout fait appli fermée
+    for nom,ex,pts,fin in (('appli seule','a',[[0,-30],[6,-30],[7,12],[20,12],[26,8],[50,40]],0),('robot, appli rouverte, position ouverte','rf',[[0,-30],[6,-30],[7,12],[20,12],[26,8],[50,40]],0),('robot, position déjà refermée','rf',[[0,-30],[6,-30],[7,12],[20,12],[26,8],[35,90],[55,90]],1)):
+        r=joue(b,{'k':'break','fix':1,'dir':1,'pts':pts,'fiche':1},ex); f=r['f']; T(f'fiche, {nom} : lot réduit, stop de la fiche, 40 de risque',f['st']=='filled' and f['ent']=='24312' and f['lot']=='0.77' and f['stop']=='24260' and abs(f['risk']-40)<.5 and (f['pnl']=='52.36' if fin else not f['pnl']),(f,r['ev'])); T('… aucune erreur',not r['err'],r['err'])
     # une position dont le pilote avait déjà été mal réglé (avant le 28/12) : son R est refait
     ctx,p,e=opened(b,'calme'); p.evaluate("""async()=>{const F=__FK,n=Date.now();F.still=true;F.px=24360;F.pos[51]={positionId:51,tradeData:{symbolId:101,volume:100,tradeSide:1,openTimestamp:n-6e5,comment:'TP-app ra1 Lt05/a/a/5/1/40/0/b1,2,1/h,24300,0/-'},price:24300,stopLoss:24302,positionStatus:1};await ctSave({orSent:{ra1:{at:new Date(n-6e5).toISOString(),inst:'DAX',d:1,lot:1,sl:NaN,exit:{m:'betrail',d:1,be:1,at:2},robot:true,pil:'51'}},orPil:{51:ordPilRec({m:'betrail',d:1,be:1,at:2},1,24300,24302,'',101)}});await ordC();await ordReconcile()}"""); p.wait_for_timeout(1500)
     x=p.evaluate("()=>[CT.orPil[51].sl0,__FK.pos[51].stopLoss,!!__FK.pos[51].trailingStopLoss]"); T('ancien pilote mal réglé : 1 R redevient 40 points, le stop ne bouge pas',x==[24260,24302,False],x); T('aucune erreur',not e,e); ctx.close()

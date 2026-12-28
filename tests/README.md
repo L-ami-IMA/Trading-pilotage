@@ -49,3 +49,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.
 - `risque.py` (30 s) : entrée sur ligne partie loin du prix prévu : risque, stop, échelle et R comptés depuis le stop réellement en place.
 - `prixfixe.py` (2 min) : prix fixes gardés, « Cassure » jamais d'office, limite de distance (appli, robot v8, robot v6), ligne armée tirée au doigt.
+- `coherence.py` (9 min) : le même marché rejoué appli seule, appli + robot, robot seul puis appli rouverte = même entrée, même stop, même lot, même sortie, même raison. `coherence.py grille 1 9` : tous les cas (GitHub : `grille1` à `grille9`). `marche.js` : le marché rejoué (stop limite, suiveur natif). `__FK.fin` = bougies minute par minute, `slimKo` = courtier qui refuse le stop limite, `asset` = monnaie du compte.

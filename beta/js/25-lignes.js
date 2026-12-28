@@ -540,11 +540,13 @@ async function lnDealOf(s, since) {
   const own = s.orderId && L.find(d => String(d.orderId) === s.orderId); if (own) return own;
   if (!since && s.orderId) return null;
   const ids = [s.cid, s.rcid, s.pk].filter(Boolean), others = new Set(Object.values(CT.orLines || {}).filter(x => x.sid !== s.sid && x.orderId).map(x => String(x.orderId)));
-  const dv = d => Number(d.filledVolume ?? d.volume), less = d => s.kind === 'break' && dv(d) < vol - 0.5; /* cassure : le lot a pu être réduit, seul le commentaire le prouve alors */
+  /* cassure : le lot a pu être réduit. La preuve : le commentaire de l'ordre, sinon c'est EXACTEMENT le lot que la règle donne à ce prix d'entrée (déjà refermée, cTrader n'a pas toujours rendu le commentaire) */
+  const dv = d => Number(d.filledVolume ?? d.volume), less = d => s.kind === 'break' && dv(d) < vol - 0.5;
+  const cutOk = d => { try { const g = lnGeo(s), t = Number(d.executionTimestamp), x = Number(d.executionPrice), L = lnAt(g, t, s.inst), st = S.stepVol || 1, V = lnLevels(s, g, L, x, true, t); return x > 0 && Math.abs(lnLotFit(S, s.lot, V.D0, V.D) - dv(d)) <= Math.max(st, vol * .02); } catch { return false; } };
   for (const d of L.filter(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && (Math.abs(dv(d) - vol) < 0.5 || less(d)) && !known.has(String(d.positionId)) && !others.has(String(d.orderId)))) {
     const pid = String(d.positionId); let k = OR.pos[pid] ? ordCmt(OR.pos[pid]) : (ogOf(pid) || {}).cmt || '';
     if (!k) try { k = ordCmt((await c.send(2181, { ctidTraderAccountId: Number(CT.acc), orderId: Number(d.orderId) }, 8000)).order); } catch (e) { if (e.lost) throw e; } /* refusé : on reste prudent, comme avant */
-    if ((!k && !less(d)) || ids.some(i => k === 'TP-app ' + i || k.startsWith('TP-app ' + i + ' '))) return d;
+    if ((!k && (!less(d) || cutOk(d))) || ids.some(i => k === 'TP-app ' + i || k.startsWith('TP-app ' + i + ' '))) return d;
   }
   return null;
 }
@@ -599,8 +601,8 @@ async function lnLimit(s, d, L, px, tol) {
 /* où vont le stop et l'objectif quand l'entrée part AU MARCHÉ (28/12, son accord ; le robot v8 fait le même calcul, `Levels`)
    · contact, retour : là où l'ordre limite les aurait mis, comptés depuis la ligne ;
    · cassure : un prix écrit dans la fiche, ou une ligne, reste à SA place ; une simple distance se compte depuis l'entrée. */
-function lnLevels(s, d, L, px, bar) {
-  const sd = s.side, D0 = s.slD0 || s.slD, tpD = lnTpD(s), K = bar ? s.lk || {} : { sl: 1, tp: 1 }, at = k => bar && K[k] ? lkAt(K[k], s.inst, Date.now()) : NaN;
+function lnLevels(s, d, L, px, bar, t) {
+  const sd = s.side, D0 = s.slD0 || s.slD, tpD = lnTpD(s), K = bar ? s.lk || {} : { sl: 1, tp: 1 }, at = k => bar && K[k] ? lkAt(K[k], s.inst, t || Date.now()) : NaN;
   let sl = NaN, tp = NaN;
   if (K.sl) { sl = at('sl'); if (!(sd * (px - sl) >= D0 / 4)) sl = L - sd * s.slD; }
   if (!(sd * (px - sl) > 0)) sl = px - sd * s.slD;
@@ -622,7 +624,7 @@ async function lnMarket(s, d, bar) {
   const V = lnLevels(s, d, L, ref, bar), vol = lnLotFit(S, s.lot, V.D0, V.D), sl = ordRound(V.sl, dg), tp = ordRound(V.tp, dg);
   if (!(vol > 0)) return lnStop(s, 'expired', LN_WHY.m(pt(V.D)));
   if (Number.isFinite(tp) && sd * (tp - ref) <= 10 ** -dg) return lnStop(s, 'expired', LN_WHY.o());
-  const lot = vol / S.lotSize, cut = vol < ordVol(s.lot, S), cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, +V.D.toFixed(dg));
+  const lot = vol / S.lotSize, cut = vol < ordVol(s.lot, S), cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, +V.D.toFixed(dg)) + ' D=' + +V.D.toFixed(dg);
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot, sl, tp, exit: s.exit, kind: 'mkt', ln: s.sid, fol: s.lk, ...(!bar || (s.lk && (s.lk.sl || s.lk.tp)) ? { fit: { D: V.D, sl: !bar || !!s.lk.sl, tp: Number.isFinite(tp) && (!bar || !!s.lk.tp) } } : {}) } } });
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 1, tradeSide: sd > 0 ? 1 : 2, volume: vol, relativeStopLoss: rel(V.D), label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (Number.isFinite(tp)) req.relativeTakeProfit = rel(Math.abs(tp - ref));

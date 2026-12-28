@@ -525,6 +525,7 @@ namespace cAlgo.Robots
             // le commentaire de la position dit sa vraie distance (1 R) : le pilote, ici comme dans l'appli, lit la même
             string cm = AppTag + cid;
             if (L.ExitTxt != "-") cm += " x=" + L.ExitTxt.Substring(0, 1) + "," + L.ExitTxt.Substring(1) + "," + Math.Round(dist, s.Digits).ToString(Inv);
+            cm += " D=" + Math.Round(dist, s.Digits).ToString(Inv); // pour la fiche : la distance du stop au départ
             var r = ExecuteMarketOrder(sd > 0 ? TradeType.Buy : TradeType.Sell, o.SymbolName, vol, OrdLabel, dist / pip, tpPips, cm, L.Native);
             if (!r.IsSuccessful) { Fail(o, "entrée au marché refusée : " + r.Error); return; }
             CancelPendingOrder(o); // si l'annulation échoue, le tour suivant voit la position (HasPos) et réessaie

@@ -60,6 +60,10 @@ jobs:
           - { nom: 'Cohérence, grille 3', liste: 'grille3' }
           - { nom: 'Cohérence, grille 4', liste: 'grille4' }
           - { nom: 'Cohérence, grille 5', liste: 'grille5' }
+          - { nom: 'Cohérence, grille 6', liste: 'grille6' }
+          - { nom: 'Cohérence, grille 7', liste: 'grille7' }
+          - { nom: 'Cohérence, grille 8', liste: 'grille8' }
+          - { nom: 'Cohérence, grille 9', liste: 'grille9' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
           - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes notetrait traces etats cadre' }
