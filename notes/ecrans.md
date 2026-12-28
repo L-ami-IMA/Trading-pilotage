@@ -237,7 +237,9 @@
 - ÉVOLUTION (`beta/js/31-evolution.js`, refonte du 22/12, à sa demande : même esprit). `renderEvolution` est là, tout en `ev*`, style « ÉVOLUTION » en fin d'`app.css`. Onglets d'abord (clés inchangées
   week / disc / stats / mind = Bilan / Règles / Résultats / Mental), période (`ePer`), puis UNE réponse en titre (`evHead`) et UN dessin.
   · LA PENTE (`evSlope`) : une colonne par jour / semaine / mois, remplie à hauteur de la PART de règles tenues, jamais du nombre de trades. Le titre suit le dessin (2ᵉ moitié de la période face à la 1ʳᵉ), la période d'avant est écrite à côté.
-  · Sous 50 % : plus de « stable », mais « 1 sur 29 dans tes règles » puis ce qui casse le plus (`evLever`, les 5 règles). « À travailler en premier » montre la part « à ta portée » (`evReach` : positions dont c'est le SEUL écart).
+  · Sous 50 % : plus de « stable », mais « 1 sur 29 dans tes règles » puis ce qui casse le plus (`evLever`, les 5 règles). La pente montre en hachuré vert les positions « à une règle près » (`evOne` : UN seul écart ET le bilan fait).
+    PIÈGE : sans sa réponse « plan respecté ? », on ne peut pas dire « le seul écart » ; ces positions-là (`evAsk`) sont proposées à part, à répondre sur place. « À travailler en premier » (`evReach`) : ce que ce seul geste aurait changé, au même compte que le titre.
+    Hachuré n'est PAS tenu : le chiffre au-dessus de la barre ne compte que le vert plein.
     « À refaire » (`evModel`) : la dernière position où tout a tenu, choisie par la date, jamais par le gain.
   · Toucher une barre (28/12) : elle seule prend un liseré, les autres ne bougent pas ; appui bref = choisir ou relâcher, glisser de côté = parcourir, défiler ne choisit rien. « Voir » ouvre ses positions dessous. L'éclair bleu du navigateur est coupé sur tout l'écran : tout élément ajouté ici doit donc réagir lui-même.
   · Rouge adouci (`--bdq`) sur les grandes surfaces, vert inchangé. Les « Compteur à zéro » du droit d'exposition tiennent sur une ligne.

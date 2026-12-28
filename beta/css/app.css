@@ -3297,10 +3297,9 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 #evolution :is(#evCap,#eCal) .jd-o.bad{--k:#a34a58}#evolution .dcal .dc.bad{background:#6d3340}
 .ec{min-height:78px}.ec-v{flex:none!important;min-width:76px;min-height:46px;margin-left:12px;border-radius:14px;background:#1d3558;color:#dcebff;font-size:15px;font-weight:650}
 #evWk .ev-l{margin:4px 0 0}.ew-d em:first-child{margin-left:0}
-.ew-r{display:flex;gap:3px;height:22px;margin-top:13px}.ew-r i{min-width:5px;border-radius:6px;background:var(--bdq)}.ew-r .ok,.ew-l .ok{background:var(--okc)}
-.ew-r .po,.ew-l .po{background:repeating-linear-gradient(115deg,#2f8f69 0 5px,#1c5540 5px 10px)}
-.ev-w .ew-l{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:9px;font-size:14px;color:var(--soft)}.ew-l span{display:inline-flex;align-items:center;gap:7px}.ew-l i{width:12px;height:12px;border-radius:4px}
-.ev-w .ew-r~p b{color:#fff}
+.es-c>i u.po,#evolution .jd-o.po{background:repeating-linear-gradient(115deg,#2f8f69 0 4px,#1c5540 4px 9px)}.es-c>i u.po+u:not([style*="height:0%"]){box-shadow:0 0 0 2px var(--bg)}
+.ev-w .ew-s{margin-top:13px;padding:12px 14px;border-radius:14px;background:#143329;color:#c9eedd}.ev-w .ew-s b{color:#fff}
+.ew-q{display:flex;align-items:center;gap:10px;width:100%;min-height:48px;margin-top:10px;padding:10px 14px;border-radius:14px;background:#1a2f4d;color:#cfe3fb;font-size:14.5px;font-weight:600;line-height:1.35;text-align:left}.ew-q span{flex:1}.ew-q .hm-ic{flex:none;width:17px;height:17px;transition:transform .2s}.ew-q[aria-expanded=true] .hm-ic{transform:rotate(180deg)}.ew-q+.ev-l{margin:8px 0 0}
 .ev-m{display:flex;align-items:center;gap:13px;width:100%;min-height:72px;padding:12px 15px;border-radius:20px;background:#143329;color:#eafff5;text-align:left}.ev-m>i{flex:none;display:grid;place-items:center;width:42px;height:42px;border-radius:50%;background:#1d7350}.ev-m>i .hm-ic{color:#dfffee}.ev-m>span{flex:1;min-width:0}.ev-m b{display:flex;align-items:baseline;gap:8px;font-size:17px}.ev-m b small{font-size:13.5px;font-weight:500;color:#a9d8c2}.ev-m span>small{display:block;margin-top:3px;font-size:14px;color:#a9d8c2}.ev-m>.hm-ic{flex:none;color:#7fc7a5}
 .ev-x li.z span{color:#dbe6f3}
 .ev-em{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px}
