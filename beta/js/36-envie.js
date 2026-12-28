@@ -13,7 +13,7 @@ const SF_LNP = { h: 'sr' }, SF_LNK = { touch: 'att', break: 'att', retest: 'ret'
 /* entrée sur une ligne : l'appli sait déjà où, et ce qui est attendu ; on ne le redemande pas */
 function sfKnown(T) {
   const g = T.ln && (T.ln.geo || {}); if (!g) return {};
-  return { pl: /canal/i.test(g.nm || '') ? 'canal' : /triangle/i.test(g.nm || '') ? 'tri' : SF_LNP[g.type] || 'obl', re: SF_LNK[T.ln.kind] || 'att' };
+  return { pl: /canal/i.test(g.nm || '') ? 'canal' : /triangle|biseau/i.test(g.nm || '') ? 'tri' : SF_LNP[g.type] || 'obl', re: SF_LNK[T.ln.kind] || 'att' };
 }
 const sfOf = T => ({ ...(T.sf || {}), ...sfKnown(T) });
 const sfOn = T => !!T && !T.fid && T.mode !== 'plan';

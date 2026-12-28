@@ -112,7 +112,7 @@ function vtLeft() {
   for (const d of cvDrList()) {
     if (!cvIsZone(d) || d.ut !== CV.ut || d.st || d.ok || d.lock || K.has(d.id) || now - (toTs(d.at) || 0) < 3 * P) continue; const E = cvEdges(d); if (E.length < 2) continue;
     const S = C.map(b => { const v = E.map(e => lnAt(e, b.t + P, CV.inst)); if (v.some(q => !Number.isFinite(q))) return NaN; return b.c > Math.max(...v) + m ? 1 : b.c < Math.min(...v) - m ? -1 : 0; });
-    const tip = d.type === 'tri' && S.every(Number.isNaN) && E.every(e => e.b.t < C[0].t); if (tip || (S[0] && S.every(s => s === S[0]))) { VT.q = { id: d.id, at: CV.inst + CV.ut, t: `${d.type === 'tri' ? 'Triangle' : 'Canal'} ${d.ut} ${tip ? 'terminé' : 'quitté'}` }; break; }
+    const tip = d.type === 'tri' && S.every(Number.isNaN) && E.every(e => e.b.t < C[0].t); if (tip || (S[0] && S.every(s => s === S[0]))) { VT.q = { id: d.id, at: CV.inst + CV.ut, t: `${cvFig(d).replace(/^./, c => c.toUpperCase())} ${d.ut} ${tip ? 'terminé' : 'quitté'}` }; break; }
   }
   return VT.q;
 }
@@ -149,7 +149,7 @@ function vtChrome() {
   if (q) h = `<div class="q"><span>${VT_I['']}${q.t}</span><button type="button" data-vtb="ok">Garder</button><button type="button" class="go" data-vtb="old">Mettre en ancien</button></div>`;
   else {
     if (nb) h += one('in', VT_I.b, `${nb} brouillon${nb > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}${nr ? `, ${nr} caché${nr > 1 ? 's' : ''}` : ''}</s>`}`, 'Cacher'); else if (nr) h += one('out', VT_I.b, `${nr} caché${nr > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}</s>`}`, 'Montrer');
-    if (A.length) { const w = !all && W[0], nm = w && (w.type === 'chan' ? 'Canal' : w.type === 'tri' ? 'Triangle' : 'Trait') + ' ' + w.ut; h += one('all', w ? VT_I.a : '<i class="t"></i>', w && W.length === 1 ? (two ? `${w.ut} <s>réveillé</s>` : `Ancien ${nm.toLowerCase().replace(w.ut.toLowerCase(), w.ut)} <s>réveillé</s>`) : w ? `${W.length} anciens <s>réveillés</s>` : `${A.length} ancien${A.length > 1 ? 's' : ''}${two ? '' : all ? ' <s>affichés</s>' : ' <s>en veille</s>'}`, all ? 'En veille' : two ? 'Voir' : 'Voir tout', !all && W.length === A.length); }
+    if (A.length) { const w = !all && W[0], nm = w && (cvFig(w) || 'trait').replace(/^./, c => c.toUpperCase()) + ' ' + w.ut; h += one('all', w ? VT_I.a : '<i class="t"></i>', w && W.length === 1 ? (two ? `${w.ut} <s>réveillé</s>` : `Ancien ${nm.toLowerCase().replace(w.ut.toLowerCase(), w.ut)} <s>réveillé</s>`) : w ? `${W.length} anciens <s>réveillés</s>` : `${A.length} ancien${A.length > 1 ? 's' : ''}${two ? '' : all ? ' <s>affichés</s>' : ' <s>en veille</s>'}`, all ? 'En veille' : two ? 'Voir' : 'Voir tout', !all && W.length === A.length); }
   }
   bar.style.setProperty('--u', cvCol({ ut: CV.ut, type: 'h' })); bar.style.setProperty('--w', W[0] ? cvCol(W[0]) : '#8fa9c9'); if (bar._h !== h) { bar._h = h; bar.innerHTML = h; bar.classList.toggle('two', !!two && !q); VT.bt = Date.now(); } bar.classList.toggle('hide', !h);
 }

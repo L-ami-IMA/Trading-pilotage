@@ -11,7 +11,7 @@
    Les fiches d'avant (sans v: 2) gardent leur calcul et leur affichage (18, 35).
    ========================================================================== */
 const FP_PL = ['sr', 'flip', 'obl', 'range', 'canal', 'tri', 'zone', 'psy'], FP_FIG = ['range', 'canal', 'tri'];
-const FP_LB = { sr: 'Support, résistance', flip: 'Cassé puis retesté', obl: 'Oblique', range: 'Range', canal: 'Canal', tri: 'Triangle', zone: 'Zone de départ', psy: 'Prix rond', none: 'Au milieu' };
+const FP_LB = { sr: 'Support, résistance', flip: 'Cassé puis retesté', obl: 'Oblique', range: 'Range', canal: 'Canal', tri: 'Triangle, biseau', zone: 'Zone de départ', psy: 'Prix rond', none: 'Au milieu' };
 const FP_BORD = { k: 'b', l: 'Tu es où dedans ?', o: [['haut', 'Bord haut'], ['mid', 'Au milieu'], ['bas', 'Bord bas']] };
 const FP_Q = { sr: { k: 'n', l: 'Quel passage ?', o: [['1', '1ᵉʳ'], ['2', '2ᵉ'], ['3', '3ᵉ'], ['4', '4ᵉ et +']] }, range: FP_BORD, canal: FP_BORD, tri: FP_BORD, zone: { k: 'f', l: 'Le prix y revient…', o: [['1', 'Pour la 1ʳᵉ fois'], ['2', 'Encore une fois']] } };
 const FP_PLAY = { court: 'Rebond court', grand: 'Grand rebond', cas: 'Cassure' };
@@ -46,11 +46,13 @@ const fpPass = () => { const c = fxCalc($('tFx').value, false); return c && c.v2
 /* ---------- les mots ---------- */
 const fpIc = k => FX_ICON[{ sr: 'hz', range: 'sr', flip: 'ret' }[k] || k] || ''; /* l'ancien dessin « support / résistance » (deux lignes) est celui du range */
 const FP_ORD = { 1: '1ᵉʳ', 2: '2ᵉ', 3: '3ᵉ', 4: '4ᵉ (ou plus)' };
+/* le nom d'un lieu : « Biseau » ou « Triangle » quand l'appli l'a lu sur le trait (`d.tri.g`), les deux mots quand il l'a coché à la main */
+const fpNm = (F, k) => k === 'tri' ? { biseau: 'Biseau', triangle: 'Triangle' }[fpD(F, k).g] || 'Triangle ou biseau' : FP_LB[k];
 function fpSay(F, k, dir) {
   const D = fpD(F, k), u = D.ut ? ' ' + D.ut : '';
   if (k === 'sr') return `${dir ? ((dir > 0) === (F.play !== 'cas') ? 'Support' : 'Résistance') : 'Support ou résistance'}${u}${D.n ? `, ${FP_ORD[D.n]} passage` : ''}`;
   if (k === 'flip') return `Niveau${u} cassé puis retesté`;
-  if (FP_FIG.includes(k)) return `${FP_LB[k]}${u}${D.b ? { haut: ', bord haut', bas: ', bord bas', mid: ', au milieu' }[D.b] : ''}`;
+  if (FP_FIG.includes(k)) return `${fpNm(F, k)}${u}${D.b ? { haut: ', bord haut', bas: ', bord bas', mid: ', au milieu' }[D.b] : ''}`;
   if (k === 'zone') return `Zone de départ${u}${D.f === '1' ? ', 1ʳᵉ fois' : D.f ? ', déjà revue' : ''}`;
   return FP_LB[k] + u;
 }
@@ -88,12 +90,12 @@ function fpFacts(F, o) {
   /* 1. l'endroit */
   if (!live.length) add('lieu', 'x', 'Tu n’es nulle part', (F.el || []).includes('none') ? 'au milieu, sans repère' : 'au milieu de la figure, loin des bords');
   else {
-    const S = live.slice().sort((a, b) => (FP_RK.indexOf(fpD(F, a).ut) + 9) % 9 - (FP_RK.indexOf(fpD(F, b).ut) + 9) % 9), top = S[0], rest = [...S.slice(1).map(k => FP_LB[k].toLowerCase() + (fpD(F, k).ut ? ' ' + fpD(F, k).ut : '')), ...fpSup(F).map(u => 'autre support ' + u)];
+    const S = live.slice().sort((a, b) => (FP_RK.indexOf(fpD(F, a).ut) + 9) % 9 - (FP_RK.indexOf(fpD(F, b).ut) + 9) % 9), top = S[0], rest = [...S.slice(1).map(k => fpNm(F, k).toLowerCase() + (fpD(F, k).ut ? ' ' + fpD(F, k).ut : '')), ...fpSup(F).map(u => 'autre support ' + u)];
     if (U.some(u => FP_GROS.includes(u)) || U.length >= 2) add('lieu', 'ok', fpSay(F, top, dir), rest.length ? 'avec ' + rest.join(', ') : '');
     else add('lieu', 'no', U.length ? `Endroit faible : ${U[0]} seulement` : 'Endroit faible : prix rond seul', 'fort = vu en H3 ou plus, ou deux UT au même endroit');
     /* le bon bord : acheter un rebond en bas, une cassure en haut (l'inverse à la vente) */
     const fig = live.filter(k => FP_FIG.includes(k)), want = (dir > 0) === (pl !== 'cas') ? 'bas' : 'haut', off = dir && F.tn !== 'fig' ? fig.filter(k => fpD(F, k).b !== want) : [];
-    if (off.length) add('bord', off.length === live.filter(k => k !== 'psy').length ? 'x' : 'no', `${FP_LB[off[0]]} : tu es au bord ${fpD(F, off[0]).b}`, `${pl === 'cas' ? 'une cassure' : 'un rebond'} ${ach} se joue au bord ${want}`);
+    if (off.length) add('bord', off.length === live.filter(k => k !== 'psy').length ? 'x' : 'no', `${fpNm(F, off[0])} : tu es au bord ${fpD(F, off[0]).b}`, `${pl === 'cas' ? 'une cassure' : 'un rebond'} ${ach} se joue au bord ${want}`);
   }
   /* 2. la tendance */
   const tw = rd && rd.tr ? `tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}` : '';
@@ -146,10 +148,10 @@ function fpJudge() {
 function fpRd(rd) {
   const R = []; (rd.L || []).forEach(q => {
     const flip = ['sr', 'hz'].includes(q.k) && q.brk && rd.dir && q.brk.dir === rd.dir, k = flip ? 'flip' : q.k === 'hz' ? 'sr' : q.k, ev = q.ev;
-    R.push({ k, ut: utNear(q.ut), q, n: k === 'sr' && ev ? String(Math.min(4, Math.max(1, ev.brk ? ev.nR + (ev.armed ? 1 : 0) : q.next || 1))) : '', b: q.e.nm ? (/haut/.test(q.e.nm) ? 'haut' : 'bas') : '' });
+    R.push({ k, ut: utNear(q.ut), q, n: k === 'sr' && ev ? String(Math.min(4, Math.max(1, ev.brk ? ev.nR + (ev.armed ? 1 : 0) : q.next || 1))) : '', b: q.e.nm ? (/haut/.test(q.e.nm) ? 'haut' : 'bas') : '', g: k === 'tri' ? cvFig(q.d) : '' });
   }); return R;
 }
-function fpRdF(rd) { const el = [], d = {}, srU = []; fpRd(rd).forEach(r => { if (el.includes(r.k)) { if (r.k === 'sr') srU.push(r.ut); return; } el.push(r.k); d[r.k] = { ut: r.ut, ...(r.n ? { n: r.n } : {}), ...(r.b ? { b: r.b } : {}) }; }); return { v: 2, el, d, ...(srU.length ? { srU: srU.slice(0, 4) } : {}) }; }
+function fpRdF(rd) { const el = [], d = {}, srU = []; fpRd(rd).forEach(r => { if (el.includes(r.k)) { if (r.k === 'sr') srU.push(r.ut); return; } el.push(r.k); d[r.k] = { ut: r.ut, ...(r.n ? { n: r.n } : {}), ...(r.b ? { b: r.b } : {}), ...(r.g ? { g: r.g } : {}) }; }); return { v: 2, el, d, ...(srU.length ? { srU: srU.slice(0, 4) } : {}) }; }
 
 /* ---------- l'écran ---------- */
 function fpPanel(p, F, k) {
@@ -173,7 +175,7 @@ function fpHtml(p) {
   const chart = rd && Number.isFinite(rd.ref) ? rdChart(rd) : ''; let h = '';
   if (rd && !el.length && !CF.man && (rd.L || []).length) {
     const W = fpRd(rd);
-    h = `${chart}<div class="fq"><h5>${Number.isFinite(rd.E) ? 'Autour de ton entrée, tu as tracé' : 'Autour du prix, tu as tracé'}</h5><div class="fv">${W.map(r => `<div><span class="fxi">${fpIc(r.k)}</span><span><b>${FP_LB[r.k]} ${r.ut}</b><small>${esc([r.n ? FP_ORD[r.n] + ' passage' : '', r.q.t].filter(Boolean).join(', '))}${(w => w ? `<br>« ${esc(w)} »` : '')(r.q.d && r.q.d[/#1$/.test(r.q.e.id) ? 'nt1' : 'nt'])}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>${rd.against ? `<div class="fu"><p>${esc(rd.against)}</p></div>` : ''}
+    h = `${chart}<div class="fq"><h5>${Number.isFinite(rd.E) ? 'Autour de ton entrée, tu as tracé' : 'Autour du prix, tu as tracé'}</h5><div class="fv">${W.map(r => `<div><span class="fxi">${fpIc(r.k)}</span><span><b>${r.g ? r.g.replace(/^./, c => c.toUpperCase()) : FP_LB[r.k]} ${r.ut}</b><small>${esc([r.n ? FP_ORD[r.n] + ' passage' : '', r.q.t].filter(Boolean).join(', '))}${(w => w ? `<br>« ${esc(w)} »` : '')(r.q.d && r.q.d[/#1$/.test(r.q.e.id) ? 'nt1' : 'nt'])}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>${rd.against ? `<div class="fu"><p>${esc(rd.against)}</p></div>` : ''}
       ${rd.tr && rd.tr.v === 'against' ? `<button type="button" class="tn-q" data-cf-ok data-cf-turn>${fxTrd('turn', rd.dir)}<span><b>Elle se retourne</b><small>Si c’est ton idée. Sinon, tu es contre elle.</small></span>${hmIc('go')}</button>` : ''}
       <div class="fb"><button type="button" class="go" data-cf-ok>C’est bien ça</button><button type="button" data-cf-fix>Corriger</button></div>`;
   } else {
@@ -190,7 +192,7 @@ function fpHtml(p) {
     } else if (none && exec) h += q('Mon entrée, je l’ai prise…', tile('ent', 'early', 'Trop tôt', '', 1) + tile('ent', 'late', 'En retard', '', 1) + tile('ent', 'level', 'Sur un prix') + tile('ent', 'signal', 'Au signal'), 'g2');
     if (rd && rd.ready && Number.isFinite(rd.E) && okEl && (rd.bars || !rd.L.length)) {
       const S = fpRd(rd).map(r => r.k), ln = ['sr', 'flip', 'obl'], M = E.filter(k => k !== 'psy' && k !== 'zone' && k !== 'range' && !S.includes(k) && !(ln.includes(k) && ln.some(x => S.includes(x))));
-      if (M.length) h += `<div class="fu"><p><b>${M.map(k => FP_LB[k]).join(', ')}</b> : pas tracé près de ton entrée. Tu le vois, ou tu le supposes ?</p><button type="button" data-rd-open="${esc(rd.inst)}|${rd.ut}|${[rd.E, rd.S, rd.T].filter(Number.isFinite).join(',')}">Tracer</button></div>`;
+      if (M.length) h += `<div class="fu"><p><b>${M.map(k => fpNm(F, k)).join(', ')}</b> : pas tracé près de ton entrée. Tu le vois, ou tu le supposes ?</p><button type="button" data-rd-open="${esc(rd.inst)}|${rd.ut}|${[rd.E, rd.S, rd.T].filter(Number.isFinite).join(',')}">Tracer</button></div>`;
     }
     if (rd && Number.isFinite(rd.E) && E.includes('psy')) { const x = rdCheck('psy', rd.inst, rd.E, rd.S); if (x && !x.ok) h += `<div class="fu"><p><b>Prix rond</b> : ${esc(x.t)} de ton entrée. Tu es vraiment dessus ?</p></div>`; }
     if (exec && c && c.done) h += fxReasons(F);

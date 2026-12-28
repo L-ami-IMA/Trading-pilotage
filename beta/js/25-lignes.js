@@ -164,7 +164,7 @@ function lnReach(l, inst) {
   if (!d || now < Math.min(d.a.t, d.b ? d.b.t : Infinity)) { toast('Cette ligne ne commence pas encore : choisis-en une qui passe par maintenant.', true); return null; }
   const was = d.ext; cvNorm(d); d.ext = Math.max(1, cvIsZone(d) && d.type === 'tri' ? 1 : cvExt(d));
   const g = lnFind(l.id, L, inst);
-  if (!ok(g)) { if (was === undefined) delete d.ext; else d.ext = was; toast(d.type === 'tri' ? 'La pointe de ce triangle est déjà passée : ce bord n’existe plus maintenant.' : 'Cette ligne ne passe pas par maintenant.', true); return null; }
+  if (!ok(g)) { if (was === undefined) delete d.ext; else d.ext = was; toast(d.type === 'tri' ? `La pointe de ce ${cvFig(d, inst)} est déjà passée : ce bord n’existe plus maintenant.` : 'Cette ligne ne passe pas par maintenant.', true); return null; }
   cvDrSave(); cvDirty(); return g;
 }
 

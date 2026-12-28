@@ -134,7 +134,7 @@ const xtPop = () => { const o = !!CV.xtO, b = (k, ic, t) => `<button type="butto
   return `<div class="xt-pop${o ? ' o' : ''}">${o ? b('out', 'up', 'Envoyer') + b('in', 'down', 'Recevoir') : ''}<button type="button" class="xt-f" data-xtf aria-expanded="${o}">Tes tracés${cvIc('chev')}</button></div>`; };
 
 /* ---------- 5. les deux feuilles ---------- */
-const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
+const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle ou biseau', 'triangles ou biseaux'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
 /* le dessin d'un instrument : le prix en gris, ce qui change en couleur, ce qui part en pointillé. Une bougie = un pas (pas de trou le week-end) */
 function xtMini(inst, L, hot, gone, f, sty) {
   const All = [...L, ...gone].filter(d => !ntFree(d)), n = {}, W = 330, H = 96; All.filter(d => !hot || hot.has(d.id) || gone.includes(d)).forEach(d => { n[d.ut] = (n[d.ut] || 0) + 1; }); if (!All.length) return '';

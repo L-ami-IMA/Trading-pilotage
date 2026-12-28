@@ -647,14 +647,18 @@ function cvEdges(d, inst = CV.inst) {
       const x2 = om(a.t, b.t), x3 = om(a.t, c.t), dc = om(c.t, q.t), m1 = (b.p - a.p) / x2, m2 = (q.p - c.p) / dc, X = (c.p - m2 * x3 - a.p) / (m1 - m2), k1 = X / x2, k2 = (X - x3) / dc;
       const tip = Number.isFinite(X) && X > Math.max(0, x3) && k1 < 40 && k2 < 40, hi0 = (a.p + b.p) > (c.p + q.p);
       if (tip) { E[0].kb = Math.max(1, k1); E[0].ext = 0; }
-      E[0].nm = hi0 ? 'triangle haut' : 'triangle bas';
-      E.push({ ...st, id: d.id + '#1', a: c, b: q, ka: 0, kb: tip ? Math.max(1, k2) : 1, ext: tip ? 0 : d.ext || 0, nm: hi0 ? 'triangle bas' : 'triangle haut' });
+      /* BISEAU : les deux bords penchent franchement du même côté (28/12, 9 h 54 : « il y a un biseau, pas de triangle »). Un bord presque plat, ou deux bords opposés = triangle. Même règle que le second regard (42) */
+      const T = Math.max(x2, x3 + dc) - Math.min(0, x3), t0 = Math.max(0, x3), flat = .2 * Math.abs(a.p + m1 * t0 - c.p - m2 * (t0 - x3)), fig = m1 * m2 > 0 && Math.min(Math.abs(m1), Math.abs(m2)) * T > flat ? 'biseau' : 'triangle';
+      E.fig = fig; E[0].nm = fig + (hi0 ? ' haut' : ' bas');
+      E.push({ ...st, id: d.id + '#1', a: c, b: q, ka: 0, kb: tip ? Math.max(1, k2) : 1, ext: tip ? 0 : d.ext || 0, nm: fig + (hi0 ? ' bas' : ' haut') });
       E.tip = tip;
     }
   }
   if (cvEdC.size > 200) cvEdC.clear();
   cvEdC.set(d.id, { key, E }); return E;
 }
+/* le nom d'une figure : canal, triangle ou biseau ('' pour un simple trait) */
+const cvFig = (d, inst) => d.type === 'chan' ? 'canal' : d.type === 'tri' ? cvEdges(d, inst).fig || 'triangle' : '';
 /* la ligne utilisable pour trader : le trait lui-même, ou le bord touché d'un canal / triangle */
 const cvLineOf = (d, n) => { const E = cvEdges(d); return E[n] || E[0] || null; };
 /* points remis dans l'ordre du temps : « prolonger » va toujours vers la droite */
@@ -1083,7 +1087,7 @@ function cvHintTxt() {
   if (CV.tool) return CV.tool === 'txt' ? 'Touche l’endroit à expliquer' : CV.tool === 'h' ? 'Touche le niveau : il s’accroche au plus proche'
     : CV.tool === 'seg' ? (CV.pendA ? 'Touche le 2ᵉ point' : 'Glisse du 1ᵉʳ au 2ᵉ point')
     : CV.tool === 'chan' ? (CV.pendA ? 'Touche le 2ᵉ point : la parallèle se place seule' : 'Trace un bord : la parallèle se place seule')
-    : CV.tool === 'tri' ? (CV.pendA ? 'Touche le 2ᵉ point de ce côté' : CV.triS ? 'Trace maintenant l’autre bord' : 'Trace un premier bord du triangle')
+    : CV.tool === 'tri' ? (CV.pendA ? 'Touche le 2ᵉ point de ce côté' : CV.triS ? 'Trace maintenant l’autre bord' : 'Trace un premier bord')
     : CV.pendA ? 'Touche la pointe de la flèche' : 'Glisse du départ vers la pointe';
   if (pk) return pk === 'line' ? (OT.wait ? 'Touche la ligne que le prix doit casser' : 'Touche la ligne où entrer') : `Touche ${({ sl: 'ton stop', tp: 'ton objectif', price: 'ton entrée' })[pk]}${pk !== 'price' && OT.side && !(OT.mode === 'plan' && (pk === 'sl' || !Number.isFinite(ordNum(OT.sl)))) ? (pk === 'sl') !== (OT.side > 0) ? ' plus haut : prix ou ligne' : ' plus bas : prix ou ligne' : ' : un prix ou une ligne'}`;
   const d = CV.sel && cvDrList().find(x => x.id === CV.sel); if (!d) return typeof OR !== 'undefined' && OR.sheet ? '' : CV.tip || '';
@@ -1139,7 +1143,7 @@ function cvUndoDel() { const u = CV.undo; if (!u) return; CV.undo = null; const 
 function cvDrInit() {
   const wrap = $('cvWrap');
   const tb = document.createElement('div'); tb.className = 'cv-tools'; tb.id = 'cvTools';
-  tb.innerHTML = `<button type="button" data-cvtool="h" aria-label="Tracer une horizontale">${CV_ICO.h}</button><button type="button" data-cvtool="seg" aria-label="Tracer une oblique">${CV_ICO.seg}</button><button type="button" data-cvtool="chan" aria-label="Tracer un canal">${CV_ICO.chan}</button><button type="button" data-cvtool="tri" aria-label="Tracer un triangle">${CV_ICO.tri}</button><button type="button" data-cvtool="arr" aria-label="Dessiner une flèche">${CV_ICO.arr}</button><button type="button" data-cvtool="txt" aria-label="Écrire une note">${CV_ICO.txt}</button>`;
+  tb.innerHTML = `<button type="button" data-cvtool="h" aria-label="Tracer une horizontale">${CV_ICO.h}</button><button type="button" data-cvtool="seg" aria-label="Tracer une oblique">${CV_ICO.seg}</button><button type="button" data-cvtool="chan" aria-label="Tracer un canal">${CV_ICO.chan}</button><button type="button" data-cvtool="tri" aria-label="Tracer un triangle ou un biseau">${CV_ICO.tri}</button><button type="button" data-cvtool="arr" aria-label="Dessiner une flèche">${CV_ICO.arr}</button><button type="button" data-cvtool="txt" aria-label="Écrire une note">${CV_ICO.txt}</button>`;
   tb.insertAdjacentHTML('afterbegin', `<button type="button" class="cv-pen" data-cvpen aria-label="Outils de tracé">${cvIc('pen')}</button>`); /* ticket ouvert : un seul bouton, il déplie les outils */
   $('cvDock').prepend(tb); const zone = $('cvSelZ'), above = $('cvSelU');
   const sb = document.createElement('div'); sb.className = 'cv-selbar hide'; sb.id = 'cvSelBar';

@@ -33,6 +33,7 @@
     et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies, seulement s'il le demande
     (`cvDrZones`, `cvFill` : vide au départ depuis le 24/12). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
     veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
+  · BISEAU OU TRIANGLE (28/12, 9 h 54, « il y a un biseau, pas de triangle ») : même outil, même type `tri` ; `cvEdges(d).fig` lit la forme, `cvFig(d)` rend le nom partout. Deux bords qui penchent franchement du même côté (chacun plus de 20 % de l'ouverture, comme le second regard) = biseau ; bords opposés ou un bord presque plat = triangle. Dans la Confrontation, `d.tri.g` ; coché à la main : « Triangle ou biseau ».
   · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
   · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : viseur puis toucher une ligne OU un prix
     (les lignes utilisables s'éclairent, `ordPicking` ; tracer une ligne pendant l'attente la choisit) ; glisser l'étiquette sur une ligne l'accroche, ailleurs la détache ;

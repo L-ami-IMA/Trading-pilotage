@@ -204,7 +204,7 @@ function srWho(z) {
 /* rien de nouveau : dire pourquoi, sinon « rien de plus solide » laisse chercher */
 function srSay(z) {
   const nm = srNm(z).toLowerCase(), d = z.who, t = `${z.n} touches`; if (!d) return `Tu avais caché ce ${nm} : ${t}`;
-  const his = d.type === 'chan' ? 'canal' : d.type === 'tri' ? (z.tri ? nm : 'triangle') : 'trait';
+  const his = d.type === 'chan' ? 'canal' : d.type === 'tri' ? cvFig(d) : 'trait';
   return d.ut === CV.ut && srKind(z, d) && cvIsZone(d) ? `Ton ${his} ${CV.ut}, je le vois aussi : ${t}` : `Je vois un ${nm} (${t}), mais ton ${his} ${d.ut} passe déjà là`;
 }
 function srBrokeC(z, B, P, now) { const [lo, hi] = cvEdges(srCd(z)), q = .25 * z.atr; for (const b of B) { if (b.t < z.at || b.t + P > now) continue; const t = b.t + P; if (b.c > lnAt(hi, t, CV.inst) + q) return { t, dir: 1 }; if (b.c < lnAt(lo, t, CV.inst) - q) return { t, dir: -1 }; } return null; }
