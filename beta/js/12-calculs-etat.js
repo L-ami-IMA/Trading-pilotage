@@ -4,8 +4,29 @@
 var PH = { before: 'Avant position', during: 'Pendant la position', after: 'Après la position' };
 var PH_SHORT = { before: 'Avant', during: 'Pendant', after: 'Après' };
 var SELF = [['revenge', '🔁 Revanche', 'neg'], ['fomo', '😨 Peur de rater', 'neg'], ['dominated', '😤 Dominé par l’émotion', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['bored', '😴 Ennui', 'neg'], ['quickgain', '🤑 Envie de gagner vite', 'neg'], ['anticipation', '🔮 J’ai anticipé, sans confirmation', 'neu'], ['control', '🎯 Maîtrise', 'pos'], ['patient', '🧘 Patient', 'pos'], ['plan', '📋 Je suivais mon plan', 'pos']];
-function selfChips(list, now) { /* now = avant d'entrer : au présent */
-  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${(list || []).includes(k) ? ' on' : ''}" data-self="${k}">${now ? l.replace('J’ai anticipé', 'J’anticipe').replace('Je suivais', 'Je suis') : l}</button>`).join('');
+/* un dessin par moteur (28/12, « plus visuel ») : même main que « Ton temps de vie ». Neutres avant la réponse : aucun ne souffle la « bonne » */
+var SELF_D = (() => {
+  const P = '#e8eef7', B = '#6fb2ff', w = b => `<svg class="slfd" viewBox="0 0 64 44" fill="none" stroke="${P}" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${b}</svg>`, f = '<circle cx="23" cy="23" r="16"/>', e = '<path d="M17 20v1.500M29 20v1.500" stroke-width="3.200"/>', b = d => `<path d="${d}" stroke="${B}"/>`;
+  return {
+    plan: w(`<rect x="17" y="7" width="30" height="34" rx="5"/><path d="M26 7a6 4 0 0 1 12 0"/><path d="M31 19h10M31 31h10"/>` + b('m22 18.500 2 2 3.500-4M22 30.500l2 2 3.500-4')),
+    patient: w(f + '<path d="M14.500 21c1.500 2 4 2 5.500 0M26 21c1.500 2 4 2 5.500 0M17 29c3 3.500 9 3.500 12 0"/>' + b('M47 11h13M47 35h13M49 11c0 7 9 8 9 12s-9 5-9 12M58 11c0 7-9 8-9 12s9 5 9 12')),
+    control: w('<circle cx="28" cy="23" r="16"/><circle cx="28" cy="23" r="8"/><circle cx="28" cy="23" r="1.800" fill="#e8eef7" stroke="none"/>' + b('M30 21 54 6M47 5l7 1-1 7')),
+    revenge: w(f + e + '<path d="m13.500 15 6 3M32.500 15l-6 3M17 31c3-3.500 9-3.500 12 0"/>' + b('M60 17a8.500 8.500 0 1 0 1 9M61 10v7h-7')),
+    fomo: w(f + e + '<path d="M14 16.500l5-2M32 16.500l-5-2"/><ellipse cx="23" cy="30" rx="3" ry="3.500"/>' + b('m45 34 6-9 4 4 7-16M55 12.500l7 .500 1 7')),
+    impatience: w(f + e + '<path d="M15 15.500h5M26 15.500h5M17 30l3-2 3 2 3-2 3 2"/>' + b('M53 15.500v8l5 3') + '<circle cx="53" cy="23" r="9.500" stroke="#6fb2ff"/>'),
+    bored: w(f + '<path d="M14.500 21h5.500M26 21h5.500M18 30h10"/>' + b('M45 28h7l-7 8h7M54 11h7l-7 8h7')),
+    quickgain: w(f + e + '<path d="M15 26.500c2 8 14 8 16 0z"/>' + '<circle cx="53" cy="23" r="9.500" stroke="#6fb2ff"/>' + b('M57 19c-4-2.500-7 0-7 4s3 6.500 7 4M47.500 22h6M47.500 24.800h5')),
+    dominated: w(f + e + '<path d="m13.500 16 6 2M32.500 16l-6 2M17 28h12v4H17zM21 28v4M25 28v4"/>' + b('M54 8c0 6 8 9 8 18a8.500 8.500 0 0 1-17 0c0-4 2-6 3-8 1 2 2 3 4 3 1-5-1-8 2-13z')),
+    anticipation: w('<path d="M7 23c8-12 25-12 33 0-8 12-25 12-33 0z"/><circle cx="23.500" cy="23" r="5"/>' + b('M48 17c0-5 3-7 6.500-7s6.500 2.500 6.500 6c0 5-6.500 5-6.500 11M54.500 33.500v.300')),
+    yes: w('<circle cx="32" cy="23" r="16"/><path d="M26 20v1.500M38 20v1.500" stroke-width="3.200"/><path d="M25 28c3 4 11 4 14 0"/>'),
+    no: w('<circle cx="32" cy="23" r="16"/><path d="M26 20v1.500M38 20v1.500" stroke-width="3.200"/><path d="M26 31c3-3 9-3 12 0"/>')
+  };
+})();
+const SELF_ORD = ['plan', 'patient', 'control', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain', 'dominated', 'anticipation'], selfL = k => ((SELF.find(x => x[0] === k) || ['', ''])[1]).replace('J’ai anticipé', 'J’anticipe').replace('Je suivais', 'Je suis').replace(/^\S+\s/, ''), selfTx = b => selfL(b.dataset.self);
+function selfChips(list, now) { /* now = avant d'entrer : au présent, dessiné */
+  const on = k => (list || []).includes(k) ? ' on' : '';
+  if (now) return SELF_ORD.map(k => `<button type="button" class="chip ${SELF.find(x => x[0] === k)[2]} sf-t${on(k)}" data-self="${k}">${SELF_D[k]}<b>${selfL(k)}</b></button>`).join('');
+  return SELF.map(([k, l, t]) => `<button type="button" class="chip ${t}${on(k)}" data-self="${k}">${l}</button>`).join('');
 }
 var SELFG = [['greed', '🤑 Cupidité', 'neg'], ['ego', '🦚 Ego', 'neg'], ['fear', '😰 Peur de perdre', 'neg'], ['hope', '🙏 Espoir', 'neg'], ['stubborn', '🧱 Entêtement', 'neg'], ['panic', '😱 Panique', 'neg'], ['impatience', '🕐 Impatience', 'neg'], ['discipline', '🔒 Discipline', 'pos'], ['cool', '🧊 Sang-froid', 'pos'], ['patience', '⏳ Patience', 'pos']];
 function selfGChips(list) {

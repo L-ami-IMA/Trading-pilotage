@@ -279,7 +279,7 @@ var FX_POL = [
   ['q', 'Bon trade ou trade de pollution ?', [['good', '🌿 Bon trade', 0], ['pol', '🗑 Pollution', 1], ['dk', '🤷 Je ne sais pas', 1]], 'Un vrai bon trade ne se discute pas : « je ne sais pas » compte comme pollution.'],
   ['t', 'Cette position va-t-elle me laisser serein, ou me voler mon temps ?', [['calm', '🧘 Stop et objectif posés, je ferme l’écran', 0], ['watch', '👀 Je vais la surveiller sans arrêt', 1]]],
   ['s', 'Si elle touche mon stop, je passe quand même une bonne soirée ?', [['ok', '👍 Oui', 0], ['rum', '😣 Non, je vais ruminer', 1]]],
-  ['r', 'Si je la laisse passer, demain à froid je serai…', [['frust', '😤 Frustré : c’était mon trade', 0], ['relief', '😮‍💨 Soulagé', 1]]]];
+  ['r', 'Si je la laisse passer, demain à froid je serai…', [['frust', '😤 Frustré : c’était mon trade', 0], ['flat', '😐 Ni chaud, ni froid : je suis mon plan', 0], ['relief', '😮‍💨 Soulagé', 1]]]];
 function fxParse(s) { if (s && typeof s === 'object') return s; try { return JSON.parse(s || '{}') || {}; } catch { return {}; } }
 function fxGet(p) { return fxParse($(p + 'Fx')?.value); }
 function fxRsN(F) { return new Set((F.rs || []).filter(r => r && r.k && String(r.txt || '').trim().length >= 3).map(r => r.k)).size; }
