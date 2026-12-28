@@ -99,7 +99,7 @@ function fpNext(rd) { const A = fpAhead(rd, RD_BIG); return A ? A.hit || A.next 
 function fpAhead(rd, UT = [...RD_BIG, 'H1']) {
   const { inst, dir, E, S, T } = rd, all = rdDraws(inst); if (!all || !dir || ![E, T].every(Number.isFinite)) return null;
   const R = Number.isFinite(S) ? Math.abs(E - S) : 0, now = Date.now(), H = [];
-  all.filter(d => !['a', 'b'].includes(d.st) && UT.includes(d.ut)).forEach(d => cvEdges(d, inst).forEach(e => { const p = lnAt(e, now, inst), tol = lnTol(e); if (Number.isFinite(p) && dir * (p - E) > Math.max(3 * tol, .25 * R)) H.push({ p, tol, ut: utNear(d.ut), d: dir * (p - E) }); }));
+  all.filter(d => !['a', 'b'].includes(d.st) && UT.includes(d.ut) && !(cvIsBox(d) && !bxGap(d, E))).forEach(d => cvEdges(d, inst).forEach(e => { const p = lnAt(e, now, inst), tol = lnTol(e); if (Number.isFinite(p) && dir * (p - E) > Math.max(3 * tol, .25 * R)) H.push({ p, tol, ut: utNear(d.ut), d: dir * (p - E) }); }));
   H.sort((a, b) => a.d - b.d); const past = H.filter(h => dir * (T - h.p) > h.tol);
   return { hit: past[0] || null, next: H.find(h => !past.includes(h)) || null };
 }

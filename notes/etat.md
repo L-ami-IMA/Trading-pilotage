@@ -65,6 +65,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Tracés vers la tablette : comment passe le fichier, la tablette l'ouvre-t-elle, le retour est-il juste ? Android ou iPad ?
 - Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
 
+- Mesurer, zone, petite vue (bêta, 28/12 au soir) : la petite vue assez grande, au bon endroit, ou cache-t-elle ses bougies ? D1 par défaut, est-ce le bon choix depuis M15 et H1 ? La zone assez visible, assez discrète ? Mesure : manque-t-il quelque chose ?
 - Graphique sous le doigt (bêta, 28/12 au soir) : la roue s'ouvre-t-elle à chaque fois en grand ? Le réticule qui reste, plus pratique ou gênant ? « Annuler » au bon endroit ? Le zoom à deux doigts avec un outil en main ?
 - Bêta du 28/12 : fiche « après un signal » → le ticket dit-il assez clairement « ton prix » ? Tirer une ligne armée → la question apparaît-elle, et seulement là ?
 
@@ -113,7 +114,6 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 ## Idées pas commencées
 
 - Proposé le 26/12, à lui de choisir : entraînement sur bougies passées.
-- Proposé le 28/12 au soir pour lire le graphique, à lui de choisir : mesurer entre deux points (points, bougies, durée) ; zone (rectangle) au lieu d'une ligne ; petite vue de l'UT au-dessus dans un coin.
 - Rejouer les trades « pas pris » avec les bougies ; revoir l'agencement de la fiche en écriture.
 
 ## Repères

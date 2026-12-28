@@ -26,7 +26,7 @@ function mvAsk(ed) {
   const next = JSON.parse(JSON.stringify(cvNorm(d))); for (const k of Object.keys(d)) delete d[k]; Object.assign(d, JSON.parse(JSON.stringify(o)));
   MV.q = { inst: CV.inst, id: d.id, next, who: ed.held, at: Date.now() }; mvShow(); ordVib([20, 40, 20]); return true;
 }
-const mvPx = d => { const l = cvIsZone(d) ? null : d, v = l ? lnAt(l, Date.now(), CV.inst) : NaN; return Number.isFinite(v) ? pxTxt(+v.toFixed(v >= 1000 ? 0 : 5)) : ''; };
+const mvPx = d => { const l = cvIsLine(d) ? d : null, v = l ? lnAt(l, Date.now(), CV.inst) : NaN; return Number.isFinite(v) ? pxTxt(+v.toFixed(v >= 1000 ? 0 : 5)) : ''; };
 function mvShow() {
   let el = $('mvAsk'); if (!MV.q) { if (el) el.remove(); return; }
   if (!el) { el = document.createElement('div'); el.id = 'mvAsk'; el.className = 'mv'; el.setAttribute('role', 'alertdialog'); el.setAttribute('aria-labelledby', 'mvT'); $('cvWrap').appendChild(el); el.addEventListener('click', e => { const b = e.target.closest('[data-mv]'); if (b && Date.now() - MV.q?.at > 350) mvDo(b.dataset.mv === 'go'); }); }

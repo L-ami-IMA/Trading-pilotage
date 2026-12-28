@@ -8,7 +8,7 @@
    Le fichier est en .txt : Android refuse de partager un .json. Il ne contient ni trade, ni clé, ni compte.
    ========================================================================== */
 const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {}, mem: {} };
-const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr', 'txt'];
+const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr', 'txt', 'box'];
 const xtUp = v => String(v || '').trim().toUpperCase(), xtN = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const xtCan = o => Array.isArray(o) ? o.map(xtCan) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, xtCan(o[k])])) : o, xtJ = d => JSON.stringify(xtCan(d));
 const xtTs = (d, up) => Number((up || {})[d.id]) || toTs(d.at) || 0;
@@ -134,7 +134,7 @@ const xtPop = () => { const o = !!CV.xtO, b = (k, ic, t) => `<button type="butto
   return `<div class="xt-pop${o ? ' o' : ''}">${o ? b('out', 'up', 'Envoyer') + b('in', 'down', 'Recevoir') : ''}<button type="button" class="xt-f" data-xtf aria-expanded="${o}">Tes tracés${cvIc('chev')}</button></div>`; };
 
 /* ---------- 5. les deux feuilles ---------- */
-const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle ou biseau', 'triangles ou biseaux'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
+const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle ou biseau', 'triangles ou biseaux'], ['seg', 'oblique'], ['h', 'horizontale'], ['box', 'zone'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
 /* le dessin d'un instrument : le prix en gris, ce qui change en couleur, ce qui part en pointillé. Une bougie = un pas (pas de trou le week-end) */
 function xtMini(inst, L, hot, gone, f, sty) {
   const All = [...L, ...gone].filter(d => !ntFree(d)), n = {}, W = 330, H = 96; All.filter(d => !hot || hot.has(d.id) || gone.includes(d)).forEach(d => { n[d.ut] = (n[d.ut] || 0) + 1; }); if (!All.length) return '';

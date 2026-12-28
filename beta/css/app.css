@@ -3284,3 +3284,26 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .cv-selbar>button small{letter-spacing:-.15px}.cv-selbar>[data-cvact=lock]{flex-grow:1.31}.cv-selbar>:is([data-cvact=dup],[data-cvact=del]){flex-grow:1.16}
 @media(max-width:430px){.cv-selbar{gap:1px}.cv-selbar>button small{letter-spacing:-.35px}}@media(max-width:379px){.cv-selz:not(.cv-selu){padding-left:3px;padding-right:3px}.cv-selbar button small{font-size:9.2px}}@media(max-width:339px){.cv-selbar button small{font-size:8.6px}}
 @media(prefers-reduced-motion:reduce){.cv-un{animation:none}}
+
+/* mesurer (28/12) : la règle à côté de l'appareil photo, la bulle du réticule, la rangée pendant la mesure */
+.cv-msb{right:102px}.cv-msb .ci{width:20px;height:20px}
+.cv-msp{position:absolute;left:50%;bottom:32px;z-index:6;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:46px;min-height:0;margin:0;padding:0 20px;border:0;border-radius:99px;background:#2f81e0;color:#fff;font-size:15px;font-weight:700;white-space:nowrap;box-shadow:0 4px 18px #000a}
+.cv-msp .ci{width:20px;height:20px}.cv-msp:active{filter:brightness(1.2)}.cv-msp.hide{display:none}
+.cv-mst{display:none}.cv.msr .cv-mst{display:flex;align-items:center;gap:9px;flex:1;min-width:0;padding-left:8px;color:#c4d4e8;font-size:15px;font-weight:650}.cv-mst .ci{width:20px;height:20px}
+.cv.msr .cv-tools,.cv.msr .cv-many{display:none!important}.cv.msr .cv-fin{flex:0 0 118px}.cv.full.msr .cv-hint:not(.hide){display:block}
+:is(.cv.xn,.cv.lu) .cv-msb{display:none!important}.cv.full .cv-msb{display:none}
+.cv-auto{right:144px}@media(max-width:379px){.cv-auto{right:60px}}
+/* réticule posé : ses boutons à lui, pas les autres dessous */
+.cv.crs :is(.cv-sr,.cv-cam,.cv-auto,.cv-un){display:none}
+/* sept outils : ils se partagent la place */
+.cv-tools{flex:1 1 auto;min-width:0}.cv-tools button{flex:1 1 0;width:auto;max-width:52px}.cv-trc{flex:0 0 auto}.cv.msr .cv-trc{flex:1}body.or-on .cv-tools button{flex:none;width:38px}
+/* la petite vue */
+.cv-mi{position:absolute;left:6px;top:6px;z-index:3}.cv-mi.hide{display:none}
+.cv-mi button{min-height:0;margin:0;padding:0;border:0;color:#cfe0f5}
+.mi-o{display:flex;align-items:center;gap:6px;height:36px;padding:0 12px 0 9px!important;border-radius:99px;background:#1b2b42c4;font-size:12.5px;font-weight:650;position:relative}.mi-o .ci{width:16px;height:16px}.mi-o::after{content:"";position:absolute;inset:-6px}
+.cv-mi.on{width:clamp(132px,39%,240px);height:clamp(92px,17.5%,150px)}.cv-mi.on .mi-o,.cv-mi:not(.on) :is(.mi-b,.mi-u){display:none}
+.mi-b{position:absolute;inset:0;width:100%;height:100%;border-radius:13px;background:#0b131fe8;box-shadow:0 0 0 1px #2a3c55;overflow:hidden}.mi-b canvas{position:absolute;inset:0;width:100%;height:100%}.mi-b:active{filter:brightness(1.3)}
+.mi-w{position:absolute;inset:0;display:grid;place-items:center;font-size:12.5px;color:#b7c6da}.mi-w.hide{display:none}
+.mi-u{position:absolute;left:0;top:0;display:flex;align-items:center;gap:1px;height:26px;padding:0 5px 0 9px!important;border-radius:13px 0 11px 0;background:#22344cf2;font-size:12.5px;font-weight:750}.mi-u .ci{width:14px;height:14px}.mi-u::after{content:"";position:absolute;left:-4px;top:-4px;width:58px;height:44px}
+.cv.back .cv-mi{pointer-events:none}.cv:has(.cv-mi.on:not(.hide)) .cv-hint{left:auto;right:62px;transform:none;max-width:calc(61% - 76px)}
+@media(orientation:landscape) and (max-height:500px){.cv-mi.on{width:170px;height:96px}.cv:has(.cv-mi.on:not(.hide)) .cv-hint{max-width:50%}}

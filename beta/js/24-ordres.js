@@ -1487,7 +1487,7 @@ function ordChartGestures(cv) {
 /* le ticket attendait une ligne et tu viens de la tracer : c'est elle, pas besoin de la retoucher */
 function ordLineDrawn(d) {
   if (!ordPicking()) return;
-  if (cvIsZone(d)) { CV.sel = null; toast('Touche maintenant le bord que tu veux utiliser.'); return; }
+  if (cvIsZone(d) || cvIsBox(d)) { CV.sel = null; toast('Touche maintenant le bord que tu veux utiliser.'); return; }
   if (!cvIsLine(d)) return;
   CV.sel = null; ordTapGuard(); if (OT.pick === 'line') lnBind(OT, d); else ordPickLine(d);
 }
