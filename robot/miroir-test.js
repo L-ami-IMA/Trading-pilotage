@@ -291,7 +291,7 @@
     if (L.Kind === 'b' || L.Kind === 'r') {
       const hit = closed.find(b => clo(b) > tol);
       if (!hit) { if (!parked) Park(o, L, s); return; }
-      if (L.Kind === 'b') { if (V8) { const back = sd * (s.Bid - Ln) <= 0; if (hit.T + Pp < nw - Late) { if (back) Cancel(o, 'cassure ratée', 'r'); else Cancel(o, 'cassure passée', 'p'); return; } if (back) { Say('w' + o.Id, 'cassure clôturée, prix revenu : rien ne part'); return; } } else if (hit.T + Pp < nw - Math.max(Pp, 5 * Minute)) { Cancel(o, 'cassure passée'); return; } if (V7 && L.SlD > 0 && Math.abs(px - Ln) > L.SlD) { Cancel(o, `💥 cassure trop loin (${Math.abs(px - Ln)} pts, limite ${L.SlD})`, 't,' + round(Math.abs(px - Ln), 2) + ',' + L.SlD); return; } if (Wide(o, L, s)) return; Market(o, L, s, Ln, px, fols, true, '💥 Cassure clôturée en ' + L.Ut); return; }
+      if (L.Kind === 'b') { if (V8) { const back = sd * (s.Bid - Ln) <= 0; if (hit.T + Pp < nw - Late) { if (back) Cancel(o, 'cassure ratée', 'r'); else Cancel(o, 'cassure passée', 'p'); return; } if (back) { Say('w' + o.Id, 'cassure clôturée, prix revenu : rien ne part'); return; } } else if (hit.T + Pp < nw - Math.max(Pp, 5 * Minute)) { Cancel(o, 'cassure passée'); return; } const lim = V8 ? L.SlD0 : L.SlD; if (V7 && lim > 0 && Math.abs(px - Ln) > lim) { Cancel(o, `💥 cassure trop loin (${Math.abs(px - Ln)} pts, limite ${lim})`, 't,' + round(Math.abs(px - Ln), 2) + ',' + lim); return; } if (Wide(o, L, s)) return; Market(o, L, s, Ln, px, fols, true, '💥 Cassure clôturée en ' + L.Ut); return; }
       const brkT = hit.T + Pp;
       if (closed.some(b => b.T + Pp > brkT && clo(b) < -tol)) { Cancel(o, '↩ cassure ratée', 'a'); return; }
     } else {

@@ -401,8 +401,8 @@ namespace cAlgo.Robots
                         return;
                     }
                     if (back) { Say("w" + o.Id, "💥 " + o.SymbolName + " #" + o.Id + " : cassure clôturée, mais le prix est revenu : rien ne part"); return; }
-                    // version 7 : jamais une entrée plus loin de la ligne que la distance du stop
-                    if (L.SlD > 0 && Math.Abs(px - Ln) > L.SlD) { Cancel(o, "💥 cassure trop loin de ta ligne (" + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + " pts, limite " + F(L.SlD) + ") : rien n'est parti", "t," + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + "," + F(L.SlD)); return; }
+                    // version 7 : jamais une entrée plus loin de la ligne que la distance du stop dite à l'armement
+                    if (Math.Abs(px - Ln) > L.SlD0) { Cancel(o, "💥 cassure trop loin de ta ligne (" + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + " pts, limite " + F(L.SlD0) + ") : rien n'est parti", "t," + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + "," + F(L.SlD0)); return; }
                     if (Wide(o, L, s)) return; // je réessaie tant que la cassure est fraîche
                     Market(o, L, s, Ln, px, fols, true, "💥 Cassure clôturée en " + L.Ut);
                     return;

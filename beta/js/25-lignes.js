@@ -499,7 +499,8 @@ async function lnStep(s) {
       const back = sd * (q.bid - L) <= 0; /* clôture et ligne se comparent au prix de vente, comme les bougies */
       if (hit.t + P < now - LN_LATE) return lnStop(s, 'expired', back ? LN_WHY.r() : LN_WHY.p());
       if (back) return lnSave(s, { msg: '💥 Cassure clôturée, mais le prix est revenu : rien ne part' }); /* il repasse la ligne dans les 5 min : elle compte encore */
-      if (lnFar(px, L, s.slD)) { const n = v => ordFmt(v, v >= 10 ? 0 : 1); return lnStop(s, 'expired', LN_WHY.t(n(Math.abs(px - L)), n(s.slD))); }
+      const far = s.slD0 || s.slD; /* la limite dite à l'armement, même si le stop suit une ligne depuis : l'appli et le robot ont la même au dixième près */
+      if (lnFar(px, L, far)) { const n = v => ordFmt(v, v >= 10 ? 0 : 1); return lnStop(s, 'expired', LN_WHY.t(n(Math.abs(px - L)), n(far))); }
       { const sp = spWide(s.sid, s.symId, s.slD); if (sp) return lnSave(s, { msg: spMsg(sp) }); }
       return lnMarket(s, d, hit);
     }
@@ -540,13 +541,14 @@ async function lnDealOf(s, since) {
   const own = s.orderId && L.find(d => String(d.orderId) === s.orderId); if (own) return own;
   if (!since && s.orderId) return null;
   const ids = [s.cid, s.rcid, s.pk].filter(Boolean), others = new Set(Object.values(CT.orLines || {}).filter(x => x.sid !== s.sid && x.orderId).map(x => String(x.orderId)));
+  const cm = pid => OR.pos[pid] ? ordCmt(OR.pos[pid]) : (ogOf(pid) || {}).cmt || '', my = k => ids.some(i => k === 'TP-app ' + i || k.startsWith('TP-app ' + i + ' '));
   /* cassure : le lot a pu être réduit. La preuve : le commentaire de l'ordre, sinon c'est EXACTEMENT le lot que la règle donne à ce prix d'entrée (déjà refermée, cTrader n'a pas toujours rendu le commentaire) */
   const dv = d => Number(d.filledVolume ?? d.volume), less = d => s.kind === 'break' && dv(d) < vol - 0.5;
   const cutOk = d => { try { const g = lnGeo(s), t = Number(d.executionTimestamp), x = Number(d.executionPrice), L = lnAt(g, t, s.inst), st = S.stepVol || 1, V = lnLevels(s, g, L, x, true, t); return x > 0 && Math.abs(lnLotFit(S, s.lot, V.D0, V.D) - dv(d)) <= Math.max(st, vol * .02); } catch { return false; } };
-  for (const d of L.filter(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && (Math.abs(dv(d) - vol) < 0.5 || less(d)) && !known.has(String(d.positionId)) && !others.has(String(d.orderId)))) {
-    const pid = String(d.positionId); let k = OR.pos[pid] ? ordCmt(OR.pos[pid]) : (ogOf(pid) || {}).cmt || '';
+  for (const d of L.filter(d => Number(d.symbolId) === s.symId && ordSide(d.tradeSide) === s.side && (Math.abs(dv(d) - vol) < 0.5 || less(d)) && (!known.has(String(d.positionId)) || my(cm(String(d.positionId)))) && !others.has(String(d.orderId)))) { /* reliée à une fiche créée seule, mais son commentaire dit que c'est la nôtre : partie, pas « retirée » */
+    const pid = String(d.positionId); let k = cm(pid);
     if (!k) try { k = ordCmt((await c.send(2181, { ctidTraderAccountId: Number(CT.acc), orderId: Number(d.orderId) }, 8000)).order); } catch (e) { if (e.lost) throw e; } /* refusé : on reste prudent, comme avant */
-    if ((!k && (!less(d) || cutOk(d))) || ids.some(i => k === 'TP-app ' + i || k.startsWith('TP-app ' + i + ' '))) return d;
+    if ((!k && (!less(d) || cutOk(d))) || my(k)) return d;
   }
   return null;
 }
