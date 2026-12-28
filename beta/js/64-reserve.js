@@ -218,7 +218,7 @@ async function rsTick() {
     await rsSettle(); if (OR.rec !== OR.gen) return; await rsLinks(); if (await rsHand()) return; if (CT.resOn === false) return;
     const bl = rsBlind(); if (bl) { if (/fermer/.test(bl) && Date.now() - RS.sync > 2e4) { RS.sync = Date.now(); await ctSyncNow(false); } else opSoon(); return; }
     if (await rsBack()) { rsSoon(1200); return; }
-    await ordSubNeeded(); const r = rsList().find(x => x.st === 'res' && !x.rob && !x.pk && !(ordRobot6() && Date.now() - (x.robKo || 0) > 6e5) && !rsStop(x)); if (!r) return;
+    await ordSubNeeded(); const r = rsList().find(x => x.st === 'res' && !x.rob && !x.pk && !(ordRobot6() && lnRobOk(x) && Date.now() - (x.robKo || 0) > 6e5) && !rsStop(x)); if (!r) return;
     if (r.kind === 'px') await rsArmPx(r); else await rsArmLine(r); rsSoon(1200); /* une à la fois : la suivante se compte avec celle-ci */
   } catch (e) { RS.err = ordHuman(e); } finally { RS.busy = false; rsShow(); }
 }
@@ -284,7 +284,7 @@ async function rsRob(r) {
     const old = r.ln && Date.now() > r.ln.exp - 6e4; await rsEnd(g, mate ? 'duo' : old ? 'exp' : 'rv', mate ? 'Sortie de la réserve : l’autre des deux est partie' : old ? 'Sortie de la réserve : sa durée est passée' : 'Retirée chez cTrader'); toast(`${rsNm(r)} n’est plus en réserve : ${mate ? 'l’autre des deux est partie' : old ? 'sa durée est passée' : 'son ordre a été retiré chez cTrader'}.`); return false;
   }
   const h = rsHeld(o); if (h === null) { await ordSubNeeded(); return false; }
-  if (!ordRobot6()) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
+  if (!ordRobot6() || !lnRobOk(r)) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
     if (h) { await rsPull(r); return false; } if (L && lnActive(L)) { await rsSave(r.id, { rob: false }); return false; } await rsSave(r.id, { rob: false }); return false;
   }
   if (!h && r.st === 'res') { /* il l'a armée */
@@ -300,7 +300,7 @@ async function rsRob(r) {
 /* ce que l'appli confie, puis l'autorisation du jour */
 async function rsHand() {
   const v6 = ordRobot6(), H = rsHold(); let did = false;
-  const r = v6 && !(H && H.day) && CT.resOn !== false && rsList().find(x => x.st === 'res' && !x.rob && !x.pk && x.day === todayKey() && !x.past && Date.now() - (x.robKo || 0) > 6e5 && (!x.hx || !x.hx.at || x.hx.at > Date.now() + 12e4));
+  const r = v6 && !(H && H.day) && CT.resOn !== false && rsList().find(x => x.st === 'res' && !x.rob && !x.pk && lnRobOk(x) && x.day === todayKey() && !x.past && Date.now() - (x.robKo || 0) > 6e5 && (!x.hx || !x.hx.at || x.hx.at > Date.now() + 12e4));
   if (r && rsPast(r) === '') { await rsGive(r); did = true; rsSoon(900); }
   await rsMark(); return did;
 }
@@ -321,7 +321,7 @@ async function rsMark() {
 
 /* ---------- ce qu'on en voit ---------- */
 const rsPx = r => { if (r.kind === 'px') return r.px; try { return lnAt(lnGeo(r.ln), Date.now(), r.inst); } catch { return NaN; } };
-const rsHow = r => r.kind === 'px' ? `${r.stp ? 'ordre stop' : 'ordre limite'}` : `${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[r.kind]}, ${r.ln.geo.type === 'h' ? 'horizontale' : r.ln.geo.nm || 'oblique'} ${r.ln.geo.ut || ''}`;
+const rsHow = r => r.kind === 'px' ? `${r.stp ? 'ordre stop' : 'ordre limite'}` : `${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[r.kind]}, ${lnGn(r.ln.geo)}`;
 function rsRow(r, w = 's') {
   const p = rsPx(r), s = rsSay(r), L = rsList(), n = L.indexOf(r) + 1, hot = ['ask', 'past', 'err'].includes(s.k);
   return mlBtn(w, 'r' + r.id, `${r.inst} en réserve, ${s.t}`, `<span class="ml-w"><b>${cvIc2(r.side)}${esc(r.inst)}</b><small>${mlLots(r.lot)}</small></span><span class="ml-m"><b>${Number.isFinite(p) ? pxTxt(+p.toFixed(p >= 1000 ? (r.kind === 'px' ? r.dg : 0) : 5)) : '—'}</b><small>${esc(rsHow(r))}</small></span><span class="ml-v"><b>${opEur(rsRisk(r))}</b><small>${L.length > 1 ? `${n === 1 ? '1ʳᵉ' : n + 'ᵉ'} à s’armer` : exPc(rsRisk(r))}</small></span>`, `<span class="ml-n ${hot ? 'w' : ''}"><b>${esc(s.t)}</b>. ${esc(s.s)}</span>`, 'pend rsv');

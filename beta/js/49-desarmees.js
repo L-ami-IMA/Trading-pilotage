@@ -45,7 +45,7 @@ function daState(e) {
   return { st: 'ok', t: `Le prix n’y est pas revenu. ${far}` };
 }
 const daNm = e => `${esc(e.inst)} <span class="${e.side > 0 ? 'dir-buy">▲ achat' : 'dir-sell">▼ vente'}</span>`;
-const daHow = e => e.kind === 'px' ? `à ${pxTxt(+Number(e.px).toFixed(5))}` : `${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[e.kind]}, ${e.geo.type === 'h' ? 'horizontale' : e.geo.nm || 'oblique'} ${e.geo.ut || ''}`;
+const daHow = e => e.kind === 'px' ? `à ${pxTxt(+Number(e.px).toFixed(5))}` : `${({ touch: 'au contact', break: 'sur cassure', retest: 'au retour' })[e.kind]}, ${lnGn(e.geo)}`;
 const daWhen = t => { const k = dayOf(t), h = 'à ' + daClk(t); return k === todayKey() ? `aujourd’hui ${h}` : k === dayOf(Date.now() - 864e5) ? `hier ${h}` : `${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} ${h}`; };
 /* à revoir : retirées sans toi, depuis 7 jours au plus, pas encore décidées */
 const daTodo = () => daList().filter(e => !e.r && !['me', 'duo', 'hx', 'exp'].includes(e.by) && Date.now() - e.at < DA_DAYS * 864e5 && !(e.fid && trades.some(t => t.id === e.fid && isExec(t))));
@@ -66,7 +66,7 @@ function daGo(e) {
   if (t) { editT(t, 'go'); toast('Elle vient de ta fiche : relis-la, puis passe l’ordre.'); return; }
   if (!ordOn()) { toast('Connecte d’abord ton compte : Réglages → cTrader.', true); return; }
   const line = e.kind !== 'px', near = LN_EXP.map(x => x[0]).reduce((a, b) => Math.abs(b - e.expH) < Math.abs(a - e.expH) ? b : a, 24), s = v => v ? ordInp(String(v)) : '';
-  OT = ordNewTicket({ inst: e.inst, side: e.side, lot: String(+Number(e.lot).toFixed(6)), exit: e.exit, lk: e.lk || {}, re: e.id, type: 'px', ...(line ? { ln: { did: e.did, geo: e.geo, kind: e.kind, ut: LN_UTS.includes(e.ut) ? e.ut : 'M15', minN: e.minN, exp: near, slD: s(e.slD), tpD: s(e.tpD), auto: false } } : { price: s(e.px), sl: s(e.sl), tp: s(e.tp) }) });
+  OT = ordNewTicket({ inst: e.inst, side: e.side, lot: String(+Number(e.lot).toFixed(6)), exit: e.exit, lk: e.lk || {}, re: e.id, type: 'px', ...(line ? { ln: { did: e.did, geo: e.geo, kind: e.kind, me: 1, ut: LN_UTS.includes(e.ut) ? e.ut : 'M15', minN: e.minN, exp: near, slD: s(e.slD), tpD: s(e.tpD), auto: false } } : { price: s(e.px), sl: s(e.sl), tp: s(e.tp) }) });
   OT.typeAuto = false; chartOpen(); cvSet(e.inst, line && CV_UTS.includes(e.geo.ut) ? e.geo.ut : CV.ut); ordOpen({ fresh: false });
 }
 document.addEventListener('click', async ev => {

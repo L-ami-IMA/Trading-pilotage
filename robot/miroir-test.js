@@ -3,7 +3,7 @@
 // But : vérifier le protocole appli ↔ robot (commentaires, ordres garés, battement, pilote) de bout en bout.
 (() => {
   const S = () => window.__FK;
-  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : 'TP-robot coeur v6', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
+  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : 'TP-robot coeur v7', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
   const Minute = 6e4, Hour = 36e5, Day = 864e5, Week = 7 * Day, Gtd = 15 * Minute;
   const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), resKey: '', resAt: 0 };
   const Print = m => { R.log.push(m); };
@@ -255,7 +255,7 @@
     if (L.Kind === 'b' || L.Kind === 'r') {
       const hit = closed.find(b => clo(b) > tol);
       if (!hit) { if (!parked) Park(o, L, s); return; }
-      if (L.Kind === 'b') { if (hit.T + Pp < nw - Math.max(Pp, 5 * Minute)) { Cancel(o, 'cassure passée'); return; } if (Wide(o, L, s)) return; Market(o, L, s, '💥 Cassure clôturée en ' + L.Ut); return; }
+      if (L.Kind === 'b') { if (hit.T + Pp < nw - Math.max(Pp, 5 * Minute)) { Cancel(o, 'cassure passée'); return; } if (V7 && L.SlD > 0 && Math.abs(px - Ln) > L.SlD) { Cancel(o, `💥 cassure trop loin (${Math.abs(px - Ln)} pts, limite ${L.SlD})`); return; } if (Wide(o, L, s)) return; Market(o, L, s, '💥 Cassure clôturée en ' + L.Ut); return; }
       const brkT = hit.T + Pp;
       if (closed.some(b => b.T + Pp > brkT && clo(b) < -tol)) { Cancel(o, '↩ cassure ratée'); return; }
     } else {

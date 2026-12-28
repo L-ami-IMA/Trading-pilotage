@@ -16,7 +16,7 @@ const folOf = x => { const cid = (/^TP-app (\S+)/.exec(ordCmt(x)) || [])[1], s =
 const folSt = id => ((CT && CT.orFol) || {})[id] || {};
 async function folSave(id, patch) { const A = { ...((CT && CT.orFol) || {}) }; A[id] = { ...(A[id] || {}), ...patch }; await ctSave({ orFol: A }); }
 const folOff = id => folSave(String(id), { slOff: 1, tpOff: 1 });
-const folLine = (k, inst) => k ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
+const folLine = (k, inst) => k && !k.fix ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
 /* ordre en attente « à un prix » dont le stop ou l'objectif suit une ligne (les entrées sur ligne ont leur propre moteur, 25-lignes.js) */
 const folPend = () => ordVisOrds().map(o => ({ o, F: folOf(o) })).filter(x => x.F && !x.F.s.ln);
 const folNeed = () => { try { return folPend().length > 0; } catch (e) { return false; } };
@@ -107,7 +107,7 @@ async function folPos(po) {
   const ledS = folLed(F.cid, 'S'), ledT = folLed(F.cid, 'T'), first = !FO.seen[id]; FO.seen[id] = 1;
   if ((ledS || (first && folMk(F.cid, 'S').length)) && cur > 0 && st.sl !== cur) keep.sl = st.sl = cur;
   if ((ledT || (first && folMk(F.cid, 'T').length)) && curT > 0 && st.tp !== curT) keep.tp = st.tp = curT;
-  if (F.f.sl && !st.slOff && !po.trailingStopLoss) {
+  if (F.f.sl && !F.f.sl.fix && !st.slOff && !po.trailingStopLoss) {
     const g = folLine(F.f.sl, F.s.inst);
     if (!g) { keep.slOff = 1; notes.push('Ligne du stop supprimée : il reste où il est.'); }
     else if (st.sl !== undefined && cur > 0 && d * (cur - st.sl) < -tick) keep.slOff = 1; /* éloigné ailleurs (cTrader) : on ne le ramène pas de force */
@@ -116,7 +116,7 @@ async function folPos(po) {
       if (Number.isFinite(v) && (!(cur > 0) || d * (w - cur) >= Math.max(tick, lnTol(g) / 4))) { if (d * (px - w) > 0) { if (!ledS) job.sl = w; } else notes.push('Le prix a déjà traversé la ligne de ton stop : à toi de décider.'); }
     }
   }
-  if (F.f.tp && !st.tpOff) {
+  if (F.f.tp && !F.f.tp.fix && !st.tpOff) {
     const g = folLine(F.f.tp, F.s.inst);
     if (!g) { keep.tpOff = 1; notes.push('Ligne de l’objectif supprimée : il reste où il est.'); }
     else if (!(curT > 0) || (st.tp !== undefined && Math.abs(curT - st.tp) > tick)) keep.tpOff = 1; /* objectif retiré ou changé ailleurs */

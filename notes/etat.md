@@ -1,11 +1,12 @@
 # Où on en est
 
 > Seulement le présent. On remplace, on n'empile pas. Le passé : `historique.md`.
-> Mis à jour le 27/12/2026.
+> Mis à jour le 28/12/2026.
 
 ## En service
 
 - Appli : `trading-v22`, publiée le 26/12 à 19 h 09. Dans la bêta seulement, pas encore publié : lire une UT sur le graphique (bulles, trois captures, écrire, zoom, supprimer depuis la photo), repères dessinés, « Photo de mes UT » enlevée (`photos.md`) ; « ‹ » et la suite de la page après une réponse validée, étapes ouvertes en haut, touche du clavier = question suivante, temps de vie dessiné, raison trop courte dite en écrivant, nouvelle Confrontation vert / orange / rouge sans points (`ecrans.md`, « LES FAITS FACE AU PLAN ») : il la teste dans la bêta depuis le 27/12, la vraie appli garde les points ; le rebond possible en points y est dit, par passage, sans juger ; le ratio n'est que dans Évolution (« Ton TP », avec « Tes rebonds »). À voir avec lui sur de vraies bougies : les points sont-ils justes ? Attend sa réponse : garder 15 lettres pour la raison, ou accepter toute raison écrite. Publication de cette bêta : à ne reproposer qu'une fois la Confrontation validée par lui. Son ancien cadre de texte à croix, vu par lui le 27/12 dans Scénario, est celui de la vraie appli. Cadre du graphique (« Garder » entier en W1) : confirmé par lui le 26/12 au soir. Nouveau : brouillon / au propre / ancien, ligne du milieu, halo (`graphique.md`, « La vie d'un trait »). « Ton compte FTMO » : chiffres confirmés par lui. Pas encore vus sur son téléphone : la vie d'un trait, « Repartir à zéro », le stop tiré hors de sa ligne.
+- **Robot v7 prêt, PAS installé** (28/12 : limite de distance sur « Cassure »). D'ici là, la bêta garde les cassures elle-même, appli ouverte. La vraie appli (v22) et le robot v6 entrent encore à n'importe quelle distance : lui proposer la publication.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -64,6 +65,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Tracés vers la tablette : comment passe le fichier, la tablette l'ouvre-t-elle, le retour est-il juste ? Android ou iPad ?
 - Bilan prérempli : les faits sont-ils les bons sur ses vraies positions ?
 
+- Bêta du 28/12 : fiche « après un signal » → le ticket dit-il assez clairement « ton prix » ? Tirer une ligne armée → la question apparaît-elle, et seulement là ?
+
 **La vie d'un trait** (en service depuis v20)
 - Brouillon / au propre / ancien : les pointillés se lisent-ils ? Les anciens se réveillent-ils assez tôt ? La bande du bas prend-elle trop de place ? Le halo, gardé ou coupé ?
 
@@ -91,7 +94,6 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Décisions qui lui appartiennent
 
-- URGENT, question posée le 28/12 : bloquer une entrée sur ligne trop loin de sa ligne, et confirmer une ligne armée déplacée (`ordres.md`, « ENTRÉE PARTIE LOIN DE SA LIGNE »). Robot compris si oui.
 
 - Règles de blocage : seuil Faible / Moyenne / Forte, heure inhabituelle.
 - Entrées fractionnées envoyées par l'appli et rattachées à la même fiche.

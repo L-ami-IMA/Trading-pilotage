@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 6
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 7
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -19,7 +19,9 @@
 //    7. Réserve (version 6) : une entrée sans place sous ta ligne d'arrêt attend dans un ordre garé TRÈS loin du prix (30 % ou 190 % du prix).
 //       Quand la place revient (break even, stop en gain, clôture, même après une perte), je l'arme : le MÊME ordre est déplacé, jamais un deuxième.
 //       La place disparaît : il repart en réserve. Il me faut l'autorisation du jour, laissée par l'appli dans « TP-place … » : sans elle, rien ne s'arme.
-//    8. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//    8. Cassure trop loin (version 7) : à la clôture, si le prix est plus loin de la ligne que la distance de ton stop, je n'entre pas.
+//       L'ordre est retiré et mon journal dit pourquoi. Avant, j'entrais au marché quel que soit le prix.
+//    9. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -39,10 +41,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "6";
+        const string Ver = "7";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v6"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v7"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -383,6 +385,8 @@ namespace cAlgo.Robots
                 if (L.Kind == 'b')
                 {
                     if (hit.T + P < now - Math.Max(P, 5 * Minute)) { Cancel(o, "💥 cassure passée (mon arrêt, ou spread trop large) : pas d'entrée en retard"); return; }
+                    // version 7 : jamais une entrée plus loin de la ligne que la distance du stop
+                    if (L.SlD > 0 && Math.Abs(px - Ln) > L.SlD) { Cancel(o, "💥 cassure trop loin de ta ligne (" + F(Math.Round(Math.Abs(px - Ln), s.Digits)) + " pts, limite " + F(L.SlD) + ") : rien n'est parti"); return; }
                     if (Wide(o, L, s)) return; // je réessaie tant que la cassure est fraîche
                     Market(o, L, s, "💥 Cassure clôturée en " + L.Ut);
                     return;

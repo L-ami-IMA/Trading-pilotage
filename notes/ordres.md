@@ -60,15 +60,18 @@
   anciens `tpR` convertis par `lnTpD`) : ils suivent la ligne, dessinés en parallèle. Échelle du graphique avec ticket : calée UNE fois
   (`OR.fit`, remis à zéro par `ordRenderNew`), pas à chaque −/+, sinon la ligne réglée reste collée au bord et les autres bougent. Armement → `CT.orLines` (moteur `lnTick` toutes les 15 s, appli visible) :
   limite recalée quand la ligne bouge (2109) ; sur OBLIQUE l'ordre expire de lui-même 15 min après son dernier recalage (appli
-  fermée = jamais d'ordre figé) et est reposé au retour ; cassure → marché (SL/TP relatifs). Ligne déplacée = l'entrée suit.
+  fermée = jamais d'ordre figé) et est reposé au retour ; cassure → marché (SL/TP relatifs). Ligne déplacée au doigt = question d'abord, puis l'entrée suit (75-ligne-armee.js).
   Fiche : `saveTrade({ ordered: { kind: 'line', status: 'armed' } })`, n° d'ordre écrit à la pose → liée par `ordLinkByOrder`.
   Rattrapage du pilote : seulement les minutes complètes APRÈS l'entrée (la minute d'entrée peut contenir des prix d'avant).
 
-- ENTRÉE PARTIE LOIN DE SA LIGNE (28/12 : entrée partie à plus de trois distances de stop de sa ligne, « j'ai dû la lancer avec mon pouce »). Reproduit, PAS corrigé, attend son accord (touche l'envoi) :
-  · CASSURE : une seule condition d'âge (clôture de moins d'une bougie, 1 h en H1, 3 h en H3), AUCUNE limite de distance. Armée alors que le prix est déjà passé, ou appli rouverte tard = entrée au marché à la clôture suivante, où que soit le prix. Le robot fait pareil (`LineStep`, 'b').
-  · LIGNE GLISSÉE AU DOIGT : « ligne déplacée = l'entrée suit », sans rien demander ; l'ordre se repose sur le nouveau prix.
-  · Pas un appui sur « Passer l'ordre » au marché : le stop serait resté à celui de la fiche. Ici il est exactement à la distance prévue de l'entrée.
-  · Proposé : pas d'entrée si le prix est à plus d'une distance de stop de la ligne, et une ligne armée déplacée demande confirmation.
+- PRIX FIXES, CASSURE CHOISIE, LIMITE DE DISTANCE, LIGNE BOUGÉE AU DOIGT (28/12, son accord : « Oui, fait tout, même le robot »). Essais : `tests/prixfixe.py`. Départ : fiche « après un signal », entrée et stop écrits à un prix ; l'appli choisissait
+  « Cassure » d'office, le robot a vendu au marché à la clôture M15, à plus de trois distances de stop de la ligne. Sa règle : « quand j'indique une entrée et un stop fixe, il ne devrait jamais prendre position » ailleurs.
+  · « Après un signal » + prix écrit (`lnPrice`) : horizontale cachée à CE prix (`geo.px`), « Retour » : une clôture du bon côté, puis limite à son prix. Pas de retour = pas de position. Entrée accrochée à une ligne : « Retour » aussi.
+  · « Cassure » seulement s'il la touche (`T.ln.me`) ; un vieux brouillon « Cassure » sans `me` redevient « Retour ». Le ticket dit : au marché, pas à ton prix.
+  · Stop et objectif écrits à un prix dans la fiche, entrée sur une ligne : ils restent à ce prix (`lnKeep`, `lk.sl.fix`, une horizontale pour l'appli et le robot) ; jamais plus loin de l'entrée que le risque accepté. Rien à suivre une fois en position.
+  · CASSURE : prix plus loin de la ligne que la distance du stop à la clôture = rien ne part (`lnFar`, robot v7 `LineStep`). Robot plus ancien : une cassure ne lui est pas confiée (`lnRobOk`), celle qu'il a déjà est reprise ; réserve comprise.
+  · LIGNE ARMÉE TIRÉE AU DOIGT (`75-ligne-armee.js`) : la ligne revient, la nouvelle est en tirets, « Laisser en place » / « Déplacer l'ordre ». Sans réponse, rien ne bouge. Une oblique qui avance avec sa pente suit seule, sans question (sa crainte : « ça loupe »).
+    Pas couvert : tracés rapportés d'un autre appareil (60-traces.js), qui remplacent la ligne.
 - PRÉVU / RÉEL SUR UNE LIGNE (28/12, `tests/risque.py`, bêta) : risque, stop, échelle et R du bilan partent de `stop0(t)`, jamais du stop de la fiche (risque affiché quatre fois trop grand). Entrée plus loin du prévu que la distance du stop = un écart.
 
 ## Positions ouvertes

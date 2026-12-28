@@ -1,5 +1,6 @@
 # Robot cTrader (cBot dans le cloud)
 
+> v7 écrite et compilée par GitHub le 28/12, pas encore installée : cassure plus loin de la ligne que la distance du stop = ordre retiré (`ordres.md`, « PRIX FIXES »).
 > En marche : la v6 (compilée par lui le 25/12, lancée dans le cloud). « v5 pas installée » ou « v6 jamais compilée » ne sont plus vrais.
 > Rien ne compile le C# ici : seul `robot/miroir-test.js`, sa copie en JS, est essayé. Toute modification du C# se reporte dans le miroir, et inversement.
 > Installation : `robot/LISEZMOI.md`. Pannes et robot : voir aussi `donnees.md`, « Pannes et solidité ».

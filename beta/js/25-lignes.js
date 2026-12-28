@@ -149,14 +149,15 @@ function lnChartDraw(x, PW, PH) {
 }
 /* une ligne par son identifiant : le trait, ou le bord d'un canal / triangle (« <trait>#0 », « #1 ») */
 function lnFind(did, list, inst) {
-  const [id, n] = String(did || '').split('#'), d = (list || []).find(x => x.id === id); if (!d) return null;
+  const [id, n] = String(did || '').split('#'), d = CV.ed && CV.ed.held && CV.ed.d.id === id ? CV.ed.orig : (list || []).find(x => x.id === id); if (!d) return null; /* ligne armée tenue au doigt : l'ordre reste où il est (75-ligne-armee.js) */
   return n === undefined ? (cvIsLine(d) ? d : null) : cvEdges(d, inst)[+n] || null;
 }
 /* géométrie à jour d'une ligne (si tu la déplaces, l'entrée suit) ; sinon celle gardée à l'armement */
 function lnGeo(s, list) { return lnFind(s.did, list || (CV.drAll || {})[s.inst] || [], s.inst) || s.geo || null; }
 const lnCopy = d => ({ type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id, ...(d.nm ? { nm: d.nm } : {}) });
 const lnIc = g => !g ? '📏' : g.type === 'h' ? '―' : /^canal/.test(g.nm || '') ? '▱' : g.nm ? '△' : '╱';
-const lnName = g => !g ? 'ligne' : `${lnIc(g)} ${g.type === 'h' ? 'horizontale' : g.nm || 'oblique'}`;
+const lnName = g => !g ? 'ligne' : g.px ? 'ton prix' : `${lnIc(g)} ${g.type === 'h' ? 'horizontale' : g.nm || 'oblique'}`;
+const lnGn = g => g && g.px ? 'ton prix' : `${g && g.type === 'h' ? 'horizontale' : (g && g.nm) || 'oblique'} ${(g && g.ut) || ''}`.trim();
 /* la ligne choisie doit passer par maintenant : trop courte, elle est prolongée vers la droite (null = impossible) */
 function lnReach(l, inst) {
   const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id); if (d && d.x0 !== undefined) { delete d.x0; cvDrSave(); } /* un ancien prolongé, choisi ici : il ne raccourcira plus (69-etats.js) */
@@ -239,6 +240,7 @@ function lkWrite(F, k, ref, inst) {
   const el = $(F.ln[k]), g = ref && lkRaw(ref, inst), s = g ? JSON.stringify({ did: ref.did, geo: lnCopy(g), inst, v: $(F[k]).value, ...(ref.m > 0 ? { m: ref.m, s: ref.s } : {}) }) : ''; if (el.value === s) return false; el.value = s; return true;
 }
 const lkBadge = (F, k) => { const f = lkForm(F, k), g = f && lkGeo(f, String($(F.inst).value).trim()); return g ? `${lnIc(g)} ${g.ut}${f.m > 0 ? ' +' + lkMTxt(f.m) : ''}` : ''; };
+const lkNoFix = K => Object.fromEntries(Object.entries(K || {}).filter(([, v]) => !(v && v.fix)));
 /* les lignes du stop et de l'objectif (s.lk) */
 const lkGeos = s => s.lk ? [lkGeo(s.lk.sl, s.inst), lkGeo(s.lk.tp, s.inst)] : [];
 /* ce qui part avec l'ordre : les lignes à suivre ensuite (27-suivi-lignes.js) */
@@ -288,16 +290,25 @@ function lnBind(T, d) {
 function lnMake(T, d) {
   const prev = T.ln || {};
   /* stop et objectif en POINTS depuis la ligne, indépendants : régler l'un ne bouge jamais l'autre (le R s'affiche à côté) */
-  T.ln = { did: d.id, geo: lnCopy(d), kind: prev.kind || (T.wait ? 'break' : 'touch'), ut: prev.ut || (LN_UTS.includes(utNear(CV.ut)) ? utNear(CV.ut) : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
+  T.ln = { did: d.id, geo: { ...lnCopy(d), ...(d.px ? { px: 1 } : {}) }, kind: prev.kind || (T.wait ? 'retest' : 'touch'), ut: prev.ut || (LN_UTS.includes(utNear(CV.ut)) ? utNear(CV.ut) : 'M15'), minN: prev.minN || 0, exp: prev.exp || 24, slD: prev.slD || '', tpD: prev.tpD || '' };
   if (!T.ln.slD) { /* par défaut : les distances de la fiche, sinon stop = 3 × la tolérance de contact et objectif = 2 × le stop */
     const pe = T.plan && ordNum(T.plan.entry), ps = T.plan && ordNum(T.plan.sl), pt = T.plan && ordNum(T.plan.tp);
     T.ln.slD = Number.isFinite(pe) && Number.isFinite(ps) ? String(+Math.abs(pe - ps).toFixed(6)) : String(3 * lnTol(d));
     if (!T.ln.tpD) T.ln.tpD = Number.isFinite(pt) && Number.isFinite(pe) ? String(+Math.abs(pt - pe).toFixed(6)) : String(2 * ordNum(T.ln.slD));
   }
+  lnKeep(T, d);
 }
+/* PRIX FIXES = PRIX FIXES (28/12, sa règle : « quand j'indique une entrée et un stop fixe… »). Stop et objectif écrits à un prix dans la fiche : ils restent à CE prix, même si l'entrée est sur une oblique.
+   Écrits comme une horizontale (`fix`), donc l'appli et le robot recomptent la distance. Seule limite : jamais plus loin de l'entrée que le risque accepté à l'armement. */
+function lnKeep(T, d) {
+  if (!T.plan || T.ln.geo.px) return; const L = lnAt(d, Date.now(), T.inst); if (!Number.isFinite(L)) return;
+  for (const k of ['sl', 'tp']) { const v = ordNum(T.plan[k]); if ((T.lk || {})[k] || !Number.isFinite(v) || !T.side || (k === 'sl' ? 1 : -1) * T.side * (L - v) <= 0) continue; T.lk = { ...T.lk, [k]: { did: 'fixe', fix: 1, geo: { type: 'h', id: 'fixe', ut: d.ut, a: { t: Date.now(), p: v } } } }; }
+}
+/* « après un signal » et un prix d'entrée écrit : une clôture du bon côté de TON prix, puis l'ordre attend CE prix. Pas de retour = pas de position */
+function lnPrice(T, p) { lnMake(T, { type: 'h', id: 'prix', px: 1, ut: 'M15', a: { t: Date.now(), p } }); }
 /* sens logique : au contact on achète un support (prix au-dessus), sur cassure on vend la cassure d'un support */
 function lnAutoSide(T, L, mid) { const above = mid > L; T.side = T.ln.kind === 'touch' ? (above ? 1 : -1) : (above ? -1 : 1); }
-function lnUnbind(T) { T.ln = null; T.type = 'mkt'; T.foc = 'price'; ordRender(); ordChartDirty(); }
+function lnUnbind(T) { T.ln = null; const e = T.plan ? ordNum(T.plan.entry) : NaN; T.type = Number.isFinite(e) ? 'px' : 'mkt'; if (T.type === 'px') T.price = ordInp(T.plan.entry); T.lk = lkNoFix(T.lk); /* venu d'une fiche : retour à SON prix, jamais au marché */ T.foc = 'price'; ordRender(); ordChartDirty(); }
 /* état du ticket en mode ligne (appelé par ordState) */
 function lnTicket(T) {
   const d = lnGeo(T.ln), now = Date.now(), L = d ? lnAt(d, now, T.inst) : NaN, K = T.lk || {}, dg = T.spec ? ordDg(T.spec) : 2;
@@ -316,10 +327,14 @@ function lnTicket(T) {
   if (s && Number.isFinite(L) && Number.isFinite(px)) {
     const beyond = s * (px - L); /* > 0 : du côté d'où l'on achète (au-dessus pour un achat au contact) */
     if (T.ln.kind === 'touch' && beyond < -tol) warn.push({ t: s > 0 ? 'Prix déjà sous la ligne : support cassé ?' : 'Prix déjà au-dessus : résistance cassée ?', heavy: 1 });
-    if (T.ln.kind !== 'touch' && -beyond < -tol) warn.push({ t: 'Prix déjà de l’autre côté : la cassure attendue est passée ?', heavy: 1 });
+    if (T.ln.kind === 'break') { const far = slD > 0 && lnFar(px, L, slD), pt = v => ordFmt(v, v >= 10 ? 0 : Math.min(dg, 1));
+      warn.push(far ? { t: `Prix déjà à ${pt(Math.abs(px - L))} pts de ta ligne : en Cassure, rien ne partira`, heavy: 1, act: 'lnret', al: 'Retour' } : { t: `Entre au marché après la clôture ${T.ln.ut}, pas à ton prix. Rien au-delà de ${pt(slD)} pts` });
+      if (!far && beyond > tol) warn.push({ t: 'Prix déjà de l’autre côté : la cassure attendue est passée ?', heavy: 1 }); }
   }
+  if (T.ln.kind === 'retest' && s) { const p = T.ln.geo.px ? 'ton prix' : 'ta ligne'; warn.push({ info: 1, t: `Attend une clôture ${T.ln.ut} ${s > 0 ? 'au-dessus de' : 'sous'} ${p}, puis entre à ${T.ln.geo.px ? 'ce prix' : 'son prix'}. Pas de retour : pas de position` }); }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
   if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
+  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot7()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 7)' });
   if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
   if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
@@ -331,7 +346,7 @@ function lnTicketHtml(T) {
   if (T.ln.tpD == null && T.ln.tpR) T.ln.tpD = String(lnTpD(T.ln)); /* brouillon d'avant : objectif en R converti en points */
   const l = T.ln, k = l.kind, b = (key, v, lab) => `<button type="button" data-ln="${key}" data-v="${v}" class="${String(l[key]) === String(v) ? 'on' : ''}">${lab}</button>`;
   const opt = k === 'touch' ? ['Passage', `${b('minN', 0, 'Prochain')}${[2, 3, 4].map(n => b('minN', n, n + 'ᵉ')).join('')}`] : ['Clôture', LN_UTS.map(u => b('ut', u, u)).join('')];
-  const way = ordRobotAlive() ? ['cloud', 'par le robot'] : ['phone', 'appli ouverte'];
+  const way = ordRobotAlive() && lnRobOk({ kind: k }) ? ['cloud', 'par le robot'] : ['phone', 'appli ouverte'];
   /* trois façons d'entrer, dessinées (‹ = revenir à « au marché / à un prix ») ; puis quand, et jusqu'à quand */
   return `<div class="ln-kind"><button type="button" class="bk" data-or="lnoff" aria-label="Ne plus entrer sur une ligne">${cvIc('chev')}</button>${[['touch', 'Contact'], ['break', 'Cassure'], ['retest', 'Retour']].map(([v, lab]) => `<button type="button" data-ln="kind" data-v="${v}" class="${k === v ? 'on' : ''}">${cvIc(({ touch: 'touch', break: 'brk', retest: 'back' })[v])}${lab}</button>`).join('')}</div>
     <div class="ln-opts"><div><small>${opt[0]}</small><span>${opt[1]}</span></div><div><small>Valable ${cvIc(way[0])}${way[1]}</small><span>${LN_EXP.map(([h, lab]) => b('exp', h, lab)).join('')}</span></div></div>`;
@@ -341,10 +356,11 @@ function lnClick(b) {
   const T = OT; if (!T) return false;
   if (b.dataset.ln) {
     const k = b.dataset.ln, v = b.dataset.v;
-    T.ln[k] = k === 'kind' || k === 'ut' ? v : Number(v);
+    T.ln[k] = k === 'kind' || k === 'ut' ? v : Number(v); if (k === 'kind') T.ln.me = 1; /* choisi par lui : « Cassure » n'arrive jamais autrement */
     if (k === 'kind') { const d = lnGeo(T.ln), q = T.spec ? ordQuote(T.spec.id) : {}, L = d ? lnAt(d, Date.now(), T.inst) : NaN; if (!T.fid && Number.isFinite(L)) lnAutoSide(T, L, (q.bid + q.ask) / 2); }
     ordVib(6); ordRenderNew(); return true;
   }
+  if (b.dataset.or === 'lnret' && T.ln) { T.ln.kind = 'retest'; T.ln.me = 1; ordVib(10); ordRenderNew(); ordChartDirty(); return true; }
   if (b.dataset.or === 'lnoff') { lnUnbind(T); return true; }
   return false;
 }
@@ -356,6 +372,10 @@ function lnPassTxt(T) {
 }
 
 /* ---------- armement ---------- */
+/* CASSURE TROP LOIN (28/12, son accord : « Oui, fait tout, même le robot ») : prix plus loin de la ligne que la distance du stop = rien ne part. Le robot v7 fait le même calcul (`LineStep`) ;
+   un robot plus ancien ne le connaît pas : une cassure ne lui est plus confiée, l'appli la garde. */
+const lnFar = (px, L, slD) => Number.isFinite(px) && Number.isFinite(L) && ordNum(slD) > 0 && Math.abs(px - L) > ordNum(slD);
+const lnRobOk = s => s.kind !== 'break' || ordRobot7();
 const lnActive = s => s && ['wait', 'placed', 'broken'].includes(s.state);
 /* l'entrée telle qu'elle sera surveillée (aussi gardée telle quelle en réserve, 64) */
 function lnRec(T, X) {
@@ -364,7 +384,7 @@ function lnRec(T, X) {
     sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
     kind: T.ln.kind, ut: T.ln.kind === 'touch' ? (LN_UTS.includes(utNear(d.ut)) ? utNear(d.ut) : T.ln.ut) : T.ln.ut, minN: T.ln.kind === 'touch' ? T.ln.minN : 0,
     ...(sfPack(T) ? { sf: sfPack(T) } : {}), ag: T.ag, exp: now + T.ln.exp * 36e5, side: X.d, lot: X.lot, slD: X.ln.slD, tpD: T.exit.m === 'tp' && X.ln.tpD > 0 ? X.ln.tpD : 0, exit: T.exit, fid: T.fid && T.fid !== '__new' ? T.fid : '',
-    lk: lkFol(T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
+    lk: lkFol(d.type === 'h' ? lkNoFix(T.lk) : T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
   };
   return s;
 }
@@ -379,11 +399,11 @@ async function lnArm(T, X) {
   await ctSave({ orLines: { ...lnPrune(), [sid]: s } });
   if (fits) await rsTrack(T, X, { sid, fid: s.fid }).catch(() => { });
   let rob = false;
-  if (typeof ordRobotAlive === 'function' && ordRobotAlive()) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
+  if (typeof ordRobotAlive === 'function' && ordRobotAlive() && lnRobOk(s)) { try { await lnRobotPlace(s); rob = true; } catch (e) { await lnSave(s, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); } }
   daRearmed(T); await gfSettle(T);
   T.state = 'done'; T.res = { kind: 'line', d: X.d, lot: X.lot, price: X.ref, sl: X.ref - X.d * X.ln.slD, tp: X.tp, fiche: !!s.fid, ln: s };
   ordDraftClear(ordSlot(T)); ordVib([30, 50, 30]); ordRenderNew();
-  toast(`🎯 Elle attend ta ligne : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
+  toast(`🎯 Elle attend ${s.geo.px ? 'ton prix' : 'ta ligne'} : ${LN_KIND[s.kind]} · valable ${LN_EXP.find(e => e[0] === T.ln.exp)?.[1] || ''}. ${rob ? '☁️ Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}`);
   ordEnsure(); gfSoon(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 function lnPrune() { /* on garde les terminées 3 jours pour l'historique de l'onglet */
@@ -422,7 +442,7 @@ async function lnTick() {
       let s0 = (CT.orLines || {})[s1.sid]; if (!lnActive(s0) || LN.off[s1.sid]) continue; /* remplie ou désarmée pendant qu'on s'occupait des autres */
       try {
         if (s0.pk) { s0 = await lnParkFind(s0); if (!s0) continue; }
-        if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive() && !(Date.now() - (s0.robotErr || 0) < 10 * 6e4)) { /* robot (re)lancé : il prend le relais */
+        if (!s0.robot && !s0.orderId && ['wait', 'broken'].includes(s0.state) && ordRobotAlive() && lnRobOk(s0) && !(Date.now() - (s0.robotErr || 0) < 10 * 6e4)) { /* robot (re)lancé : il prend le relais */
           try { await lnRobotPlace(s0); continue; }
           catch (e) { await lnSave(s0, { robotErr: Date.now(), msg: '☁️ Robot : ' + ordHuman(e) + ' · l’appli surveille tant qu’elle est ouverte' }); if (e.lost) continue; } /* réponse perdue : on relit d'abord */
         }
@@ -459,6 +479,7 @@ async function lnStep(s) {
     if (!hit) return lnSave(s, { msg: '' });
     if (s.kind === 'break') {
       if (hit.t + P < now - Math.max(P, 5 * 6e4)) return lnStop(s, 'expired', '💥 Cassure passée (appli fermée, ou spread trop large) : pas d’entrée en retard');
+      if (lnFar(px, L, s.slD)) { const n = v => ordFmt(v, v >= 10 ? 0 : 1); return lnStop(s, 'expired', `💥 Cassure trop loin de ta ligne (${n(Math.abs(px - L))} pts, limite ${n(s.slD)}) : rien n’est parti`); }
       { const sp = spWide(s.sid, s.symId, s.slD); if (sp) return lnSave(s, { msg: spMsg(sp) }); }
       return lnMarket(s, d, hit);
     }
@@ -714,6 +735,7 @@ async function lnRobotObserve(s) {
   const now = Date.now(), alive = ordRobotAlive(), o = s.orderId && OR.ord[s.orderId];
   if (o) {
     if (!alive) return lnRobotTakeBack(s);
+    if (!lnRobOk(s)) return lnRobotTakeBack(s, 'Robot à mettre à jour : l’appli garde cette cassure');
     const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
     if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
       return lnReplan(s, { geo: lnCopy(d) });
@@ -730,7 +752,7 @@ async function lnRobotObserve(s) {
   if (now > s.exp) return lnStop(s, 'expired', '⌛ Entrée sur ligne expirée');
   { const dl = await lnDealOf({ ...s, orderId: '' }, s.armT); if (dl) return lnFilled(s, String(dl.positionId)); } /* entrée faite, et déjà refermée */
   if (ordRobotCut()) { await new Promise(r => setTimeout(r, 1500)); await ordReconcile(); if (!lnActive((CT.orLines || {})[s.sid])) return; } /* peut-être ta ligne d'arrêt : sa trace le dit */
-  return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué ou cassure passée). Le détail est dans le journal du robot (cTrader → Algo).');
+  return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre : scénario terminé (invalidé, passage manqué, cassure passée ou trop loin de ta ligne). Le détail est dans le journal du robot (cTrader → Algo).');
 }
 /* nouveau plan pour le robot : l'ancien ordre doit être VRAIMENT retiré d'abord (retrait refusé = il vient peut-être de se remplir → jamais de 2ᵉ ordre) */
 async function lnReplan(s, patch) {
@@ -738,13 +760,13 @@ async function lnReplan(s, patch) {
   if (lnPosOf(s.cid)) return s;
   return lnRobotPlace(await lnSave(s, { ...patch, robot: false, orderId: '', cid: '' })); /* plus chez le robot tant que le nouveau plan n'est pas posé : si l'envoi échoue, l'entrée reste armée */
 }
-async function lnRobotTakeBack(s) {
+async function lnRobotTakeBack(s, why = 'Robot arrêté : l’appli reprend la surveillance de la ligne') {
   await lnCancelOrder(s); await ordReconcile();
   { const po = lnPosOf(s.cid) || lnPosOf(s.rcid); if (po) return lnRobotFilled(s, po); }
   { const d = await lnDealOf(s, s.armT); if (d) return lnFilled(s, String(d.positionId)); } /* le robot est entré, et c'est déjà refermé : pas de 2ᵉ entrée */
   s = await lnSave(s, { robot: false, orderId: '', cid: '', sendAt: 0, msg: '' });
-  await lnFiche(s, '☁️ Robot arrêté : l’appli reprend la surveillance de la ligne');
-  toast(`☁️ ${s.inst} : robot arrêté, l’appli reprend ton entrée sur ligne tant qu’elle est ouverte.`, true);
+  await lnFiche(s, '☁️ ' + why);
+  toast(`☁️ ${s.inst} : ${why[0].toLowerCase() + why.slice(1)}, tant qu’elle est ouverte.`, true);
   return lnStep(s);
 }
 
@@ -766,10 +788,10 @@ function lnDoneHtml() {
 }
 function lnCardHtml(s) {
     const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
-    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = (l, st) => l ? `<small>${lnIc(l.geo)} ${st && lkFixe(l.geo, s.side) ? 'fixe une fois en position' : l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
+    const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = (l, st) => l ? l.fix ? '<small>à ton prix, fixe</small>' : `<small>${lnIc(l.geo)} ${st && lkFixe(l.geo, s.side) ? 'fixe une fois en position' : l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
-      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + (s.geo && s.geo.ut || ''))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${exWaitLine(exLn(s), !(ordNum(s.slD) > 0))}${gfCard('s:' + s.sid)}
+      <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc(lnGn(s.geo))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${exWaitLine(exLn(s), !(ordNum(s.slD) > 0))}${gfCard('s:' + s.sid)}
       <div class="or-closes">${exGraphBtn('l' + s.sid)}${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */

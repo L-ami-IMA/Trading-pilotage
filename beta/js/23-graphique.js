@@ -115,7 +115,7 @@ function chartOpen() {
   if (typeof ordEnsure === 'function') ordEnsure();
 }
 function chartClose(fromPop) {
-  if (!CV.on) return; const read = luOn() ? PHO.mode.read : '';
+  if (!CV.on) return; mvOff(); const read = luOn() ? PHO.mode.read : '';
   ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
   phReset(); upReset(); idReset(); vtReset();
@@ -264,6 +264,7 @@ async function cvSet(inst, ut) {
   if (inst === CV.inst && ut === CV.ut && CV.bars.length) return;
   upLeave();
   if (ut !== CV.ut) CV.bw = cvBwFor(ut);
+  if (inst !== CV.inst) mvOff();
   CV.inst = inst; CV.ut = ut; CV.bars = []; CV.cross = null; CV.off = 0; CV.ym = null; CV.sel = null; CV.pendA = null; CV.triS = null; CV.tool = null; CV.many = false; CV.more = true; CV.endWhy = ''; upEnter(); cvDrChrome();
   if (typeof ordOnChartInst === 'function') ordOnChartInst(inst); /* le ticket libre suit l'instrument affiché */
   ctSave({ cvInst: inst, cvUt: ut }).catch(() => {});
@@ -814,6 +815,7 @@ function cvDrAll() {
   const all = cvDrVis().slice(); if (CV.ed && CV.ed.draft) all.push(CV.ed.draft);
   else if (CV.triS) all.push({ ...CV.triS, id: '_t' });
   if (NT.d && NT.isNew) all.push(NT.d);
+  if (MV.q && MV.q.inst === CV.inst) all.push({ ...MV.q.next, id: '_mv', dash: true, nt: '', nt1: '', lock: false, st: '' });
   return all;
 }
 /* intérieur des canaux et des triangles : gris léger, sous les bougies */
@@ -1242,7 +1244,7 @@ function cvDrInit() {
         : { mode: 'newA', f: p, p0: p, snap: sn, a: { t: sn.t, p: sn.p }, draft: null, base };
     } else if (CV.sel) {
       const h = cvDrHit(p.x, p.y); if (!h || h.d.id !== CV.sel || h.d.lock) return;
-      CV.selEdge = h.edge || 0; CV.ed = { mode: 'move', f: p, p0: p, d: h.d, handle: h.handle, orig: JSON.parse(JSON.stringify(h.d)), snap: null };
+      CV.selEdge = h.edge || 0; CV.ed = { mode: 'move', f: p, p0: p, d: h.d, handle: h.handle, orig: JSON.parse(JSON.stringify(h.d)), snap: null, held: mvHeld(h.d.id, CV.inst) };
     } else return;
     own.add(e.pointerId); try { cv.setPointerCapture(e.pointerId); } catch {}
     e.stopImmediatePropagation(); cvDirty();
@@ -1293,7 +1295,8 @@ function cvDrInit() {
       else { CV.pendA = ed.a; }
     } else if (ed && ed.mode === 'new') {
       CV.pendA = null; cvDrDone(ed.draft);
-    } else if (ed && ed.mode === 'move') { cvNorm(ed.d); cvDrSet(cvDrList()); if (CV.full && e.type === 'pointerup' && !ed.handle && ed.f && Math.hypot(ed.f.x - ed.p0.x, ed.f.y - ed.p0.y) < 6) { roTap(ed.p0.x, ed.p0.y); return; }
+    } else if (ed && ed.mode === 'move' && ed.held && mvAsk(ed)) { /* ligne armée : elle attend sa réponse */ }
+    else if (ed && ed.mode === 'move') { cvNorm(ed.d); cvDrSet(cvDrList()); if (CV.full && e.type === 'pointerup' && !ed.handle && ed.f && Math.hypot(ed.f.x - ed.p0.x, ed.f.y - ed.p0.y) < 6) { roTap(ed.p0.x, ed.p0.y); return; }
       if (!CV.full && ed.d.type === 'txt' && e.type === 'pointerup' && !ed.handle && ed.f && Math.hypot(ed.f.x - ed.p0.x, ed.f.y - ed.p0.y) < 6) { ed.d.ox = ed.orig.ox; ed.d.oy = ed.orig.oy; ntEdit(ed.d); return; } }
     cvDrChrome(); cvDirty();
   };
