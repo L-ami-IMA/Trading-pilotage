@@ -422,7 +422,7 @@ function ordClose(fromPop) {
   OR.sheet = false; OR.edit = null; OR.trp = null; if (OT) OT.pick = '';
   $('orSheet').classList.remove('on'); document.body.classList.remove('or-on'); document.body.style.setProperty('--or-h', '0px');
   if (!fromPop && history.state && history.state.ord) { ignorePop++; history.back(); }
-  if (plan) { OT = null; if (CV.on) chartClose(); setTimeout(() => setPTab('levels', true), 60); }
+  if (plan) { OT = null; if (CV.on) chartClose(); setTimeout(() => { setPTab('levels', true); if (cfV('tEntryPlan')) flAfter(() => flTrade('dir')); }, 60); } /* revenu du graphique : ce qui manque encore, à l'écran */
   ordEnsure(); ordChartDirty();
 }
 /* ---------- « 📈 Placer sur le graphique » (étape Trade) : entrée, stop, objectif posés au doigt, écrits dans la fiche ----------

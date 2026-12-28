@@ -179,7 +179,7 @@ function updatePrepareStatus() {
   if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
   { const xi = exposureInfo(num(v('tRisk')));
-    if (gate && xi && xi.high) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
+    if (gate && xi && xi.high && v('tEntryPlan') && v('tStop')) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
   lines.unshift(...rk.lines);
   const OA = typeof ordAvail === 'function' && ordAvail(); /* ordre envoyé d'ici : la fiche s'enregistre et se fige toute seule */
   if (!missing.length && isNew && !OA) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);

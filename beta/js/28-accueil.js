@@ -39,6 +39,10 @@ function hmSet(id, h) {
 }
 $('home').addEventListener('click', e => { for (let b = e.target; b && b.id !== 'home'; b = b.parentElement) if (b._h !== undefined) b._hit = true; }, true); /* le bloc écrit par hmSet, où qu'il soit rangé (28/12 : À faire est dans une section, un bouton « Je regarde… » y restait bloqué) */
 const hmTyping = () => { const a = document.activeElement; return !!a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && !/checkbox|radio|button/.test(a.type) && $('home').contains(a); };
+/* doigt posé sur l'Accueil : une synchro qui redessine à cet instant attend qu'il soit levé */
+var hmDown = 0;
+$('home').addEventListener('touchstart', () => { hmDown = Date.now(); }, { passive: true, capture: true });
+['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (!hmDown) return; hmDown = 0; setTimeout(() => { if (hmDirty && !hmDown && !hmTyping()) renderHome(); }, 120); }, { passive: true, capture: true }));
 document.addEventListener('focusout', e => { if (!$('home').contains(e.target)) return; setTimeout(() => { if (hmDirty && !hmTyping()) renderHome(); }, 1500); });
 setInterval(() => { if (curPage === 'home' && !document.hidden && dataLoaded && !hmTyping()) { hmHead(); hmSyncDraw(); } }, 30000); /* décompte de pause, heure de la synchro */
 
@@ -333,7 +337,7 @@ function hmHead() {
 }
 function renderHome() {
   if (OR.hold && $('home').contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt : l'appui maintenu irait dans le vide */
-  if (hmTyping()) { hmDirty = true; return; } /* ni pendant que tu écris */
+  if (hmTyping() || Date.now() - hmDown < 4000) { hmDirty = true; return; } /* ni pendant que tu écris, ni doigt posé : le toucher se perdait (28/12) */
   hmDirty = false;
   if (!settings.expoStart && num(settings.acctBase) > 0) patchSettings({ expoStart: new Date().toISOString() }).catch(() => { });
   renderProto(); hmHead(); hmSyncDraw(); renderDayPlan();

@@ -39,11 +39,13 @@ async function luKeep(how) {
   } catch (e) { PHO.busy = false; toast('Photo non enregistrée : ' + e.message, true); }
 }
 
+/* les six UT à l'écran, d'un seul tenant ; déjà visibles = rien ne bouge */
+function luSix(doux) { const a = utBlk('p', UTS[0][0]), z = utBlk('p', UTS[UTS.length - 1][0]); if (!a || !a.offsetParent) return; const bar = $('prepareStickyBar'), top = kbTop() + 8, bot = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 8, r = a.getBoundingClientRect().top, s = z.getBoundingClientRect().bottom; const d = r < top || s - r > bot - top ? r - top : s > bot ? s - bot : 0; if (Math.abs(d) > 1) scrollTo({ top: Math.max(0, scrollY + d), behavior: doux ? 'smooth' : 'auto' }); }
 /* « Terminé », « Mes UT », « Capturer » : retour à la liste, toutes les UT refermées (26/12, 22 h 12), les six à l'écran, celle qu'il vient de faire s'éclaire un instant */
 function luHome(k, popped) {
   if (curPage !== 'prepare') go('prepare', true); if (pTab !== 'uts') setPTab('uts');
   UTS.forEach(([u]) => { const L = newPUT[u].images; for (let i = L.length - 1; i >= 0; i--) if (!rowFilled(L[i])) L.splice(i, 1); }); utOpen.clear(); renderAllPUT(); saveDraftT();
-  const see = () => { const a = utBlk('p', UTS[0][0]), z = utBlk('p', UTS[UTS.length - 1][0]); if (!a || !a.offsetParent) return; const bar = $('prepareStickyBar'), top = kbTop() + 8, bot = (bar && bar.offsetHeight ? bar.getBoundingClientRect().top : innerHeight) - 8, r = a.getBoundingClientRect().top, s = z.getBoundingClientRect().bottom; const d = r < top || s - r > bot - top ? r - top : s > bot ? s - bot : 0; if (Math.abs(d) > 1) scrollTo(0, Math.max(0, scrollY + d)); };
+  const see = () => luSix();
   const t0 = Math.max(Date.now(), LU.hold); /* un deuxième toucher ignoré n'est pas une reprise en main */
   phThen(!!popped, () => requestAnimationFrame(() => { see(); const b = utBlk('p', k); if (b) { b.classList.add('flash'); setTimeout(() => b.classList.remove('flash'), 900); } setTimeout(() => { if (kbTouch <= t0) see(); }, 480); })); /* 2e fois : le clavier a fini de se fermer */
 }

@@ -127,7 +127,7 @@ ppWipe('ppClear', () => clearT());
 /* changement d'étape : l'écran glisse dans le sens du parcours et repart d'en haut */
 function ppStepShown(sc, from, to, scroll, sit) {
   const O = PP_ORDER, root = $('prepPos');
-  document.body.dataset.pt = to;
+  document.body.dataset.pt = to; if (to !== from && typeof flToasts === 'function') flToasts();
   const pn = root.querySelector(`.ppanel[data-pp="${to}"]`), d = O.indexOf(to) - O.indexOf(from);
   if (pn && d && scroll) { pn.style.setProperty('--dx', (d > 0 ? 22 : -22) + 'px'); pn.classList.remove('slid'); void pn.offsetWidth; pn.classList.add('slid'); }
   /* toujours en haut de la page (27/12) : avant, on visait la place des étapes à l'écran ; une fois collées en haut, elle valait « là où tu es », donc le bas */

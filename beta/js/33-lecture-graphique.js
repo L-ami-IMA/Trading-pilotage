@@ -94,7 +94,7 @@ function rdTrend(mode, uts, dir) {
 
 /* ---------- le vrai graphique, en petit : bougies grises (décor), tes lignes jaunes, tes trois prix en couleur ---------- */
 function rdChart(o) {
-  const all = rdBars(o.inst, o.ut), W = 360, H = 172, AX = 64, N = 58, P = cvPer(o.ut); if (!all || all.length < 10) return '';
+  const all = rdBars(o.inst, o.ut), W = 360, H = o.h || 172, AX = 64, N = 58, P = cvPer(o.ut); if (!all || all.length < 10) return '';
   const B = all.slice(-N), last = B[B.length - 1], FW = 9, bw = (W - AX) / (B.length + FW), lv = [['e', o.E], ['s', o.S], ['t', o.T]].filter(x => Number.isFinite(x[1]));
   let lo = Math.min(...B.map(b => b.l)), hi = Math.max(...B.map(b => b.h)); const span = hi - lo || 1;
   lv.forEach(([, v]) => { if (v > lo - 1.2 * span && v < hi + 1.2 * span) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); /* un niveau très loin n'écrase pas les bougies */

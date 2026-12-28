@@ -68,10 +68,10 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 
 | Tu touches à… | Code (`beta/js/`) | Lire |
 |---|---|---|
-| Graphique, traits, unités de temps, couleurs, second regard, notes écrites, brouillon / au propre / ancien, « Annuler » | 23, 27, 42, 46, 47, 63, 69, 77 | `notes/graphique.md` |
+| Graphique, traits, unités de temps, couleurs, second regard, notes écrites, brouillon / au propre / ancien, « Annuler » | 23, 27, 42, 46, 47, 63, 69, 78 | `notes/graphique.md` |
 | Ordres, lignes, positions, exposition, garde-fous, réserve | 21, 24 à 27, 41, 48 à 51, 61, 62, 64, 75 | `notes/ordres.md` (« Fiabilité » d'abord) |
 | Robot cloud | `robot/` et 25, 27, 48, 51, 64 | `notes/robot.md`, puis `notes/ordres.md` |
-| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76 | `notes/ecrans.md` |
+| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76, 77 | `notes/ecrans.md` |
 | Photos, lecture d'une UT, éditeur de captures | 01 (`openLightbox`), 17, 43, 44, 70, 71 | `notes/photos.md` |
 | Envies, phrases, bilan, plan du jour, mise | 18, 19, 36 à 38, 57, 58 | `notes/comportement.md` |
 | Sauvegarde, repartir à zéro, clé cTrader, coupures, tracés entre appareils | 01, 07, 56, 59, 60, 68 | `notes/donnees.md` |
@@ -89,6 +89,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 - Surfaces sombres sans cadres imbriqués, coins 13 à 22 px, icônes au trait (`cvIc`, `hmIc`, `ppIc`, `ieIc`), pas d'emojis visibles.
 - Tout sous le pouce, UN gros bouton par écran, touches ≥ 40 px, une info à un seul endroit.
 - Un retour (visuel + vibration) à chaque toucher ; rien ne bouge sous le doigt.
+- Après une réponse, la suite est entière à l'écran (`flSee`, 77) ; déjà visible = rien ne bouge. Nouveau parcours = une ligne dans `tests/enchaine.py`.
 - États d'un ordre, mots exacts : « Attend un prix », « Attend ta ligne », « En réserve ». Montants sans décimales inutiles (`fmM`).
 - UT des fiches : W1, D1, H3, H1, M15, M5. Le graphique a en plus 4H, M10, M2. La clé s'écrit « 4H », JAMAIS « H4 » (converti en H3).
 

@@ -145,7 +145,7 @@
   · Deux doigts : zoom même avec un outil en main ou un doigt sur le trait choisi (2ᵉ doigt dans les 350 ms, `CV.join`) ; et le graphique suit les deux doigts quand ils glissent.
   · Réticule : reste au lever, se pousse de n'importe où sans être sous le doigt, un toucher le ferme. Sa case dit aussi la taille de la bougie et la distance au prix, en points.
   · Trait choisi en bas : l'échelle remonte juste assez pour le voir au-dessus de ses réglages (`cvSelSee`), et revient après (`cvSelBack`), sauf s'il l'a bougée.
-  · « Annuler » (`77-annuler.js`) : 8 s après chaque geste sur un trait, 20 pas. Branché dans `cvDrSet`. JAMAIS sur un trait dont dépend un ordre, une réserve ou une position.
+  · « Annuler » (`78-annuler.js`) : 8 s après chaque geste sur un trait, 20 pas. Branché dans `cvDrSet`. JAMAIS sur un trait dont dépend un ordre, une réserve ou une position.
   · Barre et roue : mêmes mots (Dupliquer, Verrouiller / Libérer, Supprimer, Raccourcir / Infini). Une phrase devant la rangée des UT du Style : essayée, retirée, elle agrandissait la palette (il la veut petite).
 
 ## Graphique plus fin

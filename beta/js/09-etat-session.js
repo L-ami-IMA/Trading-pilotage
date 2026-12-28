@@ -153,6 +153,7 @@ async function quickAct(level, urge) {
     $('tUrge').value = $('tUrgeRange').value = urge;
     renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
     toast(isRed(entry) ? `État chaud enregistré : pause de ${cfgN('pause')} min.` : 'État enregistré.');
+    flAfter(() => flSee('.ckin:not(.act-ck)')); /* la question qui suit, en entier */
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
 document.querySelectorAll('.qs').forEach(b => b.onclick = () => quickAct(+b.dataset.l, +b.dataset.u));

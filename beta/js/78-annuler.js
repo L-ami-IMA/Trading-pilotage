@@ -1,5 +1,5 @@
 /* ==========================================================================
-   77 — « ANNULER » SUR LE GRAPHIQUE (28/12 au soir, sa demande : rendre les outils du graphique plus faciles)
+   78 — « ANNULER » SUR LE GRAPHIQUE (28/12 au soir, sa demande : rendre les outils du graphique plus faciles)
    Avant : un trait bougé, inversé, recoloré ou tracé par erreur ne se rattrapait pas ; seul un trait effacé avait son « Remettre ».
    · Un bouton « Annuler » sous le pouce pendant 8 s après chaque geste sur un trait, en vue normale comme en grand. Plusieurs pas en arrière (20).
    · Tout passe par `cvDrSet` : on compare les traits avant / après, donc un nouveau geste est couvert sans rien ajouter ici.
