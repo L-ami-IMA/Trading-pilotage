@@ -210,11 +210,11 @@
     return { N: n, NR: nR, Brk: brk, Armed: armed };
   }
   const Per = ut => ut === 'M5' ? 5 * Minute : ut === 'M15' ? 15 * Minute : ut === 'H3' ? 3 * Hour : Hour;
-  function UtBars(ut, armT, nw) {
+  function UtBars(ut, armT, nw, live) {
     const code = ut === 'M5' ? 5 : ut === 'M15' ? 7 : 9, baseP = ut === 'M5' ? 5 * Minute : ut === 'M15' ? 15 * Minute : Hour, grp = ut === 'H3' ? 3 : 1;
     const b = S().bars(code, 0, nw + Minute), res = [];
     for (const x of b) {
-      if (x.t + baseP > nw) continue;
+      if (x.t > nw || (x.t + baseP > nw && !live)) continue;
       if (grp === 1) { res.push({ T: x.t, H: x.h, L: x.l, C: x.c }); continue; }
       const g = Flr(x.t, 3 * baseP) * 3 * baseP, last = res[res.length - 1];
       if (last && last.T === g) { last.H = Math.max(last.H, x.h); last.L = Math.min(last.L, x.l); last.C = x.c; } else res.push({ T: g, H: x.h, L: x.l, C: x.c });
@@ -296,7 +296,7 @@
     } else {
       if (closed.some(b => clo(b) < -tol)) { Cancel(o, 'clôture de l’autre côté', 'c'); return; }
       if (L.MinN > 0 && parked) {
-        const r = Events(L, B.slice(Math.max(0, B.length - 300)), Pp, nw);
+        const H = V8 ? UtBars(L.Ut, L.ArmT, nw, true) : B, r = Events(L, H.slice(Math.max(0, H.length - 300)), Pp, nw);
         if (r.N >= L.MinN) { Cancel(o, 'Nᵉ passage déjà eu lieu', 'n,' + L.MinN); return; }
         if (r.N < L.MinN - 1) { Say('w' + o.Id, r.N + ' passage(s)'); return; }
         if (!r.Armed) { Say('w' + o.Id, 'passage en cours'); return; }

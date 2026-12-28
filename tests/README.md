@@ -48,4 +48,4 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `portee.py` (1 min 30) : le rebond possible par passage sur des bougies connues, montré dans la décision sans juger, réseau lent ou refus ; le ratio dans Évolution.
 - `retournement.py` (1 min 30) : la règle « Elle se retourne » sur tous ses cas, puis au doigt, à l'achat et à la vente.
 - `risque.py` (30 s) : entrée sur ligne partie loin du prix prévu : risque, stop, échelle et R comptés depuis le stop réellement en place.
-- `prixfixe.py` (2 min) : prix fixes gardés, « Cassure » jamais d'office, limite de distance (appli, robot v7, robot v6), ligne armée tirée au doigt.
+- `prixfixe.py` (2 min) : prix fixes gardés, « Cassure » jamais d'office, limite de distance (appli, robot v8, robot v6), ligne armée tirée au doigt.

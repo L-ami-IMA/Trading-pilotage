@@ -54,6 +54,12 @@ jobs:
           - { nom: 'Ordres 1', liste: 'ordres fiabilite multi suiveur ligne' }
           - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries' }
           - { nom: 'Réserve', liste: 'reserve enchaine' }
+          - { nom: 'Cohérence des ordres', liste: 'coherence' }
+          - { nom: 'Cohérence, grille 1', liste: 'grille1' }
+          - { nom: 'Cohérence, grille 2', liste: 'grille2' }
+          - { nom: 'Cohérence, grille 3', liste: 'grille3' }
+          - { nom: 'Cohérence, grille 4', liste: 'grille4' }
+          - { nom: 'Cohérence, grille 5', liste: 'grille5' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
           - { nom: 'Graphique', liste: 'plein couleurs historique rond pouce notes notetrait traces etats cadre' }

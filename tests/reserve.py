@@ -90,5 +90,30 @@ with sync_playwright() as pw:
     # 18. tailles
     for w,h in ((320,640),(360,740),(844,390),(768,1024)):
         ctx,p,e=mk(b,w=w,h=h); tk(p,24230,24130,24430,1); q=p.locator('[data-hold=reserve]'); q.scroll_into_view_if_needed(); o="()=>[...document.querySelectorAll('#orPanel *')].filter(e=>{const r=e.getBoundingClientRect();return r.width&&(r.right>innerWidth+.5||r.left<-.5)}).length"; T(f'{w} px : le ticket ne déborde pas',p.evaluate(o)==0,p.evaluate(o)); p.evaluate("rsPut()"); p.wait_for_timeout(800); put(p,24220,24120,24420,1); p.evaluate("mlShow('r'+rsList()[1].id)"); p.wait_for_timeout(900); T('… ni la carte',p.evaluate(o)==0,p.evaluate(o)); p.evaluate("()=>{ordClose();go('journal');jGo('wait')}"); p.wait_for_timeout(500); c=p.evaluate("()=>[...document.querySelectorAll('#journal .jsteps span,#jWait .ml-r b')].filter(e=>e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)"); T('… ni le Journal',not c and p.evaluate("document.documentElement.scrollWidth<=innerWidth"),c); fin(e,ctx)
+    # 19. retour, et « à ton prix » (28/12) : la clôture n'est que la première étape ; trop tard seulement si le prix est revenu, ou si la cassure a raté. Appli, puis robot
+    PX="""async([kind,L,px])=>{const n=Date.now(),d={type:'h',id:px?'prix':'gz',ut:'M15',a:{p:L,t:n-72e5},tol:5,...(px?{px:1}:{})};await cvDrLoad();if(!px)CV.drAll={...CV.drAll,DAX:[...(CV.drAll.DAX||[]),d]};
+ ordOpen({inst:'DAX',side:1,type:'px',lot:'1',fresh:true});OT.ln={did:d.id,geo:d,kind,me:1,ut:'M5',minN:0,exp:24,slD:'100',tpD:'200',auto:false};ordRenderNew()}"""
+    H0="()=>{const D=Date.now.bind(Date);window.__dt=0;Date.now=()=>D()+__dt;const F=__FK;F.still=true;F.wig=.5;F.spotMs=20;window.__P=[[0,F.px]];F.path=m=>{let v=__P[0][1];for(const [t,x] of __P)if(m*6e4>=t)v=x;return v}}"
+    def va(p,v,rob): # le prix va à v, une clôture M5 passe
+        p.evaluate("v=>{const P=3e5,n=Date.now();__FK.px=v;__P.push([Math.ceil(n/P)*P-6e4,v]);__dt+=Math.ceil(n/P)*P+3e4-n;__FK.socks.forEach(s=>s.out(2131,{symbolId:101,bid:Math.round(v*1e5),ask:Math.round((v+1)*1e5)}));LN.bars={};RD.C={}}",v); p.wait_for_timeout(400)
+        if rob: p.evaluate("()=>{for(let i=0;i<8;i++)__RB.tick()}")
+        tick(p,4)
+    for rob in (0,1):
+        w='robot' if rob else 'appli'
+        for nom,px,suite,fin_ in (('Retour',0,[24360],1),('« À ton prix »',1,[24360],1),('Retour, prix déjà revenu',0,[24360,24325],0),('« À ton prix », pas encore cassé',1,[24312],2)):
+            ctx,p,e=mk(b,extra='\n'+MI if rob else ''); p.evaluate(H0)
+            if rob: p.evaluate("async()=>{__RB.start();await ordReconcile()}"); p.wait_for_timeout(500)
+            p.evaluate(PX,['retest',24330,px]); p.wait_for_timeout(1000); trois(p); p.wait_for_timeout(150); p.evaluate("rsPut()"); p.wait_for_function("OT&&OT.state==='done'",timeout=8000); i=p.evaluate("OT.res.id"); p.evaluate("ordClose()"); tick(p,3)
+            T(f'{w}, {nom} : en réserve, il manque de la place',say(p,i).startswith('room'),say(p,i))
+            for v in suite: va(p,v,rob)
+            s=say(p,i); T('… '+('toujours valable' if fin_ else 'trop tard, et la vraie raison'),s.startswith('room') if fin_ else (s.startswith('past') and 'déjà revenu' in s),s)
+            maj(p,BE)
+            for _ in range(5):
+                if rob: p.evaluate("()=>{for(let k=0;k<8;k++)__RB.tick()}")
+                tick(p,2); p.evaluate("ordC().then(()=>lnTick())"); p.wait_for_timeout(300)
+            r=p.evaluate("i=>{const r=rsGet(i);return r?r.st:''}",i); q=[x for x in app(p) if x[0]>20000]
+            T('… la place revient : '+{1:'un seul ordre, à son prix',0:'rien ne part',2:'armée, elle attend la cassure'}[fin_],(r=='armed' and q==[[24330,24230]]) if fin_==1 else (r!='armed' and q==[]) if fin_==0 else (r=='armed' and q==[]),(r,app(p),p.evaluate("window.__RB?__RB.log.slice(-4):RS.err"))); fin(e,ctx)
+    # désarmée puis reprise : « à ton prix » n'est pas un trait effacé
+    ctx,p,e=mk(b); x=p.evaluate("""async()=>{await cvDrLoad();const n=Date.now(),e={at:n-6e5,...daOfLine({sid:'z',inst:'DAX',side:1,lot:1,kind:'retest',ut:'M5',minN:0,state:'wait',armT:n-6e5,exp:n+72e5,symId:101,geo:{type:'h',id:'prix',px:1,ut:'M15',a:{p:24500,t:n-7e6},tol:5},did:'prix',slD:100,slD0:100,tpD:200,exit:{m:'tp'}},'line')};daState(e);await new Promise(r=>setTimeout(r,2500));daGo(e);await new Promise(r=>setTimeout(r,1500));const X=ordState(OT);return [daState(e).st,OT.ln.kind,X.ref,X.sl,X.miss]}"""); T('entrée « à ton prix » désarmée : elle se reprend, mêmes prix',x==['ok','retest',24500,24400,[]],x); fin(e,ctx)
     b.close()
 print(f'\n{sum(R)}/{len(R)}')

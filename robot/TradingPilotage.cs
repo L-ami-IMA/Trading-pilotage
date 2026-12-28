@@ -25,7 +25,8 @@
 //       a. prix revenu de l'autre côté de la ligne = rien ne part ; il la repasse dans les 5 min : elle compte encore ;
 //       b. plus de 5 min après la clôture = rien ne part (avant : jusqu'à une bougie entière) ;
 //       c. un stop ou un objectif qui a SA place (prix écrit dans la fiche, ou ligne) y reste ; le lot baisse si le stop est plus loin de l'entrée que prévu ;
-//       d. je laisse la raison de chaque retrait dans une marque « TP-suit <cid> F=… » : l'appli te la dit avec les mêmes mots que si elle avait décidé elle-même.
+//       d. « dès le Nᵉ passage » compte aussi la bougie en cours, comme l'appli et le graphique (avant : jusqu'à une bougie de retard) ;
+//       e. je laisse la raison de chaque retrait dans une marque « TP-suit <cid> F=… » : l'appli te la dit avec les mêmes mots que si elle avait décidé elle-même.
 //   10. Ordre que le prix doit franchir (version 8) : c'est un stop limite, avec un écart maximum. Je le garde quand je le déplace.
 //   11. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
@@ -414,7 +415,8 @@ namespace cAlgo.Robots
                 if (closed.Any(b => clo(b) < -tol)) { Cancel(o, "clôture de l'autre côté de la ligne : contact annulé", "c"); return; }
                 if (L.MinN > 0 && parked)
                 {
-                    var hist = B.Skip(Math.Max(0, B.Count - 300)).ToList();
+                    var hist = UtBars(o.SymbolName, L.Ut, L.ArmT, now, true); // version 8 : la bougie en cours compte aussi pour les passages, comme sur ton graphique
+                    hist = hist.Skip(Math.Max(0, hist.Count - 300)).ToList();
                     var r = Events(L, hist, P, now);
                     if (r.N >= L.MinN) { Cancel(o, "le " + L.MinN + "ᵉ passage a déjà eu lieu sans toi", "n," + L.MinN); return; }
                     if (r.N < L.MinN - 1) { Say("w" + o.Id, "🎯 " + o.SymbolName + " #" + o.Id + " : " + r.N + " passage(s), j'attends le " + (L.MinN - 1) + "ᵉ avant le tien"); return; }
@@ -699,7 +701,7 @@ namespace cAlgo.Robots
         }
 
         // bougies CLOSES de l'UT (H3 = H1 regroupées par 3 h UTC, comme l'appli), depuis avant l'armement
-        List<Bar1> UtBars(string sym, string ut, long armT, long now)
+        List<Bar1> UtBars(string sym, string ut, long armT, long now, bool live = false)
         {
             TimeFrame tf = ut == "M5" ? TimeFrame.Minute5 : ut == "M15" ? TimeFrame.Minute15 : TimeFrame.Hour;
             long baseP = ut == "M5" ? 5 * Minute : ut == "M15" ? 15 * Minute : Hour;
@@ -714,7 +716,7 @@ namespace cAlgo.Robots
             for (int i = 0; i < b.Count; i++)
             {
                 long t = Ms(b.OpenTimes[i]);
-                if (t + baseP > now) continue; // bougie en cours : l'appli ne la compte pas non plus
+                if (t + baseP > now && !live) continue; // bougie en cours : elle ne compte que pour les passages
                 double h = b.HighPrices[i], l = b.LowPrices[i], c = b.ClosePrices[i];
                 if (grp == 1) { res.Add(new Bar1 { T = t, H = h, L = l, C = c }); continue; }
                 long g = Flr(t, 3 * baseP) * 3 * baseP;
