@@ -29,6 +29,20 @@ with sync_playwright() as pw:
     p.evaluate("go('journal');jGo('done')"); p.wait_for_timeout(300)
     p.evaluate("""()=>{const f=document.querySelector('#jFrise'),r=f.getBoundingClientRect(),t=(x)=>new Touch({identifier:1,target:f,clientX:x,clientY:r.top+40});const ev=(k,x)=>f.dispatchEvent(new TouchEvent(k,{bubbles:true,cancelable:true,touches:k==='touchend'?[]:[t(x)],changedTouches:[t(x)]}));ev('touchstart',300);for(let x=290;x>100;x-=20)ev('touchmove',x);ev('touchend',100)}"""); p.wait_for_timeout(500); T('glisser sur la frise ne change pas d’écran',p.evaluate('[curPage,jStep]')==['journal','done'])
     print(' erreurs',e); T('aucune erreur',not e); ctx.close()
+    # beaucoup d'écarts : dire quoi faire, une seule barre réagit, défiler ne choisit rien (28/12)
+    ctx,p,e=opened(b,'calme',448,867); p.evaluate(lire('donnees-ecarts.js')); p.evaluate("go('evolution')"); p.wait_for_timeout(700)
+    tx=p.locator('#evTop').inner_text(); T('jamais « stable » à 1 sur 30','stable' not in tx and '1 sur 30 dans tes règles' in tx and 'Ce qui casse le plus' in tx)
+    T('pas d’éclair sur tout l’encadré',p.evaluate("getComputedStyle($('evSlope')).webkitTapHighlightColor")=='rgba(0, 0, 0, 0)')
+    bx=p.locator('#evSlope').bounding_box(); tape=lambda i:(p.touchscreen.tap(bx['x']+bx['width']*(i+.5)/5,bx['y']+90),p.wait_for_timeout(250)); op=lambda:p.evaluate("[...document.querySelectorAll('.es-c')].map(c=>c.classList.contains('on')+getComputedStyle(c.querySelector('i')).opacity)")
+    y0=p.locator('#evWork').bounding_box()['y']; tape(1); T('une seule barre choisie',op()==['false1','true1','false1','false1','false1']); T('rien ne saute dessous',abs(p.locator('#evWork').bounding_box()['y']-y0)<1); T('causes comptées','fois' in p.locator('#evCap').inner_text())
+    n1=p.evaluate("evB[1].T.length"); p.tap('[data-ev-wk]'); p.wait_for_timeout(900); T('« Fermer » visible sous les onglets',p.locator('[data-ev-wk]').bounding_box()['y']>=(lambda q:q['y']+q['height'])(p.locator('#eTabs').bounding_box())); T('positions de la semaine',p.locator('#evWk .jr').count()==min(8,n1)); p.tap('[data-ev-wk]'); p.wait_for_timeout(200); T('refermées',p.locator('#evWk .jr').count()==0)
+    p.evaluate("scrollTo(0,0)"); p.wait_for_timeout(200); bx=p.locator('#evSlope').bounding_box(); tape(1); T('retoucher relâche',not any(x.startswith('true') for x in op()))
+    p.evaluate("""()=>{const c=document.querySelector('.es-c'),r=c.getBoundingClientRect(),f=(k,y)=>c.dispatchEvent(new PointerEvent(k,{bubbles:true,pointerId:5,pointerType:'touch',clientX:r.left+20,clientY:y}));f('pointerdown',r.top+60);f('pointermove',r.top+50);f('pointercancel',r.top+40)}"""); T('défiler ne choisit rien',not any(x.startswith('true') for x in op()))
+    r=p.evaluate("evReach('position saisie après coup',trades,{n:30,ok:1})"); k=p.evaluate("trades.filter(t=>{const b=evBk(t);return b.length===1&&b[0]===0}).length"); T('à ta portée = un seul écart',f'{k} à ta portée' in r)
+    T('à refaire : une position tenue',p.evaluate("jTone(trades.find(t=>t.id===document.querySelector('.ev-m').dataset.evT))")=='ok'); T('remises à zéro sur une ligne',p.locator('#evStairs li.z').count()==1)
+    p.locator('.ev-m').tap(); p.wait_for_timeout(500); T('à refaire → fiche',vis(p,'#tDetail')); p.evaluate("go('evolution');setETab('mind')"); p.wait_for_timeout(300); p.tap('[data-ev-act]'); p.wait_for_timeout(500); T('mental vide → dire comment je suis',vis(p,'#activation'))
+    p.evaluate("go('prepare')"); p.wait_for_timeout(300); T('« Les lire » de taille normale',p.evaluate("(()=>{const h=$('utModeHint'),w=h.closest('.pp-mode'),o=h.innerHTML;h.innerHTML='<button class=linkbtn>Les lire</button>';const c=getComputedStyle(h.firstChild).minHeight;h.innerHTML=o;return !!w&&c})()")=='40px')
+    T('aucune erreur (écarts)',not e); ctx.close()
     for w in (360,320,768):
         ctx,p,e=opened(b,'plein',w); p.evaluate(RICH); p.evaluate("go('evolution')"); ov=[]
         for k in ('week','disc','stats','mind'):

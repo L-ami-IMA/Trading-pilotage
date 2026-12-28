@@ -237,6 +237,10 @@
 - ÉVOLUTION (`beta/js/31-evolution.js`, refonte du 22/12, à sa demande : même esprit). `renderEvolution` est là, tout en `ev*`, style « ÉVOLUTION » en fin d'`app.css`. Onglets d'abord (clés inchangées
   week / disc / stats / mind = Bilan / Règles / Résultats / Mental), période (`ePer`), puis UNE réponse en titre (`evHead`) et UN dessin.
   · LA PENTE (`evSlope`) : une colonne par jour / semaine / mois, remplie à hauteur de la PART de règles tenues, jamais du nombre de trades. Le titre suit le dessin (2ᵉ moitié de la période face à la 1ʳᵉ), la période d'avant est écrite à côté.
+  · Sous 50 % : plus de « stable », mais « 1 sur 29 dans tes règles » puis ce qui casse le plus (`evLever`, les 5 règles). « À travailler en premier » montre la part « à ta portée » (`evReach` : positions dont c'est le SEUL écart).
+    « À refaire » (`evModel`) : la dernière position où tout a tenu, choisie par la date, jamais par le gain.
+  · Toucher une barre (28/12) : elle seule prend un liseré, les autres ne bougent pas ; appui bref = choisir ou relâcher, glisser de côté = parcourir, défiler ne choisit rien. « Voir » ouvre ses positions dessous. L'éclair bleu du navigateur est coupé sur tout l'écran : tout élément ajouté ici doit donc réagir lui-même.
+  · Rouge adouci (`--bdq`) sur les grandes surfaces, vert inchangé. Les « Compteur à zéro » du droit d'exposition tiennent sur une ligne.
   · Mêmes couleurs et mêmes comptes que le Journal (`evCnt` → `jTone`) ; un résultat s'écrit en blanc. Violet = lecture du marché (à ne pas confondre avec la discipline).
   · Résultats : deux lignes (règles tenues / écarts), au doigt ; face à face seulement avec `CMP_MIN` positions de chaque côté, les autres nommés en une phrase. Détail rare replié (`evLane`, conclusion sur la ligne).
   · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).
