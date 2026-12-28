@@ -233,7 +233,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
   if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq,#cfCards,#cfMir')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
-  setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
+  if (b.closest('#prepPos :is([data-for=tDirection],[data-for=tExitMode],[data-for=tMode])')) return; /* étape Trade : 77-suite.js, un seul moteur par écran */
+  const t0 = Date.now(); setTimeout(() => { if (kbTouch > t0 || b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
 
 

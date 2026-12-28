@@ -121,7 +121,7 @@ function bilCard(p) {
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-bl]'), c = b && b.closest('[data-bil]'); if (!c || c.classList.contains('busy')) return;
   const id = c.dataset.bil, k = b.dataset.bl, t = trades.find(x => x.id === id); if (!t) return; ordVib(8);
-  if (['yes', 'partial', 'no'].includes(k)) { BIL[id] = k; b.classList.add('on'); setTimeout(() => renderHome(), 120); return; }
+  if (['yes', 'partial', 'no'].includes(k)) { BIL[id] = k; b.classList.add('on'); setTimeout(() => { renderHome(); flAfter(() => flSee(`[data-bil="${id}"]`), 30, 0); }, 120); return; }
   c.classList.add('busy'); document.activeElement?.blur();
   const les = k === 'save' ? c.querySelector('[data-bl-t]').value.trim() : '', v = BIL[id], at = new Date().toISOString(), F = bfFacts(t);
   const rec = { ...t, close: { ...t.close, plan: v, ...(les ? { lesson: les } : {}), ...(F.read && !(t.close || {}).read ? { read: F.read, readBy: 'faits' } : {}) }, events: [...(t.events || []), { date: at, label: `Bilan : plan ${{ yes: 'respecté', partial: 'respecté en partie', no: 'non respecté' }[v]}` }], updated: at };

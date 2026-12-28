@@ -127,6 +127,17 @@
     sans idée, la fiche elle-même, comme avant. Les situations déjà figées dans une fiche (`t.sits`) ne changent pas.
   · Enlevé : la jauge d'état et « Analyse faite en état tendu » du formulaire Analyse (l'état est toujours gardé dans l'idée, `aState`), la question « opportunité ou attente ? » (déduite), « Remplacer le brouillon ? » (plus rien n'est perdu).
 
+## La suite vient à lui
+
+- LES ENCHAÎNEMENTS (28/12, 18 h 10 : « que je ne perde pas de temps à cliquer, à remonter, à changer »). `77-suite.js` : `flSee` (le plus petit mouvement qui montre la suite en entier ; déjà visible = rien), `flAfter` (après la barre et le clavier ; rien s'il a retouché l'écran), `flTrade` (étape Trade : ce qui manque APRÈS ce qu'il vient de toucher, jamais en arrière). Essais : `tests/enchaine.py`, à compléter pour tout nouveau parcours.
+  · Arriver sur une étape = toujours en haut de la page (sa règle du 27/12) ; `flSee` ne sert qu'après une réponse.
+  · Marché : instrument choisi → les six UT à l'écran (`luSix`). La phrase sous la structure garde sa hauteur : les lignes ne glissent plus.
+  · Trade : sens → prix ; touche du clavier : entrée → stop → seulement ce qui est VIDE (`flKey`). Objectif vide = le clavier se ferme sur « 1 R, 2 R… ». Avant, il s'ouvrait sur le risque déjà rempli. Retour du graphique : ce qui manque est à l'écran.
+  · Confrontation : graphique plus court et « C'est bien ça » collé au-dessus de la barre (`--barb`) ; « C'est franc » → le verdict entier.
+  · Accueil : ligne ouverte, « Mon état », 2ᵉ question du bilan en entier ; état dit → retour à l'anneau. Doigt posé = pas de redessin (`hmDown`) : une synchro à cet instant faisait perdre le toucher.
+  · Un message vert d'avant s'en va quand on change d'écran ou d'étape (`flToasts`) ; alertes et « Annuler » restent. Le rappel « au-dessus de ta médiane » attend l'entrée et le stop.
+  · PIÈGE : `revealNextQ` (18) fait la même chose pour les autres écrans. Un seul moteur par écran, sinon la page bouge deux fois.
+
 ## Préparer sous le pouce
 
 - PRÉPARER SOUS LE POUCE (26/12, 0 h 55, ses remarques). Essais : `tests/photo.py`, `preparer.py`, `onglets.py`.

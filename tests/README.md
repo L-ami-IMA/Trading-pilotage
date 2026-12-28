@@ -21,6 +21,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `paroles.py` (25/12, environ 1 min 30) : les phrases (nombre, doublons, longueur, banalités interdites), leur rotation, le moment où elles viennent, celles qu'il écrit.
 - `idees.py` (24/12 au soir, environ 3 min) : une idée = un seul fil. Fiche unique et « Garder », « J'attends » surveillé (touche, clôture, oblique, rattrapage après 4 jours), idées sur le graphique, lectures comptées, leçon devant un setup pareil, point du matin. Prix imposés sur BTC, coté tout le temps : l'essai ne dépend pas de l'heure.
 - `niveau.py` (4 min 30) : contre la tendance jusqu'à un niveau (figure cassée, objectif, traits rangés, achat et vente), et la Confrontation allégée selon la situation.
+- `enchaine.py` (3 min) : ses parcours suivis au doigt ; à chaque pas, la suite est touchable sans défiler, rien ne glisse sous le doigt, un toucher n'est jamais perdu.
 - `neutre.py` (2 min) : une réponse neutre partout (après une perte, Mon état, plan du jour, temps de vie) et la peur d'agir notée puis comptée.
 - `tete.py` (3 min) : « Ta tête » dessinée, « ni chaud, ni froid », et la fenêtre avant l'ordre selon la situation et la préparation.
 - `ecrire.py` (1 min) : le scénario face au graphique (place, clavier, prix touché, visée, photo, sans cTrader, retour du téléphone).

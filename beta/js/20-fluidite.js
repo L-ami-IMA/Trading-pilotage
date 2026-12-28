@@ -103,6 +103,7 @@ function kbUsable(x) {
   const f = x.closest('.fold'); return !!f && !!f.offsetParent; /* dans une carte repliée mais visible */
 }
 function kbNext(el) {
+  const tr = typeof flKey === 'function' ? flKey(el) : undefined; if (tr !== undefined) return tr; /* les prix ont leur ordre (77-suite.js) */
   const all = [...kbScope(el).querySelectorAll('input, textarea')], i = all.indexOf(el);
   /* lignes de prix : on enchaîne les prix (TP → entrée → stop) ; le montant en $ est une autre façon de saisir, pas une étape */
   const usd = x => !!x.closest('.pxrow .pxusd'), fromUsd = usd(el);

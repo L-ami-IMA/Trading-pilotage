@@ -82,7 +82,7 @@ function toast(msg, isErr = false, ms = 0) { /* ms : durée voulue (« Annuler �
   const all = [...box.querySelectorAll('.toast')]; if (all.length >= 2) all.slice(0, all.length - 1).forEach(x => x.remove());
   const el = document.createElement('div');
   el.className = 'toast' + (isErr ? ' err' : '');
-  el.dataset.msg = msg;
+  el.dataset.msg = msg; el._at = Date.now();
   el.setAttribute('role', isErr ? 'alert' : 'status');
   el.innerHTML = `<i>${isErr ? '⚠' : '✓'}</i><span>${esc(msg)}</span><b class="t-x" aria-label="Fermer">✕</b><u class="t-bar" style="animation-duration:${dur}ms"></u>`;
   let left = dur, t0 = Date.now(), timer = null;
@@ -386,6 +386,7 @@ function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
   if (!fromPop && pageId === 'journal' && curPage !== 'journal' && typeof jEnter === 'function') try { jEnter(); } catch (e) { } /* ce qui vit d'abord */
   if (curPage === 'backup' && pageId !== 'backup') setLeave();
+  if (pageId !== curPage && typeof flToasts === 'function') flToasts();
   curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
