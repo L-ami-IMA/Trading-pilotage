@@ -3233,5 +3233,5 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 .mv{position:absolute;left:10px;right:10px;bottom:10px;z-index:9;padding:14px;border-radius:20px;background:#132033;box-shadow:0 10px 30px #0009;color:#e6edf7;animation:mvIn .18s ease-out}
 .mv>b{display:block;font-size:16px;line-height:1.25}.mv p{display:flex;align-items:center;gap:9px;margin:5px 0 12px;font-size:16px;font-weight:700;color:#9fb2ca;font-variant-numeric:tabular-nums}.mv p i{font-style:normal;color:#6f86a3}.mv p span:last-child{color:#fff}
 .mv>div{display:flex;gap:8px}.mv button{flex:1 1 0;min-height:50px;padding:0 8px;border:0;border-radius:16px;background:#22334b;color:#dbe7f5;font-size:15px;font-weight:700}.mv button.go{background:#2a639f;color:#fff}.mv button:active{filter:brightness(1.2)}
-#cvWrap:has(#mvAsk)~#vtBar,#cvWrap:has(#mvAsk) #vtBar,.cv:has(#mvAsk) #vtBar{visibility:hidden}
+.cv:has(#mvAsk) :is(#vtBar,#cvSelU){visibility:hidden}
 @keyframes mvIn{from{transform:translateY(12px);opacity:0}}@media(prefers-reduced-motion:reduce){.mv{animation:none}}
