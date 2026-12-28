@@ -20,6 +20,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `entretien.py` (25/12, environ 1 min 30) : clé cTrader (renouvelée seule, partagée avec l'autre version, refusée, perdue), rappel du robot, copies automatiques et dossier, bilan prérempli.
 - `paroles.py` (25/12, environ 1 min 30) : les phrases (nombre, doublons, longueur, banalités interdites), leur rotation, le moment où elles viennent, celles qu'il écrit.
 - `idees.py` (24/12 au soir, environ 3 min) : une idée = un seul fil. Fiche unique et « Garder », « J'attends » surveillé (touche, clôture, oblique, rattrapage après 4 jours), idées sur le graphique, lectures comptées, leçon devant un setup pareil, point du matin. Prix imposés sur BTC, coté tout le temps : l'essai ne dépend pas de l'heure.
+- `ecrire.py` (1 min) : le scénario face au graphique (place, clavier, prix touché, visée, photo, sans cTrader, retour du téléphone).
 - `etats.py` (1 min) : brouillon, au propre, ancien ; ranger, réveil par le prix, canal quitté, milieu, halo ; un trait d'ordre ne se cache ni ne raccourcit jamais.
 - `cadre.py` (1 min 30) : l'écran garde la taille du téléphone (onglets, UT, page trop large derrière), rien de mangé en bas ni à droite, photo comprise ; boutons du graphique séparés. Quatre tailles, dont la sienne (448 × 923).
 - `ftmo.py` (1 min 30) : le compte FTMO (solde et jours lus écran ouvert, jamais pendant la synchro, coupure au milieu, autre compte, limite fixe ou qui monte, marge, position ouverte, tailles d'écran). `__FK.bal`, `__FK.reg`, `__FK.noTrader`.

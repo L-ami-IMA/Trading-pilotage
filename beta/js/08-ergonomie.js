@@ -92,6 +92,7 @@ function closeDetail(d) {
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
   if (LU.solo) { luNoteEnd(true); return; } /* la feuille pour écrire à côté d'une photo */
+  if (EG.on) { egClose(true); return; } /* le scénario, face au graphique */
   if (document.querySelector('.nvs')) { nvClose(true); return; }
   if (document.querySelector('.nxs')) { nxClose(true); return; }
   if (document.querySelector('.or-sheet.on')) { ordClose(true); return; }

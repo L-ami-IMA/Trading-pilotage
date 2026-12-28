@@ -1,5 +1,6 @@
 """Ce qui est rempli est vert, ce qui manque est dit : la coche d'une carte, l'étape Scénario et « Avant de passer l'ordre » suivent la même règle ; une longueur minimale se voit pendant qu'on écrit."""
 from base import *
+opened=sans_feuille(opened) # ici : les trois champs de la page (sans cTrader ni photo) ; la feuille face au graphique a son essai, ecrire.py
 R=[]
 def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok else i)
 def deb(b,w=412,h=780,sc='conf'): ctx,p,e=opened(b,'calme',w,h); p.evaluate("()=>{newTrade();go('prepare');document.querySelector('#instChips [data-v=DAX]').click();setPTab('read')}"); p.wait_for_timeout(300); p.tap(f'[data-sc={sc}]'); p.wait_for_timeout(300); p.locator('[data-fold=tAnticip] .fold-h').tap(); p.wait_for_timeout(350); return ctx,p,e

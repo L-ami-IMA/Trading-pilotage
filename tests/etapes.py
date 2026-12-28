@@ -1,5 +1,6 @@
 """Préparer, d'une étape à l'autre : « ‹ » défait un pas, une réponse validée montre la suite de la page, les repères dessinés."""
 from base import *
+opened=sans_feuille(opened) # ici : les trois champs de la page (sans cTrader ni photo) ; la feuille face au graphique a son essai, ecrire.py
 R=[]
 def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok else i)
 vis=lambda p,s:p.locator(s).count()>0 and p.locator(s).first.is_visible()

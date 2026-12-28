@@ -331,6 +331,7 @@ function toggleFold(id, force) {
   const w = document.querySelector(`[data-fold="${id}"]`); if (!w) return;
   const open = force ?? !w.classList.contains('open');
   w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
+  if (open && id === 'tAnticip' && egOpen()) return; /* le scénario s'écrit face au graphique (74) */
   w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
   refreshFold(w);
   if (open) { const bi = [...w.querySelectorAll('.br-in')], ta = bi.find(i => !i.value.trim()) || bi[0] || $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'kb'); }

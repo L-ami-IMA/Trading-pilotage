@@ -1,5 +1,6 @@
 """Retrouver sa place dans Préparer : après les captures (toujours Marché, jamais l'Accueil), d'une étape à l'autre (toujours en haut), et la touche en bas à droite du clavier."""
 from base import *
+opened=sans_feuille(opened) # ici : les trois champs de la page (sans cTrader ni photo) ; la feuille face au graphique a son essai, ecrire.py
 R=[]
 def T(n,ok,i=''): R.append(bool(ok)); print('OK  ' if ok else 'ECHEC',n,'' if ok else i)
 PIC="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="

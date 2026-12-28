@@ -1,4 +1,5 @@
 from base import *
+opened=sans_feuille(opened) # ici : les trois champs de la page (sans cTrader ni photo) ; la feuille face au graphique a son essai, ecrire.py
 R=[]
 def T(n,c,i=''): R.append(c); print(('OK   ' if c else 'ECHEC ')+n,'' if c else i)
 def clean(p): p.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())")
