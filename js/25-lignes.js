@@ -283,6 +283,7 @@ function lnBind(T, d) {
     const dg = T.spec ? ordDg(T.spec) : 2, D = T.side * (L - ordNum(T.sl)), G = T.side * (ordNum(T.tp) - L); if (D > 0) T.ln.slD = String(lkPts(D, dg)); if (G > 0) T.ln.tpD = String(lkPts(G, dg)); else if (D > 0) T.ln.tpD = String(2 * lkPts(D, dg));
   }
   T.pick = ''; T.foc = 'price'; T.state = ''; T.typeAuto = false; /* comment entrer et jusqu'à quand : sous les yeux tout de suite */
+  if (CV.on && CV.sel) { CV.sel = null; cvDrChrome(); } /* elle est devenue l'entrée : sa barre de réglages s'en va, le bas du graphique se revoit (29/12) */
   ordRender(); ordChartDirty(); ordVib(12);
   toast(`📏 Entrée sur ${lnName(d)} ${d.ut} : choisis contact, cassure ou retour.`);
 }

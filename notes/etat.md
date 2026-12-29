@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v24`, publiée le 29/12 à 16 h 20. La bêta et elle sont identiques : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v25`, publiée le 29/12 à 17 h 05. La bêta et elle sont identiques : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - **Robot v9 prêt, il l'installe lui-même** (dit le 29/12, 13 h 29). Pas confirmé. D'ici là, l'appli garde les cassures elle-même, ouverte. À faire sans rien en attente, ou appli FERMÉE pendant l'échange : une entrée que l'appli a déjà posée sur sa ligne ne repasse pas au robot (`lnTick` ne confie que celles sans ordre), et sur une oblique son ordre expire 15 min après la fermeture de l'appli. À corriger s'il le demande.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
@@ -81,6 +81,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Mesurer, zone, petite vue (bêta, 28/12 au soir) : la petite vue assez grande, au bon endroit, ou cache-t-elle ses bougies ? D1 par défaut, est-ce le bon choix depuis M15 et H1 ? La zone assez visible, assez discrète ? Mesure : manque-t-il quelque chose ?
 - Graphique sous le doigt (bêta, 28/12 au soir) : la roue s'ouvre-t-elle à chaque fois en grand ? Le réticule qui reste, plus pratique ou gênant ? « Annuler » au bon endroit ? Le zoom à deux doigts avec un outil en main ?
 - Bêta du 28/12 : fiche « après un signal » → le ticket dit-il assez clairement « ton prix » ? Tirer une ligne armée → la question apparaît-elle, et seulement là ?
+
+- Le graphique se range (v25, 29/12) : après « Entrer sur cette ligne », le bas du graphique est-il libre ? Le stop se pose-t-il du premier toucher ?
 
 **La vie d'un trait** (en service depuis v20)
 - Brouillon / au propre / ancien : les pointillés se lisent-ils ? Les anciens se réveillent-ils assez tôt ? La bande du bas prend-elle trop de place ? Le halo, gardé ou coupé ?

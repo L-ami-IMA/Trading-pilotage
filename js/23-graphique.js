@@ -103,6 +103,16 @@ function cvFull(v) {
 }
 /* des boutons apparaissent là où le doigt vient de se lever : ce même toucher ne doit rien presser. Aussi pour les réglages d'un trait (28/12) : toucher un trait en bas de l'écran ouvrait le ticket (« Entrer sur cette ligne ») ou le passait en « Ancien ». */
 function cvInert() { CV.el.classList.add('back'); clearTimeout(CV.backT); CV.backT = setTimeout(() => CV.el.classList.remove('back'), 350); }
+/* LE GRAPHIQUE SE RANGE (29/12, son accord) : le ticket s'ouvre, attend un toucher, ou « J'attends » commence → réglages d'un trait, réticule, liste des marchés, question en suspens s'en vont.
+   Avant : la barre du trait restait par-dessus, et un doigt qui visait son stop tombait sur « Dupliquer » ou « Supprimer » ; le réticule, lui, mangeait le premier toucher.
+   `all` = l'outil en main aussi ; sinon un outil qui trace une ligne reste : tracer la ligne du stop, c'est la choisir. */
+function cvBare(all) {
+  if (!CV.el) return; mvOff(); roClose(); if (NT.d) ntEnd(true);
+  CV.sel = CV.cross = null; CV.styOpen = false;
+  if (all || !['h', 'seg', 'chan', 'tri', 'box'].includes(CV.tool)) { CV.tool = CV.pendA = CV.triS = null; CV.many = false; } if (all) CV.toolsOpen = false;
+  if (CV.instOpen) { CV.instOpen = false; cvChrome(); }
+  cvDrChrome(); cvDirty();
+}
 function chartOpen() {
   cvBuild();
   const was = CV.on; CV.on = true; CV.el.classList.add('on'); document.body.classList.add('cv-lock');
@@ -121,6 +131,7 @@ function chartClose(fromPop) {
   ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
   phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
+  CV.sel = CV.cross = CV.tool = CV.pendA = CV.triS = null; CV.many = CV.styOpen = CV.instOpen = CV.toolsOpen = false; /* rouvert plus tard : le graphique seul, sans le trait ni l'outil d'avant (29/12) */
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
   if (typeof ordEnsure === 'function') ordEnsure();
@@ -548,6 +559,7 @@ function cvGestures(cv) {
     axis = false;
     if (!moved && !cut) {
       if (CV.full && !CV.cross && !dbl) { if (start && roTap(start.x, start.y)) return; if (!quiet) wait1(); else cvDirty(); return; } /* en grand : sur un trait, sa roue, même si le graphique glissait encore (28/12 : l'élan le choisissait sans l'ouvrir) ; dans le vide, tout revient */
+      if (CV.cross && !held && (WT.on || ordPicking())) CV.cross = null; /* un doigt posé trop longtemps en visant ouvre le réticule : le toucher suivant pose le niveau, il ne sert plus seulement à le fermer (29/12) */
       if (!CV.cross && start && (mlTap(start.x, start.y) || idTap(start.x, start.y))) { cvDirty(); return; } /* une de tes idées, ou ce que tu veux surveiller */
       if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { cvDirty(); return; } /* placement SL / TP / entrée du ticket */
       if (!CV.cross && start && !(dbl && CV.full) && cvDrTap(start.x, start.y)) { cvDirty(); return; }

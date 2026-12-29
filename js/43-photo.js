@@ -102,7 +102,7 @@ function phOpen(to, o = {}) {
   const lv = (o.lv || []).map(([p, col, lab]) => ({ p: ordNum(p), col, lab })).filter(l => l.p > 0); navigator.vibrate?.(8);
   PHO.mark = null; PHO.mode = { to: { ...to }, inst, lv, goal: o.goal || null, free: !!o.free && !phInstOf(to.sc) };
   if (lv.length) OR.posFit = { inst: phUp(inst), v: lv.map(l => l.p) };
-  chartOpen(); cvSet(inst, o.ut || to.ut || CV.ut); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; cvDrChrome(); cvChrome(); cvDirty();
+  chartOpen(); cvSet(inst, o.ut || to.ut || CV.ut); CV.off = 0; CV.ym = null; cvBare(true); cvChrome();
 }
 const PH_UT = { 'Scalping': 'M5', 'Day trading': 'M15', 'Swing': 'H1' };
 function phOpenScen(sc) {
