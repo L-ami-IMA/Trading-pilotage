@@ -159,6 +159,13 @@
   · PETITE VUE (`81-petite-vue.js`) : fermée au départ. « Vue D1 » en haut à gauche l'ouvre, un toucher dessus la referme, son nom change l'UT (gardé par UT, `CT.cvMi`). Ses bougies (`rdBars`), ses traits au propre, le cadre clair = ce qu'il regarde en grand. Reste en grand si ouverte ; absente du ticket, des photos et en W1.
   · Case du réticule : sous la petite vue ; en bas si le réticule passe là. Réticule posé = les autres boutons du graphique s'effacent.
 
+## D'un marché à l'autre
+
+- GLISSER SUR LE NOM DU MARCHÉ (28/12, 23 h 49, son « Fais le numéro 3 » ; `uiInit`, `46-ut-palette.js`). Essais : `tests/marche.py`.
+  · Ses instruments au-dessus du doigt, un cran tous les 44 px, dans l'ordre de la liste. Levé = on y va, même UT ; doigt remonté sur le graphique = on reste. Un toucher ouvre toujours la liste.
+  · Le graphique ne change qu'au LEVER (les UT, elles, changent pendant) : le ticket ouvert suit le marché, il ne doit pas en traverser trois.
+  · Ticket ouvert, téléphone couché ou tablette : le crayon et le marché tombaient derrière, hors d'atteinte ; sur tablette couchée, les boutons d'un trait choisi étaient sous la ligne des UT. Corrigés le 29/12, surveillés par `etatsgraph.py`.
+
 ## Graphique plus fin
 
 - GRAPHIQUE PLUS FIN (25/12, 16 h 43, sa demande : « le code couleur, la grosseur… lisible au maximum. Pour l'instant c'est trop gros »). SES couleurs d'UT n'ont pas été touchées (interdit d'en proposer).

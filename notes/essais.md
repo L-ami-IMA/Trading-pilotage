@@ -13,6 +13,7 @@
 - ROBOT : `outils/robot/TradingPilotage.csproj` compile `robot/TradingPilotage.cs` avec le kit officiel de cTrader (`cTrader.Automate`), sans PC. Ça dit que le code se compile, pas qu'il se comporte bien.
 - L'HEURE FIXE (`FIXE`, `horloge`, dans `base.py`) : les prix inventés et les horaires suivaient l'heure réelle, d'où des échecs la nuit et le week-end. `QUAND=maintenant` = la vraie heure ; `QUAND=2026-12-24T23:50` = ce moment-là.
   Un essai qui ouvre sa propre page doit appeler `horloge(ctx)`. La police est la même partout (Inter), sinon des mots « débordent » à tort sur GitHub.
+- UN ESSAI QUI PASSE DOIT SAVOIR ÉCHOUER (29/12) : `pouce` comptait les ordres avec `m.payloadType` alors que `__FK.log` contient `[type, contenu]` : il ne pouvait jamais échouer. Pour un contrôle important, abîmer exprès le code dans une copie et vérifier que l'essai le voit. Ordres partis : `__FK.log.filter(m=>m[0]===2106)`.
 - Second regard : avec du bruit au hasard, un canal descendant est pris pour un biseau 2 fois sur 8. Limite connue ; l'essai prend un bruit où il est net.
 
 ## Mode d'emploi et résultats passés
