@@ -624,6 +624,7 @@ const CV_I = {
   phone: '<rect x="7" y="2.500" width="10" height="19" rx="2.500"/><path d="M11 18.500h2"/>', lock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>', unlock: '<rect x="5" y="10.500" width="14" height="10" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 7.500-2"/>',
   steps: '<path d="M3 19h5v-5h5V9h5V4h3"/>', edit: '<path d="M7 4v16M17 4v16"/><circle cx="7" cy="9" r="2.500"/><circle cx="17" cy="15" r="2.500"/>', chart: '<path d="M7 3v3M7 16v5M17 3v5M17 17v4"/><rect x="4.500" y="6" width="5" height="10" rx="1"/><rect x="14.500" y="8" width="5" height="9" rx="1"/>',
   half: '<circle cx="12" cy="12" r="8.500"/><path d="M12 3.500v17"/><path d="M12 3.500a8.500 8.500 0 0 1 0 17z" fill="currentColor"/>', ok: '<path d="m5 12.500 5 5L19.500 7"/>', wait: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7v5l3.500 2"/>',
+  cut: '<path d="M3 4.500 15.500 9.500M3 19.500l12.500-5"/><path d="M15.500 5v14"/>', tip: '<path d="M3.500 5 20.500 12 3.500 19"/>',
   len: '<path d="M4 20 20 4"/><path d="M4 14v6h6M14 4h6v6"/>', inf: '<path d="M12 12c-2-3-3.500-4-5.500-4a4 4 0 0 0 0 8c2 0 3.500-1 5.500-4s3.500-4 5.500-4a4 4 0 0 1 0 8c-2 0-3.500-1-5.500-4z"/>', dup: '<rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15.500 5.500v-.5a1.500 1.500 0 0 0-1.500-1.500H5A1.500 1.500 0 0 0 3.500 5v9A1.500 1.500 0 0 0 5 15.500h.5"/>',
   mid: '<path d="M4 13 17 4M7 20 20 11"/><path d="M5.500 16.500 18.500 7.500" stroke-dasharray="2 3"/>', inv: '<path d="M7 20V4M3.500 7.500 7 4l3.500 3.500M17 4v16M13.500 16.500 17 20l3.500-3.500"/>', sty: '<path d="M12 3s6.500 6.500 6.500 11a6.500 6.500 0 0 1-13 0C5.500 9.500 12 3 12 3z"/>', ends: '<path d="M7 17 17 7"/><circle cx="5" cy="19" r="2.500"/><circle cx="19" cy="5" r="2.500"/>',
   del: '<path d="M4.500 6.500h15M9 6.500V4h6v2.500M6.500 6.500l1 14h9l1-14M10 10.500v6M14 10.500v6"/>', pen: '<path d="M4 20l1-4.500L16.500 4 20 7.500 8.500 19z"/>', scale: '<path d="M12 4v16M7.500 20h9M5 7h14M5 7l-2.500 6.500a2.700 2.700 0 0 0 5 0zM19 7l-2.500 6.500a2.700 2.700 0 0 0 5 0z"/>',
@@ -653,7 +654,7 @@ function cvEdges(d, inst = CV.inst) {
   if (cvIsLine(d)) return [d];
   if (cvIsBox(d)) return bxEdges(d); /* zone : ses deux bords, deux horizontales (79-zone.js) */
   if (!cvIsZone(d)) return [];
-  const key = JSON.stringify([inst, d.type, d.a, d.b, d.c, d.d, d.dp, d.ka, d.kb, d.ext, d.tol, d.pass, d.col, d.w, d.dash, d.lock, d.ut, !!(typeof lnSym === 'function' && (lnSym(inst) || {}).sched)]);
+  const key = JSON.stringify([inst, d.type, d.a, d.b, d.c, d.d, d.dp, d.ka, d.kb, d.ext, d.tol, d.pass, d.col, d.w, d.dash, d.lock, d.ut, d.t1, d.st === 'a', !!(typeof lnSym === 'function' && (lnSym(inst) || {}).sched)]);
   const C = cvEdC.get(d.id); if (C && C.key === key) return C.E;
   const st = { type: 'seg', ut: d.ut, tol: d.tol, pass: d.pass, col: d.col, w: d.w, dash: d.dash, lock: d.lock, par: d.id };
   let E;
@@ -674,16 +675,29 @@ function cvEdges(d, inst = CV.inst) {
       E.push({ ...st, id: d.id + '#1', a: c, b: q, ka: 0, kb: tip ? Math.max(1, k2) : 1, ext: tip ? 0 : d.ext || 0, nm: fig + (hi0 ? ' bas' : ' haut') });
       E.tip = tip;
     }
+    if (d.t1 && d.st !== 'a') for (const l of E) l.tv = d.t1; /* raccourci : le dessin s'arrête là, le bord garde son prix jusqu'à la pointe */
   }
   if (cvEdC.size > 200) cvEdC.clear();
   cvEdC.set(d.id, { key, E }); return E;
+}
+/* BISEAU OU TRIANGLE RACCOURCI (29/12, sa demande : « raccourcir le biseau… paramétrable ») : `d.t1` = jusqu'où il est DESSINÉ, le même instant pour ses deux bords. Comme le `t1` d'une horizontale : ni les prix, ni un ordre, ni le robot, ni la Confrontation ne le voient.
+   Un ordre s'en sert, ou il est en « Ancien » : montré en entier. Rend l'heure de la coupe, 0 = entier. */
+const cvCut = l => l && l.tv && !vtBound().has(l.par) ? l.tv : 0;
+/* bornes de la coupe, en position : juste après le départ du second bord … la pointe (sans pointe : son dernier point) */
+function cvTriLim(d) { const E = cvEdges(d), X = l => { const a = cvIdxT(l.a.t); return a + (cvIdxT(l.b.t) - a) * Math.max(1, l.kb || 1); }; return [Math.max(...E.map(l => cvIdxT(l.a.t))) + 2, Math.max(...E.map(X))]; }
+/* premier toucher sur « Raccourcir » : coupé juste après la dernière bougie, là où les deux bords sont à l'écran */
+function cvTriCut(d) {
+  const [lo, hi] = cvTriLim(d), E = cvEdges(d), u = $('cvSelU'), top = u && u.offsetHeight ? u.getBoundingClientRect().top - CV.cv.getBoundingClientRect().top : 1e9, bot = Math.min(cvPH(), top) - 18;
+  const y = (l, i) => { const a = cvIdxT(l.a.t); return cvYp(l.a.p + (l.b.p - l.a.p) * (i - a) / ((cvIdxT(l.b.t) - a) || 1)); }, max = Math.max(lo, Math.min(CV.bars.length + 7, cvIdx(cvPW() - 24), lo + (hi - lo) * .8));
+  for (let i = max; i >= lo; i--) if (E.every(l => y(l, i) > 18 && y(l, i) < bot)) return cvTIdx(i);
+  return cvTIdx(max);
 }
 /* le nom d'une figure : canal, triangle ou biseau ('' pour un simple trait) */
 const cvFig = (d, inst) => d.type === 'chan' ? 'canal' : d.type === 'box' ? 'zone' : d.type === 'tri' ? cvEdges(d, inst).fig || 'triangle' : '';
 /* la ligne utilisable pour trader : le trait lui-même, ou le bord touché d'un canal / triangle */
 const cvLineOf = (d, n) => { const E = cvEdges(d); return E[n] || E[0] || null; };
 /* points remis dans l'ordre du temps : « prolonger » va toujours vers la droite */
-function cvNorm(d) { if ((d.type === 'seg' || d.type === 'chan') && d.a.t > d.b.t) { const a = d.a, ka = d.ka, kb = d.kb; d.a = d.b; d.b = a; if (ka < 0 || kb > 1) { d.ka = Math.min(0, 1 - Math.max(1, Number(kb) || 1)); d.kb = Math.max(1, 1 - Math.min(0, Number(ka) || 0)); } } return d; }
+function cvNorm(d) { if (d.type === 'tri' && d.t1 && d.c && d.t1 <= Math.max(Math.min(d.a.t, d.b.t), Math.min(d.c.t, d.d.t))) delete d.t1; /* un rond tiré au-delà de la coupe */ if ((d.type === 'seg' || d.type === 'chan') && d.a.t > d.b.t) { const a = d.a, ka = d.ka, kb = d.kb; d.a = d.b; d.b = a; if (ka < 0 || kb > 1) { d.ka = Math.min(0, 1 - Math.max(1, Number(kb) || 1)); d.kb = Math.max(1, 1 - Math.min(0, Number(ka) || 0)); } } return d; }
 /* largeur du canal proposée : la parallèle passe par l'extrême le plus éloigné entre les deux points */
 function cvChanFit(d) {
   const B = CV.bars, ia = cvIdxT(d.a.t), ib = cvIdxT(d.b.t), m = CV.yMap; let up = 0, dn = 0;
@@ -827,6 +841,7 @@ function cvSegPx(d) {
     if (e >= 1 && kR > kb) s1 = far(kR);
     if (e === 2 && kL < ka) s0 = far(kL);
   } else if (e >= 1) { const H = cvPH() + 50; s1 = [ax, dy >= 0 ? H : -50]; if (e === 2) s0 = [ax, dy >= 0 ? -50 : H]; }
+  const cut = d.tv && dx > 0.5 && cvCut(d); if (cut) { const k = Math.max(0, (cvX(cvIdxT(cut)) - ax) / dx); if (k < kb || e >= 1) return { ax, ay, bx, by, s0, s1: far(k), e0, e1: far(k), ka, kb }; }
   return { ax, ay, bx, by, s0, s1, e0, e1, ka, kb };
 }
 
@@ -853,7 +868,8 @@ function cvDrZones(x, PW, PH) {
 function cvZoneKnobs(x, d, col) {
   if (d.lock) return;
   const dot = (px, py, r) => { x.beginPath(); x.arc(px, py, r, 0, 7); x.fillStyle = col; x.globalAlpha = CV.lenMode ? 0.45 : 1; x.fill(); x.globalAlpha = 1; x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); };
-  for (const k of cvPts(d)) dot(cvX(cvIdxT(d[k].t)), cvYp(d[k].p), 7);
+  const cut = d.type === 'tri' ? cvCut(cvEdges(d)[0]) : 0; for (const k of cvPts(d)) if (!cut || d[k].t <= cut) dot(cvX(cvIdxT(d[k].t)), cvYp(d[k].p), 7);
+  if (d.type === 'tri' && CV.lenMode) for (const l of cvEdges(d)) { const [hx, hy] = cvSegPx(l).e1; x.beginPath(); x.rect(hx - 8, hy - 8, 16, 16); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); }
   if (d.type !== 'chan') return;
   if (CV.lenMode) { const g = cvSegPx(cvEdges(d)[0]); for (const [hx, hy] of [g.e0, g.e1]) { x.beginPath(); x.rect(hx - 7, hy - 7, 14, 14); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); } return; }
   const [wx, wy] = cvWKnob(d); dot(wx, wy, 12);
@@ -1016,9 +1032,9 @@ function cvDrHit(px, py, tol = 16) {
       const E = cvEdges(d);
       E.forEach((l, n) => { const g = cvSegPx(l), k = near(g.s0, g.s1); if (k < dist) { dist = k; edge = n; } });
       if (d.id === CV.sel && !d.lock) {
-        const H = cvPts(d).map(k => [k, cvX(cvIdxT(d[k].t)), cvYp(d[k].p)]);
+        const cut = d.type === 'tri' ? cvCut(E[0]) : 0, H = d.type === 'tri' && CV.lenMode ? E.map((l, n) => ['t1', ...cvSegPx(l).e1, n]) : cvPts(d).filter(k => !cut || d[k].t <= cut).map(k => [k, cvX(cvIdxT(d[k].t)), cvYp(d[k].p)]);
         if (d.type === 'chan') { if (CV.lenMode) { const g = cvSegPx(E[0]); H.length = 0; H.push(['ka', ...g.e0], ['kb', ...g.e1]); } else H.push(['w', ...cvWKnob(d)]); }
-        let hb = 26; for (const [k, hx, hy] of H) { const q = Math.hypot(px - hx, py - hy); if (q < hb) { hb = q; handle = k; dist = 0; if (k === 'w') edge = 1; else if (k === 'c' || k === 'd') edge = 1; else edge = 0; } }
+        let hb = 26; for (const [k, hx, hy, n] of H) { const q = Math.hypot(px - hx, py - hy); if (q < hb) { hb = q; handle = k; dist = 0; if (k === 't1') edge = n; else if (k === 'w') edge = 1; else if (k === 'c' || k === 'd') edge = 1; else edge = 0; } }
       }
     }
     if (dist < tol && (!best || dist < best.dist)) best = { d, dist, handle, edge };
@@ -1065,12 +1081,13 @@ function cvDrChrome() {
     { const b = sb.querySelector('[data-cvact="sty"]'), g = cvDsh(d), k = cvCol(d); b.classList.toggle('on', !!CV.styOpen); b.querySelector('b').innerHTML = `<i class="cv-smp${!g.length ? '' : g[0] < 4 ? ' p' : ' d'}" style="--u:${k};height:${Math.min(7, Math.max(2.5, cvWd(d)))}px"></i>`; } /* le bouton montre le trait tel qu'il est */
     const sp = $('cvStyle'); sp.classList.toggle('hide', !CV.styOpen);
     cvStySync(sp, d);
-    sb.querySelector('[data-cvact="len"]').classList.toggle('hide', !seg || lk);
+    const tri = d.type === 'tri';
+    { const b = sb.querySelector('[data-cvact="len"]'), k = tri ? 'cut' : 'len'; b.classList.toggle('hide', !(seg || tri) || lk); if (b.dataset.i !== k) { b.dataset.i = k; b.querySelector('b').innerHTML = cvIc(k); } b.querySelector('small').textContent = !tri ? 'Allonger' : d.t1 ? 'Longueur' : 'Raccourcir'; }
     sb.querySelector('[data-cvact="len"]').classList.toggle('on', !!CV.lenMode);
     { const m = sb.querySelector('[data-cvact="mid"]'); m.classList.toggle('hide', d.type !== 'chan' || lk); m.classList.toggle('on', !!d.mid); }
     const hz = d.type === 'h' || box, inf = box ? !!d.ext : !d.t1;
-    sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !(seg || hz) || lk);
-    { const b = sb.querySelector('[data-cvact="inf"]'), k = hz && inf ? 'len' : 'inf'; b.classList.toggle('on', !hz && e > 0); if (b.dataset.i !== k) { b.dataset.i = k; b.querySelector('b').innerHTML = cvIc(k); } b.querySelector('small').textContent = hz ? (inf ? 'Raccourcir' : 'Infini') : ['Infini', '→ ∞', '↔ ∞'][e]; } /* horizontale : le bouton dit ce qu'il va faire, comme dans la roue */
+    sb.querySelector('[data-cvact="inf"]').classList.toggle('hide', !(seg || hz || (tri && d.t1)) || lk);
+    { const b = sb.querySelector('[data-cvact="inf"]'), k = tri ? 'tip' : hz && inf ? 'len' : 'inf'; b.classList.toggle('on', !hz && !tri && e > 0); if (b.dataset.i !== k) { b.dataset.i = k; b.querySelector('b').innerHTML = cvIc(k); } b.querySelector('small').textContent = tri ? 'Entier' : hz ? (inf ? 'Raccourcir' : 'Infini') : ['Infini', '→ ∞', '↔ ∞'][e]; } /* horizontale : le bouton dit ce qu'il va faire, comme dans la roue */
     sb.querySelector('[data-cvact="inv"]').classList.toggle('hide', !(seg || arr) || lk);
     const lnb = $('cvLnBar'), lineOk = (cvIsLine(d) || zone) && typeof lnTol === 'function';
     if (lnb) {
@@ -1127,6 +1144,7 @@ function cvHintTxt() {
   return d.lock ? 'Verrouillé : le doigt fait défiler le graphique'
     : d.type === 'txt' ? 'Glisse-la, ou touche-la encore pour écrire'
     : d.type === 'arr' && CV.endMode ? 'Tire un bout pour changer la flèche'
+    : CV.lenMode && d.type === 'tri' ? 'Tire un carré : la figure s’arrête là'
     : CV.lenMode ? 'Tire un bout carré : la ligne s’allonge, même angle'
     : d.type === 'box' ? 'Tire un rond, ou glisse-la'
     : d.type === 'chan' ? '⇕ règle la largeur, les ronds règlent l’angle'
@@ -1242,6 +1260,11 @@ function cvDrInit() {
     }
     else if (k === 'mid') { if (d.mid) delete d.mid; else d.mid = true; try { localStorage.setItem('cvMid', d.mid ? '1' : ''); } catch { } cvDrSet(L); }
     else if (k === 'end') CV.endMode = !CV.endMode;
+    else if (k === 'len' && d.type === 'tri') {
+      if (vtBound().has(d.id)) { toast(`Un ordre se sert de ce ${cvFig(d)} : il reste entier. Il se raccourcira une fois l’ordre fini.`, true); return; }
+      if (d.t1) CV.lenMode = !CV.lenMode; else { d.t1 = cvTriCut(d); CV.lenMode = true; cvDrSet(L); }
+    }
+    else if (k === 'inf' && d.type === 'tri') { delete d.t1; CV.lenMode = false; cvDrSet(L); }
     else if (k === 'len') CV.lenMode = !CV.lenMode;
     else if (k === 'inf' && cvIsBox(d)) { if (d.ext) delete d.ext; else d.ext = 1; try { localStorage.setItem('cvBox', d.ext ? '1' : ''); } catch { } cvDrSet(L); }
     else if (k === 'inf' && d.type === 'h') { if (d.t1) { delete d.t1; d.inf = true; } else { delete d.inf; const n = CV.bars.length - 1; if (cvIdxT(d.a.t) > n - 5) d.a = { ...d.a, t: cvHEnd(n - 30) }; d.t1 = cvHEnd(n + 8); } cvDrSet(L); }
@@ -1310,6 +1333,10 @@ function cvDrInit() {
       }
       else if (d.type === 'txt' && !ed.handle) { ed.noLoupe = true; ed.snap = null; ntMove(d, o, p.x - ed.p0.x, p.y - ed.p0.y); }
       else if (d.type === 'h') { const sn = cvSnap(p.x, p.y); ed.snap = sn; d.a = { t: d.t1 ? d.a.t : sn.t, p: sn.p }; }
+      else if (ed.handle === 't1') { /* longueur d'un biseau : le doigt est ramené sur le bord qu'il tire (presque debout, il monte plus qu'il n'avance) ; au bout, il se cale sur la pointe */
+        const l = cvEdges(o)[CV.selEdge] || cvEdges(o)[0], ax = cvX(cvIdxT(l.a.t)), ay = cvYp(l.a.p), dx = cvX(cvIdxT(l.b.t)) - ax, dy = cvYp(l.b.p) - ay, k = ((p.x - ax) * dx + (p.y - ay) * dy) / (dx * dx + dy * dy || 1), [lo, hi] = cvTriLim(o), i = Math.max(lo, cvIdx(ax + dx * k)), full = i >= hi - Math.max(.5, 8 / Math.hypot(dx, dy) * Math.abs(dx) / CV.bw);
+        if (full !== !d.t1) navigator.vibrate?.(8); if (full) delete d.t1; else d.t1 = cvTIdx(i); ed.noLoupe = true; ed.snap = null;
+      }
       else if (ed.handle === 'ka' || ed.handle === 'kb') {
         /* allonger : on projette le doigt sur la ligne ; les points d'ancrage A et B ne bougent pas, un nouveau bout est créé */
         const ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, L2 = dx * dx + dy * dy || 1;
@@ -1323,7 +1350,7 @@ function cvDrInit() {
       else if (ed.handle) { const sn = cvPick(d.type, p.x, p.y); ed.snap = sn; const q = { t: sn.t, p: sn.p }; if (!cvIsBox(d) || bxOk({ ...d, [ed.handle]: q })) d[ed.handle] = q; } /* une zone ne s'écrase jamais jusqu'à disparaître */
       else {
         const di = cvIdx(p.x) - cvIdx(ed.p0.x), dp = cvPy(p.y) - cvPy(ed.p0.y);
-        cvPts(o).forEach(k => { d[k] = { t: cvTIdx(cvIdxT(o[k].t) + di), p: o[k].p + dp }; }); ed.snap = null; if (cvIsZone(d) || cvIsBox(d)) ed.noLoupe = true;
+        cvPts(o).forEach(k => { d[k] = { t: cvTIdx(cvIdxT(o[k].t) + di), p: o[k].p + dp }; }); if (o.t1 && d.type === 'tri') d.t1 = cvTIdx(cvIdxT(o.t1) + di); ed.snap = null; if (cvIsZone(d) || cvIsBox(d)) ed.noLoupe = true;
         if (d.type === 'arr') ed.noLoupe = true; /* flèche glissée en entier : pas de loupe, elle gênerait */
       }
     }

@@ -10,7 +10,7 @@ const RO = { on: false, el: null, at: 0, x: 0, y: 0 };
 const RO_R = 76, RO_B = 30; /* rayon de la roue, demi-bouton */
 const roSel = () => CV.sel && cvDrList().find(d => d.id === CV.sel);
 function roItems(d) {
-  const lk = !!d.lock, first = d.type === 'txt' ? ['txt', 'pen', 'Modifier'] : d.type === 'arr' ? ['end', 'ends', 'Bouts'] : d.type === 'h' ? ['inf', d.t1 ? 'inf' : 'len', d.t1 ? 'Infini' : 'Raccourcir'] : d.type === 'box' ? ['inf', d.ext ? 'len' : 'inf', d.ext ? 'Raccourcir' : 'Infini'] : d.type === 'tri' ? null : ['len', 'len', 'Allonger'];
+  const lk = !!d.lock, first = d.type === 'txt' ? ['txt', 'pen', 'Modifier'] : d.type === 'arr' ? ['end', 'ends', 'Bouts'] : d.type === 'h' ? ['inf', d.t1 ? 'inf' : 'len', d.t1 ? 'Infini' : 'Raccourcir'] : d.type === 'box' ? ['inf', d.ext ? 'len' : 'inf', d.ext ? 'Raccourcir' : 'Infini'] : d.type === 'tri' ? ['len', 'cut', d.t1 ? 'Longueur' : 'Raccourcir'] : ['len', 'len', 'Allonger'];
   return [!ntFree(d) && ['nt', 'note', 'Note', false, !!d[ntKey(d)]], first && [...first, lk], ['dup', 'dup', 'Dupliquer'], vtLn(d) && [d.st ? 'st:' : 'st:a', d.st ? 'ok' : 'wait', d.st ? 'Au propre' : 'Ancien', !d.st && vtBound().has(d.id)], ['lock', lk ? 'unlock' : 'lock', lk ? 'Libérer' : 'Verrouiller'], ['del', 'del', 'Supprimer', lk], ['more', 'sty', 'Réglages']].filter(Boolean);
 }
 function roDraw() {

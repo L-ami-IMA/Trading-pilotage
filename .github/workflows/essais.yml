@@ -68,7 +68,7 @@ jobs:
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
           - { nom: 'Vrai cTrader', liste: 'vrai vrai2' }
           - { nom: 'Graphique', liste: 'plein aise couleurs historique rond pouce notes notetrait traces etats cadre' }
-          - { nom: 'Graphique au doigt', liste: 'etatsgraph doigts ranger' }
+          - { nom: 'Graphique au doigt', liste: 'etatsgraph doigts ranger longueur' }
           - { nom: 'Second regard et origine', liste: 'lire marche regard origine film risque prixfixe' }
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin' }
           - { nom: 'Confrontation', liste: 'faits niveau portee confrontation retournement raison bloque' }

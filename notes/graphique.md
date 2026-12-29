@@ -33,6 +33,10 @@
     et triangle (`tri` : côté a→b puis côté c→d, `CV.triS` = 1ᵉʳ côté en attente ; prolongés jusqu'à la pointe). Intérieur gris léger SOUS les bougies, seulement s'il le demande
     (`cvDrZones`, `cvFill` : vide au départ depuis le 24/12). `cvEdges(d)` rend chaque bord comme une oblique (`seg`, id « <trait>#0 / #1 », nom `nm`) : tout code qui
     veut « une ligne » passe par `cvEdges` / `lnFind` / `cvLineOf`, jamais par `type === 'seg'`. Le bord choisi = `CV.selEdge`. On n'attrape jamais l'intérieur.
+  · RACCOURCIR UN BISEAU OU UN TRIANGLE (29/12, 18 h 15, « Je voudrais pouvoir raccourcir le biseau… Que ce soit paramétrable »). Essais : `tests/longueur.py`. `d.t1` = jusqu'où il est DESSINÉ, le même instant pour ses deux bords.
+    Un toucher sur « Raccourcir » coupe juste après les bougies et montre deux carrés à tirer ; au bout = la pointe ; « Entier » remet tout. Roue du plein écran : pareil.
+    C'est un DESSIN, comme le `t1` d'une horizontale : `cvEdges` ne raccourcit rien (`tv` sur chaque bord, lu seulement par `cvSegPx`), donc prix, ordres, robot, Confrontation et « quitté » ne changent pas. Tout nouveau code qui DESSINE un bord doit passer par `cvSegPx` ou `cvCut`.
+    Un ordre ou le ticket s'en sert, ou il est « Ancien » : montré en entier (`cvCut` rend 0), et il redevient court après. Avant, une figure allait toujours jusqu'à sa pointe.
   · BISEAU OU TRIANGLE (28/12, 9 h 54, « il y a un biseau, pas de triangle ») : même outil, même type `tri` ; `cvEdges(d).fig` lit la forme, `cvFig(d)` rend le nom partout. Deux bords qui penchent franchement du même côté (chacun plus de 20 % de l'ouverture, comme le second regard) = biseau ; bords opposés ou un bord presque plat = triangle. Dans la Confrontation, `d.tri.g` ; coché à la main : « Triangle ou biseau ».
   · Couleurs : `CV_PAL` (11) + `CV_GREY` (6 nuances de gris).
   · Niveaux accrochés : `T.lk` = { price (mode plan), sl, tp } → { did, geo }. Un seul geste partout (fiche, analyse, ticket) : viseur puis toucher une ligne OU un prix
@@ -129,7 +133,7 @@
 ## Menu rond et neuf UT
 
 - MENU ROND ET NEUF UT (24/12, 13 h 27, à sa demande ; `beta/js/47-menu-rond.js`, `23-graphique.js`). Essais : `tests/rond.py`.
-  · En plein écran, toucher un trait ouvre une roue (`#cvRo`, `RO`, `roTap`) : Allonger (Raccourcir / Infini pour une horizontale, Bouts pour une flèche, rien pour un triangle), Dupliquer, Verrouiller / Libérer, Supprimer (« Remettre »), Réglages = vue normale.
+  · En plein écran, toucher un trait ouvre une roue (`#cvRo`, `RO`, `roTap`) : Allonger (Raccourcir / Infini pour une horizontale, Bouts pour une flèche, Raccourcir / Longueur pour un biseau ou un triangle), Dupliquer, Verrouiller / Libérer, Supprimer (« Remettre »), Réglages = vue normale.
     Le graphique garde toute la place. Chaque choix appuie sur le bouton de `#cvSelBar` : aucune règle en double. Toucher ailleurs referme, puis le vide ramène l'écran. Inerte 220 ms à l'ouverture (près d'un bord, un bouton peut naître sous le doigt).
     Remplace la règle du 23/12 « en grand, un toucher n'attrape aucun trait ».
   · 4H, M10, M2 : dans le GRAPHIQUE seulement (`CV_UTS`, neuf). Fiches, analyses, robot et photos automatiques gardent les six (`CV_UT6`) ; `utNear` donne la plus proche (4H → H3, M10 → M15, M2 → M5) pour ranger une photo, compter les passages, le poids d'un niveau.

@@ -107,7 +107,7 @@ function lnChartDraw(x, PW, PH) {
   for (const d of show) {
     const key = [d.id, d.a.t, d.a.p, d.b && d.b.t, d.b && d.b.p, d.ka, d.kb, d.ext, d.tol, CV.ut, CV.bars.length, CV.bars[CV.bars.length - 1].t, CV.bars[CV.bars.length - 1].c].join('|');
     let E = LN.ev[d.id]; if (!E || E.key !== key) E = LN.ev[d.id] = { key, r: lnEvents(d, CV.bars, P, inst) };
-    for (const e of E.r.ev) {
+    const cut = cvCut(d); for (const e of E.r.ev) { if (cut && CV.bars[e.i] && CV.bars[e.i].t > cut) continue; /* figure raccourcie : pas de rond dans le vide */
       const xx = cvX(e.i), yy = cvYp(e.p); if (xx < -10 || xx > PW + 10) continue;
       if (e.k === 'break') {
         x.fillStyle = e.dir > 0 ? '#3bc78b' : '#ff5c6c'; x.beginPath(); x.moveTo(xx, yy - 9); x.lineTo(xx + 8, yy); x.lineTo(xx, yy + 9); x.lineTo(xx - 8, yy); x.closePath(); x.fill();
