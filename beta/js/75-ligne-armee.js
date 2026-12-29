@@ -1,7 +1,7 @@
 /* ==========================================================================
    75 — UNE LIGNE ARMÉE BOUGÉE AU DOIGT DEMANDE AVANT DE DÉPLACER L'ORDRE (28/12, son accord)
    Avant : « ligne déplacée = l'entrée suit », sans rien dire. Un pouce qui glisse sur le trait déplaçait un vrai ordre.
-   · Seulement le DOIGT. Une oblique qui avance avec sa pente suit toujours seule, sans question : rien n'est loupé.
+   · Seulement SON GESTE : le doigt qui tire, et le bouton « Inverser » (29/12). « Infini » ne la raccourcit jamais. Une oblique qui avance avec sa pente suit toujours seule, sans question : rien n'est loupé.
    · Tant qu'il n'a pas répondu, l'ordre reste où il est : la vraie ligne revient à sa place (c'est elle qui est enregistrée), la nouvelle est montrée en tirets.
      Appli fermée, graphique fermé, autre instrument, sans réponse = rien n'a bougé.
    · Pendant le glissé aussi (`CV.ed.held`, lu par `lnFind`, 25-lignes.js) : la surveillance passe toutes les 15 s, elle ne doit pas voir une ligne à moitié tirée.

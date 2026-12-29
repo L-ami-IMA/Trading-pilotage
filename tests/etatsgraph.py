@@ -1,4 +1,5 @@
-"""Tous les états du graphique, sept tailles d'écran : chaque bouton visible est à l'écran, reçoit vraiment le toucher, et n'en recouvre pas un autre."""
+"""Tous les états du graphique, sept tailles d'écran : chaque bouton visible est à l'écran, reçoit vraiment le toucher, et n'en recouvre pas un autre.
+Usage : python3 tests/etatsgraph.py [tout | 448 360 …]   (sans rien : quatre tailles, environ 7 min)"""
 from base import *
 R=[]; vus=set()
 def T(n,c,x=''): R.append(bool(c)); (c or print('ECHEC '+n,x,flush=True))
@@ -14,7 +15,7 @@ CHK="""()=>{const o=[],S='button,[role=button],textarea,input:not([type=hidden])
 SET="""()=>{CV.sel=null;CV.tool=null;CV.ym=null;CV.off=0;CV.cross=null;CV.styOpen=false;cvDraw();const B=CV.bars,m=CV.yMap,n=B.length,at=new Date().toISOString(),y=f=>m.lo+(m.hi-m.lo)*f,t=i=>B[n-i].t;
  cvDrSet([{id:'h',ut:'H1',at,type:'h',a:{t:t(30),p:y(.42)}},{id:'hb',ut:'H1',at,type:'h',a:{t:t(30),p:y(.62)},t1:t(8)},{id:'s',ut:'H1',at,type:'seg',ext:0,a:{t:t(30),p:y(.9)},b:{t:t(8),p:y(.8)}},{id:'c',ut:'H1',at,type:'chan',ext:1,a:{t:t(30),p:y(.3)},b:{t:t(8),p:y(.24)},dp:-(m.hi-m.lo)*.08},{id:'t',ut:'H1',at,type:'tri',a:{t:t(34),p:y(.75)},b:{t:t(12),p:y(.7)},c:{t:t(34),p:y(.55)},d:{t:t(12),p:y(.6)}},{id:'z',ut:'H1',at,type:'box',a:{t:t(28),p:y(.5)},b:{t:t(10),p:y(.46)}},{id:'f',ut:'H1',at,type:'arr',a:{t:t(20),p:y(.2)},b:{t:t(10),p:y(.35)}},{id:'x',ut:'H1',at,type:'txt',a:{t:t(16),p:y(.7)},s:'Rejet net ici',ox:12,oy:-40},{id:'b1',ut:'H1',at,type:'h',st:'b',a:{t:t(20),p:y(.12)}},{id:'an',ut:'D1',at,type:'h',st:'a',a:{t:t(60),p:y(1.6)}}]);unClear();cvDrChrome();cvDirty()}"""
 TAILLES=((448,923),(412,915),(360,640),(320,568),(915,412),(820,1180),(1180,820)); garde=sys.argv[1:]
-if garde: TAILLES=[t for t in TAILLES if str(t[0]) in garde]
+if garde!=['tout']: TAILLES=[t for t in TAILLES if str(t[0]) in (garde or ['448','360','915','1180'])]
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for w,h in TAILLES:
