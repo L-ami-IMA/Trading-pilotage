@@ -352,8 +352,8 @@ function rrCalc(o) {
 }
 function rrChips(rr) {
   return [
-    `<span class="mchip">🎯 R prévu (TP) <b>${Number.isFinite(rr.planned) ? rr.planned.toFixed(2) : '—'}</b></span>`,
-    `<span class="mchip${Number.isFinite(rr.real) ? (rr.real > 0 ? ' m-ok' : rr.real < 0 ? ' m-bad' : '') : ''}">📐 R réalisé <b>${Number.isFinite(rr.real) ? sg(rr.real) : '—'}</b></span>`,
+    `<span class="mchip">🎯 R prévu (TP) <b>${Number.isFinite(rr.planned) ? fmM(rr.planned) : '—'}</b></span>`,
+    `<span class="mchip">📐 R réalisé <b>${Number.isFinite(rr.real) ? sg(rr.real) : '—'}</b></span>`,
     rr.note ? `<span class="mchip${/manuel/.test(rr.note) ? ' m-warn' : ''}">✂️ ${esc(rr.note)}</span>` : ''
   ].join('');
 }

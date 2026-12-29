@@ -463,18 +463,18 @@ function ladderHtml(o) {
   const pts = [e, sl, tp, o.exit, ...(o.scale || []).map(l => l.px)].filter(Number.isFinite);
   let lo = Math.min(...pts), hi = Math.max(...pts); const pad = (hi - lo) * 0.1 || dist; lo -= pad; hi += pad;
   const W = 320, H = 170, T = 8, B = H - 8, Y = p => T + (hi - p) / (hi - lo) * (B - T), X0 = 92, X1 = 150;
-  const dec = Math.max(decOf(o.raw || ''), 0), f = p => Number(p).toLocaleString('fr-FR', { minimumFractionDigits: Math.min(dec, 5), maximumFractionDigits: Math.min(Math.max(dec, 2), 5) });
-  const line = (p, col, lab, right, dash, w = 2) => `<line x1="8" x2="${W - 8}" y1="${Y(p).toFixed(1)}" y2="${Y(p).toFixed(1)}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="4 3"' : ''}/><text x="10" y="${(Y(p) - 4).toFixed(1)}" font-size="11" fill="${col}" font-weight="600">${lab} ${f(p)}</text>${right ? `<text x="${W - 10}" y="${(Y(p) - 4).toFixed(1)}" font-size="11" text-anchor="end" fill="${col}">${right}</text>` : ''}`;
+  const dec = Math.max(decOf(o.raw || ''), 0), f = p => Number(p).toLocaleString('fr-FR', { minimumFractionDigits: pts.every(Number.isInteger) ? 0 : Math.min(dec, 5), maximumFractionDigits: Math.min(Math.max(dec, 2), 5) }); /* prix ronds : pas de « ,00 » */
+  const line = (p, col, lab, right, dash, w = 2) => `<line x1="8" x2="${W - 8}" y1="${Y(p).toFixed(1)}" y2="${Y(p).toFixed(1)}" stroke="${col}" stroke-width="${w}" ${dash ? 'stroke-dasharray="4 3"' : ''}/><text x="10" y="${(Y(p) - 4).toFixed(1)}" font-size="12" fill="${col}" font-weight="600">${lab} ${f(p)}</text>${right ? `<text x="${W - 10}" y="${(Y(p) - 4).toFixed(1)}" font-size="12" text-anchor="end" fill="${col}">${right}</text>` : ''}`;
   let g = '';
   if (Number.isFinite(tp) && !wrongTp) g += `<rect x="${X0}" width="${X1 - X0}" y="${Math.min(Y(tp), Y(e)).toFixed(1)}" height="${Math.abs(Y(tp) - Y(e)).toFixed(1)}" fill="var(--green)" opacity=".22" rx="4"/>`;
   if (!wrongSl) g += `<rect x="${X0}" width="${X1 - X0}" y="${Math.min(Y(sl), Y(e)).toFixed(1)}" height="${Math.abs(Y(sl) - Y(e)).toFixed(1)}" fill="var(--red)" opacity=".24" rx="4"/>`;
   (o.scale || []).forEach((l, i) => { g += line(l.px, '#8fb3e0', `+${i + 1}`, `${l.lot} lot`, true, 1.4); });
   const same = x => Number.isFinite(o.exit) && Number.isFinite(x) && Math.abs(o.exit - x) <= Math.abs(dist) * 1e-6;
   const exAt = same(tp) ? 'tp' : same(sl) ? 'sl' : same(e) ? 'e' : '';
-  if (Number.isFinite(tp)) g += line(tp, wrongTp ? 'var(--red)' : '#6fe0a8', exAt === 'tp' ? '🏁 TP' : 'TP', Number.isFinite(gain$) ? `+${fmM(gain$)}${Number.isFinite(rr) ? ` · ${frN(rr, 2)} R` : ''}` : Number.isFinite(rr) ? `${frN(rr, 2)} R` : '');
-  g += line(sl, wrongSl ? '#ff5d6c' : '#ff9aa6', exAt === 'sl' ? '🏁 SL' : 'SL', Number.isFinite(risk$) ? `−${fmM(risk$)} · 1 R` : '1 R');
-  g += line(e, '#e6edf7', exAt === 'e' ? '🏁 E' : 'E', o.lot > 0 ? `${o.lot} lot` : '', false, 2.4);
-  if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#5b9cff', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${frN(xr, 2)} R` : '', true, 2); }
+  if (Number.isFinite(tp)) g += line(tp, wrongTp ? 'var(--red)' : '#6fe0a8', exAt === 'tp' ? '🏁 Objectif' : 'Objectif', Number.isFinite(gain$) ? `+${fmM(gain$)}${Number.isFinite(rr) ? ` · ${frN(rr, 2)} R` : ''}` : Number.isFinite(rr) ? `${frN(rr, 2)} R` : '');
+  g += line(sl, wrongSl ? '#ff5d6c' : '#ff9aa6', exAt === 'sl' ? '🏁 Stop' : 'Stop', Number.isFinite(risk$) ? `−${fmM(risk$)} · 1 R` : '1 R');
+  g += line(e, '#8fc3ff', exAt === 'e' ? '🏁 Entrée' : 'Entrée', o.lot > 0 ? `${o.lot} lot` : '', false, 2.4);
+  if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#e6edf7', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${frN(xr, 2)} R` : '', true, 2); }
   const over = Number.isFinite(risk$) && o.riskMax > 0 && risk$ > o.riskMax * 1.001;
   const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
   const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? frN(rr, 2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;

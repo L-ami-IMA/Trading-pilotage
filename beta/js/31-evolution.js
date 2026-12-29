@@ -35,7 +35,7 @@ function evDuel(cap, la, A, lb, B, rule) {
 function evDuels(D, note) {
   const L = D.filter(Boolean), ok = L.filter(x => x.html), miss = L.filter(x => x.miss).map(x => x.miss.toLowerCase());
   if (!ok.length && !miss.length) return '';
-  return `${ok.length ? `<div class="ev-c">${ok.map(x => x.html).join('')}</div>` : ''}${ok.some(x => x.luck) ? `<p class="en">Quand le côté rouge gagne quand même, c’est de la chance : la règle tient.</p>` : ''}${miss.length ? `<p class="en">Il faut ${CMP_MIN} positions de chaque côté pour comparer. ${ok.length ? 'Pas encore assez pour' : 'Bientôt visibles'} : ${esc(miss.join(', '))}.</p>` : note || ''}`;
+  return `${ok.length ? `<div class="ev-c">${ok.map(x => x.html).join('')}</div>` : ''}${ok.some(x => x.luck) ? `<p class="en">Quand le côté rouge gagne quand même, c’est de la chance\u00a0: la règle tient.</p>` : ''}${miss.length ? `<p class="en">Il faut ${CMP_MIN} positions de chaque côté pour comparer. ${ok.length ? 'Pas encore assez pour' : 'Bientôt visibles'}\u00a0: ${esc(miss.join(', '))}.</p>` : note || ''}`;
 }
 /* un repli : sa conclusion se lit sans l'ouvrir */
 function evLane(k, ic, tn, title, sub) {
@@ -83,19 +83,20 @@ function evBilan(done, prev, from) {
   const C = evCnt(done), P = evCnt(prev), p = evPc(C.ok, C.n), q = P.n >= 3 && C.n >= 3 ? evPc(P.ok, P.n) : null;
   /* le titre dit la même chose que le dessin : 2ᵉ moitié de la période face à la 1ʳᵉ ; la période d'avant est donnée à côté */
   const E = done.filter(t => jTone(t) !== 'wait'), m = E.length >> 1, A = evCnt(E.slice(0, m)), B = evCnt(E.slice(m)), d = C.n >= 6 ? evPc(B.ok, B.n) - evPc(A.ok, A.n) : null;
-  const h = !C.n ? 'Ta pente se dessinera ici' : p === 100 ? 'Tes règles tiennent' : d === null ? `${evN(C.ok, C.n)} dans tes règles` : d >= 10 ? (q !== null && p < q ? 'Tu remontes' : 'Tu progresses') : d <= -10 ? 'Ta discipline baisse' : p >= 85 ? 'Tu tiens bon' : p >= 50 ? 'Ta discipline est stable' : `${evN(C.ok, C.n)} dans tes règles`; /* « stable » à 1 sur 29 ne disait rien (28/12) : le chiffre, puis le levier */
+  /* la dernière barre va dans l'autre sens que la moyenne : le titre le dit, sinon il contredisait le dessin (29/12) */
+  evB = evBuckets(done, from); const Z = evB.filter(b => b.n), z = Z[Z.length - 1], y = Z[Z.length - 2], up = z && y && z.n > 1 ? (z.ok / z.n >= y.ok / y.n + .2 && z.ok / z.n >= .8 ? true : z.ok / z.n <= y.ok / y.n - .2 && z.ok / z.n < .6 ? false : null) : null;
+  const h = !C.n ? 'Ta pente se dessinera ici' : p === 100 ? 'Tes règles tiennent' : d === null ? `${evN(C.ok, C.n)} dans tes règles` : d >= 10 ? up === false ? 'Mieux, puis un écart' : (q !== null && p < q ? 'Tu remontes' : 'Tu progresses') : d <= -10 ? (up ? 'Un creux, puis tu repars' : 'Ta discipline baisse') : p >= 85 ? 'Tu tiens bon' : p >= 50 ? 'Ta discipline est stable' : `${evN(C.ok, C.n)} dans tes règles`; /* « stable » à 1 sur 29 ne disait rien (28/12) : le chiffre, puis le levier */
   const LV = p !== null && p < 50 ? evLever(done) : null, bas = h.startsWith(evN(C.ok, C.n)), lev = LV && LV.n >= LV.of / 2 && LV.of >= 3 ? `Ce qui casse le plus : ${LV.t}, ${LV.n} fois sur ${LV.of}.` : '';
   const s = !C.n ? 'Dès ta première position clôturée avec son bilan.' : p === 100 ? `${plur(C.n, 'position')}, aucun écart.${q !== null && q < 100 ? ` Les ${ePer} jours d’avant : ${evN(P.ok, P.n)}.` : ''}`
     : [d === null || bas ? '' : `${evN(C.ok, C.n)} dans tes règles`, q !== null ? `${d === null || bas ? 'C’était ' : 'contre '}${evN(P.ok, P.n)} les ${ePer} jours d’avant` : ''].filter(Boolean).join(', ') + (d === null && q === null ? 'Encore quelques positions pour voir ta tendance' : '');
   const S = [s && !/\.$/.test(s) ? s + '.' : s, lev].filter(Boolean).join(' ');
-  evB = evBuckets(done, from);
   setHtml($('evTop'), `${evHead(h, S)}${C.n || C.wait ? `<div data-noswipe>${evSlope(evB)}</div><div id="evCap" class="ec">${evSlopeCap()}</div><div id="evWk">${evWk()}</div>` : ''}`);
   setHtml($('evWork'), evWorkHtml(C)); setHtml($('evModel'), evModel()); evCommit(); setHtml($('evStairs'), evStairs());
 }
 /* ce que ce point faible a coûté, en R ; s'il a rapporté, on le dit aussi : c'est de la chance */
 function evCost(L) {
   const V = L.filter(t => isClosed(t) && Number.isFinite(jR(t))), s = evSum(V); if (V.length < 2) return '';
-  const q = `Ces ${V.length} positions`; return `<p class="ew-c">${s < -0.2 ? `${q} t’ont coûté <b>${rR(Math.abs(s)).replace('+', '')}</b>.` : s > 0.2 ? `${q} ont rapporté <b>${rR(s)}</b>. C’est de la chance : la règle tient.` : `${q} n’ont presque rien changé (<b>${rR(s)}</b>). La règle tient quand même.`}</p>`;
+  const q = `Ces ${V.length} positions`; return `<p class="ew-c">${s < -0.2 ? `${q} t’ont coûté <b>${rR(Math.abs(s)).replace('+', '')}</b>.` : s > 0.2 ? `${q} ont rapporté <b>${rR(s)}</b>. C’est de la chance\u00a0: la règle tient.` : `${q} n’ont presque rien changé (<b>${rR(s)}</b>). La règle tient quand même.`}</p>`;
 }
 /* le même point faible que sur l'Accueil (topWeakness), sur la période choisie, avec quoi faire et les positions concernées */
 function evWorkHtml(C) {

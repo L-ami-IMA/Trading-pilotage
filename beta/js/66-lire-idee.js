@@ -50,7 +50,7 @@ function avNext(a) {
   const out = [], mt = (l, v, sub, tn) => String(v || '').trim() ? mtile(l, esc(v), sub || '', tn || '') : '', tx = (l, v, c) => richText(v) ? `<div class="av-n${c ? ' ' + c : ''}"><small>${l}</small><div class="rtext">${avRt(v)}</div></div>` : '';
   if (a.aNextKind === 'opp') {
     const rr = rrCalc({ dir: a.aOppDir, entry: a.aOppEntry, stop: a.aOppStop, target: a.aOppTarget }), lad = planRuler({ d: sgn(a.aOppDir), e: num(a.aOppEntry), sl: num(a.aOppStop), tp: num(a.aOppTarget), f: v => pxTxt(v) });
-    const T = mt('Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'à l’objectif') + mt('Lot', a.aOppLot) + mt('Risque max', a.aOppRisk) + mt('Perte au stop', a.aOppLoss) + mt('Gain visé', a.aOppGain);
+    const T = (lad ? '' : mt('Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'à l’objectif')) + mt('Lot', a.aOppLot) + mt('Risque max', a.aOppRisk) + mt('Perte au stop', a.aOppLoss) + mt('Gain visé', a.aOppGain);
     out.push(`${lad || `<div class="av-px">${[['Entrée', a.aOppEntry], ['Stop', a.aOppStop], ['Objectif', a.aOppTarget]].filter(x => x[1]).map(([l, v]) => `<span><small>${l}</small><b>${esc(pxTxt(v))}</b></span>`).join('')}</div>`}${T ? `<div class="mtiles">${T}</div>` : ''}`);
     /* la condition est déjà une branche du scénario quand elle vient de la fiche */
     if (!brParse(a.aScenario, ['main', 'alt', 'inv', 'cond']).cond) out.push(tx('Je n’entre que si', a.aOppCond));
@@ -83,7 +83,7 @@ function showA(id, fromPop) {
       <small>${esc(fmtDate(a.aDate || a.created))}${upd ? ', reprise ' + esc(ago(a.updated)) : ''}</small>
       ${now && now[1] ? `<p class="av-now ${now[0]}">${esc(now[1])}</p>` : ''}
       ${K.length ? ppUtPath(a.uts, K) : ''}${utAlignBar(a.uts)}</div>
-    ${sec('read', 'Ma lecture', read) || sec('read', 'Ma lecture', '<p class="av-s">Rien d’écrit.</p>')}
+    ${sec('read', 'Ma lecture', read || (scn || a.aNextKind === 'opp' ? '' : '<p class="av-s">Rien d’écrit.</p>'))}
     ${sec('scn', 'Mon scénario', scn)}
     ${sec('uts', 'Mes unités de temps', utReadBlocks(a.uts, gal))}
     ${sec('next', a.aNextKind === 'wait' ? 'Ce que j’attends' : 'Mes niveaux', avNext(a))}

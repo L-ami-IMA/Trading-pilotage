@@ -273,7 +273,7 @@ $('tAddBtn').onclick = () => ctReady() ? phOpenScen('p') : phGallery({ sc: 'p', 
    32. LECTURE AGRÉABLE : helpers visuels (échelle de prix, UT, texte riche)
    ========================================================================== */
 const fmtR = v => rR(v); /* un seul format de R dans toute l'app : +1,5 R · −1 R · 0 R */
-const pctTxt = v => Number.isFinite(v) ? Math.round(v) + ' %' : '—';
+const pctTxt = v => Number.isFinite(v) ? Math.round(v) + '\u00a0%' : '—';
 function fmtDate(s) {
   const ts = toTs(s);
   return ts ? new Date(ts).toLocaleString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' }) : '—';
@@ -394,6 +394,7 @@ function planVsRealHtml(t) {
     (Number(t.tAdds) > 0 ? row('Renforts', '0', t.tAdds, ch('warn', 'renforcée')) : '') + '</div>',
     bad = R.filter(x => !x.ok), good = R.filter(x => x.ok);
   if (!R.length) return '';
+  const all = good.map(x => x.html).join(''); if (!bad.length && good.length) return `<details class="dt cmpok ok"><summary><span><b>${good.length}/${R.length}</b> conformes au plan</span></summary><div class="cmp">${all}</div></details>`; /* tout est conforme : une seule ligne, qui s'ouvre */
   const head = `<div class="cmpsum ${bad.length ? (bad.length > 1 ? 'bad' : 'warn') : 'ok'}"><b>${good.length}/${R.length}</b> conformes au plan${bad.length ? ` · ${bad.length} écart${bad.length > 1 ? 's' : ''}` : ''}</div>`;
-  return head + (bad.length ? `<div class="cmp">${bad.map(x => x.html).join('')}</div>` : '') + (good.length ? `<details class="dt cmpok"><summary>Lignes conformes (${good.length})</summary><div class="cmp">${good.map(x => x.html).join('')}</div></details>` : '');
+  return head + (bad.length ? `<div class="cmp">${bad.map(x => x.html).join('')}</div>` : '') + (good.length ? `<details class="dt cmpok"><summary>Lignes conformes (${good.length})</summary><div class="cmp">${all}</div></details>` : '');
 }

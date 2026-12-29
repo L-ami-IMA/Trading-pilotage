@@ -251,8 +251,8 @@ function planRuler(o) {
   const e = o.e, sl = o.sl, dist = Math.abs(e - sl);
   if (!(dist > 0)) return '';
   const dd = o.d || (sl < e ? 1 : -1), R = p => dd * (p - e) / dist, f = o.f || (p => p);
-  const M = [{ k: 'sl', r: -1, l: 'SL', px: sl, c: '#e6535b' }, { k: 'e', r: 0, l: 'E', px: e, c: '#e6edf7' }];
-  if (Number.isFinite(o.tp)) M.push({ k: 'tp', r: R(o.tp), l: 'TP', px: o.tp, c: '#3bc78b' });
+  const M = [{ k: 'sl', r: -1, l: 'Stop', px: sl, c: '#e6535b' }, { k: 'e', r: 0, l: 'Entrée', px: e, c: '#4b9af5' }];
+  if (Number.isFinite(o.tp)) M.push({ k: 'tp', r: R(o.tp), l: 'Objectif', px: o.tp, c: '#3bc78b' });
   (o.scale || []).forEach((s, i) => { if (Number.isFinite(s.px)) M.push({ k: 'sc', r: R(s.px), l: '+' + (i + 1), px: s.px, c: '#8fb3e0' }); });
   if (Number.isFinite(o.exit)) M.push({ k: 'x', r: R(o.exit), l: 'Sortie', px: o.exit, c: '#f2c14e' });
   const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs, 0.5);
@@ -271,8 +271,8 @@ function planRuler(o) {
     const t = top[i], b = bot[i];
     if (t.lane) g += `<line x1="${x}" x2="${x}" y1="${t.ly + 3}" y2="${Y - 10}" stroke="#9dafc5" opacity=".3"/>`;
     if (b.lane) g += `<line x1="${x}" x2="${x}" y1="${Y + 10}" y2="${b.ly - 10}" stroke="${m.c}" opacity=".35"/>`;
-    g += `<text x="${t.tx ?? x}" y="${t.ly}" text-anchor="${t.anc}" fill="#9dafc5" font-size="11">${rTxtOf(m)}</text>`;
-    g += `<text x="${b.tx ?? x}" y="${b.ly}" text-anchor="${b.anc}" fill="${m.c}" font-size="11.5" font-weight="600">${esc(m.l)} <tspan fill="#cfdcec" font-weight="500">${esc(f(m.px))}</tspan></text>`;
+    g += `<text x="${t.tx ?? x}" y="${t.ly}" text-anchor="${t.anc}" fill="#a9bad0" font-size="12">${rTxtOf(m)}</text>`;
+    g += `<text x="${b.tx ?? x}" y="${b.ly}" text-anchor="${b.anc}" fill="${m.c}" font-size="12" font-weight="600">${esc(m.l)} <tspan fill="#cfdcec" font-weight="500">${esc(f(m.px))}</tspan></text>`;
   });
   return `<svg class="pruler" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan du trade en R" font-family="system-ui,sans-serif">${g}</svg>`;
 }

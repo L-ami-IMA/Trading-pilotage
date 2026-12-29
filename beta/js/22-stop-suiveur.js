@@ -131,7 +131,7 @@ async function renderTrail() {
       /* trop peu de trades une fois les 2 meilleurs retirés : on n'affiche pas des « 0 » trompeurs */
       if (O.top && g.length <= 2) return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span><em class="ts-na">trop peu une fois les 2 meilleurs retirés</em></div>`;
       const tots = RULES.map(r => total(g, r.k)), hi = Math.max(...tots), bi = tots.filter(v => Math.abs(v - hi) < 0.005).length > 1 ? -1 : tots.indexOf(hi);
-      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best ' : ''}${v >= 0 ? 'tc-ok' : 'tc-bad'}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
+      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best' : ''}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
     }).join('')}<small class="hint">En R. ✋ toi · 🎯 plan pur · 🔒 BE puis TP · 🪜 suiveur 1 R · 🪜½ suiveur serré${RULES.some(r => r.k.startsWith('my')) ? ' · ⭐ ta règle' : ''}. Sous 5 trades, un style ne dit encore rien.</small></div>`;
   })();
   box.innerHTML = `${head}

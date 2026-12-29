@@ -270,10 +270,10 @@ function posRuler(t, o = {}) {
   });
   if (Number.isFinite(now)) { /* prix en direct : du départ jusqu'à maintenant, puis un curseur avec sa valeur en R */
     const C = now >= 0 ? '#3bc78b' : '#e6535b', X = x(now), tx = Math.max(X0 + 22, Math.min(X1 - 22, X));
-    g += `<rect x="${Math.min(x(0), X).toFixed(1)}" y="${Y - 6}" width="${Math.abs(X - x(0)).toFixed(1)}" height="12" rx="3" fill="${C}"/><circle cx="${X.toFixed(1)}" cy="${Y}" r="8" fill="#fff" stroke="${C}" stroke-width="3.5"/><text x="${tx.toFixed(1)}" y="${Y - 17}" text-anchor="middle" fill="${now >= 0 ? '#7de3b5' : '#ff9aa3'}" font-size="16" font-weight="800">${rS(now)}</text>`;
+    g += `<rect x="${Math.min(x(0), X).toFixed(1)}" y="${Y - 6}" width="${Math.abs(X - x(0)).toFixed(1)}" height="12" rx="3" fill="${C}"/><circle cx="${X.toFixed(1)}" cy="${Y}" r="8" fill="#fff" stroke="${C}" stroke-width="3.5"/><text x="${tx.toFixed(1)}" y="${Y - 17}" text-anchor="middle" fill="#fff" font-size="16" font-weight="800">${rL(now)}</text>`;
   }
   /* trois graduations courtes sous la barre : stop, entrée, objectif (l'entrée s'efface si elle colle au stop) */
-  const tick = (r, t, anc) => `<text x="${x(r).toFixed(1)}" y="${Y + 26}" text-anchor="${anc}" fill="#9dafc5" font-size="11">${t}</text>`;
+  const tick = (r, t, anc) => `<text x="${x(r).toFixed(1)}" y="${Y + 26}" text-anchor="${anc}" fill="#a9bad0" font-size="12">${t}</text>`;
   g += tick(-1, '−1\u00a0R', 'start') + (x(0) - x(-1) >= 34 && (!Number.isFinite(c.rTP) || x(c.rTP) - x(0) >= 40) ? tick(0, '0', 'middle') : '') + (Number.isFinite(c.rTP) ? tick(c.rTP, rS(c.rTP), 'end') : '');
   const svg = `<svg class="rruler" viewBox="0 0 ${W} ${Y + 32}" role="img" aria-label="Parcours de la position en R" font-family="system-ui,sans-serif">${g}</svg>`;
   const extra = ['part', 'peak', 'stop2'].map(k => M.find(m => m.k === k)).filter(Boolean);
@@ -285,6 +285,8 @@ function posRuler(t, o = {}) {
   const plan = ['stop', 'tp'].map(k => M.find(m => m.k === k)).filter(Boolean);
   return `<div class="rstory-w">${svg}<div class="rl-leg">${story.map(chip).join('<span class="rs-ar">›</span>')}</div><div class="rl-plan">Plan : ${plan.map(chip).join('')}</div></div>`;
 }
+/* R d'une position ouverte : une seule décimale, la même sur tous les écrans (29/12) ; la deuxième ne faisait que trembler */
+function rL(v) { if (!Number.isFinite(v)) return '—'; const x = Math.round(v * 10) / 10; return `${x < 0 ? '−' : '+'}${frN(Math.abs(x), 1)}\u00a0R`; }
 /* R court et lisible : « 0 », « −1R », « +0.86R », « +1.5R » */
 function rR(v) { const t = rS(v); return t === '0' ? '0 R' : t; }
 function rS(v) {
@@ -370,7 +372,7 @@ function posReadView(t) {
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
   sec('plan', 'exec', 'Prise de position',
     (tags.trim() ? `<div class="rh-meta" style="margin:0 0 12px">${tags}</div>` : '') +
-    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '')}${RT ? `${mtile('Perte au stop', lossT, t.auto && !t.stopInit ? 'dernier stop vu' : 'à l’entrée')}${mtile('Gain visé', gainT, 'si TP touché')}${mtile('Lot', lt(t.tLotActual))}` : `${mtile('Lot', `${lt(lotP)} → ${lt(t.tLotActual)}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', rkP > 0 ? opEur(rkP) : '—')}${mtile('Perte au stop', lossT)}${mtile('Gain visé', gainT)}`}</div>` +
+    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? fmM(rr.planned) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '')}${RT ? `${mtile('Perte au stop', lossT, t.auto && !t.stopInit ? 'dernier stop vu' : 'à l’entrée')}${mtile('Gain visé', gainT, 'si TP touché')}${mtile('Lot', lt(t.tLotActual))}` : `${mtile('Lot', `${lt(lotP)} → ${lt(t.tLotActual)}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', rkP > 0 ? opEur(rkP) : '—')}${mtile('Perte au stop', lossT)}${mtile('Gain visé', gainT)}`}</div>` +
     (t.snapshot ? `<div class="rsub">${RT ? `Tes niveaux, de l’entrée ${closed ? 'à la fin' : 'à maintenant'}` : 'Prévu → réel'}</div>${planVsRealHtml(t)}` : '') +
     (lad ? `<details class="dt rlad"><summary>Échelle des prix</summary><div class="ladwrap">${lad}</div></details>` : '') +
     (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
@@ -513,12 +515,12 @@ function exitStatsHtml(done) {
   const tpA = H('tp'), tpRun = tpA.filter(x => x.st.afterT === 'run'), tpBack = tpA.filter(x => x.st.afterT === 'back');
   const tpExtra = fin(tpRun, x => x.c.extraR);
   /* résultat moyen par type */
-  const byHow = EM_HOW.map(([k, l]) => { const a = H(k).map(x => Number(x.t.close.pnl) || 0); return a.length ? `<div class="kv"><span>${l}</span><span><b class="${avg(a) > 0 ? 'tc-ok' : avg(a) < 0 ? 'tc-bad' : ''}">${sg(avg(a))}</b> <small class="hint">moy. · ${a.length} pos. · total ${sg(sum(a))}</small></span></div>` : ''; }).join('');
+  const byHow = EM_HOW.map(([k, l]) => { const a = H(k).map(x => Number(x.t.close.pnl) || 0); return a.length ? `<div class="kv"><span>${l}</span><span><b>${sg(avg(a))}</b> <small class="hint">moy. · ${a.length} pos. · total ${sg(sum(a))}</small></span></div>` : ''; }).join('');
   /* dernières */
   const VL = { right: ['ok', '✅ raison'], wrong: ['bad', '❌ manque à gagner'], missed: ['warn', '🚀 TP dépassé'], neutral: ['', '↔ neutre'], even: ['', '⚖️ égal'] };
   const last = E.slice().sort((a, b) => closedTs(b.t) - closedTs(a.t)).slice(0, 6).map(x => {
     const v = VL[x.c.verdict], p = Number(x.t.close.pnl);
-    return `<div class="item ${itemCls(x.t)}" role="button" tabindex="0" data-eopen="${x.t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.t.tInstrument || '—')} · ${dirHtml(x.t)}</b><span class="badge ${p > 0 ? 'ok' : p < 0 ? 'bad' : ''}">${sg(p)}</span></div><small>${esc(emHowLabel(x.st.how) || 'Clôture ?')}${Number.isFinite(x.c.exitPctTP) && ['manual', 'trail', 'be'].includes(x.st.how) && x.c.exitR > 0 ? ' · ' + pctTxt(x.c.exitPctTP) + ' du TP' : ''}${v ? ` · <span class="tc-${v[0] || ''}">${v[1]}</span>` : ''}${Number.isFinite(x.c.diffR) ? ' · ' + fmtR(x.c.diffR) : ''}</small></div>`;
+    return `<div class="item ${itemCls(x.t)}" role="button" tabindex="0" data-eopen="${x.t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.t.tInstrument || '—')} · ${dirHtml(x.t)}</b><span class="badge">${sg(p)}</span></div><small>${esc(emHowLabel(x.st.how) || 'Clôture ?')}${Number.isFinite(x.c.exitPctTP) && ['manual', 'trail', 'be'].includes(x.st.how) && x.c.exitR > 0 ? ' · ' + pctTxt(x.c.exitPctTP) + ' du TP' : ''}${v ? ` · <span class="tc-${v[0] || ''}">${v[1]}</span>` : ''}${Number.isFinite(x.c.diffR) ? ' · ' + fmtR(x.c.diffR) : ''}</small></div>`;
   }).join('');
   const r1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' R';
   const cutTP = D.filter(x => x.st.afterM === 'tp').length, cutSL = D.filter(x => x.st.afterM === 'sl').length, reread = D.filter(x => x.st.afterM).length;

@@ -333,7 +333,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   const shot = (im, i) => `
     <div class="shot">
       <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">${cvIc('pen')}Annoter</button></span>
-      <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
+      <small>${esc(im.name)}${im.cv ? '' : ` · ${new Date(im.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`} · touche l’image pour l’agrandir</small>
       ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
       <span class="hint" data-img-fb="${i}" style="margin:0"></span>

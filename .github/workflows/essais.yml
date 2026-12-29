@@ -72,7 +72,7 @@ jobs:
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin' }
           - { nom: 'Confrontation', liste: 'faits niveau portee confrontation retournement raison bloque' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal fil onglets memoire evolution mise reglages' }
-          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel depart idees ftmo' }
+          - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel accord depart idees ftmo' }
           - { nom: 'Photos et publication', liste: 'photo lecture zoom auto editeur visionneuse reprise publication' }
     steps:
       - uses: actions/checkout@v5

@@ -48,12 +48,12 @@ document.addEventListener('click', e => { const b = e.target.closest && e.target
 const jNone = (t, s) => `<div class="je"><b>${t}</b><span>${s}</span></div>`;
 /* une fiche prête : son idée en une phrase, ce que le prix en a fait, ses niveaux, son geste */
 function jReadyRow({ t, say }) {
-  const nm = idName({ t }), past = say[0] === 'bad', px = (l, v) => idS(v) ? `<span><small>${l}</small>${esc(pxTxt(v))}</span>` : '';
-  return `<div class="jw rd${past ? ' past' : ''}"><button type="button" class="jr prep ${past ? 'grey' : 'wait'}" data-t="${t.id}"><span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}<small>${esc(ago(t.updated || t.created))}</small></b>${nm ? `<span class="jr-t">${esc(nm)}</span>` : ''}${say[1] ? `<span class="jr-s">${hmNb(esc(say[1]))}</span>` : ''}</span>${hmIc('go')}</button><div class="jr-px">${px('entrée', t.tEntryPlan)}${px('stop', t.tStop)}${px('objectif', t.tTarget)}</div>${xcHtml(t, true)}</div>`;
+  const nm = idName({ t }), past = say[0] === 'bad', px = (l, v, c) => idS(v) ? `<span class="${c}"><small>${l}</small>${esc(pxTxt(v))}</span>` : '';
+  return `<div class="jw rd${past ? ' past' : ''}"><button type="button" class="jr prep ${past ? 'grey' : 'wait'}" data-t="${t.id}"><span class="jr-m"><b>${esc(t.tInstrument || 'Sans instrument')} ${dirHtml(t)}<small>${esc(ago(t.updated || t.created))}</small></b>${nm ? `<span class="jr-t">${esc(nm)}</span>` : ''}${say[1] ? `<span class="jr-s">${hmNb(esc(say[1]))}</span>` : ''}</span>${hmIc('go')}</button><div class="jr-px">${px('Stop', t.tStop, 'sl')}${px('Entrée', t.tEntryPlan, 'ent')}${px('Objectif', t.tTarget, 'tp')}</div>${xcHtml(t, true)}</div>`;
 }
 function jLiveDraw(S) {
   const { J, P } = S;
-  setHtml($('jOpen'), J.live.n ? `${J.live.s ? `<p class="jsay">${J.live.s}</p>` : ''}<section class="ml">${J.live.h}</section>` : jNone('Aucune position en cours', 'Elle s’affiche ici dès que tu es entré.'));
+  setHtml($('jOpen'), J.live.n ? `${J.live.s && J.live.n > 1 ? `<p class="jsay">${J.live.s}</p>` : ''}<section class="ml">${J.live.h}</section>` : jNone('Aucune position en cours', 'Elle s’affiche ici dès que tu es entré.'));
   const E = J.wait.some(g => g.k !== 'r') ? exNow() : null, sum = E && E.nw && E.wait > 0 ? `<p class="jsay"><b>${opEur(E.wait)}</b> de plus si tout part${exPc(E.wait) ? `, ${exPc(E.wait)} ${EX_L}` : ''}</p>` : '';
   const h = sum + (P.ok.length ? jSec(P.ok.length > 1 ? 'Prêtes, à toi de jouer' : 'Prête, à toi de jouer', '', P.ok.map(jReadyRow).join('')) : '')
     + J.wait.map(g => `<section class="js"><h3><span>${g.l}</span><i></i>${g.r ? `<b>${g.r}</b>` : ''}</h3><div class="ml">${g.h}</div></section>`).join('')

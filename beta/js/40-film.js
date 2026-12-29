@@ -167,21 +167,24 @@ function fmHtml(t, rec) {
   const I = fmIn(t), F = rec.F, [k, h, s] = fmSay(t, I, F);
   return `<div class="fm-w" data-noswipe>${fmSvg(t, I, rec)}<div class="fm-c" id="fmCap">${FM_CAP}</div></div>${fmMovesHtml(t)}${fmFactsHtml(I, F)}${tkLine(t)}<div class="fm-v ${k}">${hmIc(FM_IC[k])}<span><b>${hmNb(esc(h))}</b><small>${hmNb(esc(s))}</small></span></div>${fmAvg(t)}`;
 }
+/* place gardée pendant que le film arrive (la hauteur du dernier, sinon une moyenne) : le bas de la fiche ne saute plus sous le doigt */
+const fmH = h => { const d = Math.round(450 + innerWidth / 4); try { if (h) localStorage.tpFmH = h; return +localStorage.tpFmH || d; } catch { return h || d; } };
 const FM_CAP = 'Pose le doigt pour lire le prix';
 /* dans la fiche : le film s'il est prêt, sinon le schéma, puis le film dès qu'il arrive */
 function filmBox(t) {
   const I = fmIn(t), rec = FM.D[t.id]; FM.cur = t.id; setTimeout(() => filmShow(t.id), 0);
-  return `<div class="fm-b" id="fmBox" data-film="${t.id}">${rec && I && rec.sig === I.sig ? fmHtml(t, rec) : jTrace(t, true) + '<p class="fm-n" id="fmNote"></p>' + fmMovesHtml(t)}</div>`;
+  const ok = rec && I && rec.sig === I.sig, h = ok || !I || typeof ctReady !== 'function' || !ctReady() || !navigator.onLine ? 0 : fmH();
+  return `<div class="fm-b" id="fmBox" data-film="${t.id}"${h ? ` style="min-height:${h}px"` : ''}>${ok ? fmHtml(t, rec) : jTrace(t, true) + '<p class="fm-n" id="fmNote"></p>' + fmMovesHtml(t)}</div>`;
 }
 async function filmShow(id, force) {
-  const box = () => { const b = $('fmBox'); return b && b.dataset.film === id ? b : null; }, T = () => trades.find(x => x.id === id), note = h => { const n = $('fmNote'); if (box() && n) n.innerHTML = h; };
+  const box = () => { const b = $('fmBox'); return b && b.dataset.film === id ? b : null; }, T = () => trades.find(x => x.id === id), note = (h, w) => { const n = $('fmNote'), b = box(); if (b && n) { n.innerHTML = h; if (!w) b.style.minHeight = ''; } };
   let t = T(); if (!t || !box()) return; const I = fmIn(t); if (!I) { note('Il manque l’entrée, la sortie ou les heures pour relire le prix.'); return; }
-  const put = rec => { const b = box(); if (b && T()) b.innerHTML = fmHtml(T(), rec); };
+  const put = rec => { const b = box(); if (b && T()) { b.innerHTML = fmHtml(T(), rec); b.style.minHeight = ''; if (b.offsetHeight > 200) fmH(b.offsetHeight); } };
   let rec = FM.D[id] || await dbGet('meta', 'film-' + id).catch(() => null); if (rec && rec.sig === I.sig && rec.F?.v === 1) { const nw = !FM.D[id]; FM.D[id] = rec; if (nw) put(rec); } else rec = null;
   if (fmOk(rec, I) && !force) return;
   if (typeof ctReady !== 'function' || !ctReady()) { if (!rec) note('Branche cTrader pour voir le vrai trajet du prix.'); return; }
   if (!navigator.onLine) { if (!rec) note('Hors ligne : le trajet du prix sera relu à la prochaine connexion.'); return; }
-  if (FM.busy[id]) return; FM.busy[id] = true; if (!rec) note('<span class="ct-spin">◌</span> Je relis le prix chez cTrader…');
+  if (FM.busy[id]) return; FM.busy[id] = true; if (!rec) note('<span class="ct-spin">◌</span> Je relis le prix chez cTrader…', true);
   try { const c = await rdConn(); rec = await filmMake(c, T()); if (rec) put(rec); }
   catch (e) { if (!FM.D[id]) note(`${esc(/bougies|instrument/.test(e.message) ? e.message.replace(/^./, x => x.toUpperCase()) : 'cTrader ne répond pas')}. <button type="button" class="linkbtn" data-fm-re>Réessayer</button>`); }
   finally { delete FM.busy[id]; rdIdle(2e4); }

@@ -68,10 +68,10 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
-    `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}` : ''}</small></div>` +
+    (compact && kind[0] === 'ok' ? '' : `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}` : ''}</small></div>`) +
     (compact ? '' : posRuler(t) ? `<div class="mg-ruler" style="margin-top:10px">${posRuler(t)}</div>` : '') +
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
-    (execInfo || slip ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
+    (!compact && (execInfo || slip) ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
     (!compact && changed.length ? `<details class="dt snapchg"><summary>✏️ ${changed.length} champ${changed.length > 1 ? 's' : ''} modifié${changed.length > 1 ? 's' : ''} depuis la photographie</summary>${changed.map(k => `<div class="sc-row"><b>${esc(SNAP_LABELS[k])}</b><span>${esc(tr(f[k]) || '—')}</span><i>→</i><span>${esc(tr(t[k]) || '—')}</span></div>`).join('')}</details>` : '') +
     (compact ? '' : `<details class="dt"><summary>Voir la préparation figée</summary>${SNAP_FIELDS.filter(k => String(f[k] ?? '').trim()).map(k => `<p style="margin:6px 0"><b>${esc(SNAP_LABELS[k])}</b><br>${esc(f[k]).replace(/\n/g, '<br>')}</p>`).join('') || '<p class="hint">Fiche vide au moment de la photographie.</p>'}</details>`);
   if (compact) return;
@@ -218,7 +218,7 @@ function phaseHtml(t, big) {
   const steps = L.map((l, i) => `<span class="ph ${p.done[i] ? 'done' : p.cur === i + 1 ? 'cur' + (i >= 2 ? ' warn' : '') : ''}">${p.done[i] ? '✓' : '①②③④'[i]} ${l}</span>`).join('<i></i>');
   if (!big) return `<div class="phase">${steps}</div>`;
   const msg = p.cur === 1 ? 'Préparée, pas encore exécutée : à l’entrée, saisis ton prix réel et touche ⚡.'
-    : p.cur === 2 ? `Position ouverte${t.tExecAt ? ' depuis ' + fmtDur((Date.now() - toTs(t.tExecAt)) / 6e4) : ''} : tu es en gestion. Le jour où tu sors, passe à l’étape ③.`
+    : p.cur === 2 ? `Position ouverte${t.tExecAt ? ' depuis ' + fmtDur((Date.now() - toTs(t.tExecAt)) / 6e4) : ''} : tu es en gestion. Le jour où tu sors, passe à l’étape « Sortie ».`
     : p.cur === 3 ? 'Clôturée : il reste la gestion de la sortie (comment tu es sorti, ce qu’a fait le marché).'
     : p.cur === 4 ? 'Il reste ton bilan : deux questions.' : 'Fiche complète.';
   return `<div class="phase-big"><div class="phase">${steps}</div><p>${msg}</p></div>`;
@@ -391,11 +391,11 @@ function commitSuggest() {
 function renderRemind() {
   const now = Date.now(), days = iso => iso ? (now - toTs(iso)) / 864e5 : Infinity, items = [];
   if (inDays(7, -1).length && days(settings.lastReview) >= 7)
-    items.push('<div class="todo-row"><span><b>📋 Relecture de la semaine</b><small>Parcours ton bilan, regarde où en est ta règle.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>');
+    items.push(`<div class="todo-row"><i class="hl-i">${hmIc('eye')}</i><span><b>Relecture de la semaine</b><small>Parcours ton bilan, regarde où en est ta règle.</small></span><button type="button" class="small-btn" id="hReviewBtn">Faire</button></div>`);
   const bd = bkDue(), bs = bkSt();
-  if (BK.dir && bs.perm && bs.perm !== 'granted' && bd.fil >= 3) items.push('<div class="todo-row"><span><b>💾 Ta copie du jour</b><small>Ton téléphone redemande ton accord pour écrire dans ton dossier</small></span><button type="button" class="small-btn" data-bk="ok">Autoriser</button></div>');
+  if (BK.dir && bs.perm && bs.perm !== 'granted' && bd.fil >= 3) items.push(`<div class="todo-row"><i class="hl-i">${hmIc('save')}</i><span><b>Ta copie du jour</b><small>Ton téléphone redemande ton accord pour écrire dans ton dossier</small></span><button type="button" class="small-btn" data-bk="ok">Autoriser</button></div>`);
   else if (trades.length + analyses.length && bd.due)
-    items.push(`<div class="todo-row"><span><b>💾 Sauvegarde</b><small>${bd.txt}</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
+    items.push(`<div class="todo-row"><i class="hl-i">${hmIc('save')}</i><span><b>Sauvegarde</b><small>${bd.txt}</small></span><button type="button" class="small-btn" id="hExportBtn">Exporter</button></div>`);
   const box = $('hRemind');
   box.innerHTML = items.join('');
   const rb = $('hReviewBtn'), eb = $('hExportBtn');
