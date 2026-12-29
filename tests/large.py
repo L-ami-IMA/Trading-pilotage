@@ -17,6 +17,14 @@ with sync_playwright() as pw:
     # ---------- aucun trou entre le téléphone (700 et moins) et les grands écrans (29/12 : sa tablette de 720 retombait sur l'ancienne barre du haut), même clavier ouvert
     ctx,p,e=opened(b,'calme',720,1081); c=ctx.new_cdp_session(p); BAS="()=>{const r=$('nav').getBoundingClientRect();return Math.abs(r.bottom-innerHeight)<2&&r.width>=innerWidth-1&&$('gearBtn').offsetWidth>0}"
     def taille(w,h,sw,sh): c.send('Emulation.setDeviceMetricsOverride',{'width':w,'height':h,'deviceScaleFactor':1.5,'mobile':True,'screenWidth':sw,'screenHeight':sh}); p.wait_for_timeout(120)
+    go_=lambda js:(p.evaluate(js),p.wait_for_timeout(700))
+    # comme sur le téléphone : une barre au-dessus = « Préparer » redevient un onglet ; la barre du bilan sur toute la largeur ; en écrivant, tout laisse la place
+    PREP="()=>{const x=getComputedStyle(document.querySelector('#nav .nav-prep'));return [x.backgroundColor,x.marginTop]}"
+    def bilan(): go_("()=>{go('journal');showT(trades.filter(isClosed).slice(-1)[0].id,false,'edit','s4')}")
+    go_("go('home')"); a=p.evaluate(PREP); bilan(); q=p.evaluate(PREP); T('sa tablette : Préparer est bleu, sauf sous une autre barre',a==['rgb(40, 97, 154)','-14px'] and q==['rgba(0, 0, 0, 0)','0px'],(a,q))
+    q=p.evaluate("[...document.querySelectorAll('#bilanStickyBar button')].filter(x=>x.offsetParent).map(x=>{const r=x.getBoundingClientRect();return [r.left,r.right]})"); T('sa tablette : la barre du bilan prend toute la largeur',q and q[0][0]<=13 and q[-1][1]>=707,q)
+    q=p.evaluate("()=>{document.body.classList.add('typing');const r=['nav','bilanStickyBar','hdr'].map(i=>$(i).offsetHeight);document.body.classList.remove('typing');return r}"); T('sa tablette : en écrivant, les barres et l’en-tête laissent la place',q==[0,0,0],q)
+    q=p.evaluate("async()=>{let m=0;newTrade();go('prepare');for(const s of ['read','uts','levels','test','uts']){setPTab(s,true);for(let i=0;i<14;i++){await new Promise(r=>setTimeout(r,25));m=Math.max(m,document.documentElement.scrollWidth-720)}}return m}"); T('sa tablette : changer d’étape n’élargit jamais la page',q<=0,q)
     ko=[]
     for w in (600,699,700,701,702,719,720,739,740,741,800,1023): taille(w,1100,w,1100); ko+=[] if p.evaluate(BAS) else [w]
     T('du téléphone à la tablette debout : toujours la barre du bas',not ko,ko)

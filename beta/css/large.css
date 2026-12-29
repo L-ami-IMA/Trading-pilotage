@@ -8,7 +8,7 @@
    Les deux colonnes viennent des conteneurs .w2 d'index.html (« display:contents » ailleurs).
    ========================================================================== */
 :root{--col:720px;--rail:0px}
-main{max-width:none;padding:16px 20px}
+main{max-width:none;padding:16px 20px;overflow-x:clip} /* clip : sinon changer d'onglet élargit la page (voir « Le cadre », graphique.md) */
 :is(#home,#prepare,#journal,#analyses,#evolution,#backup,#activation).active{max-width:var(--col);margin-inline:auto}
 .pd-in,.pp-dock .pd-in,.a-dock{max-width:var(--col)}
 #nav [data-page=backup]{font-size:0;gap:0}
@@ -38,7 +38,9 @@ main{max-width:none;padding:16px 20px}
   #nav{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:center;gap:10px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid var(--line)}
   #nav button{flex:0 1 124px}#nav button.nav-prep{flex-basis:150px}
   #nav button.nav-prep:not(.active){margin-top:-14px;border-radius:20px;box-shadow:0 0 0 4px #101827,0 -4px 16px #0007}
-  body:is(.dock-on,:has(.sticky-bar:not(.hide))) #nav button.nav-prep:not(.active){margin-top:0;box-shadow:none}
+  /* une autre barre est au-dessus : Préparer redevient un onglet comme les autres, un seul gros bouton par écran */
+  body:is(.dock-on,:has(.sticky-bar:not(.hide)),:has(#analyses.active #aDetail:not(.hide))) #nav button.nav-prep:not(.active){margin-top:0;box-shadow:none;background:none;color:#c8d6e8}
+  #bilanStickyBar{padding-inline:max(12px,calc(50% - 360px))}#bilanStickyBar button{max-width:none}
   #nav [data-page=backup]{display:none}
   #gearBtn{display:inline-flex;min-width:46px;min-height:44px;justify-content:center;align-items:center;border:0;background:#17263b;border-radius:14px}
   .sticky-bar,.pdock,#actDock,#setDock,.a-dock{bottom:calc(71px + env(safe-area-inset-bottom))}
@@ -108,6 +110,11 @@ main{max-width:none;padding:16px 20px}
 
 /* clavier d'une tablette ouvert : les barres laissent la place, comme sur le téléphone */
 @media(pointer:coarse){body.typing :is(#nav,.pdock,.sticky-bar,.a-dock){visibility:hidden}}
+@media(pointer:coarse) and (max-width:1023.9px){
+  body.typing :is(#nav,.pdock,.sticky-bar,#hdr,#sessionBar){display:none!important}
+  body.typing,body.typing.dock-on{padding-bottom:28px!important}
+  body.typing .toast-box{bottom:12px!important}
+}
 /* souris : ce qui se touche répond au survol */
 @media(hover:hover) and (pointer:fine){
   :is(.page,#nav,.pdock,.sticky-bar,.cv,.or-panel,.nx-p,.eg) button:not(:disabled,.or-hold):hover{filter:brightness(1.14)}

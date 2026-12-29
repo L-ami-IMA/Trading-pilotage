@@ -23,7 +23,10 @@ FUSEAU='America/New_York' if (_ici+datetime.timedelta(milliseconds=ECART)).astim
 def horloge(ctx): # à poser sur tout contexte ouvert sans opened() : toutes ses pages ont la même heure
     if ECART: ctx.add_init_script("(()=>{const D=Date,k=%d;class F extends D{constructor(...a){if(a.length)super(...a);else super(D.now()+k)}static now(){return D.now()+k}}window.Date=F})()"%ECART)
     return ctx
+# TAILLE=720x1081 : les essais écrits pour le téléphone (412 x 915) rejoués à la taille de sa tablette. Un échec n'est pas forcément un défaut : certains visent un point de l'écran du téléphone.
+TAILLE=tuple(map(int,(os.environ.get('TAILLE') or '412x915').split('x')))
 def opened(b,sc,w=412,h=915,extra='',root='beta/'):
+    if (w,h)==(412,915): w,h=TAILLE
     ctx=b.new_context(viewport={'width':w,'height':h},device_scale_factor=1.5,has_touch=True,is_mobile=True,service_workers='block',locale='fr-FR',timezone_id=FUSEAU,permissions=[])
     horloge(ctx); p=ctx.new_page(); errs=[]
     p.on('pageerror',lambda e:errs.append('PAGEERR '+str(e))); p.on('console',lambda m:errs.append(m.text) if m.type in('error',) else None)
