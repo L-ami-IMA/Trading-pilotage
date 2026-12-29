@@ -34,6 +34,7 @@ def en_service():
     L = [x for x in re.findall(r"'([^']+)'", m[1])]
     yield from (f'sw.js cite {x}, absent' for x in L if x != './' and not os.path.exists(x))
     yield from (f'js/{f} : oublié dans sw.js' for f in os.listdir('js') if f'./js/{f}' not in L)
+    if os.path.isdir('guide'): yield from (f'{d}/{f} : oublié dans sw.js' for d, _, F in os.walk('guide') for f in F if f'./{d}/{f}' not in L)
     try: M = json.loads(lire('manifest.webmanifest'))
     except ValueError as e: yield f'manifeste illisible : {e}'; return
     if M.get('orientation') != 'portrait': yield 'manifest.webmanifest : le téléphone doit rester en portrait'

@@ -1,0 +1,47 @@
+#!/usr/bin/env python3
+"""Refait toutes les captures du guide (beta/guide/img) d'un coup : python3 outils/guide-images.py
+À relancer dès qu'un écran montré dans le guide change ; tests/aide.py dit quand une capture ne correspond plus.
+Tout est inventé (faux cTrader, fausses fiches des essais) : le dépôt et la page sont publics. Jamais une vraie capture.
+Les numéros sont posés sur les vrais boutons au moment de la photo : un bouton disparu arrête le script au lieu de laisser une image fausse."""
+import io, os, re, sys
+ICI = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, os.path.join(os.path.dirname(ICI), 'tests'))
+from base import *
+from PIL import Image
+DEST = os.environ.get('GUIDE_IMG') or os.path.join(DEPOT, 'beta', 'guide', 'img'); os.makedirs(DEST, exist_ok=True)
+c = lire('confrontation.py'); bloc = lambda n: re.search(rf'^{n}="""(.*?)"""', c, re.S | re.M)[1]; FILL, DR = bloc('FILL'), bloc('DR')
+NUM = """L=>{document.querySelectorAll('.gdn').forEach(x=>x.remove());return L.map(([n,s,dx,dy])=>{const e=[...document.querySelectorAll(s)].find(x=>x.checkVisibility());if(!e)return s;const r=e.getBoundingClientRect(),b=document.createElement('div');b.className='gdn';b.textContent=n;
+ b.style.cssText=`position:fixed;z-index:99999;left:${r.left+(dx||0)-13}px;top:${r.top+(dy||0)-13}px;width:27px;height:27px;border-radius:50%;background:#fff;color:#0b1220;font:800 15px/27px Inter,system-ui;text-align:center;box-shadow:0 0 0 3px #0b1220`;document.body.append(b);return ''}).filter(Boolean)}"""
+
+def photo(p, nom, de, a=None, nums=(), marge=10):
+    """.fw-l : la phrase au hasard sous le verdict, retirée (sinon la capture change à chaque fois). de / a : premier et dernier élément montrés (sélecteurs) ; nums : (numéro, sélecteur, décalage x, y)"""
+    p.evaluate("document.querySelectorAll('.toast,.beta-flag,.fw-l').forEach(x=>x.remove())")
+    p.evaluate("s=>{const e=[...document.querySelectorAll(s)].find(x=>x.checkVisibility());if(!e)throw Error('guide : introuvable '+s);const t=document.querySelector('#pTabs').offsetHeight+70;scrollTo(0,scrollY+e.getBoundingClientRect().top-t)}", de); p.wait_for_timeout(700)
+    manque = p.evaluate(NUM, [list(x) for x in nums])
+    if manque: sys.exit(f'{nom} : introuvable à l’écran : {manque}')
+    h, b = [p.evaluate("s=>{const r=[...document.querySelectorAll(s)].find(x=>x.checkVisibility()).getBoundingClientRect();return [r.top,r.bottom]}", s) for s in (de, a or de)]
+    H = p.viewport_size['height']; y0, y1 = max(0, h[0] - marge), min(H, b[1] + marge)
+    if b[1] > H + 1: sys.exit(f'{nom} : dépasse l’écran ({b[1]:.0f} > {H})')
+    im = Image.open(io.BytesIO(p.screenshot(clip={'x': 0, 'y': y0, 'width': 448, 'height': y1 - y0}))).convert('RGB').quantize(128, dither=0)
+    f = os.path.join(DEST, nom + '.png'); im.save(f, optimize=True); print(f'{nom:8} {im.width}x{im.height} {os.path.getsize(f) // 1024} Ko'); p.evaluate("document.querySelectorAll('.gdn').forEach(x=>x.remove())")
+
+def ouvre(b, sc, traits=False, h=1500):
+    ctx = b.new_context(viewport={'width': 448, 'height': h}, device_scale_factor=2, has_touch=True, is_mobile=True, service_workers='block', locale='fr-FR', timezone_id=FUSEAU)
+    horloge(ctx); p = ctx.new_page(); p.add_init_script("try{window.__SC=JSON.parse(sessionStorage.__sc||'{}')}catch(e){}\n" + FK); p.goto(f'http://127.0.0.1:{PORT}/beta/'); p.wait_for_timeout(500); p.evaluate(SEED)
+    p.evaluate("async sc=>{const s=mkSeed(sc);sessionStorage.__sc=JSON.stringify({fk:s.fk});for(const t of s.T)await dbPut('trades',t);for(const a of s.A)await dbPut('analyses',a);await dbPut('meta',s.set);if(s.ct)await dbPut('meta',s.ct)}", sc); p.reload(); p.wait_for_timeout(1800)
+    if traits: p.evaluate(DR)
+    p.evaluate(FILL); p.wait_for_timeout(1600); return ctx, p
+tap = lambda p, s, w=450: (p.locator(s).first.tap(), p.wait_for_timeout(w))
+def lieu(p, passage='1'): [tap(p, s) for s in ('[data-fpt=sr]', '[data-fpd="sr|ut|D1"]', f'[data-fpd="sr|n|{passage}"]')]
+
+with sync_playwright() as pw:
+    b = pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    ctx, p = ouvre(b, 'calme', True, 923); photo(p, 'ecran', '#pTabs', 'nav', [(1, '#fxBanner', 6, -4), (2, '.gd-q', 4, 2), (3, '.fv', 4, 4), (4, '.fb', 4, 12), (5, '#ppNext', 6, 4)]); ctx.close()
+    ctx, p = ouvre(b, 'calme'); tap(p, '[data-fpt=sr]'); photo(p, 'lieux', '[data-cq=fx] .fq', None, [(1, '[data-fpt=sr]', 6, 6), (2, '[data-fpp=sr]', 6, 6)])
+    [tap(p, s) for s in ('[data-fpd="sr|ut|D1"]', '[data-fpd="sr|n|1"]')]; photo(p, 'plan', '[data-fxk=tr][data-fxv=with]', '#fpPlay', [(1, '[data-fxk=tr][data-fxv=with]', 8, 8), (2, '#rbFx', 8, 8), (3, '#fpPlay .ft', 8, 8)])
+    tap(p, '[data-fxk=play][data-fxv=court]', 900); photo(p, 'vert', '#workTest')
+    photo(p, 'miroir', '#cfMir'); ctx.close()
+    ctx, p = ouvre(b, 'calme'); lieu(p); tap(p, '[data-fxk=tr][data-fxv=against]'); tap(p, '[data-fxk=to][data-fxv=far]'); tap(p, '[data-fxk=play][data-fxv=court]', 900); photo(p, 'orange', '#cfExc'); ctx.close()
+    ctx, p = ouvre(b, 'calme'); lieu(p); tap(p, '[data-fxk=play][data-fxv=cas]', 900); photo(p, 'rouge', '#workTest'); ctx.close()
+    ctx, p = ouvre(b, 'perte'); lieu(p); tap(p, '[data-fxk=play][data-fxv=court]', 700); tap(p, '.seg[data-for=tAnsMiss] [data-v=yes]'); photo(p, 'tete', '[data-cq=head]')
+    tap(p, '#tSelfP [data-self=plan]'); p.evaluate("cfGo('loss')"); p.wait_for_timeout(500); p.fill('#tAcceptAmt', str(round(p.evaluate('expectedLosses()[0]')))); p.wait_for_timeout(300); photo(p, 'perte', '[data-cq=loss]'); ctx.close()
+    b.close()

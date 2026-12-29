@@ -1,0 +1,122 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>Confrontation · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>Confrontation</h1>
+<p class="lead">La dernière étape avant l’ordre. L’appli compare ton plan à ce que tu as tracé, à ton état et à ce que tu risques. Elle finit par une couleur.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#verdict">Les couleurs</a><a href="#versions">Courte ou complète</a><a href="#graphique">Le graphique</a><a href="#tete">Ta tête</a><a href="#perte">Si ça tourne mal</a><a href="#miroir">Le miroir</a><a href="#temps">Ton temps de vie</a><a href="#coince">Ça coince</a></nav>
+
+<h2 id="ecran">L’écran</h2>
+<figure><img src="img/ecran.png" width="896" height="1598" alt="L’étape Confrontation, avec cinq repères numérotés"></figure>
+<ol class="n">
+<li>Le contexte, et la version qui va avec. <b class="q">Version complète</b> la demande toi-même.</li>
+<li>L’aide sur ce que tu as sous les yeux.</li>
+<li>Ce que l’appli a lu sur tes traits, autour de ton entrée.</li>
+<li><b class="q">C’est bien ça</b> confirme tout. <b class="q">Corriger</b> te laisse répondre toi-même.</li>
+<li>La suite. Le bouton porte le nom de la prochaine carte.</li>
+</ol>
+
+<h2 id="verdict">Les trois couleurs</h2>
+<div class="v"><h3>Vert : rien ne contredit ton plan</h3><p>Tu peux passer l’ordre.</p></div>
+<figure><img src="img/vert.png" width="896" height="762" loading="lazy" alt="Un feu vert, avec les faits vérifiés"></figure>
+<p>Ici, le TP est jugé « loin » et le verdict reste vert. C’est voulu : la distance du TP et le ratio R t’informent, ils ne changent jamais la couleur.</p>
+
+<div class="v no"><h3>Orange : un fait contredit ton plan</h3><p>Corrige-le, ou écris pourquoi tu passes (15 lettres au moins) : c’est une exception.</p></div>
+<figure><img src="img/orange.png" width="896" height="814" loading="lazy" alt="Un verdict orange : contre la tendance"></figure>
+<p>Ce qui donne orange :</p>
+<ul>
+<li><b class="q">Endroit faible</b> : ni W1, ni D1, ni H3, et une seule UT.</li>
+<li><b class="q">Contre la tendance</b>, sauf pour revenir à un niveau (<a href="#contre">plus bas</a>).</li>
+<li><b class="q">Retournement peu appuyé</b> : il manque une condition (<a href="#retourne">plus bas</a>).</li>
+<li><b class="q">Ta ligne a cédé</b> : le prix l’a cassée contre toi.</li>
+<li>Tu es au mauvais bord d’une figure, mais un autre endroit te porte.</li>
+<li>Ton stop est devant ta ligne : tu sors alors qu’elle tient encore.</li>
+<li>Rebond court avec un objectif derrière une de tes lignes H1 ou plus.</li>
+</ul>
+<p>Une exception ne compte pas pour ton droit d’exposition. Elle est comptée dans la semaine, et ton bilan te la remontre. Si un nouveau fait te contredit ensuite, l’appli te repose la question.</p>
+
+<div class="v x"><h3>Rouge : pas de position</h3><p>Ici, écrire une raison ne suffit pas. Il faut changer le plan, ou laisser passer.</p></div>
+<figure><img src="img/rouge.png" width="896" height="738" loading="lazy" alt="Un refus : cassure jouée avec un ordre posé sur le niveau"></figure>
+<p>Ce qui donne rouge :</p>
+<ul>
+<li><b class="q">Tu n’es nulle part</b> : aucun repère, ou au milieu d’une figure.</li>
+<li>Tu es seulement au mauvais bord d’une figure.</li>
+<li>Tu joues une cassure avec un ordre posé sur le niveau, avant qu’elle ait eu lieu.</li>
+<li>Une de tes réponses dit non : dans <a href="#tete">Ta tête</a>, <a href="#perte">Si ça tourne mal</a> ou <a href="#miroir">Le miroir</a>.</li>
+<li>Tu es à l’état chaud, ou en pause après une perte (10 minutes au départ, à changer dans Réglages).</li>
+</ul>
+<p><b class="q">Je ne la prends pas</b> garde la fiche dans ton Journal, avec les « pas prises ».</p>
+
+<h2 id="versions">Courte ou complète</h2>
+<p>Plus le moment est risqué, plus il y a de cartes.</p>
+<div class="way"><b>Au calme</b><small>Première position du jour, rien de particulier</small><div><span>Le graphique</span><span>Le miroir</span></div></div>
+<div class="way"><b>Un peu plus</b><small>Position suivante dans la journée, ou heure inhabituelle</small><div><span>Le graphique</span><span>Ta tête</span><span>Le miroir</span></div></div>
+<div class="way"><b>Complète</b><small>Moment à risque</small><div><span>Le graphique</span><span>Ta tête</span><span>Si ça tourne mal</span><span>Le miroir, avec « Franchement ? »</span></div></div>
+<p>Un seul de ces points suffit pour passer en version complète :</p>
+<ul>
+<li>une perte, ou un profit rendu au marché, depuis moins d’une heure ;</li>
+<li>tes deux dernières positions gagnantes, fermées dans les trois derniers jours ;</li>
+<li>un relevé récent qui te dit tendu ou chaud ;</li>
+<li>un risque au-dessus de ton habitude, ou de ton droit d’exposition ;</li>
+<li>un trade hors de ton plan du jour ;</li>
+<li>un gage en cours ;</li>
+<li>un signal de pollution dans <a href="#temps">Ton temps de vie</a>.</li>
+</ul>
+<p>Ton droit d’exposition est aussi divisé par deux pour ce trade après une perte, après deux gains, hors plan, en gage, en cas de pollution, ou à une heure inhabituelle.</p>
+
+<h2 id="graphique">Le graphique</h2>
+<h3>1. Où es-tu ?</h3>
+<figure><img src="img/lieux.png" width="896" height="1194" loading="lazy" alt="Les huit lieux, avec la question ouverte sous « Support, résistance »"></figure>
+<ol class="n"><li>Touche chaque endroit qui compte. Tu peux en choisir plusieurs.</li><li>Chaque endroit a sa question : la plus grande UT où tu le vois, puis un détail.</li></ol>
+<div class="tw"><table><tr><th>Endroit</th><th>Ce que l’appli demande</th></tr>
+<tr><td>Support, résistance</td><td>UT et passage : 1ᵉʳ, 2ᵉ, 3ᵉ, 4ᵉ et +</td></tr>
+<tr><td>Range, canal, triangle, biseau</td><td>UT et bord : haut, milieu, bas</td></tr>
+<tr><td>Zone de départ</td><td>UT, et si le prix y revient pour la première fois</td></tr>
+<tr><td>Cassé puis retesté, oblique</td><td>UT</td></tr>
+<tr><td>Prix rond</td><td>Rien. Seul, il reste un endroit faible.</td></tr></table></div>
+<div class="box"><p><b>Un endroit est fort</b> s’il se voit en H3 ou plus, ou si deux UT différentes se rejoignent là.</p></div>
+<p>Dans une figure, le bon bord dépend de ce que tu joues. À l’achat :</p>
+<div class="sch">
+<div><svg viewBox="0 0 96 64" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 12h80M8 52h80" stroke="#6fb2ff"/><path d="m12 18 16 32 16-32 16 32 14-22" stroke="#e8eef7"/><path d="M66 27h9v9" stroke="#e8eef7"/><circle cx="60" cy="51" r="5.500" fill="#fff"/></svg><b>Rebond</b>au bord bas</div>
+<div><svg viewBox="0 0 96 64" fill="none" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 22h80M8 58h80" stroke="#6fb2ff"/><path d="m12 28 14 28 16-30 14 26 26-44" stroke="#e8eef7"/><path d="M73 8h10v10" stroke="#e8eef7"/><circle cx="73.500" cy="22" r="5.500" fill="#fff"/></svg><b>Cassure</b>au bord haut</div>
+</div>
+<p>À la vente, c’est l’inverse.</p>
+
+<h3>2. La tendance, puis ton plan</h3>
+<figure><img src="img/plan.png" width="896" height="1310" loading="lazy" alt="La tendance, le rebond possible et ce que tu joues"></figure>
+<ol class="n"><li>La tendance est reprise de l’étape Marché. Si tu réponds autre chose, l’appli te montre la différence.</li><li><b class="q">Rebond possible</b> : jusqu’où le prix est allé dans des cas semblables. C’est une information, pas un feu.</li><li>Ton plan. Tout le reste est comparé à cette réponse.</li></ol>
+
+<h3 id="retourne">« Elle se retourne »</h3>
+<p>Il faut trois éléments, et une grande UT :</p>
+<ul><li>sur le niveau : W1 ou D1 ;</li><li>après un signal : H3 ou plus.</li></ul>
+<h3 id="contre">« Contre elle »</h3>
+<p><b class="q">Jusqu’à un niveau</b> peut passer au vert si les deux sont vrais :</p>
+<ul><li>la figure est cassée dans ton sens, en H1 ou plus, ou sur deux UT. Il faut une bougie clôturée dehors, pas une mèche ;</li><li>ton objectif est sur ta prochaine ligne H3 ou plus, ou avant.</li></ul>
+<p>Avec une entrée après un signal, la cassure peut encore venir : l’ordre l’attend. <b class="q">Plus loin</b> reste orange.</p>
+
+<h2 id="tete">Ta tête</h2>
+<figure><img src="img/tete.png" width="896" height="1294" loading="lazy" alt="Les deux questions de « Ta tête »"></figure>
+<p>Deux questions : prendrais-tu ce trade sans ce qui vient de se passer, et qu’est-ce qui te pousse ?</p>
+<p>« Non » à la première donne rouge. À la seconde, revanche, peur de rater, impatience, ennui, envie de gagner vite ou émotion qui domine donnent rouge aussi, même si tu choisis « Je suis mon plan » en plus.</p>
+<p>Si tu changes de réponse après un refus, rien n’est bloqué. Le miroir te le redit.</p>
+
+<h2 id="perte">Si ça tourne mal</h2>
+<figure><img src="img/perte.png" width="896" height="822" loading="lazy" alt="Le montant de la perte, puis la phrase"></figure>
+<ul><li><b>Le montant</b> : ce que tu perds si le stop est touché. S’il ne correspond pas à ton lot et à ton stop, l’appli te le dit et attend le bon.</li><li><b class="q">Je ne l’accepte pas</b> donne rouge : baisse le lot, ou passe ton tour.</li><li><b>La phrase</b> : 10 lettres au moins. Tu la retrouves dans ton bilan.</li></ul>
+
+<h2 id="miroir">Le miroir</h2>
+<figure><img src="img/miroir.png" width="896" height="556" loading="lazy" alt="Le trade remis en une phrase, puis les chiffres dans le même cas"></figure>
+<p>Ton trade en une phrase, avec ta raison. <b class="q">Toi, dans ce cas</b> montre tes résultats dans des situations pareilles : à partir de 3 trades, trois lignes au plus, les plus coûteuses d’abord.</p>
+<p>En version complète, une dernière question : <b class="q">Franchement ?</b> « À moitié » empêche le vert. « Je me mens » donne rouge.</p>
+
+<h2 id="temps">Ton temps de vie</h2>
+<p>Facultatif. Quatre questions pour savoir si ce trade va t’encombrer la tête. Une réponse qui dit « pollution » ne refuse rien, mais fait passer en <a href="#versions">version complète</a>.</p>
+
+<h2 id="coince">Ça coince</h2>
+<h3>« Je vérifie tes lignes »</h3><p>L’appli attend tes traits et tes bougies. Huit secondes au plus.</p>
+<h3>« Pas tracé près de ton entrée »</h3><p>Tu as choisi un endroit que l’appli ne trouve pas sur ton graphique. Rien n’est bloqué : trace-le, ou vérifie que tu le vois vraiment.</p>
+<h3>« Avant de passer l’ordre »</h3><p>Ce n’est pas un refus : il manque quelque chose. Touche une ligne, elle t’y emmène. Ta raison doit faire au moins 15 lettres.</p>
+<h3>Vert, mais l’ordre ne part pas</h3><p>Si ton entrée est « après un signal », il reste à dire que le signal est là, ou à laisser l’ordre l’attendre.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>

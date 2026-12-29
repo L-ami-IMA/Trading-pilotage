@@ -9,7 +9,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   e.respondWith(fetch(req, { cache: 'no-cache' })
     .then(res => { if (res.ok) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(req, copy)); } return res; })
-    .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' ? caches.match('./index.html') : Response.error()))));
+    .catch(() => caches.match(req).then(hit => hit || (req.mode === 'navigate' && !req.url.includes('/guide/') ? caches.match('./index.html') : Response.error()) /* une fiche du guide absente ne doit jamais ouvrir une deuxième appli dans l'appli */)));
 });
 self.addEventListener('notificationclick', e => {
   e.notification.close();

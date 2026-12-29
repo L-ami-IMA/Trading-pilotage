@@ -18,6 +18,18 @@
   · FILM : sa place est gardée pendant qu'il arrive (`fmH`, la hauteur du dernier) ; la suite de la fiche descendait de 330 px sous le doigt.
   · Aucun texte sous 12 px, aucune touche sous 40 px (petits écrans : la même surface), sauf les commandes serrées du graphique et du ticket. « : » jamais en début de ligne : espace insécable (`\u00a0`) dans les phrases.
 
+## Le « ? » et le guide
+
+- LE GUIDE (30/12, sa demande du 29/12 : « une partie bien intégrée et une partie hors app avec des explications et des captures »). Deux niveaux, jamais mélangés :
+  · LE « ? » (`82-aide.js`) : ce qu'il a sous les yeux, trois lignes au plus. Un par écran, en tête ; dans la Confrontation il suit la carte ouverte (`gdHere`). Un autre dans le coin d'un verdict (`.gd-w`, montré par le style seul) : une ligne dessous empêchait le verdict de tenir en entier à l'écran (`enchaine.py`).
+    Il ne souffle JAMAIS la réponse qui passe (« Ta tête », « Si ça tourne mal », « Le miroir ») : la question ne vaudrait plus rien. Les règles entières sont dans la fiche, qui se lit à froid.
+  · LA FICHE (`beta/guide/*.html`, une par écran, `guide.css` et `guide.js` communs) : adresse à elle, et ouverte par-dessus l'appli (cadre dans la feuille `.gds`), jamais à sa place : changer de page arrêterait l'appli, donc ce qu'elle surveille.
+    Dans le cadre, aucun lien n'ajoute à l'historique (`guide.js`) : un seul « retour » rend la fiche de trade.
+  · CAPTURES : `python3 outils/guide-images.py` les refait toutes, avec des données inventées et les numéros posés sur les vrais boutons. Jamais une capture à la main ni venue de lui : dépôt et page publics.
+  · POUR QUE LE GUIDE RESTE VRAI : `tests/aide.py` échoue si un mot de l'appli cité (`<b class="q">`) n'existe plus, si un lien est mort, ou si une capture ne ressemble plus à l'écran. Une RÈGLE changée ne se voit pas toute seule : changer une règle = relire sa fiche.
+  · Nouvelle fiche : une page, une carte dans `guide/index.html`, ses captures dans le script. Écrite d'après le code, pas d'après les notes.
+- HORS LIGNE (30/12) : `sw.js` rangeait TOUTE page ouverte à la place de l'appli dans la copie hors ligne (vu avec `test-api.html` : hors ligne, l'appli ne s'ouvrait plus). Corrigé dans `outils/publier-beta.py`, essayé dans `aide.py` ; en service à la prochaine publication.
+
 ## Allègement du 22/12
 
 - ALLÈGEMENT DU 22/12 (à sa demande : aucun doublon, aucune friction, puisque l'appli passe les ordres). Règle : chaque info se saisit UNE fois et

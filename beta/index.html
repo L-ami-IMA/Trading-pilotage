@@ -244,7 +244,7 @@
       <div class="ppanel" data-pp="test"><h3 class="sec-title">Confrontation</h3>
         <input type="hidden" id="tProba"><input type="hidden" id="tFx"><input type="hidden" id="tConv"><input type="hidden" id="tAnsMiss"><input type="hidden" id="tAnsQual"><input type="hidden" id="tAnsPlan"><input type="hidden" id="tAccept"><input type="hidden" id="tHonest">
         <input id="tNoMiss" type="checkbox" hidden><input id="tQuality" type="checkbox" hidden><input id="tPlan" type="checkbox" hidden>
-        <div id="fxBanner"></div>
+        <div class="gd-r"><div id="fxBanner"></div><button type="button" class="gd-q" data-gd="ici" aria-label="Aide sur cette étape">?</button></div>
         <div id="cfCards">
           <div data-fxh="t"></div>
           <div id="cfLes"></div>
@@ -260,8 +260,8 @@
         <div id="cfMir" class="cm hide"><h4>Le miroir</h4><div id="cfMirror"></div><div id="cfStats"></div>
           <div class="cfq" id="cfHonest"><h5>Relis. <b>Franchement ?</b></h5><div class="seg" data-for="tHonest"><button type="button" data-v="yes" data-tone="ok">C’est franc</button><button type="button" data-v="half" data-tone="warn">À moitié</button><button type="button" data-v="no" data-tone="bad">Je me mens</button></div><div class="cf-ch" id="cfChHonest"></div></div>
         </div>
-        <div id="workTest"></div>
-        <div id="cfExc" class="vdt vexc hide"><b id="cfExcT"></b><div id="cfExcF"></div>
+        <div class="gd-v"><div id="workTest"></div><button type="button" class="gd-q gd-w" data-gd="vd" aria-label="Que veut dire cette couleur ?">?</button></div>
+        <div id="cfExc" class="vdt vexc hide"><button type="button" class="gd-q gd-w" data-gd="vd" aria-label="Que veut dire cette couleur ?">?</button><b id="cfExcT"></b><div id="cfExcF"></div>
           <label class="exc-l" for="tExcWhy">Pourquoi tu passes quand même ?</label><textarea id="tExcWhy" data-min="15" rows="2" maxlength="400" placeholder="Ce que tu vois, et que l’appli ne voit pas"></textarea>
           <div class="fpb"><button type="button" id="cfExcFix" data-cf-go="test|fx">Corriger</button><button type="button" id="cfExcGo" class="w">Je passe quand même</button></div><small id="cfExcN"></small></div>
       </div>
@@ -485,6 +485,7 @@
 <script src="js/79-zone.js"></script>
 <script src="js/80-mesurer.js"></script>
 <script src="js/81-petite-vue.js"></script>
+<script src="js/82-aide.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>
