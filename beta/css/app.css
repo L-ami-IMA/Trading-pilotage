@@ -3395,3 +3395,4 @@ body.or-on .cv-ipop{max-height:calc(100% - 62px)}
 :is(.or-x,.or-tabs button,.cv-tools button){position:relative}:is(.or-x,.or-tabs button,body.or-on .cv-tools button)::after{content:"";position:absolute;inset:-1px}
 .hm-sync{min-height:42px}
 .or-w:has(button){min-height:40px;padding-block:2px}.or-w button{min-height:36px}
+#headerActBadge.warn{background:#241c0c}#tDetail .grid>.ct-facts{margin-bottom:0}#cmpLive>div:only-child{margin-top:0!important}
