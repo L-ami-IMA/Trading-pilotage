@@ -12,7 +12,7 @@
   · Relecture ratée à la connexion → on referme et on réessaie (avant : « connecté » sans connaître les positions). Connexion refusée → la prise est fermée (`ctSession`).
   · DEBUG COMPLET DU 24/12 (sa demande : « Fait un full debug »), défauts reproduits avant d'être corrigés, puis essais ajoutés dans `fiabilite.py` :
     PRIX OUBLIÉS À LA COUPURE (`OR.px = {}` partout où la connexion tombe) : au retour, un prix d'avant faisait partir une entrée sur ligne AU MARCHÉ loin de la ligne (essai : ligne 24 300, vrai prix 24 400). Sans prix neuf, rien ne se décide.
-    ORDRE SANS RÉPONSE (`CT.orLost`, gardé appli fermée, 24 h ; `ordLostCheck`) : avant tout nouvel envoi, cTrader est relu ; retrouvé = rien n'est renvoyé, injoignable = rien ne part. Avant : maintenir une 2ᵉ fois ouvrait une 2ᵉ position.
+    ORDRE SANS RÉPONSE (`CT.orLost`, gardé appli fermée, 24 h) : avant tout nouvel envoi, cTrader est relu ; retrouvé = rien n'est renvoyé, injoignable = rien ne part. Refait le 29/12 : « LA DEUXIÈME RELECTURE ».
     RATTRAPAGE DU PILOTE : fiche du pilote et position relues après le chargement des bougies, un seul des deux à la fois (`OR.busy['pil' + id]`). Avant : il pouvait éteindre le suiveur que cTrader venait de démarrer.
     Les deux derniers sont ENCORE dans la version en service, comme le vieux prix dans le ticket.
     Mêmes mots, mêmes nombres partout : `pxTxt` (24 280), « 2 lots », « +0,78 R », « ligne d'arrêt » (plus « perte max » ni « limite du jour » pour la même chose). Outil : `tests/hasard.py`.
@@ -30,6 +30,19 @@
   · COMPTE RÉEL, case décochée : `ordGate` à la porte de chaque nouvelle entrée (ligne, robot, réserve), plus seulement au ticket. Ce qui est déjà chez cTrader est dit, pas retiré.
   · STOP CHANGÉ À LA MAIN alors que le robot tient la sortie automatique : `ordPlanBack` dit où il le remettra, et qu'il faut « arrêter » pour garder la main. Rien n'est bloqué.
   · Limite connue : l'appli juge la clôture d'une cassure à l'heure du TÉLÉPHONE (le robot, à celle du serveur). En avance de quelques secondes, une bougie pas finie pourrait compter.
+- LA DEUXIÈME RELECTURE (29/12 au matin, 14 défauts de plus, son « Oui, corrige. »). Essais : `tests/vrai2.py` (cas 12 à 24, reproduits d'abord ; ils ratent sur la bêta d'avant). Bêta seulement, jamais vu avec le vrai cTrader.
+  · L'ENTRÉE EST ANNONCÉE SANS SON STOP : dans son message « rempli » (3 ou 11), cTrader donne la position sans stop, sans objectif, sans suiveur (exemple de l'équipe cTrader, forum Open API n° 36891). Ils arrivent juste après, dans un second message (ordre de type 4). Entre les deux, l'appli ne les CONNAÎT pas : ce n'est pas « pas de stop ».
+    Un niveau absent d'une demande 2110 = cTrader le retire. Avant : entrée sur ligne prise au marché par l'appli = stop et objectif retirés aussitôt ; « ½ » puis « Break even » = objectif retiré. Maintenant : `OR.vag[position]`, `ordWhole`, et `ordKnown` avant TOUTE modification. Toujours pas de stop à la 2ᵉ relecture = `ordNaked` le dit fort.
+    Conséquence : après un glissement au marché, le stop est enfin remis au prix choisi (voulu le 22/12, jamais marché avec ces messages) : le risque bouge d'autant.
+  · RÉPONSE PERDUE (`CT.orLost`) : noté AVANT de partir, effacé par la réponse. L'appli cherche seule, toutes les 3 s (`ordLostAuto`), et le dit. RIEN N'EST RENVOYÉ AVANT 45 s (`LOST_MS` : cTrader ferme une connexion muette au bout de 30 s, l'envoi peut encore arriver). Pareil pour les lignes (`lnResolve`), les plans du robot (`lnParkFind`), la réserve (`rsSettle`, `rsRob`) et désarmer (`quit`).
+    Ticket, ligne et réserve passent par la même porte (`ordLostGate`) ; un ticket « fait » ne repart jamais. Avant, trois façons d'ouvrir deux positions : appli fermée pendant « Envoi… », position déjà refermée par son stop, envoi livré en retard.
+  · CHANGER DE MAIN EN DEUX TEMPS (`lnReplan`, `lnRobotTakeBack`, puis `lnRest`) : ordre retiré, 2,5 s, cTrader relu, et seulement alors la suite. Le robot entre PUIS retire son plan : l'appli qui reprenait l'entrée à cet instant en envoyait une 2ᵉ. Pendant ces secondes personne d'autre ne la tient : téléphone verrouillé ou autre appli devant, elle finit avant de couper (`lnHand`, `ordHid`).
+  · DIT = RELU : ticket, fiche et messages donnent le stop en place (`ordSlNow`, `ordUpTxt`), plus celui demandé. Suiveur, réponse perdue : la nouvelle distance n'est dite que si le stop est arrivé au prix demandé (`trSend`). « arrêter » une ligne suivie : dit une fois les marques du robot retirées (`folUnmark`).
+  · Réglage Stop / TP : seul ce qu'il a touché part (`same`, `sameT`). Avant, changer le stop renvoyait l'objectif lu à l'ouverture.
+  · ENTRÉE SUR LIGNE REFUSÉE (`lnRefused`) : dit, puis nouvel essai après 2, 10 et 30 min (marché fermé : chaque minute). Avant : toutes les 15 s, en silence.
+  · Refus en français (`ORD_CODES`). `ordNoSlim` range tous les codes connus : un refus sans rapport ne fait plus perdre l'écart maximum 30 jours ; un code inconnu, si.
+  · Remplie à la seconde où sa durée finit : « déclenchée », plus « expirée » (`lnCancelOrder` répond faux si l'ordre n'y était déjà plus).
+  · Laissé, sans danger : « Introuvable chez cTrader » quand on annule un ordre qui vient de se remplir ; « Sans stop » affiché moins d'une seconde si le second message tarde.
 
 ## Le ticket et le pilote de sortie
 

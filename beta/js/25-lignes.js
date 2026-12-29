@@ -861,6 +861,9 @@ async function lnRest(s) {
 
 /* phrase d'état, courte (étiquette du graphique) ou complète (onglet En cours) */
 function lnStateTxt(s, short) {
+  if (s.quit) return short ? 'bientôt désarmée' : s.msg;
+  if (s.koT > Date.now()) return short ? 'refusée pour l’instant' : s.koM;
+  if ((s.sendAt && !s.orderId && Date.now() - s.sendAt > 5e3) || (s.pk && Date.now() - s.pkAt > 5e3)) return short ? 'sans réponse' : 'Pas de réponse de cTrader. Je vérifie avant tout nouvel envoi';
   if (s.tb && s.robot) return short ? '☁️ un instant' : s.tbW ? 'L’appli reprend cette entrée au robot. Quelques secondes.' : 'Le robot reçoit ton nouveau plan. Garde l’appli ouverte quelques secondes.';
   if (s.robot && s.state === 'placed') return short ? '☁️ ordre posé' : `☁️ Ordre posé par le robot à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il le fait suivre la ligne' : ''}`;
   if (s.robot && s.state === 'wait' && !short) { const sp = spWide(s.sid, s.symId, s.slD); if (sp) return '☁️ ' + spMsg(sp); }
@@ -882,7 +885,7 @@ function lnCardHtml(s) {
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
       <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
       <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc(lnGn(s.geo))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${exWaitLine(exLn(s), !(ordNum(s.slD) > 0))}${gfCard('s:' + s.sid)}
-      <div class="or-closes">${exGraphBtn('l' + s.sid)}${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div></div>`;
+      ${LN.off[s.sid] ? '<div class="or-sending">Je la retire de cTrader…</div>' : `<div class="or-closes">${exGraphBtn('l' + s.sid)}${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div>`}</div>`;
 }
 /* ---------- Accueil et Journal : les entrées armées sont visibles partout, pas seulement dans la console ---------- */
 function lnHomeHtml(L0) {

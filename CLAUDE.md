@@ -22,11 +22,12 @@ Ses données (fiches, analyses, captures, clés cTrader) restent sur son télép
 
 **Ordres** (l'appli envoie de vrais ordres)
 - JAMAIS deux ordres pour une entrée. JAMAIS « fait » sans l'avoir relu chez cTrader.
-- Réponse perdue = la demande est peut-être passée : relire cTrader avant de renvoyer.
+- Réponse perdue = la demande est peut-être passée : relire cTrader, et ne rien renvoyer avant 45 s (`LOST_MS`), elle peut encore arriver.
 - Pas de prix neuf, réseau coupé ou doute = rien ne part.
 - Sécurités à ne pas toucher sans son accord : stop obligatoire, appui maintenu 0,8 s (2 s hors règles), `ordTapGuard`,
   bouton jamais redessiné sous le doigt, compte réel refusé sauf case cochée.
 - Modifier une position chez cTrader : toujours envoyer le stop ET l'objectif (un champ absent = supprimé). Une seule porte : `ordAmendPos`.
+  Une entrée est annoncée SANS son stop, qui arrive juste après : `ordKnown` avant d'y toucher.
 - Un stop ne recule jamais tout seul. Le robot ne ferme une position que pour l'heure de sortie ou le filet.
 
 **Données**

@@ -9,8 +9,9 @@
 - **Robot v8 prêt, PAS installé** (28/12, remplace la v7 jamais installée). D'ici là, la bêta garde les cassures elle-même, appli ouverte. À installer une seule fois, sur le PC ou depuis le téléphone (`.algo`).
 - **La vraie appli (v22) a encore ces défauts**, corrigés dans la bêta (`ordres.md`, « COHÉRENCE DES ORDRES ») : entrée sur ligne faite par le robot, sortie « BE puis suiveur » ou suiveur à plus de 1 R, appli rouverte = stop collé au prix ; cassure à n'importe quelle distance ; ordre à franchir sans écart maximum ; « Inverser » ou « Infini » sur une ligne armée qui déplace ou retire l'ordre sans demander ; toucher un trait en bas de l'écran qui ouvre le ticket ou le met en « Ancien » (`graphique.md`). Lui proposer la publication.
   En attendant, dit le 28/12 : sur une ligne, un objectif ou un suiveur à 1 R.
-- **Et ceux de l'audit du 29/12** (`ordres.md`, « CE QUE LE VRAI CTRADER ENVOIE »), corrigés dans la bêta seulement : stop suiveur qui recule, session coupée pas vue, deux ordres pour une entrée (rare). Or il passe ses ordres depuis la vraie appli.
-  En attendant, dit le 29/12 : suiveur en marche = toucher au stop et à l'objectif dans cTrader, pas dans l'appli ; clôture refusée en anglais = quitter l'appli, revenir, ou fermer dans cTrader. Publication à lui de décider.
+- **Et ceux des deux relectures du 29/12** (`ordres.md`, « CE QUE LE VRAI CTRADER ENVOIE » et « LA DEUXIÈME RELECTURE »), corrigés dans la bêta seulement : stop suiveur qui recule, session coupée pas vue, réponse perdue puis renvoi = deux positions (rare), « Break even » juste après une entrée ou un « ½ » = objectif retiré, ancien objectif renvoyé, entrée sur ligne refusée puis renvoyée toutes les 15 s. Or il passe ses ordres depuis la vraie appli.
+  Pas concernée par le plus grave (stop effacé après une entrée sur ligne prise au marché) : il n'était que dans la bêta, et serait parti avec elle.
+  En attendant, dit le 29/12 : suiveur en marche = toucher au stop et à l'objectif dans cTrader, pas dans l'appli ; clôture refusée en anglais = quitter l'appli, revenir, ou fermer dans cTrader ; « Pas de confirmation » = regarder dans cTrader avant de renvoyer. Publication à lui de décider, après les six essais en démo ci-dessous.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -48,9 +49,17 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## À essayer par lui
 
+**Avant de publier les ordres (bêta, en démo, petit lot, un à la fois)** : ce que la 2ᵉ relecture n'a pu essayer qu'avec un faux cTrader
+1. Entrée sur ligne au contact, appli ouverte : dans cTrader, le stop et l'objectif sont-ils bien là ? (le plus important)
+2. Ordre au marché, « ½ », puis « Break even » tout de suite : l'objectif est-il encore là ?
+3. Suiveur en marche, puis changer seulement l'objectif : la distance reste-t-elle la même ?
+4. Un ordre que le prix doit franchir (stop limite) : FTMO l'accepte-t-il ? Si le prix saute, cTrader le retire-t-il ou attend-il ?
+5. Mode avion juste après l'appui, puis réseau remis : un seul ordre, et l'appli le dit seule ?
+6. Appli fermée : le robot fait-il « BE puis suiveur » ? (c'est l'essai B)
+
 **Ordres et robot (en démo), du plus utile au moins utile**
 1. Un petit ordre avec le nouveau ticket (au marché, puis à un prix), clôture ½ et tout.
-2. Essai B du robot : ordre au marché, sortie « BE puis suiveur », appli fermée → BE à +1 R, suiveur à +2 R dans cTrader.
+2. Essai B du robot : ordre au marché, sortie « BE puis suiveur », appli fermée → BE à +1 R, suiveur à +2 R dans cTrader (le n° 6 ci-dessus).
 3. Stop / TP sur une oblique, appli ouverte puis avec le robot (horaires DAX FTMO).
 4. Suiveur à la main : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
    En même temps, le défaut n° 1 du 29/12 : quand le stop avance dans cTrader, la carte de la vraie appli dit-elle « Le stop n’a pas encore bougé » ? (attendu : oui ; bêta : elle suit)
@@ -59,9 +68,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 7. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ?
 8. Photo automatique : les deux photos sont-elles dans la fiche, avec la bonne UT ?
 9. Couper le réseau sur le graphique : « Prix figé » apparaît-il ?
-
-10. Un ordre que le prix doit franchir (stop limite, bêta puis vraie appli) : FTMO l'accepte-t-il ? Si le prix saute, cTrader retire-t-il l'ordre ou attend-il ?
-11. Une cassure avec stop de la fiche : lot réduit, stop au bon prix, raison lisible quand rien ne part.
+10. Une cassure avec stop de la fiche : lot réduit, stop au bon prix, raison lisible quand rien ne part.
 
 **À vérifier sur son téléphone**
 - Monnaie de son compte affichée partout (bêta) ; la valeur du point du DAX et du BTC dans Réglages est-elle bien dans cette monnaie ?

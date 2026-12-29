@@ -249,11 +249,13 @@ function ordTrailed(P) {
    Entre les deux, l'appli ne les CONNAÎT pas : ce n'est pas « pas de stop ». Avant, elle remettait tout de suite l'entrée à son prix exact, sans stop dans la demande, et cTrader le retirait. Pareil pour l'objectif après « Clôturer ½ ».
    `OR.vag[position]` = pas encore connus : rien ne la modifie (`ordKnown`) avant le second message, ou une relecture. */
 const ordHasLv = po => Number(po.stopLoss) > 0 || Number(po.takeProfit) > 0;
+/* entrée de l'appli, de moins d'une minute, sans stop : elle n'en envoie jamais une ainsi. On relit avant de le croire (`ordNaked`), même si l'objectif, lui, est arrivé */
+const ordBare = po => !(Number(po.stopLoss) > 0) && !!(CT.orSent || {})[ordCid(po)] && Date.now() - Number((po.tradeData || {}).openTimestamp) < 6e4;
 function ordWhole(id, po, prev) {
-  if (ordHasLv(po)) { delete OR.vag[id]; return po; }
+  if (ordHasLv(po) && !ordBare(po)) { delete OR.vag[id]; return po; }
   if (prev && !OR.vag[id] && !ordHasLv(prev)) return po; /* déjà relue sans stop ni objectif : rien de neuf */
   OR.vag[id] = OR.vag[id] || Date.now(); ordVagSoon();
-  return prev ? { ...po, stopLoss: prev.stopLoss, takeProfit: prev.takeProfit, trailingStopLoss: po.trailingStopLoss || prev.trailingStopLoss } : po;
+  return prev ? { ...po, stopLoss: po.stopLoss || prev.stopLoss, takeProfit: po.takeProfit || prev.takeProfit, trailingStopLoss: po.trailingStopLoss || prev.trailingStopLoss } : po;
 }
 function ordVagSoon(ms = 700) { clearTimeout(OR.vagT); OR.vagT = setTimeout(async () => { if (!OR.c || !Object.keys(OR.vag).length) return; try { await ordReconcile(); ordRenderSoft(); ordChartDirty(); } catch { ordVagSoon(3000); } }, ms); }
 /* stop et objectif de cette position connus ? Attend le second message (il suit d'habitude aussitôt), sinon relit cTrader. faux = on ne sait pas : ne rien modifier */
@@ -264,7 +266,7 @@ async function ordKnown(id) {
 }
 /* relue sans stop juste après son entrée, alors que l'appli n'envoie jamais d'ordre sans stop : une 2ᵉ relecture, puis c'est dit fort */
 function ordNaked(p) {
-  const id = String(p.positionId); if (Number(p.stopLoss) > 0 || !(CT.orSent || {})[ordCid(p)] || Date.now() - Number(p.tradeData.openTimestamp) > 6e4) { delete OR.nak[id]; return; }
+  const id = String(p.positionId); if (!ordBare(p)) { delete OR.nak[id]; return; }
   const n = OR.nak[id] = (OR.nak[id] || 0) + 1; if (n === 1) { OR.vag[id] = Date.now(); ordVagSoon(1200); }
   if (n === 2) { ordVib([200, 80, 200, 80, 200]); toast(`${(OR.spec[Number(p.tradeData.symbolId)] || {}).inst || 'Position'} : cTrader n’a pas de stop sur ta position. Pose-le tout de suite.`, true); }
 }
@@ -832,7 +834,7 @@ function ordHoldFire(h) {
   if (a === 'rsoff') return rsOff(h.dataset.rid);
   if (a === 'pclose' || a === 'phalf') return ordClosePos(h.dataset.pos, a === 'phalf');
   if (a === 'ocancel') return ordCancel(h.dataset.ord);
-  if (a === 'lnoff') return lnDisarm(h.dataset.sid).catch(e => toast('Pas désarmée : ' + ordHuman(e), true)).then(() => ordRenderPos());
+  if (a === 'lnoff') { const p = lnDisarm(h.dataset.sid).catch(e => toast('Pas désarmée : ' + ordHuman(e), true)).then(() => ordRenderPos()); ordRenderPos(); return p; } /* « Je la retire… » s'affiche tout de suite */
   if (a === 'edapply') return ordEditApply(h);
   if (a === 'trgo') return trApply();
   if (a === 'zr') return zrGo();

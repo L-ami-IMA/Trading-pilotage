@@ -114,7 +114,7 @@ function rsPast(r, full) { /* '' = encore devant nous ; null = pas encore vérif
   if (X.st === 'past' && !(r.kind === 'touch' && r.ln.minN > 0)) return X.t; if (q.ask > 0) RS.eye[r.id] = Date.now(); return ''; /* « dès le 2ᵉ passage » : un premier contact n'est pas l'entrée */
 }
 function rsSay(r) {
-  if (r.st === 'go') return { k: 'go', t: 'Elle s’arme', s: 'Envoi à cTrader…' };
+  if (r.st === 'go') return { k: 'go', t: 'Elle s’arme', s: Date.now() - (r.sendAt || 0) < 1e4 ? 'Envoi à cTrader…' : 'Pas de réponse de cTrader. Je vérifie avant tout nouvel envoi' };
   const p = rsPast(r); if (p) return { k: 'past', t: 'Trop tard pour s’armer seule', s: p };
   if (r.day !== todayKey()) return { k: 'ask', t: `Mise en réserve ${daWhen(r.at).replace(/ à .*/, '')}`, s: 'Toujours valable ? Sans ta réponse, elle ne s’arme pas.' };
   const H = rsHold(); if (H) return { k: 'hold', t: 'En pause', s: H.t };
