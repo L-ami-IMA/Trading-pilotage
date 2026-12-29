@@ -100,7 +100,7 @@ async function folDropRef(cid, k) { const s = (CT.orSent || {})[cid]; if (!s || 
 const folLed = (cid, role) => ordRobotFol() && folMk(cid, role).length > 0;
 
 async function folPos(po) {
-  const id = String(po.positionId), F = folOf(po), st = { ...folSt(id) }, now = Date.now(); if (OR.busy[id] || OR.hold) return;
+  const id = String(po.positionId), F = folOf(po), st = { ...folSt(id) }, now = Date.now(); if (OR.busy[id] || OR.busy['pil' + id] || OR.hold) return;
   if (now - Number(po.tradeData.openTimestamp || 0) < 2e4) return; /* le stop vient d'être posé au prix exact : on laisse finir */
   const S = await ordSpecById(po.tradeData.symbolId), dg = ordDg(S), tick = 10 ** -dg, d = ordSide(po.tradeData.tradeSide), e = Number(po.price), q = ordQuote(S.id), px = d > 0 ? q.bid : q.ask;
   if (!Number.isFinite(px)) return;
@@ -134,10 +134,10 @@ async function folPos(po) {
   if (F.f.tp && !st.tpOff && !keep.tpOff && job.tp === undefined && curT > 0) { const t0 = ordFicheOf(id); if (t0 && Math.abs(ordNum(t0.tTarget) - curT) > tick) { const u = { ...t0, tTarget: ordRaw(curT, dg), tpLn: true, updated: new Date().toISOString() }; await dbPut('trades', u); upsert(trades, u); } }
   if ((job.sl === undefined && job.tp === undefined) || now - Math.max(FO.at[id] || 0, st.at || 0) < FO_GAP) return;
   FO.at[id] = now;
-  await ordAmendPos(id, { sl: job.sl !== undefined ? job.sl : cur, tp: job.tp !== undefined ? job.tp : curT, trail: !!po.trailingStopLoss });
+  await ordAmendPos(id, job); /* un niveau absent garde sa vraie valeur du moment, pas celle lue plus haut */
   await folSave(id, { at: now, ...(job.sl !== undefined ? { sl: job.sl } : {}), ...(job.tp !== undefined ? { tp: job.tp } : {}) });
   let t = ordFicheOf(id); if (!t) return;
-  if (job.sl !== undefined) t = await ordFicheStop(t, job.sl, '', 'ligne') || t;
+  if (job.sl !== undefined) t = await ordFicheStop(t, ordSlNow(id, job.sl), '', 'ligne') || t;
   if (job.tp !== undefined) { const u = { ...t, tTarget: ordRaw(job.tp, dg), tpLn: true, updated: new Date().toISOString() }; await dbPut('trades', u); upsert(trades, u); } /* l'objectif EST la ligne : pas un « objectif modifié » */
 }
 async function folOrd(o, F) {

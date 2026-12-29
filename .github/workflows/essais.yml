@@ -65,7 +65,7 @@ jobs:
           - { nom: 'Cohérence, grille 8', liste: 'grille8' }
           - { nom: 'Cohérence, grille 9', liste: 'grille9' }
           - { nom: 'Robot imité', liste: 'robot robot4 robot6 large' }
-          - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
+          - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre vrai' }
           - { nom: 'Graphique', liste: 'plein aise couleurs historique rond pouce notes notetrait traces etats cadre' }
           - { nom: 'Second regard et origine', liste: 'lire regard origine film risque prixfixe' }
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin' }

@@ -18,15 +18,20 @@ const ctReady = () => !!(CT && CT.cid && CT.csec && CT.tok && CT.acc);
 
 /* réponse perdue : la demande est peut-être passée quand même (jamais « réessaie » sans avoir relu cTrader) */
 const ctLost = m => { const e = new Error(m); e.lost = true; return e; };
+/* SESSION COUPÉE PAR CTRADER (29/12) : maintenance, clé renouvelée ailleurs, serveur relancé. La prise reste ouverte mais le compte n'y est plus : prix figés, tout est refusé, « Clôturer » compris.
+   cTrader le dit par un message (2147, 2148, 2164), ou en refusant la demande suivante (`e.dead`). Dans les deux cas la prise est fermée : chaque connexion se rouvre comme après une coupure de réseau. */
+const CT_CUT = /ACCOUNT_NOT_AUTHORIZED|CLIENT_NOT_AUTHENTICATED|account is not authorized/i;
+const ctIsCut = m => m.payloadType === 2148 || ([2147, 2164].includes(m.payloadType) && (L => !L.length || L.map(String).includes(String(CT.acc)))([].concat(m.payload?.ctidTraderAccountIds ?? m.payload?.ctidTraderAccountId ?? [])));
 /* ---------- client WebSocket JSON ---------- */
 function ctClient(live) {
   let ws, hb, wd, seq = 0, seen = 0, probe = null, over = false; const slow = [];
   const wait = new Map();
   const down = () => { if (over) return; over = true; clearInterval(hb); clearInterval(wd); wait.forEach(w => w.rej(ctLost('Connexion fermée par le serveur.'))); wait.clear(); if (api.onClose) try { api.onClose(); } catch {} };
+  const kill = () => { const w = ws; down(); try { w.onclose = w.onmessage = null; w.close(); } catch {} };
   const api = {
     /* tunnel, ascenseur, changement de réseau : la prise a l'air ouverte mais plus rien ne passe. Le prix restait affiché comme vivant, et un ordre écrit dedans
        pouvait partir tout seul au retour du réseau, à un autre prix (24/12). On demande donc une réponse : rien en `ms` = prise morte, fermée, puis rouverte. */
-    alive: ms => probe || (probe = api.send(2124, { ctidTraderAccountId: Number(CT.acc) }, ms).then(() => { }, e => { if (!e.lost) return; const w = ws; down(); try { w.onclose = w.onmessage = null; w.close(); } catch {} throw new Error('Le réseau ne répond plus. Rien n’est parti : réessaie quand le prix bouge à nouveau.'); }).finally(() => { probe = null; })),
+    alive: ms => probe || (probe = api.send(2124, { ctidTraderAccountId: Number(CT.acc) }, ms).then(() => { }, e => { if (e.dead) throw e; if (!e.lost) return; kill(); throw new Error('Le réseau ne répond plus. Rien n’est parti : réessaie quand le prix bouge à nouveau.'); }).finally(() => { probe = null; })),
     fresh: () => Date.now() - seen < 3000 ? Promise.resolve() : api.alive(4000),
     watch: () => { clearInterval(wd); wd = setInterval(() => { const q = Date.now() - seen; if (!document.hidden && !probe && q > (wait.size ? 27000 : 12000)) api.alive(8000).catch(() => {}); }, 3000); },
     open: () => new Promise((res, rej) => {
@@ -37,10 +42,11 @@ function ctClient(live) {
       ws.onclose = down;
       ws.onmessage = ev => { seen = Date.now();
         let m; try { m = JSON.parse(ev.data); } catch { return; }
+        if (api.ok && ctIsCut(m)) return kill(); /* `ok` : compte ouvert sur cette prise (ctSession). Pendant l'ouverture ou un renouvellement de clé, ce message parle des autres */
         const w = m.clientMsgId && wait.get(m.clientMsgId);
         if (!w) { if (api.onEvent) try { api.onEvent(m); } catch {} return; } /* messages spontanés du serveur (prix en direct) */
         wait.delete(m.clientMsgId);
-        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; w.rej(e); }
+        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; e.dead = !!api.ok && CT_CUT.test(e.code + ' ' + e.message); w.rej(e); if (e.dead) kill(); }
         else w.res(m.payload || {});
       };
     }),
@@ -80,7 +86,7 @@ async function ctSession() {
   try { try { await auth(); } catch (e) { if (!keIsTok(e) || !await keHeal(c, used)) throw e; await auth(); } KE.dead = false; }
   catch (e) { c.close(); if (keIsTok(e)) KE.dead = true; if (!e.code || /MAINTENANCE|ROUTE|TIMEOUT|SERVER/i.test(e.code)) throw e; /* réseau coupé pile à ce moment, ou cTrader en maintenance : ce n'est pas ton jeton, l'appli réessaie seule (avant le 24/12 elle s'arrêtait là) */
     const x = new Error(/TOKEN|token|expired|invalid/i.test((e.code || '') + e.message) ? 'Ta clé cTrader est finie : refais-la sur la page Spotware et colle-la dans Réglages → cTrader.' : e.message); x.tok = true; throw x; }
-  return c;
+  c.ok = true; return c;
 }
 
 /* ---------- transactions → positions ---------- */
@@ -283,6 +289,7 @@ async function ctSync(manual) {
 /* erreurs cTrader traduites : ce qui se passe et quoi faire (au lieu du message brut du serveur) */
 function ctHuman(e) {
   const raw = String((e && (e.code || '')) + ' ' + (e && e.message || '')).trim(), m = (e && e.message) || 'erreur inconnue';
+  if (e && e.dead) return 'cTrader a coupé la session : je me reconnecte.';
   if (/CANT_ROUTE|cannot route|SERVER_IS_UNDER_MAINTENANCE|maintenance/i.test(raw))
     return `🛠 Serveur de trading injoignable : cTrader ou ton broker est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
   if (/Connexion fermée|impossible|timeout|délai|network|Failed to fetch/i.test(raw))

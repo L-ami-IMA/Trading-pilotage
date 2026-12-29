@@ -74,7 +74,7 @@ async function trSend(id, sl, D, from) {
   if ((CT.orPil || {})[id]) { const P = { ...CT.orPil }; delete P[id]; await ctSave({ orPil: P }); } /* le pilote remettrait son propre stop par-dessus */
   if (typeof folOf === 'function' && folOf(po)) await folSave(id, { slOff: 1 }); /* le stop ne suit plus sa ligne */
   await trPut(id, { D, from, at: Date.now() });
-  await trNote(id, sl, `🪜 Suiveur activé à ${trPts(D)} du prix`, { trailMan: { D, at: new Date().toISOString() } });
+  await trNote(id, ordSlNow(id, sl), `🪜 Suiveur activé à ${trPts(D)} du prix`, { trailMan: { D, at: new Date().toISOString() } });
 }
 async function trApply() {
   const I = trInfo(); if (!I || I.miss) return; const id = I.C.id; if (OR.busy[id]) return;
@@ -87,7 +87,7 @@ async function trApply() {
 }
 async function trOff(id) {
   const C = trCtx(id); if (!C || OR.busy[id]) return; OR.busy[id] = 'trail'; OR.trp = null; ordRenderPos();
-  try { await ordPlanStop(id); /* sinon le robot, ou le pilote, relançait le suiveur au prix suivant (24/12) */ await ordAmendPos(id, { sl: C.cur, trail: false }); if (OR.pos[id] && OR.pos[id].trailingStopLoss) throw new Error('cTrader n’a pas confirmé : le suiveur tourne encore.'); await trPut(id, null); await trNote(id, 0, `🪜 Suiveur arrêté, stop laissé à ${ordFmt(C.cur, C.dg)}`, { trailMan: null }); ordVib(15); toast(`Suiveur arrêté. Ton stop reste à ${ordFmt(C.cur, C.dg)}.`); }
+  try { if (!await ordPlanStop(id)) throw new Error('Le robot n’est pas prévenu : il relancerait le suiveur. Rien n’a changé, réessaie.'); /* sinon le robot, ou le pilote, relançait le suiveur au prix suivant (24/12) */ await ordAmendPos(id, { off: 1 }); const at = Number((OR.pos[id] || C.po).stopLoss); if (OR.pos[id] && OR.pos[id].trailingStopLoss) throw new Error('cTrader n’a pas confirmé : le suiveur tourne encore.'); await trPut(id, null); await trNote(id, 0, `🪜 Suiveur arrêté, stop laissé à ${ordFmt(at, C.dg)}`, { trailMan: null }); ordVib(15); toast(`Suiveur arrêté. Ton stop reste à ${ordFmt(at, C.dg)}.`); }
   catch (e) { toast(ordHuman(e), true); }
   finally { delete OR.busy[id]; ordRenderPos(); }
 }

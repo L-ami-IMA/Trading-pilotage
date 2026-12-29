@@ -43,6 +43,7 @@ function rsBlind() {
 /* tout est en pause ? day = plus rien aujourd'hui */
 function rsHold(R0 = rsRoomC()) {
   if (CT.resOn === false) return { t: 'Réserve éteinte dans les Réglages' };
+  if (ordNoLive()) return { t: 'Compte réel : ordres désactivés (Réglages)', day: 1 };
   const lim = R0.lim, d = dayStats(), mp = dayMaxPos(), over = dayOverInfo(), G = gageActive(), p = Math.max(pauseLeft(), lossPauseLeft());
   if (!(lim > 0)) return { t: 'Pas de ligne d’arrêt réglée : je ne connais pas ta place' };
   if (R0.E.loss >= lim - .004) return { t: 'Ligne d’arrêt du jour touchée', day: 1 };
@@ -170,12 +171,14 @@ async function rsLink(r) { /* « une seule des deux » et l'heure de sortie, sur
   const k = r.sid ? 's:' + r.sid : 'c:' + r.cid, L = rsMates(r).map(rsNow).filter(x => x && gfLive(x)); if (L.length) await ctSave({ orDuo: [...duoAll(), ...L.map(b => ({ a: k, b, inst: r.inst, at: Date.now() }))].slice(-40) }); if (r.hx) await hxSave({ hx: r.hx, inst: r.inst }, k);
 }
 async function rsArmLine(r) {
+  ordGate();
   const sid = 'ln' + Date.now().toString(36) + Math.random().toString(36).slice(2, 5), s = { ...r.ln, sid, fid: r.fid, state: 'wait', phase: r.kind === 'retest' ? 'break' : '', orderId: '', cid: '', slD: r.ln.slD0, at: new Date().toISOString(), msg: '', ...(r.sf ? { sf: r.sf } : {}), ag: r.ag };
   await ctSave({ orLines: { ...lnPrune(), [sid]: s }, orRes: { ...CT.orRes, [r.id]: { ...rsGet(r.id), st: 'armed', sid, cid: '', armAt: Date.now() } } }); RS.C = null; /* une seule écriture : jamais à la fois en réserve et armée */
   if (r.fid) await rsFiche(r.fid, `La place est revenue : entrée armée sur ta ligne, ${LN_KIND[r.kind]}`, { kind: 'line', status: 'armed', orderId: '', ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid } }, sid);
   await rsLink({ ...r, sid }); rsTell(r); gfSoon(); setTimeout(() => lnTick().catch(() => { }), 300);
 }
 async function rsArmPx(r) {
+  ordGate();
   const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side; if (r.lk && (r.lk.sl || r.lk.tp)) await fmFor(r.inst, ...lkGeos(r));
   let sl = r.sl, tp = r.tp; const D0 = Math.abs(r.px - r.sl), vs = r.lk && r.lk.sl ? lkAt(r.lk.sl, r.inst) : NaN, vt = r.lk && r.lk.tp ? lkAt(r.lk.tp, r.inst) : NaN;
   if (d * (r.px - vs) >= D0 / 4 && d * (r.px - vs) <= D0) sl = ordRound(vs, dg); if (d * (vt - r.px) > 0) tp = ordRound(vt, dg); /* leurs lignes ont bougé pendant l'attente ; jamais un stop plus loin que prévu */
@@ -253,6 +256,7 @@ async function rsPull(r) {
   await rsSave(r.id, { rob: false, pk: '', cid: '', sid: '' });
 }
 async function rsGive(r) {
+  ordGate();
   const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side, f = v => String(+(+v).toFixed(6)), now = Date.now(), cid = 'v' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), risk = rsRisk(r); if (!(risk > 0)) return;
   const R = ` R${f(risk.toFixed(risk < 10 ? 2 : 0))}`, line = !!r.ln, low = line ? d > 0 : (d > 0) !== !!r.stp, D0 = line ? r.ln.slD0 : Math.abs(r.px - r.sl), sid = line ? 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5) : '', s = line ? { ...r.ln, slD: r.ln.slD0, sid, fid: r.fid } : null; let cm;
   if (line) { await fmFor(r.inst, lnGeo(s), ...lkGeos(s)); cm = lnPlanFit(s, cid, 100 - R.length); }
