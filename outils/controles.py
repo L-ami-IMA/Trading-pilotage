@@ -46,6 +46,18 @@ def cles():
         for n, l in enumerate(lire(f).split('\n'), 1):
             if CLE.search(l) or CONNUES.search(l): yield f'{f}, ligne {n}' # jamais la clé elle-même : ce journal est public
 
+def fusion():
+    """une fusion à moitié faite : node ne lit pas les feuilles de style, elles passaient avec les deux versions dedans (29/12)"""
+    for f in subprocess.check_output(['git', 'ls-files', '-z'], text=True).split('\0'):
+        if not f or not os.path.exists(f) or f.endswith(('.png', '.jpg')): continue
+        for n, l in enumerate(lire(f).split('\n'), 1):
+            if re.match(r'(<{7}|>{7}) |={7}$', l): yield f'{f}, ligne {n}'
+
+def accolades(*F):
+    for f in F:
+        c = re.sub(r'"[^"\n]*"|\'[^\'\n]*\'', '', re.sub(r'/\*.*?\*/', '', lire(f), flags=re.S)); o, k = c.count('{'), c.count('}')
+        if o != k: yield f'{f} : {o} accolades ouvertes, {k} fermées'
+
 def node(f):
     r = subprocess.run(['node', f], capture_output=True, text=True)
     return [' / '.join((r.stdout + r.stderr).strip().split('\n')[-3:])] if r.returncode or 'ECHEC' in r.stdout else []
@@ -53,6 +65,7 @@ def node(f):
 T('code de la bêta lisible', syntaxe('beta/js')); T('code en service lisible', syntaxe('js')); T('robot imité lisible', syntaxe('robot'))
 T('bêta : tous les fichiers branchés', branches('beta/index.html', 'beta/js')); T('en service : tous les fichiers branchés', branches('index.html', 'js'))
 T('version en service complète', en_service()); T('aucune clé dans le dépôt', cles())
+T('aucune fusion à moitié faite', fusion()); T('feuilles de style bien fermées', accolades(*[d + f for d in ('beta/css/', 'css/') for f in sorted(os.listdir(d)) if f.endswith('.css')]))
 T('aucun nom déclaré deux fois', node('tests/noms.js')); T('second regard : calcul', node('tests/zones.js'))
 T('CLAUDE.md sous 200 lignes', [f'{n} lignes' for n in [lire('CLAUDE.md').count('\n')] if n >= 200])
 print('\nTOUT PASSE' if not KO else '\nÀ REGARDER : ' + ', '.join(KO)); sys.exit(1 if KO else 0)

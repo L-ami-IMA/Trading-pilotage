@@ -211,14 +211,14 @@ const fpToHtml = (F, rx, exec) => F.tr !== 'against' ? '' : `<div class="fq" id=
 function fpHtml(p) {
   const F0 = fxGet(p), F = F0.v === 2 || !(F0.el || []).length ? F0 : fpMig(F0), exec = p !== 't', c = fxCalc(F, exec), el = F.el || [], E = fpEl(F), none = el.includes('none'), rd = exec ? null : cfRead(), dir = exec ? fpDirC() : sgn(cfV('tDirection')), rx = rd || { dir };
   const q = (l, body, g, hint) => `<div class="fq"><h5>${l}${hint ? `<small>${hint}</small>` : ''}</h5><div class="fg ${g}">${body}</div></div>`, tile = (k, v, w, s, bad) => `<button type="button" data-fxk="${k}" data-fxv="${v}" class="ft${F[k] === v ? ' on' : ''}${bad ? ' bad' : ''}"><b>${w}</b>${s ? `<small>${s}</small>` : ''}</button>`;
-  const prop = rd && !el.length && !CF.man && (rd.L || []).length, chart = rd && Number.isFinite(rd.ref) ? rdChart(prop ? { ...rd, h: 100 } : rd) : ''; let h = '';
+  const prop = rd && (!el.length || (F.tk && F.tk.n)) && !CF.man && (rd.L || []).length, chart = rd && Number.isFinite(rd.ref) ? rdChart(prop ? { ...rd, h: 100 } : rd) : ''; let h = '';
   if (prop) {
     const W = fpRd(rd);
-    h = `${chart}<div class="fq"><h5>${Number.isFinite(rd.E) ? 'Autour de ton entrée, tu as tracé' : 'Autour du prix, tu as tracé'}</h5><div class="fv">${W.map(r => `<div><span class="fxi">${fpIc(r.k)}</span><span><b>${r.g ? r.g.replace(/^./, c => c.toUpperCase()) : FP_LB[r.k]} ${r.ut}</b><small>${esc([r.n ? FP_ORD[r.n] + ' passage' : '', r.q.t].filter(Boolean).join(', '))}${(w => w ? `<br>« ${esc(w)} »` : '')(r.q.d && r.q.d[/#1$/.test(r.q.e.id) ? 'nt1' : 'nt'])}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>${rd.against ? `<div class="fu"><p>${esc(rd.against)}</p></div>` : ''}
+    h = `${chart}${sfTkHtml(F)}<div class="fq"><h5>${Number.isFinite(rd.E) ? 'Autour de ton entrée, tu as tracé' : 'Autour du prix, tu as tracé'}</h5><div class="fv">${W.map(r => `<div><span class="fxi">${fpIc(r.k)}</span><span><b>${r.g ? r.g.replace(/^./, c => c.toUpperCase()) : FP_LB[r.k]} ${r.ut}</b><small>${esc([r.n ? FP_ORD[r.n] + ' passage' : '', r.q.t].filter(Boolean).join(', '))}${(w => w ? `<br>« ${esc(w)} »` : '')(r.q.d && r.q.d[/#1$/.test(r.q.e.id) ? 'nt1' : 'nt'])}</small></span></div>`).join('')}${rd.tr ? `<div><span class="fxi tr ${rd.tr.v}">${{ up: '▲', down: '▼', range: '↔' }[rd.tr.t]}</span><span><b>${FX_TRN[rd.tr.v].replace(/^./, x => x.toUpperCase())}</b><small>Tu lis ${rd.tr.ut} en ${{ up: 'hausse', down: 'baisse', range: 'range' }[rd.tr.t]}, tu ${rd.dir > 0 ? 'achètes' : 'vends'}</small></span></div>` : ''}</div></div>${rd.against ? `<div class="fu"><p>${esc(rd.against)}</p></div>` : ''}
       ${rd.tr && rd.tr.v === 'against' ? `<button type="button" class="tn-q" data-cf-ok data-cf-turn>${fxTrd('turn', rd.dir)}<span><b>Elle se retourne</b><small>Si c’est ton idée. Sinon, tu es contre elle.</small></span>${hmIc('go')}</button>` : ''}
       <div class="fb"><button type="button" class="go" data-cf-ok>C’est bien ça</button><button type="button" data-cf-fix>Corriger</button></div>`;
   } else {
-    h = chart + `<div class="fq"><h5>${exec ? 'Tu étais où ?' : 'Où es-tu ?'}<small>plusieurs possibles</small></h5>${fpGrid(p, F)}</div>`;
+    h = chart + `<div class="fq"><h5>${exec ? 'Tu étais où ?' : 'Où es-tu ?'}<small>plusieurs possibles</small></h5>${exec ? '' : sfTkHtml(F)}${fpGrid(p, F)}</div>`;
     const okEl = E.length && E.every(k => fpOk(F, k)), sr = E.includes('sr');
     if (rd && sr && rd.pn && fpD(F, 'sr').n && rd.pn.n !== fpD(F, 'sr').n) h += `<p class="fn warn">Sur ta ligne ${utNear(rd.pn.ut)}, l’appli compte le ${FP_ORD[rd.pn.n]} passage.</p>`;
     if (okEl) {
@@ -258,7 +258,7 @@ document.addEventListener('click', e => {
   else { const [k, x, v] = b.dataset.fpd.split('|'); D[k] = { ...(D[k] || {}), [x]: (D[k] || {})[x] === v ? '' : v }; if (fpOk(F, k) && D[k][x]) FP_OPEN[p] = ''; }
   /* tous remplis sauf un : sa question s'ouvre d'elle-même */
   if (!FP_OPEN[p]) { const w = fpEl(F).find(k => !fpOk(F, k)); if (w) { FP_OPEN[p] = w; see = see || `[data-fpp=${w}]`; } }
-  F.v = 2; ordVib(8);
+  F.v = 2; if (F.tk) F.tk = { ...F.tk, n: 0 }; ordVib(8);
   if (p === 't') { const was = cfDone(), done = b.dataset.fpd || b.dataset.fpsu; cfAutoTr(F); fxWrite(p, F); fxRender(p); if (!FP_OPEN.t && (done || F.el.includes('none'))) cfAfter('fx', was.fx && !done); fxAfter(p, h); if (see) fpSee(see); else if (done && CF.open === 'fx' && !fxCalc(F, false)?.done) fpSee(F.tr === 'against' && !F.to ? '#fpTo' : F.tr ? '#fpPlay' : '[data-cq=fx] [data-fxk=tr][data-fxv=against]'); return; }
   fxWrite(p, F); fxRender(p); fxAfter(p, h); const d = h.getBoundingClientRect().top - y; if (Math.abs(d) > 2) scrollBy(0, d);
 });
