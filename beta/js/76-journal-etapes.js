@@ -53,7 +53,7 @@ function jReadyRow({ t, say }) {
 }
 function jLiveDraw(S) {
   const { J, P } = S;
-  setHtml($('jOpen'), J.live.n ? `${J.live.s && J.live.n > 1 ? `<p class="jsay">${J.live.s}</p>` : ''}<section class="ml">${J.live.h}</section>` : jNone('Aucune position en cours', 'Elle s’affiche ici dès que tu es entré.'));
+  setHtml($('jOpen'), J.live.n ? `${J.live.s && (J.live.n > 1 || J.live.noSl) ? `<p class="jsay">${J.live.s}</p>` : ''}<section class="ml">${J.live.h}</section>` : jNone('Aucune position en cours', 'Elle s’affiche ici dès que tu es entré.'));
   const E = J.wait.some(g => g.k !== 'r') ? exNow() : null, sum = E && E.nw && E.wait > 0 ? `<p class="jsay"><b>${opEur(E.wait)}</b> de plus si tout part${exPc(E.wait) ? `, ${exPc(E.wait)} ${EX_L}` : ''}</p>` : '';
   const h = sum + (P.ok.length ? jSec(P.ok.length > 1 ? 'Prêtes, à toi de jouer' : 'Prête, à toi de jouer', '', P.ok.map(jReadyRow).join('')) : '')
     + J.wait.map(g => `<section class="js"><h3><span>${g.l}</span><i></i>${g.r ? `<b>${g.r}</b>` : ''}</h3><div class="ml">${g.h}</div></section>`).join('')
