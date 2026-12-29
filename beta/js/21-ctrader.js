@@ -46,7 +46,7 @@ function ctClient(live) {
         const w = m.clientMsgId && wait.get(m.clientMsgId);
         if (!w) { if (api.onEvent) try { api.onEvent(m); } catch {} return; } /* messages spontanés du serveur (prix en direct) */
         wait.delete(m.clientMsgId);
-        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; e.dead = !!api.ok && CT_CUT.test(e.code + ' ' + e.message); w.rej(e); if (e.dead) kill(); }
+        if (m.payloadType === CT_PT.ERROR || (m.payload && m.payload.errorCode)) { const e = new Error(m.payload?.description || m.payload?.errorCode || 'Refusé par le serveur'); e.code = m.payload?.errorCode || ''; e.no = true; /* refus net : rien n'est passé */ e.dead = !!api.ok && CT_CUT.test(e.code + ' ' + e.message); w.rej(e); if (e.dead) kill(); }
         else w.res(m.payload || {});
       };
     }),

@@ -1,5 +1,5 @@
 (()=>{ // faux serveur cTrader minimal
- const now=Date.now(); const S=window.__FK={tunnel(){S.socks.forEach(x=>x.zombie=true);S.fail=true;},retour(){S.fail=false;[...new Set([...S.socks,...(S.ghosts||[])])].filter(x=>x.zombie).forEach(x=>{x.zombie=false;(x.buf||[]).splice(0).forEach(d=>x.send(d));});},px:24310,pos:{},ord:{},deals:[],socks:[],nid:9000,log:[],delay:20,fail:false};
+ const now=Date.now(); const S=window.__FK={tunnel(){S.socks.forEach(x=>x.zombie=true);S.fail=true;},retour(){S.fail=false;[...new Set([...S.socks,...(S.ghosts||[])])].filter(x=>x.zombie).forEach(x=>{x.zombie=false;(x.buf||[]).splice(0).forEach(([d,t])=>{if(Date.now()-t<3e4)x.send(d);});});},px:24310,pos:{},ord:{},deals:[],socks:[],nid:9000,log:[],delay:20,fail:false};
  const sc=window.__SC||{}; Object.assign(S,sc.fk||{});
  /* jours fermés : __FK.shut = [[début, fin] en ms] ; aucune bougie dedans. __FK.spread = écart achat / vente */
  const fermé=t=>(S.shut||[]).some(([a,b])=>t>=a&&t<b);
@@ -9,9 +9,14 @@
  S.bars=(code,_,to)=>{const per={5:5,7:15,9:60}[code]||60,f=S.path||(()=>S.px),out=[];for(let t=Math.floor(to/6e4/per)*per-320*per;t*6e4<to;t+=per){if(fermé(t*6e4)||S.week&&(d=>{const w=d.getUTCDay(),h=d.getUTCHours();return w===6||w===0&&h<22||w===5&&h>=21})(new Date(t*6e4)))continue;if(S.fin&&S.path){out.push({t:t*6e4,...fines(t,per,101)});continue;}const o=f(t,101),c=f(t+per,101),w=S.wig??1.5;out.push({t:t*6e4,o,h:Math.max(o,c)+w,l:Math.min(o,c)-w,c});}return out;};
  const SYM={101:{symbolId:101,symbolName:'GER40.cash',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1,schedule:[]},102:{symbolId:102,symbolName:'US30.cash',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1},103:{symbolId:103,symbolName:'BTCUSD',digits:2,lotSize:100,minVolume:1,maxVolume:100000,stepVolume:1}};
  class WS{constructor(u){this.u=u;this.readyState=0;setTimeout(()=>{ if(S.fail){this.onerror&&this.onerror({});this.onclose&&this.onclose({});return;} this.readyState=1;S.socks.push(this);this.onopen&&this.onopen({});},S.delay);}
-  out(pt,p,id){if(this.zombie)return;this.onmessage&&this.onmessage({data:JSON.stringify({payloadType:pt,payload:p,clientMsgId:id})});}
+  dire(pt,p,id){if(this.zombie)return;this.onmessage&&this.onmessage({data:JSON.stringify({payloadType:pt,payload:p,clientMsgId:id})});}
+  /* LE VRAI ENCHAÎNEMENT (29/12, forum Open API n° 36891) : « rempli » (3, 11) donne la position SANS stop, objectif ni suiveur ; ils arrivent juste après, avec leur propre ordre (type 4).
+     sltpMs = combien de ms après (null = ce second message n'arrive jamais) ; toutEnUn = l'ancien faux, tout dans le premier message */
+  out(pt,p,id){const q=p&&p.position;if(pt!==2126||S.toutEnUn||!q||![3,11].includes(p.executionType)||q.positionStatus===2||!(q.stopLoss>0||q.takeProfit>0||q.trailingStopLoss))return this.dire(pt,p,id);
+   const n={...q};for(const k of ['stopLoss','takeProfit','trailingStopLoss'])delete n[k];this.dire(pt,{...p,position:n},id);if(S.sltpMs===null)return;
+   setTimeout(()=>{const v=S.pos[q.positionId];if(v&&(v.stopLoss>0||v.takeProfit>0))this.dire(2126,{executionType:p.order&&p.order.closingOrder?4:2,position:{...v},order:{orderId:(S.nsl=(S.nsl||77000)+1),orderType:4,orderStatus:1,closingOrder:true,positionId:v.positionId,stopPrice:v.stopLoss,limitPrice:v.takeProfit,tradeData:{...v.tradeData,tradeSide:v.tradeData.tradeSide===1?2:1}}});},S.sltpMs??15);}
   close(){if(this.zombie)(S.ghosts=S.ghosts||[]).push(this);this.readyState=3;S.socks=S.socks.filter(x=>x!==this);clearInterval(this.iv);this.onclose&&this.onclose({});}
-  send(d){if(this.zombie){(this.buf=this.buf||[]).push(d);return;}const m=JSON.parse(d),p=m.payload||{},r=x=>setTimeout(()=>this.out(m.payloadType+1,x||{},m.clientMsgId),S.delay);S.log.push([m.payloadType,p]);
+  send(d){if(this.zombie){(this.buf=this.buf||[]).push([d,Date.now()]);return;} /* parti au retour du réseau, sauf au-delà de 30 s : cTrader a fermé de son côté une connexion muette */const m=JSON.parse(d),p=m.payload||{},r=x=>setTimeout(()=>this.out(m.payloadType+1,x||{},m.clientMsgId),S.delay);S.log.push([m.payloadType,p]);
    /* pannes voulues : lose = l'ordre passe mais la réponse se perd (réseau coupé) ; noClose = clôture sans réponse ni effet ; badAuth / badRec = n refus avant que ça marche */
    if(m.payloadType===2100&&S.badAuth>0){S.badAuth--;return setTimeout(()=>this.out(2142,{errorCode:'CH_SERVER_MAINTENANCE',description:'maintenance'},m.clientMsgId),S.delay);}
    if(m.payloadType===2102&&S.cutAcc>0){S.cutAcc--;return setTimeout(()=>this.close(),S.delay);} /* cutAcc : réseau coupé pendant l'ouverture du compte */

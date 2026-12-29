@@ -68,9 +68,12 @@ async function trNote(id, sl, lab, patch) {
 }
 /* activer pour de vrai : jamais annoncé sans l'avoir vu chez cTrader */
 async function trSend(id, sl, D, from) {
+  const p0 = OR.pos[id] || {}, on = !!p0.trailingStopLoss, was = Number(p0.stopLoss); let lost = false;
   try { await ordAmendPos(id, { sl, trail: true }); }
-  catch (e) { if (!e.lost) throw e; await ordC(); await ordReconcile(); }
+  catch (e) { if (!e.lost) throw e; lost = true; await ordC(); await ordReconcile(); }
   const po = OR.pos[id]; if (!po) throw new Error('Cette position n’est plus ouverte chez cTrader.'); if (!po.trailingStopLoss) throw new Error('cTrader n’a pas confirmé le suiveur : rien n’a changé.');
+  /* réponse perdue alors qu'il suivait déjà : « il suit » ne prouve pas la NOUVELLE distance. Seul un stop arrivé au prix demandé la prouve. Avant (29/12), l'appli l'annonçait et la notait quand même */
+  if (lost && on) { const d = ordSide(po.tradeData.tradeSide), tk = 10 ** -ordDg(OR.spec[Number(po.tradeData.symbolId)]) / 2; if (!(d * (sl - was) > tk && d * (Number(po.stopLoss) - sl) >= -tk)) throw new Error('cTrader n’a pas confirmé la nouvelle distance : l’ancienne est peut-être toujours là. Réessaie.'); }
   if ((CT.orPil || {})[id]) { const P = { ...CT.orPil }; delete P[id]; await ctSave({ orPil: P }); } /* le pilote remettrait son propre stop par-dessus */
   if (typeof folOf === 'function' && folOf(po)) await folSave(id, { slOff: 1 }); /* le stop ne suit plus sa ligne */
   await trPut(id, { D, from, at: Date.now() });
