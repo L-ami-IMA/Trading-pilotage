@@ -30,6 +30,10 @@
   · COMPTE RÉEL, case décochée : `ordGate` à la porte de chaque nouvelle entrée (ligne, robot, réserve), plus seulement au ticket. Ce qui est déjà chez cTrader est dit, pas retiré.
   · STOP CHANGÉ À LA MAIN alors que le robot tient la sortie automatique : `ordPlanBack` dit où il le remettra, et qu'il faut « arrêter » pour garder la main. Rien n'est bloqué.
   · Limite connue : l'appli juge la clôture d'une cassure à l'heure du TÉLÉPHONE (le robot, à celle du serveur). En avance de quelques secondes, une bougie pas finie pourrait compter.
+- QUAND LA LIGNE FINIT (29/12, 20 h 11, sa question). Essais : `tests/biseau.py`.
+  · Biseau ou triangle « Raccourci » : dessin seulement. Pour l'appli et le robot il va jusqu'à sa pointe ; entrée, stop et objectif s'en servent là où il n'est plus dessiné.
+  · Vraie fin (pointe, bout d'une oblique ou d'un canal pas en « Infini ») : une entrée qui attend est retirée, « La ligne s’arrête ici » ; en position, stop et objectif restent au dernier prix de la ligne.
+  · Oblique déjà finie au moment où il la choisit : prolongée seule à droite (`lnReach`). Oblique qui finit BIENTÔT : ni prolongée ni signalée dans le ticket. Proposé le 29/12 de la prolonger aussi : à lui de dire.
 - LE STOP RESTE SUR SA LIGNE (29/12, 10 h 19, son choix : « Deuxième option, lot un peu réduit »). Bêta seulement, entrées sur ligne au contact et au retour (les cassures le faisaient déjà). Essais : `vrai2.py`, cas 25.
   · Entrée sur une oblique, stop sur une horizontale (ou l'inverse) : si l'écart grandit, le stop ne quitte plus sa ligne, le lot baisse pour garder le même risque (`lnLot`, `lnLotFit` : au pas le plus proche) ; l'écart se referme = le lot remonte, jamais au-dessus du lot choisi. Même le plus petit lot risquerait trop = retirée, et c'est dit.
   · « BE puis suiveur » : la distance R est écrite dans l'ordre et ne se change pas. Écart de plus de 10 % = ordre retiré puis reposé (`ordD`, `lnPull`).
