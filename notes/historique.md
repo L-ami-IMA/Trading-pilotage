@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 29/12, 19 h 42, `trading-v26` (son « Oui, publie les deux », puis « Oui, publie tout ») : raccourcir un biseau ou un triangle, longueur au doigt (dessin seulement, ni prix ni ordre) ; tablette : elle tourne, « Recevoir » toujours en vue, « Passages » dans la rangée du trait, heure du fichier sous le dernier prix. Essayé ici seulement.
 - 29/12, 17 h 05, `trading-v25` (son « Oui » de 16 h, puis « Oui, les deux ») : le graphique se range quand le ticket ou « J'attends » attend un toucher. Ni robot, ni envoi d'ordre changés. Essayé ici seulement.
 - 29/12, 16 h 20, `trading-v24` (son « Si non, fait le et oui passe sur l'App principale » de 15 h 06) : sa tablette (720 de large) s'affiche comme le téléphone. Affichage tablette seulement : ni ordres, ni données, ni téléphone. Essayé ici seulement.
 - 29/12, 13 h 34, `trading-v23` (son « Publi tout sur l'App principale » de 13 h 29) : tout ce que la bêta avait depuis le 26/12. Ordres : deux relectures, stop qui reste sur sa ligne (lot réduit), réponse perdue vérifiée. Écrans : Préparer, Confrontation, Accueil et Journal refaits, lire une UT, zone, mesure, petite vue, tablettes. Publiée AVANT les six essais en démo, son choix.

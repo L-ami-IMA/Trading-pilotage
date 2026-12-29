@@ -1,0 +1,17 @@
+{
+  "name": "Cran, journal de trading",
+  "short_name": "Cran",
+  "description": "Journal de trading : préparation, exécution, discipline.",
+  "lang": "fr",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#0b1220",
+  "theme_color": "#101827",
+  "icons": [
+    { "src": "cran-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "cran-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "cran-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

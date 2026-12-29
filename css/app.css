@@ -2805,9 +2805,18 @@ body.or-on .cv-base .cv-ib{height:40px;border-radius:14px;padding:0 6px 0 10px;b
 .xt-go{position:relative;overflow:hidden}.xt-go b{position:relative;font-weight:inherit}.xt-go.off:before{content:"";position:absolute;inset:0;width:var(--q,0%);background:#24496f;transition:width .25s}.nx-p>p.xt-q{color:#c8d6e8}
 .xt-pop{display:flex;flex-direction:column;margin-bottom:5px;padding-bottom:5px;border-bottom:1px solid #ffffff14}.cv-ipop .xt-pop button{display:flex;align-items:center;gap:10px}.cv-ipop .xt-f{justify-content:space-between;min-height:42px;color:var(--or-mu);font-size:13.5px;font-weight:600}.xt-f .ci{width:16px;height:16px;transform:rotate(180deg);transition:transform .18s}.xt-pop.o .xt-f .ci{transform:none}
 @media(max-height:500px){.cv-ipop{display:grid;grid-template-columns:1fr 1fr;align-content:end}.cv-ipop.hide{display:none}.cv-ipop .xt-pop{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr}.cv-ipop .xt-f{grid-column:1/-1}}
-.cv-off.xt-pill{background:#132a44f2;color:#cfe2f8}.cv-xs{display:none;flex:1 1 0;min-width:0;height:50px;padding:0 8px;border:0;border-radius:17px;background:#2f81e0;color:#fff;font-size:16px;align-items:center;justify-content:center;gap:8px}.cv-xs:active{filter:brightness(1.25)}
+.cv-xs{display:none;flex:1 1 0;min-width:0;height:50px;padding:0 8px;border:0;border-radius:17px;background:#2f81e0;color:#fff;font-size:16px;align-items:center;justify-content:center;gap:8px}.cv-xs:active{filter:brightness(1.25)}
 .cv.xf .cv-ord,.cv.xf .cv-pos,.cv.xf [data-cvact=lnent]{display:none!important}.cv.xf .cv-xs{display:flex}.cv.xn .cv-ord,.cv.xn :is(.cv-sr,.cv-cam){display:none!important}.cv-msg [data-xt]{min-height:52px;padding:0 24px;border-radius:17px;font-size:16px;font-weight:700}.cv.ph .cv-xs{display:none!important}.cv-msg .xt-m{display:block;max-width:330px;color:#a9bad0}.cv-msg .xt-g{background:none;color:#a9cdf8}
-@media(max-width:379px){.cv.xf .cv-off{top:76px}}
+/* pas de bouton « Entrer sur cette ligne » (bougies d'un fichier, cadrage d'une photo) : « 1 2 3 Passages » finit la rangée Brouillon / Au propre / Ancien au lieu d'en prendre une (29/12, sa capture).
+   La tolérance s'ouvre à sa gauche : le bouton ne bouge pas sous le doigt. */
+.cv:is(.xf,.ph) .cv-selu:has(>.vt-seg:not(.hide)):has(>.cv-lnbar:not(.hide)){display:grid;grid-template-columns:minmax(0,1fr) auto}
+.cv:is(.xf,.ph) .cv-selu:has(>.vt-seg:not(.hide))>.cv-lnbar>.cv-tol{order:-1}
+.cv:is(.xf,.ph) .cv-selu:has(>.cv-lnbar:not(.hide))>.vt-seg{min-height:54px}
+.cv:is(.xf,.ph):has(.vt-seg:not(.hide)):has(.cv-lnbar:not(.hide)) :is(.cv-auto,.cv-sr){bottom:96px!important}
+@media(max-width:560px),(max-width:1000px) and (orientation:landscape){
+  .cv:is(.xf,.ph) .cv-selu:has(>.vt-seg:not(.hide))>.cv-lnbar>button{flex-basis:62px}.cv:is(.xf,.ph) .cv-selu:has(>.vt-seg:not(.hide))>.cv-lnbar>.cv-tol{flex-basis:74px}
+  .cv:is(.xf,.ph) .cv-selu:has(.cv-tol:not(.hide))>.vt-seg :is(small,i){display:none}
+}
 
 /* ---------- PLUSIEURS EN COURS : une ligne chacune, la carte s'ouvre à sa place ---------- */
 .ml{display:flex;flex-direction:column;gap:6px;margin-bottom:8px}.ml-h{display:flex;align-items:baseline;gap:6px;margin:8px 4px 2px;font-size:14px;font-weight:600;color:var(--or-mu)}.ml-h:first-child{margin-top:2px}.ml-h b{color:#fff;font-size:16px}.ml-h span{margin-left:auto;font-size:13px;font-weight:500}.ml-h em{font-style:normal;font-weight:700;color:#ff8a96}
