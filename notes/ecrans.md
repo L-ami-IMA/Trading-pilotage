@@ -3,6 +3,21 @@
 > Paragraphes écrits au fil des jours. La racine et `beta/` sont identiques depuis le 25/12/2026 : « encore dans la version en service », « dans la bêta seulement » ou « pas encore publié » ne sont plus vrais.
 > Ce fichier dit comment ça marche et pourquoi. Quand un comportement change, corriger le paragraphe au lieu d'en ajouter un.
 
+## Les écrans d'accord entre eux
+
+- UNE CHOSE = UNE ALLURE (29/12, étape 3 : « cohérence, fluidité visuelle et interactive »). Relevé sur 42 vues avant de toucher à quoi que ce soit. Style en fin d'`app.css`, essais : `tests/accord.py`, à relancer pour tout nouvel écran.
+  · RETOUR AU TOUCHER : une seule règle pour tous les boutons (la touche s'éclaire). Avant, 187 ne bougeaient que d'un pixel (fiche, Mon état, Réglages, outils du graphique). `.or-hold` garde le sien.
+  · BARRE DU BAS : même hauteur partout (`--navh`, 65 px) ; elle changeait de 5 px d'un écran à l'autre et coupait le bas des boutons de la fiche. Une autre barre au-dessus = « Préparer » redevient un onglet comme les autres.
+  · ONGLET OUVERT = gris-bleu clair (Évolution, Mon état, comme Préparer) ; le bleu plein est pour ce qu'on touche. Le Journal garde ses couleurs : elles disent un état.
+  · FICHE EN ÉCRITURE : elle était restée dans l'ancien style. Mêmes touches et mêmes champs que Préparer, plus de cadres dans des cadres. Une étape s'ouvre EN HAUT : le nom et le retour restent visibles (avant, cachés sous l'en-tête). « ‹ ③ » est devenu « ‹ Sortie ».
+    Enlevé, parce que dit ailleurs sur le même écran : « prise avant exécution » quand c'est le cas (« après » reste affiché), « Lignes conformes (5) » sous « 5/5 conformes » (une seule ligne, qui s'ouvre), l'heure et l'écart d'entrée répétés dessous.
+  · NIVEAUX : Stop, Entrée, Objectif, mêmes mots, même ordre, rouge / bleu / vert. « TP » reste pour les noms de réglages (« TP fixe », « Stop / TP ») et dans le film, où la place manque.
+  · RÉSULTAT EN DIRECT : une décimale partout (`rL`), en blanc. Les derniers résultats en vert ou en rouge (carte ouverte, clôture, statistiques) sont blancs aussi.
+  · UNE IDÉE = LA MÊME CARTE dans Préparer et dans le Journal ; la distance à l'entrée est bleue. Fiche d'une idée : le ratio n'est plus répété sous la barre, « Rien d'écrit » seulement si l'idée est vraiment vide.
+  · ÉVOLUTION : le titre pouvait dire « Ta discipline baisse » au-dessus d'une dernière barre pleine. Dernière barre à contresens (2 positions au moins, 20 points d'écart) = « Un creux, puis tu repars » / « Mieux, puis un écart ».
+  · FILM : sa place est gardée pendant qu'il arrive (`fmH`, la hauteur du dernier) ; la suite de la fiche descendait de 330 px sous le doigt.
+  · Aucun texte sous 12 px, aucune touche sous 40 px (petits écrans : la même surface), sauf les commandes serrées du graphique et du ticket. « : » jamais en début de ligne : espace insécable (`\u00a0`) dans les phrases.
+
 ## Allègement du 22/12
 
 - ALLÈGEMENT DU 22/12 (à sa demande : aucun doublon, aucune friction, puisque l'appli passe les ordres). Règle : chaque info se saisit UNE fois et

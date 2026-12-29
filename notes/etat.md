@@ -83,6 +83,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Brouillon / au propre / ancien : les pointillés se lisent-ils ? Les anciens se réveillent-ils assez tôt ? La bande du bas prend-elle trop de place ? Le halo, gardé ou coupé ?
 
 **Son avis, à l'usage**
+- Écrans d'accord entre eux (bêta, 29/12, `ecrans.md`) : sa fiche en écriture refaite lui va-t-elle ? La touche qui s'éclaire, assez visible, trop ? Onglet ouvert en gris-bleu plutôt qu'en bleu plein ? Un des textes enlevés lui manque-t-il ?
 - Une seule fiche : naturelle ? L'ancien écran Analyse lui manque-t-il ? « Garder » au bon endroit ? Relire une vraie idée.
 - Préparer au milieu : sous son pouce ? Le mode à sa place ? L'appareil photo de chaque ligne : assez rapide, bien cadré ?
 - Tablettes et ordinateur (bêta, 28/12) : l'a-t-il ouverte sur sa tablette, laquelle ? Ses données ne suivent pas d'un appareil à l'autre.

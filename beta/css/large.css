@@ -44,7 +44,7 @@ main{max-width:none;padding:16px 20px}
   body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
   body.dock-on{padding-bottom:calc(var(--dockh,0px) + 96px + env(safe-area-inset-bottom))}
   :is(#prepare,#activation).active{max-width:720px}.pp-dock .pd-in,#actDock .pd-in{max-width:720px}
-  #tDetail,#aDetail{max-width:720px;margin-inline:auto}
+  :is(#tDetail,#aDetail).card{max-width:720px;margin-inline:auto} /* « .card » : sinon la fiche restait collée à gauche */
   /* le ticket prend toute la largeur : plus rien de l'Accueil sur ses côtés, le contenu garde sa taille */
   body.cv-lock.or-on .or-panel{max-width:none;padding-inline:max(12px,calc(50% - 330px))}
 }
@@ -112,5 +112,3 @@ main{max-width:none;padding:16px 20px}
   :is(.page,#nav,.pdock,.sticky-bar,.cv,.or-panel,.nx-p,.eg) button:not(:disabled,.or-hold):hover{filter:brightness(1.14)}
   *{scrollbar-width:thin;scrollbar-color:#2b4260 transparent}
 }
-/* une fiche ou une idée ouverte est au milieu, comme sa barre (elle restait collée à gauche entre 800 et 1023) */
-#tDetail,#aDetail{margin-inline:auto}
