@@ -179,8 +179,8 @@ function ordPlanOf(c) {
 }
 /* le même, avec 1 R = la vraie distance à l'entrée. Une entrée posée par le robot garde dans son commentaire celle de l'armement ; si le stop a suivi sa ligne, la v9 écrit la vraie : « TP-suit <cid> R=<points> » */
 function ordPlanPo(po) {
-  const c = ordCmt(po), p = ordPlanOf(c); if (!p || / x=/.test(c) || !ordRobot9()) return p; const cid = ordCid(po), m = Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} R=`));
-  let R = m ? Number(ordCmt(m).split('R=')[1]) : NaN; if (!(R > 0)) { const s = Object.values(CT.orLines || {}).find(x => x.cid === cid || x.rcid === cid), t = Number((po.tradeData || {}).openTimestamp) || Date.now(); if (s) try { R = s.state === 'filled' ? ordNum(s.slD) : lnLkDist(s, lnAt(lnGeo(s), t, s.inst), t).slD || ordNum(s.slD); } catch { } }
+  const c = ordCmt(po), p = ordPlanOf(c); if (!p || / x=/.test(c)) return p; const cid = ordCid(po), m = Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} R=`));
+  let R = m ? Number(ordCmt(m).split('R=')[1]) : NaN; if (!(R > 0) && ordRobot9()) { /* marque pas encore écrite */ const s = Object.values(CT.orLines || {}).find(x => x.cid === cid || x.rcid === cid), t = Number((po.tradeData || {}).openTimestamp) || Date.now(); if (s) try { R = s.state === 'filled' ? ordNum(s.slD) : lnLkDist(s, lnAt(lnGeo(s), t, s.inst), t).slD || ordNum(s.slD); } catch { } }
   return R > 0 && Math.abs(R / p.R - 1) > .1 ? { ...p, R } : p;
 }
 const ordPosPlan = po => { const p = ordPlanPo(po); return p && !(p.m === 't' && p.d <= 1) ? p : null; };

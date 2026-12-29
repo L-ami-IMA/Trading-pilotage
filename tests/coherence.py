@@ -38,9 +38,9 @@ def pareil(x,y):
     if len(x)!=len(y): return False
     for a,c in zip(x,y):
         if a[0]!=c[0] or abs(a[1]-c[1])>2 or len(a)!=len(c): return False
-        for u,v in zip(a[2:],c[2:]):
+        for i,(u,v) in enumerate(zip(a[2:],c[2:])):
             if isinstance(u,(int,float)) and isinstance(v,(int,float)):
-                if abs(u-v)>.8: return False
+                if abs(u-v)>(2 if a[0]=='IN' and i==4 else .8): return False # lot : à 2 centièmes près, il suit la distance du stop
             elif u!=v: return False
     return True
 BT={'m':'betrail','d':1,'be':1,'at':2}; T2={'m':'trail','d':2,'be':1,'at':2}
