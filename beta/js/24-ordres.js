@@ -152,6 +152,7 @@ function ordHb() {
 const ordRobotAlive = () => !!ordRobot();
 const ordRobotFol = () => (ordRobot() || {}).v >= 3; /* robot v3 : fait aussi suivre leur ligne au stop et à l'objectif */
 const ordRobotCut = () => (ordRobot() || {}).v >= 4; /* robot v4 : respecte la ligne d'arrêt du jour appli fermée (48-ligne-arret.js) */
+const ordRobot9 = () => (ordRobot() || {}).v >= 9; /* robot v9 : le stop reste sur sa ligne, le lot baisse, comme l'appli */
 const ordRobot8 = () => (ordRobot() || {}).v >= 8; /* robot v8 : mêmes règles de « Cassure » que l'appli (distance, retour, retard, prix fixes) et raison de ses retraits */
 const ordRobot6 = () => (ordRobot() || {}).v >= 6; /* robot v6 : arme et remet en réserve lui-même, appli fermée (64-reserve.js) */
 function ordRobotNote() { rbNote(); if (ordRobotAlive() && Date.now() - toTs(CT.robotSeen || 0) > 36e5) ctSave({ robotSeen: new Date().toISOString() }).catch(() => { }); }
@@ -159,7 +160,7 @@ function ordRobotNote() { rbNote(); if (ordRobotAlive() && Date.now() - toTs(CT.
 function ordRobotHtml() {
   const r = ordRobot();
   if (r && Date.now() - r.at > OR_HB_SOON) { const m = Math.round((Date.now() - r.at) / 6e4); return `<div class="or-robot wait">${cvIc('cloud')}<span><b>Robot en retard</b><small>Pas de nouvelle depuis ${m} min. Il garde tes entrées. Toujours rien dans ${Math.max(1, Math.ceil((r.at + OR_HB_LATE - Date.now()) / 6e4))} min : l’appli les reprend.</small></span></div>${rbTillHtml()}`; }
-  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 8 ? `. Mise à jour à faire (version 8) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', r.v < 6 ? 'ta réserve' : '', 'les règles de Cassure'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
+  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 9 ? `. Mise à jour à faire (version 9) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', r.v < 6 ? 'ta réserve' : '', r.v < 8 ? 'les règles de Cassure' : '', 'le stop qui reste sur sa ligne'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
   const h = ordHb(); if (h) return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot muet</b><small>Plus de nouvelles depuis ${Math.round((Date.now() - h.at) / 6e4)} min. L’appli surveille tant qu’elle est ouverte. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
   return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot arrêté</b><small>Rien ne se passe appli fermée. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
@@ -176,7 +177,13 @@ function ordPlanOf(c) {
   if (!m) { const L = / L[tbrTBR]\d+[5fh3]\/[^/]*\/[^/]*\/[^/]*\/[^/]*\/([\d.]+)[fl]?\/[^/]*\/([bt])([\d.]+),([\d.]+),([\d.]+)\//.exec(c); if (L) m = [0, L[2], L[3], L[4], L[5], L[1]]; }
   return m ? { m: m[1], be: +m[2], at: +m[3], d: +m[4], R: +m[5] } : null;
 }
-const ordPosPlan = po => { const p = ordPlanOf(ordCmt(po)); return p && !(p.m === 't' && p.d <= 1) ? p : null; };
+/* le même, avec 1 R = la vraie distance à l'entrée. Une entrée posée par le robot garde dans son commentaire celle de l'armement ; si le stop a suivi sa ligne, la v9 écrit la vraie : « TP-suit <cid> R=<points> » */
+function ordPlanPo(po) {
+  const c = ordCmt(po), p = ordPlanOf(c); if (!p || / x=/.test(c) || !ordRobot9()) return p; const cid = ordCid(po), m = Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} R=`));
+  let R = m ? Number(ordCmt(m).split('R=')[1]) : NaN; if (!(R > 0)) { const s = Object.values(CT.orLines || {}).find(x => x.cid === cid || x.rcid === cid), t = Number((po.tradeData || {}).openTimestamp) || Date.now(); if (s) try { R = s.state === 'filled' ? ordNum(s.slD) : lnLkDist(s, lnAt(lnGeo(s), t, s.inst), t).slD || ordNum(s.slD); } catch { } }
+  return R > 0 && Math.abs(R / p.R - 1) > .1 ? { ...p, R } : p;
+}
+const ordPosPlan = po => { const p = ordPlanPo(po); return p && !(p.m === 't' && p.d <= 1) ? p : null; };
 const ordStopMarkOf = posId => Object.values(OR.ord).find(o => ordIsStopMark(o) && ordCmt(o).slice(8).trim() === String(posId));
 /* ordre garé (volume minimum, très loin du prix) : battement, marque, porteur d'une entrée sur ligne */
 async function ordParkSend(S, side, slD, extra) {
@@ -1192,7 +1199,7 @@ function ordPosR(posId, po) {
   const t = ordFicheOf(posId), P = (CT.orPil || {})[posId], e = Number(po.price);
   const s0 = t ? num(t.stopInit || t.snapshot?.fields?.tStop || t.tStop) : P ? P.sl0 : NaN;
   const R = Math.abs(e - s0); if (R > 0) return R;
-  const p = ordPlanOf(ordCmt(po)); return p && p.R > 0 ? p.R : NaN; /* plan écrit pour le robot */
+  const p = ordPlanPo(po); return p && p.R > 0 ? p.R : NaN; /* plan écrit pour le robot */
 }
 /* plan de sortie arrêté pour cette position : le pilote de l'appli, et le robot (marque « TP-stop » garée chez cTrader) ; false = le robot n'a pas pu être prévenu */
 async function ordPlanStop(posId) {
@@ -1404,7 +1411,7 @@ function ordPilRec(ex, d, e, sl0, fid, symId) { return { m: ex.m, d: ex.d || 1, 
 function ordPilotPrepare(cid, T, X, F) {
   const sent = (CT.orSent || {})[cid]; const ex = T ? T.exit : sent && sent.exit; if (!ex || ex.m === 'tp' || !F || !F.posId) return;
   /* 1 R = la distance écrite dans l'ordre (le robot lit la même) ; sans elle, le stop de départ. Le 28/12, une entrée du robot relue plus tard prenait son stop DÉJÀ MONTÉ : R minuscule, stop collé au prix. */
-  const d = T ? X.d : sent.d, e = Number(F.entry), pl = OR.pos[F.posId] && ordPlanOf(ordCmt(OR.pos[F.posId])), sl0 = pl && pl.R > 0 ? e - d * pl.R : Number(F.sl); if (!(Math.abs(e - sl0) > 0)) return;
+  const d = T ? X.d : sent.d, e = Number(F.entry), pl = OR.pos[F.posId] && ordPlanPo(OR.pos[F.posId]), sl0 = pl && pl.R > 0 ? e - d * pl.R : Number(F.sl); if (!(Math.abs(e - sl0) > 0)) return;
   const fid = T ? (T.fid === '__new' ? '' : T.fid) : sent.fid;
   if ((CT.orPil || {})[F.posId] || (sent && sent.pil)) return; /* déjà créé (ou arrêté par toi) : on ne le recrée pas */
   const P = { ...(CT.orPil || {}), [F.posId]: ordPilRec(ex, d, e, sl0, fid, T ? X.S.id : (OR.pos[F.posId]?.tradeData?.symbolId)) };

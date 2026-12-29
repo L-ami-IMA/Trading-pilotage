@@ -3,9 +3,9 @@
 // But : vérifier le protocole appli ↔ robot (commentaires, ordres garés, battement, pilote) de bout en bout.
 (() => {
   const S = () => window.__FK;
-  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : 'TP-robot coeur v8', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
+  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : window.__RB_V8 ? 'TP-robot coeur v8' : 'TP-robot coeur v9', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, V9 = V8 && !window.__RB_V8, Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
   const Minute = 6e4, Hour = 36e5, Day = 864e5, Week = 7 * Day, Gtd = 15 * Minute;
-  const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), resKey: '', resAt: 0 };
+  const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), resKey: '', resAt: 0, realR: {} };
   const Print = m => { R.log.push(m); };
   const Say = (k, m) => { if (R.said[k] === m) return; R.said[k] = m; Print(m); };
   const now = () => Date.now();
@@ -40,6 +40,14 @@
   const Lg = s => { const v = N(s); return Number.isFinite(v) ? Math.round(v) : 0; };
   const Flr = (a, b) => Math.floor(a / b);
   const Ov = (s, e, t0, t1) => Math.max(0, Math.min(e, t1) - Math.max(s, t0));
+  function RealR(p, X) {
+    if (!V9 || !X || !LineTok(p.Comment)) return X; let r = R.realR[p.Id];
+    if (r === undefined) { const pre = FolTag + Cid(p.Comment) + ' R=', m = PendingOrders().find(o => o.Comment && o.Comment.startsWith(pre)); r = X.R;
+      if (m) r = N(m.Comment.slice(pre.length)); else if (now() - p.EntryTime < 120000) { if (p.StopLoss == null) return null; const dist = round((p.TradeType === 'Buy' ? 1 : -1) * (p.EntryPrice - p.StopLoss), sym().Digits); if (dist > 0 && Math.abs(dist / X.R - 1) > .1) { r = dist; LeaveMark(pre + dist, null); } }
+      if (!(r > 0)) r = X.R; R.realR[p.Id] = r; }
+    X.R = r; return X;
+  }
+  function LeaveMark(t, exp) { const s = sym(); if (!(s.Bid > 0)) return; const px = round(s.Bid * 0.5, s.Digits); PlaceLimitOrder('Buy', s.VolumeInUnitsMin, px, 'TP-raison', round(px * 0.98, s.Digits), null, exp, t); }
   function ExitPlan(c) {
     const kv = Kv(c); if (!kv) return null;
     let v = kv.x;
@@ -62,7 +70,7 @@
   function Pilot() {
     let stopped = null;
     for (const p of Positions()) {
-      const X = ExitPlan(p.Comment); if (!X || p.HasTrailingStop) continue;
+      if (p.HasTrailingStop) continue; const X = RealR(p, ExitPlan(p.Comment)); if (!X) continue;
       if (!stopped) stopped = Stopped(); if (stopped.has(p.Id)) continue;
       if (R.posWait[p.Id] && now() < R.posWait[p.Id]) continue;
       const s = sym(), d = p.TradeType === 'Buy' ? 1 : -1, px = d > 0 ? s.Bid : s.Ask; if (!(px > 0)) continue;
@@ -124,14 +132,14 @@
   }
   function Fols() {
     const h = {}; if (window.__RB_OLD) return h;
-    for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(FolTag) || (V8 && IsWhy(o.Comment))) continue; const f = ParseFol(o.Comment); if (!f) { Say('fp' + o.Id, 'ligne à suivre illisible #' + o.Id); continue; } f.O = o; f.L.Shut = Shut(f.L, now()); const k = Cid(o.Comment) + '|' + o.Comment.split(' ')[2][0]; if (!h[k] || h[k].O.Id < o.Id) h[k] = f; }
+    for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(FolTag) || (V8 && IsWhy(o.Comment)) || o.Comment.includes(' R=')) continue; const f = ParseFol(o.Comment); if (!f) { Say('fp' + o.Id, 'ligne à suivre illisible #' + o.Id); continue; } f.O = o; f.L.Shut = Shut(f.L, now()); const k = Cid(o.Comment) + '|' + o.Comment.split(' ')[2][0]; if (!h[k] || h[k].O.Id < o.Id) h[k] = f; }
     return h;
   }
   const Due = k => !R.folNext[k] || now() >= R.folNext[k], Later = k => { R.folNext[k] = now() + FolGapSec * 1000; };
   const StopDist = (raw, d0, tol) => { const D = Math.min(d0, raw); return D >= Math.max(tol, d0 / 4) ? D : NaN; };
   const Pts = (v, dg) => round(v, v >= 10 ? Math.min(1, dg) : dg);
   function Distances(L, fols, cid, Ln, nw, dg) {
-    let f = fols[cid + '|S']; if (f) { const D = StopDist(L.Side * (Ln - LineAt(f.L, nw)), L.SlD, L.Tol); if (!isNaN(D)) L.SlD = Pts(D, dg); }
+    let f = fols[cid + '|S']; if (f) { const raw = L.Side * (Ln - LineAt(f.L, nw)), D = V9 ? (raw >= Math.max(L.Tol, L.SlD0 / 4) ? raw : NaN) : StopDist(raw, L.SlD, L.Tol); if (!isNaN(D)) L.SlD = Pts(D, dg); }
     f = fols[cid + '|T']; if (L.TpD > 0 && f) { const D = L.Side * (LineAt(f.L, nw) - Ln); if (D > L.Tol) L.TpD = Pts(D, dg); }
   }
   function Follow() {
@@ -269,9 +277,9 @@
     const sd = L.Side, dg = s.Digits, tick = 10 ** -dg, price = round(Ln, dg), sl = round(price - sd * L.SlD, dg), tp = L.TpD > 0 ? round(price + sd * L.TpD, dg) : null;
     const obl = L.Seg && Math.abs(L.Slope) > 1e-12, nw = now(), exp = obl ? Math.min(L.Exp, nw + Gtd) : L.Exp;
     if (Wide(o, L, s)) { if (!parked) Park(o, L, s); return; }
+    const vol = V9 ? LotFit(RealVol(L), L.SlD0, L.SlD, s) : parked ? RealVol(L) : o.VolumeInUnits; if (!(vol > 0)) { Cancel(o, 'plus petit lot trop gros', 'm,' + L.SlD); return; }
     if (sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol && (!V8 || sd * (px - sl) >= L.SlD / 4)) Market(o, L, s, Ln, px, fols, false, '👆 Contact'); return; }
-    if (!parked) { const move = Math.abs(price - o.TargetPrice), left = o.ExpirationTime ? o.ExpirationTime - nw : Infinity; const lim = Math.max(tick, tol / 4) + move; let lv = (o.StopLoss != null && Math.abs(o.StopLoss - sl) >= lim) || (tp != null && o.TakeProfit != null && Math.abs(o.TakeProfit - tp) >= lim); if (lv && !Due('o' + o.Id)) lv = false; if (!lv && move < Math.max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; }
-    const vol = parked ? RealVol(L) : o.VolumeInUnits;
+    if (!parked) { const move = Math.abs(price - o.TargetPrice), left = o.ExpirationTime ? o.ExpirationTime - nw : Infinity; const lim = Math.max(tick, tol / 4) + move; let lv = (o.StopLoss != null && Math.abs(o.StopLoss - sl) >= lim) || (tp != null && o.TakeProfit != null && Math.abs(o.TakeProfit - tp) >= lim) || Math.abs(o.VolumeInUnits - vol) > s.VolumeInUnitsMin / 2; if (lv && !Due('o' + o.Id)) lv = false; if (!lv && move < Math.max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; }
     const r = ModifyPendingOrder(o, price, sl, tp, exp, vol, L.Native);
     if (r.ok) { delete R.ordFails[o.Id]; Later('o' + o.Id); if (parked) Print(`🎯 #${o.Id} : ordre posé sur la ligne à ${price}`); else R.amends = (R.amends || 0) + 1; } else Fail(o, 'pose refusée');
   }

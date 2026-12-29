@@ -21,6 +21,7 @@ Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
   et le lendemain tant que tu n'as pas répondu « Toujours valable » dans l'appli.
 - **Cassure** (depuis la v8), les mêmes règles que l'appli. Rien ne part si le prix est plus loin de ta ligne que la distance de ton stop, s'il est revenu de l'autre côté,
   ou plus de 5 min après la clôture. Un stop écrit à un prix, ou posé sur une ligne, reste à sa place : le lot baisse pour garder le même risque.
+- **Le stop reste sur sa ligne** (depuis la v9), comme l'appli : si l'entrée s'en éloigne pendant l'attente, c'est le lot qui baisse. Même le plus petit lot risquerait trop : rien ne part.
 - **Retour en réserve** (depuis la v8) : il attend vraiment le retour, la clôture seule ne suffit plus à dire « trop tard ».
 - **Il dit pourquoi** (depuis la v8) : quand il retire un ordre, l'appli te donne la vraie raison.
 - **Jours fériés** (depuis la v5) : une oblique saute les heures où le marché n'a pas coté, comme sur ton graphique.
@@ -43,7 +44,7 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
    En cas d'erreur rouge : photo de l'écran → à Claude.
 5. **Add instance** : compte = ton compte **démo / challenge FTMO**, symbole `GER40.cash` (peu importe lequel),
    UT peu importe. Démarre-la **dans le cloud** (icône nuage, **Start cBot**). Pas en local : en local, il s'arrête avec le PC.
-6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v8 démarré` puis `💓 Battement posé`.
+6. Vérifie le journal de l'instance : `🤖 Trading-pilotage robot v9 démarré` puis `💓 Battement posé`.
    Dans tes ordres apparaît un **achat limite à moitié prix, volume minimum, « TP-robot »** : c'est normal,
    **ne le supprime pas** (c'est lui qui dit à l'appli que le robot tourne ; il ne peut pas être exécuté).
 7. Sur le téléphone, dans l'appli **bêta** : ⚡ Ordre → 📡 En cours → `☁️ Robot en marche`.
@@ -55,9 +56,9 @@ Il ne ferme une position que dans deux cas, que tu as décidés : l'heure de sor
 1. Arrête l'exécution cloud (carré gris).
 2. Ouvre `TradingPilotage.cs` dans cTrader → `Ctrl+A`, colle le nouveau code (bouton **Copy raw file** sur GitHub), `Ctrl+S`,
    **Construire** (`Ctrl+B`) → « Construction de l'algorithme réussie ».
-3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v8` (ou plus).
+3. Relance l'exécution cloud (▶ de la ligne au nuage). Le journal doit dire `robot v9` (ou plus).
    Dans l'appli : Ordre → En cours → « Robot en marche… ta ligne d'arrêt, tes garde-fous et ta réserve compris », sans « Mise à jour à faire ».
-   Tant que la v8 n'est pas en marche, l'appli garde elle-même les entrées « Cassure » : elles partent seulement appli ouverte.
+   Tant qu'une version 8 ou plus n'est pas en marche, l'appli garde elle-même les entrées « Cassure » : elles partent seulement appli ouverte.
 4. Refais l'export `.algo` (avec code source) : l'ancien fichier est périmé.
 
 ## Ensuite, sans PC

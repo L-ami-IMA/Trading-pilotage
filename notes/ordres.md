@@ -33,8 +33,8 @@
 - LE STOP RESTE SUR SA LIGNE (29/12, 10 h 19, son choix : « Deuxième option, lot un peu réduit »). Bêta seulement, entrées sur ligne au contact et au retour (les cassures le faisaient déjà). Essais : `vrai2.py`, cas 25.
   · Entrée sur une oblique, stop sur une horizontale (ou l'inverse) : si l'écart grandit, le stop ne quitte plus sa ligne, le lot baisse pour garder le même risque (`lnLot`, `lnLotFit` : au pas le plus proche) ; l'écart se referme = le lot remonte, jamais au-dessus du lot choisi. Même le plus petit lot risquerait trop = retirée, et c'est dit.
   · « BE puis suiveur » : la distance R est écrite dans l'ordre et ne se change pas. Écart de plus de 10 % = ordre retiré puis reposé (`ordD`, `lnPull`).
-  · LE ROBOT (v8 et avant) NE LE FAIT PAS : `StopDist` garde la distance de départ, stop devant la ligne, lot entier, même risque. À changer avec son accord, avant d'installer la v8.
-  · Écart appli / robot permis dans `coherence.py` par `pareil_robot`, à enlever quand le robot aura la règle.
+  · LOT MINIMUM : il ne peut pas baisser. Le stop reste sur sa ligne tant que le risque ne dépasse pas de plus d'un quart celui choisi (30 € → 37,50 €) ; au-delà, l'entrée est retirée et c'est dit. Même règle que les cassures.
+  · LE ROBOT FAIT PAREIL depuis la v9 (son accord du 29/12, 12 h 17 : « Pourquoi ne pas refaire le bot ? »). Avant la v9 : distance de départ, lot entier (`lnCap`). Jamais de conflit : une entrée n'a qu'un seul gardien à la fois.
   · Précaution (`vrai2.py`, cas 26) : `folTick` attend tant que stop et objectif ne sont pas connus (`OR.vag`). Presque impossible en vrai : `folPos` laisse déjà 20 s à une position neuve ; il fallait une réponse plus lente que ça pour croire l'objectif « retiré ».
   · Pas changé : ordre à UN PRIX dont le stop est sur une oblique qui s'éloigne (`folOrd`, le ticket dit « Fixe »).
 - LA DEUXIÈME RELECTURE (29/12 au matin, 14 défauts de plus, son « Oui, corrige. »). Essais : `tests/vrai2.py` (cas 12 à 24, reproduits d'abord ; ils ratent sur la bêta d'avant). Bêta seulement, jamais vu avec le vrai cTrader.

@@ -89,6 +89,7 @@ async function folMarks() {
   }
   const W = new Set(want.map(w => w.cid + w.role));
   for (const o of Object.values(OR.ord).filter(ordIsFolMark)) {
+    if (/^TP-suit \S+ R=/.test(ordCmt(o))) continue; /* 1 R à l'entrée, écrit par le robot (`ordPlanPo`) : il la retire lui-même une fois la position fermée */
     const why = (/^TP-suit (\S+) F=/.exec(ordCmt(o)) || [])[1]; /* raison laissée par le robot (25, `lnTrace`) : gardée tant qu'elle n'est pas lue ; celle de l'autre version de l'appli expire seule */
     if (why) { if (cidMine(why) && !lnList().some(s => s.cid === why || s.rcid === why) && !rsAll().some(x => x.cid === why)) await cancel(o); continue; }
     const [, cid, r] = /^TP-suit (\S+) ([ST])/.exec(ordCmt(o)) || []; if (W.has(cid + r)) continue;

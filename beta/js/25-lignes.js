@@ -334,7 +334,7 @@ function lnTicket(T) {
   if (T.ln.kind === 'retest' && s) { const p = T.ln.geo.px ? 'ton prix' : 'ta ligne'; warn.push({ info: 1, t: `Attend une clôture ${T.ln.ut} ${s > 0 ? 'au-dessus de' : 'sous'} ${p}, puis entre à ${T.ln.geo.px ? 'ce prix' : 'son prix'}. Pas de retour : pas de position` }); }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
   if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
-  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 8)' });
+  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 9)' });
   if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
   if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
@@ -564,11 +564,13 @@ async function lnFilled(s, posId) {
   if (typeof ctSyncNow === 'function') setTimeout(() => ctSyncNow(false), 2500);
 }
 /* stop / objectif accrochés à leur propre ligne : leurs distances suivent. LE STOP RESTE SUR SA LIGNE (29/12, son choix) : s'il s'éloigne de l'entrée, c'est le lot qui baisse (`lnLot`), jamais le stop qui quitte la ligne.
-   Avant, il était gardé à la distance de départ : devant sa ligne, il pouvait sauter avant elle. Chez le robot (v8 et avant), c'est encore ainsi. Jamais collé à l'entrée (au plus près : ¼ de la distance de départ) */
+   Avant, il était gardé à la distance de départ : devant sa ligne, il pouvait sauter avant elle. Le robot fait pareil depuis la v9. Jamais collé à l'entrée (au plus près : ¼ de la distance de départ) */
+/* chez un robot d'avant la v9 (ou qui ne connaît pas la ligne du stop) : gardé à la distance de départ */
+const lnCap = s => s.robot && !(ordRobot9() && folReady(s));
 function lnLkDist(s, L, t) {
   const K = s.lk, S = OR.spec[s.symId], dg = S ? ordDg(S) : 2, p = {}; if (!K || !Number.isFinite(L)) return p;
   const vs = K.sl ? lkAt(K.sl, s.inst, t) : NaN, vt = K.tp ? lkAt(K.tp, s.inst, t) : NaN, D0 = s.slD0 || s.slD;
-  if (Number.isFinite(vs)) { const d = s.side * (L - vs), D = s.robot ? Math.min(D0, d) : d; if (D >= Math.max(lnTol(lnGeo(s)), D0 / 4)) p.slD = lkPts(D, dg); }
+  if (Number.isFinite(vs)) { const d = s.side * (L - vs), D = lnCap(s) ? Math.min(D0, d) : d; if (D >= Math.max(lnTol(lnGeo(s)), D0 / 4)) p.slD = lkPts(D, dg); }
   if (Number.isFinite(vt)) { const D = s.side * (vt - L); if (D > lnTol(lnGeo(s))) p.tpD = lkPts(D, dg); }
   return p;
 }
@@ -791,7 +793,7 @@ async function lnRobotPlace(s) {
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
   if (ordRobotCut()) await arMark(S).catch(() => { }); /* la ligne d'arrêt d'abord : tu peux fermer l'appli juste après */
-  s = await lnSave(s, { slD: Math.min(s.slD0 || s.slD, s.slD) }); /* chez lui, pas plus loin que la distance de départ, et le lot entier */
+  if (lnCap({ ...s, robot: true })) s = await lnSave(s, { slD: Math.min(s.slD0 || s.slD, s.slD) }); /* chez un robot d'avant la v9 : pas plus loin que la distance de départ, et le lot entier */
   await lnSave(s, { pk: cid, pkAt: now }); /* noté AVANT de partir : si la réponse se perd, on cherche ce plan chez cTrader au lieu de surveiller en double */
   let r; try { lnGuard(s); r = await lnGo(s, ordParkSend(S, s.side, s.slD, { timeInForce: 1, expirationTimestamp: Math.round(s.exp), comment, clientOrderId: cid })); }
   catch (e) { if (!e.lost) await lnSave(s, { pk: '' }); throw e; }

@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 8
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 9
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -28,7 +28,11 @@
 //       d. « dès le Nᵉ passage » compte aussi la bougie en cours, comme l'appli et le graphique (avant : jusqu'à une bougie de retard) ;
 //       e. je laisse la raison de chaque retrait dans une marque « TP-suit <cid> F=… » : l'appli te la dit avec les mêmes mots que si elle avait décidé elle-même.
 //   10. Ordre que le prix doit franchir (version 8) : c'est un stop limite, avec un écart maximum. Je le garde quand je le déplace.
-//   11. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//   11. Le stop reste sur sa ligne (version 9), comme l'appli : entrée au contact ou au retour, si l'écart entre l'entrée et la ligne du stop
+//       grandit pendant l'attente, le stop ne quitte pas sa ligne, c'est le lot qui baisse (même risque). L'écart se referme : le lot remonte,
+//       jamais au-dessus du tien. Même le plus petit lot risquerait trop = rien ne part, et je dis pourquoi.
+//       « BE puis suiveur » se compte sur la vraie distance à l'entrée, gardée dans une marque « TP-suit <cid> R=… ».
+//   12. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -48,10 +52,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "8";
+        const string Ver = "9";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v8"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v9"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -93,6 +97,7 @@ namespace cAlgo.Robots
         readonly HashSet<int> _wide = new HashSet<int>();
         readonly HashSet<string> _past = new HashSet<string>();
         int _pastN = -1;
+        readonly Dictionary<int, double> _realR = new Dictionary<int, double>(); // 1 R à l'entrée, par position
         readonly HashSet<int> _netIds = new HashSet<int>();
         long _netDay = -1;
         int _netSec;
@@ -199,6 +204,32 @@ namespace cAlgo.Robots
             return x;
         }
 
+        // 1 R = la distance du stop AU MOMENT DE L'ENTRÉE. Un ordre posé sur la ligne garde dans son commentaire celle de l'armement : si le stop a suivi sa ligne, elle n'est plus vraie.
+        // Lue sur la position qui vient de naître, gardée dans une marque « TP-suit <cid> R=<points> » (relue après un redémarrage, et par l'appli). null = stop pas encore connu, on attend
+        Exit RealR(Position p, Exit X)
+        {
+            if (X == null || LineTok(p.Comment) == null) return X; // ticket et entrée au marché : la vraie distance est déjà écrite
+            double r;
+            if (!_realR.TryGetValue(p.Id, out r))
+            {
+                string pre = FolTag + Cid(p.Comment) + " R=";
+                var m = PendingOrders.FirstOrDefault(o => o.Comment != null && o.Comment.StartsWith(pre));
+                double age = (Server.Time - p.EntryTime).TotalSeconds;
+                r = X.R;
+                if (m != null) r = N(m.Comment.Substring(pre.Length));
+                else if (age < 120)
+                {
+                    if (!p.StopLoss.HasValue) return null;
+                    double dist = Math.Round((p.TradeType == TradeType.Buy ? 1 : -1) * (p.EntryPrice - p.StopLoss.Value), p.Symbol.Digits);
+                    if (dist > 0 && Math.Abs(dist / X.R - 1) > 0.1) { r = dist; LeaveMark(pre + dist.ToString(Inv), null); }
+                }
+                if (!(r > 0)) r = X.R;
+                _realR[p.Id] = r;
+            }
+            X.R = r;
+            return X;
+        }
+
         void Subscribe(string name)
         {
             if (string.IsNullOrEmpty(name) || _subs.Contains(name)) return;
@@ -243,8 +274,9 @@ namespace cAlgo.Robots
             foreach (var p in Positions.ToList())
             {
                 if (sym != null && p.SymbolName != sym) continue;
-                var X = ExitPlan(p.Comment);
-                if (X == null || p.HasTrailingStop) continue;
+                if (p.HasTrailingStop) continue;
+                var X = RealR(p, ExitPlan(p.Comment));
+                if (X == null) continue;
                 if (stopped == null) stopped = Stopped();
                 if (stopped.Contains(p.Id)) continue;
                 DateTime wait;
@@ -277,8 +309,9 @@ namespace cAlgo.Robots
             var stopped = Stopped();
             foreach (var p in Positions.ToList())
             {
-                var X = ExitPlan(p.Comment);
-                if (X == null || p.HasTrailingStop || stopped.Contains(p.Id)) continue;
+                if (p.HasTrailingStop || stopped.Contains(p.Id)) continue;
+                var X = RealR(p, ExitPlan(p.Comment));
+                if (X == null) continue;
                 var s = p.Symbol;
                 int d = p.TradeType == TradeType.Buy ? 1 : -1;
                 double R = X.R, e = p.EntryPrice, tick = Math.Pow(10, -s.Digits);
@@ -436,6 +469,9 @@ namespace cAlgo.Robots
             long now = Ms(Server.Time);
             long exp = obl ? Math.Min(L.Exp, now + Gtd) : L.Exp;
             if (Wide(o, L, s)) { if (!parked) Park(o, L, s); return; }
+            // le stop est resté sur sa ligne, plus loin de l'entrée : le lot baisse, même risque (lnLimit dans l'appli)
+            double vol = LotFit(RealVol(L, s), L.SlD0, L.SlD, s);
+            if (!(vol > 0)) { Cancel(o, "ton stop serait à " + F(L.SlD) + " pts de l'entrée, trop pour le plus petit lot : rien n'est parti", "m," + F(L.SlD)); return; }
             if (sd * (px - price) <= 0)
             {
                 // le prix est déjà sur la ligne (ou au-delà) : une limite serait refusée
@@ -447,11 +483,10 @@ namespace cAlgo.Robots
                 double move = Math.Abs(price - o.TargetPrice);
                 long left = o.ExpirationTime.HasValue ? Ms(o.ExpirationTime.Value) - now : long.MaxValue;
                 double lim = Math.Max(tick, tol / 4) + move;
-                bool lv = (o.StopLoss.HasValue && Math.Abs(o.StopLoss.Value - sl) >= lim) || (tp.HasValue && o.TakeProfit.HasValue && Math.Abs(o.TakeProfit.Value - tp.Value) >= lim);
+                bool lv = (o.StopLoss.HasValue && Math.Abs(o.StopLoss.Value - sl) >= lim) || (tp.HasValue && o.TakeProfit.HasValue && Math.Abs(o.TakeProfit.Value - tp.Value) >= lim) || Math.Abs(o.VolumeInUnits - vol) > s.VolumeInUnitsStep / 2;
                 if (lv && !Due("o" + o.Id)) lv = false;
                 if (!lv && move < Math.Max(tick, tol / 4) && (!obl || left > Gtd / 2)) return; // pas de requête inutile (FTMO : 2 000 / jour)
             }
-            double vol = parked ? RealVol(L, s) : o.VolumeInUnits;
             var r = Mod(o, price, sl, tp, Dt(exp), vol, L.Native);
             if (r.IsSuccessful)
             {
@@ -519,7 +554,7 @@ namespace cAlgo.Robots
             int sd = L.Side;
             Levels(L, cid, fols, Ln, px, brk, out sl, out tp);
             double dist = sd * (px - sl), v0 = RealVol(L, s), vol = LotFit(v0, L.SlD0, dist, s);
-            if (!(vol > 0)) { Cancel(o, "💥 cassure : ton stop serait à " + F(Math.Round(dist, s.Digits)) + " pts de l'entrée, trop pour le plus petit lot : rien n'est parti", "m," + F(Math.Round(dist, s.Digits))); return; }
+            if (!(vol > 0)) { Cancel(o, "ton stop serait à " + F(Math.Round(dist, s.Digits)) + " pts de l'entrée, trop pour le plus petit lot : rien n'est parti", "m," + F(Math.Round(dist, s.Digits))); return; }
             if (!double.IsNaN(tp) && sd * (tp - px) <= tick) { Cancel(o, "💥 cassure : le prix est déjà à ton objectif, rien n'est parti", "o"); return; }
             double? tpPips = double.IsNaN(tp) ? (double?)null : Math.Abs(tp - px) / pip;
             // le commentaire de la position dit sa vraie distance (1 R) : le pilote, ici comme dans l'appli, lit la même
@@ -553,9 +588,16 @@ namespace cAlgo.Robots
         {
             string t = FolTag + Cid(o.Comment) + " F=" + code;
             if (!(Symbol.Bid > 0) || PendingOrders.Any(x => x.Comment != null && x.Comment.StartsWith(FolTag + Cid(o.Comment) + " F="))) return;
+            LeaveMark(t, Server.Time.AddDays(3));
+        }
+
+        // petit ordre garé (moitié du prix, volume minimum) qui ne sert qu'à garder un mot
+        void LeaveMark(string t, DateTime? exp)
+        {
+            if (!(Symbol.Bid > 0)) return;
             double px = Math.Round(Symbol.Bid * 0.5, Symbol.Digits);
-            var r = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, "TP-raison", Math.Round(px * 0.98, Symbol.Digits), null, ProtectionType.Absolute, Server.Time.AddDays(3), t);
-            if (!r.IsSuccessful) Say("why", "⚠️ Raison non notée pour l'appli (" + r.Error + ")");
+            var r = PlaceLimitOrder(TradeType.Buy, SymbolName, Symbol.VolumeInUnitsMin, px, "TP-raison", Math.Round(px * 0.98, Symbol.Digits), null, ProtectionType.Absolute, exp, t);
+            if (!r.IsSuccessful) Say("why", "⚠️ Marque non posée pour l'appli (" + r.Error + ")");
         }
 
         void Cancel(PendingOrder o, string why, string code = null)
@@ -873,7 +915,7 @@ namespace cAlgo.Robots
             var h = new Dictionary<string, Fol>();
             foreach (var o in PendingOrders)
             {
-                if (o.Comment == null || !o.Comment.StartsWith(FolTag) || IsWhy(o.Comment)) continue;
+                if (o.Comment == null || !o.Comment.StartsWith(FolTag) || IsWhy(o.Comment) || o.Comment.Contains(" R=")) continue;
                 var f = ParseFol(o.Comment);
                 if (f == null) { Say("fp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : ligne à suivre illisible, je n'y touche pas"); continue; }
                 f.O = o;
@@ -888,7 +930,7 @@ namespace cAlgo.Robots
         bool Due(string k) { DateTime w; return !_folNext.TryGetValue(k, out w) || Server.Time >= w; }
         void Later(string k) { _folNext[k] = Server.Time.AddSeconds(FolGapSec); }
 
-        // distance du stop : jamais plus que celle acceptée à l'envoi (D0), jamais moins que le quart ; NaN = garder la dernière
+        // ordre « à un prix » : distance du stop jamais plus que celle acceptée à l'envoi (D0), jamais moins que le quart ; NaN = garder la dernière
         static double StopDist(double raw, double d0, double tol)
         {
             double D = Math.Min(d0, raw);
@@ -897,14 +939,14 @@ namespace cAlgo.Robots
 
         static double Pts(double v, int dg) { return Math.Round(v, v >= 10 ? Math.Min(1, dg) : dg); } // même arrondi que l'appli
 
-        // entrée sur ligne : stop et objectif mesurés depuis la ligne d'entrée, maintenant
+        // entrée sur ligne : stop et objectif mesurés depuis la ligne d'entrée, maintenant. Plus loin que prévu : le stop reste sur sa ligne, le lot baisse (LotFit)
         void Distances(Line L, Dictionary<string, Fol> fols, string cid, double Ln, long now, int dg)
         {
             Fol f;
             if (fols.TryGetValue(cid + "|S", out f))
             {
-                double D = StopDist(L.Side * (Ln - LineAt(f.L, now)), L.SlD, L.Tol);
-                if (!double.IsNaN(D)) L.SlD = Pts(D, dg);
+                double D = L.Side * (Ln - LineAt(f.L, now));
+                if (D >= Math.Max(L.Tol, L.SlD0 / 4)) L.SlD = Pts(D, dg); // NaN : on garde la dernière
             }
             if (L.TpD > 0 && fols.TryGetValue(cid + "|T", out f))
             {
