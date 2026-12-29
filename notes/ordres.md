@@ -17,6 +17,20 @@
     Les deux derniers sont ENCORE dans la version en service, comme le vieux prix dans le ticket.
     Mêmes mots, mêmes nombres partout : `pxTxt` (24 280), « 2 lots », « +0,78 R », « ligne d'arrêt » (plus « perte max » ni « limite du jour » pour la même chose). Outil : `tests/hasard.py`.
 
+- CE QUE LE VRAI CTRADER ENVOIE (29/12, audit complet puis « Oui, fait tout »). Essais : `tests/vrai.py` (11 défauts, 17 cas, tous reproduits avant d’être corrigés). Bêta seulement. Les essais ne les voyaient pas : le faux serveur n'envoyait jamais ces messages.
+  · LE STOP NE RECULE JAMAIS TOUT SEUL : une seule porte, `ordAmendPos`. Elle relit cTrader si la connexion vient de revenir (`ordFresh`), part du stop DU MOMENT, garde l'actuel si on lui en donne un moins protecteur, sauf `back` (« Éloigner le stop » voulu, ou prix exact juste après l'entrée).
+    Un suiveur ne s'éteint que si `off` le demande. Un niveau absent de `o` = on garde ce qui est en place : ne jamais lui repasser une valeur lue plus tôt.
+  · 2107 = LE STOP SUIVEUR A AVANCÉ (`ordTrailed`). Ce n'est PAS une exécution (2126). Avant : l'appli gardait l'ancien stop et le renvoyait par « Arrêter le suiveur », « Break even », un objectif changé, ou toute seule quand l'objectif suivait une oblique. À confirmer en démo.
+  · Réglage Stop / TP : la case du stop suit le vrai stop tant qu'il n'y touche pas (`ordEditSync`) ; stop avancé pendant un appui court = il redemande.
+  · SESSION COUPÉE (2147, 2148, 2164, ou un refus « not authorized » = `e.dead`) : la prise reste ouverte mais morte. Fermée, puis rouverte seule (`ctIsCut`, `kill`). Avant : prix figé, rien de surveillé, « Clôturer » refusé, et l'appli se disait connectée.
+  · ENVOI SANS RÉPONSE PUIS ROBOT RELANCÉ : `lnTick` ne confie plus une entrée qui a un `sendAt` ; `lnResolve` d'abord. Avant : deux ordres au même prix.
+  · REMPLI EN PARTIE (11), PUIS LE RESTE RETIRÉ (5 ou 6) : une entrée = une position. `lnOrderGone` n'efface plus le n° d'ordre, `lnResolve` tranche. Avant : l'ordre entier était reposé.
+  · REFUSÉ AU MOMENT D'ENTRER (7, marge le plus souvent) : dit, et une entrée sur ligne s'arrête là au lieu de se reposer toutes les 15 s.
+  · À LA FIN DE L'APPUI (`ordHeld`) : ce qui est devenu hors règles pendant les 0,8 s redemande 2 s ; plus la place = pareil.
+  · COMPTE RÉEL, case décochée : `ordGate` à la porte de chaque nouvelle entrée (ligne, robot, réserve), plus seulement au ticket. Ce qui est déjà chez cTrader est dit, pas retiré.
+  · STOP CHANGÉ À LA MAIN alors que le robot tient la sortie automatique : `ordPlanBack` dit où il le remettra, et qu'il faut « arrêter » pour garder la main. Rien n'est bloqué.
+  · Limite connue : l'appli juge la clôture d'une cassure à l'heure du TÉLÉPHONE (le robot, à celle du serveur). En avance de quelques secondes, une bougie pas finie pourrait compter.
+
 ## Le ticket et le pilote de sortie
 
 - `beta/js/24-ordres.js` : ordres depuis l'appli (Open API, connexion dédiée ouverte seulement si ticket, graphique, pilote ou position ouverte).
@@ -125,7 +139,7 @@
   · Une fois en gain = démarre quand le gain vaut la distance, donc stop à l'entrée au départ (`trTick`, appli OUVERTE seulement ; le robot ne connaît pas ce réglage). Ensuite cTrader suit seul.
   · `CT.orTrl[posId]` = { D, from, at } ou { wait, D } ; fiche : `t.trailMan`. Jamais « en marche » sans l'avoir vu dans la position. Un suiveur ne s'écarte jamais ; « Arrêter » laisse le stop en place. Remplace le pilote et le suivi de ligne du stop.
   · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
-  · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi.
+  · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi. Si oui, changer l'objectif d'une position en suiveur resserre un peu ce suiveur quand le prix a reculé (le stop part toujours avec l'objectif).
 
 ## Plusieurs ordres en même temps
 

@@ -26,7 +26,7 @@ Ses données (fiches, analyses, captures, clés cTrader) restent sur son télép
 - Pas de prix neuf, réseau coupé ou doute = rien ne part.
 - Sécurités à ne pas toucher sans son accord : stop obligatoire, appui maintenu 0,8 s (2 s hors règles), `ordTapGuard`,
   bouton jamais redessiné sous le doigt, compte réel refusé sauf case cochée.
-- Modifier une position chez cTrader : toujours envoyer le stop ET l'objectif (un champ absent = supprimé).
+- Modifier une position chez cTrader : toujours envoyer le stop ET l'objectif (un champ absent = supprimé). Une seule porte : `ordAmendPos`.
 - Un stop ne recule jamais tout seul. Le robot ne ferme une position que pour l'heure de sortie ou le filet.
 
 **Données**

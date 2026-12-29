@@ -6,6 +6,7 @@
 ## Pannes et solidité
 
 - PANNES ET SOLIDITÉ (24/12 au soir). Essais : `tests/pannes.py` (un cas par défaut, numérotés) et `tests/calculs.py`. Chaque défaut a été reproduit sur l'ancien code avant d'être corrigé.
+  · SESSION COUPÉE PAR CTRADER (29/12) : prise ouverte mais compte fermé. Voir `ordres.md`, « CE QUE LE VRAI CTRADER ENVOIE ».
   · PRISE MORTE (tunnel, ascenseur) : `ctClient` note la dernière réponse (`seen`) ; 12 s de silence = une question (`alive`, 2124), pas de réponse = fermée puis rouverte (`watch`, connexions du graphique et des ordres).
     Juste avant tout ordre ou clôture : `c.fresh()`. Avant, un ordre écrit dans une prise morte partait au retour du réseau, à un autre prix (reproduit : 24 501 au lieu de 24 310), et le prix restait affiché comme vivant.
   · Réseau coupé pendant l'ouverture du compte : pris pour un jeton expiré, l'appli ne réessayait plus jamais. `x.tok` seulement si cTrader l'a dit.

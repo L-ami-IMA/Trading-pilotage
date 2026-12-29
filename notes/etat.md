@@ -1,7 +1,7 @@
 # Où on en est
 
 > Seulement le présent. On remplace, on n'empile pas. Le passé : `historique.md`.
-> Mis à jour le 28/12/2026.
+> Mis à jour le 29/12/2026.
 
 ## En service
 
@@ -9,6 +9,8 @@
 - **Robot v8 prêt, PAS installé** (28/12, remplace la v7 jamais installée). D'ici là, la bêta garde les cassures elle-même, appli ouverte. À installer une seule fois, sur le PC ou depuis le téléphone (`.algo`).
 - **La vraie appli (v22) a encore ces défauts**, corrigés dans la bêta (`ordres.md`, « COHÉRENCE DES ORDRES ») : entrée sur ligne faite par le robot, sortie « BE puis suiveur » ou suiveur à plus de 1 R, appli rouverte = stop collé au prix ; cassure à n'importe quelle distance ; ordre à franchir sans écart maximum. Lui proposer la publication.
   En attendant, dit le 28/12 : sur une ligne, un objectif ou un suiveur à 1 R.
+- **Et ceux de l'audit du 29/12** (`ordres.md`, « CE QUE LE VRAI CTRADER ENVOIE »), corrigés dans la bêta seulement : stop suiveur qui recule, session coupée pas vue, deux ordres pour une entrée (rare). Or il passe ses ordres depuis la vraie appli.
+  En attendant, dit le 29/12 : suiveur en marche = toucher au stop et à l'objectif dans cTrader, pas dans l'appli ; clôture refusée en anglais = quitter l'appli, revenir, ou fermer dans cTrader. Publication à lui de décider.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
@@ -51,6 +53,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 2. Essai B du robot : ordre au marché, sortie « BE puis suiveur », appli fermée → BE à +1 R, suiveur à +2 R dans cTrader.
 3. Stop / TP sur une oblique, appli ouverte puis avec le robot (horaires DAX FTMO).
 4. Suiveur à la main : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
+   En même temps, le défaut n° 1 du 29/12 : quand le stop avance dans cTrader, la carte de la vraie appli dit-elle « Le stop n’a pas encore bougé » ? (attendu : oui ; bêta : elle suit)
 5. Deux entrées sur ligne armées ensemble, avec le robot, appli fermée.
 6. Réserve : le nombre de positions du jour la bloque-t-il trop souvent ?
 7. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ?

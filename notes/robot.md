@@ -16,7 +16,7 @@
   MAJ = achat><N><UT 5|f|h|3 = DERNIER car.>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<- | bBE,act,dist
   | tBE,act,dist>/<h,prix,min ancre→armement b36 | s,prix à l'armement,pente par heure cotée,début,fin (min cotées b36, vide =
   prolongée)>/<horaires : - | c | d | début.durée.jours b36 | déb-fin.… b36, minutes UTC depuis dim 00:00>` (≈ 50-99 car.). Battement : ordre `TP-robot` (achat limite à ½ prix, volume min) renouvelé toutes les 10 min, vie 30 min
-  → `ordRobotAlive()`. Robot vu → l'armement pose un ordre GARÉ (limite à ½ ou 1,5 × prix, volume min, `ordParkSend`) que
+  → `ordRobotAlive()` : vivant si le dernier battement a moins de 13 min (`OR_HB_LATE`, 29/12 ; avant, un robot planté restait « en marche » 30 min). Au-delà : « Robot muet », et l'appli reprend la main. Robot vu → l'armement pose un ordre GARÉ (limite à ½ ou 1,5 × prix, volume min, `ordParkSend`) que
   le robot pose sur la ligne / remplace par un ordre au marché ; l'appli ne fait qu'observer (`lnRobotObserve`), reprend la
   main si le battement disparaît (`lnRobotTakeBack`), confie au robot une entrée en attente quand il revient ; si cTrader refuse
   l'ordre garé, l'appli surveille elle-même et ne retente le robot qu'après 10 min (`robotErr`). « arrêter » le
