@@ -265,6 +265,7 @@
     « À refaire » (`evModel`) : la dernière position où tout a tenu, choisie par la date, jamais par le gain.
   · Toucher une barre (28/12) : elle seule prend un liseré, les autres ne bougent pas ; appui bref = choisir ou relâcher, glisser de côté = parcourir, défiler ne choisit rien. « Voir » ouvre ses positions dessous. L'éclair bleu du navigateur est coupé sur tout l'écran : tout élément ajouté ici doit donc réagir lui-même.
   · Rouge adouci (`--bdq`) sur les grandes surfaces, vert inchangé. Les « Compteur à zéro » du droit d'exposition tiennent sur une ligne.
+    PIÈGE : un titre collant se fige SOUS la marge haute de la fenêtre qui défile. Marge haute sur le titre (`.exi-h`), jamais sur la fenêtre (`tests/titre.py`).
   · Mêmes couleurs et mêmes comptes que le Journal (`evCnt` → `jTone`) ; un résultat s'écrit en blanc. Violet = lecture du marché (à ne pas confondre avec la discipline).
   · Résultats : deux lignes (règles tenues / écarts), au doigt ; face à face seulement avec `CMP_MIN` positions de chaque côté, les autres nommés en une phrase. Détail rare replié (`evLane`, conclusion sur la ligne).
   · Chaque chiffre s'ouvre sur ses positions (`evRow`, `evLists`, lignes `jRow` du Journal). Point faible = `topWeakness(jours)`, le même que sur l'Accueil. Graphiques au doigt : `data-noswipe` (sinon le glissé change d'écran).

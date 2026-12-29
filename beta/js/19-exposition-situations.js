@@ -77,7 +77,7 @@ function expoRulesHtml() {
     <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle, phase de gains) : <b>moitié</b> du droit. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
     <h4>🚫 Ce qui ne fait jamais monter</h4><p>Les petites mises, les faits du graphique, ta lecture, ta note de décision, ton état. Sinon, il suffirait de bien déclarer pour monter.</p>
     <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes trades, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
-  </div>`;
+  </div>`.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); /* jamais « : » ni « » » seul en début de ligne */
 }
 document.addEventListener('click', e => {
   if (e.target.closest('[data-exi]')) { e.stopPropagation(); const el = document.createElement('div'); el.className = 'sitg'; el.innerHTML = expoRulesHtml(); document.body.appendChild(el); el.addEventListener('click', ev => { if (ev.target === el || ev.target.closest('[data-exi-close]')) el.remove(); }); return; }

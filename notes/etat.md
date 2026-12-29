@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v26`, publiée le 29/12 à 19 h 42. La bêta a en plus « Quand la ligne finit » (29/12 au soir, `ordres.md`), à publier avec son accord. Pour le reste : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v26`, publiée le 29/12 à 19 h 42. La bêta a en plus « Quand la ligne finit » (29/12 au soir, `ordres.md`) et le titre collé en haut dans les règles du droit d'exposition, à publier avec son accord. Pour le reste : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - À revoir par lui (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
 - **Robot v9 prêt, il l'installe lui-même** (dit le 29/12, 13 h 29). Pas confirmé. D'ici là, l'appli garde les cassures elle-même, ouverte. À faire sans rien en attente, ou appli FERMÉE pendant l'échange : une entrée que l'appli a déjà posée sur sa ligne ne repasse pas au robot (`lnTick` ne confie que celles sans ordre), et sur une oblique son ordre expire 15 min après la fermeture de l'appli. À corriger s'il le demande.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
