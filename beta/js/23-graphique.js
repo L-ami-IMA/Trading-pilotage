@@ -76,7 +76,7 @@ function cvInsts() {
 }
 /* le prix n'arrive plus : dit en toutes lettres (un point rouge ne suffit pas devant un prix qui a l'air vivant) */
 function cvOff() {
-  const el = $('cvOff'); if (!el) return; clearTimeout(CV.offT); if (xtPill(el)) return; const off = CV.on && CV.bars.length > 0 && !CV.live;
+  const el = $('cvOff'); if (!el) return; clearTimeout(CV.offT); const off = CV.on && CV.bars.length > 0 && !CV.live && !CV.xf; /* bougies d'un fichier : dit sous le dernier prix (xtWhen) */
   if (!off) { CV.offAt = 0; el.classList.add('hide'); return; }
   if (!CV.offAt) CV.offAt = Date.now(); const w = 1800 - (Date.now() - CV.offAt); if (w > 0) { CV.offT = setTimeout(cvOff, w + 20); return; } /* une coupure d'une seconde ne se signale pas */
   const h = `<b>Prix figé</b>${navigator.onLine === false ? 'plus de réseau' : 'je me reconnecte à cTrader'}`; if (el.innerHTML !== h) el.innerHTML = h; el.classList.remove('hide');
@@ -85,7 +85,7 @@ function cvChrome() {
   if (!CV.el) return;
   cvOff();
   const L = cvInsts(), many = L.length > 1;
-  const stK = CV.live ? 'ok' : CV.err ? 'bad' : '', stT = CV.live ? 'En direct' : CV.err ? 'Hors ligne' : 'Connexion…';
+  const stK = CV.live ? 'ok' : CV.err ? 'bad' : '', stT = CV.xf ? `Bougies du fichier, jusqu’à ${enWhen(CV.xf)}` : CV.live ? 'En direct' : CV.err ? 'Hors ligne' : 'Connexion…';
   $('cvIb').innerHTML = `<i class="cv-st ${stK}" title="${stT}"></i><b>${esc(CV.inst || '—')}</b>${cvIc('chev')}`;
   $('cvIb').classList.toggle('on', !!CV.instOpen); $('cvIb').disabled = false; CV.el.classList.toggle('xf', !!CV.xf); CV.el.classList.toggle('xn', !ctReady() && !CV.xf); /* xf : bougies d'un fichier, pas d'ordre possible */
   const ip = $('cvInst'); ip.classList.toggle('hide', !CV.instOpen);
@@ -423,17 +423,17 @@ function cvDraw() {
   }
   x.restore();
   /* dernier prix : sa ligne passe sous tes niveaux, son étiquette au-dessus */
-  const colL = B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down;
+  const xf = !!CV.xf && !CV.shot, colL = xf ? '#93a5bb' : B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down; /* bougies d'un fichier : gris, ce prix ne bouge plus */
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
   if (!CV.shot && typeof srLabels === 'function') srLabels(x, PW, PH);
   cvDrRender(x); cvEndMark(x, PH);
   idDraw(x, PW, PH); wtDraw(x, PW, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
-  const lf = Number.isFinite(yLast) ? cvLeft() : '', up = yLast + 23 > PH;
+  const lf = !Number.isFinite(yLast) ? '' : xf ? xtWhen() : cvLeft(), up = yLast + 23 > PH;
   const T = cvTagsFlush(x, yLast, yLast - (lf && up ? 22 : 8), yLast + (lf && !up ? 22 : 8));
   x.font = '10px system-ui,sans-serif'; x.fillStyle = CV_COL.axis; x.textAlign = 'left'; x.textBaseline = 'middle'; for (const [s, yy] of gl) if (!T.some(q => Math.abs(q - yy) < 12.5) && !(yy > yLast - (lf && up ? 27 : 13) && yy < yLast + (lf && !up ? 27 : 13))) x.fillText(s, PW + 6, yy);
   if (Number.isFinite(yLast)) {
-    if (lf) { const yt = yLast + (up ? -15 : 15); x.font = '9.5px system-ui,sans-serif'; x.fillStyle = '#15191f'; cvRR(x, PW + 1, yt - 7, CV_AX - 3, 13, 4); x.fill(); x.fillStyle = CV_COL.txt; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(lf, PW + 5, yt + 0.5); }
+    if (lf) { const yt = yLast + (up ? -15 : 15); x.font = '9.5px system-ui,sans-serif'; x.fillStyle = '#15191f'; cvRR(x, PW + 1, yt - 7, CV_AX - 3, 13, 4); x.fill(); x.fillStyle = xf && !xtToday() ? '#f2c078' : CV_COL.txt; x.textAlign = 'left'; x.textBaseline = 'middle'; x.fillText(lf, PW + 5, yt + 0.5, CV_AX - 9); }
     cvTag(x, cvFmt(CV.last, cvDec()), yLast, colL, '#06110b', true);
   }
   /* réticule */

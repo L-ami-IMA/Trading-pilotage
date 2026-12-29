@@ -51,6 +51,7 @@
   · SÉCURITÉ : un trait dont dépend une entrée armée, un stop ou un objectif ne bouge jamais par un fichier (`xtBound`, tous instruments ; cTrader injoignable = dans le doute, ceux des ordres de moins de 30 jours). Contenu du fichier filtré (`xtRead`, `xtTrait`).
   · SANS cTRADER : bougies du fichier (neuf UT, `XT_N`, page après page dans `xtBars` ; environ 5 Mo par instrument, une cinquantaine de demandes, gardées 10 min dans `XT.mem`) gardées dans meta `xtf` (liste) et `xtf-<instrument>`, hors sauvegarde. `xtShow` remplit `CV.bars`, `CV.xf` = leur heure. Horaires et jours fermés viennent avec (`xtSym`, `xtOff`), JAMAIS rangés dans `CT.cvSyms` (numéros d'un autre compte) :
     mêmes prix de ligne sur les deux appareils. Branché à cTrader, ces bougies sont ignorées.
+    JUSQU'À QUAND elles vont : sous l'étiquette du dernier prix, à la place du compte à rebours (`xtWhen`), étiquette et ligne en gris ; pas d'aujourd'hui = la date, en orange. Avant, une bulle au milieu passait sur la petite vue (sa capture du 29/12). `cvOff` ne sert plus qu'à « Prix figé ».
   · DÉFAUT CORRIGÉ : lecture des traits ratée une fois = `CV.drAll` vide, et le trait suivant effaçait tous les autres. Maintenant `null`, rien n'est réécrit, nouvel essai après 3 s ; le suivi d'une ligne attend au lieu de la croire effacée.
   · Pas fait : ouvrir le fichier directement dans l'appli depuis le partage Android (demande un ajout au manifeste) ; synchro automatique.
 

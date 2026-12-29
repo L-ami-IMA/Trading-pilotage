@@ -1,6 +1,6 @@
 """Tes tracés d'un appareil à l'autre (60-traces.js) : téléphone branché à cTrader ↔ tablette sans cTrader, par un fichier. Deux navigateurs séparés, donc deux mémoires séparées.
 Aussi : le suivi des changements (23, cvDrMark), le graphique sur les bougies du fichier, et la lecture ratée des traits."""
-import json
+import json,re
 from base import *
 R=[]; IM='/tmp/essais/'
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else str(x)[:800])
@@ -10,6 +10,7 @@ DR="""async()=>{const n=Math.floor(Date.now()/36e5)*36e5,H=36e5,iso=t=>new Date(
 REC="async()=>{const r=await dbGet('meta','cvDraws')||{};return {by:r.byInst||{},up:r.up||{},del:r.del||{}}}"
 FORME="()=>JSON.stringify(xtCan(Object.fromEntries(Object.entries(CV.drAll).map(([k,L])=>[k,L.slice().sort((a,b)=>a.id<b.id?-1:1)]))))"
 PRIX="()=>{const t=Date.now()+20*36e5;return (CV.drAll.DAX||[]).flatMap(d=>cvEdges(d,'DAX')).map(e=>[e.id,Math.round(lnAt(e,t,'DAX')*100)/100]).filter(x=>Number.isFinite(x[1])).sort((a,b)=>a[0]<b[0]?-1:1)}"
+ECRIT="()=>{const x=CV.ctx,f=x.fillText,a=[];x.fillText=function(t){a.push(String(t));return f.apply(this,arguments)};cvDraw();delete x.fillText;return a}"
 sheet=lambda p:p.inner_text('.xt-sh .nx-p')
 def pret(p):
     for _ in range(240):
@@ -61,7 +62,8 @@ with sync_playwright() as pw:
     # ---------- 4. la tablette, sans cTrader ----------
     c2,q,e2=tablette(b); q.evaluate("()=>chartOpen()"); q.wait_for_timeout(500); T('sans cTrader ni fichier : les deux façons d’avoir des bougies, pas de bouton « Ordre »',q.locator('.cv-msg [data-xt=in]').is_visible() and not q.locator('.cv-ord').is_visible(),q.inner_text('#cvMsg'))
     recevoir(q,'aller.txt','.cv-msg [data-xt=in]'); s=sheet(q); T('avant de recevoir : 4 nouveaux sur DAX, 1 sur BTC, mes couleurs','4 nouveaux' in s and '1 nouveau' in s and 'couleurs' in s,s); q.screenshot(path=IM+'tr-2-tablette-recevoir.png'); q.locator('.xt-sh [data-xt=go]').tap(); q.wait_for_timeout(900); T('c’est reçu','5 nouveaux tracés' in sheet(q),sheet(q)); q.locator('.xt-sh [data-xt=see]').tap(); q.wait_for_timeout(900)
-    T('le graphique s’ouvre sur les bougies du fichier, et dit jusqu’à quand',q.evaluate("CV.on&&CV.bars.length>300&&CV.inst")=='DAX' and 'Bougies du fichier' in q.inner_text('#cvOff'),q.evaluate("[CV.inst,CV.bars.length]")); T('« Envoyer » à la place d’« Ordre »',q.locator('.cv-xs').is_visible() and not q.locator('.cv-ord').is_visible()); T('mêmes tracés, mot pour mot',q.evaluate(FORME)==F0); T('mêmes prix sur chaque ligne dans 20 h (jours fermés compris)',q.evaluate(PRIX)==P0,(P0,q.evaluate(PRIX)))
+    T('le graphique s’ouvre sur les bougies du fichier, et dit jusqu’à quand',q.evaluate("CV.on&&CV.bars.length>300&&CV.inst")=='DAX' and not q.locator('#cvOff').is_visible() and q.evaluate("xtWhen()") in q.evaluate(ECRIT) and re.fullmatch(r'\d+ h \d\d',q.evaluate("xtWhen()")) is not None,q.evaluate(ECRIT)); T('fichier d’hier ou plus ancien : la date, jamais une heure seule',q.evaluate("()=>{const o=CV.xf,r=[];for(const j of [1,5]){CV.xf=Date.now()-j*864e5;r.push(xtWhen())}CV.xf=o;return r}")[0].startswith('hier') and 'h' not in q.evaluate("()=>{const o=CV.xf;CV.xf=Date.now()-5*864e5;const r=xtWhen();CV.xf=o;return r}"))
+    q.evaluate("()=>{const d=cvDrList().find(x=>x.id==='t1');delete d.pass;CV.sel='t1';cvDrChrome()}"); q.wait_for_timeout(200); g="()=>{const r=x=>document.querySelector(x).getBoundingClientRect(),a=r('#vtSeg'),b=r('[data-cvact=pass]');return [Math.round(r('#cvSelU').height),Math.abs(a.top-b.top)<3,Math.round(b.right),b.left>=a.right]}"; a=q.evaluate(g); q.locator('[data-cvact=pass]').tap(); q.wait_for_timeout(250); z=q.evaluate(g); T('« Passages » sur la rangée du trait, sans rangée de plus, et il ne bouge pas quand on l’active',a==z and a[0]<=72 and a[1] and a[3] and q.locator('.cv-tol').is_visible(),(a,z)); q.evaluate("()=>{const L=cvDrList(),d=L.find(x=>x.id==='t1');delete d.pass;cvDrSet(L);CV.sel=null;cvDrChrome();cvDirty()}"); T('… et « Bougies du fichier » reste dit au lecteur d’écran','Bougies du fichier' in q.evaluate("document.querySelector('#cvIb i').title")); T('« Envoyer » à la place d’« Ordre »',q.locator('.cv-xs').is_visible() and not q.locator('.cv-ord').is_visible()); T('mêmes tracés, mot pour mot',q.evaluate(FORME)==F0); T('mêmes prix sur chaque ligne dans 20 h (jours fermés compris)',q.evaluate(PRIX)==P0,(P0,q.evaluate(PRIX)))
     r=q.evaluate("Object.fromEntries(Object.entries(XT.C.DAX.ut).map(([u,B])=>[u,[B.length,Math.round((Date.now()-B[0][0]*6e4)/864e5),B.every((x,i)=>!i||x[0]>B[i-1][0])]]))"); print('     bougies, jours :',r,os.path.getsize(IM+'aller.txt')//1000,'Ko'); T('l’historique remonte loin : 4H plus de 5 ans, H1 et H3 plus de 6 ans, M15 et M5 plusieurs semaines, sans doublon ni trou de couture',r['4H'][1]>1800 and r['H1'][1]>2240 and r['H3'][1]>2240 and r['M15'][1]>60 and r['M5'][1]>20 and all(x[2] for x in r.values()),r)
     r=[]
     for u in ('W1','D1','4H','H3','H1','M15','M10','M5','M2'): q.locator(f'[data-cvut="{u}"]').tap(); q.wait_for_timeout(220); r.append(q.evaluate("CV.bars.length>20&&CV.bars.ut===CV.ut&&CV.ut"))

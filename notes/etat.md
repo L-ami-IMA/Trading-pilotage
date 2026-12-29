@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v25`, publiée le 29/12 à 17 h 05. À publier avec son accord (demandé le 29/12 au soir) : la rotation de sa tablette (`manifest-tablette.webmanifest`, voir `ecrans.md`) et le bouton « Recevoir » toujours en vue, couché. Le reste est identique dans la bêta : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v25`, publiée le 29/12 à 17 h 05. À publier avec son accord (demandé le 29/12 au soir) : la rotation de sa tablette (`manifest-tablette.webmanifest`, voir `ecrans.md`) le bouton « Recevoir » toujours en vue, couché ; « Passages » sur la rangée du trait et l'heure du fichier sous le dernier prix (sa capture de 18 h 28). Le reste est identique dans la bêta : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - **Robot v9 prêt, il l'installe lui-même** (dit le 29/12, 13 h 29). Pas confirmé. D'ici là, l'appli garde les cassures elle-même, ouverte. À faire sans rien en attente, ou appli FERMÉE pendant l'échange : une entrée que l'appli a déjà posée sur sa ligne ne repasse pas au robot (`lnTick` ne confie que celles sans ordre), et sur une oblique son ordre expire 15 min après la fermeture de l'appli. À corriger s'il le demande.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.

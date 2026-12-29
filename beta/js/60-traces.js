@@ -125,9 +125,11 @@ async function xtShow() {
   CV.sym = xtSym(inst); CV.bars = Object.assign(B.map(x => ({ t: x[0] * 6e4, o: x[1], h: x[2], l: x[3], c: x[4] })), { inst, ut }); CV.last = CV.bars[CV.bars.length - 1].c; CV.xf = f.at; CV.more = false; CV.endWhy = ''; CV.live = false; CV.err = ''; CV.fut = null; CV.pastC = null;
   await cvDrLoad(); cvMsg(''); cvChrome(); cvDrChrome(); cvDirty(); upPlace();
 }
-/* à la place de « Prix figé » : ces bougies ne bougeront pas, et on dit jusqu'à quand elles vont */
-function xtPill(el) {
-  if (!CV.xf || !CV.on) { el.classList.remove('xt-pill'); return false; } const w = enWhen(CV.xf), h = `<b>Bougies du fichier</b>${/^aujourd/.test(w) ? 'jusqu’à ' + w.replace(/^aujourd’hui à /, '') : /^hier/.test(w) ? 'jusqu’à ' + w.replace(' à ', ', ') : 'jusqu’au ' + w}`; if (el.innerHTML !== h) el.innerHTML = h; el.classList.add('xt-pill'); el.classList.remove('hide'); return true;
+/* jusqu'à quand vont ces bougies : sous le dernier prix, à la place du compte à rebours (29/12, sa demande : la bulle au milieu passait sur la petite vue). Pas d'aujourd'hui = en orange. */
+const xtToday = () => dayOf(CV.xf) === dayOf(Date.now());
+function xtWhen() {
+  const d = new Date(CV.xf), h = `${d.getHours()} h ${String(d.getMinutes()).padStart(2, '0')}`;
+  return xtToday() ? h : dayOf(CV.xf) === dayOf(Date.now() - 864e5) ? 'hier ' + h.replace(' h ', 'h') : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' });
 }
 /* sous la main sans gêner (25/12, son retour : « ça gêne le switch des indices ») : UNE ligne repliée, en HAUT de la liste. Elle se déplie vers le haut : les instruments, eux, ne bougent jamais.
    Sans cTrader, « Envoyer » est déjà le gros bouton : il ne reste que « Recevoir ». */

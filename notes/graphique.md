@@ -59,7 +59,7 @@
     Trop court pour avoir un prix aujourd'hui : prolongé à droite (`x0` retient sa longueur, rendue ensuite).
   · « Canal H3 quitté » (`vtLeft`) : trois clôtures de SON UT franchement dehors, ou pointe d'un triangle passée. Proposé, jamais fait seul, un à la fois ; « Garder » se retient (`d.ok`).
   · ORDRES : `vtBound` = `cvBound` + la réserve. Un trait dont dépend un ordre se montre au propre partout, ne se cache pas, ne raccourcit jamais ; `vtReal` l'écrit pour de bon. Ticket ou « J'attends » qui attend une ligne : aucun ancien caché, et un trait tracé là n'est pas un brouillon.
-  · Commandes : trois états au-dessus de « Entrer » quand un trait est choisi (`#vtSeg`), bande `#vtBar` au-dessus des UT (absente s'il n'y a rien à dire, ticket ouvert, téléphone couché), un choix de plus dans le menu rond.
+  · Commandes : trois états au-dessus de « Entrer » quand un trait est choisi (`#vtSeg`) ; sans « Entrer » (bougies d'un fichier, cadrage de photo), « 1 2 3 Passages » finit cette même rangée, jamais seul sur la sienne (29/12), bande `#vtBar` au-dessus des UT (absente s'il n'y a rien à dire, ticket ouvert, téléphone couché), un choix de plus dans le menu rond.
   · Halo des W1 et D1 au propre vus d'une UT plus petite, sous les bougies : allumé au départ, Style d'un trait W1 ou D1 → « Halo » (`settings.halo`). Il l'a voulu réglable.
   · Ligne du milieu d'un canal : bouton « Milieu » (`d.mid`), le dernier choix vaut pour le canal suivant. Un dessin seulement : `cvEdges` rend toujours deux bords, donc ni ordre ni passage dessus.
   · Conséquence : M15, M10, M5, M2 ne sont plus en tirets ou en points au départ (`CV_UTD` vide). Ce qu'il a réglé lui-même reste.
