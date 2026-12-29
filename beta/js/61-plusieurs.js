@@ -75,7 +75,7 @@ function mlOrdRow(o, w = 's') {
 }
 function mlLnRow(s, w = 's') {
   const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5));
-  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(s.lot)}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? `reste ${h} h` : 'bientôt fini'}</b><small>${exMini(exLn(s)) || '<em>risque inconnu</em>'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
+  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(lnLot(s))}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? `reste ${h} h` : 'bientôt fini'}</b><small>${exMini(exLn(s)) || '<em>risque inconnu</em>'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
 }
 function mlSheet(P, O, LN, RV = []) { /* '' = une seule chose en cours : les cartes d'avant suffisent */
   if (P.length + O.length + LN.length + RV.length < 2) return '';

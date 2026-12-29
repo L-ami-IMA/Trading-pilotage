@@ -198,7 +198,7 @@ function opBook(fid) {
   const ds = dayStats(), open = trades.filter(t => isExec(t) && !isClosed(t)), ask = opAsk(), pv = pvMap();
   const unk = open.filter(t => { const r = riskOpen(t); return !r.v && stopState(t).k === 'unk'; }).length + ask.filter(p => !Number.isFinite(opRisk(p))).length;
   const mine = trades.find(t => t.id === fid)?.ctOrd, A = [];
-  (typeof lnList === 'function' ? lnList() : []).forEach(s => { if (!fid || s.fid !== fid) A.push(ordNum(s.slD) * s.lot * (pv[String(s.inst || '').toUpperCase()] || 0)); });
+  (typeof lnList === 'function' ? lnList() : []).forEach(s => { if (!fid || s.fid !== fid) A.push(ordNum(s.slD) * lnLot(s) * (pv[String(s.inst || '').toUpperCase()] || 0)); });
   ordListOrds().forEach(o => { const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || (mine && String(mine.orderId) === String(o.orderId))) return; A.push(Math.abs(Number(o.limitPrice || o.stopPrice) - Number(o.stopLoss || NaN)) * Number(o.tradeData.volume) / S.lotSize * (pv[String(S.inst || '').toUpperCase()] || 0)); });
   const B = { n: open.length + ask.length, eur: ds.exposed, est: ds.expEst, unk, wait: A.length, waitEur: A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0), day: ds.n, loss: Math.max(0, -ds.pnl), lim: dayStopLine(), mp: dayMaxPos() };
   OP.bookC = { at: Date.now(), fid, B }; return B;
@@ -320,10 +320,10 @@ async function opPrepStart(sid, btn) {
   if (opPrepCur() === s) return show();
   if (!fuFree()) return; clearT(); /* l'idée en cours est gardée, plus rien à confirmer */
   const dg = ordDg(opSpec(s.symId)) || 2, g = lnGeo(s), L = g ? lnAt(g, Date.now(), s.inst) : NaN, tpD = lnTpD(s), pv = pvMap()[String(s.inst).toUpperCase()], X = s.exit || {}, set = (k, v) => { if (v !== undefined && v !== '' && v !== null) $(k).value = v; };
-  set('tInstrument', s.inst); set('tDirection', s.side > 0 ? 'Achat' : 'Vente'); set('tLotPlan', ordRaw(s.lot, 3));
+  set('tInstrument', s.inst); set('tDirection', s.side > 0 ? 'Achat' : 'Vente'); set('tLotPlan', ordRaw(lnLot(s), 3));
   if (Number.isFinite(L)) { set('tEntryPlan', ordRaw(L, dg)); set('tStop', ordRaw(L - s.side * s.slD, dg)); if (tpD > 0) set('tTarget', ordRaw(L + s.side * tpD, dg)); }
   { const F = ORD_PLF.t; lkWrite(F, 'price', { did: s.did, geo: s.geo }, s.inst); if (s.lk) { lkWrite(F, 'sl', s.lk.sl, s.inst); lkWrite(F, 'tp', s.lk.tp, s.inst); } }
-  if (pv) set('tRisk', String(Math.ceil(s.slD * s.lot * pv * 100 - 1e-6) / 100)); /* arrondi au-dessus : 0,422 € n'est pas « au-delà de 0,42 » */
+  if (pv) set('tRisk', String(Math.ceil(s.slD * lnLot(s) * pv * 100 - 1e-6) / 100)); /* arrondi au-dessus : 0,422 € n'est pas « au-delà de 0,42 » */
   if (X.m) { set('tExitMode', X.m); if (X.m === 'trail') set('tTrailD', String(X.d || 1)); if (X.m === 'betrail') { set('tBeR', String(X.be || 1)); set('tTrailAt', String(X.at || 2)); } }
   sfToFiche(s.sf, sfKnown({ ln: { geo: g || s.geo, kind: s.kind } }));
   await ctSave({ prepLn: { sid, at: new Date().toISOString() } });
@@ -333,7 +333,7 @@ async function opPrepStart(sid, btn) {
 }
 function opPrepBan() {
   const el = $('lnPrepBan'); if (!el) return; const s = opPrepCur();
-  const h = !s ? '' : (() => { const w = `${esc(s.inst)} ${s.side > 0 ? '▲' : '▼'} ${ordLotTxt(s.lot)} · ${LN_KIND[s.kind]}`;
+  const h = !s ? '' : (() => { const w = `${esc(s.inst)} ${s.side > 0 ? '▲' : '▼'} ${ordLotTxt(lnLot(s))} · ${LN_KIND[s.kind]}`;
     return opLnLate(s) ? `<div class="op-ban late"><b>⚡ Déjà déclenchée : ${w}</b><span>Elle compte non préparée. Ce que tu écris ici complétera sa fiche.</span></div>`
       : !lnActive(s) ? `<div class="op-ban"><b>⌛ Entrée plus armée : ${w}</b><span>Ta fiche reste une préparation normale.</span></div>`
       : `<div class="op-ban ok"><b>🎯 Entrée armée : ${w}</b><span>Enregistre ta fiche avant le déclenchement : la position comptera préparée. L’ordre est déjà armé, rien à renvoyer.</span></div>`; })();
@@ -354,10 +354,10 @@ async function opPrepSave(record) {
   }
   if (!lnActive(s)) return null;
   const cid = s.cid || s.sid;
-  record.ctOrd = { orderId: s.orderId || '', cid, kind: 'line', price: record.tEntryPlan, lot: ordRaw(s.lot, 3), at: s.at, status: s.state === 'placed' ? 'pending' : 'armed', ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid: s.sid } };
+  record.ctOrd = { orderId: s.orderId || '', cid, kind: 'line', price: record.tEntryPlan, lot: ordRaw(lnLot(s), 3), at: s.at, status: s.state === 'placed' ? 'pending' : 'armed', ln: { kind: s.kind, ut: s.ut, minN: s.minN, sid: s.sid } };
   record.ord = { app: true, cid, at: s.at, kind: 'line' };
   record.events.push({ date: record.updated, label: '🎯 Reliée à ton entrée armée sur ligne, avant son déclenchement' });
-  const df = []; if (Math.abs(num(record.tLotPlan) - s.lot) > 1e-9) df.push(`lot ${ordLotTxt(s.lot)}`); { const D = Math.abs(num(record.tEntryPlan) - num(record.tStop)); if (Number.isFinite(D) && Math.abs(D - s.slD) > Math.max(1, 0.05 * s.slD)) df.push(`stop à ${ordFmt(s.slD, 0)} pts`); }
+  const df = []; if (Math.abs(num(record.tLotPlan) - lnLot(s)) > 1e-9) df.push(`lot ${ordLotTxt(lnLot(s))}`); { const D = Math.abs(num(record.tEntryPlan) - num(record.tStop)); if (Number.isFinite(D) && Math.abs(D - s.slD) > Math.max(1, 0.05 * s.slD)) df.push(`stop à ${ordFmt(s.slD, 0)} pts`); }
   return { armed: s, diff: df };
 }
 async function opPrepLinked(s, id) {

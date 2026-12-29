@@ -8,7 +8,7 @@
 const exSpec = o => OR.spec[Number(o.tradeData.symbolId)] || {}, exPv = i => pvMap()[String(i || '').toUpperCase()];
 /* un ordre qui attend un prix, une entrée qui attend sa ligne : son lot et son stop prévus */
 function exOrd(o) { const S = exSpec(o), pv = exPv(S.inst), sl = Number(o.stopLoss), e = Number(o.limitPrice || o.stopPrice); return sl > 0 && e > 0 && pv && S.lotSize ? Math.max(0, ordSide(o.tradeData.tradeSide) * (e - sl)) * Number(o.tradeData.volume) / S.lotSize * pv : NaN; }
-function exLn(s) { const pv = exPv(s.inst), v = ordNum(s.slD) * s.lot * pv; return pv && v > 0 ? v : NaN; }
+function exLn(s) { const pv = exPv(s.inst), v = ordNum(s.slD) * lnLot(s) * pv; return pv && v > 0 ? v : NaN; }
 /* exposition prévue d'une entrée d'après sa clé de lien (« s: » ligne, « c: » ordre) */
 function exKey(k) { if (k[0] === 's') { const s = lnList().find(x => 's:' + x.sid === k); return s ? exLn(s) : NaN; } const o = ordListOrds().find(x => 'c:' + gfCid(x) === k), l = o ? null : lnList().find(x => 'c:' + x.cid === k); return o ? exOrd(o) : l ? exLn(l) : NaN; }
 const exSum = A => A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0);
