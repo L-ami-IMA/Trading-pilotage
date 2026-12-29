@@ -177,6 +177,17 @@ def _(b):
     # chez le robot (il ne connaît pas encore la règle) : jamais plus de risque ; et une entrée reprise par l'appli passe à la règle
     p=go(ke=6,extra=MI); r=p.evaluate("CT.orLines.z1.robot"); p.evaluate(AVANCE,18000); p.evaluate("()=>{for(let i=0;i<4;i++)__RB.tick()}"); p.wait_for_timeout(600); p.evaluate("ordC().then(()=>ordReconcile()).then(()=>lnTick())"); p.wait_for_timeout(1500); s=p.evaluate("[CT.orLines.z1.slD,lnLot(CT.orLines.z1)]"); T('25h chez le robot : ce qui est affiché est ce qu’il fait (lot entier, distance de départ)',r and s==[30,1] and p.evaluate("CT.orLines.z1.robot"),(r,s)); p.evaluate("()=>{for(const o of Object.values(__FK.ord))if(/^TP-robot/.test(o.tradeData.comment))delete __FK.ord[o.orderId];__RB.tick=()=>{};return ordReconcile().then(()=>lnTick())}"); p.wait_for_timeout(5500); p.evaluate("lnTick()"); p.wait_for_timeout(2500); c=p.evaluate(ORD); T('… robot arrêté : l’appli la reprend, stop sur la ligne, lot réduit, un seul ordre',c==[[24330,24270,50]],(c,p.evaluate("[CT.orLines.z1.robot,CT.orLines.z1.slD,CT.orLines.z1.msg]"))); p.context.close()
 
+@cas('26')
+def _(b):
+    # réseau lent, plus de 20 s après l'entrée (avant, `folPos` attend de toute façon) : le suivi des lignes passe pendant l'instant où le stop et l'objectif ne sont pas encore connus : « pas connu » n'est pas « retiré »
+    p=page(b); p.evaluate("()=>{__FK.still=true;__FK.path=()=>24340;__FK.px=24340;__FK.wig=.5;__FK.sltpMs=null}"); p.evaluate("""async()=>{const n=Date.now(),H=36e5,mk=(id,p,k)=>({id,type:'seg',ut:'H1',ext:1,at:new Date(n-5*H).toISOString(),a:{t:n-4*H,p:p-4*k},b:{t:n,p}});await cvDrLoad();CV.drAll={...(CV.drAll||{}),DAX:[mk('stp',24270,6),mk('obj',24400,6)]};cvDrSave();await ordC();await ordReconcile();
+     await ctSave({orSent:{zz9:{at:new Date(n).toISOString(),fid:'',inst:'DAX',d:1,lot:1,sl:24270,tp:24400,px:24300,exit:{m:'tp'},kind:'limit',fol:{sl:{did:'stp'},tp:{did:'obj'},D0:30}}}});
+     const q={positionId:801,tradeData:{symbolId:101,volume:100,tradeSide:1,openTimestamp:Date.now()-25e3,comment:'TP-app zz9'},price:24300,stopLoss:24270,takeProfit:24400,positionStatus:1};__FK.pos[801]=q;__FK.socks.forEach(s=>s.out(2126,{executionType:3,order:{orderId:9,orderType:2,orderStatus:2,tradeData:q.tradeData},position:q}));await folTick()}"""); p.wait_for_timeout(3000)
+    T('26a rien n’est noté « retiré », rien n’est bougé',not p.evaluate("folSt('801').tpOff||folSt('801').slOff") and p.evaluate(OUV)[0][1:3]==[24270,24400],(p.evaluate("folSt('801')"),p.evaluate(OUV)))
+    p.evaluate(AVANCE,3600)
+    for _ in range(3): p.evaluate("ordC().then(()=>ordReconcile()).then(()=>folTick())"); p.wait_for_timeout(1300)
+    q=p.evaluate(OUV)[0]; T('26b une heure après, stop et objectif ont suivi leurs lignes',abs(q[1]-24276)<1 and abs(q[2]-24406)<1,(q,p.evaluate("[folSt('801'),FO.note['801']]"))); p.context.close()
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for n,f in C.items():

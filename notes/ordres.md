@@ -34,6 +34,8 @@
   · Entrée sur une oblique, stop sur une horizontale (ou l'inverse) : si l'écart grandit, le stop ne quitte plus sa ligne, le lot baisse pour garder le même risque (`lnLot`, `lnLotFit` : au pas le plus proche) ; l'écart se referme = le lot remonte, jamais au-dessus du lot choisi. Même le plus petit lot risquerait trop = retirée, et c'est dit.
   · « BE puis suiveur » : la distance R est écrite dans l'ordre et ne se change pas. Écart de plus de 10 % = ordre retiré puis reposé (`ordD`, `lnPull`).
   · LE ROBOT (v8 et avant) NE LE FAIT PAS : `StopDist` garde la distance de départ, stop devant la ligne, lot entier, même risque. À changer avec son accord, avant d'installer la v8.
+  · Écart appli / robot permis dans `coherence.py` par `pareil_robot`, à enlever quand le robot aura la règle.
+  · Précaution (`vrai2.py`, cas 26) : `folTick` attend tant que stop et objectif ne sont pas connus (`OR.vag`). Presque impossible en vrai : `folPos` laisse déjà 20 s à une position neuve ; il fallait une réponse plus lente que ça pour croire l'objectif « retiré ».
   · Pas changé : ordre à UN PRIX dont le stop est sur une oblique qui s'éloigne (`folOrd`, le ticket dit « Fixe »).
 - LA DEUXIÈME RELECTURE (29/12 au matin, 14 défauts de plus, son « Oui, corrige. »). Essais : `tests/vrai2.py` (cas 12 à 24, reproduits d'abord ; ils ratent sur la bêta d'avant). Bêta seulement, jamais vu avec le vrai cTrader.
   · L'ENTRÉE EST ANNONCÉE SANS SON STOP : dans son message « rempli » (3 ou 11), cTrader donne la position sans stop, sans objectif, sans suiveur (exemple de l'équipe cTrader, forum Open API n° 36891). Ils arrivent juste après, dans un second message (ordre de type 4). Entre les deux, l'appli ne les CONNAÎT pas : ce n'est pas « pas de stop ».

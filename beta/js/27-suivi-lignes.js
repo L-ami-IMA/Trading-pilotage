@@ -33,6 +33,7 @@ async function folManual(id, I, dg) {
 async function folTick() {
   if (FO.busy || typeof ordOn !== 'function' || !ordAvail() || document.hidden || !OR.c || OR.rec !== OR.gen) return;
   const P = Object.values(OR.pos).filter(folOf), O = folPend(); if (!P.length && !O.length && !Object.values(OR.ord).some(o => ordIsFolMark(o) || (ordIsCarrier(o) && folOf(o)))) return;
+  if (P.some(p => OR.vag[p.positionId])) { folSoon(1500); return; } /* stop et objectif pas encore connus (`ordKnown`) : « pas connu » n'est pas « retiré ». Sert seulement si ça dure plus de 20 s (réseau lent) : avant, `folPos` attend déjà */
   FO.busy = true;
   try {
     if (!CV.drAll) await cvDrLoad(); if (!CV.drAll) return; /* traits illisibles pour l'instant : une ligne qu'on ne voit pas n'est pas une ligne effacée */
