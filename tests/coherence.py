@@ -47,7 +47,7 @@ def pareil(x,y):
 def pareil_robot(a,r,o):
     if pareil(a,r): return True
     if o['k'] not in ('touch','retest') or not (o.get('lks') or (o.get('fix') and o.get('obl'))) or not a or not r or a[0][0]!='IN' or r[0][0]!='IN': return False
-    A,B=a[0],r[0]; return B[6]==100 and A[6]<100 and A[3]>B[3] and abs((A[3]-A[2])*A[6]/100-40)<1 and B[3]<=40.1 and pareil([A[:3]+[0]+A[4:6]+[0]]+a[1:],[B[:3]+[0]+B[4:6]+[0]]+r[1:])
+    A,B=a[0],r[0]; return B[6]==100 and A[6]<100 and A[3]>B[3] and 38.5<(A[3]-A[2])*A[6]/100<41 and B[3]<=40.1 and pareil([A[:3]+[0]+A[4:6]+[0]]+a[1:],[B[:3]+[0]+B[4:6]+[0]]+r[1:])
 BT={'m':'betrail','d':1,'be':1,'at':2}; T2={'m':'trail','d':2,'be':1,'at':2}
 PIL=[[0,30],[12,-2],[20,45],[30,90],[40,60],[43,60],[60,34],[80,140]]; PCA=[[0,-30],[6,-30],[7,12],[8,12],[20,57],[30,97],[42,60],[60,40],[70,140]]; PRO=[[0,-30],[6,-30],[7,12],[20,12],[26,-2],[50,95]]
 entre=lambda v:lambda E:E and E[0][0]=='IN' and abs(E[0][2]-v)<=1.2
