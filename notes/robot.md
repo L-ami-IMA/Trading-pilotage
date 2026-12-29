@@ -1,6 +1,7 @@
 # Robot cTrader (cBot dans le cloud)
 
-> v9 écrite le 29/12, pas encore installée. Elle remplace la v7 et la v8, jamais installées. Elle ajoute « le stop reste sur sa ligne » (`ordres.md`) : `Distances` sans plafond, `LotFit` à la pose (`OnLine`), et 1 R = vraie distance à l'entrée (`RealR`, marque « TP-suit <cid> R=<points> », écrite si elle diffère de plus de 10 % du plan ; l'appli la lit, `ordPlanPo`). L'installer EN MÊME TEMPS que la publication de la bêta : la vraie appli v22 compterait encore le BE sur la distance d'armement.
+> v10 écrite le 29/12 au soir, pas encore installée : la fin d'un biseau à la minute (`ordres.md`, « QUAND LA LIGNE FINIT »). Elle contient toute la v9 et la remplace.
+> v9 écrite le 29/12, installation jamais confirmée. Elle remplace la v7 et la v8, jamais installées. Elle ajoute « le stop reste sur sa ligne » (`ordres.md`) : `Distances` sans plafond, `LotFit` à la pose (`OnLine`), et 1 R = vraie distance à l'entrée (`RealR`, marque « TP-suit <cid> R=<points> », écrite si elle diffère de plus de 10 % du plan ; l'appli la lit, `ordPlanPo`). L'installer EN MÊME TEMPS que la publication de la bêta : la vraie appli v22 compterait encore le BE sur la distance d'armement.
 > Ce qu'elle change : `ordres.md`, « COHÉRENCE DES ORDRES ». Dans le plan d'une cassure, `f` après les points = prix fixe, `l` = sur une ligne.
 > Une position ouverte au marché par le robot porte `TP-app <cid>[ x=…] D=<distance du stop>`, plus le plan entier. Un stop limite déplacé garde son écart (`Mod`).
 > En marche : la v6 (compilée par lui le 25/12, lancée dans le cloud). « v5 pas installée » ou « v6 jamais compilée » ne sont plus vrais.
@@ -14,7 +15,7 @@
   cTrader = 100 caractères (la doc Open API dit 512 : faux, refus « Field comment is too long » vu le 21/12 sur FTMO).
   Ticket : `TP-app <cid> x=<b|t>,<BE R>,<activation R>,<distance R>,<R pts>` (`ordExitTok`, aussi ordres de l'appli sur ligne).
   Ligne (`lnPlanComment` / `lnPlanFit`, précision réduite si > 100, sinon l'appli garde la main) : `TP-app <cid 6> L<t|b|r,
-  MAJ = achat><N><UT 5|f|h|3 = DERNIER car.>/<armement min b36>/<heures b36>/<tol>/<lot>/<stop pts>/<obj pts>/<- | bBE,act,dist
+  MAJ = achat><N><UT 5|f|h|3 = DERNIER car.>/<armement min b36>/<heures b36, ou ~minutes b36 depuis la v10>/<tol>/<lot>/<stop pts>/<obj pts>/<- | bBE,act,dist
   | tBE,act,dist>/<h,prix,min ancre→armement b36 | s,prix à l'armement,pente par heure cotée,début,fin (min cotées b36, vide =
   prolongée)>/<horaires : - | c | d | début.durée.jours b36 | déb-fin.… b36, minutes UTC depuis dim 00:00>` (≈ 50-99 car.). Battement : ordre `TP-robot` (achat limite à ½ prix, volume min) renouvelé toutes les 10 min, vie 30 min
   → `ordRobotAlive()` : vivant si le dernier battement a moins de 23 min (`OR_HB_LATE`). Il en envoie un toutes les 10 min et, s'il en rate un, ne réessaie que 10 min plus tard : à 13 min (essayé le 29/12 au matin), un seul raté reprenait ses entrées à un robot qui tournait. De 13 à 23 min : « Robot en retard », ses entrées lui restent. Au-delà : « Robot muet », et l'appli reprend la main. Robot vu → l'armement pose un ordre GARÉ (limite à ½ ou 1,5 × prix, volume min, `ordParkSend`) que

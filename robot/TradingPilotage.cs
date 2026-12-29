@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 9
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 10
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -32,7 +32,10 @@
 //       grandit pendant l'attente, le stop ne quitte pas sa ligne, c'est le lot qui baisse (même risque). L'écart se referme : le lot remonte,
 //       jamais au-dessus du tien. Même le plus petit lot risquerait trop = rien ne part, et je dis pourquoi.
 //       « BE puis suiveur » se compte sur la vraie distance à l'entrée, gardée dans une marque « TP-suit <cid> R=… ».
-//   12. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//   12. Biseau ou triangle fini (version 10), à la minute près : l'entrée dont le stop ou l'objectif est posé dessus se retire quand sa pointe
+//       est passée. L'appli écrit sa durée en minutes (« ~ » devant). Avant, je ne comptais qu'en heures entières. Vaut aussi pour une entrée
+//       à un prix sortie de la réserve : elle garde son heure de fin chez cTrader.
+//   13. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -52,10 +55,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "9";
+        const string Ver = "10";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v9"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v10"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -825,10 +828,11 @@ namespace cAlgo.Robots
             string uc = f[0].Substring(f[0].Length - 1); // l'UT est TOUJOURS le dernier caractère (5 et 3 sont aussi des chiffres)
             L.MinN = (int)Lg(f[0].Substring(1, f[0].Length - 2));
             L.Ut = uc == "5" ? "M5" : uc == "f" ? "M15" : uc == "h" ? "H1" : uc == "3" ? "H3" : "?";
-            long am, hours;
-            if (!B36(f[1], out am) || !B36(f[2], out hours) || hours <= 0) return null;
+            long am, dur;
+            bool mins = f[2].Length > 1 && f[2][0] == '~'; // version 10 : durée en minutes (« ~ »), sinon en heures
+            if (!B36(f[1], out am) || !B36(mins ? f[2].Substring(1) : f[2], out dur) || dur <= 0) return null;
             L.ArmT = am * Minute;
-            L.Exp = L.ArmT + hours * Hour;
+            L.Exp = L.ArmT + dur * (mins ? Minute : Hour);
             L.Tol = N(f[3]);
             L.Lot = N(f[4]); L.SlD = N(Own(f[5], out L.SlOwn)); L.TpD = N(Own(f[6], out L.TpOwn));
             if (double.IsNaN(L.TpD)) L.TpD = 0;
@@ -1434,9 +1438,9 @@ namespace cAlgo.Robots
         //  TP-place <ligne d'arrêt du jour>,<positions max du jour>,<pause après perte, min>,<pertes d'affilée max>/<minuit chez toi, min b36>/<pause jusqu'à, min b36>/<cid>.<cid>…
         //  (0 = pas de limite pour les trois derniers nombres). Les cid sont dans TON ordre. Valable ce jour-là seulement.
         //  Entrée en réserve : ordre « TP-app <cid> … R<risque> ». Très loin du prix (30 % / 190 %) = en réserve ; ailleurs = armée.
-        //  Entrée à un prix : mot « P=<l|s>,<entrée>,<stop>,<objectif ou vide>,<lot>,<mise en réserve, min b36> » (l = limite, s = stop).
+        //  Entrée à un prix : mot « P=<l|s>,<entrée>,<stop>,<objectif ou vide>,<lot>,<mise en réserve, min b36>[,<fin, min b36>] » (l = limite, s = stop ; fin : version 10).
         class Place { public double Lim; public int Max, Row, Id; public long Pause, Day0, Until; public string[] Cids; }
-        class Res { public PendingOrder O; public string Cid; public Line L; public bool Stp, Held, Native; public double E, Sl, Tp, Lot, Cost; public long At; public int D; }
+        class Res { public PendingOrder O; public string Cid; public Line L; public bool Stp, Held, Native; public double E, Sl, Tp, Lot, Cost; public long At, End; public int D; }
 
         static string ResTok(string c)
         {
@@ -1504,6 +1508,8 @@ namespace cAlgo.Robots
                 if (f.Length < 6 || !B36(f[5], out at)) return null;
                 x.Stp = f[0] == "s";
                 x.E = N(f[1]); x.Sl = N(f[2]); x.Tp = N(f[3]); x.Lot = N(f[4]); x.At = at * Minute;
+                long end;
+                if (f.Length > 6 && B36(f[6], out end)) x.End = end * Minute; // son biseau finit là
                 dist = x.D * (x.E - x.Sl);
                 if (kv.TryGetValue("x", out e))
                 {
@@ -1537,6 +1543,7 @@ namespace cAlgo.Robots
                 if (In(Cid(o.Comment))) { if (!Waiting(o)) Cancel(o, "déjà entré"); continue; } // jamais deux entrées pour un plan
                 var x = ReadRes(o);
                 if (x == null) { Say("rp" + o.Id, "⚠️ " + o.SymbolName + " #" + o.Id + " : réserve illisible, je n'y touche pas"); continue; }
+                if (x.End > 0 && Ms(Server.Time) > x.End) { if (!Waiting(o)) Cancel(o, "⌛ son biseau est fini"); continue; } // cTrader l'a normalement déjà retirée à l'heure
                 all.Add(x);
                 if (x.Held && x.L == null && Beyond(x)) _gone.Add(x.Cid);
             }
@@ -1722,7 +1729,7 @@ namespace cAlgo.Robots
             else
             {
                 double? tp = x.Tp > 0 ? x.Tp : (double?)null;
-                r = Mod(o, x.E, x.Sl, tp, null, Units(x.Lot, s), x.Native);
+                r = Mod(o, x.E, x.Sl, tp, x.End > 0 ? Dt(x.End) : (DateTime?)null, Units(x.Lot, s), x.Native);
             }
             if (!r.IsSuccessful) { Fail(o, "la place est là, mais cTrader refuse de l'armer : " + r.Error); return; }
             _ordFails.Remove(o.Id);
@@ -1737,7 +1744,7 @@ namespace cAlgo.Robots
             if (Waiting(o)) return;
             bool low = (x.D > 0) != x.Stp; // achat limite ou vente stop : sous le prix ; achat stop ou vente limite : au-dessus
             double m = (s.Bid + s.Ask) / 2, pk = Math.Round(low ? m * 0.3 : m * 1.9, s.Digits), dist = x.L != null ? x.L.SlD : x.D * (x.E - x.Sl);
-            DateTime? exp = x.L != null ? Dt(x.L.Exp) : (DateTime?)null;
+            DateTime? exp = x.L != null ? Dt(x.L.Exp) : x.End > 0 ? Dt(x.End) : (DateTime?)null;
             var r = Mod(o, pk, Math.Round(pk - x.D * dist, s.Digits), null, exp, s.VolumeInUnitsMin, false);
             if (r.IsSuccessful) { _ordFails.Remove(o.Id); Print("📦 {0} #{1} : retourne en réserve, {2}", o.SymbolName, o.Id, why); }
             else Fail(o, "à remettre en réserve (" + why + ") mais refusé : " + r.Error);

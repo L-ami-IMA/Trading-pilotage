@@ -70,5 +70,5 @@ with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for sc,ct in (('plein',True),('calme',False),('stop',True)): cas(b,sc,ct)[0].close()
     # retour en arrière : si la nouvelle version pose problème, l'ancienne relit-elle les données ?
-    H.d='old'; ctx,A,B=cas(b,'plein',True); H.d='old'; er=[]; p=ouvrir(ctx,er); p.reload(); p.wait_for_timeout(2500); T('retour à l’ancienne version possible : mêmes fiches, aucune erreur',p.evaluate("document.scripts.length")==len(os.listdir(W+'/old/js')) and set(dump(p)['trades'])>=set(A['trades']) and not [x for x in er if 'PAGEERR' in x],er); b.close()
+    H.d='old'; ctx,A,B=cas(b,'plein',True); H.d='old'; er=[]; p=ouvrir(ctx,er); p.reload(); p.wait_for_timeout(2500); T('retour à l’ancienne version possible : mêmes fiches, aucune erreur',p.evaluate(VER)["js"]==len(os.listdir(W+'/old/js')) and set(dump(p)['trades'])>=set(A['trades']) and not [x for x in er if 'PAGEERR' in x],er); b.close()
 print(sum(R),'/',len(R))

@@ -3,7 +3,7 @@
 // But : vérifier le protocole appli ↔ robot (commentaires, ordres garés, battement, pilote) de bout en bout.
 (() => {
   const S = () => window.__FK;
-  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : window.__RB_V8 ? 'TP-robot coeur v8' : 'TP-robot coeur v9', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, V9 = V8 && !window.__RB_V8, Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
+  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : window.__RB_V8 ? 'TP-robot coeur v8' : window.__RB_V9 ? 'TP-robot coeur v9' : 'TP-robot coeur v10', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, V9 = V8 && !window.__RB_V8, V10 = V9 && !window.__RB_V9, Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
   const Minute = 6e4, Hour = 36e5, Day = 864e5, Week = 7 * Day, Gtd = 15 * Minute;
   const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), resKey: '', resAt: 0, realR: {} };
   const Print = m => { R.log.push(m); };
@@ -97,7 +97,7 @@
     if (!c || !c.startsWith(AppTag)) return null; const tok = LineTok(c); if (!tok) return null;
     const f = tok.slice(1).split('/'); if (f.length < 10 || f[0].length < 3) return null;
     const L = {}; const kc = f[0][0]; L.Side = kc !== kc.toLowerCase() ? 1 : -1; L.Kind = kc.toLowerCase(); const uc = f[0].slice(-1); L.MinN = Lg(f[0].slice(1, -1)); L.Ut = { 5: 'M5', f: 'M15', h: 'H1', 3: 'H3' }[uc] || '?';
-    const am = B36(f[1]), hours = B36(f[2]); if (am === null || hours === null || hours <= 0) return null; L.ArmT = am * Minute; L.Exp = L.ArmT + hours * Hour;
+    const mins = V10 && f[2].length > 1 && f[2][0] === '~', am = B36(f[1]), dur = B36(mins ? f[2].slice(1) : f[2]); if (am === null || dur === null || dur <= 0) return null; L.ArmT = am * Minute; L.Exp = L.ArmT + dur * (mins ? Minute : Hour);
     L.Tol = N(f[3]); L.Lot = N(f[4]); const own = v => V8 && 'fl'.includes(v.slice(-1)) ? v.slice(-1) : '-', bare = v => own(v) === '-' ? v : v.slice(0, -1); L.SlOwn = own(f[5]); L.TpOwn = own(f[6]); L.SlD = N(bare(f[5])); L.TpD = N(bare(f[6])); if (isNaN(L.TpD)) L.TpD = 0; L.SlD0 = L.SlD; L.TpD0 = L.TpD;
     L.ExitTxt = f[7]; if (L.ExitTxt !== '-' && (L.ExitTxt.length < 2 || !'bt'.includes(L.ExitTxt[0]))) L.ExitTxt = '-';
     const ex = L.ExitTxt === '-' ? [] : L.ExitTxt.slice(1).split(','); L.Native = L.ExitTxt[0] === 't' && ex.length >= 3 && N(ex[2]) <= 1.0001;
@@ -416,7 +416,7 @@
     if (LineTok(o.Comment)) { x.L = ParseLine(o.Comment); if (!x.L) return null; x.Lot = x.L.Lot; dist = x.L.SlD; }
     else {
       const kv = Kv(o.Comment); if (!kv || kv.P === undefined) return null; const f = kv.P.split(','), at = B36(f[5]); if (f.length < 6 || at === null) return null;
-      x.Stp = f[0] === 's'; x.E = N(f[1]); x.Sl = N(f[2]); x.Tp = N(f[3]); x.Lot = N(f[4]); x.At = at * Minute; dist = x.D * (x.E - x.Sl);
+      x.Stp = f[0] === 's'; x.E = N(f[1]); x.Sl = N(f[2]); x.Tp = N(f[3]); x.Lot = N(f[4]); x.At = at * Minute; { const end = V10 && f.length > 6 ? B36(f[6]) : null; if (end !== null) x.End = end * Minute; } dist = x.D * (x.E - x.Sl);
       if (kv.x !== undefined) { const a = kv.x.split(','); x.Native = a.length >= 5 && a[0] === 't' && N(a[3]) <= 1.0001; }
     }
     if (!(dist > 0) || !(x.Lot > 0)) return null;
@@ -426,7 +426,7 @@
   }
   function Reserve() {
     R.deny.clear(); const all = [];
-    for (const o of PendingOrders().filter(q => IsRes(q.Comment))) { if (In(Cid(o.Comment))) { if (!Waiting(o)) Cancel(o, 'déjà entré'); continue; } const x = ReadRes(o); if (!x) { Say('rp' + o.Id, 'réserve illisible #' + o.Id); continue; } all.push(x); if (x.Held && !x.L && Beyond(x)) R.gone.add(x.Cid); }
+    for (const o of PendingOrders().filter(q => IsRes(q.Comment))) { if (In(Cid(o.Comment))) { if (!Waiting(o)) Cancel(o, 'déjà entré'); continue; } const x = ReadRes(o); if (!x) { Say('rp' + o.Id, 'réserve illisible #' + o.Id); continue; } if (x.End > 0 && now() > x.End) { if (!Waiting(o)) Cancel(o, '⌛ son biseau est fini'); continue; } all.push(x); if (x.Held && !x.L && Beyond(x)) R.gone.add(x.Cid); }
     if (!all.length) return; const Q = PlaceToday(); if (!Q) return;
     const nw = now(), start = Q.Day0 * Minute, T = Totals(start, nw); let eur = 0, unk = null;
     for (const p of Positions()) { if (p.StopLoss == null || !(p.StopLoss > 0)) { unk = 'une position sans stop'; continue; } const v = (p.TradeType === 'Buy' ? 1 : -1) * (p.EntryPrice - p.StopLoss) * p.raw.tradeData.volume / 100 * Val(sym()); if (v > 0) eur += v; }
@@ -476,12 +476,12 @@
   function Arm(x) {
     const o = x.O, s = sym(); let r;
     if (x.L) { const m = (s.Bid + s.Ask) / 2, pk = round(x.D > 0 ? m * 0.5 : m * 1.5, s.Digits); r = Mod(o, pk, round(pk - x.D * x.L.SlD, s.Digits), null, x.L.Exp, s.VolumeInUnitsMin, false); }
-    else r = Mod(o, x.E, x.Sl, x.Tp > 0 ? x.Tp : null, null, Units(x.Lot), x.Native);
+    else r = Mod(o, x.E, x.Sl, x.Tp > 0 ? x.Tp : null, x.End > 0 ? x.End : null, Units(x.Lot), x.Native);
     if (!r.ok) { Fail(o, 'refus d’armer'); return; } delete R.ordFails[o.Id]; Print(`📦 #${o.Id} : armée`);
   }
   function Hold(x, why) {
     const o = x.O, s = sym(); R.deny.add(x.Cid); if (Waiting(o)) return; const low = (x.D > 0) !== x.Stp, m = (s.Bid + s.Ask) / 2, pk = round(low ? m * 0.3 : m * 1.9, s.Digits), dist = x.L ? x.L.SlD : x.D * (x.E - x.Sl);
-    const r = Mod(o, pk, round(pk - x.D * dist, s.Digits), null, x.L ? x.L.Exp : null, s.VolumeInUnitsMin, false); if (r.ok) { delete R.ordFails[o.Id]; Print(`📦 #${o.Id} : retourne en réserve, ${why}`); } else Fail(o, 'à remettre en réserve, refusé');
+    const r = Mod(o, pk, round(pk - x.D * dist, s.Digits), null, x.L ? x.L.Exp : x.End > 0 ? x.End : null, s.VolumeInUnitsMin, false); if (r.ok) { delete R.ordFails[o.Id]; Print(`📦 #${o.Id} : retourne en réserve, ${why}`); } else Fail(o, 'à remettre en réserve, refusé');
   }
   function Lines() { const fols = Fols(), hit = Hit(); for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment) || Doomed(o, hit)) continue; if (V6 && IsRes(o.Comment) && (Held(o, sym()) || R.deny.has(Cid(o.Comment)))) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o, fols); } catch (e) { Fail(o, e.message); } } }
   Object.assign(R, {

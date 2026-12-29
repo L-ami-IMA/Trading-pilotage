@@ -21,6 +21,7 @@ TARD=[[0,30],[28,30],[34,-3],[45,60],[55,90]]; AVT=[[0,30],[12,0],[14,-3],[30,30
 D1=('Ton biseau est fini : entrée désactivée','Ton triangle est fini : entrée désactivée') # deux bords d'inclinaison très différente = triangle
 FIN=[('pointe passée pendant l’attente',{'k':'touch','nosl':1,'sa':3,'sb':123,'pts':TARD},D1),('entrée ailleurs, stop sur le biseau fini',{'k':'touch','hz':1,'sa':3,'sb':123,'pts':TARD},D1),('prix fixe, stop sur le biseau fini',{'k':'px','sa':3,'sb':123,'pts':TARD},''),
  ('entrée ailleurs, stop sur un biseau qui finit dans 1 h 20',{'k':'touch','hz':1,'sa':3,'sb':33,'pts':[[0,30],[82,30],[88,-3],[100,90],[105,90]]},D1),
+ ('stop sur un biseau, le prix arrive 10 min avant sa fin',{'k':'touch','hz':1,'sa':3,'sb':33,'pts':[[0,30],[66,30],[70,-3],[90,90],[95,90]],'back':85},'IN'),('robot v9, stop sur un biseau qui finit dans 1 h 20',{'k':'touch','hz':1,'sa':3,'sb':33,'js':'window.__RB_V9=1;','pts':[[0,30],[66,30],[70,-3],[90,90],[95,90]],'back':85},D1),
  ('oblique courte, le prix arrive après son bout',{'k':'touch','seg':2+20/180,'sa':3,'pts':TARD},'IN'),('oblique courte, cassure après son bout',{'k':'break','seg':2+10/180,'sa':3,'pts':[[0,-30],[14,-30],[17,12],[40,12],[55,95]]},'IN'),
  ('pointe passée en position',{'k':'touch','sa':3,'sb':59,'pts':AVT},'POS'),('pointe passée en position, suiveur',{'k':'touch','sa':3,'sb':59,'pts':AVT[:4]+[[45,60],[60,120],[75,60],[80,60]],'exit':{'m':'betrail','d':1,'be':1,'at':1.5}},'TR')] # sb 59 : pointe à + 43 min
 with sync_playwright() as pw:
@@ -30,7 +31,7 @@ with sync_playwright() as pw:
             for ex in ('a','ra','rf'): J.append((nom,o,d,ex,0))
     for k,(nom,o,att) in enumerate(FIN):
         for d in ((1,-1) if TOUT else (1-2*(k%2),)):
-            for ex in ('a','ra','rf')+(('f',) if o['k']=='px' else ()): J.append((nom,o,d,ex,att)) # f : ni appli ni robot, c'est cTrader qui retire
+            for ex in (('ra','rf') if 'js' in o else ('a','ra','rf')+(('f',) if o['k']=='px' else ())): J.append((nom,o,d,ex,att)) # f : ni appli ni robot, c'est cTrader qui retire
     if SEUL: J=[j for j in J if SEUL in j[0]]
     for i,(nom,o,d,ex,fin) in enumerate(J):
         if i%PART[1]!=PART[0]-1: continue
@@ -38,7 +39,7 @@ with sync_playwright() as pw:
         if fin==0:
             V={c:joue(b,{**o,'dir':d,'sa':3,'sb':9,'back':45,**({} if c=='entier' else {'cut':-120 if c=='avant' else 8})},ex) for c in (('entier','avant','pendant') if TOUT else ('entier','avant'))}; E=V['entier']['ev']
             T(f'{N} : raccourci ou non, pareil',E and E[0][0]=='IN' and E[-1][0]=='OUT' and all(v['ev']==E or pareil(v['ev'],E) for v in V.values()) and all(v['arm'].get('st')=='done' and not v['err'] and not v['ord'] for v in V.values()),{k:(v['ev'],v['arm'],v['st'],v['err'],v['ord']) for k,v in V.items()}); continue
-        cuts=(None,) if o.get('seg') else (None,-120); V=[joue(b,{**o,'dir':d,'back':45,**({} if c is None else {'cut':c})},ex) for c in cuts]
+        cuts=(None,) if o.get('seg') else (None,-120); V=[joue(b,{'back':45,**o,'dir':d,**({} if c is None else {'cut':c})},ex) for c in cuts]
         for c,r in zip(cuts,V):
             M=N+('' if c is None else ', raccourci'); E=r['ev']
             S=[x[2] for x in E if x[0]=='SL' and x[2] is not None]
