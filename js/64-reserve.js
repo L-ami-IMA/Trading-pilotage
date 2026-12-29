@@ -127,6 +127,10 @@ function rsSay(r) {
 
 const rsHot = r => ['ask', 'past'].includes(rsSay(r).k); /* attend une réponse de lui */
 
+/* le biseau ou le triangle dont elle se sert (entrée, stop, objectif) et l'heure où il finit */
+const rsFinM = r => { const z = !r.ln && ordRobot10() && rsFin(r); return z ? Math.floor(z.t / 6e4) : 0; }; /* fin écrite dans le plan d'une entrée à un prix (minutes), 0 = aucune */
+const rsFin = r => [r.ln && lnFin1(lnGeo(r.ln), r.inst), lkFin(r.ln ? r.ln.lk : r.lk, r.inst, r.exit)].filter(Boolean).sort((a, b) => a.t - b.t)[0] || null;
+
 /* ---------- le moteur ---------- */
 const rsCidHas = (x, c) => (ordCmt(x) + ' ').startsWith(`TP-app ${c} `);
 const rsNm = r => `${r.inst} : ton ${r.side > 0 ? 'achat' : 'ordre de vente'}`;
@@ -153,6 +157,7 @@ async function rsSettle() {
     }
     /* en réserve */
     const t = r.fid && trades.find(x => x.id === r.fid); if (r.fid && (!t || isExec(t) || isClosed(t) || (t.ctOrd && t.ctOrd.cid !== r.id))) { if (r.rob) await rsPull(r); await rsSave(r.id, null); continue; } /* la fiche a été prise autrement, effacée, ou porte une entrée plus récente : jamais deux entrées pour une fiche */
+    { const z = rsFin(r); if (z && Date.now() > z.t) { await rsEnd(r, 'fin', `Sortie de la réserve : ton ${z.nm} est fini`); toast(`${rsNm(r)} sort de la réserve, ton ${z.nm} est fini.`); continue; } }
     if (r.ln && Date.now() > r.ln.exp) { await rsEnd(r, 'exp', 'Sortie de la réserve : sa durée est passée'); toast(`${rsNm(r)} sort de la réserve, sa durée est passée.`); continue; }
     if (r.hx && r.hx.at && Date.now() > r.hx.at - 6e4) { await rsEnd(r, 'hx', 'Sortie de la réserve : l’heure de sortie prévue est passée'); toast(`${rsNm(r)} sort de la réserve, son heure de sortie est passée.`); continue; }
     let out = false; for (const k of rsMates(r)) { const m = k.startsWith('r:') ? rsGet(k.slice(2)) : null; if (m) { if (m.st === 'in') { out = true; break; } continue; } if (k.startsWith('r:') || gfLive(k)) continue; if (await gfIn(k)) { out = true; break; } await rsSave(r.id, { duo: (r.duo || []).filter(x => x !== k) }); /* retirée sans être partie : plus de lien */ }
@@ -183,13 +188,13 @@ async function rsArmPx(r) {
   const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side; if (r.lk && (r.lk.sl || r.lk.tp)) await fmFor(r.inst, ...lkGeos(r));
   let sl = r.sl, tp = r.tp; const D0 = Math.abs(r.px - r.sl), vs = r.lk && r.lk.sl ? lkAt(r.lk.sl, r.inst) : NaN, vt = r.lk && r.lk.tp ? lkAt(r.lk.tp, r.inst) : NaN;
   if (d * (r.px - vs) >= D0 / 4 && d * (r.px - vs) <= D0) sl = ordRound(vs, dg); if (d * (vt - r.px) > 0) tp = ordRound(vt, dg); /* leurs lignes ont bougé pendant l'attente ; jamais un stop plus loin que prévu */
-  const fol = lkFol(r.lk, r.exit, Math.abs(r.px - sl)), cid = 'q' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(r.exit, Math.abs(r.px - sl)), now = Date.now();
+  const fin = lkFin(r.lk, r.inst, r.exit), fol = lkFol(r.lk, r.exit, Math.abs(r.px - sl)), cid = 'q' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(r.exit, Math.abs(r.px - sl)), now = Date.now();
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: S.id, ...(r.stp ? ordStopReq(S, r.px, sl) : { orderType: 2, limitPrice: r.px }), tradeSide: d > 0 ? 1 : 2, volume: ordVol(r.lot, S), stopLoss: sl, label: 'Trading-pilotage', comment, clientOrderId: cid };
-  if (tp > 0 && r.exit.m === 'tp') req.takeProfit = tp; if (r.exit.m === 'trail' && r.exit.d === 1) req.trailingStopLoss = true;
+  if (tp > 0 && r.exit.m === 'tp') req.takeProfit = tp; if (r.exit.m === 'trail' && r.exit.d === 1) req.trailingStopLoss = true; if (fin) { req.timeInForce = 1; req.expirationTimestamp = Math.round(fin.t); }
   if (ordRobotCut()) await Promise.race([arMark(S), new Promise(z => setTimeout(z, 3000))]).catch(() => { });
   const c = await ordC(); await c.fresh();
   const R1 = rsGet(r.id); if (!R1 || R1.st !== 'res' || OR.rec !== OR.gen || rsStop(R1)) return; /* tout a pu changer pendant ces attentes : dernière vérification, juste avant l'envoi */
-  await ctSave({ orRes: { ...CT.orRes, [r.id]: { ...R1, st: 'go', cid, sendAt: now } }, orSent: { ...(CT.orSent || {}), [cid]: { at: new Date(now).toISOString(), fid: r.fid, inst: r.inst, d, lot: r.lot, sl, tp: tp > 0 ? tp : NaN, px: r.px, exit: r.exit, kind: r.stp ? 'stop' : 'limit', fol, ag: r.ag, ...(r.sf ? { sf: r.sf } : {}) } } }); RS.C = null;
+  await ctSave({ orRes: { ...CT.orRes, [r.id]: { ...R1, st: 'go', cid, sendAt: now } }, orSent: { ...(CT.orSent || {}), [cid]: { at: new Date(now).toISOString(), fid: r.fid, inst: r.inst, d, lot: r.lot, sl, tp: tp > 0 ? tp : NaN, px: r.px, exit: r.exit, kind: r.stp ? 'stop' : 'limit', fol, ...(fin ? { fin: fin.nm } : {}), ag: r.ag, ...(r.sf ? { sf: r.sf } : {}) } } }); RS.C = null;
   let R0; try { R0 = await c.send(OR_PT.NEW, req, 20000); ordExec(R0); }
   catch (e) {
     if (e.lost || e.timeout) { R0 = await ordRecover(c, comment); if (!R0) throw e; } /* pas de réponse : `rsSettle` relira cTrader avant toute autre décision */
@@ -261,13 +266,13 @@ async function rsGive(r) {
   const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side, f = v => String(+(+v).toFixed(6)), now = Date.now(), cid = 'v' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), risk = rsRisk(r); if (!(risk > 0)) return;
   const R = ` R${f(risk.toFixed(risk < 10 ? 2 : 0))}`, line = !!r.ln, low = line ? d > 0 : (d > 0) !== !!r.stp, D0 = line ? r.ln.slD0 : Math.abs(r.px - r.sl), sid = line ? 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5) : '', s = line ? { ...r.ln, slD: r.ln.slD0, sid, fid: r.fid } : null; let cm;
   if (line) { await fmFor(r.inst, lnGeo(s), ...lkGeos(s)); cm = lnPlanFit(s, cid, 100 - R.length); }
-  else cm = `TP-app ${cid}${ordExitTok(r.exit, D0)} P=${r.stp ? 's' : 'l'},${f(r.px)},${f(r.sl)},${r.exit.m === 'tp' && r.tp > 0 ? f(r.tp) : ''},${f(r.lot)},${Math.floor(r.at / 6e4).toString(36)}`;
+  else cm = `TP-app ${cid}${ordExitTok(r.exit, D0)} P=${r.stp ? 's' : 'l'},${f(r.px)},${f(r.sl)},${r.exit.m === 'tp' && r.tp > 0 ? f(r.tp) : ''},${f(r.lot)},${Math.floor(r.at / 6e4).toString(36)}${rsFinM(r) ? ',' + rsFinM(r).toString(36) : ''}`;
   if (!cm || (cm + R).length > 100) throw new Error('plan trop long pour le robot');
   if (!(ordQuote(S.id).ask > 0)) { await ordSubNeeded(S.id); for (let i = 0; i < 16 && !(ordQuote(S.id).ask > 0); i++) await new Promise(z => setTimeout(z, 250)); } const q = ordQuote(S.id), m = (q.bid + q.ask) / 2; if (!(m > 0)) throw new Error('Prix pas encore reçu');
   const pk = ordRound(low ? m * .3 : m * 1.9, dg), c = await ordC(); await c.fresh(); const cur = rsGet(r.id); if (!cur || cur.st !== 'res' || cur.rob || cur.pk) return;
-  await ctSave({ orRes: { ...CT.orRes, [r.id]: { ...cur, pk: cid, pkAt: now, sid, gj: line ? rsGeo(s) : '' } }, orSent: { ...(CT.orSent || {}), [cid]: { at: new Date(now).toISOString(), fid: r.fid, inst: r.inst, d, lot: r.lot, sl: line ? NaN : r.sl, tp: line || !(r.tp > 0) ? NaN : r.tp, ...(line ? { ln: sid } : { px: r.px }), exit: r.exit, kind: line ? 'line' : r.stp ? 'stop' : 'limit', robot: true, fol: line ? r.ln.lk : lkFol(r.lk, r.exit, D0), ag: r.ag, ...(r.sf ? { sf: r.sf } : {}) } },
+  await ctSave({ orRes: { ...CT.orRes, [r.id]: { ...cur, pk: cid, pkAt: now, sid, gj: line ? rsGeo(s) : '', gz: rsFinM(r) } }, orSent: { ...(CT.orSent || {}), [cid]: { at: new Date(now).toISOString(), fid: r.fid, inst: r.inst, d, lot: r.lot, sl: line ? NaN : r.sl, tp: line || !(r.tp > 0) ? NaN : r.tp, ...(line ? { ln: sid } : { px: r.px }), exit: r.exit, kind: line ? 'line' : r.stp ? 'stop' : 'limit', robot: true, fol: line ? r.ln.lk : lkFol(r.lk, r.exit, D0), ag: r.ag, ...(r.sf ? { sf: r.sf } : {}) } },
     ...(line ? { orLines: { ...lnPrune(), [sid]: { ...s, state: 'held', robot: true, cid, rcid: cid, orderId: '', phase: r.kind === 'retest' ? 'break' : '', at: new Date(now).toISOString(), msg: '', ag: r.ag, ...(r.sf ? { sf: r.sf } : {}) } } } : {}) }); RS.C = null;
-  try { ordExec(await c.send(OR_PT.NEW, { ctidTraderAccountId: Number(CT.acc), symbolId: S.id, ...(!line && r.stp ? { ...ordStopReq(S, pk, pk - d * D0) } : { orderType: 2, limitPrice: pk }), tradeSide: d > 0 ? 1 : 2, volume: S.minVol || S.stepVol || 1, stopLoss: ordRound(pk - d * D0, dg), timeInForce: 1, ...(line ? { expirationTimestamp: Math.round(r.ln.exp) } : {}), label: 'Trading-pilotage', comment: cm + R, clientOrderId: cid }, 20000)); }
+  try { ordExec(await c.send(OR_PT.NEW, { ctidTraderAccountId: Number(CT.acc), symbolId: S.id, ...(!line && r.stp ? { ...ordStopReq(S, pk, pk - d * D0) } : { orderType: 2, limitPrice: pk }), tradeSide: d > 0 ? 1 : 2, volume: S.minVol || S.stepVol || 1, stopLoss: ordRound(pk - d * D0, dg), timeInForce: 1, ...(line ? { expirationTimestamp: Math.round(r.ln.exp) } : (z => z ? { expirationTimestamp: Math.round(z.t) } : {})(rsFin(r))), label: 'Trading-pilotage', comment: cm + R, clientOrderId: cid }, 20000)); }
   catch (e) { if (!e.lost && !e.timeout) { if (!line && r.stp && !ordSlimOff() && ordNoSlim(e)) await ctSave({ noSlim: Date.now() }); await rsPull(rsGet(r.id)).catch(() => { }); await rsSave(r.id, { pk: '', sid: '', robKo: Date.now() }); } throw e; } /* sans réponse : `rsRob` relit avant toute autre décision */
   await rsSave(r.id, { pk: '', rob: true, cid, robKo: 0 }); if (r.hx) await hxSave({ hx: r.hx, inst: r.inst }, 'c:' + cid); folSoon(200);
 }
@@ -285,15 +290,16 @@ async function rsRob(r) {
     if (r.pk && ordLostWait(r.pkAt)) return false; /* sans réponse : il peut encore arriver */
     if (r.pk) { if (L && L.state === 'held') { const A = { ...CT.orLines }; delete A[r.sid]; await ctSave({ orLines: A }); } await rsSave(r.id, { pk: '', sid: '', robKo: 0 }); return false; } /* l'envoi n'était pas arrivé */
     if (L && lnActive(L) && L.cid !== r.cid) { await rsSave(r.id, { rob: false }); return false; } /* ligne déplacée une fois armée : elle suit maintenant le chemin habituel */
-    const known = daList().some(x => ['c:' + c, 'l:' + r.sid].includes(x.id)), mate = await rsMateIn(r), tr = lnTrace(c), tw = tr && lnTraceWhy(tr, r.side), why = mate ? '' : tw ? tw.t : L && ['invalid', 'expired'].includes(L.state) ? L.msg || '' : ''; /* la vraie raison : écrite par le robot, ou déjà lue par la ligne */
+    const known = daList().some(x => ['c:' + c, 'l:' + r.sid].includes(x.id)), mate = await rsMateIn(r), tr = lnTrace(c), tw = tr && lnTraceWhy(tr, r.side), why = mate ? '' : tw ? lnFinWhy(r.ln, tw.t) : L && ['invalid', 'expired'].includes(L.state) ? L.msg || '' : ''; /* la vraie raison : écrite par le robot, ou déjà lue par la ligne */
     if (L && ['held', 'wait', 'placed', 'broken'].includes(L.state)) await ctSave({ orLines: { ...CT.orLines, [r.sid]: { ...L, state: 'expired', robot: false, orderId: '', msg: why || 'Retirée', end: new Date().toISOString() } } });
     await rsSave(r.id, { rob: false, cid: '', pk: '' }); const g = rsGet(r.id); if (known) { if (r.fid) await rsFiche(r.fid, '', { status: 'gone' }); await rsSave(r.id, null); return false; }
     if (tr) await gfDrop(tr).catch(() => { });
     if (why) { await rsEnd(g, '', why); toast(`${rsNm(r)} n’est plus en réserve. ${why}.`); return false; } /* scénario terminé : rien à réarmer */
+    const z = rsFin(r); if (!mate && z && Date.now() > z.t - 6e4) { await rsEnd(g, 'fin', r.st === 'armed' ? `Ton ${z.nm} est fini : entrée désactivée` : `Sortie de la réserve : ton ${z.nm} est fini`); toast(`${rsNm(r)} : ton ${z.nm} est fini, l’entrée est désactivée.`); return false; } /* cTrader l'a retirée à l'heure */
     const old = r.ln && Date.now() > r.ln.exp - 6e4; await rsEnd(g, mate ? 'duo' : old ? 'exp' : 'rv', mate ? 'Sortie de la réserve : l’autre des deux est partie' : old ? 'Sortie de la réserve : sa durée est passée' : 'Retirée chez cTrader'); toast(`${rsNm(r)} n’est plus en réserve : ${mate ? 'l’autre des deux est partie' : old ? 'sa durée est passée' : 'son ordre a été retiré chez cTrader'}.`); return false;
   }
   const h = rsHeld(o); if (h === null) { await ordSubNeeded(); return false; }
-  if (!ordRobot6() || !lnRobOk(r)) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
+  if (!ordRobot6() || !lnRobOk(r) || lnPlanNew(o)) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
     if (h) { await rsPull(r); return false; } if (L && lnActive(L)) { await rsSave(r.id, { rob: false }); return false; } await rsSave(r.id, { rob: false }); return false;
   }
   if (!h && r.st === 'res') { /* il l'a armée */
@@ -304,6 +310,7 @@ async function rsRob(r) {
     if (L && L.cid === c) await ctSave({ orLines: { ...CT.orLines, [r.sid]: { ...L, state: 'held', orderId: '' } } }); if (r.fid) await rsFiche(r.fid, 'De retour en réserve', { kind: 'res', status: 'reserve', orderId: '' }, r.id); await rsSave(r.id, { st: 'res', day: todayKey() }); toast(`${rsNm(r)} retourne en réserve : plus assez de place.`); renderAll(); return false;
   }
   if (h && r.ln && L && rsGeo(r.ln) !== r.gj) { await rsPull(r); return false; } /* tu as déplacé la ligne : nouveau plan au tour suivant */
+  if (h && !r.ln && rsFinM(r) !== (r.gz || 0)) { await rsPull(r); return false; } /* tu as déplacé le biseau de son stop : nouvelle heure de fin, nouveau plan */
   return h;
 }
 /* ce que l'appli confie, puis l'autorisation du jour */
