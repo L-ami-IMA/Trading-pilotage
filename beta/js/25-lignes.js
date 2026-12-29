@@ -594,7 +594,7 @@ async function lnLimit(s, d, L, px, tol) {
   }
   /* prix déjà sur la ligne (à la tolérance près) : on entre au marché, une limite serait refusée */
   if (Number.isFinite(px) && sd * (px - price) <= 0) { if (Math.abs(px - price) <= tol && sd * (px - sl) >= s.slD / 4) return lnMarket(s, d, null); return; }
-  if (s.koT > now) return lnSave(s, { msg: s.koM });
+  if (lnNo(s)) return lnSave(s, { msg: s.koM });
   const cid = 'tp' + now.toString(36) + Math.random().toString(36).slice(2, 6), comment = 'TP-app ' + cid + ordExitTok(s.exit, s.slD);
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: sd, lot: s.lot, sl, tp, exit: s.exit, kind: 'limit', ln: s.sid, fol: s.lk } } });
   const req = { ctidTraderAccountId: Number(CT.acc), symbolId: s.symId, orderType: 2, tradeSide: sd > 0 ? 1 : 2, volume: ordVol(s.lot, S), limitPrice: price, stopLoss: sl, timeInForce: 1, expirationTimestamp: exp, label: 'Trading-pilotage', comment, clientOrderId: cid };
@@ -625,7 +625,7 @@ function lnLotFit(S, lot, D0, D) {
 /* cassure clôturée (ou contact immédiat) : au marché */
 async function lnMarket(s, d, bar) {
   const S = await ordSpecById(s.symId), dg = ordDg(S), sd = s.side, now = Date.now();
-  if (s.koT > now) return lnSave(s, { msg: s.koM });
+  if (lnNo(s)) return lnSave(s, { msg: s.koM });
   if (!await lnPull(s)) return;
   const unit = 10 ** (5 - dg), rel = v => Math.max(unit, Math.round(v * 1e5 / unit) * unit), pt = v => ordFmt(v, v >= 10 ? 0 : 1);
   const q = ordQuote(s.symId), ref = sd > 0 ? q.ask : q.bid, L = lnAt(d, now, s.inst); if (!(ref > 0) || !Number.isFinite(L)) return lnSave(s, { msg: 'Prix en direct en attente' });
@@ -653,11 +653,14 @@ async function lnExact(cid, po) {
 }
 /* juste avant tout envoi : désarmée ou terminée entre-temps = rien ne part */
 function lnGuard(s) { if (LN.off[s.sid] || !lnActive((CT.orLines || {})[s.sid])) throw new Error('Entrée désarmée : rien n’est parti.'); if ([s.cid, s.rcid, s.pk].some(k => lnPosOf(k))) throw new Error('Elle vient de se déclencher : rien n’est renvoyé.'); /* une position porte déjà son nom (le robot vient d'entrer) : à la porte de CHAQUE envoi (29/12) */ }
-/* cTrader refuse d'emblée (marge, stop trop près…) : nouvel essai dans 2, 10 puis 30 min, et c'est dit. Avant (29/12) : le même ordre repartait toutes les 15 s, en silence (FTMO : 2 000 demandes par jour) */
+/* cTrader refuse d'emblée (marge, stop trop près…) : nouvel essai dans 2, 10 puis 30 min, ou dès qu'une position se ferme (de la marge en moins de prise), et c'est dit.
+   Marché fermé = chaque minute ; occupé un instant = 20 s. Avant (29/12) : le même ordre repartait toutes les 15 s, en silence (FTMO : 2 000 demandes par jour) */
+const lnNo = s => s.koT > Date.now() && Object.keys(OR.pos).length >= (s.koP || 0);
 async function lnRefused(s, was, e) {
-  const shut = /MARKET_CLOSED|HOLIDAY|NO_QUOTES/i.test(`${e.code} ${e.message}`), n = shut ? s.koN || 0 : (s.koN || 0) + 1, T = Date.now() + (shut ? 1 : [2, 10, 30][Math.min(2, n - 1)]) * 6e4, why = ordHuman(e).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').replace(/\.$/, ''); e.said = 1;
-  const M = `cTrader refuse l’entrée : ${why[0].toLowerCase() + why.slice(1)}. Nouvel essai ${gfClk(T)}`; await lnSave(s, { ...was, sendAt: 0, koN: n, koT: T, koM: M, msg: M });
-  if (n === 1 && !shut) { ordVib([60, 40, 60]); toast(`${s.inst} : ${M}.`, true); } /* marché fermé : chaque minute, pour ne pas manquer l'ouverture */
+  const c = `${e.code} ${e.message}`, shut = /MARKET_CLOSED|HOLIDAY/i.test(c), soon = /PENDING_EXECUTION|LOCKED|FREQUENCY|NO_QUOTES|NOT_REACHABLE|MAINTENANCE/i.test(c), n = (s.koN || 0) + (shut || soon ? 0 : 1), T = Date.now() + (soon ? 20 : shut ? 60 : [120, 600, 1800][Math.min(2, n - 1)]) * 1e3;
+  const why = ordHuman(e).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').replace(/\.$/, ''), M = `cTrader refuse l’entrée : ${why[0].toLowerCase() + why.slice(1)}. Nouvel essai ${soon ? 'dans quelques secondes' : gfClk(T)}`; e.said = 1;
+  await lnSave(s, { ...was, sendAt: 0, koN: n, koT: T, koP: Object.keys(OR.pos).length, koM: M, msg: M });
+  if (n === 1 && !shut && !soon) { ordVib([60, 40, 60]); toast(`${s.inst} : ${M}.`, true); }
 }
 function lnGo(s, job) { const w = job.catch(() => { }).then(() => { if (LN.go[s.sid] === w) delete LN.go[s.sid]; }); LN.go[s.sid] = w; return job; }
 /* envoi noté AVANT de partir (n° à nous) : si la réponse se perd, lnResolve retrouve l'ordre au lieu d'en envoyer un 2ᵉ ; refus net = on efface la note */
@@ -862,7 +865,7 @@ async function lnRest(s) {
 /* phrase d'état, courte (étiquette du graphique) ou complète (onglet En cours) */
 function lnStateTxt(s, short) {
   if (s.quit) return short ? 'bientôt désarmée' : s.msg;
-  if (s.koT > Date.now()) return short ? 'refusée pour l’instant' : s.koM;
+  if (lnNo(s)) return short ? 'refusée pour l’instant' : s.koM;
   if ((s.sendAt && !s.orderId && Date.now() - s.sendAt > 5e3) || (s.pk && Date.now() - s.pkAt > 5e3)) return short ? 'sans réponse' : 'Pas de réponse de cTrader. Je vérifie avant tout nouvel envoi';
   if (s.tb && s.robot) return short ? '☁️ un instant' : s.tbW ? 'L’appli reprend cette entrée au robot. Quelques secondes.' : 'Le robot reçoit ton nouveau plan. Garde l’appli ouverte quelques secondes.';
   if (s.robot && s.state === 'placed') return short ? '☁️ ordre posé' : `☁️ Ordre posé par le robot à ${ordFmt(s.ordPx, ordDg(OR.spec[s.symId]))}${lnOblique(s.geo) ? ' · il le fait suivre la ligne' : ''}`;
@@ -883,7 +886,7 @@ function lnCardHtml(s) {
     const pt = v => ordFmt(v, v < 10 ? 1 : 0) + ' pts';
     const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5)), tp = lnTpD(s), at = (l, st) => l ? l.fix ? '<small>à ton prix, fixe</small>' : `<small>${lnIc(l.geo)} ${st && lkFixe(l.geo, s.side) ? 'fixe une fois en position' : l.m > 0 ? lkMTxt(l.m) + ' pts derrière sa ligne' : 'suit sa ligne'}</small>` : '';
     return `<div class="or-pos ln"><div class="or-pos-h"><span class="or-who">${cvIc2(s.side)}<b>${esc(s.inst)}</b><small>${ordLotTxt(s.lot)} lot${s.lot >= 2 ? 's' : ''}, ${({ touch: 'au contact', break: 'sur cassure ' + s.ut, retest: 'au retour ' + s.ut })[s.kind]}</small></span><span class="or-pl"><b>${h >= 1 ? h + ' h' : 'fin'}</b><small>${h >= 1 ? 'restantes' : 'bientôt'}</small></span></div>
-      <p class="ln-st">${cvIc(s.robot ? 'cloud' : 'phone')}<span><b>${esc(lnStateTxt(s).replace('☁️ ', ''))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
+      <p class="ln-st${lnNo(s) ? ' ko' : ''}">${cvIc(lnNo(s) ? 'warn' : s.robot ? 'cloud' : 'phone')}<span><b>${esc(hmNb(lnStateTxt(s).replace('☁️ ', '')))}</b><small>${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</small></span></p>
       <div class="or-facts"><span class="e"><small>entrée</small><b>${lnIc(s.geo)} ${esc(lnGn(s.geo))}</b></span><span class="sl"><small>stop</small><b>${pt(s.slD)}</b>${at(s.lk && s.lk.sl, 1)}</span><span class="tp"><small>objectif</small><b>${tp > 0 ? `${frN(tp / s.slD, 1).replace(',0', '')} R` : 'suiveur'}</b>${at(s.lk && s.lk.tp)}</span></div>${exWaitLine(exLn(s), !(ordNum(s.slD) > 0))}${gfCard('s:' + s.sid)}
       ${LN.off[s.sid] ? '<div class="or-sending">Je la retire de cTrader…</div>' : `<div class="or-closes">${exGraphBtn('l' + s.sid)}${typeof opPrepBtn === 'function' ? opPrepBtn(s) : ''}<button type="button" class="or-hold sm" data-hold="lnoff" data-sid="${s.sid}" data-ms="700"><span class="or-hold-fill"></span><b>Désarmer</b><small>maintiens</small></button></div>`}</div>`;
 }

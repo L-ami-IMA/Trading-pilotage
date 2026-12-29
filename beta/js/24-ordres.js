@@ -158,7 +158,7 @@ function ordRobotNote() { rbNote(); if (ordRobotAlive() && Date.now() - toTs(CT.
 /* bandeau d'état du robot (seulement s'il a déjà été vu une fois : pas de bruit avant son installation) */
 function ordRobotHtml() {
   const r = ordRobot();
-  if (r && Date.now() - r.at > OR_HB_SOON) { const m = Math.round((Date.now() - r.at) / 6e4); return `<div class="or-robot wait">${cvIc('cloud')}<span><b>Robot en retard</b><small>Dernière nouvelle il y a ${m} min, une toutes les 10 min d’habitude. Il a encore tes entrées. Sans nouvelle dans ${Math.max(1, Math.ceil((r.at + OR_HB_LATE - Date.now()) / 6e4))} min, l’appli les reprend.</small></span></div>${rbTillHtml()}`; }
+  if (r && Date.now() - r.at > OR_HB_SOON) { const m = Math.round((Date.now() - r.at) / 6e4); return `<div class="or-robot wait">${cvIc('cloud')}<span><b>Robot en retard</b><small>Pas de nouvelle depuis ${m} min. Il garde tes entrées. Toujours rien dans ${Math.max(1, Math.ceil((r.at + OR_HB_LATE - Date.now()) / 6e4))} min : l’appli les reprend.</small></span></div>${rbTillHtml()}`; }
   if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 8 ? `. Mise à jour à faire (version 8) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', r.v < 6 ? 'ta réserve' : '', 'les règles de Cassure'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
   const h = ordHb(); if (h) return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot muet</b><small>Plus de nouvelles depuis ${Math.round((Date.now() - h.at) / 6e4)} min. L’appli surveille tant qu’elle est ouverte. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
@@ -737,12 +737,13 @@ function ordSendBox(X) {
   const T = OT;
   /* appui en cours : le bouton ne bouge plus (sinon le doigt tient un bouton remplacé) ; un manque qui apparaît l'annule */
   if (OR.hold && box.contains(OR.hold.el)) { if (!X.miss.length) return; ordHoldCancel(); }
-  const h = T.state === 'sending' ? '<div class="or-sending">Envoi à cTrader…</div>' : T.state === 'err' ? `<div class="or-err">${cvIc('warn')}<span>${esc((T.errMsg || 'Refusé').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, ''))}</span></div>${ordHoldHtml(X)}` : ordHoldHtml(X);
+  const h = T.state === 'sending' ? '<div class="or-sending">Envoi à cTrader…</div>' : T.state === 'err' ? `<div class="or-err">${cvIc('warn')}<span>${esc(hmNb((T.errMsg || 'Refusé').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')))}</span></div>${ordHoldHtml(X)}` : ordHoldHtml(X);
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 function ordHoldHtml(X) {
   if (OT.mode === 'plan') { const bad = X.miss.find(m => /mauvais côté/.test(m)), ok = !bad && X.d && Number.isFinite(X.ref) && Number.isFinite(X.sl);
     return `<button type="button" class="or-planok${bad ? ' bad' : ok ? ' ok ' + (X.d > 0 ? 'buy' : 'sell') : ''}" data-or="close"><b>${bad ? esc(bad) : ok ? `${cvIc2(X.d)}Garder dans ma fiche` : 'Fermer'}</b>${ok ? `<small>${X.d > 0 ? 'Achat' : 'Vente'}, stop à ${ordFmt(X.dist, X.dist >= 10 ? 0 : Math.min(X.dg, 1))} pts${Number.isFinite(X.rr) && X.rr > 0 ? `, vise ${frN(X.rr, 1).replace(',0', '')} R` : ''}</small>` : ''}</button>`; }
+  const w = CT.orLost && !OR.fly ? ordLostWait(CT.orLost.at) : 0; if (w) return `<div class="or-sending">Je vérifie ton dernier envoi… ${w} s</div>`; /* il peut encore arriver : pas de bouton à toucher */
   if (X.miss.length) return `<button type="button" class="or-hold off" disabled><b>${esc(X.miss[0])}</b></button>`;
   if (OT.pick || (ordFoc(OT) && sfNext(OT))) return `<button type="button" class="or-next" data-or="next">${OT.pick === 'tp' && !Number.isFinite(X.tp) ? 'Continuer sans objectif' : 'Continuer'}</button>`; /* un réglage est ouvert : d'abord le finir */
   if (sfNext(OT)) return sfAskHtml(OT); /* sans fiche : trois touches d'abord (36-envie.js) */
@@ -928,7 +929,8 @@ async function ordLostGate(T) {
 const ordLostTxt = n => `Ton envoi d’avant est resté sans réponse et peut encore arriver. Je surveille : dans ${n} s, tu sauras s’il faut le renvoyer.`;
 /* tout seul : trouvé = dit tout de suite ; toujours rien après `LOST_MS` = il n'est jamais arrivé, le ticket est libre et la réserve reprend */
 async function ordLostAuto() {
-  const W = CT && CT.orLost; if (!W || OR.lostBusy || OR.fly || !ordOn() || document.hidden || OR.hold || (OT && OT.state === 'sending') || Date.now() < (OR.lostN || 0)) return;
+  const W = CT && CT.orLost; if (W && OT && OR.sheet && !OR.hold && OT.state !== 'sending') ordCalc(); /* le compte à rebours */
+  if (!W || OR.lostBusy || OR.fly || !ordOn() || document.hidden || OR.hold || (OT && OT.state === 'sending') || Date.now() < (OR.lostN || 0)) return;
   if (!OR.c || OR.rec !== OR.gen) { ordEnsure(); return; }
   OR.lostBusy = true;
   try {
@@ -938,7 +940,7 @@ async function ordLostAuto() {
     await ctSave({ orLost: null }); const T = OT, txt = `Ton dernier envoi ${W.inst} n’était pas arrivé chez cTrader. Rien n’est parti.`; if (T && T.state === 'err' && T.inst === W.inst && T.side === W.d) { T.errMsg = txt + ' Tu peux le renvoyer.'; ordCalc(); } toast(txt);
   } catch { OR.lostN = Date.now() + 15e3; } finally { OR.lostBusy = false; } /* cTrader n'a pas répondu : on ne le harcèle pas */
 }
-setInterval(() => { ordLostAuto(); }, 3000);
+setInterval(() => { ordLostAuto(); }, 1000);
 /* le bouton ne se redessine pas sous le doigt : ce qui est devenu « hors de tes règles » PENDANT l'appui se voit ici. Avant (29/12), l'ordre partait avec 0,8 s au lieu de 2 s. */
 function ordHeld(h, T, X) {
   if (!h || !h.dataset) return ''; const w = Number(h.dataset.ms) < 2000 && X.warn.find(x => x.heavy); if (w) return w.t;
@@ -998,7 +1000,7 @@ async function ordSend(h) {
   } catch (e) {
     T.state = 'err'; const no = !!e.no && !e.timeout && !e.lost; if (sentAt) { if (no) await clear(); else await ctSave(lost()).catch(() => { }); } /* refus net de cTrader = rien n'est passé. Tout le reste, même une erreur à nous après l'envoi : on vérifiera */
     if (req.orderType === 6 && !e.timeout && !e.lost && ordNoSlim(e)) { await ctSave({ noSlim: Date.now() }).catch(() => { }); T.errMsg = 'cTrader refuse la limite d’écart ici. Rien n’est parti. Regarde l’avertissement, puis maintiens à nouveau : un ordre simple partira.'; ordVib([60, 40, 60]); ordCalc(); toast(T.errMsg, true); return; }
-    T.errMsg = sentAt && !no ? 'Pas de confirmation de cTrader. L’ordre est peut-être passé : je vérifie, ne le renvoie pas.' : ordHuman(e);
+    T.errMsg = sentAt && !no ? 'Pas de réponse de cTrader. Ton ordre est peut-être passé : je vérifie, tu n’as rien à faire.' : ordHuman(e);
     ordVib([60, 40, 60]); ordCalc(); toast(T.errMsg, true);
   } finally { OR.fly = false; }
 }
