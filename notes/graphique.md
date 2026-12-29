@@ -159,6 +159,16 @@
   · PETITE VUE (`81-petite-vue.js`) : fermée au départ. « Vue D1 » en haut à gauche l'ouvre, un toucher dessus la referme, son nom change l'UT (gardé par UT, `CT.cvMi`). Ses bougies (`rdBars`), ses traits au propre, le cadre clair = ce qu'il regarde en grand. Reste en grand si ouverte ; absente du ticket, des photos et en W1.
   · Case du réticule : sous la petite vue ; en bas si le réticule passe là. Réticule posé = les autres boutons du graphique s'effacent.
 
+## Le graphique se range
+
+- LE GRAPHIQUE SE RANGE (29/12, 16 h, son « Oui, mais avant fais quelques tests de ce type »). Essais : `tests/ranger.py` (40 échecs sur la version d'avant).
+  · `cvBare(all)` (23) : trait choisi, réticule, style, liste des marchés, question en suspens (`mvOff`), note en cours s'en vont. Appelé quand le ticket s'ouvre (`ordOpen`), quand il commence à attendre un niveau (`ordPickRoom`), par « J'attends » et par la photo. Fermer le graphique fait pareil.
+    `all` = l'outil en main aussi. Ticket déjà ouvert : flèche et note sont reposées, un outil qui trace une ligne reste (tracer la ligne du stop = la choisir).
+    Avant : après « Entrer sur cette ligne », la barre du trait cachait 30 % du graphique ; en visant son stop on touchait « Dupliquer » ou « Supprimer ». Le trait déjà choisi ne pouvait pas devenir le stop. Le réticule mangeait le premier toucher.
+  · Réticule ouvert par un doigt trop lent pendant qu'on vise : le toucher suivant pose le niveau.
+  · Échelle à la main sans un quart d'écran libre du côté du stop ou de l'objectif : elle redevient automatique. Sinon la sienne reste.
+  · Tout nouveau panneau posé sur le graphique : le fermer dans `cvBare`, et une ligne dans `tests/ranger.py`.
+
 ## D'un marché à l'autre
 
 - GLISSER SUR LE NOM DU MARCHÉ (28/12, 23 h 49, son « Fais le numéro 3 » ; `uiInit`, `46-ut-palette.js`). Essais : `tests/marche.py`.

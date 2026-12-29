@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v23`, publiée le 29/12 à 13 h 34. La bêta a en plus une seule chose, l'affichage de sa tablette (29/12, voir `ecrans.md`), à publier avec son accord. Pour le reste : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v23`, publiée le 29/12 à 13 h 34. La bêta a en plus : l'affichage de sa tablette (29/12, voir `ecrans.md`) et « Le graphique se range » (29/12, voir `graphique.md`). Pour le reste : « dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - **Robot v9 prêt, il l'installe lui-même** (dit le 29/12, 13 h 29). Pas confirmé. D'ici là, l'appli garde les cassures elle-même, ouverte. À faire sans rien en attente, ou appli FERMÉE pendant l'échange : une entrée que l'appli a déjà posée sur sa ligne ne repasse pas au robot (`lnTick` ne confie que celles sans ordre), et sur une oblique son ordre expire 15 min après la fermeture de l'appli. À corriger s'il le demande.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
 - Robot : v6, en marche dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader l'arrête seul vers le 1er janvier : à relancer depuis cTrader Mobile → Algo.

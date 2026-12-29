@@ -70,7 +70,7 @@ function wtStart() {
   if (!ctReady()) { toast('Connecte d’abord ton compte : Réglages, cTrader.', true); return; }
   if (document.activeElement) document.activeElement.blur(); let w = wtForm(); if (OR.sheet) ordClose();
   WT.on = w ? { ...w } : { inst, k: 'touch', ut: '' }; ID.sel = '';
-  chartOpen(); cvSet(inst, w && w.k !== 'touch' ? w.ut : CV.ut); CV.off = 0; CV.ym = null; CV.sel = null; CV.tool = null; CV.el.classList.add('wt'); if (w) OR.posFit = { inst: inst.toUpperCase(), v: [wtAt(w, Date.now())].filter(Number.isFinite) };
+  chartOpen(); cvSet(inst, w && w.k !== 'touch' ? w.ut : CV.ut); CV.off = 0; CV.ym = null; cvBare(true); CV.el.classList.add('wt'); if (w) OR.posFit = { inst: inst.toUpperCase(), v: [wtAt(w, Date.now())].filter(Number.isFinite) };
   cvDrChrome(); idChrome(); cvHintSync(); cvDirty();
 }
 function wtStop() { WT.on = null; if (CV.el) CV.el.classList.remove('wt'); if (CV.on) { idChrome(); cvHintSync(); cvDirty(); } }
