@@ -1731,7 +1731,7 @@ body.cv-lock .or-panel{max-height:62vh}
 .or-soft{width:100%;min-height:44px;padding:0 14px;border:0;border-radius:15px;background:var(--or-s1);color:#cfdcec;font-size:14.5px;font-weight:700}.or-soft.go{background:#2f81e0;color:#fff}
 .or-sending{padding:16px;text-align:center;border-radius:18px;background:#17304f;color:#cfe4ff;font-weight:700;animation:orPulse 1.2s ease-in-out infinite}
 @keyframes orPulse{50%{opacity:.6}}
-.or-err{display:flex;gap:9px;margin-bottom:7px;padding:9px 12px;border-radius:14px;background:#3b1b22;color:#ffc3ca;font-size:13px;line-height:1.35}
+.or-err{display:flex;gap:9px;margin-bottom:7px;padding:9px 12px;border-radius:14px;background:#3b1b22;color:#ffc3ca;font-size:13px;line-height:1.35}.or-err.wait{background:#2f220c;color:#ffd99a}
 /* trois chiffres côte à côte, chacun à sa couleur (stop, entrée, objectif) */
 .or-facts{display:flex;justify-content:space-between;gap:8px;width:100%;font-variant-numeric:tabular-nums}
 .or-facts span{display:flex;flex-direction:column;align-items:center;min-width:0;line-height:1.25}.or-facts span:first-child{align-items:flex-start}.or-facts span:last-child{align-items:flex-end}

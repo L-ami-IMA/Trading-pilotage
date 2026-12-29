@@ -719,7 +719,8 @@ async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi', by = 
       await ordC(); await ordReconcile(); await gone();
       if (!OR.ord[s.orderId]) { const o = Object.values(OR.ord).find(x => [s.cid, s.pk].some(k => k && (ordCmt(x) + ' ').startsWith('TP-app ' + k + ' '))); if (o) s = await lnSave(s, { orderId: String(o.orderId) });
         else { const n = Math.max(s.sendAt ? ordLostWait(s.sendAt) : 0, s.pk ? ordLostWait(s.pkAt) : 0); /* envoi sans réponse : il peut encore arriver. Plus rien ne part, et elle sera désarmée quand c'est sûr */
-          if (n) { await lnSave(s, { quit: [why, by, hit], msg: 'Désarmée dans un instant : un envoi sans réponse peut encore arriver' }); setTimeout(() => lnTick().catch(() => { }), n * 1000 + 300); throw new Error(`un envoi sans réponse peut encore arriver. Garde l’appli ouverte : je la désarme dans ${n} s, rien d’autre ne part.`); } } }
+          if (n) { await lnSave(s, { quit: [why, by, hit], msg: 'Désarmée dans un instant : un envoi sans réponse peut encore arriver' }); setTimeout(() => lnTick().catch(() => { }), n * 1000 + 300); throw new Error(`un envoi sans réponse peut encore arriver. Garde l’appli ouverte : je la désarme dans ${n} s, rien d’autre ne part.`); }
+          const dl = await lnDealOf(s, s.robot ? s.armT : s.sendAt || 0); if (dl) { await lnFilled(s, String(dl.positionId)); throw new Error('elle vient de se déclencher, et elle est déjà refermée.'); } } } /* son ordre n'est plus là : partie sans qu'on l'ait vu, et pas « désarmée » */
       if (OR.ord[s.orderId]) { await lnCancelOrder(s); if (s.robot) await new Promise(r => setTimeout(r, 800)); /* une entrée du robot déjà en route a le temps d'arriver */ await ordReconcile(); await gone(); if (OR.ord[s.orderId]) throw new Error('cTrader n’a pas retiré l’ordre.'); }
     }
     await lnStop(s, 'expired', why); await daKeep(daOfLine(s, by, hit)).catch(() => { });

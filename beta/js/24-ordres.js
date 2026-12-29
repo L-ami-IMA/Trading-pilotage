@@ -737,7 +737,7 @@ function ordSendBox(X) {
   const T = OT;
   /* appui en cours : le bouton ne bouge plus (sinon le doigt tient un bouton remplacé) ; un manque qui apparaît l'annule */
   if (OR.hold && box.contains(OR.hold.el)) { if (!X.miss.length) return; ordHoldCancel(); }
-  const h = T.state === 'sending' ? '<div class="or-sending">Envoi à cTrader…</div>' : T.state === 'err' ? `<div class="or-err">${cvIc('warn')}<span>${esc(hmNb((T.errMsg || 'Refusé').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')))}</span></div>${ordHoldHtml(X)}` : ordHoldHtml(X);
+  const h = T.state === 'sending' ? '<div class="or-sending">Envoi à cTrader…</div>' : T.state === 'err' ? `<div class="or-err${CT.orLost ? ' wait' : ''}">${cvIc('warn')}<span>${esc(hmNb((T.errMsg || 'Refusé').replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '')))}</span></div>${ordHoldHtml(X)}` : ordHoldHtml(X);
   if (box.dataset.h !== h) { box.dataset.h = h; box.innerHTML = h; }
 }
 function ordHoldHtml(X) {
