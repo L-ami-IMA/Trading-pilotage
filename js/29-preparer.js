@@ -48,9 +48,9 @@ function ppRatios() {
   const full = !lastFx || lastFx.full, self = $('tSelfP').querySelector('.chip.on');
   return {
     uts: ((ppV('tInstrument') ? 1 : 0) + 2 * nT / need) / 3,
-    read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= 15, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
+    read: ppRt([ppV('tEntryType'), ppV('tAnticip'), ppV('tReason').length >= RAISON_MIN, ...(conf ? [sigReal(ppV('tConfirm'))] : [])]),
     levels: fuWait() ? (ppV('tWatch') || ppV('tWaitWhat') ? 1 : .5) : ppRt([ppV('tDirection'), ppV('tEntryPlan'), ppV('tStop'), ppV('tTarget') || isTrailPlan(), ppV('tMode'), ppV('tLotPlan'), ppV('tRisk')]),
-    test: full ? ppRt([ppV('tProba'), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba')])
+    test: full ? ppRt([ppV('tProba') && fpPass(), ppV('tAnsMiss') && self, ppV('tPremortem').length >= 10 && ppV('tAccept'), ppV('tHonest')]) : ppRt([ppV('tProba') && fpPass(), ...(lastFx.mid ? [ppV('tAnsMiss') && self] : [])])
   };
 }
 /* ---------- le titre : ton trade tel qu'il est maintenant ---------- */
@@ -61,7 +61,7 @@ function ppHead(o) {
   if (set.length) { const w = dir ? (dir > 0 ? up : dn) : Math.max(up, dn), ag = dir ? (dir > 0 ? dn : up) : Math.min(up, dn), a = dir || up !== dn ? (dir || (up > dn ? 1 : -1)) > 0 ? '▲' : '▼' : ''; c.push([ag > w ? 'bad' : ag ? 'warn' : w ? 'ok' : '', `${w} UT sur ${set.length}${a ? ' ' + a : ''}`]); }
   if (o.exit) c.push(['ok', o.exit]);
   else if ([e, st, tp].every(Number.isFinite) && e !== st) { const bad = dir && (dir * (e - st) <= 0 || dir * (tp - e) <= 0), r = Math.abs(tp - e) / Math.abs(e - st); c.push([bad ? 'bad' : r >= 1 ? 'ok' : 'warn', bad ? 'niveaux inversés' : `${frN(r, 1).replace(',0', '')} R`]); }
-  if (pv && lot > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) { const rk = lot * Math.abs(e - st) * pv; c.push([num(o.risk) > 0 && rk > num(o.risk) * 1.05 ? 'bad' : '', `${fmM(+rk.toFixed(rk < 10 ? 2 : 0))} € risqués`]); }
+  if (pv && lot > 0 && Number.isFinite(e) && Number.isFinite(st) && e !== st) { const rk = lot * Math.abs(e - st) * pv; c.push([num(o.risk) > 0 && rk > num(o.risk) * 1.05 ? 'bad' : '', `${fmM(+rk.toFixed(rk < 10 ? 2 : 0))} ${cuS()} risqués`]); }
   const has = !!o.inst; $(o.h).classList.toggle('hide', has); $(o.title).classList.toggle('hide', !has);
   setHtml($(o.title), has ? `${esc(o.inst)}${dirPill(o.dir)}` : ''); setHtml($(o.sum), c.map(([t, x]) => `<span class="${t}">${esc(x)}</span>`).join(''));
 }
@@ -69,7 +69,7 @@ function ppHead(o) {
 /* ---------- barre du pouce ---------- */
 /* étape où se règle un point manquant */
 const ppStepOf = l => l === 'instrument' || secOf(l) === 'state' ? 'uts' : l === 'raison écrite' || /signal|anticipation ou/.test(l) ? 'read' : secOf(l);
-const ppShort = l => l === 'relevé d’état (situation à risque)' ? 'ton état' : l.replace(/^réponse (\d).*/, 'question $1').replace(/ : risque réel incalculable$/, '');
+const ppShort = l => l === 'relevé d’état (situation à risque)' ? 'ton état' : l === 'raison écrite' ? (ppV('tReason') ? 'raison trop courte' : 'raison') : l.replace(/^réponse (\d).*/, 'question $1').replace(/ : risque réel incalculable$/, '');
 function ppChips(viol, todo, attr, steps, cur) {
   const here = todo.filter(l => l[1] === cur), last = steps[steps.length - 1][0] === cur, L = here.length ? here : last ? todo : [];
   return viol.map(m => `<button type="button" class="mchip m-miss" data-${attr}="${esc(m)}">⛔ ${esc(m)}</button>`).join('')
@@ -100,11 +100,21 @@ function ppSync() {
   document.querySelectorAll('.btn-save-pos').forEach(b => b.classList.toggle('hide', isNew && !ready)); /* incomplète : le brouillon se garde tout seul */
   /* « Garder » à tout moment : l'idée attend, avec tout ce qui est écrit */
   { const k = $('ppKeep'), on = isNew && open && !ready && dirty && !!ppV('tInstrument'), big = on && wait && (pTab === 'levels' || last); k.classList.toggle('hide', !on); k.classList.toggle('main', big); setHtml(k, big ? 'Garder, j’attends' : 'Garder'); if (wait && (pTab === 'levels' || last)) { $('ppNext').classList.add('hide'); $('btnExecuted').classList.add('hide'); } }
+  ppPrevSync();
 }
 /* une tendance, une capture : la piste et le titre suivent (sans tout recalculer) */
 var ppRaf = 0;
 function ppSoon() { if (!ppRaf) ppRaf = requestAnimationFrame(() => { ppRaf = 0; if (dataLoaded) { ppSync(); renderBridge(); } }); }
-$('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); if (pTab === 'read' && ppV('tEntryType')) openFirstFold('[data-pp="read"]'); };
+/* « ‹ » juste avant le bouton de l'étape suivante : défait un pas (27/12, sa demande). Dans la confrontation, la carte d'avant, puis l'étape d'avant. */
+const ppCards = () => [...document.querySelectorAll('#cfCards [data-cq]')].filter(x => x.offsetParent).map(x => x.dataset.cq);
+function ppBack() { /* [où, son nom] */
+  const i = P_STEPS.findIndex(s => s[0] === pTab), pv = P_STEPS[i - 1]; if (!pv) return null;
+  if (pTab === 'test' && notExecuted()) { const S = ppCards(), at = CF.open ? S.indexOf(CF.open) : Object.values(cfDone()).some(Boolean) ? S.length : 0; if (at > 0) return ['cf:' + S[at - 1], 'la carte d’avant']; }
+  return [pv[0], pv[2]];
+}
+function ppPrevSync() { const b = $('ppPrev'), w = ppBack(); b.classList.toggle('hide', !w); if (w) { setHtml(b, hmIc('go')); b.setAttribute('aria-label', 'Revenir : ' + w[1]); } }
+$('ppPrev').onclick = () => { const w = ppBack(); if (!w) return; ordVib(8); if (document.activeElement) document.activeElement.blur(); if (w[0].startsWith('cf:')) { cfGo(w[0].slice(3)); ppSync(); } else setPTab(w[0], true); };
+$('ppNext').onclick = () => { ordVib(8); const to = $('ppNext').dataset.to; if (to.startsWith('cf:')) { cfStep(to.slice(3)); return; } setPTab($('ppNext').dataset.to, true); };
 $('pdMissing').addEventListener('click', e => {
   const l = e.target.closest('[data-gotol]')?.dataset.gotol, T = { 'ce que tu attends': ['levels', '#fuWait'], mode: ['levels', '.pp-mode'], 'type d’entrée': ['read', '#scnChips'], 'scénario': ['read', '.fold[data-fold=tAnticip]'] }[l]; if (!T) return;
   e.stopImmediatePropagation(); ordVib(8); setPTab(T[0], pTab !== T[0]); if (l === 'scénario') { toggleFold('tAnticip', true); return; }
@@ -116,12 +126,13 @@ ppWipe('ppClear', () => clearT());
 
 /* changement d'étape : l'écran glisse dans le sens du parcours et repart d'en haut */
 function ppStepShown(sc, from, to, scroll, sit) {
-  const O = PP_ORDER, root = $('prepPos'), tabs = $('pTabs');
-  document.body.dataset.pt = to;
+  const O = PP_ORDER, root = $('prepPos');
+  document.body.dataset.pt = to; if (to !== from && typeof flToasts === 'function') flToasts();
   const pn = root.querySelector(`.ppanel[data-pp="${to}"]`), d = O.indexOf(to) - O.indexOf(from);
   if (pn && d && scroll) { pn.style.setProperty('--dx', (d > 0 ? 22 : -22) + 'px'); pn.classList.remove('slid'); void pn.offsetWidth; pn.classList.add('slid'); }
-  if (scroll || sit) { const y = tabs.getBoundingClientRect().top + scrollY - (parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--subtop')) || 50); window.scrollTo({ top: sit ? 0 : Math.min(scrollY, Math.max(0, y)), behavior: d ? 'auto' : 'smooth' }); }
-  if (dataLoaded) { ppSync(); }
+  /* toujours en haut de la page (27/12) : avant, on visait la place des étapes à l'écran ; une fois collées en haut, elle valait « là où tu es », donc le bas */
+  if (sit || (scroll && d)) { kbTimers.forEach(clearTimeout); window.scrollTo(0, 0); }
+  if (dataLoaded) { if (to === 'test') updatePrepareStatus(); else ppSync(); } /* le verdict est relu à l'arrivée : il gardait « signal non écrit » d'avant la réponse */
 }
 
 /* ---------- ta situation : la même carte que l'Accueil, une seule fois, avec ce qu'elle exige ---------- */

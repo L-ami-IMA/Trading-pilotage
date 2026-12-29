@@ -130,13 +130,13 @@ const flM = v => Math.round(v).toLocaleString('fr-FR').replace(/\u202f/g, '\u00a
 function flHtml() {
   const a = flAmt(), base = num(settings.acctBase), ft = base > 0 ? base * (settings.acctType === '1step' ? .03 : .05) : 0, l = Math.round(flLine()), ok = ordRobot5();
   return `<div class="sr col gf-fl"><span><b>Filet sur la perte totale</b><small>Pertes du jour et positions ouvertes, ensemble. À ce montant, le robot ferme TOUTES tes positions, même celles prises dans cTrader. Une fois par jour.</small></span>
-    <div class="gf-fr"><input data-gf="fl" inputmode="numeric" autocomplete="off" value="${a || ''}" placeholder="éteint" aria-label="Montant du filet en euros"><em>€</em><button type="button" data-gf-fl="set">${a ? 'Changer' : 'Allumer'}</button>${a ? '<button type="button" class="no" data-gf-fl="off">Éteindre</button>' : ''}</div>
-    <small>${[l > 0 ? `Ta ligne d’arrêt : ${flM(l)} €` : '', ft > 0 ? `limite FTMO du jour : ${flM(ft)} €` : ''].filter(Boolean).join(', ')}.${a && !ok ? ' <em class="tc-bad">Le robot version 5 ne tourne pas : le filet est inactif.</em>' : ''}</small></div>`;
+    <div class="gf-fr"><input data-gf="fl" inputmode="numeric" autocomplete="off" value="${a || ''}" placeholder="éteint" aria-label="Montant du filet en euros"><em>${cuS()}</em><button type="button" data-gf-fl="set">${a ? 'Changer' : 'Allumer'}</button>${a ? '<button type="button" class="no" data-gf-fl="off">Éteindre</button>' : ''}</div>
+    <small>${[l > 0 ? `Ta ligne d’arrêt : ${flM(l)} ${cuS()}` : '', ft > 0 ? `limite FTMO du jour : ${flM(ft)} ${cuS()}` : ''].filter(Boolean).join(', ')}.${a && !ok ? ' <em class="tc-bad">Le robot version 5 ne tourne pas : le filet est inactif.</em>' : ''}</small></div>`;
 }
 async function flSet(v) {
-  const l = Math.round(flLine()), was = flAmt(), open = Object.keys(OR.pos).length; if (v && l > 0 && v < l) { toast(`En dessous de ta ligne d’arrêt (${fmM(l)} €), il couperait des positions avant leur stop. Mets au moins ce montant.`, true); return; }
+  const l = Math.round(flLine()), was = flAmt(), open = Object.keys(OR.pos).length; if (v && l > 0 && v < l) { toast(`En dessous de ta ligne d’arrêt (${fmM(l)} ${cuS()}), il couperait des positions avant leur stop. Mets au moins ce montant.`, true); return; }
   if (was && (!v || v > was) && open && !(GF.ask.fl && Date.now() - GF.ask.fl < 6000)) { GF.ask.fl = Date.now(); toast('Tu as une position ouverte. Desserrer le filet maintenant, vraiment ? Touche encore.', true); return; }
-  delete GF.ask.fl; await ctSave({ filet: v }); ordVib(12); toast(v ? `Filet posé à ${fmM(v)} €.` : 'Filet éteint.'); if (typeof ctRender === 'function') ctRender(); ordEnsure(); gfSoon(50);
+  delete GF.ask.fl; await ctSave({ filet: v }); ordVib(12); toast(v ? `Filet posé à ${fmM(v)} ${cuS()}.` : 'Filet éteint.'); if (typeof ctRender === 'function') ctRender(); ordEnsure(); gfSoon(50);
 }
 /* le robot a tout fermé : sa trace */
 async function flTrace() {
@@ -149,7 +149,7 @@ async function flTrace() {
 }
 /* pourquoi une position s'est fermée « à la main » alors que ce n'était pas lui, sur le moment */
 function gfClosed(t) {
-  const id = String(t.ct.posId), c = closedTs(t), F = (CT.flLog || []).find(x => x.ids.includes(id)); if (F) return `fermée par ton filet, perte totale du jour ${fmM(F.tot)} €`;
+  const id = String(t.ct.posId), c = closedTs(t), F = (CT.flLog || []).find(x => x.ids.includes(id)); if (F) return `fermée par ton filet, perte totale du jour ${fmM(F.tot)} ${cuS()}`;
   const cid = (t.ord && t.ord.cid) || (t.auto && t.auto.cid) || (t.ctOrd && t.ctOrd.cid) || (/^TP-app (\S+)/.exec((ogOf(id) || {}).cmt || '') || [])[1], k = hxKey(cid) || (cid && hxAll()['s:' + cid] ? 's:' + cid : ''), due = k ? hxDue(hxAll()[k], t.ct.openTs) : 0;
   return due && c >= due - 3e4 ? `fermée à l’heure prévue (${daClk(due)}), décidée avant l’entrée` : '';
 }
@@ -199,7 +199,7 @@ function gfCard(k) { /* sous une entrée qui attend */
 const gfHome = k => { const L = duoOf(k).filter(gfLive); return L.length ? `<small>Liée à ${L.map(x => gfNm(x)).join(' et ')}</small>` : ''; };
 function gfCardHtml() {
   const F = (CT && CT.flLog || []).find(x => dayOf(x.at) === todayKey()), L = (CT && CT.gfLog || []).filter(x => dayOf(x.at) === todayKey() && !x.seen);
-  return (F ? `<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>Filet : tout a été fermé ${gfClk(F.at)}</b></div><p>Pertes du jour et positions ouvertes atteignaient ${fmM(F.tot)} €. Il ne servira plus aujourd’hui.</p></div>` : '')
+  return (F ? `<div class="hw bad"><div class="hw-t">${hmIc('stop')}<b>Filet : tout a été fermé ${gfClk(F.at)}</b></div><p>Pertes du jour et positions ouvertes atteignaient ${fmM(F.tot)} ${cuS()}. Il ne servira plus aujourd’hui.</p></div>` : '')
     + (L.length ? `<div class="hw vol gf-log"><div class="hw-t">${hmIc('link')}<b>Une seule des deux</b><button type="button" class="gf-x" data-gf-seen aria-label="Vu">${cvIc('x')}</button></div>${L.map(x => `<p>${esc(x.t)}</p>`).join('')}</div>` : '');
 }
 document.addEventListener('change', e => {

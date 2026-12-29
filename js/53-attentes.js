@@ -11,7 +11,7 @@ var WT = { on: null, busy: false, last: 0, ok: {} };
 const wtGeo = w => w.geo ? lnGeo({ did: w.did, geo: w.geo, inst: w.inst }) : null;
 function wtAt(w, t) { const g = wtGeo(w); return g ? lnAt(g, t, w.inst) : Number(w.p); }
 /* « ton canal bas D1 », « ton horizontale H1 » */
-const wtLn = g => `${g.type === 'h' ? 'ton horizontale' : g.nm ? 'ton ' + g.nm : 'ton oblique'} ${g.ut || ''}`.trim();
+const wtLn = g => `${g.zone ? 'ta zone' : /zone$/.test(g.nm || '') ? `le ${g.nm.replace('zone', 'ta zone')}` : g.type === 'h' ? 'ton horizontale' : g.nm ? 'ton ' + g.nm : 'ton oblique'} ${g.ut || ''}`.trim();
 const wtPx = v => Number.isFinite(v) ? rdNum(v, v) : '—';
 function wtTxt(w) { const v = wtAt(w, Date.now()), g = wtGeo(w); return `${w.k === 'touch' ? 'Le prix touche' : `Clôture ${w.ut} ${w.k === 'up' ? 'au-dessus' : 'au-dessous'} de`} ${wtPx(v)}${g ? `, ${wtLn(g)}` : ''}`; }
 /* « à 14 h 35 », « hier à 22 h 10 », « le 21 à 9 h 05 » */
@@ -111,7 +111,8 @@ function wtDraw(x, PW, PH) {
 
 /* ==========================================================================
    LE POINT DU MATIN : ce que tes lignes ont vécu pendant ton absence
-   Bougies M15 (H1 au-delà de 3 jours), tolérance de chaque ligne. Une ligne traversée puis revenue = « touchée, elle a tenu ».
+   Bougies M15 (H1 au-delà de 3 jours), tolérance de chaque ligne. L'HISTOIRE dans l'ordre (28/12, sa remarque : « ça me dit qu'il a tenu alors qu'ensuite il a cassé ») :
+   tenue puis cassée, cassée puis reprise, cassée et revenue dessus, en train de passer. Une cassure = deux clôtures de l'autre côté (comme les passages d'une ligne) ; une mèche ou une seule clôture ne casse pas.
    ========================================================================== */
 const MN_K = 'tp-matin' + (IS_BETA ? '-beta' : ''), MN_GAP = 4 * 36e5;
 const mnGet = () => { try { return JSON.parse(localStorage.getItem(MN_K)) || {}; } catch { return {}; } }, mnPut = o => { try { localStorage.setItem(MN_K, JSON.stringify(o)); } catch { } };
@@ -122,35 +123,65 @@ function mnSeen() {
 }
 const mnOpen = () => { const m = mnGet(); return m.from && !m.ok && Date.now() - m.at < 12 * 36e5 ? m : null; };
 const MN_UT = ['W1', 'D1', '4H', 'H3', 'H1', 'M15'];
+/* ce qu'une ligne a vécu depuis `from`. lev(t) = son prix à l'instant t. k : x cassée, v en train de passer, on dessus, r cassée puis reprise, t touchée et tenue, n proche, '' rien */
+function mnJudge(B, lev, tol, from, P, now, near) {
+  const C = B.filter(b => b.t + P <= now), side = b => { const L = lev(b.t + P); return !Number.isFinite(L) || Math.abs(b.c - L) <= tol ? 0 : sgn2(b.c - L); }, last = B[B.length - 1], L1 = lev(Math.min(now, last.t + P)); if (!Number.isFinite(L1)) return null;
+  /* le côté d'où l'on vient : si le prix était posé sur la ligne au départ, on remonte dans les bougies d'avant (sinon une cassure passait pour « elle a tenu ») */
+  let i0 = C.findIndex(b => b.t + P > from); if (i0 < 0) i0 = C.length; let s0 = 0; for (let i = i0 - 1; i >= 0 && i >= i0 - 192 && !s0; i--) s0 = side(C[i]);
+  let cur = s0, pend = null, held = [], touch = 0, fx = null; const E = [];
+  for (const b of C.slice(i0)) {
+    const s = side(b), L = lev(b.t + P / 2), hit = Number.isFinite(L) && b.h >= L - tol && b.l <= L + tol;
+    if (!cur) { cur = s; if (hit) touch = b.t; continue; }
+    if (s && s !== cur) { pend = pend || { at: b.t + P, n: 0 }; if (++pend.n >= 2) { E.push({ at: pend.at, dir: s, held: held.filter(t => pend.at - t > 3 * P).pop() || 0 }); /* le contact juste avant de céder n'est pas « avoir tenu » */ cur = s; pend = fx = null; held = []; touch = 0; } continue; }
+    if (hit) touch = b.t; if (s === cur) { if (pend) fx = { at: pend.at, back: b.t + P }; /* une seule clôture dehors, puis rentrée : fausse sortie, à dire (28/12, son biseau DAX) */ pend = null; if (touch) { held.push(touch); touch = 0; } } /* touchée, puis une clôture repartie du bon côté : là, elle a tenu */
+  }
+  const dist = Math.abs(last.c - L1), s1 = dist <= tol ? 0 : sgn2(last.c - L1), ev = E[E.length - 1] || null, base = { p: L1, d: dist, dir: s1 || cur, ev, at: held[held.length - 1] || touch, fx };
+  if (!s1) return { ...base, k: 'on' }; if (cur && s1 !== cur) return { ...base, k: 'v' };
+  if (ev) return s0 && cur === s0 ? { ...base, k: 'r', out: E[E.length - 2] || null } : { ...base, k: 'x', dir: cur };
+  return { ...base, k: base.at ? 't' : dist <= near ? 'n' : '' };
+}
 /* null = bougies pas encore là */
 function mnData(from) {
-  const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = []; let wait = false, any = false;
+  const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = [], miss = []; let wait = false, any = false;
   for (const inst of I) {
     const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !['armed', 'res'].includes(o.st)); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && !ntFree(d)); if (!Lz.length && !ids.length) continue; any = true;
-    const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { if (!((RD.C[inst.toUpperCase() + '|' + ut] || {}).err)) wait = true; continue; }
+    const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { const X = RD.C[inst.toUpperCase() + '|' + ut] || {}, w = !X.err; if (w) wait = true; miss.push({ inst, w }); continue; }
     const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
     const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];
-    for (const d of Lz) for (const e of cvEdges(d, inst)) {
-      const L0 = lnAt(e, b0.t + P, inst), L1 = lnAt(e, Math.min(now, last.t + P), inst), tol = lnTol(e); if (!Number.isFinite(L0) || !Number.isFinite(L1)) continue;
-      const s0 = sgn2(Math.abs(b0.c - L0) <= tol ? 0 : b0.c - L0), dist = Math.abs(last.c - L1), s1 = dist <= tol ? 0 : sgn2(last.c - L1), hit = N.filter(b => { const L = lnAt(e, b.t + P / 2, inst); return Number.isFinite(L) && b.h >= L - tol && b.l <= L + tol; });
-      const k = !s1 ? 'on' : s0 && s1 !== s0 ? 'x' : hit.length ? 't' : dist <= .2 * rng ? 'n' : ''; if (!k || rows.some(r => r.k === k && Math.abs(r.p - L1) <= tol)) continue;
-      rows.push({ inst, ut: d.ut, nm: wtLn(e), k, dir: s1, p: L1, d: dist, at: hit.length ? hit[hit.length - 1].t : 0 });
-    }
-    rows.sort((a, b) => 'x on t n'.indexOf(a.k) - 'x on t n'.indexOf(b.k) || MN_UT.indexOf(a.ut) - MN_UT.indexOf(b.ut) || a.d - b.d);
+    for (const d of Lz) { const E = cvReads(d, inst); E.forEach((e, i) => {
+      const q = mnJudge(B, t => lnAt(e, t, inst), lnTol(e), from, P, now, .2 * rng); if (!q || !q.k || rows.some(r => r.k === q.k && Math.abs(r.p - q.p) <= lnTol(e))) return;
+      /* canal, triangle : sorti de la figure, ou rentré dedans */
+      const m = (e.nm || '').match(/^(canal|triangle|biseau) (haut|bas)$/), o = E.length === 2 ? lnAt(E[1 - i], Math.min(now, last.t + P), inst) : NaN, inn = Number.isFinite(o) && (last.c - q.p) * (last.c - o) < 0;
+      rows.push({ inst, ut: d.ut, nm: wtLn(e), fg: !!m && inn && (m[2] === 'bas') === (q.dir > 0), fig: m && q.k === 'x' ? (inn ? `retour dans le ${m[1]}` : (m[2] === 'haut') === (q.dir > 0) ? `sortie du ${m[1]}` : '') : '', ...q });
+    }); }
+    rows.sort((a, b) => 'xvortn'.indexOf(a.k[0]) - 'xvortn'.indexOf(b.k[0]) || MN_UT.indexOf(a.ut) - MN_UT.indexOf(b.ut) || a.d - b.d);
     const ev = ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean);
     out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows, ev });
   }
-  return wait && !out.length ? null : { L: out, any, wait };
+  return { L: out, any, wait, miss };
 }
-const MN_SVG = { x: '<path class="l" d="M2 12h28"/><path d="M4 20 11 16l5 3 6-11 6-3"/>', xd: '<path class="l" d="M2 12h28"/><path d="M4 4 11 8l5-3 6 11 6 3"/>', t: '<path class="l" d="M2 18h28"/><path d="M4 5 13 16l4-2 5-7 6 1"/>', on: '<path class="l" d="M2 12h28"/><path d="M4 4 12 8l6-2 6 6"/><circle cx="25" cy="12" r="3"/>', n: '<path class="l" d="M2 20h28"/><path d="M4 4 12 9l6-2 9 7"/>' };
-const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[r.k === 'x' && r.dir < 0 ? 'xd' : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${r.k === 'x' ? `le prix est passé ${r.dir > 0 ? 'au-dessus' : 'au-dessous'}` : r.k === 'on' ? 'le prix est dessus' : r.k === 't' ? `touchée ${wtWhen(r.at)}, elle a tenu` : `à ${rdPts(r.d, r.p)} du prix`}</small></span><em>${wtPx(r.p)}</em></button>`;
+const MN_SVG = { x: '<path class="l" d="M2 12h28"/><path d="M4 20 11 16l5 3 6-11 6-3"/>', xd: '<path class="l" d="M2 12h28"/><path d="M4 4 11 8l5-3 6 11 6 3"/>', t: '<path class="l" d="M2 18h28"/><path d="M4 5 13 16l4-2 5-7 6 1"/>', fx: '<path class="l" d="M2 13h28"/><path d="M4 4 12 9l5 11 5-11 6-3"/>', fxu: '<path class="l" d="M2 11h28"/><path d="M4 20 12 15l5-11 5 11 6 3"/>', on: '<path class="l" d="M2 12h28"/><path d="M4 4 12 8l6-2 6 6"/><circle cx="25" cy="12" r="3"/>', n: '<path class="l" d="M2 20h28"/><path d="M4 4 12 9l6-2 9 7"/>' };
+/* en mots : ce qui s'est passé en dernier d'abord, puis ce qui l'a précédé */
+const mnSens = d => d > 0 ? 'vers le haut' : 'vers le bas';
+function mnTxt(r) {
+  const c = r.ev && `cassure ${mnSens(r.ev.dir)} ${wtWhen(r.ev.at)}`, up = t => t.replace(/^./, x => x.toUpperCase());
+  if (r.k === 'x') return `<strong>${up(c)}</strong>${[r.fig && up(r.fig), r.ev.held ? `Avait tenu ${wtWhen(r.ev.held)}` : ''].filter(Boolean).map(t => t + '.').join(' ')}`;
+  if (r.k === 'v') return `en train de passer ${r.dir > 0 ? 'au-dessus' : 'au-dessous'}, pas encore confirmé`;
+  if (r.k === 'on') return r.ev ? `${c}, le prix est revenu dessus` : 'le prix est dessus';
+  if (r.k === 'r') return r.out ? `cassure ${mnSens(r.out.dir)} ${wtWhen(r.out.at)}, reprise ${wtWhen(r.ev.at)}` : `reprise ${wtWhen(r.ev.at)}`;
+  if (r.k === 't' && r.fx) return r.fg ? `sorti par le ${r.dir > 0 ? 'bas' : 'haut'} ${wtWhen(r.fx.at)}, rentré ${wtWhen(r.fx.back)}` : `passé ${r.dir > 0 ? 'au-dessous' : 'au-dessus'} ${wtWhen(r.fx.at)}, revenu ${wtWhen(r.fx.back)}`;
+  return r.k === 't' ? `touchée ${wtWhen(r.at)}, elle a tenu` : `à ${rdPts(r.d, r.p)} du prix`;
+}
+const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[(r.k === 'x' || r.k === 'v') ? (r.dir < 0 ? 'xd' : 'x') : r.k === 'r' ? 't' : r.k === 't' && r.fx ? (r.dir > 0 ? 'fx' : 'fxu') : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${mnTxt(r)}</small></span><em>${wtPx(r.p)}</em></button>`;
 var mnAll = false;
 function mnHtml() {
   const m = mnOpen(); if (!m || !ctReady()) return ''; const D = mnData(m.from); if (!D || !D.any) return '';
   const h = `<div class="mn"><div class="mn-h">${hmIc('wait')}<div><b>Pendant ton absence</b><small>depuis ${wtWhen(m.from).replace(/^à /, '').replace(/^hier à /, 'hier ').replace(/^le (.*) à /, 'le $1, ')}</small></div></div>`;
   const nR = D.L.reduce((s, x) => s + x.rows.length, 0), max = mnAll ? 99 : D.L.length > 1 ? 2 : 4; let cut = 0;
   const body = D.L.map(x => { const R = x.rows.slice(0, max); cut += x.rows.length - R.length; if (!R.length && !x.ev.length) return ''; return `<section><h4>${esc(x.inst)} <span>${wtPx(x.px)}</span><small>${x.ch > 0 ? '+' : ''}${frN(100 * x.ch, 1).replace('-', '−')} %</small></h4>${x.ev.map(v => `<button type="button" class="mn-e ${v.k}" data-mn-id="${v.o.id}"><i></i><span><b>${v.o.dir ? `${idArw(v.o.dir)} ${v.o.dir > 0 ? 'Achat' : 'Vente'}` : 'Ton attente'}</b><small>${esc(v.t)}</small></span>${hmIc('go')}</button>`).join('')}${R.map(mnRow).join('')}</section>`; }).join('');
-  return h + (body || `<p>Aucune de tes lignes n’a été touchée${D.wait ? ' pour l’instant' : ''}. Rien à rattraper.</p>`) + `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`;
+  /* pas encore lues, ou cTrader muet : on le dit, on ne conclut pas (avant : « aucune ligne touchée » sans avoir rien lu) */
+  const M = w => D.miss.filter(x => x.w === w).map(x => x.inst).join(', '), mw = M(true), me = M(false), miss = (mw ? `<p class="mn-w">${esc(mw)} : je lis les bougies…</p>` : '') + (me ? `<p class="mn-w">${esc(me)} : bougies pas reçues. Regarde ton graphique.</p>` : '');
+  return h + (body + miss || '<p>Aucune de tes lignes n’a été touchée. Rien à rattraper.</p>') + (!body && D.wait ? '</div>' : `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`); /* pas de « Vu » tant qu'il n'y a rien à voir */
 }
 function mnDraw(V) { hmSet('hMorn', V && V.vt === 'bad' ? '' : mnHtml()); } /* journée finie : le graphique n'est pas remis sous ton nez */
 document.addEventListener('click', e => {

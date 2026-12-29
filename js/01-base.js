@@ -62,6 +62,9 @@ function toTs(val) {
 const plur = (n, w) => `${n} ${Number(n) > 1 ? w.split(' ').map(x => /[sx]$/.test(x) ? x : x + 's').join(' ') : w}`;
 const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
 /* montant affiché : arrondi au centime, sans zéros inutiles (50 et non 50.00 ; 49,5 ; 12,35) */
+/* monnaie du compte cTrader (`CT.cur`, demandée à la connexion, 24) ; sans compte : l'euro. Jamais « € » écrit en dur : son compte peut être en dollars (28/12) */
+const cuS = () => (typeof CT !== 'undefined' && CT && CT.cur) || '€';
+const cuShow = () => document.querySelectorAll('[data-cu]').forEach(e => { if (e.placeholder !== undefined && e.tagName === 'INPUT') e.placeholder = 'Montant en ' + cuS(); else e.textContent = cuS(); });
 const fmM = v => Number.isFinite(Number(v)) ? String(+Number(v).toFixed(2)).replace('.', ',') : '—';
 
 function esc(s) {
@@ -73,16 +76,16 @@ function esc(s) {
 /* Messages : le temps d'affichage suit la longueur (≈ 16 caractères lus par seconde sur téléphone).
    Une alerte rouge n'est jamais remplacée par un message vert qui suit ; le doigt posé dessus met le compte à rebours en pause ;
    la barre en bas montre le temps restant ; un toucher la ferme. */
-function toast(msg, isErr = false) {
+function toast(msg, isErr = false, ms = 0) { /* ms : durée voulue (« Annuler » après une suppression) */
   const box = $('toastBox'); msg = String(msg);
-  const dur = isErr ? Math.min(30000, Math.max(7000, 2500 + msg.length * 60)) : Math.min(10000, Math.max(3500, 2000 + msg.length * 50));
+  const dur = ms ? ms : isErr ? Math.min(30000, Math.max(7000, 2500 + msg.length * 60)) : Math.min(10000, Math.max(3500, 2000 + msg.length * 50));
   /* la nouvelle remplace les messages verts ; les alertes rouges restent (3 messages au plus) */
   box.querySelectorAll('.toast:not(.err)').forEach(x => x.remove());
   box.querySelectorAll('.toast').forEach(x => { if (x.dataset.msg === msg) x.remove(); });
   const all = [...box.querySelectorAll('.toast')]; if (all.length >= 2) all.slice(0, all.length - 1).forEach(x => x.remove());
   const el = document.createElement('div');
   el.className = 'toast' + (isErr ? ' err' : '');
-  el.dataset.msg = msg;
+  el.dataset.msg = msg; el._at = Date.now();
   el.setAttribute('role', isErr ? 'alert' : 'status');
   el.innerHTML = `<i>${isErr ? '⚠' : '✓'}</i><span>${esc(msg)}</span><b class="t-x" aria-label="Fermer">✕</b><u class="t-bar" style="animation-duration:${dur}ms"></u>`;
   let left = dur, t0 = Date.now(), timer = null;
@@ -199,7 +202,7 @@ function h3Mig(o) {
 function recFix(t) {
   ['images', 'links', 'events', 'tSelf', 'tSelfG', 'stopLog', 'addsLog', 'execBreach', 'tMoments', 'styMoments'].forEach(k => { if (t[k] === undefined) return; t[k] = Array.isArray(t[k]) ? t[k].filter(x => x !== null && x !== undefined) : []; });
   ['close', 'exitm'].forEach(k => { if (t[k] === null || (t[k] !== undefined && typeof t[k] !== 'object')) t[k] = {}; }); if (t.close && t.close.pnl === null) t.close.pnl = '';
-  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
+  ['snapshot', 'uts', 'ct', 'ctOrd', 'film', 'reach', 'shots', 'hot'].forEach(k => { if (t[k] === null) delete t[k]; });
   if (t.snapshot && typeof t.snapshot.fields !== 'object') delete t.snapshot; /* photographie vide : refaite au démarrage */
   TF.forEach(k => { if (t[k] === null) t[k] = ''; else if (typeof t[k] === 'number') t[k] = String(t[k]); });
   return t;
@@ -286,25 +289,17 @@ function renderUploadPreview(containerId, arr, phases) {
 function openLightbox(arg, start = 0) {
   const items = (Array.isArray(arg) ? arg : [arg]).filter(x => x && x.data);
   if (!items.length) return;
-  let i = Math.max(0, Math.min(start, items.length - 1)), sx = 0;
+  let i = Math.max(0, Math.min(start, items.length - 1));
   const lb = document.createElement('div');
   lb.className = 'lb';
-  /* deux doigts ou deux touchers = zoom de la photo SEULE : avant, pincer agrandissait toute la page et décalait les boutons */
-  let z = 1, tx = 0, ty = 0, G = null, tapAt = 0, zAt = 0; const F = new Map(), pic = () => lb.querySelector('.lb-img img');
-  const put = () => { const im = pic(), b = im.parentNode; if (z < 1.05) { z = 1; tx = ty = 0; } const w = im.offsetWidth, h = im.offsetHeight, x0 = im.offsetLeft - b.offsetLeft, y0 = im.offsetTop - b.offsetTop, lim = (v, o, s, B) => s * z <= B ? (B - s * z) / 2 - o : Math.min(-o, Math.max(B - o - s * z, v)); if (z > 1) { tx = lim(tx, x0, w, b.clientWidth); ty = lim(ty, y0, h, b.clientHeight); } im.style.transform = z > 1 ? `translate(${tx}px,${ty}px) scale(${z})` : ''; b.classList.toggle('z', z > 1); };
-  const zoomAt = (k, x, y) => { const r = pic().getBoundingClientRect(), n = Math.max(1, Math.min(6, k)); tx += (x - r.left) * (1 - n / z); ty += (y - r.top) * (1 - n / z); z = n; zAt = Date.now(); put(); };
-  const two = () => { const [a, b] = [...F.values()]; return { d: Math.hypot(a[0] - b[0], a[1] - b[1]) || 1, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
-  lb.addEventListener('pointerdown', e => { if (!e.target.closest('.lb-img')) return; F.set(e.pointerId, [e.clientX, e.clientY]); if (F.size === 2) { G = two(); zAt = Date.now(); } });
-  lb.addEventListener('pointermove', e => { const o = F.get(e.pointerId); if (!o) return; const dx = e.clientX - o[0], dy = e.clientY - o[1]; F.set(e.pointerId, [e.clientX, e.clientY]); if (F.size === 2 && G) { const n = two(); tx += n.x - G.x; ty += n.y - G.y; zoomAt(z * n.d / G.d, n.x, n.y); G = n; } else if (F.size === 1 && z > 1) { tx += dx; ty += dy; zAt = Date.now(); put(); } });
-  const lift = e => { if (!F.delete(e.pointerId)) return; G = null; };
-  lb.addEventListener('pointerup', lift); lb.addEventListener('pointercancel', lift);
+  let Z = null; /* deux doigts, un doigt, deux touchers : 71-zoom-photo.js */
   const draw = () => {
     const it = items[i];
 /* TOUT SOUS LE POUCE (26/12, sa demande) : Fermer, Graphique et Annoter sur la même rangée, en bas ; flèches juste au-dessus, plus jamais sur les prix. « Annoter » reste au même endroit d'une photo à l'autre. */
-    const many = items.length > 1, g = phOpenable(it); z = 1; tx = ty = 0; const lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
-    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar"><div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div><div class="lb-acts${g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
+    const many = items.length > 1, g = phOpenable(it), lbl = `${esc(it.label || '')}${it.label && many ? ' · ' : ''}${many ? `${i + 1} / ${items.length}` : ''}`;
+    lb.innerHTML = `<div class="lb-img"><img src="${it.data}" alt="${esc(it.name || '')}"></div>${it.note ? `<p>${esc(it.note)}</p>` : ''}<div class="lb-bar"><div class="lb-row">${many ? '<button type="button" class="lb-nav" data-d="-1" aria-label="Photo précédente">‹</button>' : ''}<div class="lb-label"><span>${lbl}</span></div>${many ? '<button type="button" class="lb-nav" data-d="1" aria-label="Photo suivante">›</button>' : ''}</div><div class="lb-acts${it.del ? g ? ' four' : '' : g ? '' : ' two'}"><button type="button" class="lb-close">${cvIc('x')}<span>Fermer</span></button>${it.del ? `<button type="button" data-lbdel>${cvIc('del')}<span>Supprimer</span></button>` : ''}${g ? `<button type="button" data-lbchart>${cvIc('chart')}<span>Graphique</span></button>` : ''}<button type="button" class="lb-edit" data-lbedit>${cvIc('pen')}<span>Annoter</span></button></div></div>`;
   };
-  const step = d => { i = (i + d + items.length) % items.length; draw(); };
+  const step = d => { i = (i + d + items.length) % items.length; draw(); Z.reset(); };
   const onKey = e => { if (document.querySelector('.ie')) return; if (e.key === 'Escape') close(); else if (e.key === 'ArrowLeft') step(-1); else if (e.key === 'ArrowRight') step(1); };
   const close = fromPop => {
     lb.remove();
@@ -315,17 +310,16 @@ function openLightbox(arg, start = 0) {
   lb.onclick = e => {
     const n = e.target.closest('[data-d]');
     if (n) { ordVib(8); step(Number(n.dataset.d)); return; }
-    if (e.target.closest('[data-lbedit]')) { ordVib(10); const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) draw(); }); return; }
+    if (e.target.closest('[data-lbedit]')) { ordVib(10); const it = items[i]; editImg(it.ref || it, [it]).then(ok => { if (ok) { draw(); Z.reset(); } }); return; }
+    /* supprimer : un toucher, « Annuler » 8 s ; la voisine prend sa place, la dernière ferme */
+    if (e.target.closest('[data-lbdel]')) { const it = items[i], at = i; if (!phDel(it.ref, () => { if (!lb.isConnected) return; items.splice(Math.min(at, items.length), 0, it); i = Math.min(at, items.length - 1); draw(); Z.reset(); })) return; items.splice(i, 1); if (!items.length) { close(); return; } i = Math.min(i, items.length - 1); draw(); Z.reset(); return; }
     if (e.target.closest('[data-lbchart]')) { ordVib(10); const c = phOpenable(items[i]); if (c) phReopen(c); close(); return; }
     /* entre deux boutons, ou sur la note : rien, un doigt à côté ne ferme pas */
     if (e.target.closest('.lb-close')) { ordVib(8); close(); return; }
-    if (Date.now() - zAt < 350) return; /* fin d'un pincé ou d'un déplacement, pas un toucher */
-    if (e.target.closest('.lb-img') && (z > 1 || e.target.closest('img'))) { const n = Date.now(), d = n - tapAt < 320; tapAt = d ? 0 : n; if (d) { if (z > 1) { z = 1; put(); } else zoomAt(2.5, e.clientX, e.clientY); } return; }
+    if (Z.hot() || Z.z() > 1) return; /* fin d'un geste, ou photo agrandie : pas un toucher pour fermer */
     if (!e.target.closest('img, p, .lb-bar')) close();
   };
-  lb.addEventListener('touchstart', e => { sx = e.changedTouches[0].clientX; }, { passive: true });
-  lb.addEventListener('touchend', e => { const dx = e.changedTouches[0].clientX - sx; if (items.length > 1 && z === 1 && Date.now() - zAt > 350 && Math.abs(dx) > 50) step(dx < 0 ? 1 : -1); }, { passive: true });
-  draw();
+  draw(); Z = zpBind(lb, '.lb-img', items.length > 1 ? { step } : {});
   document.addEventListener('keydown', onKey);
   document.body.appendChild(lb);
   navPush({ ...(history.state || { page: curPage }), lb: 1 });
@@ -339,7 +333,7 @@ function renderAnnotatedGallery(containerEl, imagesList, onSaveNote, opts = {}) 
   const shot = (im, i) => `
     <div class="shot">
       <span class="tw"><img class="thumb" loading="lazy" decoding="async" data-zoom="${i}" src="${im.data}" alt="${esc(im.name)}"><button type="button" class="thumb-edit" data-ied="${i}">${cvIc('pen')}Annoter</button></span>
-      <small>${esc(im.name)} · ${new Date(im.date).toLocaleString('fr-FR')} · touche l’image pour l’agrandir</small>
+      <small>${esc(im.name)}${im.cv ? '' : ` · ${new Date(im.date).toLocaleString('fr-FR', { dateStyle: 'short', timeStyle: 'short' })}`} · touche l’image pour l’agrandir</small>
       ${opts.phases ? `<div class="xseg" style="margin:2px 0">${opts.phases.map(p => `<button type="button" data-phase="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}
       <textarea class="annot" data-img-note="${i}" placeholder="Annotation sur cette capture (enregistrée automatiquement)…">${esc(im.note)}</textarea>
       <span class="hint" data-img-fb="${i}" style="margin:0"></span>
@@ -393,7 +387,9 @@ function pickFiles(cb) {
    ========================================================================== */
 function go(pageId, fromPop) {
   if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (!fromPop && pageId === 'journal' && curPage !== 'journal' && typeof jEnter === 'function') try { jEnter(); } catch (e) { } /* ce qui vit d'abord */
   if (curPage === 'backup' && pageId !== 'backup') setLeave();
+  if (pageId !== curPage && typeof flToasts === 'function') flToasts();
   curPage = pageId; try { updateHeaderBadge(); } catch {}
   if (!fromPop && pageId === 'journal') closeDetail($('tDetail'));
   if (!fromPop && pageId === 'analyses') closeDetail($('aDetail'));
@@ -403,6 +399,7 @@ function go(pageId, fromPop) {
   syncDock();
   if (pageId === 'home') renderHome();
   if (pageId === 'journal' && typeof jOpenRender === 'function') try { jOpenRender(); } catch (e) { }
+  if (pageId === 'analyses' && typeof jStepsDraw === 'function') try { jStepsDraw(); } catch (e) { }
   if (pageId === 'evolution' && evKey !== evKeyNow()) renderEvolution(); /* rien n'a changé : l'écran déjà calculé s'affiche tout de suite */
   if (pageId === 'evolution') { ftRender(); ftLook(); }
   if (pageId === 'prepare') onEnterPrepare();

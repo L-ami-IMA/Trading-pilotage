@@ -1,0 +1,114 @@
+/* ==========================================================================
+   GRANDS ÉCRANS : tablettes et ordinateur (28/12, sa demande : « un plus », rien ne change sur son téléphone)
+   Chargé par index.html avec media="(min-width:1024px),(min-width:740px) and (min-height:560px)" : un téléphone, même couché
+   (moins de 1000 px de large, moins de 480 de haut), n'applique AUCUNE règle de ce fichier. Ne jamais y mettre une règle voulue sur téléphone.
+   · Tablette debout (740 à 1023) : la barre du bas du téléphone, une colonne plus large ; l'Accueil en deux colonnes.
+   · Tablette couchée, ordinateur (1024 et plus) : les écrans à gauche, le contenu en deux colonnes, le ticket à droite du graphique.
+   Les deux colonnes viennent des conteneurs .w2 d'index.html (« display:contents » ailleurs).
+   ========================================================================== */
+:root{--col:720px;--rail:0px}
+main{max-width:none;padding:16px 20px}
+:is(#home,#prepare,#journal,#analyses,#evolution,#backup,#activation).active{max-width:var(--col);margin-inline:auto}
+.pd-in,.pp-dock .pd-in,.a-dock{max-width:var(--col)}
+#nav [data-page=backup]{font-size:0;gap:0}
+.or-panel button,.cv button,#nav button,.page button{cursor:pointer}
+
+/* la barre d'écrans : même dessin que sur le téléphone, icône au-dessus du mot */
+#nav{overflow:visible;z-index:12}
+#nav button{flex-direction:column;justify-content:center;gap:4px;min-height:58px;padding:7px 4px;border-radius:17px;font-size:13px;color:#93a7c0;transition:transform .09s,background .15s}
+#nav button svg{width:24px;height:24px}
+#nav button:active{transform:scale(.95)}
+#nav button.active{background:#1b3352;color:#fff}
+#nav button.nav-prep{font-size:14px;font-weight:700}
+#nav button.nav-prep:not(.active){background:#28619a;color:#fff}
+
+/* ---------- deux colonnes ---------- */
+@media(min-width:800px){
+  :root{--col:900px}
+  #home.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+  #home>.w2{display:flex;flex-direction:column;gap:12px;min-width:0}
+  #home>.w2-d{padding-top:35px} /* à la hauteur de l'anneau, sous la date */
+  #home #hTodoSec{margin-top:0}
+  :is(#journal,#analyses) .js-l:has(>.jw){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 12px;align-items:start}
+}
+
+/* ---------- tablette debout ---------- */
+@media(max-width:1023.9px){
+  #nav{position:fixed;top:auto;bottom:0;left:0;right:0;justify-content:center;gap:10px;padding:6px 12px calc(6px + env(safe-area-inset-bottom));border-bottom:0;border-top:1px solid var(--line)}
+  #nav button{flex:0 1 124px}#nav button.nav-prep{flex-basis:150px}
+  #nav button.nav-prep:not(.active){margin-top:-14px;border-radius:20px;box-shadow:0 0 0 4px #101827,0 -4px 16px #0007}
+  body:is(.dock-on,:has(.sticky-bar:not(.hide))) #nav button.nav-prep:not(.active){margin-top:0;box-shadow:none}
+  #nav [data-page=backup]{display:none}
+  #gearBtn{display:inline-flex;min-width:46px;min-height:44px;justify-content:center;align-items:center;border:0;background:#17263b;border-radius:14px}
+  .sticky-bar,.pdock,#actDock,#setDock,.a-dock{bottom:calc(71px + env(safe-area-inset-bottom))}
+  body{padding-bottom:calc(150px + env(safe-area-inset-bottom))}
+  body.dock-on{padding-bottom:calc(var(--dockh,0px) + 96px + env(safe-area-inset-bottom))}
+  :is(#prepare,#activation).active{max-width:720px}.pp-dock .pd-in,#actDock .pd-in{max-width:720px}
+  :is(#tDetail,#aDetail).card{max-width:720px;margin-inline:auto} /* « .card » : sinon la fiche restait collée à gauche */
+  /* le ticket prend toute la largeur : plus rien de l'Accueil sur ses côtés, le contenu garde sa taille */
+  body.cv-lock.or-on .or-panel{max-width:none;padding-inline:max(12px,calc(50% - 330px))}
+}
+
+/* ---------- tablette couchée, ordinateur ---------- */
+@media(min-width:1024px){
+  :root{--col:1080px;--rail:104px}
+  body{padding-left:var(--rail)}
+  header{margin-left:calc(-1*var(--rail))}
+  #nav{position:fixed;left:0;top:var(--hh,56px);bottom:0;width:var(--rail);flex-direction:column;align-items:stretch;gap:8px;padding:14px 10px calc(12px + env(safe-area-inset-bottom));border-bottom:0;border-right:1px solid var(--line)}
+  #nav button{min-height:64px}#nav button.nav-prep{min-height:76px}
+  #nav .nav-live{right:calc(50% - 19px);top:7px}
+  #nav [data-page=backup]{margin-top:auto;font-size:13px;gap:4px}
+  #nav [data-page=backup]::before{content:'';width:24px;height:24px;background:currentColor;-webkit-mask:var(--gear) center/contain no-repeat;mask:var(--gear) center/contain no-repeat;--gear:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='1.8' stroke-linecap='round'%3E%3Cpath d='M3 7h9M18 7h3M3 17h3M12 17h9'/%3E%3Ccircle cx='15' cy='7' r='3'/%3E%3Ccircle cx='9' cy='17' r='3'/%3E%3C/svg%3E")}
+  .sticky-bar,.pdock,.a-dock{left:var(--rail)}
+  .pp-dock .pd-in,#actDock .pd-in{max-width:var(--col)}
+
+  /* Préparer : ce qu'on lit à gauche, ce qu'on remplit à droite */
+  #prepare .ppanel.cur[data-pp=uts],#prepare [data-pp=levels].cur:not(.wait) .grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 28px;align-items:start}
+  #prepare [data-pp=uts]>.sec-title{grid-column:1/-1}
+  #prepare .w2{display:block;min-width:0}
+  #prepare [data-pp=levels] .grid>.kw{grid-column:1/-1;margin-bottom:14px}
+  #prepare .pp-k button{flex-direction:row;gap:12px;min-height:58px;padding:8px}#prepare .pp-k button svg{margin:0}
+  #prepare [data-pp=levels] .w2{display:grid;gap:14px}
+  #prepare .ppanel.cur[data-pp=read]{max-width:760px;margin-inline:auto}
+  /* Confrontation : les questions à gauche, le miroir et le verdict à droite, toujours sous les yeux */
+  #prepare .ppanel.cur[data-pp=test]{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(6,auto) 1fr;gap:0 28px;align-items:start}
+  #prepare [data-pp=test]>:is(.sec-title,#fxBanner){grid-column:1/-1}
+  #prepare [data-pp=test]>#cfCards{grid-column:1;grid-row:3/-1}
+  #prepare [data-pp=test]>:is(#cfMir,#workTest,#cfExc){grid-column:2}
+
+  /* Journal : la fiche en deux colonnes, son film reste visible */
+  #tDetail.m-read .rview{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto) 1fr;gap:0 28px;align-items:start}
+  #tDetail.m-read .rview>*{grid-column:2}
+  #tDetail.m-read .rview>.rsec-bare{grid-column:1;grid-row:1/-1}
+  :is(#tDetail,#aDetail):not(.m-read){max-width:760px;margin-inline:auto}
+
+  /* Évolution : la pente à gauche, le détail à droite */
+  #evolution .epanel.on{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto) 1fr;gap:0 32px;align-items:start}
+  #evolution .epanel.on>*{grid-column:2;min-width:0}
+  #evolution .epanel.on>:first-child{grid-column:1;grid-row:1/-1}
+  /* Réglages, Mon état */
+  #backup.active{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 20px;align-items:start}
+  #backup>:not(.hl){grid-column:1/-1}
+  #activation .en-p[data-actp=now]:not(.hide){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-template-rows:repeat(9,auto) 1fr;gap:0 28px;align-items:start}
+  #activation .en-p[data-actp=now]>*{grid-column:1;min-width:0}
+  #activation .en-p[data-actp=now]>.act-ck{grid-column:2;grid-row:1/-1}
+
+  /* Graphique : une seule rangée de commandes ; le ticket à droite, les bougies gardent toute la hauteur (même principe que le téléphone couché) */
+  .cv.on{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
+  .cv>.cv-phb{grid-column:1/-1;grid-row:1}.cv-wrap{grid-column:1/-1;grid-row:2}
+  .cv-top{grid-column:1;grid-row:3;padding:7px 5px 9px 10px}.cv-dock{grid-column:2;grid-row:3;padding:7px 10px 9px 5px}
+  /* trait choisi : ses boutons à la place des commandes de droite, jamais sous la ligne des UT (29/12) */
+  .cv-selz:not(.cv-selu){left:50%;right:0;bottom:env(safe-area-inset-bottom);padding:7px 10px 9px 5px}.cv-selu{border-radius:0 20px 0 0}
+  body.cv-lock.or-on .or-panel{left:auto;right:0;top:0;bottom:0;width:428px;max-width:none;height:100dvh;max-height:none!important;margin:0;border-radius:22px 0 0 22px}
+  body.or-on .cv.on{bottom:0;right:428px;grid-template-columns:minmax(0,1fr)}body.or-on .cv-top{grid-column:1}
+  body.or-on .cv-selz:not(.cv-selu){left:0;right:0;bottom:60px}
+}
+@media(min-width:1500px){:root{--col:1240px}}
+
+/* clavier d'une tablette ouvert : les barres laissent la place, comme sur le téléphone */
+@media(pointer:coarse){body.typing :is(#nav,.pdock,.sticky-bar,.a-dock){visibility:hidden}}
+/* souris : ce qui se touche répond au survol */
+@media(hover:hover) and (pointer:fine){
+  :is(.page,#nav,.pdock,.sticky-bar,.cv,.or-panel,.nx-p,.eg) button:not(:disabled,.or-hold):hover{filter:brightness(1.14)}
+  *{scrollbar-width:thin;scrollbar-color:#2b4260 transparent}
+}

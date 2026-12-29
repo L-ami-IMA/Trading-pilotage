@@ -5,6 +5,7 @@ renderAllPUT();
 fxSync('t');
 
 (async () => {
+  const was = history.state; /* non vide seulement si la page vient de se recharger */
   try { history.replaceState({ page: 'home' }, ''); } catch {}
   $('sessionBar').classList.add('hide');
   setStack();
@@ -19,6 +20,7 @@ fxSync('t');
     await migrateEntry();
     await restoreDraft();
     await fuOldDraft();
+    luBack(was);
     styleTick();
     askPersist();
     xtInit();

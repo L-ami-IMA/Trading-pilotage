@@ -34,10 +34,10 @@ function styCfg(mode) {
   return { dmin: parseDur(o.dmin), dmax: parseDur(o.dmax), rmin: num(o.rmin), rmax: num(o.rmax) };
 }
 function styFrameTxt(mode) {
-  const c = styCfg(mode);
+  const c = styCfg(mode), n = x => String(x).replace('.', ',');
   if (!c) return '';
   const d = Number.isFinite(c.dmin) && Number.isFinite(c.dmax) ? `${fmtDur(c.dmin)} à ${fmtDur(c.dmax)}` : Number.isFinite(c.dmax) ? `≤ ${fmtDur(c.dmax)}` : Number.isFinite(c.dmin) ? `≥ ${fmtDur(c.dmin)}` : 'durée libre';
-  const r = Number.isFinite(c.rmin) && Number.isFinite(c.rmax) ? `${c.rmin}–${c.rmax} R` : Number.isFinite(c.rmax) ? `≤ ${c.rmax} R` : Number.isFinite(c.rmin) ? `≥ ${c.rmin} R` : '';
+  const r = Number.isFinite(c.rmin) && Number.isFinite(c.rmax) ? `${n(c.rmin)}–${n(c.rmax)} R` : Number.isFinite(c.rmax) ? `≤ ${n(c.rmax)} R` : Number.isFinite(c.rmin) ? `≥ ${n(c.rmin)} R` : '';
   return d + (r ? ' · ' + r : '');
 }
 function styFits(mode, dur) { const c = styCfg(mode); return !!c && (!Number.isFinite(c.dmin) || dur >= c.dmin) && (!Number.isFinite(c.dmax) || dur <= c.dmax); }

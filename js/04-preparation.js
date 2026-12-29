@@ -59,13 +59,13 @@ document.addEventListener('click', e => {
 function updatePrepareStatus() {
   applyExitMode();
   requestAnimationFrame(growAll);
-  fxSync('t');
+  fpJudge(); rbSync(); fxTurnSync(); fxSync('t');
   if (tplReady) { clearStubs(); applyTplHints(); renderEtInfo(); renderBridge(); renderLadderPos(); }
   syncAccept();
   $('tAcceptNo').classList.toggle('on', $('tAccept').value === 'no');
   /* question 3 : le plan écrit se vérifie tout seul (niveaux remplis) ; ta réponse, c'est le pré-mortem */
   /* question 2 : plus d'avis, les faits du graphique répondent */
-  { const c = fxCalc($('tFx').value, false); if (c) $('tAnsQual').value = c.done ? (c.pr === 'high' ? 'yes' : 'no') : ''; }
+  { const c = fxCalc($('tFx').value, false); if (c && c.v2) { $('tAnsQual').value = !c.done ? '' : c.ok ? 'yes' : c.vd === 'r' ? 'no' : ''; $('tQuality').checked = $('tAnsQual').value === 'yes'; } else if (c) $('tAnsQual').value = c.done ? (c.pr === 'high' ? 'yes' : 'no') : ''; }
   { const H = [['tEntryPlan'], ['tStop'], ['tTarget'], ['tLotPlan'], ['tAnticip']].filter(([k]) => !$(k).value.trim() && !(k === 'tTarget' && isTrailPlan())).length; $('tAnsPlan').value = ($('tPremortem').value.trim().length >= 10) ? (H ? 'no' : 'yes') : ''; }
   [['tAnsMiss', 'tNoMiss'], ['tAnsQual', 'tQuality'], ['tAnsPlan', 'tPlan']].forEach(([a, c]) => { if (!$(a).value && $(c).checked) $(a).value = 'yes'; $(c).checked = $(a).value === 'yes'; });
   const v = id => $(id).value.trim();
@@ -78,7 +78,7 @@ function updatePrepareStatus() {
   { const cap = riskCap(), r0 = num(v('tRisk'));
     if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
-    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} € : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
+    if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} ${cuS()} : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
   if (gate) lotFill('tLotPlan', v('tInstrument'), num(v('tEntryPlan')), num(v('tStop')), num(v('tRisk')));
   /* friction adaptative : fiche express si le contexte est calme, confrontation complète s'il est à risque */
   const fx = lastFx = frictionMode(gate);
@@ -94,11 +94,12 @@ function updatePrepareStatus() {
   need(v('tTarget') || isTrailPlan(), 'objectif');
   need(v('tLotPlan'), 'lot prévu');
   need(v('tRisk'), 'risque max');
-  need(v('tReason').length >= 15, 'raison écrite');
+  need(v('tReason').length >= RAISON_MIN, 'raison écrite');
   need($('tProba').value, 'faits du graphique');
+  if (fx.mid) ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');
   if (fx.full) {
     ans('tAnsMiss', 'tNoMiss', 'réponse 1 : sans la perte', 'réponse 1 : c’est la perte qui veut trader');
-    ans('tAnsQual', 'tQuality', 'réponse 2 : qualité', 'réponse 2 : setup sous ton seuil');
+    { const c = fxCalc($('tFx').value, false); if (!(c && c.v2)) ans('tAnsQual', 'tQuality', 'réponse 2 : qualité', 'réponse 2 : setup sous ton seuil'); } /* v2 : le verdict (vert, orange, rouge) s'en charge */
     reqT++; if ($('tPremortem').value.trim().length < 10) todo.push('réponse 3 : pré-mortem'); else if ($('tAnsPlan').value === 'no') todo.push('niveaux à écrire (entrée, stop, objectif, lot, mouvement)');
     reqT++; if ($('tAccept').value === 'no') viol.push('réponse 5 : perte au stop refusée'); else if ($('tAccept').value !== 'yes') todo.push('réponse 5 : perte acceptée');
     need($('tHonest').value, 'honnêteté');
@@ -152,8 +153,8 @@ function updatePrepareStatus() {
     const rl = lp * Math.abs(e - st) * pv;
     mets.push([risk > 0 && rl > risk * 1.001 ? 'bad' : 'ok', `💲 Risque prévu <b>${fmM(rl)}</b>${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
     { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: inst, tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: dir });
-      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `<span data-exi>🎚 Droit <b>${Math.round(XC.eurT)} €</b> ⓘ</span>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
-        if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} €) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} €)${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
+      if (XC) { mets.push([rl > XC.eurT * 1.001 ? 'bad' : 'ok', `<span data-exi>🎚 Droit <b>${Math.round(XC.eurT)} ${cuS()}</b> ⓘ</span>${XC.f < 1 ? ` <small>(${XC.f ? 'moitié' : 'aucun'} : ${esc(XC.why[0])})</small>` : ''}`]);
+        if (rl > XC.eurT * 1.001) lines.push(['bad', XC.f === 0 ? `Faits « casino » : pas de droit d’exposition pour ce trade.` : `Ton risque (${rl.toFixed(0)} ${cuS()}) dépasse ton droit pour ce trade (${Math.round(XC.eurT)} ${cuS()})${XC.f < 1 ? ' : ' + XC.why.join(', ') + ', donc moitié' : ''}. Réduis le lot.`]); } }
   } else mets.push(['', `💲 Risque prévu —${risk > 0 ? ' / ' + fmM(risk) : ''}`]);
   { /* cadre de style : le R visé doit correspondre au mode annoncé */
     const md = v('tMode'), c = md ? styCfg(md) : null;
@@ -178,7 +179,7 @@ function updatePrepareStatus() {
   if (!left && last && Date.now() - toTs(last.date) < 3 * 3600e3 && (last.level >= 8 || last.urge >= 8))
     lines.push(['warn', `Dernier relevé élevé (${last.level}/10, envie ${last.urge}/10) : relis ton plan avant d’entrer.`]);
   { const xi = exposureInfo(num(v('tRisk')));
-    if (gate && xi && xi.high) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
+    if (gate && xi && xi.high && v('tEntryPlan') && v('tStop')) lines.push(['warn', `Risque ${v('tRisk')} au-dessus de ta médiane sur 30 jours (${xi.med}) : ${xi.winDays >= 2 ? `tu gagnes depuis ${xi.winDays} jours, et c’est exactement là que tu montes l’exposition d’habitude.` : 'pourquoi ce trade-ci mériterait plus que les autres ?'}`]); }
   lines.unshift(...rk.lines);
   const OA = typeof ordAvail === 'function' && ordAvail(); /* ordre envoyé d'ici : la fiche s'enregistre et se fige toute seule */
   if (!missing.length && isNew && !OA) lines.push(['hint', 'Enregistre la fiche avant d’entrer : la préparation sera figée (photographie).']);
@@ -193,10 +194,11 @@ function updatePrepareStatus() {
   nb.innerHTML = (lines.length > 1 ? `<span class="pd-more">${lines.length} ▾</span>` : '') + lines.map(([k, m]) => `<div class="${k}line">${esc(m)}</div>`).join('');
   prepLines = lines.slice();
   prepMissing = missing; prepViol = viol;
+  const fqG = fxCalc($('tFx').value, false), gk = viol.length ? 'bad' : todo.length ? 'todo' : fqG && fqG.v2 && fqG.done && !fqG.ok ? (fqG.vd === 'r' ? 'bad' : 'warn') : 'ok'; /* tout est rempli mais les faits contredisent le plan : pas de coche verte (27/12) */
   const gs = $('stickyGuardStatus'), nMiss = missing.length;
-  gs.innerHTML = ringSvg(reqT - todo.length, reqT, viol.length ? 'bad' : todo.length ? 'todo' : 'ok') + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${reqT - todo.length}/${reqT}` : '✓'}</b>`;
-  gs.className = 'pd-stop ' + (viol.length ? 'bad' : todo.length ? 'todo' : 'ok');
-  gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : 'Conforme à tes règles';
+  gs.innerHTML = ringSvg(reqT - todo.length, reqT, gk) + `<b>${viol.length ? '⛔ ' + viol.length : todo.length ? `${reqT - todo.length}/${reqT}` : gk === 'ok' ? '✓' : '!'}</b>`;
+  gs.className = 'pd-stop ' + gk;
+  gs.title = viol.length ? 'Hors règles : ' + viol.join(', ') : todo.length ? 'À remplir : ' + todo.join(', ') : gk === 'ok' ? 'Conforme à tes règles' : 'Un fait contredit ton plan';
   /* les violations restent toutes visibles ; pour le reste, une seule chose : la prochaine à faire */
   prepTodo = todo; /* ce qui manque à l'étape affichée : ppSync */
   document.querySelectorAll('.btn-save-pos').forEach(sb => {

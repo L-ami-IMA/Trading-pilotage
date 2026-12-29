@@ -24,7 +24,7 @@ function anaTitle(a) { return a.aName || `${a.aInstrument || 'Sans instrument'}$
 function renderShotRows(el, list, opts = {}) {
   if (opts.countId && $(opts.countId)) $(opts.countId).textContent = list.length ? ' · ' + list.length : '';
   if (!list.length) { el.innerHTML = opts.empty ? `<small class="hint">${opts.empty}</small>` : ''; return; }
-  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="Annotation sur cette capture…">${esc(im.note || '')}</textarea>`}</div>${opts.onRemove ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = list.map((im, i) => `<div class="srow"><span class="tw"><img class="thumb-s" loading="lazy" src="${im.data}" alt="${esc(im.name)}" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button><button type="button" class="thumb-edit thumb-del" data-tdel="${i}" aria-label="Supprimer la photo">${cvIc('del')}</button>`}</span><div class="scol">${opts.phases && !opts.readonly ? `<div class="phs">${opts.phases.map(p => `<button type="button" data-ph="${p}" data-i="${i}" class="${im.phase === p ? 'on' : ''}">${PH_SHORT[p]}</button>`).join('')}</div>` : ''}${opts.readonly ? `<div class="annot-view">${esc(im.note || '—')}</div>` : luNoteBtn(im, i)}</div></div>`).join('');
   el.querySelectorAll('[data-ph]').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].phase = b.dataset.ph; renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); });
   el.querySelectorAll('[data-ied]').forEach(b => b.onclick = async () => { if (await editImg(list[Number(b.dataset.ied)])) { renderShotRows(el, list, opts); if (opts.onChange) opts.onChange(); } });
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
@@ -32,19 +32,11 @@ function renderShotRows(el, list, opts = {}) {
     const items = opts.gallery ? opts.gallery() : list.map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
     openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row)));
   });
-  el.querySelectorAll('textarea[data-i]').forEach(ta => {
-    ta.oninput = () => { list[Number(ta.dataset.i)].note = ta.value; };
-    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
-  });
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-    list.splice(Number(b.dataset.rm), 1);
-    renderShotRows(el, list, opts);
-    if (opts.onChange) opts.onChange();
-  });
+  el.querySelectorAll('[data-tdel]').forEach(b => { b.onclick = () => phDel(list[Number(b.dataset.tdel)]); });
+  luNoteBind(el, list, { title: 'Scénario', redraw: () => renderShotRows(el, list, opts), change: () => { saveDraftT(); if (opts.onChange) opts.onChange(); } });
 }
 function renderUTRows(el, rows, opts = {}) {
-  const ph = 'Ce que dit cette UT : structure, niveaux, tendance…';
-  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : `<textarea class="annot-s" data-i="${i}" placeholder="${ph}">${esc(r.note || '')}</textarea>`}${!opts.readonly && (rows.length > 1 || r.data || String(r.note || '').trim()) ? `<button type="button" class="ghost small-btn" data-rm="${i}" title="Retirer">✕</button>` : ''}</div>`).join('');
+  el.innerHTML = rows.map((r, i) => `<div class="srow${r.data ? '' : ' note-only'}">${r.data ? `<span class="tw"><img class="thumb-s" loading="lazy" src="${r.data}" alt="" data-zoom="${i}">${opts.readonly ? '' : `<button type="button" class="thumb-edit" data-ied="${i}" aria-label="Annoter la capture">${cvIc('pen')}</button><button type="button" class="thumb-edit thumb-del" data-tdel="${i}" aria-label="Supprimer la photo">${cvIc('del')}</button>`}</span>` : ''}${opts.readonly ? `<div class="annot-view">${esc(r.note || '—')}</div>` : luNoteBtn(r, i)}</div>`).join('');
   el.querySelectorAll('[data-zoom]').forEach(img => img.onclick = () => {
     const row = rows[Number(img.dataset.zoom)];
     const items = opts.gallery ? opts.gallery() : rows.filter(x => x.data).map(x => ({ data: x.data, name: x.name, note: x.note, ref: x }));
@@ -60,22 +52,15 @@ function renderUTRows(el, rows, opts = {}) {
     renderUTRows(el, rows, opts);
     if (opts.onChange) opts.onChange();
   }));
-  el.querySelectorAll('textarea[data-i]').forEach(ta => {
-    ta.oninput = () => { rows[Number(ta.dataset.i)].note = ta.value; };
-    ta.onchange = () => { if (opts.onChange) opts.onChange(); };
-  });
-  el.querySelectorAll('[data-rm]').forEach(b => b.onclick = () => {
-    rows.splice(Number(b.dataset.rm), 1);
-    renderUTRows(el, rows, opts);
-    if (opts.onChange) opts.onChange();
-  });
+  el.querySelectorAll('[data-tdel]').forEach(b => { b.onclick = () => phDel(rows[Number(b.dataset.tdel)]); });
+  luNoteBind(el, rows, { title: opts.k || '', redraw: () => renderUTRows(el, rows, opts), change: () => { if (opts.onChange) opts.onChange(); } });
 }
 function addImagesToRows(rows, imgs) {
   imgs.forEach(im => { const blank = rows.find(r => !r.data); if (blank) Object.assign(blank, im, { note: blank.note || '' }); else rows.push(im); });
 }
 function galleryItems(kind) {
   const uts = newPUT, extra = newT;
-  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r });
+  const mk = (r, label) => ({ data: r.data, name: r.name, note: r.note, label, ref: r, del: true });
   return [...UTS.flatMap(([k, l]) => uts[k].images.filter(r => r.data).map(r => mk(r, `${l} · ${k}`))), ...extra.filter(r => r.data).map(r => mk(r, 'Scénario'))];
 }
 /* ==========================================================================
@@ -86,7 +71,7 @@ function renderPUT(k) {
   const box = document.querySelector(`[data-putshots="${k}"]`);
   if (!box) return;
   const blk = document.querySelector(`.utblock[data-put="${k}"]`);
-  renderUTRows(box, newPUT[k].images, { gallery: () => galleryItems('p'), onChange: () => { saveDraftT(); markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
+  renderUTRows(box, newPUT[k].images, { k, gallery: () => galleryItems('p'), onChange: () => { saveDraftT(); markPTabs(); if (blk) blk.classList.toggle('has', utHas(newPUT[k])); utSync('p', k); renderUtStrip('p'); } });
   if (blk) blk.classList.toggle('has', utHas(newPUT[k]));
   utSync('p', k);
   renderUtStrip('p');
@@ -94,11 +79,6 @@ function renderPUT(k) {
 function renderAllPUT() { UTS.forEach(([k]) => renderPUT(k)); syncTrends('p'); markPTabs(); }
 /* UT que demande chaque mode (rappel à l'étape Trade, 29-preparer.js). Depuis le 26/12 les six UT sont toujours là : le mode se choisit après la lecture. */
 var UT_PRIO = { 'Scalping': ['H1', 'M15', 'M5'], 'Day trading': ['D1', 'H3', 'H1', 'M15'], 'Swing': ['W1', 'D1', 'H3', 'H1'] };
-$('prepPos').addEventListener('click', e => {
-  const b = e.target.closest('[data-putadd]');
-  if (!b) return;
-  ordVib(8); phCadre(b.dataset.putadd);
-});
 $('tSelfP').innerHTML = selfChips([], true);
 $('tTiming').addEventListener('change', updatePrepareStatus);
 
@@ -114,8 +94,8 @@ function renderWork() {
   const gates = [
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
     full ? ['« Si ça tourne mal » est rempli', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
-    full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= 15, ''],
-    ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
+    full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= RAISON_MIN, ''],
+    fxGet('t').v === 2 ? ['Les faits vont avec ton plan, ou tu as dit pourquoi', fpPass(), ''] : ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */
     [et === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là : j’entre maintenant', $('tTiming').checked || (OA && (et === 'Anticipation' || (et === 'Confirmation' && goWait))), ''],
@@ -123,9 +103,9 @@ function renderWork() {
   ];
   const can = gates.every(g => g[1]), GI = ['📋', '✍️', '🎯', '📈', '🪞', '⏱'];
   /* seulement ce qui bloque encore : la confrontation dit déjà son verdict juste au-dessus, et les points manquants ne sont pas comptés deux fois */
-  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 0 && i !== 4 && i !== 6 && /* 0 : ce qui manque à la fiche est déjà dans la barre du bas */ !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
+  const left = gates.map((g, i) => [g, i]).filter(([g, i]) => !g[1] && i !== 0 && !(fxGet('t').v === 2 && (i === 3 || (full && i === 2))) && i !== 4 && i !== 6 && /* 0 : ce qui manque à la fiche est déjà dans la barre du bas */ !(prepMissing.length && i >= 1 && i <= 3) && !(i === 5 && et === 'Confirmation'));
   const sigTxt = v('tConfirm').slice(0, 90);
-  const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ Il est là, maintenant</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
+  const sigBox = et !== 'Confirmation' ? '' : `<div class="go-sig"><b>${sigTxt ? `Ton signal : « ${esc(sigTxt)} »` : 'Ton signal'}</b><div class="go-sg"><button type="button" data-gosig="now" class="${$('tTiming').checked ? 'on' : ''}">✅ ${(fxGet('t').tn === 'fig' || (fxGet('t').v === 2 && fxGet('t').play === 'cas')) ? 'Clôturé dehors' : 'Il est là, maintenant'}</button>${OA ? `<button type="button" data-gosig="wait" class="${goWait ? 'on' : ''}">📏 L’appli l’attend pour moi</button>` : ''}</div>${goWait ? '<small>Tu choisis ta ligne sur le graphique : l’ordre part à la cassure ou au retour, pas avant.</small>' : ''}</div>`;
   setHtml($('gates'), sigBox + (left.length ? `<div class="gates">${left.map(([[l, , why], i]) => `<div class="gate ko tap" data-gate="${i}"><span class="g-ic">${GI[i]}</span><div><b>${esc(l)}</b>${why ? `<small>${esc(why)}</small>` : ''}</div><span class="g-go">${i === 5 ? 'cocher' : 'aller ›'}</span></div>`).join('')}</div>` : ''));
   document.querySelectorAll('#goZone .go-man').forEach(el => el.classList.toggle('hide', OA)); /* prix et lot réels : c'est le ticket, puis cTrader, qui les donnent */
   const bx = $('btnExecuted');
@@ -150,9 +130,18 @@ $('gates').addEventListener('click', e => {
   if (i === 2 && !full) { prepGoto('raison écrite'); return; }
   setPTab('test', true);
 });
+/* « Passer l'ordre » éteint (27/12, sa capture : un pavé rouge qui disait cinq fois la même chose, par-dessus l'écran). Plus de message : on montre l'endroit qui bloque, il s'éclaire.
+   Un refus → le verdict ; quelque chose à remplir → la liste « Avant de passer l'ordre » ; plus que le signal → ses deux boutons. L'ordre reste bloqué exactement comme avant. */
+function goWhy() {
+  ordVib([10, 40, 10]); if (pTab !== 'test') setPTab('test', true);
+  const w = $('workTest'), sig = document.querySelector('#gates .go-sig'), see = x => !!x && !!x.offsetParent && !!x.firstElementChild;
+  const el = see(w) && w.querySelector('.vdt.bad') || see($('cfExc')) && $('cfExc') || see(w) && w.querySelector('.vdt.warn') || ($('tEntryType').value === 'Confirmation' && !$('tTiming').checked && !goWait && see(sig) ? sig : null) || document.querySelector('#gates .gate.ko') || [...document.querySelectorAll('#cfCards .cq:not(.done)')].find(see);
+  if (!el) { toast($('tEntryActual').value.trim() ? 'Position déjà exécutée.' : 'Il reste : ' + (prepMissing[0] || $('btnExecuted').dataset.why.split(' · ')[0] || 'un point à revoir') + '.', true); return; }
+  requestAnimationFrame(() => { const r = el.getBoundingClientRect(), t = $('pTabs'), top = (parseFloat(getComputedStyle(t).top) || 0) + t.offsetHeight + 10, bot = bottomObstacle() - 12, d = r.height > bot - top || r.top < top ? r.top - top : r.bottom > bot ? r.bottom - bot : 0; if (Math.abs(d) > 2) scrollTo({ top: scrollY + d, behavior: 'smooth' }); ppFlash(el); });
+}
 $('btnExecuted').onclick = async () => {
   try { updatePrepareStatus(); renderWork(); } catch (e) { /* recalcul au clic : les limites ont pu changer depuis l'ouverture de la fiche */ }
-  if ($('btnExecuted').classList.contains('off')) { toast('🔒 Pas encore, il manque : ' + $('btnExecuted').dataset.why.split(' · ').map(x => '✗ ' + x).join(' · '), true); setPTab('go', true); return; } /* ✗ devant : ce sont les feux ROUGES, pas une liste de choses faites */
+  if ($('btnExecuted').classList.contains('off')) { goWhy(); return; }
   const entry = $('tGoEntry').value.trim() || $('tEntryPlan').value.trim(), lot = $('tGoLot').value.trim() || $('tLotPlan').value.trim();
   { const g = k => String($(k)?.value ?? '').trim();
     const pre = execBreaches({ ...(trades.find(x => x.id === $('tId').value) || {}), tInstrument: g('tInstrument'), tDirection: g('tDirection'), tStop: g('tStop'), tProba: g('tProba'), tEntryActual: entry, tLotActual: lot, id: $('tId').value || '__new' });
@@ -193,10 +182,10 @@ function utSync(sc, k) {
   const rows = (newPUT[k] || {}).images || [];
   const notes = rows.map(r => String(r.note || '').trim()).filter(Boolean), caps = rows.filter(r => r.data).length, open = utOpen.has(sc + ':' + k);
   blk.classList.toggle('n-closed', !open);
-  const nb = blk.querySelector('[data-utnote]'), cb = blk.querySelector('[data-putadd],[data-utadd]'), pv = blk.querySelector('.ut-prev');
-  nb.classList.toggle('has-note', !!notes.length);
+  const nb = blk.querySelector('[data-utnote]'), pv = blk.querySelector('.ut-prev');
+  nb.classList.toggle('hide', caps > 0); /* une photo a déjà son cadre pour écrire : pas deux entrées pour la même note */
   if (!nb._h) { nb._h = 1; nb.innerHTML = '✍️ Écrire une note'; }
-  phTool(k, cb);
+  phTool(blk);
   const txt = notes.join(' · ').replace(/\s+/g, ' ');
   pv.classList.toggle('hide', open || !txt);
   pv.innerHTML = txt ? `<span>✍️</span>${esc(txt.length > 90 ? txt.slice(0, 90) + '…' : txt)}` : '';
@@ -204,13 +193,9 @@ function utSync(sc, k) {
   try { utSumSync(sc, k); } catch {}
 }
 function utSyncAll(sc) { UTS.forEach(([k]) => utSync(sc, k)); }
-document.addEventListener('input', e => {
-  const blk = e.target.closest('.utblock[data-put],.utblock[data-ut]');
-  if (blk && e.target.matches('textarea')) { const sc = 'p', k = blk.dataset.put; const nb = blk.querySelector('[data-utnote]'); nb.classList.toggle('has-note', (newPUT[k].images || []).some(r => String(r.note || '').trim())); }
-});
 
 /* ---------- UT en grille compacte : une ligne par UT, l'aperçu dessous, une seule UT ouverte à la fois ---------- */
-var UT_TAGS = [...new Set([...document.querySelectorAll('[data-uttag]')].map(b => b.dataset.uttag))];
+var UT_TAGS = ['Tendance claire', 'Range', 'Support', 'Résistance', 'Cassure', 'Retest', 'Impulsion', 'Correction', 'Liquidité prise', 'Ralentissement']; /* leurs dessins : LU_REP, 70-lecture-ut.js */
 function utSplitNote(txt) {
   const parts = String(txt || '').split(/\s*·\s*|\n/).map(x => x.trim()).filter(Boolean);
   return { tags: parts.filter(p => UT_TAGS.includes(p)), text: parts.filter(p => !UT_TAGS.includes(p)).join(' · ') };
@@ -249,6 +234,8 @@ function utToggle(sc, k) {
 document.addEventListener('click', e => {
   const z = e.target.closest('[data-utz]');
   if (z) { e.stopPropagation(); const [sc, k, i] = z.dataset.utz.split(':'), items = galleryItems(sc), row = (newPUT[k].images.filter(r => r.data))[+i]; openLightbox(items, Math.max(0, items.findIndex(x => x.ref === row))); return; }
+  /* le texte sous la ligne : le toucher, c'est le modifier (plusieurs textes : la ligne s'ouvre, il choisit) */
+  const sm = e.target.closest('.ut-sum[data-utopen]'); if (sm) { const k = sm.dataset.utopen.split(':')[1], R = newPUT[k].images, W = R.map((r, i) => String(r.note || '').trim() ? i : -1).filter(i => i >= 0); if (W.length === 1) { luNoteAt(utBlk('p', k).querySelector('.srows'), W[0]); return; } }
   const o = e.target.closest('[data-utopen]');
   if (o) { const [sc, k] = o.dataset.utopen.split(':'); utToggle(sc, k); return; }
   const nm = e.target.closest('.utblock .ut-name');
@@ -285,7 +272,7 @@ function renderUtStrip(sc) {
     const blk = utBlk(sc, k), off = blk && blk.classList.contains('ut-off');
     return `<button type="button" class="ut-tile${u.trend ? ' t-' + u.trend : ''}${utHas(u) ? ' has' : ''}${off ? ' off' : ''}" data-utgo="${sc}:${k}" aria-label="Aller à ${k}"><span>${k}</span><b>${ICON[u.trend] || '·'}</b><i>${n ? n + '📷' : ''}${notes ? ' ✍️' : ''}</i></button>`;
   }).join('');
-  if (typeof phAllSync === 'function' && typeof CT !== 'undefined') { phAllSync(sc); phSoon(); }
+  if (typeof phSoon === 'function') phSoon();
   const al = $('pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
   const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */
@@ -301,30 +288,14 @@ document.addEventListener('click', e => {
   const nt = e.target.closest('[data-utnote]') || e.target.closest('[data-utprev]');
   if (nt) {
     const [sc, k] = (nt.dataset.utnote || nt.dataset.utprev).split(':'), rows = newPUT[k].images;
-    /* toujours écrire : replier, c'est la flèche (avant, « + » puis « Note » ne faisait que replier) */
-    utOpen.add(sc + ':' + k);
-    let target = rows.find(r => !r.data) || rows[rows.length - 1];
-    if (!target) { target = { note: '' }; rows.push(target); }
-    renderPUT(k);
-    const i = rows.indexOf(target), ta = utBlk(sc, k).querySelector(`textarea[data-i="${i}"]`);
-    if (ta) { autoGrow(ta); ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length); }
+    /* toujours écrire, dans la feuille : la note seule de cette UT, sinon celle de sa dernière photo */
+    utOpen.add(sc + ':' + k); renderPUT(k);
+    let i = rows.findIndex(r => !r.data); if (i < 0) i = rows.length - 1;
+    if (i < 0) { rows.push({ note: '' }); i = 0; }
+    luNoteAt(utBlk(sc, k).querySelector('.srows'), i);
     return;
   }
-  const tg = e.target.closest('[data-uttagtog]');
-  if (tg) { const box = document.querySelector(`[data-uttags="${tg.dataset.uttagtog}"]`); box.classList.toggle('hide'); tg.classList.toggle('on', !box.classList.contains('hide')); return; }
-  const tag = e.target.closest('[data-uttag]');
-  if (tag) {
-    /* repère ajouté à la dernière note (ou nouvelle note) : lecture structurée en un geste, sans clavier */
-    const [sc, k] = tag.closest('[data-uttags]').dataset.uttags.split(':'), rows = newPUT[k].images;
-    let r = rows[rows.length - 1];
-    if (!r) { r = { note: '' }; rows.push(r); }
-    const cur = String(r.note || '').trim(), t = tag.dataset.uttag;
-    if (new RegExp('(^|· )' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '( ·|$)').test(cur)) { toast(`« ${t} » est déjà noté.`); return; }
-    r.note = cur ? `${cur} · ${t}` : t;
-    renderPUT(k); markPTabs();
-    const pv = utBlk(sc, k).querySelector('.ut-prev'); pv.classList.remove('flash'); void pv.offsetWidth; pv.classList.add('flash');
-    tag.classList.add('on'); setTimeout(() => tag.classList.remove('on'), 400);
-  }
+  const rp = e.target.closest('[data-lurep]'); if (rp) luRepAt(rp.dataset.lurep);
 });
 document.addEventListener('click', e => {
   const b = e.target.closest('.trends [data-trend]');
@@ -381,8 +352,8 @@ function rrCalc(o) {
 }
 function rrChips(rr) {
   return [
-    `<span class="mchip">🎯 R prévu (TP) <b>${Number.isFinite(rr.planned) ? rr.planned.toFixed(2) : '—'}</b></span>`,
-    `<span class="mchip${Number.isFinite(rr.real) ? (rr.real > 0 ? ' m-ok' : rr.real < 0 ? ' m-bad' : '') : ''}">📐 R réalisé <b>${Number.isFinite(rr.real) ? sg(rr.real) : '—'}</b></span>`,
+    `<span class="mchip">🎯 R prévu (TP) <b>${Number.isFinite(rr.planned) ? fmM(rr.planned) : '—'}</b></span>`,
+    `<span class="mchip">📐 R réalisé <b>${Number.isFinite(rr.real) ? sg(rr.real) : '—'}</b></span>`,
     rr.note ? `<span class="mchip${/manuel/.test(rr.note) ? ' m-warn' : ''}">✂️ ${esc(rr.note)}</span>` : ''
   ].join('');
 }

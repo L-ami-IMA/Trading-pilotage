@@ -9,11 +9,11 @@
 /* ---------- 1. ordre sans fiche : trois touches ---------- */
 const SF_ME = [['chart', 'Le graphique'], ['loss', 'Ma dernière perte'], ['gain', 'Mon dernier gain'], ['fomo', 'Peur de rater'], ['bored', 'L’ennui'], ['want', 'Juste l’envie']], SF_SELF = { loss: 'revenge', fomo: 'fomo', bored: 'bored' };
 const SF_Q = { pl: 'Où est le prix ?', re: 'Que fait-il ?', me: 'Ce qui te pousse ?' };
-const SF_LNP = { h: 'hz' }, SF_LNK = { touch: 'att', break: 'att', retest: 'ret' };
+const SF_LNP = { h: 'sr' }, SF_LNK = { touch: 'att', break: 'att', retest: 'ret' };
 /* entrée sur une ligne : l'appli sait déjà où, et ce qui est attendu ; on ne le redemande pas */
 function sfKnown(T) {
   const g = T.ln && (T.ln.geo || {}); if (!g) return {};
-  return { pl: /canal/i.test(g.nm || '') ? 'canal' : /triangle/i.test(g.nm || '') ? 'tri' : SF_LNP[g.type] || 'obl', re: SF_LNK[T.ln.kind] || 'att' };
+  return { pl: /canal/i.test(g.nm || '') ? 'canal' : /triangle|biseau/i.test(g.nm || '') ? 'tri' : SF_LNP[g.type] || 'obl', re: SF_LNK[T.ln.kind] || 'att' };
 }
 const sfOf = T => ({ ...(T.sf || {}), ...sfKnown(T) });
 const sfOn = T => !!T && !T.fid && T.mode !== 'plan';
@@ -28,7 +28,7 @@ function sfAskHtml(T) {
   const k = sfNext(T), s = sfOf(T), K = ['pl', 're', 'me'], J = k === 'me' ? sfJust() : null, kn = sfKnown(T);
   const L = k === 'pl' ? FX_PLC.map(v => [v, FX_LB[v][0]]) : k === 're' ? FX_RT.map(x => [x[0], x[1]]) : SF_ME;
   return `<div class="sfq" role="group" aria-label="${SF_Q[k]}"><div class="sfq-h"><b>${SF_Q[k]}</b><span aria-hidden="true">${K.filter(x => !kn[x]).map(x => `<i class="${s[x] ? 'on' : x === k ? 'cur' : ''}"></i>`).join('')}</span><button type="button" data-or="prep">Préparer plutôt</button></div>
-    <div class="sfq-g">${L.map(([v, l]) => `<button type="button" data-sf="${k}" data-v="${v}">${k !== 'me' && FX_ICON[v] ? FX_ICON[v] : ''}<b>${l}</b>${J && J.k === v ? `<small>il y a ${Math.max(1, J.m)} min</small>` : ''}</button>`).join('')}</div>
+    <div class="sfq-g">${L.map(([v, l]) => `<button type="button" data-sf="${k}" data-v="${v}">${k === 'pl' ? fpIc(v) : k !== 'me' && FX_ICON[v] ? FX_ICON[v] : ''}<b>${l}</b>${J && J.k === v ? `<small>il y a ${Math.max(1, J.m)} min</small>` : ''}</button>`).join('')}</div>
     ${k !== 'pl' && s.pl && !kn.pl ? '<button type="button" class="sfq-b" data-sf="back">Revenir</button>' : ''}</div>`;
 }
 /* réponses données : une ligne au-dessus du bouton, avec la sortie toujours à portée de doigt */
@@ -47,11 +47,22 @@ function sfClick(b) {
 }
 /* ce qui part avec l'ordre */
 const sfPack = T => { if (!sfOn(T)) return undefined; const s = sfOf(T); return s.me ? { pl: s.pl, re: s.re, me: s.me } : undefined; };
+/* « Préparer » : ce qu'il a répondu le suit dans la fiche (28/12, son accord). Le lieu y est coché, sa question ouverte ; il peut le corriger.
+   Ce que fait le prix et ce qui le poussait sont REDITS (`tk`), jamais cochés : la fiche ne pose plus la première question, et une envie dite dans le ticket n'est pas forcément la sienne une fois qu'il prépare.
+   Un lieu déjà répondu dans la fiche n'est pas touché. `n` = pas encore confirmé : ce que l'appli lit sur ses traits passe devant. */
+function sfToFiche(s, kn) {
+  s = s || {}; kn = kn || {}; if (!s.pl && !s.re && !s.me) return false; const F = fxGet('t');
+  F.tk = { at: Date.now(), ...(s.pl && !kn.pl ? { pl: s.pl } : {}), ...(s.re && !kn.re ? { re: s.re } : {}), ...(s.me ? { me: s.me } : {}) };
+  if (s.pl && FP_PL.includes(s.pl) && !(F.el || []).length) { F.v = 2; F.el = [s.pl]; F.d = {}; F.tk.n = 1; FP_OPEN.t = s.pl === 'psy' ? '' : s.pl; }
+  fxWrite('t', F); return !!(F.tk.pl || F.tk.re || F.tk.me);
+}
+const SF_TK = 6 * 36e5, sfTk = F => F.tk && Date.now() - F.tk.at < SF_TK ? F.tk : null; /* redit le jour même seulement */
+const sfTkHtml = F => { const k = sfTk(F), w = k && [sfLbl.pl(k.pl), sfLbl.re(k.re)].filter(Boolean).map((x, i) => i ? x.toLowerCase() : x).join(', '); return w ? `<p class="fn sf-tk">Dans le ticket, tu as dit : <b>${esc(w)}</b></p>` : ''; };
 /* … et ce que la fiche créée seule en garde (opAdopt) */
 function sfToRec(rec, sf, nowIso) {
   if (!sf || !sf.me) return;
   rec.sf = sf; if (SF_SELF[sf.me]) rec.tSelf = [SF_SELF[sf.me]];
-  if (sf.pl) rec.tFx = JSON.stringify(fxMove({ el: [sf.pl], re: sf.re || '' }));
+  if (sf.pl) rec.tFx = JSON.stringify({ v: 2, el: [sf.pl], d: {}, re: sf.re || '' });
   rec.events.push({ date: nowIso, label: `Dit avant d’entrer : ${[sfLbl.pl(sf.pl), sfLbl.re(sf.re).toLowerCase()].filter(Boolean).join(', ')}. Ce qui te poussait : ${sfLbl.me(sf.me).toLowerCase()}` });
 }
 

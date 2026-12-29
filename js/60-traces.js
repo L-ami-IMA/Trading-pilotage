@@ -8,7 +8,7 @@
    Le fichier est en .txt : Android refuse de partager un .json. Il ne contient ni trade, ni clé, ni compte.
    ========================================================================== */
 const XT = { st: '', k: '', L: [], on: {}, F: null, P: null, U: null, prep: null, err: '', idx: { L: {} }, C: {}, mem: {} };
-const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr', 'txt'];
+const XT_APP = 'trading-traces', XT_N = { W1: 700, D1: 4500, '4H': 10500, H1: 40000, M15: 6000, M10: 4500, M5: 6000, M2: 3000 }, XT_PG = 1500, XT_T = ['h', 'seg', 'chan', 'tri', 'arr', 'txt', 'box'];
 const xtUp = v => String(v || '').trim().toUpperCase(), xtN = (n, a, b) => `${n} ${n > 1 ? b || a + 's' : a}`;
 const xtCan = o => Array.isArray(o) ? o.map(xtCan) : o && typeof o === 'object' ? Object.fromEntries(Object.keys(o).sort().map(k => [k, xtCan(o[k])])) : o, xtJ = d => JSON.stringify(xtCan(d));
 const xtTs = (d, up) => Number((up || {})[d.id]) || toTs(d.at) || 0;
@@ -20,6 +20,7 @@ function xtTrait(d) {
   for (const [k, v] of Object.entries(d)) {
     if (!/^\w{1,10}$/.test(k)) continue;
     if (['a', 'b', 'c', 'd'].includes(k)) { const p = xtPt(v); if (!p) return null; o[k] = p; }
+    else if (k === 'nt' || k === 'nt1') { const n = ntOne(v); if (n && (k === 'nt' ? !ntFree(d) : cvIsZone(d))) o[k] = n; }
     else if (k === 's') { if (d.type === 'txt') o.s = ntClean(v); }
     else if (k === 'st') { if (['a', 'b', 'r'].includes(v)) o.st = v; }
     else if (k === 'col') { if (/^#[0-9a-f]{6}$/i.test(v)) o.col = v; }
@@ -70,10 +71,11 @@ function xtMerge(P, F, here, on) {
   }
   for (const k of Object.keys(by)) if (!by[k].length) delete by[k]; return { byInst: by, up, del };
 }
-/* traits dont dépend quelque chose de vrai : entrée armée, stop ou objectif qui suit une ligne. cTrader injoignable = dans le doute, tous ceux d'un ordre récent */
+/* traits dont dépend quelque chose de vrai : entrée armée ou en réserve, stop ou objectif qui suit une ligne. cTrader injoignable = dans le doute, tous ceux d'un ordre récent */
 async function xtBound() {
   const S = new Set(), add = k => { if (k && k.did) S.add(String(k.did).split('#')[0]); }, fol = f => { if (f) { add(f.sl); add(f.tp); } }; if (!CT) return S;
   for (const s of Object.values(CT.orLines || {})) if (lnActive(s)) { add(s); fol(s.lk); } if (OT) { add(OT.ln); fol(OT.lk); }
+  for (const r of rsAll()) if (r.st === 'res') { if (r.ln) { add(r.ln); fol(r.ln.lk); } fol(r.lk); fol(r.fol); } /* en réserve : elle s'armera seule, au prix de SA ligne (29/12) */
   const R = Object.values(CT.orSent || {}).filter(s => s && s.fol); if (!R.length) return S; let ok = false;
   try { await Promise.race([ordC().then(() => ordReconcile()), new Promise((y, n) => setTimeout(() => n(new Error('lent')), 8000))]); ok = !!OR.c; } catch { }
   if (ok) for (const o of [...Object.values(OR.pos), ...Object.values(OR.ord)]) { const f = folOf(o); if (f) fol(f.f); } else R.filter(s => Date.now() - toTs(s.at) < 30 * 864e5).forEach(s => fol(s.fol)); return S;
@@ -133,7 +135,7 @@ const xtPop = () => { const o = !!CV.xtO, b = (k, ic, t) => `<button type="butto
   return `<div class="xt-pop${o ? ' o' : ''}">${o ? b('out', 'up', 'Envoyer') + b('in', 'down', 'Recevoir') : ''}<button type="button" class="xt-f" data-xtf aria-expanded="${o}">Tes tracés${cvIc('chev')}</button></div>`; };
 
 /* ---------- 5. les deux feuilles ---------- */
-const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle'], ['seg', 'oblique'], ['h', 'horizontale'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
+const xtIco = L => { const n = k => L.filter(d => d.type === k).length; return `<em class="bt-c">${[['chan', 'canal', 'canaux'], ['tri', 'triangle ou biseau', 'triangles ou biseaux'], ['seg', 'oblique'], ['h', 'horizontale'], ['box', 'zone'], ['arr', 'flèche'], ['txt', 'note']].filter(([k]) => n(k)).map(([k, a, b]) => `<u class="xt-k">${CV_ICO[k]}${xtN(n(k), a, b)}</u>`).join('')}</em>`; };
 /* le dessin d'un instrument : le prix en gris, ce qui change en couleur, ce qui part en pointillé. Une bougie = un pas (pas de trou le week-end) */
 function xtMini(inst, L, hot, gone, f, sty) {
   const All = [...L, ...gone].filter(d => !ntFree(d)), n = {}, W = 330, H = 96; All.filter(d => !hot || hot.has(d.id) || gone.includes(d)).forEach(d => { n[d.ut] = (n[d.ut] || 0) + 1; }); if (!All.length) return '';

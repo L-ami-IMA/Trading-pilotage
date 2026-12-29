@@ -13,9 +13,9 @@ const VT = { on: new Set(), k: '', at: 0, tick: [], q: null, qk: '', h: '' };
 const VT_NM = { b: 'Brouillon', '': 'Au propre', a: 'Ancien' };
 const VT_IN = .35, VT_OUT = .6; /* réveil et retour en veille, en part d'une journée moyenne : l'écart évite qu'il clignote */
 const vtDraftUt = u => CV_UTS.indexOf(u) >= CV_UTS.indexOf('H3');
-const vtLn = d => cvIsLine(d) || cvIsZone(d); /* ni flèche ni note */
+const vtLn = d => cvIsLine(d) || cvIsZone(d) || cvIsBox(d); /* ni flèche ni note */
 /* un trait tracé maintenant : brouillon, sauf en grande UT ou quand le ticket (ou « J'attends ») attend cette ligne */
-const vtNew = t => ['h', 'seg', 'chan', 'tri'].includes(t) && vtDraftUt(CV.ut) && !vtPick() ? { st: 'b' } : {};
+const vtNew = t => ['h', 'seg', 'chan', 'tri', 'box'].includes(t) && vtDraftUt(CV.ut) && !vtPick() ? { st: 'b' } : {};
 const vtPick = () => !!WT.on || !!OR.drag || (typeof ordPicking === 'function' && !!ordPicking());
 
 /* ---------- ce dont dépend un ordre ---------- */
@@ -45,7 +45,7 @@ setInterval(vtReal, 2500);
 function vtDay() { const B = CV.bars, n = Math.min(300, B.length); if (n < 2) return 0; let s = 0; for (let i = B.length - n; i < B.length; i++) s += B[i].h - B[i].l; const P = cvPer(CV.ut); return s / n * Math.sqrt(P >= 7 * 864e5 ? .2 : 864e5 / P); }
 const vtPx = () => CV.shot || !Number.isFinite(CV.last) ? (CV.bars.length ? CV.bars[CV.bars.length - 1].c : NaN) : CV.last;
 const vtNow = () => CV.shotT || Date.now();
-const vtAt = d => cvEdges(d).map(e => lnAt(e, vtNow(), CV.inst));
+const vtAt = d => cvIsBox(d) ? [bxNear(d, vtPx())] : cvEdges(d).map(e => lnAt(e, vtNow(), CV.inst));
 function vtAwake() {
   const L = cvDrList().filter(d => vtSt(d) === 'a'); if (!L.length) { if (!CV.shot) { VT.on.clear(); VT.k = ''; } return VT.on.size ? new Set() : VT.on; }
   const px = vtPx(), day = vtDay(), near = (d, q) => day > 0 && Number.isFinite(px) && vtAt(d).some(p => Math.abs(p - px) <= q * day);
@@ -71,7 +71,7 @@ function vtHalo(x, PW, PH) {
   const pick = vtPick(), i = CV_UTS.indexOf(CV.ut), q = !CV.shot && VT.q, big = vtHaloOn() && !pick && i > 0; if (!big && !q) return;
   const V = cvDrVis(), K = V.some(d => d.st) ? vtBound() : null; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); x.lineCap = 'butt';
   for (const d of V) {
-    const me = q && q.id === d.id; if (!vtLn(d) || !(me || (big && ['W1', 'D1'].includes(d.ut) && i > CV_UTS.indexOf(d.ut) && !vtSt(d, K)))) continue;
+    const me = q && q.id === d.id; if (!vtLn(d) || cvIsBox(d) || !(me || (big && ['W1', 'D1'].includes(d.ut) && i > CV_UTS.indexOf(d.ut) && !vtSt(d, K)))) continue;
     x.strokeStyle = me ? '#cfe0f5' : cvCol(d); x.globalAlpha = me ? .2 : .27; x.lineWidth = Math.max(9, cvWd(d) * 3.6);
     for (const l of cvEdges(d)) { x.beginPath(); if (l.type === 'h') { const [a, b] = cvHx(l), y = Math.round(cvYp(l.a.p)) + .5; x.moveTo(a, y); x.lineTo(b, y); } else { const g = cvSegPx(l); x.moveTo(...g.s0); x.lineTo(...g.s1); } x.stroke(); }
   }
@@ -112,7 +112,7 @@ function vtLeft() {
   for (const d of cvDrList()) {
     if (!cvIsZone(d) || d.ut !== CV.ut || d.st || d.ok || d.lock || K.has(d.id) || now - (toTs(d.at) || 0) < 3 * P) continue; const E = cvEdges(d); if (E.length < 2) continue;
     const S = C.map(b => { const v = E.map(e => lnAt(e, b.t + P, CV.inst)); if (v.some(q => !Number.isFinite(q))) return NaN; return b.c > Math.max(...v) + m ? 1 : b.c < Math.min(...v) - m ? -1 : 0; });
-    const tip = d.type === 'tri' && S.every(Number.isNaN) && E.every(e => e.b.t < C[0].t); if (tip || (S[0] && S.every(s => s === S[0]))) { VT.q = { id: d.id, at: CV.inst + CV.ut, t: `${d.type === 'tri' ? 'Triangle' : 'Canal'} ${d.ut} ${tip ? 'terminé' : 'quitté'}` }; break; }
+    const tip = d.type === 'tri' && S.every(Number.isNaN) && E.every(e => e.b.t < C[0].t); if (tip || (S[0] && S.every(s => s === S[0]))) { VT.q = { id: d.id, at: CV.inst + CV.ut, t: `${cvFig(d).replace(/^./, c => c.toUpperCase())} ${d.ut} ${tip ? 'terminé' : 'quitté'}` }; break; }
   }
   return VT.q;
 }
@@ -149,7 +149,7 @@ function vtChrome() {
   if (q) h = `<div class="q"><span>${VT_I['']}${q.t}</span><button type="button" data-vtb="ok">Garder</button><button type="button" class="go" data-vtb="old">Mettre en ancien</button></div>`;
   else {
     if (nb) h += one('in', VT_I.b, `${nb} brouillon${nb > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}${nr ? `, ${nr} caché${nr > 1 ? 's' : ''}` : ''}</s>`}`, 'Cacher'); else if (nr) h += one('out', VT_I.b, `${nr} caché${nr > 1 ? 's' : ''}${two ? '' : ` <s>${CV.ut}</s>`}`, 'Montrer');
-    if (A.length) { const w = !all && W[0], nm = w && (w.type === 'chan' ? 'Canal' : w.type === 'tri' ? 'Triangle' : 'Trait') + ' ' + w.ut; h += one('all', w ? VT_I.a : '<i class="t"></i>', w && W.length === 1 ? (two ? `${w.ut} <s>réveillé</s>` : `Ancien ${nm.toLowerCase().replace(w.ut.toLowerCase(), w.ut)} <s>réveillé</s>`) : w ? `${W.length} anciens <s>réveillés</s>` : `${A.length} ancien${A.length > 1 ? 's' : ''}${two ? '' : all ? ' <s>affichés</s>' : ' <s>en veille</s>'}`, all ? 'En veille' : two ? 'Voir' : 'Voir tout', !all && W.length === A.length); }
+    if (A.length) { const w = !all && W[0], nm = w && (cvFig(w) || 'trait').replace(/^./, c => c.toUpperCase()) + ' ' + w.ut; h += one('all', w ? VT_I.a : '<i class="t"></i>', w && W.length === 1 ? (two ? `${w.ut} <s>réveillé</s>` : `${nm.startsWith('Zone') ? 'Ancienne' : 'Ancien'} ${nm.toLowerCase().replace(w.ut.toLowerCase(), w.ut)} <s>réveillé</s>`) : w ? `${W.length} anciens <s>réveillés</s>` : `${A.length} ancien${A.length > 1 ? 's' : ''}${two ? '' : all ? ' <s>affichés</s>' : ' <s>en veille</s>'}`, all ? 'En veille' : two ? 'Voir' : 'Voir tout', !all && W.length === A.length); }
   }
   bar.style.setProperty('--u', cvCol({ ut: CV.ut, type: 'h' })); bar.style.setProperty('--w', W[0] ? cvCol(W[0]) : '#8fa9c9'); if (bar._h !== h) { bar._h = h; bar.innerHTML = h; bar.classList.toggle('two', !!two && !q); VT.bt = Date.now(); } bar.classList.toggle('hide', !h);
 }

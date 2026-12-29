@@ -13,13 +13,14 @@ function expoLadder() {
   const L = trades.filter(t => isClosed(t) && execTsOf(t) >= start).sort((a, b) => execTsOf(a) - execTsOf(b));
   const own = cfg0('riskDef'), key = start + '|' + own + '|' + (settings.pv || '') + '|' + base + '|' + L.map(t => t.id + (t.updated || '')).join(',') + '|' + Math.floor(Date.now() / 6e5); /* les 48 h du bilan passent aussi appli ouverte */
   if (_expoC && _expoC.key === key) return _expoC.v;
-  let lvl = 0, rs = []; const hist = [], small = new Set();
+  let lvl = 0, rs = [], excN = 0; const hist = [], small = new Set();
   const isSmall = t => { const r = riskAtEntry(t) || 0, ref = own > 0 ? Math.min(own, EXPO_T[lvl] * base / 100) : EXPO_T[lvl] * base / 100; return !(r >= (EXPO_MIN - EXPO_TOL) * ref); }; /* risque inconnu : ne prouve rien non plus */
   for (const t of L) {
     const P = processScore(t), e = 100 * (riskAtEntry(t) || 0) / base, right = EXPO_T[lvl];
     const why = stopWidened(t) ? 'stop éloigné' : addViolation(t) ? 'renfort hors règle' : (t.execBreach || []).length ? 'tes limites dépassées à l’entrée' : !P.items[2][1] ? 'lot plus gros que prévu' : e > 0 && e <= 3 && e > right * 1.1 ? 'exposition au-dessus de ton droit' : '';
     if (why) { hist.push({ at: execTsOf(t), from: lvl, to: Math.max(0, lvl - 1), why, id: t.id }); lvl = Math.max(0, lvl - 1); rs = []; continue; }
     if (isSmall(t)) { small.add(t.id); continue; }
+    if (isExcT(t)) { small.add(t.id); excN++; continue; } /* une exception (un fait contredisait le plan) : neutre, ni avancer ni remettre à zéro ; une faute grave descend toujours (27/12, son accord) */
     /* bilan pas fait : 48 h de délai, puis le trade compte comme non propre (sinon il suffirait de ne jamais faire le bilan d'un mauvais trade) */
     if (P.pending) { const late = Date.now() - closedTs(t) > EXPO_LATE; if (late) { if (rs.length) hist.push({ at: closedTs(t) + EXPO_LATE, from: lvl, to: lvl, why: 'bilan non fait sous 48 h', id: t.id }); rs = []; } continue; }
     if (P.n === 5) {
@@ -31,14 +32,14 @@ function expoLadder() {
   }
   const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
   const pend = L.filter(t => processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
-  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nSmall: L.filter(t => small.has(t.id) && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
+  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nExc: excN, nSmall: L.filter(t => small.has(t.id) && !isExcT(t) && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
   _expoC = { key, v }; return v;
 }
 /* pour une position précise : la qualité ne peut que diminuer le droit */
 function expoForCandidate(c) {
   const X = expoLadder(); if (!X) return null;
   let f = 1; const why = []; const fc = fxCalc(c.tFx, false);
-  if (fc && fc.done) { if (fc.pr === 'casino') { f = 0; why.push('faits du graphique : casino'); } else if (fc.pr === 'low') { f = 0.5; why.push('faits du graphique faibles'); } }
+  if (fc && fc.done && !fc.v2) { /* depuis le 27/12, un plan contredit est refusé : inutile de réduire en plus */ if (fc.pr === 'casino') { f = 0; why.push('faits du graphique : casino'); } else if (fc.pr === 'low') { f = 0.5; why.push('faits du graphique faibles'); } }
   const sk = sitsNow(c).filter(k => ['loss', 'gage', 'pol', 'offplan', 'late', 'gains'].includes(k));
   if (sk.length) { f = Math.min(f, 0.5); why.push(SIT_DEF[sk[0]][1].toLowerCase()); }
   const cap = riskCapNoExpo(), eur = X.eur * f;
@@ -52,7 +53,7 @@ function expoRulesHtml() {
   const X = expoLadder();
   return `<div class="sitg-card exi" role="dialog" aria-modal="true">
     <div class="exi-h"><b>🎚 Ton droit d’exposition · les règles</b><button type="button" class="ghost small-btn" data-exi-close aria-label="Fermer">✕</button></div>
-    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} € par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}
+    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} ${cuS()} par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}
     <p class="exi-n">Pour compter, un trade doit engager <b>au moins ${jEur(X.min)}</b>, la moitié de ton droit.${X.nSmall ? ` ${plur(X.nSmall, 'mise')} plus petite${X.nSmall > 1 ? 's' : ''} depuis le dernier changement : sans effet.` : ''}</p>` : ''}
     <h4>✅ Un trade « propre » respecte ces 5 règles</h4>
     <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade pris sans fiche ne compte jamais.</li>
@@ -68,11 +69,12 @@ function expoRulesHtml() {
       <div class="ok"><b>🛑 Perte au stop</b>Perte propre : elle compte.</div>
       <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, le trade est en attente et bloque la montée de palier. Passé 48 h, il compte comme non propre : compteur à zéro.</div>
       <div class="ok"><b>🔬 Mise d’essai</b>Moins de la moitié de ton droit : bon pour t’entraîner, sans effet sur le compteur. Une faute grave y fait quand même descendre d’un palier.</div>
+      <div class="ok"><b>⚠️ Exception</b>Tu es passé alors qu’un fait contredisait ton plan : sans effet sur le compteur, gagné ou perdu.</div>
       <div class="bad"><b>🎲 Gain hors règles</b>Ne compte pas, et remet le compteur à zéro.</div></div>
     <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} trades propres <b>d’affilée</b>, chacun avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’app regarde tes ${EXPO_N} derniers trades propres jusqu’à ce que la moyenne devienne positive.</p>
     <h4>↺ Compteur remis à zéro</h4><p>Trade non préparé (saisi après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
     <h4>⬇️ Descendre d’un palier, tout de suite</h4><p>Stop éloigné · lot plus gros que prévu · renfort hors règle · limites dépassées à l’entrée · exposition au-dessus de ton droit.</p>
-    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Faits du graphique faibles ou situation à risque (après une perte, hors plan, pollution, heure inhabituelle, phase de gains) : <b>moitié</b> du droit. Faits « casino » : <b>aucun</b> droit. Jamais plus que ton palier.</p>
+    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle, phase de gains) : <b>moitié</b> du droit. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
     <h4>🚫 Ce qui ne fait jamais monter</h4><p>Les petites mises, les faits du graphique, ta lecture, ta note de décision, ton état. Sinon, il suffirait de bien déclarer pour monter.</p>
     <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes trades, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
   </div>`;
@@ -105,7 +107,9 @@ var OBST = [['revenge', '📉 Vouloir me refaire après une perte', 'Si je perds
   ['gains', '🚀 Grossir après des gains', 'Si je viens de gagner, alors mon lot reste celui du plan, et une position de moins que prévu.'],
   ['stop', '↕ Toucher à mon stop', 'Si j’ai envie de bouger mon stop, alors je lâche la souris et je relis mon invalidation.'],
   ['bored', '😴 Trader par ennui', 'Si rien ne se présente, alors je ferme les graphiques : pas de setup, pas de trade.'],
-  ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.']];
+  ['early', '⏩ Entrer avant le signal', 'Si le signal n’est pas là, alors je ne clique pas : le prix peut partir sans moi.'],
+  ['dare', 'Ne pas oser, alors que le plan est bon', 'Si ma fiche est au vert et que le prix est là, alors je la prends, à la taille prévue.'],
+  ['none', 'Rien de particulier', 'Je suis mon plan, ni plus ni moins.']];
 const dayPlan = (k = todayKey()) => (settings.dayPlans || {})[k] || null;
 function knownInstr() { return [...new Set([...Object.keys(pvMap() || {}), ...trades.map(t => String(t.tInstrument || '').trim().toUpperCase()).filter(Boolean)])].slice(0, 8); }
 /* l'écran du plan du jour : 38-plan-jour.js */
@@ -239,12 +243,6 @@ function sitLesson(keys) {
   return t ? { txt: String(t.close.lesson).trim(), when: new Date(closedTs(t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }) } : null;
 }
 /* bloc « ton passé » : situations, chiffres, ta leçon */
-function sitBlockHtml(keys, opts = {}) {
-  if (!keys.length) return '';
-  const lines = keys.slice(0, 2).map(k => { const m = sitMirrorTxt(k), i = opts.ask && !sitQuiet(k) ? msgPick(k, m ? 1 : 0) : m ? 'm' : 0; return `<div class="sit-line"><b>${SIT_DEF[k][0]} ${esc(SIT_DEF[k][1])}</b><span>${sitQuiet(k) ? esc(SIT_DEF[k][2]) : i === 'm' ? m : esc(msgTxt(k, i))}</span></div>`; }).join('');
-  const les = opts.lesson === false ? null : sitLesson(keys), P = dayPlan(), O = P && OBST.find(o => o[0] === P.obst), nm = String(settings.firstName || '').trim();
-  return `<div class="sit-box ${keys.length >= 2 ? 'bad' : 'warn'}"><div class="sit-h">⚠️ ${keys.length > 1 ? keys.length + ' situations à risque' : 'Situation à risque'}</div>${opts.ask ? `<div class="sit-ask">${nm ? `Qu’est-ce que <b>${esc(nm)}</b> devrait faire, là ?` : 'Que dirais-tu à un ami, à ta place, là ?'}</div>` : ''}${lines}${O ? `<div class="sit-line"><b>🗓 Ton obstacle du jour, écrit ce matin</b><span>${esc(O[1].replace(/^\S+\s/, ''))} → <i>${esc(P.parade || O[2])}</i></span></div>` : ''}${les ? `<blockquote class="sit-quote">« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}</div>`;
-}
 /* phase de gains : ton schéma à toi */
 function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
 /* une position classée « pas prise » pour cause de situation à risque (compte comme patience) */
@@ -258,25 +256,28 @@ async function skipTrade(t0, reason, note = '') {
 /* Sas de situation, au moment d'entrer (jamais pour une entrée déjà faite : la réalité ne se bloque pas).
    1 situation = 30 s ; 2 ou plus, ou une réponse qui avoue = 30 s + une phrase. « Je ne la prends pas » est le gros bouton.
    Résout 'go', 'skip' ou 'cancel'. */
+/* PRÉPARÉE EN AMONT (28/12, sa demande : « Si le plan est bon, il faut le suivre », « ça me pousse plus à l'inaction ») : fiche au vert et pas remplie dans la foulée = plus de fenêtre, même en 2ᵉ position ou après une perte
+   (la Confrontation a déjà posé la question, la pause après une perte reste). Trois cas l'ouvrent encore, ses propres engagements : gage, droit d'exposition, plan du jour. La situation reste notée dans la fiche : ses chiffres diront si ça lui coûte. */
+const SIT_HARD = ['gage', 'overright', 'offplan'];
+const sitGreen = c => { const k = fxCalc(fxParse(c.tFx) || {}, false); return !!(k && k.done && (k.v2 ? k.vd === 'g' : k.pr === 'high')); };
+const sitPrep = (c, keys) => !keys.includes('rush') && !keys.includes('noprep') && sitGreen(c);
 function sitGate(c) {
-  const keys = sitsNow({ ...c, forEntry: true });
-  if (!keys.length) return Promise.resolve({ v: 'go', keys, q: null });
+  const all = sitsNow({ ...c, forEntry: true }), prep = sitPrep(c, all), keys = prep ? all.filter(k => SIT_HARD.includes(k)) : all;
+  if (!keys.length) return Promise.resolve({ v: 'go', keys: all, q: null, prep });
   return new Promise(res => {
-    const k0 = keys[0], Q = SIT_Q[k0];
+    const k0 = keys[0], Q = SIT_Q[k0], mir = sitMirrorTxt(k0), i0 = !sitQuiet(k0) ? msgPick(k0, mir ? 1 : 0) : mir ? 'm' : 0, say = sitQuiet(k0) ? esc(SIT_DEF[k0][2]) : i0 === 'm' ? mir : esc(msgTxt(k0, i0));
     const el = document.createElement('div'); el.className = 'sitg';
     el.innerHTML = `<div class="sitg-card" role="dialog" aria-modal="true">
-      ${sitBlockHtml(keys, { ask: true })}
+      <div class="sg-h">${hmIc('alert')}<b>${esc(SIT_DEF[k0][1])}</b></div><p class="sg-p">${say}</p>${keys.length > 1 ? `<div class="sg-k">${keys.slice(1).map(k => `<span>${esc(SIT_DEF[k][1])}</span>`).join('')}</div>` : ''}
       ${gainsPhase() && keys.includes('gains') && num(c.tLotActual) > num(c.tLotPlan) ? '<div class="cf-ch bad">Lot au-dessus de ton plan, en pleine phase de gains : c’est exactement ton schéma.</div>' : ''}
       ${Q ? `<div class="sitg-q"><b>${esc(Q[0])}</b><div class="seg">${Q[1].map(([v, l]) => `<button type="button" data-sq="${v}">${esc(l)}</button>`).join('')}</div></div>` : ''}
-      <div class="sitg-why hide"><label>Écris en une phrase pourquoi ce trade est dans ton plan</label><textarea rows="2" data-sw placeholder="Le niveau, le signal, l’invalidation… pas ton envie."></textarea></div>
-      <button type="button" class="sitg-no" data-sg="skip">🚫 Je ne la prends pas</button>
-      <button type="button" class="sitg-later" data-sg="later">⏳ Je reviens dans 10 min</button>
-      <button type="button" class="sitg-go" data-sg="go" disabled>Je prends quand même <span data-cd></span></button>
-      <button type="button" class="linkbtn sitg-x" data-sg="cancel">Revenir à ma fiche</button>
+      <div class="sitg-why hide"><label>Écris en une phrase pourquoi ce trade est dans ton plan</label><textarea rows="2" data-sw data-min="15" placeholder="Le niveau, le signal, l’invalidation… pas ton envie."></textarea></div>
+      <div class="sg-b"><button type="button" class="sitg-no" data-sg="skip">Je ne la prends pas</button><button type="button" class="sitg-go" data-sg="go" disabled>Je la prends <span data-cd></span></button></div>
+      <div class="sg-l"><button type="button" class="sitg-later" data-sg="later">Dans 10 min</button><button type="button" class="sitg-x" data-sg="cancel">Revenir à ma fiche</button></div>
     </div>`;
     document.body.appendChild(el);
     const LT = settings.laterT, lLeft = LT && LT.id === (c.id || '__new') ? Math.ceil((toTs(LT.until) - Date.now()) / 1000) : 0;
-    let left = Math.max(30, lLeft), ans = null, done = false;
+    let left = prep && !keys.includes('gage') && !keys.includes('overright') ? 0 : Math.max(30, lLeft), ans = null, done = false;
     const level = () => keys.length + (ans && Q && Q[1].find(x => x[0] === ans)?.[2] ? 1 : 0);
     const upd = () => {
       const need = level() >= 2, why = el.querySelector('[data-sw]').value.trim();
@@ -286,9 +287,9 @@ function sitGate(c) {
       el.querySelector('[data-cd]').textContent = left > 0 ? `· ${left} s` : Q && !ans ? '· réponds d’abord' : need && why.length < 15 ? '· une phrase' : '';
     };
     const tm = setInterval(() => { left--; upd(); if (left <= 0) clearInterval(tm); }, 1000);
-    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove(); if (v !== 'cancel') msgOut(keys.slice(0, 2), v !== 'go'); /* « revenir à ma fiche » ne dit rien de l'effet */
+    const finish = v => { if (done) return; done = true; clearInterval(tm); el.remove(); if (v !== 'cancel') msgOut(keys.slice(0, 1), v !== 'go'); /* « revenir à ma fiche » ne dit rien de l'effet */
       if (v === 'later') { patchSettings({ laterT: { id: c.id || '__new', instr: c.tInstrument || '', until: new Date(Date.now() + 10 * 6e4).toISOString() } }).then(() => { renderHome(); updateHeaderBadge(); }); toast('⏳ Ta fiche t’attend. Dans 10 min, relis-la : si elle tient toujours, elle tiendra aussi à froid.'); }
-      res({ v, keys, q: Q && ans ? { k: k0, a: ans, bad: !!Q[1].find(x => x[0] === ans)?.[2] } : null, why: el.querySelector('[data-sw]').value.trim() }); };
+      res({ v, keys: all, prep, q: Q && ans ? { k: k0, a: ans, bad: !!Q[1].find(x => x[0] === ans)?.[2] } : null, why: el.querySelector('[data-sw]').value.trim() }); };
     el.addEventListener('input', upd);
     el.addEventListener('click', e => {
       const q = e.target.closest('[data-sq]'); if (q) { ans = q.dataset.sq; el.querySelectorAll('[data-sq]').forEach(b => b.classList.toggle('on', b === q)); upd(); return; }
@@ -299,7 +300,7 @@ function sitGate(c) {
 }
 /* ce que la position garde de ce moment */
 function sitPatch(g, nowIso) {
-  const ev = g.keys.length ? [{ date: nowIso, label: 'Situation à risque : ' + g.keys.map(k => SIT_DEF[k][1].toLowerCase()).join(', ') + (g.q ? ` · « ${SIT_Q[g.q.k][0]} » ${SIT_Q[g.q.k][1].find(x => x[0] === g.q.a)?.[1] || ''}` : '') + (g.why ? ` · « ${g.why} »` : '') }] : [];
+  const ev = g.keys.length ? [{ date: nowIso, label: 'Situation à risque : ' + g.keys.map(k => SIT_DEF[k][1].toLowerCase()).join(', ') + (g.q ? ` · « ${SIT_Q[g.q.k][0]} » ${SIT_Q[g.q.k][1].find(x => x[0] === g.q.a)?.[1] || ''}` : '') + (g.why ? ` · « ${g.why} »` : '') + (g.prep ? ' · fiche préparée avant' : '') }] : [];
   return { sits: g.keys, ...(g.q ? { sitQ: g.q } : {}), ev };
 }
 /* la fiche mise de côté 10 min : visible sur l'accueil, puis « c'est l'heure » */
@@ -516,7 +517,7 @@ function renderProto() {
       <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc(((L.why || []).length ? L.why : M.why || []).join(', '))}).${L.tom ? ` Tu avais écrit pour aujourd’hui :</p>
       <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>` : '</p>'}
       ${trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
-      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} € par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} €` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} €)${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} ${cuS()} par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} ${cuS()}` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} ${cuS()})${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;
   }
@@ -575,7 +576,7 @@ $('hProto').addEventListener('click', async e => {
   const h = e.target.closest('[data-rep-half]');
   if (h) {
     try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    toast(`Aujourd’hui : ${Math.round(riskCap())} € par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Demain, retour à ton droit normal.`);
+    toast(`Aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Demain, retour à ton droit normal.`);
     renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }

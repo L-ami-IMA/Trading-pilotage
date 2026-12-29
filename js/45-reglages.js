@@ -45,7 +45,7 @@ function setFill() {
 }
 
 /* ---------- l'écran ---------- */
-const setEur = v => `${Math.round(v).toLocaleString('fr-FR')}\u00a0€`;
+const setEur = v => `${Math.round(v).toLocaleString('fr-FR')}\u00a0${cuS()}`;
 /* la journée type, dessinée : une case par position permise, et le trait rouge là où elle s'arrête */
 function setDrawHtml(n) {
   const mp = Math.round(num(n.maxPos)) || 0, r = num(n.riskDef) || 0, l = num(n.loss) || 0, w = mp * r, stop = l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w, cells = mp > 0 ? Math.min(mp, 12) : 6, at = w > 0 && l > 0 && l < w ? l / w * 100 : 0;
@@ -126,7 +126,7 @@ function setAsk(D) {
   el.innerHTML = `<div class="nx-scrim" data-st-x></div><div class="nx-p" role="dialog" aria-modal="true" aria-label="Assouplir une règle"><div class="nx-h"><b>${K.length > 1 ? `Tu assouplis ${K.length} règles` : 'Tu assouplis une règle'}</b><button type="button" class="or-x" data-st-x aria-label="Fermer">${cvIc('x')}</button></div>
     ${K.map(k => `<div class="st-df"><span>${esc(setLab(k))}</span><b>${esc(fmtSet(k, D.before[k]))}</b>${hmIc('go')}<b class="n">${esc(fmtSet(k, D.loose[k]))}</b></div>`).join('')}
     <p>Effet ${at.toLocaleDateString('fr-FR', { weekday: 'long' })} à ${at.getHours()} h ${String(at.getMinutes()).padStart(2, '0')}, une fois tes positions fermées et sans position prise ce jour-là. D’ici là, ta règle tient.</p>
-    <label class="nx-f"><small>Pourquoi ? Une vraie phrase, que tu reliras demain.</small><textarea id="sWhy" rows="2" placeholder="Ex. : mon compte a grossi de 20 %, mon risque de 0,5 % vaut 120 € maintenant.">${esc(SET.why || '')}</textarea></label>
+    <label class="nx-f"><small>Pourquoi ? Une vraie phrase, que tu reliras demain.</small><textarea id="sWhy" data-min="15" rows="2" placeholder="Ex. : mon compte a grossi de 20 %, mon risque de 0,5 % vaut 120 ${cuS()} maintenant.">${esc(SET.why || '')}</textarea></label>
     <button type="button" class="nx-go" data-st-keep>Garder ma règle</button><button type="button" class="st-lo" data-st-ok disabled>Demander pour demain</button></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on')); navPush({ ...(history.state || { page: curPage }), nx: 1 });
   const ta = el.querySelector('#sWhy'), ok = el.querySelector('[data-st-ok]'), draw = () => { SET.why = ta.value; ok.disabled = ta.value.trim().length < 15; }; ta.addEventListener('input', draw); draw();

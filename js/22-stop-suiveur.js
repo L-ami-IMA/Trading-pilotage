@@ -131,7 +131,7 @@ async function renderTrail() {
       /* trop peu de trades une fois les 2 meilleurs retirés : on n'affiche pas des « 0 » trompeurs */
       if (O.top && g.length <= 2) return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span><em class="ts-na">trop peu une fois les 2 meilleurs retirés</em></div>`;
       const tots = RULES.map(r => total(g, r.k)), hi = Math.max(...tots), bi = tots.filter(v => Math.abs(v - hi) < 0.005).length > 1 ? -1 : tots.indexOf(hi);
-      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best ' : ''}${v >= 0 ? 'tc-ok' : 'tc-bad'}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
+      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best' : ''}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
     }).join('')}<small class="hint">En R. ✋ toi · 🎯 plan pur · 🔒 BE puis TP · 🪜 suiveur 1 R · 🪜½ suiveur serré${RULES.some(r => r.k.startsWith('my')) ? ' · ⭐ ta règle' : ''}. Sous 5 trades, un style ne dit encore rien.</small></div>`;
   })();
   box.innerHTML = `${head}
@@ -291,7 +291,7 @@ function ctLaneHtml() {
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 async function ctInit() {
-  await ctLoad(); ctRender(); cvDrLoad().then(phSync, phSync); if (typeof opPeek === 'function') opPeek();
+  await ctLoad(); cuShow(); ctRender(); cvDrLoad().then(phSync, phSync); if (typeof opPeek === 'function') opPeek();
   /* la connexion cTrader se charge en parallèle du premier affichage : on redessine TOUT une fois qu'elle est là (sinon un écran peut te croire déconnecté) */
   if (ctReady()) { renderAll(); if (!$('tDetail').classList.contains('hide') && $('tDetail').dataset.tid) showT($('tDetail').dataset.tid); if (!CT.lastSync || Date.now() - toTs(CT.lastSync) > 5 * 6e4) ctSync(false); }
 }

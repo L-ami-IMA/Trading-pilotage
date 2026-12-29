@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 29/12, 13 h 34, `trading-v23` (son « Publi tout sur l'App principale » de 13 h 29) : tout ce que la bêta avait depuis le 26/12. Ordres : deux relectures, stop qui reste sur sa ligne (lot réduit), réponse perdue vérifiée. Écrans : Préparer, Confrontation, Accueil et Journal refaits, lire une UT, zone, mesure, petite vue, tablettes. Publiée AVANT les six essais en démo, son choix.
 - 26/12, 19 h 09, `trading-v22` (son « Oui » de 19 h 07) : le graphique ne dépasse plus de l'écran (bas et droite mangés) ; « Échelle auto » et l'appareil photo côte à côte.
 - 26/12, 17 h 45, `trading-v21` (son « Oui, change » de 17 h 29) : « Cacher » et « Montrer » au lieu de « Ranger » et « Remettre » pour les brouillons.
 - 26/12, 17 h 11, `trading-v20` (son « Lance ça sur l'App originale » de 17 h 07) : brouillon, au propre, ancien ; ranger et remettre ; canal quitté proposé en ancien ; ligne du milieu ; halo des W1 et D1 au choix.

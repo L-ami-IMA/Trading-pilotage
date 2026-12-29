@@ -2,17 +2,18 @@
    ACCUEIL (refonte du 22/12) : un coup d'œil, un geste.
    · L'ANNEAU = ta journée. Entier et lumineux le matin ; chaque position prise use un segment. Il ne se remplit jamais :
      rien ici ne récompense le fait de trader (un jour sans position est un jour tenu, pas un jour vide).
-   · Position ouverte → elle passe en haut, l'anneau se réduit à côté du verdict.
-   · Chaque chose à faire = une ligne qui se déplie ; la première est déjà ouverte.
+   · CE QUI SERT TIENT SUR LE PREMIER ÉCRAN au calme (28/12, sa demande : « plus lisible et ergonomique ») : l'anneau à gauche, le verdict à côté, toujours à la même place ; position ouverte → elle vient juste dessous.
+   · Chaque chose à faire = une ligne fermée qui se déplie : on voit tout ce qu'il y a avant d'ouvrir. Ce qui presse passe avant « Nouvelle idée », le reste après.
    · Plus de « Clore ma séance » : cTrader dit seul ce qui est ouvert, clôturé ou pas encore relié (pastille en haut).
    · Pas de prix qui défilent ni de gain en € ici : le graphique est à un toucher, pas sous les yeux.
    ========================================================================== */
 var hqOpen = false;                 /* « Mon état » déplié */
-var hmLanes = {}, hmDef = {};                   /* lignes « À faire » ouvertes / fermées à la main (sinon : la première est ouverte) */
+var hmL = [], hmLanes = {};                               /* lignes « À faire » ouvertes / fermées à la main (sinon : fermées) */
 var hmInfo = false, hmSits = false, hmDaySel = '', hmDirty = false, hmSegs = null, hmSegsNow = null;
 
 /* ---------- petites icônes au trait (même dessin partout sur l'Accueil) ---------- */
 const HM_I = {
+  dare: '<path d="M9.500 21V5.500a1.800 1.800 0 0 1 3.600 0V11l4.400 1a2.500 2.500 0 0 1 2 2.900L18.500 21M9.500 13 7 11.500a1.700 1.700 0 0 0-2.300 2.400L9.500 21"/>',
   target: '<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/>',
   read: '<circle cx="10.5" cy="10.5" r="6.5"/><path d="M15.5 15.5 21 21M7.5 12l2-3 2 2 2-3"/>',
   chart: '<path d="M6 3v4M6 15v6M12 2v3M12 13v5M18 6v3M18 17v4"/><rect x="4" y="7" width="4" height="8" rx="1"/><rect x="10" y="5" width="4" height="8" rx="1"/><rect x="16" y="9" width="4" height="8" rx="1"/>',
@@ -27,7 +28,7 @@ const HM_I = {
   alert: '<path d="M12 3 2.500 20h19ZM12 10v4.500M12 17.300v.2"/>', stop: '<path d="M8 2.500h8L21.500 8v8L16 21.500H8L2.500 16V8ZM8 12h8"/>',
   go: '<path d="m9 5 7 7-7 7"/>', wave: '<path d="M2 16c4 0 4.500-9 9-9s3.500 6 6 6 2.500-2 5-2M2 20.500h20"/>', down: '<path d="m5 9 7 7 7-7"/>', book: '<path d="M5 3.500h11.500a2.500 2.500 0 0 1 2.500 2.500v14.500H7.500A2.500 2.500 0 0 1 5 18ZM5 18a2.500 2.500 0 0 1 2.500-2.500H19M9 8h6"/>'
 };
-const hmNb = s => String(s).replace(/ ([?!:;»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
+const hmNb = s => String(s).replace(/ ([?!:;»%€$£])/g, '\u00a0$1').replace(/« /g, '«\u00a0');
 const hmIc = k => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${HM_I[k]}</svg>`;
 
 /* n'écrit que si le contenu change (pas de clignotement, un panneau ouvert reste ouvert) ; un bloc touché depuis se redessine toujours */
@@ -36,8 +37,12 @@ function hmSet(id, h) {
   if (el._h === h && (!el._hit || el.querySelector('.xc-panel:not(.hide)'))) return;
   el._h = h; el._hit = false; el.innerHTML = h;
 }
-$('home').addEventListener('click', e => { const b = [...$('home').children].find(x => x.contains(e.target)); if (b) b._hit = true; }, true);
+$('home').addEventListener('click', e => { for (let b = e.target; b && b.id !== 'home'; b = b.parentElement) if (b._h !== undefined) b._hit = true; }, true); /* le bloc écrit par hmSet, où qu'il soit rangé (28/12 : À faire est dans une section, un bouton « Je regarde… » y restait bloqué) */
 const hmTyping = () => { const a = document.activeElement; return !!a && /^(TEXTAREA|INPUT)$/.test(a.tagName) && !/checkbox|radio|button/.test(a.type) && $('home').contains(a); };
+/* doigt posé sur l'Accueil : une synchro qui redessine à cet instant attend qu'il soit levé */
+var hmDown = 0;
+$('home').addEventListener('touchstart', () => { hmDown = Date.now(); }, { passive: true, capture: true });
+['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (!hmDown) return; hmDown = 0; setTimeout(() => { if (hmDirty && !hmDown && !hmTyping()) renderHome(); }, 120); }, { passive: true, capture: true }));
 document.addEventListener('focusout', e => { if (!$('home').contains(e.target)) return; setTimeout(() => { if (hmDirty && !hmTyping()) renderHome(); }, 1500); });
 setInterval(() => { if (curPage === 'home' && !document.hidden && dataLoaded && !hmTyping()) { hmHead(); hmSyncDraw(); } }, 30000); /* décompte de pause, heure de la synchro */
 
@@ -99,15 +104,14 @@ function hmRingMove() {
 function hmDialHtml(V) {
   const d = dayStats(), mp = dayMaxPos(), per = riskCap(), stop = dayStopLine(), E = exNow(), lost = E.loss, used = E.loss + E.eur, live = hmLiveN() > 0, left = mp ? Math.max(0, mp - d.n) : 0;
   const sub = V.vol ? 'Par choix, jusqu’à demain' : V.pause > 0 ? `Pause : ${V.pause} min` : V.vt === 'bad' ? 'Plus d’entrée aujourd’hui' : !mp ? (d.n ? `${plur(d.n, 'position')} aujourd’hui` : 'Aucune position') : !left ? 'Plus de position' : d.n ? `Encore ${left} position${left > 1 ? 's' : ''}` : `${plur(left, 'position')} max`;
-  const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} € par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} €` : ''].filter(Boolean).join(', ');
+  const S = [mp ? `${d.n} position${d.n > 1 ? 's' : ''} sur ${mp}` : '', per ? `${Math.round(per)} ${cuS()} par trade` : '', stop ? `arrêt à moins ${Math.round(stop)} ${cuS()}` : ''].filter(Boolean).join(', ');
   const st = (cls, v, l) => `<span class="hd-st ${cls}"><b>${v}</b><small>${l}</small></span>`;
-  const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} €`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
+  const stR = stop ? st('r' + (used >= stop - 0.5 ? ' bad' : ''), `−${Math.round(stop)} ${cuS()}`, 'ligne d’arrêt') : st('r', '—', 'ligne d’arrêt');
   const use = exGauge(E, V.vt === 'bad' || !!V.vol); /* petites mises : les centimes comptent aussi */
   return `<div class="hd ${V.vt}${V.vol ? ' vol' : ''}${live ? ' mini' : ''}${hmInfo ? ' open' : ''}">
     <button type="button" class="hd-b" data-hm-info aria-expanded="${hmInfo}" aria-label="${V.word}. ${esc(sub)}. ${esc(S)}. Toucher pour le détail">
-      ${live ? '' : st('l', per ? Math.round(per) + ' €' : '—', 'max par trade')}
-      <span class="hd-ring">${hmRing(V.vt, d, mp)}${live ? `<b class="hd-n">${mp ? left : d.n}</b>` : `<span class="hd-c"><b>${V.word}</b><small>${esc(sub)}</small></span>`}</span>
-      ${live ? `<span class="hd-w"><b>${V.word}</b><small>${esc(sub)}</small></span>` : ''}${stR}
+      <span class="hd-ring">${hmRing(V.vt, d, mp)}<b class="hd-n">${V.vt === 'bad' ? hmIc(V.vol ? 'moon' : V.pause > 0 ? 'wait' : 'stop') : mp ? left : d.n}</b></span>
+      <span class="hd-w"><b>${V.word}</b><small>${esc(sub)}</small>${per && V.vt !== 'bad' ? `<small class="p"><b>${Math.round(per)} ${cuS()}</b> max par trade</small>` : ''}</span>${stR}
     </button>
     ${use}${hmInfo ? hmInfoHtml(d, mp, per, stop, used, lost) : ''}</div>`;
 }
@@ -118,9 +122,9 @@ function hmInfoHtml(d, mp, per, stop, used, lost) {
   const ec = [d.moved ? plur(d.moved, 'stop éloigné') : '', d.over ? `${plur(d.over, 'lot')} au-dessus du plan` : '', d.addViol ? `${plur(d.addViol, 'renfort')} hors règle` : '', d.breach ? `${plur(d.breach, 'entrée')} hors limites` : ''].filter(Boolean);
   return `<div class="hi">
     ${row('Positions aujourd’hui', mp ? `${d.n} sur ${mp}` : d.n)}
-    ${row('Max par trade', per ? Math.round(per) + ' €' : 'à fixer', X ? `ton droit gagné : ${fpct(X.pct)} du compte` : per ? 'ton réglage' : 'Réglages')}
-    ${row('Ligne d’arrêt', stop ? `−${Math.round(stop)} €` : 'à fixer', !stop ? 'Réglages' : byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 && L0 > 0 && R0 > 0 ? `ta règle de ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour × ${Math.round(per)} €` : esc(dayStopSrc()))}
-    ${stop && used > 0.004 ? row('Avant la ligne d’arrêt', `${used < 10 ? frN(left, 2) : Math.round(left)} €`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
+    ${row('Max par trade', per ? Math.round(per) + ' ' + cuS() : 'à fixer', X ? `ton droit gagné : ${fpct(X.pct)} du compte` : per ? 'ton réglage' : 'Réglages')}
+    ${row('Ligne d’arrêt', stop ? `−${Math.round(stop)} ${cuS()}` : 'à fixer', !stop ? 'Réglages' : byPos ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 && L0 > 0 && R0 > 0 ? `ta règle de ${String(+(L0 / R0).toFixed(2)).replace('.', ',')} stops par jour × ${Math.round(per)} ${cuS()}` : esc(dayStopSrc()))}
+    ${stop && used > 0.004 ? row('Avant la ligne d’arrêt', `${used < 10 ? frN(left, 2) : Math.round(left)} ${cuS()}`, per > 0 ? (nl ? `${nl} stop${nl > 1 ? 's' : ''} plein${nl > 1 ? 's' : ''}` : 'moins d’un stop plein') : '') : ''}
     ${row('Écarts aujourd’hui', ec.length ? `<span class="tc-bad">${esc(ec.join(', '))}</span>` : '<span class="tc-ok">aucun</span>')}
     <p>La ligne d’arrêt ne bouge pas quand tu perds : tes pertes s’en rapprochent. C’est ton pire cas, pas un budget à dépenser.</p>
     ${X ? '<button type="button" class="ghost small-btn" data-exi>Comment monte mon droit</button>' : ''}</div>`;
@@ -142,7 +146,7 @@ function hmWatchHtml(V) {
   const mir = sitMirrorTxt(k), xp = !!(more.length || mir || les), o = xp && hmSits; /* rien de plus à montrer : pas de flèche */
   out.push(`<div class="hw${o ? ' open' : ''}">${xp ? `<button type="button" class="hw-t" data-hm-sits aria-expanded="${o}">` : '<div class="hw-t">'}${hmIc('alert')}<b>${esc(SIT_DEF[k][1])}</b>${more.length ? `<i>+${more.length}</i>` : ''}${xp ? hmIc('down') + '</button>' : '</div>'}
     <p>${hmNb(esc(sitSay(k)))}</p>
-    ${k === 'gains' && !rule ? `<p class="hw-r">Lot du plan, pas plus${mp ? `. ${plur(mp, 'position')} max` : ''}. Aucun stop éloigné.</p>` : rule ? `<p class="hw-r">${esc(rule)}</p>` : ''}
+    ${k === 'gains' && !rule ? `<p class="hw-r">Lot du plan, pas plus. Aucun stop éloigné.</p>` : rule ? `<p class="hw-r">${esc(rule)}</p>` : ''}
     ${o ? `${mir ? `<p>${mir}</p>` : ''}${les ? `<blockquote>« ${esc(les.txt)} »<small>ta leçon du ${esc(les.when)}</small></blockquote>` : ''}<div data-sitcards data-sitkeys="${V.sk.join(',')}">${sitCardsHtml(V.sk)}</div>` : ''}</div>`);
   return out.join('');
 }
@@ -156,11 +160,11 @@ function hmPlanRow(P) {
 
 /* ---------- agir ---------- */
 function hmActHtml(V) {
-  const bad = V.vt === 'bad', live = hmLiveN() > 0;
+  const bad = V.vt === 'bad', live = hmLiveN() > 0, stop = !bad || (V.pause > 0 && !V.over && !V.G);
   const tile = (k, ic, l, on) => `<button type="button" class="ha-t${on ? ' on' : ''}" data-hm-act="${k}"${k === 'state' ? ` aria-expanded="${!!on}"` : ''}>${hmIc(ic)}<span>${l}</span></button>`;
   /* le graphique est dans la barre du bas ; Stop ou pause : la suite utile est de relire */
   return `<div class="ha">${bad ? (hmOn(todayKey()).length ? `<button type="button" class="ha-go calm" data-hm-act="review">${hmIc('book')}Relire mes positions du jour</button>` : '') : `<button type="button" class="ha-go${live || planOpen ? ' calm' : ''}" data-hm-act="prep">${hmIc('target')}${hmDraft() ? `Reprendre ${esc(hmDraft())}` : 'Nouvelle idée'}</button>`}
-    <div class="ha-g">${bad ? tile('ana', 'read', 'Analyser') : ''}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}</div>${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}${!bad || (V.pause > 0 && !V.over && !V.G) ? hmStopHtml(live) : ''}</div>`;
+    <div class="ha-g">${bad ? tile('ana', 'read', 'Analyser') : ''}${tile('state', 'temp', 'Mon état', hqOpen)}${tile('envie', 'wave', 'J’ai envie', !!nvCur())}${stop && !hmStop ? `<button type="button" class="ha-t" data-hm-stop="ask" aria-label="J’arrête pour aujourd’hui">${hmIc('moon')}<span>J’arrête</span></button>` : ''}</div>${stop && hmStop ? hmStopHtml(live) : ''}${typeof ordAvail === 'function' && ordAvail() ? '' : '<button type="button" class="linkbtn jext" data-nx-open>Déjà en position ? La noter</button>'}</div>`;
 }
 
 const hmDraft = () => !$('tId').value && ppDirty() ? idS($('tInstrument').value) : ''; /* une idée commencée : le bouton la reprend, et le dit */
@@ -171,7 +175,6 @@ const hmDraft = () => !$('tId').value && ppDirty() ? idS($('tInstrument').value)
 var hmStop = null; /* null | { wait: null (vérification) ou [clés], ko, busy, at } */
 const hmWaiting = () => typeof ordAvail === 'function' && ordAvail() ? [...lnList().map(s => 'l:' + s.sid), ...ordListOrds().map(o => 'o:' + o.orderId)] : [];
 function hmStopHtml(live) {
-  if (!hmStop) return `<button type="button" class="ha-s" data-hm-stop="ask">${hmIc('moon')}J’arrête pour aujourd’hui</button>`;
   const n = (hmStop.wait || []).length, chk = !hmStop.wait;
   return `<div class="ha-q" role="group" aria-label="Arrêter la journée"><b>Plus aucune entrée avant demain ?</b>
     <p>Toute position prise d’ici minuit comptera comme un écart.${live ? ' Ce qui est déjà ouvert garde son stop et son objectif.' : ''}${rsList().length ? ' Ta réserve reste en pause.' : ''}</p>
@@ -250,11 +253,12 @@ function hmLaneData(live) {
     ['rv', 'loop', rvq.length ? (rvq.length > 1 ? 'Sorties à relire' : 'Sortie à relire') : 'Relecture du jour faite', rvq.length ? 'Deux touches chacune' : `${RV.later} plus tard`, 'blue', rvq.length || (RV.q.length ? -1 : 0), rvB, 1]
   ].filter(l => l[5]);
 }
-function hmTodoHtml(L) {
-  if (!L.length) return '';
-  const def = (L.find(l => l[7] && l[0] !== 'rv') || [])[0]; hmDef = Object.fromEntries(L.map(l => [l[0], l[0] === def]));
-  const n = L.filter(l => l[7]).reduce((a, l) => a + (l[0] === 'cold' ? 1 : Math.max(0, l[5])), 0);
-  return `<section class="hm-sec"><h2>À faire${n ? `<i>${n}</i>` : ''}</h2>${L.map(([k, ic, t, sub, tn, c, fn]) => `<div class="hl ${tn}" id="lane-${k}"><button type="button" class="hl-h" data-hm-lane="${k}" aria-expanded="false"><span class="hl-i">${hmIc(ic)}</span><span class="hl-t"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${c > 1 ? `<i>${c}</i>` : ''}${hmIc('down')}</button><div class="hl-w" inert><div class="hl-b"><div>${fn()}</div></div></div></div>`).join('')}</section>`;
+const hmTodoHtml = L => L.map(([k, ic, t, sub, tn, c, fn]) => `<div class="hl ${tn}" id="lane-${k}"><button type="button" class="hl-h" data-hm-lane="${k}" aria-expanded="false"><span class="hl-i">${hmIc(ic)}</span><span class="hl-t"><b>${esc(t)}</b><small>${esc(sub)}</small></span>${c > 1 ? `<i>${c}</i>` : ''}${hmIc('down')}</button><div class="hl-w" inert><div class="hl-b"><div>${fn()}</div></div></div></div>`).join('');
+/* le titre et la place : quelque chose presse → avant « Nouvelle idée » ; rien que des idées en cours ou un rappel → après */
+function hmTodoTop() {
+  const L = hmL;
+  const R = $('hRemind').children.length, now = L.filter(l => l[7]), n = now.reduce((a, l) => a + (l[0] === 'cold' ? 1 : Math.max(0, l[5])), 0);
+  hmSet('hTodoH', `${now.length || R ? 'À faire' : 'En cours'}${n ? `<i>${n}</i>` : ''}`); $('hTodoSec').classList.toggle('hide', !L.length && !R); $('hTodoSec').classList.toggle('late', !now.length);
 }
 /* ouvre une ligne sans rien redessiner (le contenu ne dépend pas de l'ouverture : un panneau en cours de saisie reste en place) */
 function hmLane(k, on) { const el = $('lane-' + k); if (!el) return null; hmLanes[k] = on ?? !el.classList.contains('open'); return hmLaneShow(k, hmLanes[k]); }
@@ -283,10 +287,9 @@ function hmProgHtml() {
 const HM_WD = { ok: ['tenu', '<path d="m6.500 12.500 3.700 3.700 7.500-8.500"/>'], bad: ['écart', '<path d="m7.500 7.500 9 9M16.500 7.500l-9 9"/>'], wait: ['en cours', '<path d="M12 7v5.500l3.500 2"/>'], rest: ['repos', '<path d="M8 12h8"/>'] };
 function hmWeekHtml() {
   const D = Array.from({ length: 7 }, (_, i) => { const x = new Date(); x.setHours(12, 0, 0, 0); x.setDate(x.getDate() - 6 + i); return { d: x, ...hmDay(dayOf(+x)) }; });
-  const tr = D.filter(x => x.st !== 'rest'), ok = tr.filter(x => x.st === 'ok').length, bad = tr.filter(x => x.st === 'bad').length, tk = todayKey();
-  const sum = !tr.length ? 'Aucune position sur 7 jours' : bad ? `${plur(bad, 'jour')} avec un écart sur ${tr.length} tradé${tr.length > 1 ? 's' : ''}` : ok === tr.length ? `${ok > 1 ? `Tes ${ok} jours tradés sont tous tenus` : 'Ton jour tradé est tenu'}` : `Aucun écart sur ${plur(tr.length, 'jour')} tradé${tr.length > 1 ? 's' : ''}`;
+  const tk = todayKey(); /* les ronds le disent : plus de phrase dessous */
   const sel = D.find(x => x.k === hmDaySel);
-  return `<div class="hk"><div class="hk-g">${D.map(x => `<button type="button" class="hk-d ${x.st}${x.k === tk ? ' now' : ''}${x.k === hmDaySel ? ' on' : ''}" data-hm-day="${x.k}" aria-pressed="${x.k === hmDaySel}" aria-label="${esc(x.d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }))} : ${HM_WD[x.st][0]}"><small>${esc(x.k === tk ? 'auj.' : x.d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''))}</small><svg viewBox="0 0 24 24" aria-hidden="true">${HM_WD[x.st][1]}</svg></button>`).join('')}</div><p>${sum}</p>${sel ? hmDayHtml(sel, sel.k === tk) : ''}</div>`;
+  return `<div class="hk"><div class="hk-g">${D.map(x => `<button type="button" class="hk-d ${x.st}${x.k === tk ? ' now' : ''}${x.k === hmDaySel ? ' on' : ''}" data-hm-day="${x.k}" aria-pressed="${x.k === hmDaySel}" aria-label="${esc(x.d.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric' }))} : ${HM_WD[x.st][0]}"><small>${esc(x.k === tk ? 'auj.' : x.d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''))}</small><svg viewBox="0 0 24 24" aria-hidden="true">${HM_WD[x.st][1]}</svg></button>`).join('')}</div>${sel ? hmDayHtml(sel, sel.k === tk) : ''}</div>`;
 }
 /* détail d'un jour : aujourd'hui = tous les moments, sinon les positions */
 function hmDayHtml(x, today) {
@@ -334,7 +337,7 @@ function hmHead() {
 }
 function renderHome() {
   if (OR.hold && $('home').contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt : l'appui maintenu irait dans le vide */
-  if (hmTyping()) { hmDirty = true; return; } /* ni pendant que tu écris */
+  if (hmTyping() || Date.now() - hmDown < 4000) { hmDirty = true; return; } /* ni pendant que tu écris, ni doigt posé : le toucher se perdait (28/12) */
   hmDirty = false;
   if (!settings.expoStart && num(settings.acctBase) > 0) patchSettings({ expoStart: new Date().toISOString() }).catch(() => { });
   renderProto(); hmHead(); hmSyncDraw(); renderDayPlan();
@@ -342,9 +345,9 @@ function renderHome() {
   { const h = pauseSasHtml(), el = $('pauseSasH'); if (el.dataset.k !== h) { el.dataset.k = h; el.innerHTML = h; } } renderRelDetail();
   const live = hmLiveL(), asks = typeof opAsk === 'function' ? opAsk() : [], psy = new Set([...$('hLive').querySelectorAll('details.lv-psy[open]')].map(x => x.closest('[data-lv]')?.dataset.lv));
   hmSet('hLive', live.length || asks.length ? `<div id="lane-live">${opFreshHtml()}${asks.length ? opAskHtml() : ''}${mlHome(live, psy)}</div>` : '');
-  hmDef = {}; hmSet('hTodo', hmTodoHtml(hmLaneData(live))); Object.keys(hmDef).forEach(k => hmLaneShow(k, hmLanes[k] ?? (hmDef[k] || (k === 'rv' && rvOpen))));
+  const L = hmL = hmLaneData(live); hmSet('hTodo', hmTodoHtml(L)); L.forEach(([k]) => hmLaneShow(k, hmLanes[k] ?? (k === 'rv' && rvOpen))); renderRemind();
   hmSet('hProg', hmProgHtml()); hmSet('hWeek', hmWeekHtml());
-  hmSet('hAlert', hmCapHtml()); renderRemind();
+  hmSet('hAlert', hmCapHtml());
   renderSession();
 }
 
@@ -364,7 +367,7 @@ $('home').addEventListener('click', async e => {
   if ((b = q('[data-hm-act]'))) {
     ordVib(8); const k = b.dataset.hmAct;
     if (k === 'envie') nvOpen(); else if (k === 'nvevo') { go('evolution'); setETab('mind'); } else if (k === 'prep' || k === 'ana') newTrade(); /* en Stop, lire le marché reste possible : une idée n'est pas une entrée */
-    else if (k === 'review') { $('jStatus').value = 'today'; renderTrades(); go('journal'); }
+    else if (k === 'review') jToday();
     else { hqOpen = !hqOpen; hmSet('hState', hmStateHtml()); hmHead(); }
   }
 });

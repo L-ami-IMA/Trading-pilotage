@@ -4,8 +4,10 @@
 const SCREENS = [
   { page: 'home' },
   { page: 'prepare' },
-  { page: 'journal' },
-  { page: 'analyses' },
+  { page: 'analyses', jst: 'idea' },
+  { page: 'journal', jst: 'wait' },
+  { page: 'journal', jst: 'live' },
+  { page: 'journal', jst: 'done' },
   { page: 'evolution', etab: 'week' },
   { page: 'evolution', etab: 'disc' },
   { page: 'evolution', etab: 'stats' },
@@ -13,11 +15,13 @@ const SCREENS = [
 ];
 function curScreen() {
   if (curPage === 'evolution') { const k = $('eTabs').querySelector('.on')?.dataset.etab || 'week'; return SCREENS.findIndex(x => x.etab === k); }
+  if (curPage === 'journal') return SCREENS.findIndex(x => x.jst === jStep);
   return SCREENS.findIndex(x => x.page === curPage);
 }
 /* ce qui bouge sous le doigt : le sous-écran si on reste sur la même page, sinon la page entière */
 function swipePart(page) {
   if (page === 'evolution') return $('evolution').querySelector('.epanel.on');
+  if (page === 'journal') return $('jListCard');
   return null;
 }
 function swipeTarget(n) {
@@ -26,7 +30,8 @@ function swipeTarget(n) {
 }
 function gotoScreen(i, dir) {
   const sc = SCREENS[i], same = sc.page === curPage;
-  if (!same) go(sc.page);
+  if (!same && !(sc.jst && ['journal', 'analyses'].includes(curPage))) go(sc.page);
+  if (sc.jst) jGo(sc.jst); /* l'étape voisine, pas celle où le Journal s'ouvrirait */
   if (sc.etab) setETab(sc.etab);
   const el = (same && swipePart(sc.page)) || $(sc.page);
   el.classList.remove('slide-l', 'slide-r');
@@ -48,6 +53,7 @@ function swipeAllowed(el, x) {
   const f = el.closest('input, textarea, select');
   if (f && (f.type === 'range' || f === document.activeElement)) return false;
   if (el.closest('canvas, .lb, .ie, .sess, nav, [data-noswipe]')) return false;
+  if (el.closest('body > *') && !el.closest('.page, main, header')) return false; /* graphique, feuilles et messages sont posés par-dessus : y glisser changeait l'écran derrière (retour à l'Accueil, 27/12) */
   if (!$('tDetail').classList.contains('hide') || !$('aDetail').classList.contains('hide')) return false;
   return curScreen() >= 0;
 }
@@ -165,13 +171,13 @@ function markPTabs() {
     levels: ['tInstrument', 'tDirection', 'tEntryPlan', 'tStop', 'tLotPlan', 'tRisk'].every(v) && (!!v('tTarget') || isTrailPlan()),
     uts: !!v('tInstrument') && UTS.some(([k]) => utHas(newPUT[k])),
     read: ['tEntryType', 'tAnticip', 'tReason'].every(v) && (v('tEntryType') !== 'Confirmation' || !!v('tConfirm')),
-    test: lastFx && !lastFx.full ? v('tProba') === 'high' && v('tReason').length >= 15 : !!v('tProba') && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
+    test: lastFx && !lastFx.full ? fpPass() && (!lastFx.mid || $('tNoMiss').checked) && v('tReason').length >= RAISON_MIN : !!v('tProba') && fpPass() && ['tNoMiss', 'tQuality', 'tPlan'].every(k => $(k).checked) && v('tAccept') === 'yes' && v('tHonest') === 'yes',
     go: !!v('tEntryActual')
   };
   $('pTabs').querySelectorAll('[data-ptab]').forEach(b => b.classList.toggle('done', !!ok[b.dataset.ptab]));
   if (typeof ppSoon === 'function') ppSoon();
 }
-$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (b) { setPTab(b.dataset.ptab, true); if (b.dataset.ptab === 'read') openFirstFold('[data-pp="read"]'); } };
+$('pTabs').onclick = e => { const b = e.target.closest('[data-ptab]'); if (!b) return; if (b.dataset.ptab === pTab) scrollTo({ top: 0, behavior: 'smooth' }); else setPTab(b.dataset.ptab, true); }; /* ni carte ouverte ni clavier à l'arrivée : la page se voit d'abord en entier, d'en haut */
 /* ==========================================================================
    BLOCS COMMUNS DE SAISIE (position et analyse)
    1. Scénario en branches : principal / alternative / invalidation (/ condition), stocké en lignes « Libellé : texte »
@@ -245,8 +251,8 @@ function planRuler(o) {
   const e = o.e, sl = o.sl, dist = Math.abs(e - sl);
   if (!(dist > 0)) return '';
   const dd = o.d || (sl < e ? 1 : -1), R = p => dd * (p - e) / dist, f = o.f || (p => p);
-  const M = [{ k: 'sl', r: -1, l: 'SL', px: sl, c: '#e6535b' }, { k: 'e', r: 0, l: 'E', px: e, c: '#e6edf7' }];
-  if (Number.isFinite(o.tp)) M.push({ k: 'tp', r: R(o.tp), l: 'TP', px: o.tp, c: '#3bc78b' });
+  const M = [{ k: 'sl', r: -1, l: 'Stop', px: sl, c: '#e6535b' }, { k: 'e', r: 0, l: 'Entrée', px: e, c: '#4b9af5' }];
+  if (Number.isFinite(o.tp)) M.push({ k: 'tp', r: R(o.tp), l: 'Objectif', px: o.tp, c: '#3bc78b' });
   (o.scale || []).forEach((s, i) => { if (Number.isFinite(s.px)) M.push({ k: 'sc', r: R(s.px), l: '+' + (i + 1), px: s.px, c: '#8fb3e0' }); });
   if (Number.isFinite(o.exit)) M.push({ k: 'x', r: R(o.exit), l: 'Sortie', px: o.exit, c: '#f2c14e' });
   const rs = M.map(m => m.r), lo = Math.min(...rs), hi = Math.max(...rs, 0.5);
@@ -265,8 +271,8 @@ function planRuler(o) {
     const t = top[i], b = bot[i];
     if (t.lane) g += `<line x1="${x}" x2="${x}" y1="${t.ly + 3}" y2="${Y - 10}" stroke="#9dafc5" opacity=".3"/>`;
     if (b.lane) g += `<line x1="${x}" x2="${x}" y1="${Y + 10}" y2="${b.ly - 10}" stroke="${m.c}" opacity=".35"/>`;
-    g += `<text x="${t.tx ?? x}" y="${t.ly}" text-anchor="${t.anc}" fill="#9dafc5" font-size="11">${rTxtOf(m)}</text>`;
-    g += `<text x="${b.tx ?? x}" y="${b.ly}" text-anchor="${b.anc}" fill="${m.c}" font-size="11.5" font-weight="600">${esc(m.l)} <tspan fill="#cfdcec" font-weight="500">${esc(f(m.px))}</tspan></text>`;
+    g += `<text x="${t.tx ?? x}" y="${t.ly}" text-anchor="${t.anc}" fill="#a9bad0" font-size="12">${rTxtOf(m)}</text>`;
+    g += `<text x="${b.tx ?? x}" y="${b.ly}" text-anchor="${b.anc}" fill="${m.c}" font-size="12" font-weight="600">${esc(m.l)} <tspan fill="#cfdcec" font-weight="500">${esc(f(m.px))}</tspan></text>`;
   });
   return `<svg class="pruler" viewBox="0 0 ${W} ${H}" role="img" aria-label="Plan du trade en R" font-family="system-ui,sans-serif">${g}</svg>`;
 }
@@ -306,25 +312,42 @@ function foldify(ids, req, progId) {
 }
 /* « Suivant » n'ouvre que la prochaine question INDISPENSABLE encore vide. S'il n'y en a pas, le bouton ferme la carte et rien d'autre :
    la suite (plus de détails, capture, étape suivante) est à toi de choisir. */
+/* UNE seule règle pour la coche d'une carte et pour l'étape (27/12) : avant, une raison de moins de 15 lettres avait sa coche verte ici, et « raison non écrite » en Confrontation.
+   Renvoie ce qui manque, en mots, ou '' si la carte est bonne. */
+const RAISON_MIN = 15, encore = n => `encore ${n} lettre${n > 1 ? 's' : ''}`;
+function foldMiss(w) {
+  const id = w.dataset.fold, v = $(id).value.trim(); if (!v) return w.dataset.req ? 'à écrire · indispensable' : '';
+  if (id === 'tReason' && v.length < RAISON_MIN) return encore(RAISON_MIN - v.length);
+  if (id === 'tConfirm' && $('tEntryType').value === 'Confirmation' && !sigReal(v)) return 'ce n’est pas un signal';
+  return '';
+}
+/* LONGUEUR MINIMALE, dite pendant qu'il écrit : une barre qui se remplit et « Encore 5 lettres ». Partout où l'appli en demande une (data-min), jamais cachée. */
+function minShow(el) {
+  const n = Number(el.dataset.min), v = el.value.trim().length, f = el.closest('.fold-b'), nav = f && f.querySelector('.fold-nav'); let m = nav ? nav.querySelector('.lg-min') : el.nextElementSibling; if (m && !m.classList.contains('lg-min')) m = null;
+  if (!m) { m = document.createElement('div'); m.className = 'lg-min'; m.setAttribute('role', 'status'); m.innerHTML = '<i><u></u></i><span></span>'; if (nav) nav.prepend(m); else el.after(m); }
+  const ok = v >= n; m.classList.toggle('ok', ok); m.querySelector('u').style.width = Math.min(100, Math.round(100 * v / n)) + '%'; const t = ok ? 'C’est bon' : v ? encore(n - v).replace(/^e/, 'E') : `${n} lettres au moins`; if (m.lastElementChild.textContent !== t) m.lastElementChild.textContent = t;
+}
+['input', 'focusin'].forEach(k => document.addEventListener(k, e => { if (e.target.matches && e.target.matches('textarea[data-min]')) minShow(e.target); }, true));
 function foldNextOf(w) {
   const L = [...w.parentElement.querySelectorAll('.fold')], i = L.indexOf(w);
-  return L.slice(i + 1).find(x => x.dataset.req && !x.classList.contains('hide') && !x.closest('details:not([open])') && !$(x.dataset.fold).value.trim()) || null;
+  return L.slice(i + 1).find(x => x.dataset.req && !x.classList.contains('hide') && !x.closest('details:not([open])') && foldMiss(x)) || null;
 }
 function toggleFold(id, force) {
   const w = document.querySelector(`[data-fold="${id}"]`); if (!w) return;
   const open = force ?? !w.classList.contains('open');
   w.parentElement.querySelectorAll('.fold.open').forEach(x => { if (x !== w) { x.classList.remove('open'); x.querySelector('.fold-h').setAttribute('aria-expanded', 'false'); refreshFold(x); } });
+  if (open && id === 'tAnticip' && egOpen()) return; /* le scénario s'écrit face au graphique (74) */
   w.classList.toggle('open', open); w.querySelector('.fold-h').setAttribute('aria-expanded', String(open));
   refreshFold(w);
   if (open) { const bi = [...w.querySelectorAll('.br-in')], ta = bi.find(i => !i.value.trim()) || bi[0] || $(id); autoGrow(ta); ta.focus({ preventScroll: true }); kbFocus(ta, 'kb'); }
 }
 function refreshFold(w) {
   brRead(w.dataset.fold);
-  const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open');
-  w.classList.toggle('filled', !!v);
-  w.querySelector('.fold-st').textContent = v ? '✓' : w.dataset.req ? '!' : '+';
+  const v = $(w.dataset.fold).value.trim(), open = w.classList.contains('open'), miss = foldMiss(w), cut = v.replace(/\s+/g, ' ').slice(0, 80) + (v.length > 80 ? '…' : '');
+  w.classList.toggle('filled', !!v && !miss); w.classList.toggle('court', !!v && !!miss);
+  w.querySelector('.fold-st').textContent = miss ? '!' : v ? '✓' : '+';
   { const nb = w.querySelector('[data-foldnext]'), nt = open && foldNextOf(w) ? 'Suivant ›' : '✓ C’est noté'; if (nb && nb.textContent !== nt) nb.textContent = nt; }
-  w.querySelector('.fold-p').textContent = open ? '' : v ? (v.length > 80 ? v.replace(/\s+/g, ' ').slice(0, 80) + '…' : v.replace(/\s+/g, ' ')) : (w.dataset.req ? 'à écrire · indispensable' : 'facultatif');
+  w.querySelector('.fold-p').textContent = open ? '' : v ? (miss ? `${cut} · ${miss}` : cut) : miss || 'facultatif'; if (open) { const ta = $(w.dataset.fold); if (ta.dataset.min) minShow(ta); }
   if (w.dataset.prog) {
     const all = [...document.querySelectorAll(`.fold[data-req][data-prog="${w.dataset.prog}"]`)].filter(x => !x.classList.contains('hide')), n = all.filter(x => x.classList.contains('filled')).length, el = $(w.dataset.prog);
     if (el) { el.textContent = `${n}/${all.length}`; el.className = 'fold-prog' + (n === all.length ? ' ok' : ''); }
@@ -336,10 +359,11 @@ function refreshFolds() {
   if (sw) { if (cf) sw.dataset.req = '1'; else delete sw.dataset.req; sw.classList.toggle('hide', !cf && !sigReal($('tConfirm').value)); }
   $('pMore')?.classList.toggle('hide', !$('tExecution').value.trim() && !$('tManagement').value.trim());
   document.querySelectorAll('.fold').forEach(refreshFold); }
-function openFirstFold(panelSel) {
-  const p = document.querySelector(panelSel); if (!p || p.querySelector('.fold.open')) return;
-  const f = [...p.querySelectorAll('.fold[data-req]')].find(x => !x.classList.contains('filled') && !x.classList.contains('hide'));
-  if (f) toggleFold(f.dataset.fold, true);
+/* réponse validée, plus rien d'indispensable après elle : elle remonte tout en haut, sous les étapes, et la suite de la page prend l'écran (27/12, sa demande).
+   Refait quand le clavier a fini de se fermer, sauf s'il a déjà repris la main. */
+function foldAfter(w) {
+  const t0 = Date.now(), go = () => { if (!w.offsetParent || kbTouch > t0 + 60 || w.parentElement.querySelector('.fold.open')) return; const d = w.getBoundingClientRect().top - kbTop() - 10; if (d > 4) scrollTo({ top: scrollY + d, behavior: 'smooth' }); };
+  requestAnimationFrame(go); [260, 520].forEach(ms => setTimeout(go, ms));
 }
 document.addEventListener('click', e => {
   const n = e.target.closest('[data-foldnext]'); if (!n) return;
@@ -347,6 +371,7 @@ document.addEventListener('click', e => {
   if (nx) { toggleFold(nx.dataset.fold, true); return; }
   if (document.activeElement && w.contains(document.activeElement)) document.activeElement.blur(); /* le clavier se range avec la carte */
   toggleFold(w.dataset.fold, false); try { navigator.vibrate?.(8); } catch (er) { }
+  foldAfter(w);
 });
 foldify(['tContext', 'tAnticip', 'tReason', 'tConfirm', 'tExecution', 'tManagement'], ['tAnticip', 'tReason'], 'tFoldProg');
 /* ---------- le parcours en étapes ---------- */

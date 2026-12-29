@@ -2,6 +2,7 @@
    46 — LES UT SOUS LE POUCE ET LA PALETTE DES TRAITS (24/12, sa demande : « essaie de trouver mieux »)
    1. Le pouce glisse sur la ligne des UT : le graphique change dessous, le nom s'affiche au-dessus du doigt.
       Levé = on y reste ; doigt remonté sur le graphique = retour à l'UT de départ.
+   1 bis. Le pouce glisse sur l'instrument : marché suivant ou précédent (`uiInit`).
    2. Les bougies déjà vues reviennent tout de suite (gardées en mémoire tant que le graphique est ouvert, puis rafraîchies),
       et l'endroit regardé dans le passé reste le même d'une UT à l'autre.
    3. La palette : un seul champ (gauche → droite = la couleur, haut → bas = la nuance), le trait se colore pendant que le doigt glisse.
@@ -31,6 +32,24 @@ function upInit() {
   };
   box.addEventListener('pointerup', end); box.addEventListener('pointercancel', end);
   box.addEventListener('click', e => { if (Date.now() - (UP.at || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true); /* le « clic » qui suit un glissé ne choisit rien */
+}
+/* ---------- 1 bis. glisser d'un marché à l'autre (28/12, 23 h 49, son « Fais le numéro 3 ») ----------
+   Le pouce glisse sur « DAX » : tes instruments s'affichent au-dessus, un cran tous les 44 px, dans l'ordre de la liste. Levé = on y va ; doigt remonté sur le graphique = on reste.
+   Le graphique ne change qu'au LEVER (pas pendant, comme les UT) : changer de marché emmène aussi le ticket ouvert, il ne doit pas défiler d'un marché à l'autre. Un simple toucher ouvre toujours la liste. */
+const UI_ST = 44;
+function uiInit() {
+  const b = $('cvIb'), o = document.createElement('div'); o.id = 'cvInB'; o.className = 'cv-inb hide'; o.setAttribute('aria-hidden', 'true'); $('cvWrap').appendChild(o); let S = null;
+  const show = () => { const on = !!S && S.moved; o.classList.toggle('hide', !on); if (!on) return; const h = S.out ? `<b>Rester sur ${esc(S.from)}</b>` : S.L.map(i => `<span class="${i === S.to ? 'on' : ''}">${esc(i)}</span>`).join(''); if (o._h !== h) { o._h = h; o.innerHTML = h; const q = o.querySelector('.on'); if (q) o.scrollLeft = q.offsetLeft - (o.clientWidth - q.offsetWidth) / 2; } };
+  b.addEventListener('pointerdown', e => { if (S || b.disabled || CV.ed || !e.isPrimary) return; const L = cvInsts(); if (!L.includes(CV.inst)) L.unshift(CV.inst); if (L.length < 2) return; S = { id: e.pointerId, x0: e.clientX, L, from: CV.inst, to: CV.inst, moved: false, out: false }; });
+  b.addEventListener('pointermove', e => {
+    if (!S || e.pointerId !== S.id) return; const dx = e.clientX - S.x0;
+    if (!S.moved) { if (Math.abs(dx) < 14) return; S.moved = true; try { b.setPointerCapture(e.pointerId); } catch { } if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }
+    const out = e.clientY < b.getBoundingClientRect().top - 70 && !document.body.classList.contains('or-on') || CV.inst !== S.from, k = Math.abs(dx) < 14 ? 0 : Math.sign(dx) * Math.max(1, Math.round(Math.abs(dx) / UI_ST)), to = S.L[Math.max(0, Math.min(S.L.length - 1, S.L.indexOf(S.from) + k))];
+    if (out !== S.out) { S.out = out; navigator.vibrate?.(out ? 16 : 8); } if (to !== S.to) { S.to = to; if (!out) navigator.vibrate?.(6); } show();
+  });
+  const end = e => { if (!S || e.pointerId !== S.id) return; const Q = S; S = null; show(); if (!Q.moved) return; UP.iat = Date.now(); if (e.type === 'pointerup' && !Q.out && Q.to !== CV.inst && CV.on && !(PHO.mode && !PHO.mode.free)) { navigator.vibrate?.(12); cvSet(Q.to, CV.ut); } };
+  b.addEventListener('pointerup', end); b.addEventListener('pointercancel', end);
+  b.addEventListener('click', e => { if (Date.now() - (UP.iat || 0) < 350) { e.stopPropagation(); e.preventDefault(); } }, true); /* le « clic » qui suit un glissé n'ouvre pas la liste */
 }
 /* sous chaque UT : son trait s'il y en a sur cet instrument, à peine visible sinon */
 function upDots() { if (!CV.el || !CV.drAll) return; const L = cvDrList(); CV.el.querySelectorAll('.cv-uts [data-cvut]').forEach(b => b.classList.toggle('none', !L.some(d => d.ut === b.dataset.cvut && d.type !== 'arr'))); }

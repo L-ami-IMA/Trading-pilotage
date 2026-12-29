@@ -3,22 +3,21 @@
    ========================================================================== */
 var lastFx = null, fxForce = false, prepViol = [];
 function frictionMode(gate) {
-  const why = [];
+  const why = []; let mid = false; /* mid : 2ᵉ position ou heure inhabituelle, rien d'autre = « Ta tête » en plus, pas toute la confrontation (28/12, son accord) */
   if (gate) {
     const sk = sitsNow({ tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value });
-    sk.filter(k => k !== 'rush').forEach(k => why.push(SIT_DEF[k][1].toLowerCase()));
+    sk.filter(k => !['rush', 'nth', 'late'].includes(k)).forEach(k => why.push(SIT_DEF[k][1].toLowerCase())); mid = sk.includes('nth') || sk.includes('late');
     if (!sk.includes('loss') && lossPauseLeft() > 0) why.push('perte récente');
     const a = acts[0];
     if (a && actAge() <= cfgN('fresh')) { const k = stateKey(a.level, a.urge); if (k === 'hot' || k === 'tense') why.push('état ' + (k === 'hot' ? 'chaud' : 'tendu')); }
-    const n = dayStats().n;
-    if (n >= 1 && !why.includes(SIT_DEF.nth[1].toLowerCase())) why.push(`${n + 1}ᵉ position du jour`);
+    if (dayStats().n >= 1) mid = true;
     const xi = exposureInfo(num($('tRisk').value));
     if (xi && xi.high) why.push('risque au-dessus de ta médiane');
   }
-  const pr = $('tProba').value;
-  if (pr && pr !== 'high') why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
+  const pr = $('tProba').value, v2 = fxGet('t').v === 2; /* un fait qui contredit demande une phrase, pas toute la confrontation */
+  if (pr && pr !== 'high' && !v2) why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
   if (fxForce) why.push('choisie par toi');
-  return { full: why.length > 0, why };
+  const full = why.length > 0; return { full, mid: mid && !full, why };
 }
 function renderFxUI(fx, gate) {
   const b = $('fxBanner'), p = document.querySelector('[data-pp="test"]');
@@ -26,7 +25,7 @@ function renderFxUI(fx, gate) {
   if (!gate) { setHtml(b, ''); return; }
   setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
     ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
-    : '<div class="fxb exp"><span><b>Contexte calme.</b> Version courte.</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>');
+    : `<div class="fxb exp"><span><b>Contexte calme.</b> ${fx.mid ? 'Le graphique, puis ta tête.' : 'Version courte.'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -43,11 +42,11 @@ function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'functi
 function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCap(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
 function dayLossLim() { const l = cfg0('loss'); return l > 0 ? Math.round(l * dayLossCut() * 100) / 100 : 0; }
 function dayStopLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
-function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} €` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} €) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
+function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} ${cuS()}) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
-  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} € max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} €` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} €` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
+  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} ${cuS()} max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} ${cuS()}` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
 }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
 function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
@@ -234,7 +233,8 @@ document.addEventListener('click', e => {
   const b = e.target.closest('.eseg button, .seg button'); if (!b) return;
   if (b.closest('#tTabs,#pTabs,#aTabs,#eTabs,#rTabs,.jrow,.xseg,.qgrid,.blive,.ask,.lb,.bq,#cfCards,#cfMir')) return;
   if (document.activeElement && document.activeElement.matches && document.activeElement.matches('input,textarea') && document.activeElement !== document.body) return;
-  setTimeout(() => { if (b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
+  if (b.closest('#prepPos :is([data-for=tDirection],[data-for=tExitMode],[data-for=tMode])')) return; /* étape Trade : 77-suite.js, un seul moteur par écran */
+  const t0 = Date.now(); setTimeout(() => { if (kbTouch > t0 || b.isConnected && !b.classList.contains('on')) return; revealNextQ(b); }, 220);
 });
 
 
@@ -243,7 +243,7 @@ document.addEventListener('click', e => {
    LES FAITS DU GRAPHIQUE : l'avantage se calcule, il ne se déclare pas.
    + Ton temps de vie : un trade qui pollue coûte sur tous les tableaux.
    ========================================================================== */
-var FX_EL = [['sr', '🧱 Support / résistance'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
+var FX_EL = [['sr', '🧱 Support / résistance'], ['flip', '🔄 Cassé puis retesté'], ['range', '↔ Range'], ['hz', '➖ Niveau'], ['obl', '📈 Oblique'], ['canal', '📐 Canal'], ['tri', '🔺 Triangle ou biseau'], ['zone', '🟦 Zone de départ'], ['ext', '⛰ Plus haut / plus bas'], ['psy', '💯 Prix rond'], ['gap', '🕳 Gap'], ['p3', '③ 3ᵉ passage'], ['rej', '↩ Rejet'], ['cas', '💥 Cassure'], ['ret', '🔄 Cassure puis retour'], ['faux', '🪤 Fausse cassure'], ['ind', '➕ Autre']]; /* ind : anciennes fiches seulement */
 /* ce que FAIT le prix : numéro du passage (F.ps) et réaction (F.re). Pour l'avantage, seuls comptent, comme avant, le 3ᵉ passage et UNE réaction faite (rejet, cassure, retour, fausse cassure) */
 var FX_RE = ['rej', 'cas', 'ret', 'faux'];
 const fxPs = F => F.ps || ((F.el || []).includes('p3') ? '3' : ''), fxRe = F => F.re || (F.el || []).find(k => FX_RE.includes(k)) || '', fxPl = F => (F.el || []).filter(k => k !== 'p3' && !FX_RE.includes(k));
@@ -274,13 +274,13 @@ var FX_ICON = (() => {
     none: w(`<circle cx="14" cy="11" r="7.5" stroke="#ff7a8a" stroke-width="2"/><line x1="8.7" y1="16.3" x2="19.3" y2="5.7" stroke="#ff7a8a" stroke-width="2"/>`)
   };
 })();
-var FX_RK = [...FX_EL.filter(x => x[0] !== 'ind'), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
+var FX_RK = [...FX_EL.filter(x => !['ind', 'gap', 'ext', 'hz'].includes(x[0])), ['trend', '📈 Tendance'], ['sig', '✅ Signal']];
 var FX_UT = ['W1', 'D1', 'H3', 'H1', 'M15', 'M5'];
 var FX_POL = [
   ['q', 'Bon trade ou trade de pollution ?', [['good', '🌿 Bon trade', 0], ['pol', '🗑 Pollution', 1], ['dk', '🤷 Je ne sais pas', 1]], 'Un vrai bon trade ne se discute pas : « je ne sais pas » compte comme pollution.'],
-  ['t', 'Cette position va-t-elle me laisser serein, ou me voler mon temps ?', [['calm', '🧘 Stop et objectif posés, je ferme l’écran', 0], ['watch', '👀 Je vais la surveiller sans arrêt', 1]]],
+  ['t', 'Cette position va-t-elle me laisser serein, ou me voler mon temps ?', [['calm', '🧘 Stop et objectif posés, je ferme l’écran', 0], ['some', '🕐 Un œil de temps en temps', 0], ['watch', '👀 Je vais la surveiller sans arrêt', 1]]],
   ['s', 'Si elle touche mon stop, je passe quand même une bonne soirée ?', [['ok', '👍 Oui', 0], ['rum', '😣 Non, je vais ruminer', 1]]],
-  ['r', 'Si je la laisse passer, demain à froid je serai…', [['frust', '😤 Frustré : c’était mon trade', 0], ['relief', '😮‍💨 Soulagé', 1]]]];
+  ['r', 'Si je la laisse passer, demain à froid je serai…', [['frust', '😤 Frustré : c’était mon trade', 0], ['flat', '😐 Ni chaud, ni froid : je suis mon plan', 0], ['relief', '😮‍💨 Soulagé', 1]]]];
 function fxParse(s) { if (s && typeof s === 'object') return s; try { return JSON.parse(s || '{}') || {}; } catch { return {}; } }
 function fxGet(p) { return fxParse($(p + 'Fx')?.value); }
 function fxRsN(F) { return new Set((F.rs || []).filter(r => r && r.k && String(r.txt || '').trim().length >= 3).map(r => r.k)).size; }
@@ -304,25 +304,36 @@ function fxSrCal() {
   res.state = A.length < NEED || B.length < NEED ? 'wait' : res.rb > res.ra ? 'on' : 'off';
   return (fxSrCalMemo = res);
 }
+/* RETOURNEMENT (27/12, 12 h 12, ses règles, son « oui ») : « Elle se retourne » ne retire ni n'ajoute rien (« Contre elle » retire 1, donc jamais le feu vert).
+   Le type d'entrée, déjà dit à l'étape Scénario, change ce qu'on demande. Toujours : niveau décisif, 3 éléments.
+   · Sur le niveau : le prix n'a rien prouvé, donc un niveau W1 ou D1, et un rappel avant l'ordre.
+   · Après un signal : H3 suffit ; il dit quel signal (F.tn), et l'ordre attend qu'il soit là, comme toujours. */
+const FX_TURN = { Anticipation: ['W1', 'D1'], Confirmation: ['W1', 'D1', 'H3', 'H4'] };
+const fxEt = F => F.et || { early: 'Anticipation', level: 'Anticipation', signal: 'Confirmation', late: 'Confirmation' }[F.ent] || ''; /* noté après coup : « sur le niveau » ou « au signal » */
+/* 3ᵉ signal, « Figure cassée » (27/12, 13 h 11, son « oui ») : triangle, canal ou oblique, une bougie clôturée dehors. Le plus précoce, donc la figure et sa cassure ne comptent que pour UN élément : sinon le même triangle remplissait les conditions tout seul. */
+const fxFig = F => F.tr === 'turn' && F.et === 'Confirmation' && F.tn === 'fig' && ['tri', 'canal', 'obl'].some(k => (F.el || []).includes(k)) && ['cas', 'ret'].some(k => (F.el || []).includes(k)) ? 1 : 0;
+const FX_TS = { brk: 'dernier sommet cassé (ou creux)', hl: 'creux plus haut (ou sommet plus bas)', fig: 'figure cassée' };
 function fxCalc(F0, exec) {
-  const F = fxParse(F0), el = F.el; if (!Array.isArray(el) || !el.length) return null;
+  const F = fxParse(F0), el = F.el; if (F.v === 2) return fpCalc(F, exec || F.ent !== undefined || Array.isArray(F.rs)); /* depuis le 27/12 : 72-faits-plan.js */
+  if (!Array.isArray(el) || !el.length) return null;
   exec = exec || F.ent !== undefined || Array.isArray(F.rs);
   const none = el.includes('none'), SX = fxSrX(F), srOff = SX.st.length > 0 && fxSrCal().state === 'off';
-  const n = none ? 0 : el.length + (srOff ? 0 : SX.ok);
-  const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent');
+  const n = none ? 0 : el.length + (srOff ? 0 : SX.ok) - fxFig(F);
+  const need = none ? ['tr'] : ['w', 'ut', 'tr']; if (exec) need.push('ent'); else if (F.tr === 'turn') { need.push('et'); if (F.et === 'Confirmation') need.push('tn'); }
   const rs = exec ? fxRsN(F) : null;
   if (need.some(k => !F[k])) return { n, rs, done: false, miss: need.filter(k => !F[k]) };
   let pts = Math.min(n, 3) + (F.w === 'dec' ? 1 : 0) + (['W1', 'D1', 'H3', 'H4'].includes(F.ut) ? 1 : 0) + (F.tr === 'with' ? 1 : F.tr === 'against' ? -1 : 0) + (exec && (F.ent === 'late' || F.ent === 'early') ? -1 : 0);
   if (none) pts = Math.min(pts, 0);
   let pr = pts >= 5 ? 'high' : pts === 4 ? 'mid' : pts >= 2 ? 'low' : 'casino';
+  if (F.tr === 'turn' && pr === 'high' && !(FX_TURN[fxEt(F)] || []).includes(F.ut)) pr = 'mid';
   if (exec && rs <= 1 && (pr === 'high' || pr === 'mid')) pr = 'low';
   return { n, pts, pr, rs, done: true };
 }
 function fxPolN(F0) { const F = fxParse(F0); return FX_POL.filter(([k, , o]) => o.some(([v, , b]) => b && F[k] === v)).length; }
 function fxSumTxt(t) {
-  const F = fxParse(t.tFx), c = fxCalc(F, t.source === 'retro'); if (!c) return '';
+  const F = fxParse(t.tFx); if (F.v === 2) return fpSumTxt(t, F); const c = fxCalc(F, t.source === 'retro'); if (!c) return '';
   const el = (F.el || []).includes('none') ? 'aucun élément' : `${c.n} élément${c.n > 1 ? 's' : ''} (${(F.el || []).map(k => (FX_EL.find(x => x[0] === k) || [, k])[1].replace(/^\S+\s/, '') + (k === 'sr' && Number(F.srN) > 1 ? ' ×' + F.srN : '')).join(', ')})${F.ps && F.ps !== '3' ? ` · ${F.ps === '1' ? '1ᵉʳ' : F.ps === '4' ? '4ᵉ (ou plus)' : F.ps + 'ᵉ'} passage` : ''}`;
-  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
+  return `🔍 ${el}${F.w ? ' · niveau ' + (F.w === 'dec' ? 'décisif' : 'secondaire') : ''}${F.ut ? ' ' + F.ut : ''}${F.tr === 'turn' ? ' · retournement' + ({ Anticipation: ' sur le niveau', Confirmation: F.tn ? ', ' + FX_TS[F.tn] : ' après un signal' }[fxEt(F)] || '') : F.tr ? ' · ' + ({ with: 'avec', range: 'en range', against: 'contre' }[F.tr]) + ' la tendance' : ''}${F.ent === 'late' ? ' · entrée en retard' : F.ent === 'early' ? ' · entrée trop tôt' : ''}${c.rs !== null && c.rs !== undefined ? ` · ${c.rs} raison${c.rs > 1 ? 's' : ''} distincte${c.rs > 1 ? 's' : ''}` : ''}`;
 }
 /* tes chiffres dans la même configuration */
 function fxStat(L) { const R = L.map(rReal).filter(Number.isFinite); return { n: L.length, win: L.length ? Math.round(100 * L.filter(isWinT).length / L.length) : 0, r: R.length ? R.reduce((a, b) => a + b, 0) / R.length : NaN }; }
@@ -343,6 +354,7 @@ function fxSrRow(F) {
   return `<div class="fxsrw"><div class="fxl">D’où vient chaque S/R en plus ? <span class="hint">compte s’il vient d’H1 ou plus, ou d’une autre UT</span></div>${lines}${cal}</div>`;
 }
 function fxWrite(p, F) {
+  if (p === 't') { const et = $('tEntryType').value; if (F.tr === 'turn' && et) F.et = et; else delete F.et; if (F.et !== 'Confirmation') delete F.tn; } if (F.tr !== 'against') delete F.to;
   $(p + 'Fx').value = JSON.stringify(F);
   const c = fxCalc(F, p !== 't'); if (c && c.done) $(p + 'Proba').value = c.pr; else if (c) $(p + 'Proba').value = '';
 }
@@ -355,19 +367,21 @@ document.addEventListener('click', async e => {
   const h = e.target.closest('[data-fxh]'); if (!h) return;
   const p = h.dataset.fxh, F = fxGet(p);
   if (e.target.closest('[data-fx-skip]')) { if (p === 't') await saveTrade({ skip: 'risk' }); return; }
+  if (p === 't' && F.v !== 2 && notExecuted() && (F.el || []).length) Object.assign(F, fpMig(F)); if (!(F.el || []).length && !F.v) F.v = 2;
   const el = e.target.closest('[data-fxel]'), kv = e.target.closest('[data-fxk]'), rk = e.target.closest('[data-fxrk]');
+  if (kv && FX_LQ[kv.dataset.fxk]) { if (Date.now() - (CF.lq || 0) < 240) return; CF.lq = Date.now(); } /* les réponses suivantes arrivent à la même place : un double toucher ne répond pas à deux questions */
   const srm = e.target.closest('[data-fxsrm]');
   const sru = e.target.closest('[data-fxsru]');
   if (sru) { const i = +sru.dataset.fxsru, U = Array.isArray(F.srU) ? [...F.srU] : []; U[i] = U[i] === sru.dataset.fxv ? '' : sru.dataset.fxv; F.srU = U; }
   else if (srm) { const n = Math.max(1, Number(F.srN) || 1) - 1; if (n >= 1) { F.srN = n; if (Array.isArray(F.srU)) F.srU = F.srU.slice(0, n - 1); } else { F.el = (F.el || []).filter(x => x !== 'sr'); delete F.srN; delete F.srU; } }
   else if (el && el.dataset.fxel === 'sr' && (F.el || []).includes('sr')) { F.srN = Math.min(5, Math.max(1, Number(F.srN) || 1) + 1); }
   else if (el) { const k = el.dataset.fxel, cur = F.el || []; F.el = k === 'none' ? (cur.includes('none') ? [] : ['none']) : (cur.includes(k) ? cur.filter(x => x !== k) : [...cur.filter(x => x !== 'none'), k]); if (k === 'sr') { F.srN = 1; delete F.srU; } if (k === 'none') { delete F.srN; delete F.srU; } }
-  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
+  else if (kv) { const k = kv.dataset.fxk, v = kv.dataset.fxv; F[k] = (k === 'ps' ? fxPs(F) : k === 're' ? fxRe(F) : F[k]) === v ? '' : v; if (k === 'tr') delete F.trA; if (k === 'to' && F.to === 'niv' && !F.play && fpLive(F).some(x => FP_CAS.includes(x))) F.play = 'cas'; /* un retour vers un niveau part d'une cassure : une question de moins */ if (k === 'ps' || k === 're') { F.el = (F.el || []).filter(x => k === 'ps' ? x !== 'p3' : !FX_RE.includes(x)); fxMove(F); } }
   else if (rk) { const i = +rk.dataset.fxri, rs = [...(F.rs || [])]; rs[i] = { ...(rs[i] || {}), k: rs[i]?.k === rk.dataset.fxrk ? '' : rk.dataset.fxrk }; F.rs = rs; }
   else return;
   if (el || srm) fxMove(F);
   if (p === 't') { /* une carte à la fois : bouclée par cette touche, elle se replie et la suivante s'ouvre */
-    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = cfRead().F.el.filter(x => F.el.includes(x)); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); return;
+    const was = cfDone(), k = CF.open; cfAutoTr(F); if (F.el && F.el.length) F.seen = fpRd(cfRead()).map(x => x.k).filter((x, i, L) => F.el.includes(x) && L.indexOf(x) === i); ordVib(8); fxWrite(p, F); fxRender(p); if (el || !was[k]) cfAfter(k, el ? true : was[k]); fxAfter(p, h); if (kv && ['tr', 'tn', 'to'].includes(kv.dataset.fxk) && CF.open === 'fx') { if ($('fxTurn') && kv.dataset.fxk === 'tr') fxTurnSee(); else fpSee(F.tr === 'against' && !F.to ? '#fpTo' : '#fpPlay'); } return;
   }
   const y = h.getBoundingClientRect().top;
   fxWrite(p, F); fxRender(p); fxAfter(p, h);
@@ -387,14 +401,16 @@ document.addEventListener('input', e => {
 });
 /* « fxSync('t'); » : appel de démarrage, déplacé dans 99-demarrage.js */
 /* Évolution : ce que tes faits et ton temps de vie t'apprennent */
+function fxTurnSync() { if (!notExecuted()) return; const F = fxGet('t'); if (F.tr === 'turn' && (F.et || '') !== $('tEntryType').value) fxWrite('t', F); } /* il change « sur le niveau » / « après un signal » : la règle suit aussitôt */
 function fxStatsHtml() {
   const done = trades.filter(t => isClosed(t) && t.tFx).map(t => [t, fxCalc(t.tFx, t.source === 'retro')]).filter(x => x[1] && x[1].done);
   const since = Date.now() - 30 * 864e5, saved = skipped.filter(t => t.skip && toTs(t.skip.at) >= since && fxPolN(t.tFx) > 0).length;
   const pol = trades.filter(t => isClosed(t) && t.exitm && t.exitm.pol), polY = pol.filter(t => t.exitm.pol === 'yes');
   if (!done.length && !saved && !pol.length) return '';
   const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
-  return `<div class="esub">🔍 Tes faits du graphique</div>${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), done.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
-    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${row('Contre la tendance', done.filter(x => fxParse(x[0].tFx).tr === 'against').map(x => x[0]))}
+  const old = done.filter(x => !x[1].v2);
+  return `<div class="esub">🔍 Tes faits du graphique</div>${fpStatsHtml(row)}${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), old.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
+    ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'against' && !fpNiv(G); }).map(x => x[0]))}
     <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
     ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }
@@ -439,12 +455,12 @@ function expoHtml(done) {
      On la met de côté pour ne pas fausser l'échelle ni les moyennes, et on te la montre pour que tu la corriges. */
   const med0 = L0.length ? L0[Math.floor(L0.length / 2)].e : 0, odd = L0.filter(x => x.e > 3 || (med0 > 0 && x.e > 15 * med0)), L = L0.filter(x => !odd.includes(x));
   const oddHtml = odd.length ? `<div class="sit-later ready" style="margin:6px 0 8px"><b>⚠️ ${odd.length} trade${odd.length > 1 ? 's' : ''} à vérifier, mis de côté</b><span>Exposition impossible : ${odd.map(x => `<button type="button" class="linkbtn" style="margin:0" data-odd-t="${x.t.id}">${esc(x.t.tInstrument || '—')} · ${esc(new Date(execTsOf(x.t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} · ${x.e.toFixed(1).replace('.', ',')} %</button>`).join(', ')}. Vérifie le stop, le lot ou la valeur du point.</span></div>` : '';
-  const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + ' %', f1 = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' %';
+  const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + '\u00a0%', f1 = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' %';
   /* la pire journée, face à la limite FTMO */
   const byD = {}; done.forEach(t => { const k = dayOf(closedTs(t)), p = Number(t.close?.pnl); if (Number.isFinite(p)) byD[k] = (byD[k] || 0) + p; });
   const worstD = Object.entries(byD).sort((a, b) => a[1] - b[1])[0], wPct = worstD ? 100 * worstD[1] / base : 0;
   const ownL = cfg0('loss') > 0 ? 100 * cfg0('loss') / base : null, refL = ownL || dLim, wE = worstD ? -worstD[1] : 0;
-  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 4px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= refL * 0.8 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / refL))}%"></i></div><b class="${-wPct >= refL * 0.8 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:0 0 8px">${Math.round(wE)} € perdus le ${esc(new Date(worstD[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} (trades clôturés). Barre pleine = ${ownL ? `<b>ta</b> limite de perte du jour (${Math.round(cfg0('loss'))} €, soit ${f2(ownL)})` : `la limite FTMO (${dLim} %)`}. Limite FTMO : ${dLim} % = ${Math.round(base * dLim / 100).toLocaleString('fr-FR')} €.</p>` : '';
+  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 4px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= refL * 0.8 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / refL))}%"></i></div><b class="${-wPct >= refL * 0.8 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:0 0 8px">${Math.round(wE)} ${cuS()} perdus le ${esc(new Date(worstD[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} (trades clôturés). Barre pleine = ${ownL ? `<b>ta</b> limite de perte du jour (${Math.round(cfg0('loss'))} ${cuS()}, soit ${f2(ownL)})` : `la limite FTMO (${dLim} %)`}. Limite FTMO : ${dLim} % = ${Math.round(base * dLim / 100).toLocaleString('fr-FR')} ${cuS()}.</p>` : '';
   if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${oddHtml}${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
   const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
   const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
@@ -456,7 +472,7 @@ function expoHtml(done) {
   const rx = rank(L.map(x => x.e)), ry = rank(L.map(x => x.r)), mx = (n - 1) / 2;
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (rx[i] - mx) * (ry[i] - mx); sxx += (rx[i] - mx) ** 2; syy += (ry[i] - mx) ** 2; }
   const rho = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, enough = n >= 10, flat = L[n - 1].e / L[0].e < 1.25; /* mise quasi constante : rien à comparer */
-  const verdict = flat ? ['ok', `<b>Ta mise est constante</b> (autour de ${f2(med)}) : aucun lien taille / résultat à chercher, c’est exactement ce qu’on veut.`] : !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
+  const verdict = flat ? ['ok', `<b>Ta mise est constante</b> (autour de ${f2(med)})\u00a0: aucun lien taille / résultat à chercher, c’est exactement ce qu’on veut.`] : !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
     : rho <= -0.3 ? ['bad', '<b>Plus tu t’exposes, moins tu gagnes.</b> Tes gros trades sont tes moins bons : la taille vient sans doute de l’émotion, pas de la qualité du setup.']
     : rho >= 0.3 ? ['ok', '<b>Plus tu t’exposes, mieux ça se passe.</b> Tu sembles grossir sur tes meilleurs setups. Garde-le sous tes limites.']
     : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ton trade : autant la garder constante.'];
@@ -475,7 +491,7 @@ function expoHtml(done) {
   const over = lim ? L.filter(x => x.e > lim * 1.05).length : 0;
   return `<div class="esub">📏 Ton exposition · en % des ${Math.round(base / 1000)} k de départ</div>
     <div class="sh-grid">
-      <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par trade (médiane)${lim ? ` · ta limite : ${f2(lim)}` : ''}</span></div>
+      <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par trade (médiane)${lim ? ` · ta limite\u00a0: ${f2(lim)}` : ''}</span></div>
       <div class="sh-t ${over ? 'bad' : 'ok'}"><small>Au-dessus de ta limite</small><b class="${over ? 'tc-bad' : 'tc-ok'}">${lim ? `${over} sur ${n}` : '—'}</b><span>${lim ? 'trades trop exposés' : 'renseigne ton risque par trade'}</span></div>
     </div>
     ${oddHtml}${dayCard}

@@ -17,6 +17,9 @@ async function rdConn() {
 }
 function rdIdle(ms) { clearTimeout(RD.offT); RD.offT = setTimeout(() => { if (ms && typeof OGA !== 'undefined' && OGA.busy) return rdIdle(ms); /* une fiche attend encore sa réponse */ const c = RD.c; RD.c = null; if (c) c.close(); }, ms); }
 document.addEventListener('visibilitychange', () => { if (document.hidden) rdIdle(0); });
+/* BOUGIES PÉRIMÉES (28/12, sa remarque : la phrase a changé sous ses yeux) : l'appli restée ouverte la nuit jugeait d'abord avec les bougies de la veille (« elle a tenu »), puis se corrigeait 3 s après.
+   Au-delà de 8 min, elles ne servent plus à juger : rdBars rend null et redemande ; chacun dit « je regarde ». `bt` = heure des dernières bougies REÇUES (`at` compte aussi les échecs) */
+const RD_OLD = 48e4, rdOk = X => !!(X && X.B && X.B.length && Date.now() - (X.bt || 0) < RD_OLD);
 function rdBars(inst, ut) {
   inst = String(inst || '').trim(); if (!inst || typeof ctReady !== 'function' || !ctReady() || !CV_UT[ut]) return null;
   const k = inst.toUpperCase() + '|' + ut, X = RD.C[k] || (RD.C[k] = {}), now = Date.now();
@@ -24,14 +27,14 @@ function rdBars(inst, ut) {
     X.busy = true;
     (async () => {
       const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error('instrument inconnu');
-      X.B = await cvFetch(c, sym, ut, Date.now() + 6e4, 300); X.err = false;
+      X.B = await cvFetch(c, sym, ut, Date.now() + 6e4, 300); X.bt = Date.now(); X.err = false;
     })().catch(() => { X.err = true; }).finally(() => { X.busy = false; X.at = Date.now(); rdIdle(2e4); rdDone(); });
   }
-  return X.B && X.B.length ? X.B : null;
+  return rdOk(X) ? X.B : null;
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
-  RD.dT = setTimeout(() => { wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } if (dataLoaded && curPage === 'prepare') { renderBridge(); fxSync('t'); cfSync(); } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
+  RD.dT = setTimeout(() => { egDraw(); wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } jFresh(); if (dataLoaded && curPage === 'prepare') { renderBridge(); if (fpJudge()) updatePrepareStatus(); else { fxSync('t'); cfSync(); } } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k].filter(d => d.st !== 'r') : []; }; /* un brouillon rangé ne compte plus nulle part */
 
@@ -41,13 +44,14 @@ const rdAgo = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); 
 
 /* ---------- autour de ton entrée ---------- */
 const RD_RANK = CV_UTS, RD_BIG = ['W1', 'D1', '4H', 'H3']; /* la fiche ne connaît que six UT : un trait 4H y compte comme H3, M10 comme M15, M2 comme M5 (`utNear`) */
+const rdTol = x => x.zone ? lnTol({ ...x, tol: 0 }) : lnTol(x); /* « près » d'une zone : comme près d'une ligne, compté depuis son bord */
 function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
   const L = [], all = rdDraws(inst), out = { L, F: { el: [] }, why: {}, ready: !!all, bars: true, all: all || [] };
   if (!all || !Number.isFinite(E)) return out;
   const now = Date.now(), R = Number.isFinite(S) ? Math.abs(E - S) : 0;
   for (const d of all) {
-    const e = cvEdges(d, inst).map(x => ({ x, p: lnAt(x, now, inst) })).filter(x => Number.isFinite(x.p)).sort((a, b) => Math.abs(a.p - E) - Math.abs(b.p - E))[0]; if (!e) continue;
-    const dist = Math.abs(e.p - E); if (dist > Math.max(3 * lnTol(e.x), .25 * R)) continue;
+    const e = cvReads(d, inst).map(x => ({ x, p: lnAt(x, now, inst) })).filter(x => Number.isFinite(x.p)).sort((a, b) => Math.abs(a.p - E) - Math.abs(b.p - E))[0]; if (!e) continue;
+    const dist = cvIsBox(d) ? bxGap(d, E) : Math.abs(e.p - E); if (dist > Math.max(3 * rdTol(e.x), .25 * R)) continue; /* zone : 0 dedans, sinon jusqu'à son bord */
     const ut = CV_UT[d.ut] ? d.ut : 'H1', B = rdBars(inst, ut), ev = B ? lnEvents(e.x, B, cvPer(ut), inst) : null; if (!B) out.bars = false;
     const n = ev ? ev.n : NaN, brk = ev && ev.brk, bk = brk && B.length - 1 - brk.i <= 15 && (!dir || brk.dir === dir) ? brk : null;
     const k = d.type === 'chan' ? 'canal' : d.type === 'tri' ? 'tri' : lnOblique(d) ? 'obl' : n >= 2 ? 'sr' : 'hz';
@@ -55,12 +59,12 @@ function rdRead(inst, dir, E, S, ofE = 'de ton entrée') {
     L.push({ k, d, e: e.x, p: e.p, dist, ut, n, ev, brk, bk, next: ev && !brk ? (ev.armed ? n + 1 : n) : 0 });
   }
   L.sort((a, b) => RD_RANK.indexOf(a.ut) - RD_RANK.indexOf(b.ut) || a.dist - b.dist);
-  const F = out.F, at = q => q.dist <= lnTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
+  const F = out.F, at = q => q.dist <= rdTol(q.e) ? (ofE === 'du prix' ? 'sous le prix actuel' : 'sur ton entrée') : `à ${rdPts(q.dist, E)} ${ofE}`, hit = q => !Number.isFinite(q.n) ? '' : q.n ? `, touché${q.n > 1 ? ` ${q.n} fois` : ' une fois'}` : ', jamais touché';
   const say = (k, q, t) => { if (!F.el.includes(k)) F.el.push(k); (out.why[k] = out.why[k] || []).push(t); };
-  L.forEach(q => { say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
+  L.forEach(q => { q.t = `${q.e.nm ? (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`.replace(/^, /, ''); say(q.k, q, `${q.ut}${q.e.nm ? ' · ' + (/haut/.test(q.e.nm) ? 'bord haut' : 'bord bas') : ''}${hit(q)}, ${at(q)}`); });
   /* ce que fait le prix sur la ligne la plus forte : numéro du passage, puis réaction */
   const m = L.find(q => q.ev); if (m) {
-    const ev = m.ev, B = rdBars(inst, m.ut), last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();
+    const ev = m.ev, B = rdBars(inst, m.ut) || RD.C[inst.toUpperCase() + '|' + m.ut].B /* passées de date entre les deux lignes */, last = B[B.length - 1], tol = lnTol(m.e), br = ev.ev.filter(x => x.k === 'break'), b1 = br[br.length - 1], b0 = br[br.length - 2], old = x => B.length - 1 - x.i, up = d => d > 0 ? 'vers le haut' : 'vers le bas', tc = ev.ev.filter(x => x.k === 'touch').pop();
     /* après une cassure, on compte les retours, comme sur le graphique */
     const n = Math.max(1, ev.brk ? ev.nR + (ev.armed ? 1 : 0) : m.next || 1); F.ps = String(Math.min(4, n)); out.pn = { ut: m.ut, n: F.ps }; out.why.ps = [ev.brk ? `Ligne ${m.ut} cassée ${rdAgo(ev.brk.t)}, ${ev.nR ? `${ev.nR} retour${ev.nR > 1 ? 's' : ''} depuis` : 'pas revue depuis'}` : n === 1 ? `Jamais touchée avant, ta ligne ${m.ut}` : `Déjà ${n - 1} passage${n > 2 ? 's' : ''} sur ta ligne ${m.ut}`];
     if (b1 && old(b1) <= 15) {
@@ -91,7 +95,7 @@ function rdTrend(mode, uts, dir) {
 
 /* ---------- le vrai graphique, en petit : bougies grises (décor), tes lignes jaunes, tes trois prix en couleur ---------- */
 function rdChart(o) {
-  const all = rdBars(o.inst, o.ut), W = 360, H = 172, AX = 64, N = 58, P = cvPer(o.ut); if (!all || all.length < 10) return '';
+  const all = rdBars(o.inst, o.ut), W = 360, H = o.h || 172, AX = 64, N = 58, P = cvPer(o.ut); if (!all || all.length < 10) return '';
   const B = all.slice(-N), last = B[B.length - 1], FW = 9, bw = (W - AX) / (B.length + FW), lv = [['e', o.E], ['s', o.S], ['t', o.T]].filter(x => Number.isFinite(x[1]));
   let lo = Math.min(...B.map(b => b.l)), hi = Math.max(...B.map(b => b.h)); const span = hi - lo || 1;
   lv.forEach(([, v]) => { if (v > lo - 1.2 * span && v < hi + 1.2 * span) { lo = Math.min(lo, v); hi = Math.max(hi, v); } }); /* un niveau très loin n'écrase pas les bougies */

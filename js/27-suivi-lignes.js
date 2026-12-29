@@ -16,20 +16,24 @@ const folOf = x => { const cid = (/^TP-app (\S+)/.exec(ordCmt(x)) || [])[1], s =
 const folSt = id => ((CT && CT.orFol) || {})[id] || {};
 async function folSave(id, patch) { const A = { ...((CT && CT.orFol) || {}) }; A[id] = { ...(A[id] || {}), ...patch }; await ctSave({ orFol: A }); }
 const folOff = id => folSave(String(id), { slOff: 1, tpOff: 1 });
-const folLine = (k, inst) => k ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
+async function folCut(o) { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; }
+/* « arrêter » : ses marques quittent cTrader tout de suite. faux = le robot les a encore ; `folMarks` réessaie toutes les 15 s, appli ouverte. Avant (29/12), « ils ne suivent plus la ligne » était dit avant que le robot soit prévenu */
+async function folUnmark(id) { const po = OR.pos[String(id)], F = po && folOf(po), M = () => F ? [...folMk(F.cid, 'S'), ...folMk(F.cid, 'T')] : []; if (!M().length) return true; try { await ordFresh(); for (const o of M()) await folCut(o); return true; } catch { return false; } }
+const folLine = (k, inst) => k && !k.fix ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
 /* ordre en attente « à un prix » dont le stop ou l'objectif suit une ligne (les entrées sur ligne ont leur propre moteur, 25-lignes.js) */
 const folPend = () => ordVisOrds().map(o => ({ o, F: folOf(o) })).filter(x => x.F && !x.F.s.ln);
 const folNeed = () => { try { return folPend().length > 0; } catch (e) { return false; } };
 /* niveau changé à la main dans l'appli : il est à toi */
 async function folManual(id, I, dg) {
   const F = folOf(I.po), t = 10 ** -dg / 2, p = {}; if (!F) return;
-  if (F.f.sl && Math.abs(I.sl - Number(I.po.stopLoss)) > t) p.slOff = 1;
-  if (F.f.tp && !(Math.abs(I.tp - Number(I.po.takeProfit)) <= t)) p.tpOff = 1;
+  if (F.f.sl && !I.same && Math.abs(I.sl - Number(I.po.stopLoss)) > t) p.slOff = 1;
+  if (F.f.tp && !I.sameT && !(Math.abs(I.tp - Number(I.po.takeProfit)) <= t)) p.tpOff = 1; /* pas touché = il continue de suivre sa ligne */
   if (Object.keys(p).length) await folSave(id, p);
 }
 async function folTick() {
   if (FO.busy || typeof ordOn !== 'function' || !ordAvail() || document.hidden || !OR.c || OR.rec !== OR.gen) return;
   const P = Object.values(OR.pos).filter(folOf), O = folPend(); if (!P.length && !O.length && !Object.values(OR.ord).some(o => ordIsFolMark(o) || (ordIsCarrier(o) && folOf(o)))) return;
+  if (P.some(p => OR.vag[p.positionId])) { folSoon(1500); return; } /* stop et objectif pas encore connus (`ordKnown`) : « pas connu » n'est pas « retiré ». Sert seulement si ça dure plus de 20 s (réseau lent) : avant, `folPos` attend déjà */
   FO.busy = true;
   try {
     if (!CV.drAll) await cvDrLoad(); if (!CV.drAll) return; /* traits illisibles pour l'instant : une ligne qu'on ne voit pas n'est pas une ligne effacée */
@@ -72,7 +76,7 @@ async function folMarks() {
     if (!folNative(F.s)) add(o, F, 'S', F.f.sl, geo('sl'), off('sl')); add(o, F, 'T', F.f.tp, geo('tp'), off('tp'));
   }
   const flags = { ...(CT.orFolM || {}) }; let ch = false;
-  const cancel = async o => { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; };
+  const cancel = folCut;
   for (const w of want) {
     const k = w.cid + w.role, ex = folMk(w.cid, w.role), S = await ordSpecById(w.symId), txt = folMarkTxt(w.cid, w.role, w.g, w.F.s, ordDg(S), w.F.f.D0), good = ex.find(o => ordCmt(o) === txt);
     if (good) { if (!flags[k]) { flags[k] = 1; ch = true; } for (const o of ex) if (o !== good) await cancel(o); continue; }
@@ -85,6 +89,9 @@ async function folMarks() {
   }
   const W = new Set(want.map(w => w.cid + w.role));
   for (const o of Object.values(OR.ord).filter(ordIsFolMark)) {
+    if (/^TP-suit \S+ R=/.test(ordCmt(o))) continue; /* 1 R à l'entrée, écrit par le robot (`ordPlanPo`) : il la retire lui-même une fois la position fermée */
+    const why = (/^TP-suit (\S+) F=/.exec(ordCmt(o)) || [])[1]; /* raison laissée par le robot (25, `lnTrace`) : gardée tant qu'elle n'est pas lue ; celle de l'autre version de l'appli expire seule */
+    if (why) { if (cidMine(why) && !lnList().some(s => s.cid === why || s.rcid === why) && !rsAll().some(x => x.cid === why)) await cancel(o); continue; }
     const [, cid, r] = /^TP-suit (\S+) ([ST])/.exec(ordCmt(o)) || []; if (W.has(cid + r)) continue;
     if (live.has(cid)) { delete flags[cid + r]; ch = true; await cancel(o); continue; } /* plus à suivre */
     if (!cidMine(cid) && cidLive(cid)) { delete FO.orph[o.orderId]; continue; } /* armé par l'autre version, encore vivant : le robot continue de le suivre */
@@ -98,7 +105,7 @@ async function folDropRef(cid, k) { const s = (CT.orSent || {})[cid]; if (!s || 
 const folLed = (cid, role) => ordRobotFol() && folMk(cid, role).length > 0;
 
 async function folPos(po) {
-  const id = String(po.positionId), F = folOf(po), st = { ...folSt(id) }, now = Date.now(); if (OR.busy[id] || OR.hold) return;
+  const id = String(po.positionId), F = folOf(po), st = { ...folSt(id) }, now = Date.now(); if (OR.busy[id] || OR.busy['pil' + id] || OR.hold) return;
   if (now - Number(po.tradeData.openTimestamp || 0) < 2e4) return; /* le stop vient d'être posé au prix exact : on laisse finir */
   const S = await ordSpecById(po.tradeData.symbolId), dg = ordDg(S), tick = 10 ** -dg, d = ordSide(po.tradeData.tradeSide), e = Number(po.price), q = ordQuote(S.id), px = d > 0 ? q.bid : q.ask;
   if (!Number.isFinite(px)) return;
@@ -107,7 +114,7 @@ async function folPos(po) {
   const ledS = folLed(F.cid, 'S'), ledT = folLed(F.cid, 'T'), first = !FO.seen[id]; FO.seen[id] = 1;
   if ((ledS || (first && folMk(F.cid, 'S').length)) && cur > 0 && st.sl !== cur) keep.sl = st.sl = cur;
   if ((ledT || (first && folMk(F.cid, 'T').length)) && curT > 0 && st.tp !== curT) keep.tp = st.tp = curT;
-  if (F.f.sl && !st.slOff && !po.trailingStopLoss) {
+  if (F.f.sl && !F.f.sl.fix && !st.slOff && !po.trailingStopLoss) {
     const g = folLine(F.f.sl, F.s.inst);
     if (!g) { keep.slOff = 1; notes.push('Ligne du stop supprimée : il reste où il est.'); }
     else if (st.sl !== undefined && cur > 0 && d * (cur - st.sl) < -tick) keep.slOff = 1; /* éloigné ailleurs (cTrader) : on ne le ramène pas de force */
@@ -116,7 +123,7 @@ async function folPos(po) {
       if (Number.isFinite(v) && (!(cur > 0) || d * (w - cur) >= Math.max(tick, lnTol(g) / 4))) { if (d * (px - w) > 0) { if (!ledS) job.sl = w; } else notes.push('Le prix a déjà traversé la ligne de ton stop : à toi de décider.'); }
     }
   }
-  if (F.f.tp && !st.tpOff) {
+  if (F.f.tp && !F.f.tp.fix && !st.tpOff) {
     const g = folLine(F.f.tp, F.s.inst);
     if (!g) { keep.tpOff = 1; notes.push('Ligne de l’objectif supprimée : il reste où il est.'); }
     else if (!(curT > 0) || (st.tp !== undefined && Math.abs(curT - st.tp) > tick)) keep.tpOff = 1; /* objectif retiré ou changé ailleurs */
@@ -132,10 +139,10 @@ async function folPos(po) {
   if (F.f.tp && !st.tpOff && !keep.tpOff && job.tp === undefined && curT > 0) { const t0 = ordFicheOf(id); if (t0 && Math.abs(ordNum(t0.tTarget) - curT) > tick) { const u = { ...t0, tTarget: ordRaw(curT, dg), tpLn: true, updated: new Date().toISOString() }; await dbPut('trades', u); upsert(trades, u); } }
   if ((job.sl === undefined && job.tp === undefined) || now - Math.max(FO.at[id] || 0, st.at || 0) < FO_GAP) return;
   FO.at[id] = now;
-  await ordAmendPos(id, { sl: job.sl !== undefined ? job.sl : cur, tp: job.tp !== undefined ? job.tp : curT, trail: !!po.trailingStopLoss });
+  await ordAmendPos(id, job); /* un niveau absent garde sa vraie valeur du moment, pas celle lue plus haut */
   await folSave(id, { at: now, ...(job.sl !== undefined ? { sl: job.sl } : {}), ...(job.tp !== undefined ? { tp: job.tp } : {}) });
   let t = ordFicheOf(id); if (!t) return;
-  if (job.sl !== undefined) t = await ordFicheStop(t, job.sl, '', 'ligne') || t;
+  if (job.sl !== undefined) t = await ordFicheStop(t, ordSlNow(id, job.sl), '', 'ligne') || t;
   if (job.tp !== undefined) { const u = { ...t, tTarget: ordRaw(job.tp, dg), tpLn: true, updated: new Date().toISOString() }; await dbPut('trades', u); upsert(trades, u); } /* l'objectif EST la ligne : pas un « objectif modifié » */
 }
 async function folOrd(o, F) {
@@ -149,7 +156,7 @@ async function folOrd(o, F) {
   const mv = (a, b, g) => g && Math.abs(a - b) >= Math.max(tick, lnTol(g) / 4); if (!mv(sl, cur, gS) && !mv(tp, curT, gT)) return;
   FO.at[k] = now;
   const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId), volume: Number(o.tradeData.volume), stopLoss: sl };
-  if (o.limitPrice) req.limitPrice = Number(o.limitPrice); else req.stopPrice = Number(o.stopPrice);
+  if (o.limitPrice) req.limitPrice = Number(o.limitPrice); else { req.stopPrice = Number(o.stopPrice); if (Number(o.slippageInPoints) > 0) req.slippageInPoints = Number(o.slippageInPoints); /* un champ absent est effacé : l'écart maximum reste */ }
   if (tp > 0) req.takeProfit = tp; if (Number(o.expirationTimestamp) > 0) req.expirationTimestamp = Number(o.expirationTimestamp); if (o.trailingStopLoss) req.trailingStopLoss = true;
   const c = await ordC(), r = await c.send(OR_PT.AMEND_ORD, req, 15000); ordExec(r); FO.note[k] = '';
   const s = (CT.orSent || {})[F.cid]; if (s) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...s, sl, ...(tp > 0 ? { tp } : {}) } } }); /* stop de départ = celui de l'ordre au moment où il se remplit */

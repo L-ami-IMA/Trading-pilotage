@@ -34,7 +34,7 @@ function nxOpen() {
     <div class="nx-g">${f('e', 'Entrée', 'prix')}${f('sl', 'Stop', 'prix')}${f('lot', 'Lot', '0,01')}</div>
     <label class="nx-f"><small>Heure d’entrée</small><input type="datetime-local" data-nx="at"></label>
     ${seg('st', [['open', 'Encore ouverte'], ['closed', 'Déjà fermée']])}
-    <div class="nx-c"><div class="nx-g two">${f('x', 'Sortie', 'prix')}${f('pnl', 'Résultat (€)', '')}</div><label class="nx-f"><small>Heure de sortie</small><input type="datetime-local" data-nx="xAt"></label></div>
+    <div class="nx-c"><div class="nx-g two">${f('x', 'Sortie', 'prix')}${f('pnl', 'Résultat (' + cuS() + ')', '')}</div><label class="nx-f"><small>Heure de sortie</small><input type="datetime-local" data-nx="xAt"></label></div>
     <small class="nx-q">Comment es-tu entré ?</small><input type="hidden" id="nxPrep"><div class="seg nx-seg" data-for="nxPrep" data-nxs="prep"><button type="button" data-v="thought" class="ok">Préparé</button><button type="button" data-v="mixed" class="warn">Au feeling</button><button type="button" data-v="impulse" class="bad">Impulsif</button></div>
     <button type="button" class="nx-go" data-nx-go></button></div>`;
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
