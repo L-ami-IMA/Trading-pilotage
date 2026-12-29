@@ -64,7 +64,7 @@ jobs:
           - { nom: 'Cohérence, grille 7', liste: 'grille7' }
           - { nom: 'Cohérence, grille 8', liste: 'grille8' }
           - { nom: 'Cohérence, grille 9', liste: 'grille9' }
-          - { nom: 'Robot imité', liste: 'robot robot4 robot6 large' }
+          - { nom: 'Robot imité', liste: 'robot robot4 robot6 large tourne' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
           - { nom: 'Vrai cTrader', liste: 'vrai vrai2' }
           - { nom: 'Graphique', liste: 'plein aise couleurs historique rond pouce notes notetrait traces etats cadre' }

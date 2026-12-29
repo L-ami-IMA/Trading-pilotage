@@ -36,6 +36,8 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `tete.py` (3 min) : « Ta tête » dessinée, « ni chaud, ni froid », et la fenêtre avant l'ordre selon la situation et la préparation.
 - `ecrire.py` (1 min) : le scénario face au graphique (place, clavier, prix touché, visée, photo, sans cTrader, retour du téléphone).
 - `etats.py` (1 min) : brouillon, au propre, ancien ; ranger, réveil par le prix, canal quitté, milieu, halo ; un trait d'ordre ne se cache ni ne raccourcit jamais.
+- `tourne.py` (1 min) : la tablette qu'on tourne, appli ouverte. Tous les écrans, texte en cours, graphique, ticket : rien ne se perd, rien ne part chez cTrader. Changer la taille avec `set_viewport_size` : une capture annule une taille posée par CDP.
+- `publication.py` vérifie aussi la fiche d'installation : téléphone en portrait, tablette libre.
 - `cadre.py` (1 min 30) : l'écran garde la taille du téléphone (onglets, UT, page trop large derrière), rien de mangé en bas ni à droite, photo comprise ; boutons du graphique séparés. Quatre tailles, dont la sienne (448 × 923).
 - `ftmo.py` (1 min 30) : le compte FTMO (solde et jours lus écran ouvert, jamais pendant la synchro, coupure au milieu, autre compte, limite fixe ou qui monte, marge, position ouverte, tailles d'écran). `__FK.bal`, `__FK.reg`, `__FK.noTrader`.
 - `depart.py` (1 min 30) : repartir à zéro une seule fois (refus au mauvais moment, archive, appui de 3 s, ce qui part et reste, cTrader et vieilles sauvegardes qui ne ramènent rien, 2e fois impossible, chiffres et suppression fermés après).

@@ -36,6 +36,8 @@ def en_service():
     yield from (f'js/{f} : oublié dans sw.js' for f in os.listdir('js') if f'./js/{f}' not in L)
     try: M = json.loads(lire('manifest.webmanifest'))
     except ValueError as e: yield f'manifeste illisible : {e}'; return
+    if M.get('orientation') != 'portrait': yield 'manifest.webmanifest : le téléphone doit rester en portrait'
+    if os.path.exists('manifest-tablette.webmanifest') and json.loads(lire('manifest-tablette.webmanifest')) != {k: v for k, v in M.items() if k != 'orientation'}: yield 'manifest-tablette.webmanifest : autre chose que « orientation » diffère (republier)'
     yield from (f'icône absente : {i["src"]}' for i in M.get('icons', []) if not os.path.exists(i['src'].lstrip('./')))
 
 CLE = re.compile(r'''(?i)["']?\b(tok|rtok|csec|access_?token|refresh_?token|client_?secret|secret|password|api_?key)["']?\s*[:=]\s*["']([\w\-./+]{24,})["']''')

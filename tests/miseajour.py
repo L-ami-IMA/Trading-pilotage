@@ -37,7 +37,7 @@ PLUS="""async()=>{const n=Date.now(),H=36e5,iso=t=>new Date(t).toISOString(),im=
 SCR={'home':'#home','prepare':'#prepare','journal':'#journal','evolution':'#evolution','backup':'#backup','activation':'#activation'}
 def ouvrir(ctx,errs):
     p=ctx.new_page(); p.on('pageerror',lambda x:errs.append('PAGEERR '+str(x))); p.on('console',lambda m:errs.append(m.text) if m.type=='error' else None); p.goto(URL); p.wait_for_timeout(2500); return p
-VER="()=>({b:document.querySelectorAll('.beta-flag').length,js:document.scripts.length,m:!!document.querySelector('link[rel=manifest]'),n:DB_NAME,t:document.title})"
+VER="()=>({b:document.querySelectorAll('.beta-flag').length,js:[...document.scripts].filter(s=>s.src).length,m:!!document.querySelector('link[rel=manifest]'),n:DB_NAME,t:document.title})"
 def cas(b,sc,ct):
     H.d='old'; ctx=b.new_context(viewport={'width':412,'height':915},device_scale_factor=1,has_touch=True,is_mobile=True,locale='fr-FR',timezone_id=FUSEAU); horloge(ctx); errs=[]
     ctx.add_init_script("try{window.__SC=JSON.parse(localStorage.__sc||'{}')}catch(e){}\n"+FK); p=ouvrir(ctx,errs); p.evaluate(SEED)

@@ -9,18 +9,23 @@ Usage : python3 outils/publier-beta.py   (depuis la racine du dépôt)
   copie de chaque fichier gardée pour l'usage hors ligne, cache « trading-v<N+1> » (les anciens trading-v* sont effacés),
   ne touche jamais à /beta/.
 - La base de données ne change pas : à la racine, IS_BETA est faux → base « tradingPilotageClean » (les vraies données).
-- Ne touche ni au manifeste, ni aux icônes, ni au dossier beta/.
+- manifest-tablette.webmanifest = manifest.webmanifest sans « orientation » (la tablette tourne). La page le choisit elle-même (`TABLETTE`) ;
+  un téléphone garde manifest.webmanifest, portrait. Même `id`, mêmes adresses : c'est la même appli.
+- Ne touche ni à manifest.webmanifest, ni aux icônes, ni au dossier beta/.
 """
-import os, re, shutil, sys
+import json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'beta')
+# Une tablette : au moins 540 de côté court ET pas tout en longueur (un téléphone fait 2 pour 1, une tablette moins de 1,8 ; même bloquée en portrait au milieu de l'écran, elle fait 551 x 720).
+# Dans la page, pas dans un fichier js : Chrome lit le manifeste dès le chargement.
+TABLETTE = "<script>{const a=Math.min(screen.width,screen.height),b=Math.max(screen.width,screen.height);if(a>=540&&b/a<1.9)document.querySelector('link[rel=manifest]').href='manifest-tablette.webmanifest'}</script>"
 
 def main():
     html = open(os.path.join(B, 'index.html'), encoding='utf-8').read()
     n = 0
     html, k = re.subn(r'<title>β · ', '<title>', html); n += k
-    html, k = re.subn(r'(<link rel="icon"[^>]*>)', r'<link rel="manifest" href="manifest.webmanifest">\n\1', html, count=1); n += k
+    html, k = re.subn(r'(<link rel="icon"[^>]*>)', lambda m: '<link rel="manifest" href="manifest.webmanifest">\n' + TABLETTE + '\n' + m[1], html, count=1); n += k
     html, k = re.subn(r'\s*<div class="beta-flag">[^<]*</div>', '', html); n += k
     if n != 3: sys.exit(f'index.html : transformations attendues 3, faites {n} — vérifier beta/index.html')
     for d in ('css', 'js'):
@@ -29,10 +34,14 @@ def main():
         shutil.copytree(os.path.join(B, d), dst)
     open(os.path.join(ROOT, 'index.html'), 'w', encoding='utf-8').write(html)
 
+    m, k = re.subn(r'\n\s*"orientation": "portrait",', '', open(os.path.join(ROOT, 'manifest.webmanifest'), encoding='utf-8').read())
+    if k != 1 or 'orientation' in json.loads(m): sys.exit('manifest.webmanifest : « orientation » attendu une fois')
+    open(os.path.join(ROOT, 'manifest-tablette.webmanifest'), 'w', encoding='utf-8').write(m)
+
     js = sorted(os.listdir(os.path.join(ROOT, 'js')))
     old = open(os.path.join(ROOT, 'sw.js'), encoding='utf-8').read()
     m = re.search(r"trading-v(\d+)", old); ver = int(m.group(1)) + 1 if m else 2
-    files = ['./', './index.html', './manifest.webmanifest', './css/app.css', './css/large.css'] + [f'./js/{f}' for f in js] + ['./cran-192.png', './cran-512.png', './cran-maskable-512.png', './cran-favicon.png']
+    files = ['./', './index.html', './manifest.webmanifest', './manifest-tablette.webmanifest', './css/app.css', './css/large.css'] + [f'./js/{f}' for f in js] + ['./cran-192.png', './cran-512.png', './cran-maskable-512.png', './cran-favicon.png']
     sw = f"""/* Service worker de la version en service (généré par outils/publier-beta.py — ne pas modifier à la main).
    Tous les fichiers sont d'abord demandés au réseau : une mise à jour arrive en entier, jamais un mélange
    d'ancien et de nouveau code. La copie en cache ne sert que hors connexion.
