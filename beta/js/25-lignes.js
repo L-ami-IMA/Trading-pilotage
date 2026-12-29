@@ -354,7 +354,7 @@ function lnTicket(T) {
   { const z = [d && lnFin1(d, T.inst), lkFin(K, T.inst, T.exit)].filter(Boolean).sort((a, b) => a.t - b.t)[0]; if (z && z.t < now + T.ln.exp * 36e5) warn.push({ info: 1, t: `Ton ${z.nm} finit ${lnFinWhen(z.t)} : l’entrée se désactivera là` }); }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
   if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
-  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 9)' });
+  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 10)' });
   if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
   if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
@@ -395,9 +395,10 @@ function lnPassTxt(T) {
 /* CASSURE TROP LOIN (28/12, son accord : « Oui, fait tout, même le robot ») : prix plus loin de la ligne que la distance du stop = rien ne part. Le robot v8 fait le même calcul (`LineStep`) ;
    un robot plus ancien ne le connaît pas : une cassure ne lui est plus confiée, l'appli la garde. */
 const lnFar = (px, L, slD) => Number.isFinite(px) && Number.isFinite(L) && ordNum(slD) > 0 && Math.abs(px - L) > ordNum(slD);
-/* le robot compte la durée en heures entières. Biseau du stop ou de l'objectif qui finit dans moins d'une heure : l'appli garde l'entrée (sur une horizontale, l'ordre est chez cTrader avec sa vraie heure de fin). Plus d'une heure : le robot arrondit AVANT la fin, jamais après (`lnPlanComment`) */
-const lnFinNear = x => { const s = x.ln && x.ln.armT ? x.ln : x; return !!s.fin && s.exp - s.armT < 36e5; }; /* x : une entrée sur ligne, ou en réserve */
-const lnRobOk = s => (s.kind !== 'break' || ordRobot8()) && !lnFinNear(s) && !(s.kind === 'px' && lkFin(s.lk, s.inst, s.exit)); /* à un prix, en réserve : une fois armé par le robot, l'ordre n'aurait plus d'heure de fin */
+/* Robot v10 : à la minute, rien de tout ça. Avant lui, le robot compte la durée en heures entières. Biseau du stop ou de l'objectif qui finit dans moins d'une heure : l'appli garde l'entrée (sur une horizontale, l'ordre est chez cTrader avec sa vraie heure de fin). Plus d'une heure : le robot arrondit AVANT la fin, jamais après (`lnPlanComment`) */
+const lnFinNear = x => { const s = x.ln && x.ln.armT ? x.ln : x; return !!s.fin && s.exp - s.armT < 36e5 && !ordRobot10(); }; /* x : une entrée sur ligne, ou en réserve */
+const lnPlanNew = o => !ordRobot10() && /\/~/.test(ordCmt(o)); /* durée en minutes, et un robot plus ancien est revenu : il ne sait pas la lire, l'appli reprend l'entrée */
+const lnRobOk = s => (s.kind !== 'break' || ordRobot8()) && !lnFinNear(s) && !(s.kind === 'px' && !ordRobot10() && lkFin(s.lk, s.inst, s.exit)); /* à un prix, en réserve : une fois armé par le robot, l'ordre n'aurait plus d'heure de fin */
 /* CASSURE EN RETARD (28/12) : plus de 5 min après la clôture, elle ne part plus (avant : jusqu'à une bougie entière, 3 h en H3) */
 const LN_LATE = 5 * 6e4;
 /* pourquoi une entrée s'arrête : les MÊMES mots que ce soit l'appli ou le robot. Le robot v8 écrit la lettre (et ses chiffres) dans une marque « TP-suit <cid> F=<lettre>,… » avant de retirer l'ordre */
@@ -807,7 +808,7 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
   const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6)), aM = Math.floor(s.armT / 6e4), S0 = OR.spec[s.symId], dg = S0 ? ordDg(S0) : 2;
   const [geo, w] = lnGeoTok(d, s.inst, aM * 6e4, dg, slopeDigits, l0Extra), slD = s.lk && s.lk.sl && folReady(s) ? s.slD0 || s.slD : Math.min(s.slD0 || s.slD, s.slD); /* robot v3 : il recalcule la distance lui-même, le plan dit le maximum accepté */
   const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0], own = k => s.kind === 'break' && s.lk && s.lk[k] ? s.lk[k].fix ? 'f' : 'l' : ''; /* cassure : ce niveau a sa propre place (f prix fixe, l ligne) */
-  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${(s.fin ? Math.max(1, Math.floor((s.exp - s.armT) / 36e5)) : Math.round((s.exp - s.armT) / 36e5)).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}${own('sl')}/${f(lnTpD(s) || 0)}${lnTpD(s) > 0 ? own('tp') : ''}/${lnExitTxt(s.exit)}/${geo}/${w}`;
+  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${s.fin && ordRobot10() ? '~' + Math.max(1, Math.floor(s.exp / 6e4) - aM).toString(36) : (s.fin ? Math.max(1, Math.floor((s.exp - s.armT) / 36e5)) : Math.round((s.exp - s.armT) / 36e5)).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}${own('sl')}/${f(lnTpD(s) || 0)}${lnTpD(s) > 0 ? own('tp') : ''}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
 const lnPlanFit = (s, cid, max = 100) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= max) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
@@ -849,6 +850,7 @@ async function lnRobotObserve(s) {
   const now = Date.now(), alive = ordRobotAlive(), o = s.orderId && OR.ord[s.orderId];
   if (o) {
     if (!alive) return lnRobotTakeBack(s);
+    if (lnPlanNew(o)) return lnRobotTakeBack(s, 'Robot à mettre à jour : l’appli garde cette entrée');
     if (!lnRobOk(s)) return lnRobotTakeBack(s, lnFinNear(s) ? `Ton ${s.fin} finit bientôt : l’appli garde cette entrée` : 'Robot à mettre à jour : l’appli garde cette cassure');
     const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
     if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
