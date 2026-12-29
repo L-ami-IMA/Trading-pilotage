@@ -1,8 +1,9 @@
 /* ==========================================================================
    GRANDS ÉCRANS : tablettes et ordinateur (28/12, sa demande : « un plus », rien ne change sur son téléphone)
-   Chargé par index.html avec media="(min-width:1024px),(min-width:740px) and (min-height:560px)" : un téléphone, même couché
-   (moins de 1000 px de large, moins de 480 de haut), n'applique AUCUNE règle de ce fichier. Ne jamais y mettre une règle voulue sur téléphone.
-   · Tablette debout (740 à 1023) : la barre du bas du téléphone, une colonne plus large ; l'Accueil en deux colonnes.
+   Chargé par index.html avec media="(min-width:1024px),(min-width:701px) and (min-height:560px),(min-width:701px) and (min-device-width:600px) and (min-device-height:600px)".
+   701 = juste après le téléphone (700 dans app.css) : aucun trou entre les deux, sinon l'ancienne barre du haut revient (sa tablette fait 720, 29/12).
+   « device » = la taille de l'appareil : le clavier ouvert ne la change pas. Un téléphone, même couché (moins de 480 de haut), n'applique AUCUNE règle de ce fichier. Ne jamais y mettre une règle voulue sur téléphone.
+   · Tablette debout (701 à 1023) : la barre du bas du téléphone, une colonne plus large ; l'Accueil en deux colonnes.
    · Tablette couchée, ordinateur (1024 et plus) : les écrans à gauche, le contenu en deux colonnes, le ticket à droite du graphique.
    Les deux colonnes viennent des conteneurs .w2 d'index.html (« display:contents » ailleurs).
    ========================================================================== */

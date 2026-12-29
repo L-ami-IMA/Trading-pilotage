@@ -9,11 +9,18 @@ VERT={'v':2,'el':['sr'],'d':{'sr':{'ut':'D1','n':'1'}},'tr':'with','play':'court
 # un bouton visible est entier dans l'écran (en largeur), son texte n'est pas coupé, et la page ne défile pas de côté
 SAIN="""()=>{const L=[...document.querySelectorAll('.page.active button,#nav button,.pdock button,.sticky-bar button')].filter(x=>x.offsetParent&&!x.closest('[inert],details:not([open])')&&!x.closest('.srows,.eg-w,.ut-strip')),z=x=>x.getBoundingClientRect(),k=L.filter(x=>z(x).width>1&&(z(x).left<-1||z(x).right>innerWidth+1));return {cote:document.documentElement.scrollWidth-innerWidth,hors:k.map(x=>x.innerText.slice(0,20))}}"""
 NAV="""()=>[...document.querySelectorAll('#nav button')].filter(x=>x.offsetParent).every(x=>{const r=x.getBoundingClientRect(),h=document.elementFromPoint(r.left+r.width/2,r.top+r.height/2);return r.top>=0&&r.bottom<=innerHeight+1&&r.height>=44&&r.width>=44&&x.contains(h)&&x.scrollWidth<=x.clientWidth+1})"""
-TEL=((448,867),(412,820),(360,640),(320,568),(998,448),(915,412)); TAB=((744,1133,'iPad mini'),(800,1280,'Galaxy Tab'),(820,1180,'iPad'),(1024,1366,'iPad Pro')); ORD=((1024,768,'iPad couché, ancien'),(1180,820,'iPad couché'),(1280,800,'Galaxy Tab couchée'),(1366,641,'portable 1366 x 768'),(1536,730,'portable 1536 x 864'),(1920,950,'écran 1920 x 1080'))
+TEL=((448,867),(412,820),(360,640),(320,568),(998,448),(915,412)); TAB=((701,1000,'juste après le téléphone'),(720,1081,'sa tablette'),(744,1133,'iPad mini'),(800,1280,'Galaxy Tab'),(820,1180,'iPad'),(1024,1366,'iPad Pro')); ORD=((1024,768,'iPad couché, ancien'),(1180,820,'iPad couché'),(1280,800,'Galaxy Tab couchée'),(1366,641,'portable 1366 x 768'),(1536,730,'portable 1536 x 864'),(1920,950,'écran 1920 x 1080'))
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for W,H in TEL:
         ctx,p,e=opened(b,'calme',W,H); q=p.evaluate("()=>{const l=document.querySelector('link[href*=large]');return {actif:matchMedia(l.media).matches,transparent:[...document.querySelectorAll('.w2')].every(x=>getComputedStyle(x).display==='contents'),n:document.querySelectorAll('.w2').length}}"); T(f'téléphone {W} x {H} : aucune règle de grand écran',q=={'actif':False,'transparent':True,'n':6},q); ctx.close()
+    # ---------- aucun trou entre le téléphone (700 et moins) et les grands écrans (29/12 : sa tablette de 720 retombait sur l'ancienne barre du haut), même clavier ouvert
+    ctx,p,e=opened(b,'calme',720,1081); c=ctx.new_cdp_session(p); BAS="()=>{const r=$('nav').getBoundingClientRect();return Math.abs(r.bottom-innerHeight)<2&&r.width>=innerWidth-1&&$('gearBtn').offsetWidth>0}"
+    def taille(w,h,sw,sh): c.send('Emulation.setDeviceMetricsOverride',{'width':w,'height':h,'deviceScaleFactor':1.5,'mobile':True,'screenWidth':sw,'screenHeight':sh}); p.wait_for_timeout(120)
+    ko=[]
+    for w in (600,699,700,701,702,719,720,739,740,741,800,1023): taille(w,1100,w,1100); ko+=[] if p.evaluate(BAS) else [w]
+    T('du téléphone à la tablette debout : toujours la barre du bas',not ko,ko)
+    taille(720,520,720,1152); T('sa tablette, clavier ouvert : la mise en page ne rebascule pas',p.evaluate("[matchMedia(document.querySelector('link[href*=large]').media).matches,innerHeight]")==[True,520] and p.evaluate(BAS)); ctx.close()
     for W,H,nom in TAB+ORD:
         L=W>=1024; t=f'{nom} : '; ctx,p,e=opened(b,'plein',W,H); p.evaluate(DR); p.evaluate(CALME); p.wait_for_timeout(900); T(t+'tous les écrans se touchent',p.evaluate(NAV))
         for pg,js in (('Accueil',"go('home')"),('En cours',"()=>{go('journal');jGo('live')}"),('Finies',"jGo('done')"),('fiche',"showT(trades.filter(isClosed).slice(-1)[0].id,false,'read')"),('bilan',"showT(trades.filter(isClosed).slice(-1)[0].id,false,'edit','s4')"),('Idées',"go('analyses')"),('Évolution',"go('evolution')"),('Résultats',"setETab('stats')"),('Réglages',"go('backup')"),('Mon état',"goAct('now')"),('Préparer',"()=>{newTrade();go('prepare')}")):

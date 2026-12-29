@@ -146,8 +146,9 @@
 
 ## Tablettes et ordinateur
 
-- GRANDS ÉCRANS (28/12, 19 h 33 : « c'est juste un plus, ne change rien sur mon téléphone »). Tout est dans `css/large.css`, chargé avec `media="(min-width:1024px),(min-width:740px) and (min-height:560px)"` : un téléphone couché (moins de 1000 × 480) n'en applique rien. Preuve faite : 108 captures de six tailles de téléphone, identiques au pixel près, sauf ce qui bouge tout seul (prix en direct, lissage des traits du graphique).
-  · Debout (740 à 1023) : barre du bas du téléphone, colonne de 720 px, Accueil et Journal en deux colonnes dès 800, ticket sur toute la largeur.
+- GRANDS ÉCRANS (28/12, 19 h 33 : « c'est juste un plus, ne change rien sur mon téléphone »). Tout est dans `css/large.css`, chargé avec `media="(min-width:1024px),(min-width:701px) and (min-height:560px),(min-width:701px) and (min-device-width:600px) and (min-device-height:600px)"` : un téléphone couché (moins de 1000 × 480) n'en applique rien. Preuve faite : 108 captures de six tailles de téléphone, identiques au pixel près, sauf ce qui bouge tout seul (prix en direct, lissage des traits du graphique).
+  · SA TABLETTE (29/12) : 720 de large, Android. Le départ était à 740 et le téléphone s'arrête à 700 : entre les deux, l'ancienne barre d'onglets du haut revenait. Départ à 701, plus aucun trou. Les conditions « device » gardent l'affichage quand le clavier réduit la hauteur.
+  · Debout (701 à 1023) : barre du bas du téléphone, colonne de 720 px, Accueil et Journal en deux colonnes dès 800, ticket sur toute la largeur.
   · Couché et ordinateur (1024 et plus) : écrans à gauche (`--rail`), deux colonnes partout, verdict à droite des questions (`cfCote`), ticket à droite du graphique (même principe que le téléphone couché).
   · Les colonnes : conteneurs `.w2` d'`index.html`, `display:contents` ailleurs. PIÈGE : un sélecteur `>` qui saute un `.w2` ne trouve plus rien.
   · PIÈGE : le clavier d'une tablette Android réduit la hauteur. D'où « 1024 de large » sans condition de hauteur ; sinon la page repassait en colonne étroite en écrivant.
