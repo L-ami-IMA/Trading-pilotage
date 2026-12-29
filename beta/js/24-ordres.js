@@ -482,7 +482,7 @@ function ordOpen(o = {}) {
   else if (free && want && ordDraftGet(want)) OT = ordDraftOpen(want);
   else OT = ordNewTicket(want && !o.inst ? { ...o, inst: want } : o);
   OR.tab = o.tab || 'new'; OR.sheet = true;
-  ordBuild();
+  ordBuild(); OR.pkW = ''; if (CV.on) cvBare(true);
   if (typeof cvFull === 'function') cvFull(false); $('orSheet').classList.add('on'); document.body.classList.add('or-on'); document.body.classList.toggle('or-plan', ordPlanOn());
   navPush({ ...(history.state || {}), ord: 1 });
   if (OT && !OT.pick) OT.foc = '';
@@ -619,6 +619,7 @@ function ordRender() {
 /* le ticket : du plus important au détail, sans redite. Le bouton d'envoi résume tout. */
 function ordRenderNew() {
   const M = $('orMain'); if (!M || !OT) return;
+  { const k = ordPicking() ? OT.pick : ''; if (k !== OR.pkW) document.querySelectorAll('#toastBox .toast.err').forEach(x => { if (/touche de l’autre côté/.test(x.dataset.msg)) x.remove(); }); /* corrigé : le refus s'en va */ if (k && k !== OR.pkW) ordPickRoom(); OR.pkW = k; }
   OR.fit = null; /* changement de structure (sens, mode, ligne, sortie) : l'échelle se recale une fois */
   const T = OT, S = T.spec, onChart = typeof CV !== 'undefined' && CV.on;
   if (T.state === 'done' && T.res) { M.innerHTML = ordDoneHtml(T); return; }
@@ -1674,6 +1675,13 @@ function ordPickLine(l) {
   T.pick = ''; ordVib([10, 30, 14]);
   if (T.mode === 'plan') { ordPlanSide(); T.pick = ordPlanNext(T); T.mgNow = k === 'sl'; if (k === 'sl' && !T.pick) T.foc = 'sl'; ordRender(); return; }
   ordNextStep(T); T.mgNow = k === 'sl'; if (k === 'sl' && !T.pick) T.foc = 'sl'; ordRender(); /* pas de message : la ligne prend sa couleur et le ticket la nomme */
+}
+/* le ticket commence à attendre un niveau : le graphique se range, et son message vert ne cache plus l'endroit à toucher.
+   Échelle réglée à la main sans place du côté du niveau (moins d'un quart de l'écran) : elle redevient automatique, sinon il n'y a nulle part où toucher. */
+function ordPickRoom() {
+  cvBare(); document.querySelectorAll('#toastBox .toast:not(.err)').forEach(x => { if (!x.querySelector('.t-act')) x.remove(); });
+  const y = CV.ym, k = OT.pick, r = lvRef(OT); if (!y || !OT.side || !['sl', 'tp'].includes(k) || !Number.isFinite(r)) return;
+  const up = (k === 'tp') === (OT.side > 0); if ((up ? y.mid + y.span / 2 - r : r - y.mid + y.span / 2) < .25 * y.span) CV.ym = null;
 }
 function ordPickStart(k) {
   if (!OT) return;
