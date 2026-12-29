@@ -673,7 +673,7 @@ function cvEdges(d, inst = CV.inst) {
       const T = Math.max(x2, x3 + dc) - Math.min(0, x3), t0 = Math.max(0, x3), flat = .2 * Math.abs(a.p + m1 * t0 - c.p - m2 * (t0 - x3)), fig = m1 * m2 > 0 && Math.min(Math.abs(m1), Math.abs(m2)) * T > flat ? 'biseau' : 'triangle';
       E.fig = fig; E[0].nm = fig + (hi0 ? ' haut' : ' bas');
       E.push({ ...st, id: d.id + '#1', a: c, b: q, ka: 0, kb: tip ? Math.max(1, k2) : 1, ext: tip ? 0 : d.ext || 0, nm: fig + (hi0 ? ' bas' : ' haut') });
-      E.tip = tip;
+      E.tip = tip; if (tip) E.forEach(l => { l.tip = 1; });
     }
     if (d.t1 && d.st !== 'a') for (const l of E) l.tv = d.t1; /* raccourci : le dessin s'arrête là, le bord garde son prix jusqu'à la pointe */
   }
@@ -830,8 +830,10 @@ function cvSnap(px, py) {
    ka ≤ 0 et kb ≥ 1 disent jusqu'où elle va de chaque côté, en multiples de A→B. Déplacer A ou B fait suivre toute la ligne.
    ext : 0 segment, 1 infini côté B, 2 infini des deux côtés. Les anciennes obliques (sans ext) étaient prolongées à droite. */
 const cvExt = d => d.ext === undefined ? 1 : d.ext;
+/* oblique, canal ou figure sans pointe dont un ordre (ou le ticket) se sert : dessiné jusqu'au bout, comme l'ordre le lit (`lnLong`, 25) */
+const cvLong = d => { if (d.type !== 'seg' || d.tip || cvExt(d) >= 1 || !d.id) return false; const n = performance.now(), C = CV.bdC; const S = C && n - C.at < 30 && C.i === CV.inst ? C.S : (CV.bdC = { at: n, i: CV.inst, S: vtBound() }).S; return S.has(d.par || d.id); };
 function cvSegPx(d) {
-  const PW = cvPW(), ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, e = cvExt(d);
+  const PW = cvPW(), ax = cvX(cvIdxT(d.a.t)), ay = cvYp(d.a.p), bx = cvX(cvIdxT(d.b.t)), by = cvYp(d.b.p), dx = bx - ax, dy = by - ay, e = cvLong(d) ? 1 : cvExt(d);
   const ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, Number(d.kb) || 1);
   const far = k => [ax + dx * k, ay + dy * k];
   const e0 = far(ka), e1 = far(kb);

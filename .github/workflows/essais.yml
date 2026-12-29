@@ -55,7 +55,7 @@ jobs:
           - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries' }
           - { nom: 'Réserve', liste: 'reserve enchaine' }
           - { nom: 'Cohérence des ordres', liste: 'coherence' }
-          - { nom: 'Ordres sur un biseau', liste: 'biseau' }
+          - { nom: 'Ordres sur un biseau', liste: 'biseau fin' }
           - { nom: 'Cohérence, grille 1', liste: 'grille1' }
           - { nom: 'Cohérence, grille 2', liste: 'grille2' }
           - { nom: 'Cohérence, grille 3', liste: 'grille3' }

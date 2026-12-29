@@ -104,7 +104,7 @@ function lnChartDraw(x, PW, PH) {
   const show = cvDrVis().flatMap(d => cvIsBox(d) && d.pass ? [bxMid(d), ...cvEdges(d)] : cvEdges(d)).filter(d => (d.pass || armed.some(s => s.did === d.id) || (tk && tk.did === d.id)));
   x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip();
   x.font = 'bold 10.5px system-ui,sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle';
-  for (const d of show) {
+  for (const d0 of show) { const d = cvLong(d0) ? lnLong(d0) : d0;
     const key = [d.id, d.a.t, d.a.p, d.b && d.b.t, d.b && d.b.p, d.ka, d.kb, d.ext, d.tol, CV.ut, CV.bars.length, CV.bars[CV.bars.length - 1].t, CV.bars[CV.bars.length - 1].c].join('|');
     let E = LN.ev[d.id]; if (!E || E.key !== key) E = LN.ev[d.id] = { key, r: lnEvents(d, CV.bars, P, inst) };
     const cut = cvCut(d); for (const e of E.r.ev) { if (cut && CV.bars[e.i] && CV.bars[e.i].t > cut) continue; /* figure raccourcie : pas de rond dans le vide */
@@ -150,23 +150,41 @@ function lnChartDraw(x, PW, PH) {
 /* une ligne par son identifiant : le trait, ou le bord d'un canal / triangle (« <trait>#0 », « #1 ») */
 function lnFind(did, list, inst) {
   const [id, n] = String(did || '').split('#'), d = CV.ed && CV.ed.held && CV.ed.d.id === id ? CV.ed.orig : (list || []).find(x => x.id === id); if (!d) return null; /* ligne armée tenue au doigt : l'ordre reste où il est (75-ligne-armee.js) */
-  return n === undefined ? (cvIsLine(d) ? d : null) : cvEdges(d, inst)[+n] || null;
+  return lnLong(n === undefined ? (cvIsLine(d) ? d : null) : cvEdges(d, inst)[+n] || null);
 }
+/* QUAND LA LIGNE FINIT (29/12, 20 h 51, sa règle)
+   · Oblique, canal : pour un ordre, ils continuent tout seuls vers la droite, même angle. Son trait n'est pas modifié : il est dessiné long tant qu'un ordre ou le ticket s'en sert (`cvLong`), puis redevient court.
+   · Triangle, biseau : finis à leur pointe (`tip`). Un ordre qui attend et s'en sert, pour l'entrée, le stop OU l'objectif, se désactive (`lkFin`) ; en position, stop et objectif restent au dernier prix, le suiveur continue. */
+const lnLong = l => { if (!l || l.type !== 'seg' || l.tip || cvExt(l) >= 1) return l; const g = { ...l, ext: 1 }; return g.a.t > g.b.t ? cvNorm(g) : g; };
+const LN_FIG = /^(biseau|triangle)/, lnEndC = new Map();
+/* l'heure où cette ligne finit (Infinity = jamais), en temps de cotation */
+function lnEnd(g, inst) {
+  if (!g || g.type !== 'seg' || !g.b || cvExt(g) >= 1) return Infinity; const k = [inst, g.a.t, g.b.t, g.kb, Math.floor(Date.now() / 6e4)].join('|'); if (lnEndC.has(k)) return lnEndC.get(k);
+  const ab = lnOpenMs(g.a.t, g.b.t, inst), need = ab * Math.max(1, Number(g.kb) || 1), at = t => lnOpenMs(g.a.t, t, inst); let r = Infinity;
+  if (ab > 0) { let lo = g.b.t, w = 864e5; while (at(lo + w) < need && w < 400 * 864e5) w *= 2; if (at(lo + w) >= need) { let hi = lo + w; while (hi - lo > 1000) { const m = (lo + hi) / 2; if (at(m) < need) lo = m; else hi = m; } r = hi; } }
+  if (lnEndC.size > 80) lnEndC.clear(); lnEndC.set(k, r); return r;
+}
+const lnFin1 = (g, inst) => { if (!g || !LN_FIG.test(g.nm || '')) return null; const t = lnEnd(g, inst); return Number.isFinite(t) ? { t, nm: g.nm.split(' ')[0] } : null; };
+/* la première figure qui finit parmi les lignes du stop et de l'objectif : { t : quand, nm : biseau ou triangle } ; null = aucune */
+function lkFin(K, inst, exit) { return ['sl', 'tp'].map(k => !K || !K[k] || K[k].fix || (k === 'tp' && exit && exit.m !== 'tp') ? null : lnFin1(lkGeo(K[k], inst), inst)).filter(Boolean).sort((a, b) => a.t - b.t)[0] || null; }
+const lnFinSay = nm => `Ton ${nm} est fini : entrée désactivée`;
+const lnFinWhen = t => t - Date.now() < 6 * 864e5 ? gfClk(t) : `le ${new Date(t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}`;
+/* la vraie raison quand c'est la figure qui a fini, avec les mêmes mots pour l'appli et le robot */
+const lnFinWhy = (s, why) => { const g = s && s.geo; return why === LN_WHY.l() && g && LN_FIG.test(g.nm || '') ? lnFinSay(g.nm.split(' ')[0]) : why === LN_WHY.e() && s && s.fin && Date.now() > s.exp - 36e5 - 6e4 ? lnFinSay(s.fin) : why; };
+/* durée d'une entrée : la sienne, ou la fin de la figure de son stop ou de son objectif si elle vient avant (figure déplacée = recalculé) */
+function lnFinExp(s) { const e0 = s.exp0 || s.exp, F = lkFin(s.lk, s.inst, s.exit), E = F && lnFin1(lnGeo(s), s.inst), on = !!F && F.t < e0 && !(E && E.t <= F.t + 6e4), /* l'entrée est sur la même figure : elle finit déjà avec elle, à la minute */ exp = on ? F.t : e0; return Math.abs(exp - s.exp) > 6e4 || (on ? F.nm : '') !== (s.fin || '') ? { exp, exp0: e0, fin: on ? F.nm : '' } : null; }
 /* géométrie à jour d'une ligne (si tu la déplaces, l'entrée suit) ; sinon celle gardée à l'armement */
 function lnGeo(s, list) { return lnFind(s.did, list || (CV.drAll || {})[s.inst] || [], s.inst) || s.geo || null; }
 const lnCopy = d => ({ type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, id: d.id, ...(d.nm ? { nm: d.nm } : {}) });
 const lnIc = g => !g ? '📏' : g.type === 'h' ? (g.nm ? '▭' : '―') : /^canal/.test(g.nm || '') ? '▱' : g.nm ? '△' : '╱';
 const lnName = g => !g ? 'ligne' : g.px ? 'ton prix' : `${lnIc(g)} ${g.nm || (g.type === 'h' ? 'horizontale' : 'oblique')}`;
 const lnGn = g => g && g.px ? 'ton prix' : `${(g && g.nm) || (g && g.type === 'h' ? 'horizontale' : 'oblique')} ${(g && g.ut) || ''}`.trim();
-/* la ligne choisie doit passer par maintenant : trop courte, elle est prolongée vers la droite (null = impossible) */
+/* la ligne choisie doit passer par maintenant : trop courte, elle continue vers la droite pour l'ordre (`lnLong`) ; null = impossible */
 function lnReach(l, inst) {
   const L = (CV.drAll || {})[inst] || [], [id, n] = String(l.id).split('#'), d = L.find(x => x.id === id); if (d && d.x0 !== undefined) { delete d.x0; cvDrSave(); } /* un ancien prolongé, choisi ici : il ne raccourcira plus (69-etats.js) */
-  const now = Date.now(), ok = x => x && Number.isFinite(lnAt(x, now, inst)); if (ok(l)) return l;
+  const now = Date.now(), ok = x => x && Number.isFinite(lnAt(x, now, inst)), g = (d && lnFind(l.id, L, inst)) || l; if (ok(g)) return g;
   if (!d || now < Math.min(d.a.t, d.b ? d.b.t : Infinity)) { toast('Cette ligne ne commence pas encore : choisis-en une qui passe par maintenant.', true); return null; }
-  const was = d.ext; cvNorm(d); d.ext = Math.max(1, cvIsZone(d) && d.type === 'tri' ? 1 : cvExt(d));
-  const g = lnFind(l.id, L, inst);
-  if (!ok(g)) { if (was === undefined) delete d.ext; else d.ext = was; toast(d.type === 'tri' ? `La pointe de ce ${cvFig(d, inst)} est déjà passée : ce bord n’existe plus maintenant.` : 'Cette ligne ne passe pas par maintenant.', true); return null; }
-  cvDrSave(); cvDirty(); return g;
+  { toast(d.type === 'tri' ? `La pointe de ce ${cvFig(d, inst)} est déjà passée : ce bord n’existe plus maintenant.` : 'Cette ligne ne passe pas par maintenant.', true); return null; }
 }
 
 /* ---------- niveaux accrochés à une ligne (`T.lk` = { price, sl, tp } → { did, geo }) ----------
@@ -333,6 +351,7 @@ function lnTicket(T) {
       if (!far && beyond > tol) warn.push({ t: 'Prix déjà de l’autre côté : la cassure attendue est passée ?', heavy: 1 }); }
   }
   if (T.ln.kind === 'retest' && s) { const p = T.ln.geo.px ? 'ton prix' : 'ta ligne'; warn.push({ info: 1, t: `Attend une clôture ${T.ln.ut} ${s > 0 ? 'au-dessus de' : 'sous'} ${p}, puis entre à ${T.ln.geo.px ? 'ce prix' : 'son prix'}. Pas de retour : pas de position` }); }
+  { const z = [d && lnFin1(d, T.inst), lkFin(K, T.inst, T.exit)].filter(Boolean).sort((a, b) => a.t - b.t)[0]; if (z && z.t < now + T.ln.exp * 36e5) warn.push({ info: 1, t: `Ton ${z.nm} finit ${lnFinWhen(z.t)} : l’entrée se désactivera là` }); }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
   if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
   if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 9)' });
@@ -376,7 +395,9 @@ function lnPassTxt(T) {
 /* CASSURE TROP LOIN (28/12, son accord : « Oui, fait tout, même le robot ») : prix plus loin de la ligne que la distance du stop = rien ne part. Le robot v8 fait le même calcul (`LineStep`) ;
    un robot plus ancien ne le connaît pas : une cassure ne lui est plus confiée, l'appli la garde. */
 const lnFar = (px, L, slD) => Number.isFinite(px) && Number.isFinite(L) && ordNum(slD) > 0 && Math.abs(px - L) > ordNum(slD);
-const lnRobOk = s => s.kind !== 'break' || ordRobot8();
+/* le robot compte la durée en heures entières. Biseau du stop ou de l'objectif qui finit dans moins d'une heure : l'appli garde l'entrée (sur une horizontale, l'ordre est chez cTrader avec sa vraie heure de fin). Plus d'une heure : le robot arrondit AVANT la fin, jamais après (`lnPlanComment`) */
+const lnFinNear = x => { const s = x.ln && x.ln.armT ? x.ln : x; return !!s.fin && s.exp - s.armT < 36e5; }; /* x : une entrée sur ligne, ou en réserve */
+const lnRobOk = s => (s.kind !== 'break' || ordRobot8()) && !lnFinNear(s) && !(s.kind === 'px' && lkFin(s.lk, s.inst, s.exit)); /* à un prix, en réserve : une fois armé par le robot, l'ordre n'aurait plus d'heure de fin */
 /* CASSURE EN RETARD (28/12) : plus de 5 min après la clôture, elle ne part plus (avant : jusqu'à une bougie entière, 3 h en H3) */
 const LN_LATE = 5 * 6e4;
 /* pourquoi une entrée s'arrête : les MÊMES mots que ce soit l'appli ou le robot. Le robot v8 écrit la lettre (et ses chiffres) dans une marque « TP-suit <cid> F=<lettre>,… » avant de retirer l'ordre */
@@ -403,9 +424,9 @@ function lnRec(T, X) {
     sid, inst: T.inst, symId: X.S.id, did: d.id || T.ln.did, geo: { ...T.ln.geo, ...(d.a ? { type: d.type, a: { ...d.a }, b: d.b ? { ...d.b } : null, ka: d.ka, kb: d.kb, ext: d.ext, tol: d.tol, ut: d.ut, ...(d.nm ? { nm: d.nm } : {}) } : {}) },
     kind: T.ln.kind, ut: T.ln.kind === 'touch' ? (LN_UTS.includes(utNear(d.ut)) ? utNear(d.ut) : T.ln.ut) : T.ln.ut, minN: T.ln.kind === 'touch' ? T.ln.minN : 0,
     ...(sfPack(T) ? { sf: sfPack(T) } : {}), ag: T.ag, exp: now + T.ln.exp * 36e5, side: X.d, lot: X.lot, slD: X.ln.slD, tpD: T.exit.m === 'tp' && X.ln.tpD > 0 ? X.ln.tpD : 0, exit: T.exit, fid: T.fid && T.fid !== '__new' ? T.fid : '',
-    lk: lkFol(T.ln.kind === 'break' ? lnFixed(T, X) : d.type === 'h' ? lkNoFix(T.lk) : T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
+    exp0: now + T.ln.exp * 36e5, fin: '', lk: lkFol(T.ln.kind === 'break' ? lnFixed(T, X) : d.type === 'h' ? lkNoFix(T.lk) : T.lk, T.exit, X.ln.slD), slD0: X.ln.slD, state: 'wait', phase: T.ln.kind === 'retest' ? 'break' : '', orderId: '', cid: '', ordPx: NaN, at: new Date(now).toISOString(), armT: now, msg: ''
   };
-  return s;
+  return { ...s, ...lnFinExp(s) };
 }
 async function lnArm(T, X) {
   { const a = X.ref; await fmFor(T.inst, lnGeo(T.ln), ...lkGeos({ lk: T.lk, inst: T.inst })); X = ordState(T); if (X.miss.length) throw new Error(X.miss[0]); if (Math.abs(X.ref - a) > Math.max(lnTol(lnGeo(T.ln)), X.ln.slD / 4)) throw new Error(`Un jour fermé vient d’être pris en compte : ta ligne est à ${ordFmt(X.ref, X.dg)}, pas à ${ordFmt(a, X.dg)}. Vérifie, puis maintiens à nouveau.`); }
@@ -479,6 +500,7 @@ async function lnStep(s) {
   /* ordre qui n'attend plus (rempli ou expiré appli fermée), ou envoi resté sans réponse : on demande à cTrader AVANT de reposer quoi que ce soit */
   if (s.orderId ? !OR.ord[s.orderId] : s.cid && s.sendAt) { s = await lnResolve(s); if (!s) return; }
   if (s.orderId && lnPosOf(s.cid)) return lnSave(s, { msg: 'Remplie en partie : le reste attend au même prix' }); /* on ne déplace plus rien : une entrée = une position */
+  { const x = lnFinExp(s); if (x) s = await lnSave(s, x); }
   if (now > s.exp) return lnStop(s, 'expired', LN_WHY.e());
   const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
   if (d !== s.geo && JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) s = await lnSave(s, { geo: lnCopy(d), koN: 0, koT: 0, koM: '' }); /* ligne déplacée : l'entrée suit */
@@ -590,7 +612,7 @@ async function lnLimit(s, d, L, px, tol) {
   if (s.orderId && OR.ord[s.orderId] && s.exit && s.exit.m !== 'tp' && s.ordD > 0 && Math.abs(s.slD / s.ordD - 1) > .1) { if (!await lnPull(s)) return; s = await lnSave(s, { orderId: '', cid: '', state: s.kind === 'retest' ? 'broken' : 'wait' }); }
   if (s.orderId && OR.ord[s.orderId]) {
     const lvOk = Math.abs(sl - Number(OR.ord[s.orderId].stopLoss)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx) && (!tp || Math.abs(tp - Number(OR.ord[s.orderId].takeProfit)) < Math.max(tick, tol / 4) + Math.abs(price - s.ordPx));
-    if (lvOk && vol === Number(OR.ord[s.orderId].tradeData.volume) && Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (!obl || (s.gtd || 0) - now > LN_GTD / 2)) return; /* FTMO : 2 000 requêtes / jour max */
+    if (lvOk && vol === Number(OR.ord[s.orderId].tradeData.volume) && Math.abs(price - s.ordPx) < Math.max(tick / 2, tol / 4) && (obl ? (s.gtd || 0) - now > LN_GTD / 2 : !s.fin || Math.abs((s.gtd || 0) - exp) < 6e4)) return; /* FTMO : 2 000 requêtes / jour max */
     const c = await ordC(), o = OR.ord[s.orderId];
     const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId), volume: vol, limitPrice: price, stopLoss: sl, expirationTimestamp: exp };
     if (tp) req.takeProfit = tp; if (o.trailingStopLoss || (s.exit && s.exit.m === 'trail' && s.exit.d === 1)) req.trailingStopLoss = true; /* un champ absent est effacé : le suiveur prévu dès l'entrée disparaissait au premier recalage */
@@ -689,6 +711,7 @@ async function lnCancelOrder(s) {
 /* retirer son ordre pour en faire autre chose : vrai = plus rien à son nom chez cTrader. Rempli entre-temps, même en partie = elle est partie, rien d'autre ne part ; déjà plus là = `lnResolve` tranchera au tour suivant */
 async function lnPull(s) { const ok = await lnCancelOrder(s), po = lnPosOf(s.cid); if (!po) return ok; await lnFilled(s, String(po.positionId)); return false; }
 async function lnStop(s, state, why) {
+  why = lnFinWhy(s, why);
   if (!lnActive((CT.orLines || {})[s.sid] || s)) return;
   if (!await lnCancelOrder(s)) { /* il n'attendait plus : rempli à la seconde où sa durée finissait ? Avant (29/12), l'entrée était dite « expirée », position ouverte */
     await ordReconcile(); const po = lnPosOf(s.cid) || lnPosOf(s.rcid), d = po || await lnDealOf(s, s.robot ? s.armT : 0); if (d) return po && s.robot ? lnRobotFilled(s, po) : lnFilled(s, String(d.positionId));
@@ -784,7 +807,7 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
   const d = lnGeo(s) || s.geo, f = v => String(+(+v).toFixed(6)), aM = Math.floor(s.armT / 6e4), S0 = OR.spec[s.symId], dg = S0 ? ordDg(S0) : 2;
   const [geo, w] = lnGeoTok(d, s.inst, aM * 6e4, dg, slopeDigits, l0Extra), slD = s.lk && s.lk.sl && folReady(s) ? s.slD0 || s.slD : Math.min(s.slD0 || s.slD, s.slD); /* robot v3 : il recalcule la distance lui-même, le plan dit le maximum accepté */
   const K = s.side > 0 ? s.kind[0].toUpperCase() : s.kind[0], own = k => s.kind === 'break' && s.lk && s.lk[k] ? s.lk[k].fix ? 'f' : 'l' : ''; /* cassure : ce niveau a sa propre place (f prix fixe, l ligne) */
-  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${Math.round((s.exp - s.armT) / 36e5).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}${own('sl')}/${f(lnTpD(s) || 0)}${lnTpD(s) > 0 ? own('tp') : ''}/${lnExitTxt(s.exit)}/${geo}/${w}`;
+  return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${(s.fin ? Math.max(1, Math.floor((s.exp - s.armT) / 36e5)) : Math.round((s.exp - s.armT) / 36e5)).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}${own('sl')}/${f(lnTpD(s) || 0)}${lnTpD(s) > 0 ? own('tp') : ''}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
 const lnPlanFit = (s, cid, max = 100) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= max) return c; } return ''; }; /* précision réduite seulement si nécessaire */
 async function lnRobotPlace(s) {
@@ -826,11 +849,12 @@ async function lnRobotObserve(s) {
   const now = Date.now(), alive = ordRobotAlive(), o = s.orderId && OR.ord[s.orderId];
   if (o) {
     if (!alive) return lnRobotTakeBack(s);
-    if (!lnRobOk(s)) return lnRobotTakeBack(s, 'Robot à mettre à jour : l’appli garde cette cassure');
+    if (!lnRobOk(s)) return lnRobotTakeBack(s, lnFinNear(s) ? `Ton ${s.fin} finit bientôt : l’appli garde cette entrée` : 'Robot à mettre à jour : l’appli garde cette cassure');
     const d = lnGeo(s); if (!d) return lnStop(s, 'invalid', 'Ligne introuvable');
     if (JSON.stringify([d.a, d.b, d.ka, d.kb, d.ext, d.tol]) !== JSON.stringify([s.geo.a, s.geo.b, s.geo.ka, s.geo.kb, s.geo.ext, s.geo.tol])) { /* ligne déplacée : nouveau plan pour le robot */
-      return lnReplan(s, { geo: lnCopy(d) });
+      return lnReplan(s, { geo: lnCopy(d), ...lnFinExp(s) });
     }
+    { const x = lnFinExp(s); if (x) return now > x.exp ? lnStop(await lnSave(s, x), 'expired', LN_WHY.e()) : lnReplan(s, x); if (s.fin && now > s.exp) return lnStop(s, 'expired', LN_WHY.e()); } /* biseau du stop ou de l'objectif : bougé, ou fini */
     if (s.lk && folReady(s)) { const p = lnLkDist(s, lnAt(d, now, s.inst)), ch = {}; for (const k of ['slD', 'tpD']) if (p[k] !== undefined && Math.abs(p[k] - ordNum(s[k])) >= lnTol(d) / 4) ch[k] = p[k]; if (Object.keys(ch).length) s = await lnSave(s, ch); } /* le robot v3 suit les lignes du stop et de l'objectif : l'appli affiche seulement */
     else if (s.lk && now - (s.lkAt || 0) > 5 * 6e4) { /* stop / objectif sur une ligne non parallèle : nouveau plan quand l'écart a vraiment changé (5 min au moins entre deux) */
       const p = lnLkDist(s, lnAt(d, now, s.inst)), far = k => p[k] !== undefined && Math.abs(p[k] - ordNum(s[k])) >= Math.max(lnTol(d), 0.05 * ordNum(s[k]));
@@ -844,6 +868,7 @@ async function lnRobotObserve(s) {
   { const dl = await lnDealOf({ ...s, orderId: '' }, s.armT); if (dl) return lnFilled(s, String(dl.positionId)); } /* entrée faite, et déjà refermée */
   if (ordRobotCut()) { await new Promise(r => setTimeout(r, 1500)); await ordReconcile(); if (!lnActive((CT.orLines || {})[s.sid])) return; } /* peut-être ta ligne d'arrêt : sa trace le dit */
   { const o = lnTrace(s.cid), w = o && lnTraceWhy(o, s.side); if (w) { await lnStop(s, LN_BAD.includes(w.k) ? 'invalid' : 'expired', w.t); await gfDrop(o).catch(() => { }); return; } }
+  if (s.fin && now > s.exp - 36e5) return lnStop(s, 'expired', LN_WHY.e()); /* retiré à l'heure entière d'avant la fin de son biseau */
   return lnStop(s, 'invalid', '☁️ Le robot a retiré l’ordre. Le détail est dans son journal (cTrader → Algo).');
 }
 /* CHANGER DE MAIN EN DEUX TEMPS (29/12) : nouveau plan pour le robot (`lnReplan`), ou reprise par l'appli (`lnRobotTakeBack`).

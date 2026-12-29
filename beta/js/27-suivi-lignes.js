@@ -148,16 +148,19 @@ async function folPos(po) {
 async function folOrd(o, F) {
   const k = 'o' + o.orderId, now = Date.now(); if (OR.busy[k] || OR.hold || now - (FO.at[k] || 0) < FO_GAP || now - toTs(F.s.at) < 2e4) return;
   const S = await ordSpecById(o.tradeData.symbolId), dg = ordDg(S), tick = 10 ** -dg, d = ordSide(o.tradeData.tradeSide), e = Number(o.limitPrice || o.stopPrice), cur = Number(o.stopLoss), curT = Number(o.takeProfit), D0 = F.f.D0 || Math.abs(e - cur);
+  const fin = lkFin(F.f, F.s.inst), end = fin ? Math.round(fin.t) : 0, had = Number(o.expirationTimestamp) || 0;
+  if (fin && F.s.fin !== fin.nm) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...F.s, fin: fin.nm } } });
+  if (fin && now > end) { FO.at[k] = now; FO.fin = { ...(FO.fin || {}), [F.cid]: 1 }; await ordCancel(String(o.orderId), true, 'fin'); return; } /* biseau fini : l'ordre se désactive (normalement, cTrader l'a déjà retiré à l'heure) */
   const gS = folLine(F.f.sl, F.s.inst), gT = folLine(F.f.tp, F.s.inst), vS = gS ? lnAt(gS, now, F.s.inst) : NaN, vT = gT ? lnAt(gT, now, F.s.inst) : NaN;
   let sl = cur, tp = curT; const ledS = folLed(F.cid, 'S'), ledT = folLed(F.cid, 'T');
   if ((ledS || ledT) && ((F.f.sl && F.s.sl !== cur) || (F.f.tp && curT > 0 && F.s.tp !== curT))) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...F.s, sl: cur, ...(curT > 0 ? { tp: curT } : {}) } } }); /* recalé par le robot : stop de départ à jour */
   if (Number.isFinite(vS) && !ledS) { const D = Math.min(D0, d * (e - vS)); if (D >= Math.max(lnTol(gS), D0 / 4)) sl = ordRound(e - d * D, dg); }
   if (Number.isFinite(vT) && !ledT && curT > 0 && d * (vT - e) > lnTol(gT)) tp = ordRound(vT, dg);
-  const mv = (a, b, g) => g && Math.abs(a - b) >= Math.max(tick, lnTol(g) / 4); if (!mv(sl, cur, gS) && !mv(tp, curT, gT)) return;
+  const mv = (a, b, g) => g && Math.abs(a - b) >= Math.max(tick, lnTol(g) / 4); const mvE = end ? Math.abs(end - had) > 6e4 : !!F.s.fin && had > 0; if (!mv(sl, cur, gS) && !mv(tp, curT, gT) && !mvE) return; /* mvE : biseau déplacé, l'heure de fin change avec lui */
   FO.at[k] = now;
   const req = { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId), volume: Number(o.tradeData.volume), stopLoss: sl };
   if (o.limitPrice) req.limitPrice = Number(o.limitPrice); else { req.stopPrice = Number(o.stopPrice); if (Number(o.slippageInPoints) > 0) req.slippageInPoints = Number(o.slippageInPoints); /* un champ absent est effacé : l'écart maximum reste */ }
-  if (tp > 0) req.takeProfit = tp; if (Number(o.expirationTimestamp) > 0) req.expirationTimestamp = Number(o.expirationTimestamp); if (o.trailingStopLoss) req.trailingStopLoss = true;
+  if (tp > 0) req.takeProfit = tp; if (end) req.expirationTimestamp = end; else if (had && !F.s.fin) req.expirationTimestamp = had; if (o.trailingStopLoss) req.trailingStopLoss = true;
   const c = await ordC(), r = await c.send(OR_PT.AMEND_ORD, req, 15000); ordExec(r); FO.note[k] = '';
   const s = (CT.orSent || {})[F.cid]; if (s) await ctSave({ orSent: { ...CT.orSent, [F.cid]: { ...s, sl, ...(tp > 0 ? { tp } : {}) } } }); /* stop de départ = celui de l'ordre au moment où il se remplit */
 }

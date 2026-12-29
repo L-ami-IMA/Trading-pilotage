@@ -418,6 +418,7 @@ function ordState(T = OT) {
   { const ft = T.fid && trades.find(x => x.id === T.fid); if (ordPendOf(ft)) warn.push({ t: 'Cette fiche a déjà une entrée qui attend', heavy: 1 }); }
   if (T.exit.m === 'tp' && !Number.isFinite(tp) && d) warn.push({ t: 'Pas d’objectif' });
   if (d && T.mode !== 'plan') hxState(T, miss, warn);
+  { const z = ['limit', 'stop'].includes(kind) && lkFin(T.lk, T.inst, T.exit); if (z) warn.push({ info: 1, t: `Ton ${z.nm} finit ${lnFinWhen(z.t)} : l’ordre se désactivera là` }); }
   if (T.lkEnd && !(T.lkEnd === 'tp' && T.exit.m !== 'tp')) warn.push({ t: `La ligne ${({ price: 'd’entrée', sl: 'du stop', tp: 'de l’objectif' })[T.lkEnd]} s’arrête avant maintenant : dernier prix gardé` });
   if (T.wait && !(LN && T.ln.kind !== 'touch')) warn.push({ t: 'Ton signal n’est pas encore là : cette entrée ne l’attend pas', heavy: 1 });
   if (T.from === 'prep') { const n = parseScale($('tScale').value).length; if (n) warn.push({ info: 1, t: `➕ ${n} niveau${n > 1 ? 'x' : ''} fractionné${n > 1 ? 's' : ''} : pas envoyé${n > 1 ? 's' : ''} avec cet ordre` }); }
@@ -965,7 +966,7 @@ async function ordSend(h) {
   T.state = 'sending'; T.errMsg = ''; ordCalc();
   const fits = !X.mkt && rsFits(T, X), S = X.S, dg = X.dg, acc = Number(CT.acc), vol = ordVol(X.lot, S), d = X.d;
   const fol = lkFol(T.lk, T.exit, X.dist), cid = fol ? 'q' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 6) : 'tp' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), /* court si une ligne est à suivre : sa marque pour le robot tient en 100 caractères */ comment = 'TP-app ' + cid + ordExitTok(T.exit, Math.abs((X.mkt ? X.ref : X.price) - X.sl)); /* le robot lit le plan de sortie */
-  const trailOpen = T.exit.m === 'trail' && T.exit.d === 1; /* suiveur 1 R : natif cTrader dès l'entrée */
+  const fin = X.mkt ? null : lkFin(T.lk, T.inst, T.exit), trailOpen = T.exit.m === 'trail' && T.exit.d === 1; /* suiveur 1 R : natif cTrader dès l'entrée */
   const req = { ctidTraderAccountId: acc, symbolId: S.id, tradeSide: d > 0 ? 1 : 2, volume: vol, label: 'Trading-pilotage', comment, clientOrderId: cid };
   if (X.mkt) {
     req.orderType = 1;
@@ -976,11 +977,12 @@ async function ordSend(h) {
     if (X.kind === 'limit') { req.orderType = 2; req.limitPrice = ordRound(X.price, dg); } else Object.assign(req, ordStopReq(S, ordRound(X.price, dg), X.sl));
     req.stopLoss = ordRound(X.sl, dg);
     if (Number.isFinite(X.tp) && T.exit.m === 'tp') req.takeProfit = ordRound(X.tp, dg);
+    if (fin) { req.timeInForce = 1; req.expirationTimestamp = Math.round(fin.t); } /* son biseau finit là : cTrader retire l'ordre lui-même, même appli et robot fermés */
   }
   if (trailOpen) req.trailingStopLoss = true; let sentAt = 0; const lost = () => ({ orLost: { c: comment, at: sentAt, symId: S.id, inst: T.inst, d, lot: X.lot, fid: T.fid || '', slot: ordSlot(T) } }), clear = () => ctSave({ orLost: null }).catch(() => { });
   /* trace écrite AVANT l'envoi : si la réponse se perd, la prochaine synchro sait que cet ordre vient de toi */
   const keepS = Object.fromEntries(Object.entries(CT.orSent || {}).filter(([, v]) => Date.now() - toTs(v.at) < 30 * 864e5));
-  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, ...(X.mkt ? {} : { px: ordRound(X.price, dg) }), exit: T.exit, kind: X.kind, fol, ag, ...(sf ? { sf } : {}) } } }).catch(() => { });
+  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, ...(X.mkt ? {} : { px: ordRound(X.price, dg) }), exit: T.exit, kind: X.kind, fol, ...(fin ? { fin: fin.nm } : {}), ag, ...(sf ? { sf } : {}) } } }).catch(() => { });
   try {
     if (!X.mkt) await duoSave(T, 'c:' + cid); await hxSave(T, 'c:' + cid);
     if (!X.mkt && ordRobotCut()) await Promise.race([arMark(S), new Promise(r => setTimeout(r, 3000))]).catch(() => { }); /* ordre qui va attendre : le robot connaît d'abord ta ligne d'arrêt */
@@ -1088,6 +1090,8 @@ function ordPendingFilled(o, po) {
   if (OR.sheet && OT && OT.res && OT.res.orderId === oid) { toast('🔔 Ton ordre vient d’être exécuté.'); ordVib([30, 50, 30]); }
   if (t) setTimeout(() => { if (typeof ctSyncNow === 'function') ctSyncNow(false); }, 2500);
 }
+/* ordre à un prix retiré parce que le biseau de son stop ou de son objectif est fini : son nom, sinon '' */
+const ordFinOf = o => { const s = (CT.orSent || {})[ordCid(o)], e = Number(o.expirationTimestamp); return s && s.fin && ((FO.fin || {})[ordCid(o)] || !(e > 0) || Date.now() > e - 9e4) ? s.fin : ''; };
 async function ordPendingGone(o, ty, no) { /* no : refusé par cTrader alors qu'il attendait (marge, le plus souvent). Avant (29/12), rien ne le disait pour un ordre limite */
   const why = no ? `cTrader a refusé l’ordre au moment d’entrer${no.code ? ` (${ordHuman(no).replace(/^\p{Extended_Pictographic}\uFE0F?\s*/u, '').replace(/\.$/, '').toLowerCase()})` : ''} : rien n’est parti` : '';
   if (typeof lnOrderGone === 'function' && lnOrderGone(o, why)) return; /* ordre sur ligne : l'appli le repose si le scénario tient */
@@ -1095,9 +1099,10 @@ async function ordPendingGone(o, ty, no) { /* no : refusé par cTrader alors qu'
   const q = ordQuote(o.tradeData && o.tradeData.symbolId), sd = ordSide(o.tradeData && o.tradeData.tradeSide), jump = ty !== 'expired' && [6, 'STOP_LIMIT'].includes(o.orderType) && !OR.busy['o' + oid] && sd * ((sd > 0 ? q.ask : q.bid) - Number(o.stopPrice)) > 0; /* retiré par cTrader, prix déjà au-delà : il a sauté */
   const po = ordCid(o) && Object.values(OR.pos).find(p => ordCid(p) === ordCid(o)); if (po) { toast('Ordre rempli en partie : le reste est retiré, ta position est ouverte.'); if (t) setTimeout(() => ctSyncNow(false), 2500); return; } /* la synchro relie la fiche par le n° d'ordre */
   if (why && ordCid(o) && !ordIsCarrier(o)) { ordVib([60, 40, 60]); toast(`${(OR.spec[Number(o.tradeData.symbolId)] || {}).inst || 'Ordre'} : ${why}.`, true); }
+  const fin = !why && !jump && ordFinOf(o); if (fin) toast(`${(OR.spec[Number(o.tradeData.symbolId)] || {}).inst || 'Ordre'} : ${lnFinSay(fin).replace('entrée désactivée', 'ordre désactivé')}.`);
   if (jump) toast('Le prix a sauté trop loin de ton entrée : cTrader a retiré l’ordre, rien n’est parti.', true);
   if (!t) return;
-  const nowIso = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: ty === 'rejected' ? 'cancelled' : ty }, events: [...(t.events || []), { date: nowIso, label: ty === 'expired' ? '⌛ Ordre expiré chez cTrader' : jump ? '✕ Le prix a sauté trop loin de l’entrée : ordre retiré par cTrader, rien n’est parti' : why ? '✕ ' + why[0] + why.slice(1) : '✕ Ordre annulé chez cTrader' }], updated: nowIso };
+  const nowIso = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: ty === 'rejected' ? 'cancelled' : ty }, events: [...(t.events || []), { date: nowIso, label: fin ? '⌛ ' + lnFinSay(fin).replace('entrée désactivée', 'ordre désactivé') : ty === 'expired' ? '⌛ Ordre expiré chez cTrader' : jump ? '✕ Le prix a sauté trop loin de l’entrée : ordre retiré par cTrader, rien n’est parti' : why ? '✕ ' + why[0] + why.slice(1) : '✕ Ordre annulé chez cTrader' }], updated: nowIso };
   await dbPut('trades', u); upsert(trades, u); renderAll();
 }
 /* synchro : une fiche dont l'ordre (en attente) a été rempli se relie seule à sa position */
@@ -1517,7 +1522,7 @@ function ordChartRange() {
     const key = OT.inst + CV.ut + OT.pick + OT.side + cvDrList().length; if (OR.pickFit && OR.pickFit.key === key) return OR.pickFit.v;
     if (!CV.drAll || !CV.bars.length) return null;
     const B = CV.bars.slice(-60), ref = CV.last, span = Math.max(...B.map(b => b.h)) - Math.min(...B.map(b => b.l)), X = ordState(OT);
-    const v = [X.ref, X.sl, X.tp, ...cvDrVis().flatMap(d => cvEdges(d)).map(l => { const p = lkAt({ did: l.id, geo: l }, CV.inst); return Number.isFinite(p) || !l.b ? p : l.b.p; }).filter(p => Math.abs(p - ref) <= 1.1 * span)].filter(Number.isFinite);
+    const v = [X.ref, X.sl, X.tp, ...cvDrVis().flatMap(d => cvEdges(d)).map(l => { const p = l.type === 'h' || cvLong(l) || Number.isFinite(lnAt(l, Date.now(), CV.inst)) ? lkAt({ did: l.id, geo: l }, CV.inst) : NaN; return Number.isFinite(p) || !l.b ? p : l.b.p; }).filter(p => Math.abs(p - ref) <= 1.1 * span)].filter(Number.isFinite);
     if (OT.side && (OT.pick === 'sl' || OT.pick === 'tp')) v.push(X.ref + (OT.pick === 'sl' ? -1 : 1) * OT.side * .38 * span); /* de la place du côté où ce niveau doit aller : sans ça, le prix au ras du bord ne laissait nulle part où toucher */
     OR.pickFit = { key, v }; return v.length ? v : null;
   }
@@ -1600,7 +1605,7 @@ function ordChartDraw(x, y, PW, PH, dg) {
 /* aimant d'un prix sous le doigt : tes lignes horizontales d'abord, puis haut / bas / ouverture / clôture des bougies */
 function ordMagnet(px, py, obl) { /* obl : niveau glissé en hauteur → il s'accroche aussi au prix qu'une oblique (ou un bord de canal) a maintenant */
   let best = null;
-  (typeof cvDrVis === 'function' ? cvDrVis() : []).flatMap(d => cvEdges(d)).forEach(l => { const cut = cvCut(l); if (cut && cut < Date.now()) return; /* bord raccourci : on ne s'accroche pas à ce qu'on ne voit pas */ const p = l.type === 'h' ? l.a.p : obl ? lkAt({ did: l.id, geo: l }, CV.inst) : NaN; if (!Number.isFinite(p)) return; const dy = Math.abs(cvYp(p) - py); if (dy <= (l.type === 'h' ? 16 : 9) && (!best || dy < best.dy)) best = { p, dy, mag: true, kind: 'ta ligne', why: 'ta ligne', ln: l }; });
+  (typeof cvDrVis === 'function' ? cvDrVis() : []).flatMap(d => cvEdges(d)).forEach(l => { const cut = cvCut(l); if (cut && cut < Date.now()) return; /* bord raccourci : on ne s'accroche pas à ce qu'on ne voit pas */ const p = l.type === 'h' ? l.a.p : obl && (cvLong(l) || Number.isFinite(lnAt(l, Date.now(), CV.inst))) ? lkAt({ did: l.id, geo: l }, CV.inst) : NaN; if (!Number.isFinite(p)) return; const dy = Math.abs(cvYp(p) - py); if (dy <= (l.type === 'h' ? 16 : 9) && (!best || dy < best.dy)) best = { p, dy, mag: true, kind: 'ta ligne', why: 'ta ligne', ln: l }; });
   if (best) return best;
   const s = cvSnap(px, py); return s ? { p: s.p, mag: s.mag, kind: s.kind, why: s.mag ? s.kind + ' de bougie' : '' } : null;
 }
