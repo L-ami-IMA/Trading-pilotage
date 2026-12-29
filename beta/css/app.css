@@ -3329,3 +3329,13 @@ body:has(.lb):not(:has(.ie)) .toast-box{z-index:75;top:auto!important;bottom:cal
 
 /* ce qu'il a dit dans le ticket, redit dans la fiche (36-envie.js) */
 .fn.sf-tk{margin:8px 2px 10px}.fn.sf-tk b{color:#e6eefa}.fn.sf-tk:empty{display:none}
+/* glisser d'un marché à l'autre (28/12) : ses instruments au-dessus du doigt */
+.cv-ib{touch-action:none}
+.cv-inb{position:absolute;left:8px;bottom:10px;z-index:7;display:flex;gap:3px;max-width:calc(100% - 16px);overflow:hidden;padding:5px;border-radius:18px;background:#16263df7;box-shadow:0 6px 22px #000c;pointer-events:none}.cv-inb.hide{display:none}
+.cv-inb span,.cv-inb b{flex:none;padding:9px 13px;border-radius:13px;color:#b7c6da;font-size:16px;font-weight:700;white-space:nowrap}.cv-inb span.on{background:#2f81e0;color:#fff}.cv-inb b{color:#dbe7f5}
+body.or-on .cv-inb{top:58px;bottom:auto}
+/* ticket ouvert, téléphone couché ou tablette : le crayon et l'instrument se placent par rapport au graphique entier, pas à leur ancienne case de grille (ils tombaient derrière, hors d'atteinte) */
+body.or-on .cv>.cv-dock{grid-column:auto;grid-row:auto}
+/* ticket ouvert : les outils dépliés sur deux colonnes, sept en file descendaient sur la ligne des UT des petits écrans */
+body.or-on .cv .cv-tools.open{display:grid;grid-template-columns:repeat(2,38px)}
+body.or-on .cv-ipop{max-height:calc(100% - 62px)}

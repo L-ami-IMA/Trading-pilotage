@@ -134,5 +134,6 @@ function ntEnd(keep) {
   else if (!keep) d.s = was;
   else if (s) { d.s = s; if (s !== was) { cvDrSet(cvDrList()); navigator.vibrate?.(12); } }
   else { d.s = was; cvDrSet(cvDrList().filter(q => q.id !== d.id)); CV.sel = null; CV.undo = { inst: CV.inst, d }; cvUndoToast(); }
+  { const o = CV.drJ && CV.drJ.get(d.id); if (o && cvDrList().includes(d) && o[0] !== JSON.stringify(d)) cvDrSave(); } /* un enregistrement est passé pendant qu'il écrivait (ordre, veille) : le mot annulé ne doit pas revenir au prochain démarrage (29/12) */
   cvDrChrome(); cvDirty();
 }

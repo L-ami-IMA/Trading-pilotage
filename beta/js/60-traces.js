@@ -71,10 +71,11 @@ function xtMerge(P, F, here, on) {
   }
   for (const k of Object.keys(by)) if (!by[k].length) delete by[k]; return { byInst: by, up, del };
 }
-/* traits dont dépend quelque chose de vrai : entrée armée, stop ou objectif qui suit une ligne. cTrader injoignable = dans le doute, tous ceux d'un ordre récent */
+/* traits dont dépend quelque chose de vrai : entrée armée ou en réserve, stop ou objectif qui suit une ligne. cTrader injoignable = dans le doute, tous ceux d'un ordre récent */
 async function xtBound() {
   const S = new Set(), add = k => { if (k && k.did) S.add(String(k.did).split('#')[0]); }, fol = f => { if (f) { add(f.sl); add(f.tp); } }; if (!CT) return S;
   for (const s of Object.values(CT.orLines || {})) if (lnActive(s)) { add(s); fol(s.lk); } if (OT) { add(OT.ln); fol(OT.lk); }
+  for (const r of rsAll()) if (r.st === 'res') { if (r.ln) { add(r.ln); fol(r.ln.lk); } fol(r.lk); fol(r.fol); } /* en réserve : elle s'armera seule, au prix de SA ligne (29/12) */
   const R = Object.values(CT.orSent || {}).filter(s => s && s.fol); if (!R.length) return S; let ok = false;
   try { await Promise.race([ordC().then(() => ordReconcile()), new Promise((y, n) => setTimeout(() => n(new Error('lent')), 8000))]); ok = !!OR.c; } catch { }
   if (ok) for (const o of [...Object.values(OR.pos), ...Object.values(OR.ord)]) { const f = folOf(o); if (f) fol(f.f); } else R.filter(s => Date.now() - toTs(s.at) < 30 * 864e5).forEach(s => fol(s.fol)); return S;

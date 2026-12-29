@@ -51,7 +51,7 @@ function cvBuild() {
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
   new ResizeObserver(() => { cvSize(); if (CV.on) cvDraw(); }).observe($('cvWrap')); /* redessiné tout de suite : pas d'image noire quand la place change */
   if (typeof srInit === 'function') srInit();
-  phInit(); upInit(); idInit();
+  phInit(); upInit(); uiInit(); idInit();
   cvDrInit(); ntInit(); vtInit(); unInit(); msInit(); miInit();
   cvGestures(CV.cv);
   CV.cv.addEventListener('pointerdown', () => { CV.instOpen0 = !!CV.instOpen; if (CV.instOpen) { CV.instOpen = false; cvChrome(); } }, { capture: true }); /* toucher le graphique referme la liste */
@@ -1128,9 +1128,9 @@ function cvHintSync() {
 }
 /* les gestes invisibles, rappelés aux premières ouvertures seulement (une phrase, 5 s) */
 function cvTips() {
-  let n = 0; try { n = Number(localStorage.getItem('cvTips')) || 0; if (n < 6) localStorage.setItem('cvTips', n + 1); } catch { n = 9; }
-  if (n >= 6) return;
-  CV.tip = ['Pince pour zoomer, deux tapes pour revenir au présent', 'Appui long : le détail d’une bougie', 'Touche un trait pour le régler'][n % 3];
+  let n = 0; try { n = Number(localStorage.getItem('cvTips')) || 0; if (n < 8) localStorage.setItem('cvTips', n + 1); } catch { n = 9; }
+  if (n >= 8) return;
+  CV.tip = ['Pince pour zoomer, deux tapes pour revenir au présent', 'Appui long : le détail d’une bougie', 'Touche un trait pour le régler', 'Glisse sur le nom du marché pour en changer'][n % 4];
   setTimeout(() => { CV.tip = ''; cvHintSync(); }, 5000);
 }
 /* bouton « en cours » du bas : R de la position si elle est seule, sinon le nombre */
@@ -1164,7 +1164,7 @@ function cvDrDone(d, y) {
   if (typeof ordLineDrawn === 'function') ordLineDrawn(d);
   if (CV.sel === d.id && Number.isFinite(y)) { cvDrChrome(); cvSelSee(y); }
 }
-function cvUndoToast() { toast(CV.undo && CV.undo.d.type === 'txt' ? 'Note effacée.' : 'Trait effacé.'); const t = $('toastBox').lastElementChild; if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Remettre'; b.onclick = cvUndoDel; t.insertBefore(b, t.querySelector('.t-x')); }
+function cvUndoToast() { const u = CV.undo, w = u && u.d.type !== 'txt' && mvHeld(u.d.id, u.inst); toast(u && u.d.type === 'txt' ? 'Note effacée.' : w ? (w.e ? 'Trait effacé. Ton ordre, lui, reste en place : il se retire dans « En cours ».' : 'Trait effacé. Ton stop ou ton objectif reste en place.') : 'Trait effacé.', false, w ? 9000 : 0); const t = $('toastBox').lastElementChild; if (!t) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = 'Remettre'; b.onclick = cvUndoDel; t.insertBefore(b, t.querySelector('.t-x')); }
 function cvUndoDel() { const u = CV.undo; if (!u) return; CV.undo = null; const L = (CV.drAll || {})[u.inst] || []; if (!L.some(q => q.id === u.d.id)) { CV.drAll[u.inst] = [...L, u.d]; cvDrSave(); cvDirty(); } }
 function cvDrInit() {
   const wrap = $('cvWrap');
@@ -1233,7 +1233,7 @@ function cvDrInit() {
     else if (k === 'len') CV.lenMode = !CV.lenMode;
     else if (k === 'inf' && cvIsBox(d)) { if (d.ext) delete d.ext; else d.ext = 1; try { localStorage.setItem('cvBox', d.ext ? '1' : ''); } catch { } cvDrSet(L); }
     else if (k === 'inf' && d.type === 'h') { if (d.t1) { delete d.t1; d.inf = true; } else { delete d.inf; const n = CV.bars.length - 1; if (cvIdxT(d.a.t) > n - 5) d.a = { ...d.a, t: cvHEnd(n - 30) }; d.t1 = cvHEnd(n + 8); } cvDrSet(L); }
-    else if (k === 'inf') { d.ext = (cvExt(d) + 1) % 3; cvDrSet(L); }
+    else if (k === 'inf') { const e = cvExt(d); d.ext = e < 2 ? e + 1 : mvHeld(d.id, CV.inst) ? 1 : 0; cvDrSet(L); } /* une ligne dont dépend un ordre ne raccourcit jamais : arrivée au bout, son ordre était retiré de cTrader sans un mot (29/12) */
     else if (k === 'dup') {
       /* copie identique, décalée de quelques pixels vers le bas pour la voir : fais-la glisser où tu veux */
       const dp = CV.yMap ? 26 / (cvPH() - 16) * (CV.yMap.hi - CV.yMap.lo) : 0;
@@ -1243,7 +1243,7 @@ function cvDrInit() {
     } else if (k === 'inv') {
       if (d.lock) return;
       /* même angle, pente inversée, dans la même place : les prix des deux points s'échangent */
-      const pa = d.a.p; d.a = { ...d.a, p: d.b.p }; d.b = { ...d.b, p: pa }; cvDrSet(L);
+      const orig = JSON.parse(JSON.stringify(d)), held = mvHeld(d.id, CV.inst), pa = d.a.p; d.a = { ...d.a, p: d.b.p }; d.b = { ...d.b, p: pa }; if (!(held && mvAsk({ d, orig, held }))) cvDrSet(L); /* ligne d'un ordre : la même question qu'au doigt (29/12 : l'ordre partait 130 points plus loin sans rien demander) */
     }
     navigator.vibrate?.(8); cvDrChrome(); cvDirty();
   });
