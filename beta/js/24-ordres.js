@@ -456,7 +456,7 @@ function ordDraftOf(T) { const K = T.lk || {}; /* niveau accroché : sa ligne su
 const ordDraftFresh = d => d && Date.now() - toTs(d.at) < ORD_DRAFT_H * 36e5;
 /* un brouillon PAR INSTRUMENT (24/12, sa remarque : « Ordre » sur le BTC ouvrait son brouillon DAX) : le ticket s'ouvre toujours sur l'instrument affiché, les autres brouillons attendent et c'est dit.
    Clés de `CT.orDraft` : 'prep' (fiche), 'f:DAX', 'f:BTC'… ; 'free' = l'ancien brouillon unique, encore lu. */
-const ordUp = i => String(i || '').toUpperCase(), ordSlot = T => T.from === 'prep' ? 'prep' : 'f:' + ordUp(T.inst);
+const ordUp = i => String(i || '').toUpperCase(), ordSlot = T => T.from === 'prep' ? 'prep' : T.scalp ? 's:' + ordUp(T.inst) : 'f:' + ordUp(T.inst);
 function ordDraftGet(inst) { const D = CT.orDraft || {}, d = D['f:' + ordUp(inst)] || (D.free && ordUp(D.free.inst) === ordUp(inst) ? D.free : null); return ordDraftFresh(d) ? d : null; }
 const ordDraftAll = () => Object.entries(CT.orDraft || {}).filter(([k, d]) => k !== 'prep' && d && ordDraftFresh(d)).map(([, d]) => d).sort((a, b) => toTs(b.at) - toTs(a.at)).filter((d, i, A) => A.findIndex(x => ordUp(x.inst) === ordUp(d.inst)) === i);
 /* il y a quelque chose à garder : un niveau posé ou une ligne. Le sens seul ne fait pas un brouillon. */
@@ -843,6 +843,7 @@ function ordAfterHold() { if (OR.homeDirty) { OR.homeDirty = false; renderAll();
 function ordHoldFire(h) {
   const a = h.dataset.hold;
   if (a === 'send') return ordSend(h);
+  if (a === 'scgo') return scGo(h);
   if (a === 'reserve') return rsPut();
   if (a === 'rsoff') return rsOff(h.dataset.rid);
   if (a === 'pclose' || a === 'phalf') return ordClosePos(h.dataset.pos, a === 'phalf');
@@ -961,6 +962,7 @@ function ordHeld(h, T, X) {
 async function ordSend(h) {
   const T = OT; if (!T || ['sending', 'done'].includes(T.state)) return; /* « fait » : retrouvé tout seul pendant que ton doigt était sur le bouton */
   if (CT.orLost && !await ordLostGate(T)) return; /* rien d'attendu sans raison : entre l'appui et « Envoi… », un 2ᵉ appui ne passe pas */
+  if (T.scalp && !scLast(T)) return; /* scalp : prix du moment, cohérence et place revus ici (85) */
   const X = ordState(T); if (X.miss.length) { toast(X.miss[0], true); return; }
   { const w = ordHeld(h, T, X); if (w) { ordCalc(); ordVib([60, 40, 60]); toast(`${w}. Rien n’est parti : regarde, puis maintiens à nouveau.`, true); return; } }
   if (sfNext(T)) { toast(SF_Q[sfNext(T)], true); return; }
@@ -985,7 +987,7 @@ async function ordSend(h) {
   if (trailOpen) req.trailingStopLoss = true; let sentAt = 0; const lost = () => ({ orLost: { c: comment, at: sentAt, symId: S.id, inst: T.inst, d, lot: X.lot, fid: T.fid || '', slot: ordSlot(T) } }), clear = () => ctSave({ orLost: null }).catch(() => { });
   /* trace écrite AVANT l'envoi : si la réponse se perd, la prochaine synchro sait que cet ordre vient de toi */
   const keepS = Object.fromEntries(Object.entries(CT.orSent || {}).filter(([, v]) => Date.now() - toTs(v.at) < 30 * 864e5));
-  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, ...(X.mkt ? {} : { px: ordRound(X.price, dg) }), exit: T.exit, kind: X.kind, fol, ...(fin ? { fin: fin.nm } : {}), ag, ...(sf ? { sf } : {}) } } }).catch(() => { });
+  await ctSave({ orSent: { ...keepS, [cid]: { at: new Date().toISOString(), fid: T.fid || '', inst: T.inst, d, lot: X.lot, sl: X.sl, tp: X.tp, ...(X.mkt ? {} : { px: ordRound(X.price, dg) }), exit: T.exit, kind: X.kind, fol, ...(fin ? { fin: fin.nm } : {}), ag, ...(sf ? { sf } : {}), ...(T.scalp ? { sc: T.scalp } : {}) } } }).catch(() => { });
   try {
     if (!X.mkt) await duoSave(T, 'c:' + cid); await hxSave(T, 'c:' + cid);
     if (!X.mkt && ordRobotCut()) await Promise.race([arMark(S), new Promise(r => setTimeout(r, 3000))]).catch(() => { }); /* ordre qui va attendre : le robot connaît d'abord ta ligne d'arrêt */
@@ -1055,7 +1057,7 @@ async function ordAfterFill(T, X, P, cid) {
   const wantSl = ordRound(X.sl, dg), wantTp = T.exit.m === 'tp' && Number.isFinite(X.tp) ? ordRound(X.tp, dg) : NaN, tick = 10 ** -dg / 2;
   const curSl = Number(po.stopLoss), curTp = Number(po.takeProfit), q = ordQuote(S.id), exitPx = X.d > 0 ? q.bid : q.ask;
   const slOk = !Number.isFinite(exitPx) || X.d * (exitPx - wantSl) > 0, tpOk = !Number.isFinite(wantTp) || !Number.isFinite(exitPx) || X.d * (wantTp - exitPx) > 0;
-  const mvS = slOk && !po.trailingStopLoss && !(Math.abs(curSl - wantSl) <= tick), mvT = Number.isFinite(wantTp) && tpOk && !(Math.abs(curTp - wantTp) <= tick);
+  const mvS = !T.scalp && slOk && !po.trailingStopLoss && !(Math.abs(curSl - wantSl) <= tick), mvT = !T.scalp && Number.isFinite(wantTp) && tpOk && !(Math.abs(curTp - wantTp) <= tick);
   if (known && OR.pos[posId] && (mvS || mvT)) {
     try { await ordAmendPos(posId, { ...(mvS ? { sl: wantSl } : {}), ...(mvT ? { tp: wantTp } : {}), back: 1 }); }
     catch (e) { note = `${mvS ? 'Stop' : 'Objectif'} laissé là où cTrader l’a posé : ` + ordHuman(e); }
@@ -1172,7 +1174,7 @@ async function ordClosePos(posId, half) {
   /* l'état réel d'abord : la carte de l'Accueil peut servir avant que la connexion soit prête */
   try { await ordC(); if (!OR.pos[posId] || OR.rec !== OR.gen) await ordReconcile(); }
   catch (e) { delete OR.busy[posId]; draw(); toast(ordHuman(e) + ' Rien n’a été fermé.', true); return; }
-  const po = OR.pos[posId]; if (!half && !GF.hxc[posId]) cw = cwCtx(posId); /* fermée à l'heure décidée avant l'entrée : pas de « pourquoi maintenant ? » */
+  const po = OR.pos[posId]; if (!half && !GF.hxc[posId] && !(po && scOf(po))) cw = cwCtx(posId); /* fermée à l'heure décidée avant l'entrée : pas de « pourquoi maintenant ? » */
   if (!po) { delete OR.busy[posId]; draw(); toast('Cette position n’est plus ouverte chez cTrader : je complète ta fiche.'); if (typeof ctSyncNow === 'function') ctSyncNow(false); return; }
   try {
     const S = await ordSpecById(po.tradeData.symbolId), vol = Number(po.tradeData.volume), v = half ? ordHalfVol(vol, S) : vol;

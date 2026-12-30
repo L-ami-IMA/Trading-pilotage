@@ -117,6 +117,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
 
 - Suivre le prix et « Visible jusqu'en » (bêta, 30/12) : ses anciens traits se sont-ils allongés à bon escient ? 8 bougies, bonne limite ? La rangée de plus prend-elle trop de place ? Pas publié.
+- **Mode scalp (bêta, 30/12)** : première version, essayée ici seulement avec le faux cTrader. À régler avec lui : appui de 2 s ou 0,8 s ; un scalp compte dans ses 3 positions du jour ; la limite de distance (1 fois sur 20) bonne sur ses vrais DAX et BTC ? Le « ? » et le guide n'en parlent pas encore. Pas publié.
 - L'endroit montré (bêta, 30/12) : toucher une ligne de « Pendant ton absence » → le trait puis le rond se voient-ils du premier coup ? Assez long, trop ? Pas publié.
 - Guide (bêta, 30/12) : trois « ? » (Confrontation, ticket, « En cours »), dix fiches (bien démarrer, accueil, graphique, préparer, confrontation, ordre, en cours, journal et évolution, droit d'exposition, robot), Réglages → Guide avec recherche. Il avait relevé trois oublis (30/12, 10 h 34 : « Pendant ton absence » et l'endroit montré, le graphique en grand, la roue) : ajoutés, avec trois fiches entières qui manquaient. Essayé ici seulement. Pas publié.
 - Droit d'exposition (bêta, 30/12) : ordre sans fiche réduit de moitié dans les moments à risque ; deux gains préparés ne demandent plus rien. Voir `comportement.md`. Pas publié.

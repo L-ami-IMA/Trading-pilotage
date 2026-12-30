@@ -45,7 +45,7 @@ function cvBuild() {
      La ligne des UT n'est jamais recouverte : les réglages d'un trait remplacent les outils (#cvSelZ), le reste s'ouvre au-dessus d'elle (#cvSelU). */
   el.innerHTML = `<div class="cv-wrap" id="cvWrap"><div class="cv-ipop hide" id="cvInst"></div><canvas id="cvCanvas"></canvas><button type="button" class="cv-auto hide" id="cvAuto" data-cvauto>${cvIc('fit')}Échelle auto</button><div class="cv-hint hide" id="cvHint"></div><div class="cv-off hide" id="cvOff" role="status"></div><div class="cv-msg hide" id="cvMsg"></div></div>
     <div class="cv-top"><div class="cv-uts" id="cvUts">${CV_UTS.map(u => `<button type="button" data-cvut="${u}">${u}<i></i></button>`).join('')}</div><div class="cv-selz cv-selu" id="cvSelU"></div></div>
-    <div class="cv-dock" id="cvDock"><div class="cv-base"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><button type="button" class="cv-draw" data-cvdraw aria-label="Tracer">${cvIc('pen')}</button></div><div class="cv-go cv-trc"><button type="button" class="cv-many" data-cvmany aria-pressed="false">${cvIc('dup')}<b>Enchaîner</b></button><button type="button" class="cv-fin" data-cvfin>Fini</button></div><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button><button type="button" class="cv-xs" data-xt="out">${cvIc('up')}<b>Envoyer</b></button></div></div>
+    <div class="cv-dock" id="cvDock"><div class="cv-base"><button type="button" class="cv-x" data-cvx aria-label="Fermer le graphique">${cvIc('x')}</button><button type="button" class="cv-ib" id="cvIb" data-cvinsttog aria-label="Changer d’instrument"></button><button type="button" class="cv-draw" data-cvdraw aria-label="Tracer">${cvIc('pen')}</button></div><div class="cv-go cv-trc"><button type="button" class="cv-many" data-cvmany aria-pressed="false">${cvIc('dup')}<b>Enchaîner</b></button><button type="button" class="cv-fin" data-cvfin>Fini</button></div><div class="cv-go"><button type="button" class="cv-pos hide" id="cvPos" data-cvpos></button><button type="button" class="cv-scb" data-sc="on" aria-label="Mode scalp">${cvIc('wait')}<small>Scalp</small></button><button type="button" class="cv-ord" data-cvord aria-label="Passer un ordre">${cvIc('bolt')}<b>Ordre</b></button><button type="button" class="cv-xs" data-xt="out">${cvIc('up')}<b>Envoyer</b></button></div></div>
     <div class="cv-selz" id="cvSelZ"></div>`;
   document.body.appendChild(el);
   CV.el = el; CV.cv = $('cvCanvas'); CV.ctx = CV.cv.getContext('2d');
@@ -128,7 +128,7 @@ function chartOpen() {
 }
 function chartClose(fromPop) {
   if (!CV.on) return; mvOff(); const read = luOn() ? PHO.mode.read : '';
-  ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
+  scOff(); ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
   mfOff(); phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
   CV.sel = CV.cross = CV.tool = CV.pendA = CV.triS = null; CV.many = CV.styOpen = CV.instOpen = CV.toolsOpen = false; /* rouvert plus tard : le graphique seul, sans le trait ni l'outil d'avant (29/12) */
@@ -560,7 +560,7 @@ function cvGestures(cv) {
     if (performance.now() - lastT > 80 || axis) CV.vel = 0;
     axis = false;
     if (!moved && !cut) {
-      if (CV.full && !CV.cross && !dbl) { if (start && roTap(start.x, start.y)) return; if (!quiet) wait1(); else cvDirty(); return; } /* en grand : sur un trait, sa roue, même si le graphique glissait encore (28/12 : l'élan le choisissait sans l'ouvrir) ; dans le vide, tout revient */
+      if (CV.full && !CV.cross && !dbl) { if (start && !CV.sc && roTap(start.x, start.y)) return; if (!quiet) wait1(); else cvDirty(); return; } /* en grand : sur un trait, sa roue, même si le graphique glissait encore (28/12 : l'élan le choisissait sans l'ouvrir) ; dans le vide, tout revient */
       if (CV.cross && !held && (WT.on || ordPicking())) CV.cross = null; /* un doigt posé trop longtemps en visant ouvre le réticule : le toucher suivant pose le niveau, il ne sert plus seulement à le fermer (29/12) */
       if (!CV.cross && start && (mlTap(start.x, start.y) || idTap(start.x, start.y))) { cvDirty(); return; } /* une de tes idées, ou ce que tu veux surveiller */
       if (!CV.cross && start && typeof ordChartTap === 'function' && ordChartTap(start.x, start.y)) { cvDirty(); return; } /* placement SL / TP / entrée du ticket */
@@ -1047,6 +1047,7 @@ function cvDrHit(px, py, tol = 16) {
   return best || vtHit(px, py);
 }
 function cvDrTap(px, py) {
+  if (CV.sc) return false; /* mode scalp : ses traits se voient, ils ne se règlent pas (leurs réglages couvriraient « Fermer ») */
   if (px > cvPW()) return false;
   const h = cvDrHit(px, py, CV_TAP);
   if (h) { if (CV.sel !== h.d.id) { CV.lenMode = false; CV.endMode = false; } CV.sel = h.d.id; CV.selEdge = h.edge || 0; navigator.vibrate?.(6); cvInert(); cvDrChrome(); cvSelSee(py); cvDirty(); return true; }

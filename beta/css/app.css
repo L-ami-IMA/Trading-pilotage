@@ -3439,3 +3439,32 @@ body.or-on .su-row{display:none}
   .cv-selu:has(>.su-row:not(.hide,.op))>.vt-seg :is(small,i){display:none}
   .su-row:not(.op)>[data-su=fw] span{font-size:0}.su-row:not(.op)>[data-su=vs] span{font-size:0}.su-row:not(.op)>[data-su=vs] b{font-size:14px}
 }
+/* ---------- LE MODE SCALP (85, 30/12) : trois boutons, une languette au-dessus, ses réglages au-dessus d'elle (rien ne bouge sous le doigt) ---------- */
+.cv-scb{flex:0 0 52px;height:44px;min-height:0;padding:0;border:0;border-radius:17px;background:var(--or-s1);color:#c9d6e6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px}.cv-scb .ci{width:18px;height:18px}.cv-scb small{font-size:10.5px;font-weight:700}
+.cv:is(.ph,.xf,.xn) .cv-scb{display:none!important}@media(max-width:379px){.cv-scb{flex-basis:42px}}
+.cv-scz{display:none}.cv.sc>.cv-dock,.cv.sc>.cv-selz,.cv.sc :is(.cv-sr,.cv-cam,.cv-msp){display:none!important}
+.cv.sc>.cv-scz{display:flex;flex-direction:column;gap:7px;padding:5px 8px calc(9px + env(safe-area-inset-bottom));max-height:66dvh;-webkit-user-select:none;user-select:none;color:var(--or-tx)}.cv-scz>*{flex:none}.cv-scz>.sc-cfg{flex:0 1 auto;min-height:0;overflow-y:auto;scrollbar-width:none}.sc-cfg>*{flex:none} /* petit écran : les réglages défilent, jamais les trois boutons */
+.cv.back>.cv-scz{pointer-events:none}.cv-scz .hide{display:none!important}
+.sc-t{display:flex;gap:8px}.sc-t .cv-x{flex:none;width:44px;height:48px}
+.sc-tab{position:relative;overflow:hidden;flex:1;min-width:0;height:48px;padding:0 38px 0 14px;border:0;border-radius:17px;background:var(--or-s1);color:#fff;text-align:left}
+.sc-tab.on{background:var(--or-s2)}.sc-tab>.ci{position:absolute;right:12px;top:15px;width:18px;height:18px;color:var(--or-mu);transform:rotate(180deg);transition:transform .18s}.sc-tab.on>.ci{transform:none}
+.sc-tab>span{position:relative;display:flex;flex-direction:column;gap:2px;font-variant-numeric:tabular-nums}.sc-tab b{display:flex;align-items:center;gap:11px;font-size:15.5px;font-weight:750;white-space:nowrap}.sc-tab small{font-size:12px;color:var(--or-mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sc-tab b i:not(.or-tri){font-style:normal;color:#dbe7f5;font-weight:650;display:inline-flex;align-items:center;gap:5px}.sc-tab b i:is(.s,.t)::before{content:'';width:8px;height:8px;border-radius:50%;background:var(--or-sl)}.sc-tab b i.t::before{background:var(--or-tp)}
+.sc-tab.live{padding-right:14px}.sc-tab.live>.ci{display:none}.sc-tab.live>span{flex-direction:row;align-items:center;justify-content:space-between}.sc-tab.live b{gap:7px;font-size:18px}.sc-tab.live small{font-size:13.5px;color:#cfe0f5}.sc-tab u{text-decoration:none;font-weight:750;color:#fff}
+.sc-left{position:absolute;left:0;top:0;bottom:0;width:0;background:#24508a;transition:width .4s linear}
+.sc-b{display:grid;grid-template-columns:1fr 1fr .82fr;gap:7px}.sc-b .or-hold{min-height:62px;padding:4px 6px}.sc-b .or-hold b{display:flex;align-items:center;gap:6px;font-size:16.5px}.sc-b em{position:relative;z-index:1;pointer-events:none;font-style:normal;font-size:12px;opacity:.9;font-variant-numeric:tabular-nums;white-space:nowrap}.sc-b em i{font-style:normal;margin-left:6px;opacity:.85}
+.sc-b .off{opacity:.62}.sc-c{background:#3a4c66}.sc-c .or-hold-fill{background:#7f98bb}.sc-c.off{background:var(--or-s1)}
+.sc-msg{margin:0;padding:7px 12px;border-radius:13px;background:var(--or-s1);color:#c9d6e6;font-size:13px;line-height:1.3;text-align:center}.sc-msg[data-k=w]{background:#33240c;color:#ffdca3;font-weight:600}.sc-msg[data-k=e]{background:#3d1a20;color:#ffc4c9;font-weight:600}
+.sc-cfg{display:flex;flex-direction:column;gap:4px;padding:8px 10px 9px;border-radius:20px;background:var(--or-s1)}
+.sc-r{display:flex;align-items:center;gap:8px;min-height:50px}.sc-l{flex:0 0 74px;display:flex;flex-direction:column;gap:1px}.sc-l b{font-size:14.5px}.sc-l small{font-size:12px;color:var(--or-mu);font-variant-numeric:tabular-nums}
+.sc-r>button{flex:0 0 42px;height:42px;min-height:0;padding:0;border:0;border-radius:14px;background:var(--or-s2);color:#fff;font-size:21px;font-weight:600}
+.sc-v{flex:0 0 54px;text-align:center;font-size:18px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}.sc-v small{margin-left:2px;font-size:11px;font-weight:500;color:var(--or-mu)}
+.sc-sl{position:relative;flex:1;min-width:0;height:42px}.sc-sl input{-webkit-appearance:none;appearance:none;position:relative;z-index:1;width:100%;height:42px;margin:0;padding:0;border:0;background:none;box-shadow:none;touch-action:none}
+.sc-sl input::-webkit-slider-runnable-track{height:8px;border-radius:9px;background:linear-gradient(90deg,var(--c) var(--p,0%),#2a3c56 var(--p,0%))}.sc-sl input::-webkit-slider-thumb{-webkit-appearance:none;width:26px;height:26px;margin-top:-9px;border:0;border-radius:50%;background:#fff;box-shadow:0 2px 8px #000a}.sc-sl input:disabled{opacity:.35}
+.sc-r[data-k=sl]{--c:var(--or-sl)}.sc-r[data-k=tp]{--c:var(--or-tp)}.sc-r.far .sc-v{color:var(--or-pd)}
+.sc-typ{position:absolute;left:calc(13px + (100% - 26px)*var(--y,0));top:4px;width:2px;height:8px;border-radius:2px;background:#8fa6c4}
+.sc-n{margin:-2px 0 2px;font-size:12px;color:var(--or-mu);text-align:center}.sc-n i{display:inline-block;width:2px;height:9px;margin-right:6px;border-radius:2px;background:#8fa6c4;vertical-align:-1px}
+.sc-seg{flex:1;display:flex;gap:3px;padding:3px;border-radius:14px;background:var(--or-s2)}.sc-seg button{flex:1 1 0;min-width:0;height:40px;min-height:0;padding:0;border:0;border-radius:11px;background:none;color:#b7c6da;font-size:14px;font-weight:700;white-space:nowrap}.sc-seg button.on{background:#3a567c;color:#fff}
+.sc-r[data-k=lot] .sc-v{flex:1}
+@media(max-width:379px){.sc-l{flex-basis:62px}.sc-l b{font-size:13.5px}.sc-v{flex-basis:46px;font-size:16px}.sc-r{gap:5px}.sc-r>button{flex-basis:40px}.sc-tab b{gap:8px;font-size:14px}.sc-b .or-hold b{font-size:14.5px;gap:4px}.sc-seg button{font-size:12.5px}}
+@media(orientation:landscape){.cv.sc>.cv-top{grid-column:1/-1}.cv.sc>.cv-scz{grid-column:1/-1;grid-row:4;width:100%;max-width:680px;margin:0 auto}}
