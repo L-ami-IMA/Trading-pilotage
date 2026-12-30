@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 30/12, 19 h 25, `trading-v29` (son « Vas y, envoie tout sur l'App principale » de 19 h 14) : graphique sans à-coups (40 à 50 ms → 10 à 13), ouverture plus rapide, page qui ne reste plus agrandie, plus de trou caché après une longue absence, film d'une position.
 - 30/12, 16 h 40, `trading-v28` (son « Maintenant, passe tout sur l'App principale » de 16 h 30) : mode scalp, guide complet et « ? », traits qui suivent le prix et visibles sur une UT plus grande, « Pendant ton absence » (endroit montré, balayer pour effacer), droit d'exposition (ordre sans fiche à moitié dans les moments à risque), « Préparer » en Stop, touche de synchro, petits écrans.
 - 29/12, 23 h 50, `trading-v27` (son « Oui » de 23 h 28, pour les trois ensemble) : quand la ligne finit (oblique et canal continuent pour un ordre ; triangle ou biseau fini = l'entrée en attente se désactive ; en position, stop et objectif restent) ; l'appli reconnaît le robot v10 (fin à la minute) ; le titre reste collé en haut dans les règles du droit d'exposition. Essayé ici seulement.
 - 29/12, 19 h 42, `trading-v26` (son « Oui, publie les deux », puis « Oui, publie tout ») : raccourcir un biseau ou un triangle, longueur au doigt (dessin seulement, ni prix ni ordre) ; tablette : elle tourne, « Recevoir » toujours en vue, « Passages » dans la rangée du trait, heure du fichier sous le dernier prix. Essayé ici seulement.

@@ -5,7 +5,8 @@
 
 ## En service
 
-- Appli : `trading-v28`, publiée le 30/12 à 16 h 40, identique à la bêta : mode scalp, guide et « ? », traits qui suivent le prix et « Visible jusqu'en », « Pendant ton absence » (endroit montré, balayer), droit d'exposition revu, « Préparer » en Stop, touche de synchro. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v29`, publiée le 30/12 à 19 h 25, identique à la bêta : graphique fluide (petite vue en deux couches, rien ne travaille derrière), ouverture plus rapide, page jamais bloquée agrandie, film d'une position (meilleur moment). Avant, v28 (16 h 40) : mode scalp, guide et « ? », traits qui suivent le prix. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- À revoir par lui (v29) : fluidité, téléphone et tablette, petite vue ouverte. Tablette couchée, appli installée encore réduite le 30/12 à 19 h 07 : la fiche d'installation sans « portrait » est en ligne depuis le 29/12 à 19 h 43, Chrome doit refaire l'appli ; demandé d'essayer dans un onglet. Toujours réduite le 1er janvier = chercher un autre moyen.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
 - **Robot v10 en marche** (démo), vu dans l'appli principale le 30/12 à 16 h 55 (« tes garde-fous et ta réserve compris »). cTrader l'arrête seul au bout de 7 jours en démo, donc vers le 6 janvier : à relancer depuis cTrader Mobile → Algo.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.

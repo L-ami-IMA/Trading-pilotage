@@ -73,12 +73,12 @@ function vtHalo(x, PW, PH) {
   for (const d of V) {
     const me = q && q.id === d.id; if (!vtLn(d) || cvIsBox(d) || !(me || (big && ['W1', 'D1'].includes(d.ut) && i > CV_UTS.indexOf(d.ut) && !vtSt(d, K)))) continue;
     x.strokeStyle = me ? '#cfe0f5' : cvCol(d); x.globalAlpha = me ? .2 : .27; x.lineWidth = Math.max(9, cvWd(d) * 3.6);
-    for (const l of cvEdges(d)) { x.beginPath(); if (l.type === 'h') { const [a, b] = cvHx(l), y = Math.round(cvYp(l.a.p)) + .5; x.moveTo(a, y); x.lineTo(b, y); } else { const g = cvSegPx(l); x.moveTo(...g.s0); x.lineTo(...g.s1); } x.stroke(); }
+    for (const l of cvEdges(d)) { if (l.type === 'h') { const [a, b] = cvHx(l), y = Math.round(cvYp(l.a.p)) + .5; cvStroke(x, [a, y], [b, y]); } else { const g = cvSegPx(l); cvStroke(x, g.s0, g.s1); } }
   }
   x.restore();
 }
 /* ligne du milieu : entre les deux bords, fine */
-function vtMid(x, d, lw) { const E = cvEdges(d); if (!d.mid || d.type !== 'chan' || E.length < 2) return; const g = cvSegPx(E[0]), h = cvSegPx(E[1]), m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; x.save(); x.lineWidth = Math.max(.8, lw * .5); x.globalAlpha = .85; x.beginPath(); x.moveTo(...m(g.s0, h.s0)); x.lineTo(...m(g.s1, h.s1)); x.stroke(); x.restore(); }
+function vtMid(x, d, lw) { const E = cvEdges(d); if (!d.mid || d.type !== 'chan' || E.length < 2) return; const g = cvSegPx(E[0]), h = cvSegPx(E[1]), m = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; x.save(); x.lineWidth = Math.max(.8, lw * .5); x.globalAlpha = .85; cvStroke(x, m(g.s0, h.s0), m(g.s1, h.s1), cvPer1(x.getLineDash())); x.restore(); }
 /* les repères des anciens en veille */
 function vtTicks(x, PW, PH) {
   VT.tick = []; if (CV.shot || vtAll()) return; const r = CV_UTS.indexOf(CV.ut), K = cvDrList().some(d => d.st === 'a') ? vtBound() : null; if (!K) return;

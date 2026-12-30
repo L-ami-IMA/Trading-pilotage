@@ -44,7 +44,7 @@ var hmDown = 0;
 $('home').addEventListener('touchstart', () => { hmDown = Date.now(); }, { passive: true, capture: true });
 ['touchend', 'touchcancel'].forEach(n => document.addEventListener(n, () => { if (!hmDown) return; hmDown = 0; setTimeout(() => { if (hmDirty && !hmDown && !hmTyping()) renderHome(); }, 120); }, { passive: true, capture: true }));
 document.addEventListener('focusout', e => { if (!$('home').contains(e.target)) return; setTimeout(() => { if (hmDirty && !hmTyping()) renderHome(); }, 1500); });
-setInterval(() => { if (curPage === 'home' && !document.hidden && dataLoaded && !hmTyping()) { hmHead(); hmSyncDraw(); } }, 30000); /* décompte de pause, heure de la synchro */
+setInterval(() => { if (curPage === 'home' && !CV.on && !document.hidden && dataLoaded && !hmTyping()) { hmHead(); hmSyncDraw(); } }, 30000); /* décompte de pause, heure de la synchro */
 
 /* ---------- pastille cTrader : elle remplace « Clore ma séance » (rien à vérifier soi-même) ---------- */
 function hmSync() {
@@ -336,6 +336,7 @@ function hmHead() {
   return V;
 }
 function renderHome() {
+  if (CV.on) { hmDirty = true; return; } /* graphique ouvert : l'Accueil est caché derrière, et le refaire arrêtait le graphique 40 à 50 ms (30/12). Refait à la fermeture (`chartClose`) */
   if (OR.hold && $('home').contains(OR.hold.el)) { OR.homeDirty = true; return; } /* pas de redessin sous le doigt : l'appui maintenu irait dans le vide */
   if (hmTyping() || Date.now() - hmDown < 4000) { hmDirty = true; return; } /* ni pendant que tu écris, ni doigt posé : le toucher se perdait (28/12) */
   hmDirty = false;

@@ -140,7 +140,7 @@ function ctPending() {
   const L = ctLinkedIds(), from = toTs(CT.matchFrom || 0);
   return ctPositions().filter(p => !L.has(p.id) && p.openTs >= from);
 }
-const ctPx = (v, dg) => Number.isFinite(v) ? Number(v).toLocaleString('fr-FR', { minimumFractionDigits: Math.min(dg, 2), maximumFractionDigits: dg }) : '—';
+const ctPx = (v, dg) => Number.isFinite(v) ? nFr(Number(v), Math.min(dg, 2), dg) : '—';
 const ctRaw = (v, dg) => Number.isFinite(v) ? String(Math.round(v * 10 ** dg) / 10 ** dg) : '';
 const ctLots = v => String(Math.round(v * 1000) / 1000);
 

@@ -38,7 +38,7 @@ function rdDone() {
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k].filter(d => d.st !== 'r') : []; }; /* un brouillon rangé ne compte plus nulle part */
 
-const rdNum = (v, ref) => { const d = ref > 500 ? 0 : ref > 20 ? 2 : 5; return Number(v).toLocaleString('fr-FR', { maximumFractionDigits: v < 10 && ref > 500 ? 1 : d }); };
+const rdNum = (v, ref) => { const d = ref > 500 ? 0 : ref > 20 ? 2 : 5; return nFr(Number(v), 0, v < 10 && ref > 500 ? 1 : d); };
 const rdPts = (v, ref) => `${rdNum(v, ref)} pt${v >= 2 ? 's' : ''}`;
 const rdAgo = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `il y a ${m} min` : m < 48 * 60 ? `il y a ${Math.round(m / 60)} h` : `il y a ${Math.round(m / 1440)} j`; };
 

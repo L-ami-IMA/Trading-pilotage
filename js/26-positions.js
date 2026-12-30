@@ -258,10 +258,12 @@ function opNowR(t) { /* prix de sortie possible maintenant (vente : ask, achat :
 }
 const opRuler = t => posRuler(t, { live: true, now: opNowR(t) }) + (opLinked(t) && !Number.isFinite(opNowR(t)) ? '<small class="hint op-wait">📶 Prix en direct en attente…</small>' : '');
 let opTickAt = 0, opTickT = 0;
+/* le graphique couvre tout l'écran : ce qui est derrière n'a pas à suivre chaque prix */
+const opHid = el => (CV.on && !el.closest(".cv,.or-sheet")) || !el.offsetParent;
 function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres visibles */
   const w = 500 - (Date.now() - opTickAt); if (w > 0) { if (!opTickT) opTickT = setTimeout(() => { opTickT = 0; opLiveTick(); }, w); return; }
   opTickAt = Date.now();
-  document.querySelectorAll('[data-lvr]').forEach(el => { if (!el.offsetParent) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
+  document.querySelectorAll('[data-lvr]').forEach(el => { if (opHid(el)) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
   mlLive();
 }
 function opCloseIn(t) {
