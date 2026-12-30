@@ -3468,3 +3468,16 @@ body.or-on .su-row{display:none}
 .sc-r[data-k=lot] .sc-v{flex:1}
 @media(max-width:379px){.sc-l{flex-basis:62px}.sc-l b{font-size:13.5px}.sc-v{flex-basis:46px;font-size:16px}.sc-r{gap:5px}.sc-r>button{flex-basis:40px}.sc-tab b{gap:8px;font-size:14px}.sc-b .or-hold b{font-size:14.5px;gap:4px}.sc-seg button{font-size:12.5px}}
 @media(orientation:landscape){.cv.sc>.cv-top{grid-column:1/-1}.cv.sc>.cv-scz{grid-column:1/-1;grid-row:4;width:100%;max-width:680px;margin:0 auto}}
+
+
+/* « Pendant ton absence » : l'endroit montré, sur son propre calque (83-montrer.js). Seulement `transform` et `opacity` en mouvement */
+#mfL{position:absolute;left:0;top:0;z-index:1;overflow:hidden;pointer-events:none;contain:strict}
+#mfL :is(i,b,div){position:absolute;display:block}#mfL :is(.v,.w,.n){inset:0}#mfL .w{overflow:hidden}
+#mfL :is(.v,.w,.n,.h,.s,.r,.o,.p,b){will-change:transform,opacity}#mfL .v{will-change:opacity}
+#mfL .h{left:-20px;top:-20px;width:40px;height:40px;border-radius:50%;background:radial-gradient(circle,#fff 0,var(--c) 26%,transparent 68%);opacity:0}
+#mfL .s{left:0;top:0;width:0;height:0}
+#mfL .r{left:-15px;top:-15px;width:30px;height:30px;border-radius:50%;border:2.6px solid var(--c);box-shadow:0 0 0 1.6px #000,inset 0 0 0 1.6px #000}
+#mfL .p{left:-4px;top:-4px;width:8px;height:8px;border-radius:50%;background:var(--c);box-shadow:0 0 0 1.4px #000}
+#mfL .o{left:-47px;top:-47px;width:94px;height:94px;border-radius:50%;border:2px solid var(--c);opacity:0}
+#mfL b{box-sizing:border-box;height:28px;padding:0 11px;border-radius:10px;border:1.4px solid var(--c);background:#101d2f;color:var(--c);font-size:13px;font-weight:650;line-height:25px;white-space:nowrap}
+#mfL b::after{content:'';position:absolute;left:var(--tx);bottom:100%;width:1.4px;height:11px;background:var(--c)}#mfL b.up::after{bottom:auto;top:100%}
