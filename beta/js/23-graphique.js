@@ -132,7 +132,7 @@ function chartClose(fromPop) {
   if (!CV.on) return; mvOff(); const read = luOn() ? PHO.mode.read : '';
   scOff(); ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); cvZoom(false); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
-  opLiveTick(); /* les pages derrière ne suivaient plus le prix : elles se remettent à jour */
+  if (hmDirty) renderHome(); opLiveTick(); /* les pages derrière ne suivaient plus : elles se remettent à jour */
   mfOff(); phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
   CV.sel = CV.cross = CV.tool = CV.pendA = CV.triS = null; CV.many = CV.styOpen = CV.instOpen = CV.toolsOpen = false; /* rouvert plus tard : le graphique seul, sans le trait ni l'outil d'avant (29/12) */
   cvDisconnect();
@@ -1197,6 +1197,7 @@ function cvPosSync() {
   let v = '';
   if (P.length === 1) { const po = P[0], S = OR.spec[Number(po.tradeData.symbolId)] || {}, d = ordSide(po.tradeData.tradeSide), q = ordQuote(S.id), px = d > 0 ? q.bid : q.ask, R = ordPosR(String(po.positionId), po), r = d * (px - Number(po.price)) / R; if (Number.isFinite(r)) v = `${r >= 0 ? '+' : '−'}${frN(Math.abs(r), 1)} R`; }
   const sel = !OR.sheet && mlPick(), h = sel ? `<b>${sel[0]}</b><small>${sel[1]}</small>` : n ? `<b>${v || n}</b><small>${P.length ? 'en cours' : n > 1 ? 'attendent' : 'attend'}</small>` : ''; /* une position choisie sur le graphique : le bouton ouvre SA carte */
+  const t = b.querySelector('b')?.firstChild, u = b.querySelector('small')?.firstChild; if (b.dataset.h !== h && !sel && n && t && u && t.nodeType === 3 && u.data === (P.length ? 'en cours' : n > 1 ? 'attendent' : 'attend')) { t.data = String(v || n); b.dataset.h = h; } /* seul le chiffre change : refaire le bouton à chaque prix faisait recalculer le style de toute la page */
   if (b.dataset.h !== h) { b.dataset.h = h; b.innerHTML = h; b.classList.toggle('hide', !n); b.classList.toggle('w', !P.length); }
 }
 /* trait en cours de tracé, de A à B, selon l'outil (triangle : 2ᵉ côté si le 1ᵉʳ est déjà posé) */

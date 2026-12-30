@@ -144,6 +144,8 @@
   · JAMAIS de `toLocaleString` dans un dessin ou à chaque prix : `nFr` (01) garde la mise en forme prête, `cvMo` les mois. C'était la moitié du temps.
   · `cvStroke` ne trace que la partie visible d'un trait (une D1 en M15 court sur des dizaines d'écrans, tirets compris). Tout nouveau trait passe par lui.
   · `opHid` : graphique ouvert, les pages derrière ne suivent plus le prix ; `chartClose` les remet à jour.
+  · LES À-COUPS (18 h 13, son idée : « c'est la petite vue, surtout l'encadré ») : vrai en partie. Trois causes, 40 à 50 ms d'un coup, 10 à 13 après : la petite vue refaite en entier 4 fois par seconde (deux couches depuis : `miBase` seulement si quelque chose change, `miFrame` à chaque image) ; l'Accueil refait derrière (`renderHome` attend `chartClose`) ; l'anneau animé caché (`body.cv-lock … animation-play-state`).
+    Changer un élément n'importe où fait recalculer le style de TOUTE la page (`body:has(…)`) : pendant que le graphique est ouvert, ne toucher qu'au texte (`firstChild.data`), pas à `innerHTML`.
   · Ouverture : dessin dès les bougies reçues (avant, après deux réponses de plus), et `cvEarly` les demande à la connexion des ordres si elle est ouverte.
   · Trouvé en passant : après une absence plus longue que 400 bougies (13 h en M2), les vieilles bougies étaient collées aux neuves, trou caché. Corrigé dans `cvLoad`.
 
