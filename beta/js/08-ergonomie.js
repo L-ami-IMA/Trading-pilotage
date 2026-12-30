@@ -159,7 +159,7 @@ function autoGrow(el) {
 const growAll = () => document.querySelectorAll('.page.active textarea, #tDetail textarea, #aDetail textarea').forEach(autoGrow);
 document.addEventListener('input', e => autoGrow(e.target));
 function setStack() {
-  const hh = $('hdr').offsetHeight, nav = $('nav'), sb = $('sessionBar');
+  const hh = getComputedStyle($('hdr')).position === 'fixed' ? 0 /* tablette couchée : l'en-tête est dans la colonne des écrans, rien au-dessus du contenu */ : $('hdr').offsetHeight, nav = $('nav'), sb = $('sessionBar');
   const navH = getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
   const sbH = !sb.classList.contains('hide') && getComputedStyle(sb).position === 'sticky' ? sb.offsetHeight : 0;
   const r = document.documentElement.style;
