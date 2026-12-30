@@ -76,7 +76,7 @@ with sync_playwright() as pw:
     ctx, p = ouvre(b, 'calme', False, 923, False); p.evaluate("()=>{go('home');scrollTo(0,0)}"); p.wait_for_timeout(1200); fixe(p, 'b-accueil', nums=[(1, '.hd-ring', 10, 10), (2, '.hd-w', 120, 14), (3, '.hp', 8, 6), (4, '.ha-go', 12, 6), (5, '#gearBtn', 2, 6)]); ctx.close()
     ctx, p = ouvre(b, 'plein', False, 1500); p.evaluate("()=>go('evolution')"); p.wait_for_timeout(1200); photo(p, 'd-paliers', '#evStairs'); ctx.close()
     ctx, p = ouvre(b, 'calme', False, 923); p.evaluate("()=>{localStorage.cvTips=9;" + lire('traits.js') + "}"); p.evaluate("()=>{__FK.still=true;chartOpen()}"); p.wait_for_timeout(1300); p.evaluate("()=>{cvSet('DAX','H1')}"); p.wait_for_timeout(1000); p.evaluate("()=>{demoLines()}"); p.wait_for_timeout(9000)
-    fixe(p, 'g-ecran', nums=[(1, '.mi-o', 98, 18), (2, '#srBtn', 142, 14), (3, '#cvMsB', -10, 14), (4, '[data-cvut="M5"]', 24, -4), (5, '#cvIb', 88, 2), (6, '[data-cvord]', 12, 4)])
+    fixe(p, 'g-ecran', nums=[(1, '.mi-o', 98, 18), (2, '#srBtn', 142, 14), (3, '#cvMsB', -10, 14), (4, '[data-cvut="M5"]', 24, -4), (5, '#cvIb', 88, 2), (6, '.cv-scb', 2, 0), (7, '[data-cvord]', 16, 4)])
     p.evaluate("()=>{const d=cvDrList().find(x=>x.id==='ds');d.ext=0;d.fw=1;CV.sel='ds';cvDrChrome();cvDirty()}"); p.wait_for_timeout(700); fixe(p, 'g-trait', 510); p.evaluate("()=>{CV.sel=null;cvDrChrome();cvDirty()}"); tap(p, '[data-cvdraw]', 700); fixe(p, 'g-outils', 815); ctx.close()
     ctx, p = ouvre(b, 'live', False, 1500); p.evaluate("""async()=>{__FK.still=true;const n=Date.now();__FK.ord[900]={orderId:900,orderType:2,orderStatus:1,limitPrice:12000,expirationTimestamp:n+18e5,tradeData:{symbolId:101,volume:1,tradeSide:1,openTimestamp:n-2*864e5,comment:'TP-robot coeur v10',label:'TP-robot'}};
       go('home');ordOpen({tab:'pos'});await ordC();await ordReconcile();ordRenderPos()}"""); p.wait_for_timeout(1500); photo(p, 'r-etat', '.or-robot', '.ent-t'); ctx.close()
@@ -106,4 +106,7 @@ with sync_playwright() as pw:
     p.evaluate("()=>{go('evolution');document.querySelector('#evolution [data-etab=disc]').click()}"); p.wait_for_timeout(900); photo(p, 'j-regles', '#evRTop', '#eCal'); ctx.close()
     MK = re.search(r'^MK="""(.*?)"""', lire('film.py'), re.S | re.M)[1]
     ctx, p = ouvre(b, 'calme', False, 1500, False); p.evaluate(MK, dict(d=1, e=24300, x=24322, s=24260, tp=24380, how='manual', ago=700, dur=95, pts=[[-40, 24310], [0, 24300], [25, 24268], [60, 24335], [95, 24322], [180, 24300], [330, 24383], [700, 24350]])); p.wait_for_timeout(2500); photo(p, 'j-film', '#fmBox'); ctx.close()
+    # ---------- « Le mode scalp » : la languette ouverte
+    ctx, p = ouvre(b, 'calme', False, 923, False); p.evaluate("()=>{localStorage.cvTips=9;__FK.still=true;chartOpen()}"); p.wait_for_timeout(1300); p.evaluate("()=>{cvSet('DAX','M5')}"); p.wait_for_timeout(900); p.evaluate("()=>ctSave({scCfg:{...(CT.scCfg||{}),DAX:{sl:6,tp:9,min:10,lot:1}}})"); tap(p, '.cv-scb', 1700); tap(p, '.sc-tab', 700)
+    y = p.evaluate("document.querySelector('#scCfg').getBoundingClientRect().top"); fixe(p, 's-regler', int(y) - 24, 923, [(1, '#scCfg', 224, 2), (2, '.sc-tab', 330, 23), (3, '#scS', 4, 4)]); ctx.close()
     b.close()
