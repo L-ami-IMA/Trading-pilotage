@@ -1,6 +1,6 @@
 # Robot cTrader (cBot dans le cloud)
 
-> v10 écrite le 29/12 au soir, pas encore installée : la fin d'un biseau à la minute (`ordres.md`, « QUAND LA LIGNE FINIT »). Elle contient toute la v9 et la remplace.
+> v10 écrite le 29/12 au soir, installée par lui et vue en marche le 30/12 : la fin d'un biseau à la minute (`ordres.md`, « QUAND LA LIGNE FINIT »). Elle contient toute la v9 et la remplace.
 > v9 écrite le 29/12, installation jamais confirmée. Elle remplace la v7 et la v8, jamais installées. Elle ajoute « le stop reste sur sa ligne » (`ordres.md`) : `Distances` sans plafond, `LotFit` à la pose (`OnLine`), et 1 R = vraie distance à l'entrée (`RealR`, marque « TP-suit <cid> R=<points> », écrite si elle diffère de plus de 10 % du plan ; l'appli la lit, `ordPlanPo`). L'installer EN MÊME TEMPS que la publication de la bêta : la vraie appli v22 compterait encore le BE sur la distance d'armement.
 > Ce qu'elle change : `ordres.md`, « COHÉRENCE DES ORDRES ». Dans le plan d'une cassure, `f` après les points = prix fixe, `l` = sur une ligne.
 > Une position ouverte au marché par le robot porte `TP-app <cid>[ x=…] D=<distance du stop>`, plus le plan entier. Un stop limite déplacé garde son écart (`Mod`).

@@ -7,9 +7,8 @@
 
 - Appli : `trading-v28`, publiée le 30/12 à 16 h 40, identique à la bêta : mode scalp, guide et « ? », traits qui suivent le prix et « Visible jusqu'en », « Pendant ton absence » (endroit montré, balayer), droit d'exposition revu, « Préparer » en Stop, touche de synchro. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
-- **Robot : il dit le 30/12 à 16 h 30 avoir installé « le dernier, la version 8 je crois ». Version à confirmer** dans l'appli (Ordre, ou Réglages → Ordres : « Robot en marche » ; « Mise à jour à faire (version 10) » = ce n'est pas la v10). Tant que ce n'est pas la v10, l'appli garde elle-même, ouverte, ce que ce robot ne sait pas faire (biseau qui finit bientôt ; cassures avant la v8). Échange : sans rien en attente, ou appli FERMÉE : une entrée déjà posée par l'appli sur sa ligne ne repasse pas au robot (`lnTick`), et sur une oblique son ordre expire 15 min après la fermeture de l'appli.
+- **Robot v10 en marche** (démo), vu dans l'appli principale le 30/12 à 16 h 55 (« tes garde-fous et ta réserve compris »). cTrader l'arrête seul au bout de 7 jours en démo, donc vers le 6 janvier : à relancer depuis cTrader Mobile → Algo.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
-- Avant : v6 dans le cloud (démo, AUDCAD h1) depuis le 25/12 à 21 h 17. cTrader arrête un robot seul au bout de 7 jours en démo : date à recompter depuis la nouvelle installation.
 - Il ne passe plus d'ordres que depuis la vraie appli (la clé cTrader y est).
 - cTrader est souvent en maintenance chez FTMO le samedi matin (ftmo.com/en/trading-updates) : regarder avant de chercher un défaut.
 - Essais automatiques sur GitHub depuis le 26/12 : voir `essais.md`.
