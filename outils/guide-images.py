@@ -43,5 +43,18 @@ with sync_playwright() as pw:
     ctx, p = ouvre(b, 'calme'); lieu(p); tap(p, '[data-fxk=tr][data-fxv=against]'); tap(p, '[data-fxk=to][data-fxv=far]'); tap(p, '[data-fxk=play][data-fxv=court]', 900); photo(p, 'orange', '#cfExc'); ctx.close()
     ctx, p = ouvre(b, 'calme'); lieu(p); tap(p, '[data-fxk=play][data-fxv=cas]', 900); photo(p, 'rouge', '#workTest'); ctx.close()
     ctx, p = ouvre(b, 'perte'); lieu(p); tap(p, '[data-fxk=play][data-fxv=court]', 700); tap(p, '.seg[data-for=tAnsMiss] [data-v=yes]'); photo(p, 'tete', '[data-cq=head]')
+
     tap(p, '#tSelfP [data-self=plan]'); p.evaluate("cfGo('loss')"); p.wait_for_timeout(500); p.fill('#tAcceptAmt', str(round(p.evaluate('expectedLosses()[0]')))); p.wait_for_timeout(300); photo(p, 'perte', '[data-cq=loss]'); ctx.close()
+    # ---------- la fiche « Passer un ordre » : le ticket relié à une fiche, donc sans alerte
+    TK = "T=>{ordOpen({inst:'DAX',side:1,type:'px',price:'24290',sl:'24250',tp:'24380',lot:'1',fresh:true,...T});ordRenderNew()}"
+    LIGNE = """async k=>{const n=Date.now(),L=[{type:'h',id:'ge',ut:'H1',a:{p:24290,t:n-72e5},tol:5},{type:'h',id:'gs',ut:'H1',a:{p:24255,t:n-72e5},tol:5}];await cvDrLoad();CV.drAll={...CV.drAll,DAX:L};
+      OT.ln={did:'ge',geo:L[0],kind:k,ut:'H1',minN:0,exp:24,slD:'40',tpD:'90',auto:false,me:1};OT.foc='price';ordRenderNew()}"""
+    ctx, p = ouvre(b, 'calme', False, 923); p.evaluate("__FK.still=true"); FID = p.evaluate("trades.find(t=>!isExec(t))?.id||trades[0].id")
+    def tk(foc='', **T): p.evaluate(TK, {'fid': FID, **T}); p.wait_for_timeout(1300); p.evaluate("f=>{OT.foc=f;OT.pick='';ordRenderNew()}", foc); p.wait_for_timeout(500)
+    def pic(nom, nums=()): photo(p, nom, '#orPanel', None, nums, 0)
+    tk(); pic('t-ticket', [(1, '.or-top .gd-q', 6, 8), (2, '.or-side.buy', 198, 2), (3, '#orTrade [data-lv=sl]', 14, 8), (4, '#orTrade [data-lv=lot]', 14, 8), (5, '#orSendBox .or-hold', 14, 6)])
+    tk('price'); pic('t-entree'); p.evaluate(LIGNE, 'touch'); p.wait_for_timeout(700); pic('t-ligne', [(1, '[data-ln=kind][data-v=touch]', 8, 4), (2, '.ln-opts>div:nth-child(1) small', 72, 8), (3, '.ln-opts>div:nth-child(2) small', 146, 8)])
+    tk('tp'); p.evaluate("()=>{OT.exit={...OT.exit,m:'betrail'};ordRenderNew()}"); p.wait_for_timeout(500); pic('t-sortie')
+    tk('lot'); pic('t-lot'); tk(fid=''); trois(p); p.wait_for_timeout(300); pic('t-hors', [(1, '#orWarn .or-w', 4, 0), (2, '#orSendBox .or-hold', 14, 6)])
+    tk(); p.evaluate("()=>{rsTk=()=>({miss:40,cost:80,left:40});ordCalc()}"); p.wait_for_timeout(300); pic('t-reserve'); ctx.close()
     b.close()

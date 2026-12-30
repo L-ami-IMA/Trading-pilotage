@@ -8,7 +8,7 @@ CALME="async()=>{await dbPut('meta',{id:'acts',items:[{id:'x1',date:new Date().t
 SIT="k=>{const f=sitsNow;window.__s=k;sitsNow=o=>[...__s,...f(o).filter(x=>x==='rush')]}" # la situation est imposée ; « dans la foulée » reste calculée pour de vrai
 VERT={'v':2,'el':['sr'],'d':{'sr':{'ut':'D1','n':'1'}},'tr':'with','play':'court'}
 def deb(b,k,w=448,h=867,min=40,F=VERT):
-    ctx,p,e=opened(b,'calme',w,h); p.evaluate(CALME); p.evaluate(SIT,k); p.evaluate(FILL); p.evaluate("m=>{window.__prepOpenedAt=Date.now()-m*6e4}",min); p.wait_for_timeout(900); p.evaluate("F=>{CF.man=true;fxWrite('t',F);fxRender('t');updatePrepareStatus();setPTab('test')}",F); p.wait_for_timeout(500); return ctx,p,e
+    ctx,p,e=opened(b,'calme',w,h); p.evaluate(CALME); p.evaluate(SIT,k); 'gains' in k and p.evaluate("tIx().C.slice(-2).forEach(x=>{x.t.source='retro'})"); p.evaluate(FILL); p.evaluate("m=>{window.__prepOpenedAt=Date.now()-m*6e4}",min); p.wait_for_timeout(900); p.evaluate("F=>{CF.man=true;fxWrite('t',F);fxRender('t');updatePrepareStatus();setPTab('test')}",F); p.wait_for_timeout(500); return ctx,p,e
 def t(p,s,w=350): p.locator(s).first.tap(); p.wait_for_timeout(w)
 def tete(p): p.evaluate("cfGo('head')"); p.wait_for_timeout(450); t(p,'.seg[data-for=tAnsMiss] [data-v=yes]'); t(p,'#tSelfP [data-self=plan]',500)
 pret=lambda p:p.evaluate("$('btnExecuted').offsetParent!==null&&!$('btnExecuted').classList.contains('off')")

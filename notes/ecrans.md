@@ -21,7 +21,8 @@
 ## Le « ? » et le guide
 
 - LE GUIDE (30/12, sa demande du 29/12 : « une partie bien intégrée et une partie hors app avec des explications et des captures »). Deux niveaux, jamais mélangés :
-  · LE « ? » (`82-aide.js`) : ce qu'il a sous les yeux, trois lignes au plus. Un par écran, en tête ; dans la Confrontation il suit la carte ouverte (`gdHere`). Un autre dans le coin d'un verdict (`.gd-w`, montré par le style seul) : une ligne dessous empêchait le verdict de tenir en entier à l'écran (`enchaine.py`).
+  · LE « ? » (`82-aide.js`) : ce qu'il a sous les yeux, trois lignes au plus. Un par écran, en tête ; il suit la carte ouverte dans la Confrontation (`gdHere`), la case ouverte dans le ticket (`gdTicket`).
+    OÙ (30/12, son accord) : Confrontation, ticket d'ordre, puis « En cours » (pas fait). Nulle part ailleurs : un écran qui montre ou se remplit s'explique par ses mots. Réglages = une phrase sous chaque option et l'entrée vers tout le guide (pas fait). Un autre dans le coin d'un verdict (`.gd-w`, montré par le style seul) : une ligne dessous empêchait le verdict de tenir en entier à l'écran (`enchaine.py`).
     Il ne souffle JAMAIS la réponse qui passe (« Ta tête », « Si ça tourne mal », « Le miroir ») : la question ne vaudrait plus rien. Les règles entières sont dans la fiche, qui se lit à froid.
   · LA FICHE (`beta/guide/*.html`, une par écran, `guide.css` et `guide.js` communs) : adresse à elle, et ouverte par-dessus l'appli (cadre dans la feuille `.gds`), jamais à sa place : changer de page arrêterait l'appli, donc ce qu'elle surveille.
     Dans le cadre, aucun lien n'ajoute à l'historique (`guide.js`) : un seul « retour » rend la fiche de trade.

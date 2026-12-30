@@ -334,7 +334,7 @@ function renderConfront() {
   if (ctx.length && low) rd.push(['juste après une perte ou une frustration, avec un avantage faible', 'fx']);
   if (red) rd.push(['état chaud', '']);
   if (isNew && lossPauseLeft() > 0) rd.push([`pause après perte : encore ${lossPauseLeft()} min`, '']);
-  if ((!a || !fresh) && sitsNow({}).length) todo('ton état, là, maintenant', 'state');
+  if ((!a || !fresh) && sitLive(sitsNow({})).length) todo('ton état, là, maintenant', 'state');
   if (!pr && !(or.some(x => x[1] === 'test|fx'))) todo('le graphique', 'test|fx');
 
   cfTrack({ fx: !!(fq && fq.done && fq.pr !== 'high' && !fq.exc), miss: aM === 'no', self: negOn.length > 0, accept: aA === 'no', honest: h === 'no' || h === 'half' }, { fx: !!(fq && fq.done && fq.pr === 'high'), miss: aM === 'yes', self: !negOn.length && selfOn.length > 0, accept: aA === 'yes', honest: h === 'yes' });

@@ -5,7 +5,7 @@ var lastFx = null, fxForce = false, prepViol = [];
 function frictionMode(gate) {
   const why = []; let mid = false; /* mid : 2ᵉ position ou heure inhabituelle, rien d'autre = « Ta tête » en plus, pas toute la confrontation (28/12, son accord) */
   if (gate) {
-    const sk = sitsNow({ tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value });
+    const sk = sitLive(sitsNow({ tLotPlan: $('tLotPlan').value, tRisk: $('tRisk').value, tEntryPlan: $('tEntryPlan').value, tStop: $('tStop').value, tInstrument: $('tInstrument').value, tDirection: $('tDirection').value })); /* gains préparés : rien de plus (30/12) */
     sk.filter(k => !['rush', 'nth', 'late'].includes(k)).forEach(k => why.push(SIT_DEF[k][1].toLowerCase())); mid = sk.includes('nth') || sk.includes('late');
     if (!sk.includes('loss') && lossPauseLeft() > 0) why.push('perte récente');
     const a = acts[0];

@@ -19,6 +19,7 @@ ul{margin:8px 0;padding-left:21px}li{margin:5px 0}ol.n li{margin:0}
 /* les trois versions : le même chemin, plus ou moins long */
 .way{margin:12px 0;padding:14px 16px;border-radius:18px;background:var(--c)}.way>b{display:block;font-size:17px}.way>small{display:block;font-size:15px;line-height:1.4;color:var(--s)}
 .way div{display:flex;flex-wrap:wrap;gap:6px;margin-top:11px}.way span{padding:5px 12px;border-radius:99px;background:var(--c2);font-size:15px;font-weight:600}
+.way .k3{flex-wrap:nowrap;align-items:center;gap:14px;margin:0}.k3 svg{flex:none;width:84px;height:56px}.k3 p{margin:0}.k3 b{display:block;font-size:17px}
 /* les trois couleurs */
 .v{margin:26px 0 0;padding:0 0 0 15px;border-left:5px solid var(--ok)}.v.no{border-color:var(--no)}.v.x{border-color:var(--x)}.v h3{margin:0 0 4px;font-size:20px}
 .tw{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.4}th,td{padding:10px 10px 10px 0;border-bottom:1px solid #24374f;text-align:left;vertical-align:top}th{font-size:14px;font-weight:600;color:var(--s)}td:first-child{font-weight:650;color:#fff}

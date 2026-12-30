@@ -81,7 +81,7 @@ function positionFromAnalysis(id, merge, step) {
   if (a.hit) $('tAnaOk').value = `${a.id}|ok|${new Date(a.hit.at).toISOString()}`; /* l'appli l'a vu arriver : pas la peine de demander */
   else if (!wait && Date.now() - paTs(a) < FU_FRESH && paState(a)[0] !== 'bad') $('tAnaOk').value = `${a.id}|ok|${a.updated || a.created}|auto`;
   saveDraftT(); syncSeg(); go('prepare'); prepShow();
-  const ask = !anaAns(a.id) && !(wait && a.watch) || sitsNow({}).length > 0; /* une question à lui poser : elle est en tête de l'étape Marché */
+  const ask = !anaAns(a.id) && !(wait && a.watch) || sitLive(sitsNow({})).length > 0; /* une question à lui poser : elle est en tête de l'étape Marché */
   setTimeout(() => setPTab(step || (ask ? 'state' : fuFirst()), true), 80);
   updatePrepareStatus();
 }

@@ -116,12 +116,12 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Second regard : après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? ».
 - Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
 
-- Guide (bêta, 30/12) : le « ? » de Confrontation et sa fiche illustrée. Le format lui va-t-il ? S'il dit oui, la suite : les règles, le graphique et les ordres, les réglages, le robot. Pas publié.
+- Guide (bêta, 30/12) : « ? » et fiche illustrée de Confrontation et du ticket d'ordre. Ensuite : « En cours », puis Réglages (une phrase par option, entrée vers le guide). Pas publié.
+- Deux gains de suite (bêta, 30/12) : nouvelle règle, voir `comportement.md`. Pas publié.
 
 ## Décisions qui lui appartiennent
 
 - Trouvé en écrivant le guide (30/12, rejoué), RIEN n'a été changé, à lui de choisir :
-  · Deux gains de suite = version complète et droit divisé par deux PENDANT TROIS JOURS (`sitsAt`, `gains` lit les positions des 3 derniers jours) ; ailleurs l'euphorie dure 120 min (`riskContext`, `recMin`).
   · Après une perte : version complète pendant 60 min (`loss`), mais « Séquence à risque » dure 120 min. Entre les deux, le bandeau dit « Contexte calme » et la question dit « Il y a 90 min : perte ».
 
 
