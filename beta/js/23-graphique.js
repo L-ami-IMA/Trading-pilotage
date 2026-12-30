@@ -428,7 +428,7 @@ function cvDraw() {
   const xf = !!CV.xf && !CV.shot, colL = xf ? '#93a5bb' : B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down; /* bougies d'un fichier : gris, ce prix ne bouge plus */
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
   if (!CV.shot && typeof srLabels === 'function') srLabels(x, PW, PH);
-  cvDrRender(x); cvEndMark(x, PH); mfDraw(x, PW, PH);
+  cvDrRender(x); cvEndMark(x, PH);
   idDraw(x, PW, PH); wtDraw(x, PW, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = !Number.isFinite(yLast) ? '' : xf ? xtWhen() : cvLeft(), up = yLast + 23 > PH;
@@ -450,7 +450,7 @@ function cvDraw() {
     x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
     cvOhlc(x, B[Math.min(i, n - 1)], dg, v, yy);
   }
-  mfTop(x, PW, PH); phDots(x, y);
+  mfSync(PW, PH); phDots(x, y);
   if (CV.shot) return; /* photo : rien d'autre que le dessin */
   msDraw(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync(); msChrome(); miDraw(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
 }

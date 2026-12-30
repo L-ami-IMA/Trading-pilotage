@@ -201,6 +201,7 @@
   · Depuis « Pendant ton absence » : le reste s'assombrit, le trait s'allume de gauche à droite, un rond se referme sur la bougie, avec le mot et l'heure de la carte. 6 s, puis plus rien. Couleur = celle du dessin de la carte.
   · La carte dit l'heure de CLÔTURE d'une cassure (7 h 30) ; le rond est sur la bougie qui a cassé (ouverte à 7 h 15), donc `ev.at - P`. Une touche, elle, est datée de l'ouverture. Sur une grande UT : la bougie qui contient ce moment.
   · Attend les bougies de la bonne UT (`mfReady`). Moment hors de l'écran : le graphique y va. Ligne seulement proche : pas de rond.
+  · FLUIDE (30/12, 10 h 46, « elle fait ralentie un peu ») : un calque `#mfL` au-dessus du graphique, trait lumineux dessiné une fois, ensuite `transform` et `opacity` seulement. Ne jamais redessiner le graphique à chaque image pour un effet (avant : 128 images sur 180 sur un processeur bridé, maintenant 177).
   · Dessin seulement : rien d'enregistré, jamais sur une photo ; un ticket, un outil, une autre UT l'arrêtent.
 
 ## Notes écrites
