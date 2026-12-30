@@ -7,7 +7,7 @@
 
 - UNE CHOSE = UNE ALLURE (29/12, étape 3 : « cohérence, fluidité visuelle et interactive »). Relevé sur 42 vues avant de toucher à quoi que ce soit. Style en fin d'`app.css`, essais : `tests/accord.py`, à relancer pour tout nouvel écran.
   · RETOUR AU TOUCHER : une seule règle pour tous les boutons (la touche s'éclaire). Avant, 187 ne bougeaient que d'un pixel (fiche, Mon état, Réglages, outils du graphique). `.or-hold` garde le sien.
-  · BARRE DU BAS : même hauteur partout (`--navh`, 65 px) ; elle changeait de 5 px d'un écran à l'autre et coupait le bas des boutons de la fiche. Une autre barre au-dessus = « Préparer » redevient un onglet comme les autres.
+  · BARRE DU BAS : même hauteur partout (`--navh`, 65 px) ; elle changeait de 5 px d'un écran à l'autre et coupait le bas des boutons de la fiche. Une autre barre au-dessus = « Préparer » redevient un onglet comme les autres. En « Stop » aussi (30/12) : relevé et transparent, il laissait voir la page dessous. Jamais d'opacité sur ce qui dépasse de la barre.
   · ONGLET OUVERT = gris-bleu clair (Évolution, Mon état, comme Préparer) ; le bleu plein est pour ce qu'on touche. Le Journal garde ses couleurs : elles disent un état.
   · FICHE EN ÉCRITURE : elle était restée dans l'ancien style. Mêmes touches et mêmes champs que Préparer, plus de cadres dans des cadres. Une étape s'ouvre EN HAUT : le nom et le retour restent visibles (avant, cachés sous l'en-tête). « ‹ ③ » est devenu « ‹ Sortie ».
     Enlevé, parce que dit ailleurs sur le même écran : « prise avant exécution » quand c'est le cas (« après » reste affiché), « Lignes conformes (5) » sous « 5/5 conformes » (une seule ligne, qui s'ouvre), l'heure et l'écart d'entrée répétés dessous.

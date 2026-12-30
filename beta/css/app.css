@@ -2306,7 +2306,10 @@ nav button svg,#gearBtn svg,#headerActBadge .hm-ic{width:20px;height:20px;fill:n
 #hdr h1{letter-spacing:-.01em}
 nav button{display:inline-flex;align-items:center;gap:7px;position:relative}
 .nav-live{position:absolute;top:5px;right:calc(50% - 19px);width:9px;height:9px;border-radius:50%;background:var(--blue);box-shadow:0 0 0 3px #101827}.nav-live[hidden]{display:none}
-nav.rest [data-page=prepare],nav.rest [data-page=chart]{opacity:.45}
+/* « Stop » : Préparer rentre dans la barre, comme Graphique. Relevé ET transparent, il laissait voir la page dessous (30/12). L'onglet ouvert reste lisible */
+nav.rest :is([data-page=prepare],[data-page=chart]):not(.active){opacity:.45}
+#nav.rest button.nav-prep:not(.active){margin-top:0;background:none;box-shadow:none;color:#93a7c0}
+@media(max-width:700px){#nav.rest button.nav-prep:not(.active){min-height:0;padding-top:5px;border-radius:14px}#nav.rest button.nav-prep svg{width:23px;height:23px}}
 @media(max-width:700px){
   nav{padding:5px 6px calc(5px + env(safe-area-inset-bottom));gap:2px}
   nav button{height:54px;min-height:0;padding:5px 2px;gap:3px;font-size:12px;border-radius:14px;color:#93a7c0;transition:transform .09s,background .15s}
