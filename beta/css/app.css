@@ -3114,6 +3114,8 @@ body.typing .a-dock{display:none}
 /* sur son téléphone, la page était 9 points trop large, et le graphique avec elle : bas et droite mangés (26/12). Android agrandit tout ce qui est fixe dès qu'une page dépasse.
    Trois verrous : `minimum-scale=1` (index.html), le graphique jamais plus grand que l'écran, et les onglets qui glissent coupés au bord (seul dépassement trouvé ici, bref) */
 .cv{max-width:100vw;max-height:100dvh}
+/* quatrième verrou (30/12, sa capture) : deux doigts écartés sur la barre du bas agrandissaient toute la page, et le graphique refuse le geste qui la réduit. Le reste : `cvZoom` (23) */
+.cv,.or-sheet{touch-action:pan-x pan-y}
 @media(max-width:700px){main{overflow-x:clip}}
 
 /* ---------- LIRE UNE UT SUR LE GRAPHIQUE (26/12) : trois bulles à la place des UT, puis trois façons de capturer ---------- */

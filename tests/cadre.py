@@ -34,6 +34,26 @@ with sync_playwright() as pw:
             p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(450); p.evaluate("()=>{CV.ym={mid:CV.last||24300,span:900};cvDraw()}"); q=p.evaluate(BAS)
             if not q['keep'] or q['keep'][3]>h-4 or q['keep'][2]>w-4 or q['auto'][2]>w-54: mal.append([u,q])
         T(f'{k} : photo cadrée à la main, « Garder » entier sur chaque UT',not mal,mal[:2]); p.screenshot(path=f'ca-{w}-photo.png'); T(f'{k} : aucune erreur',not e,e[:2]); ctx.close()
+    # la page agrandie avec deux doigts (30/12, sa capture en sortant du grand écran) : rien ne l'agrandit tant que le graphique est ouvert, et il la remet à sa taille en s'ouvrant
+    ECH="()=>+visualViewport.scale.toFixed(2)"
+    def ecarte(c,p,a,z,k=60):
+        t=lambda n,P:c.send('Input.dispatchTouchEvent',{'type':'touch'+n,'touchPoints':[{'x':x,'y':y,'id':i} for i,(x,y) in enumerate(P)]}); t('Start',[a]); t('Start',[a,z])
+        for i in range(1,11): d=k*i/10; t('Move',[(a[0]-d,a[1]-d),(z[0]+d,z[1]+d)]); p.wait_for_timeout(12)
+        t('End',[]); p.wait_for_timeout(300)
+    ctx,p,e=opened(b,'plein',448,923); c=ctx.new_cdp_session(p); ecarte(c,p,(200,400),(240,440)); T('une page se laisse agrandir pour lire',p.evaluate(ECH)>1.2,p.evaluate(ECH))
+    p.evaluate("()=>{localStorage.cvTips=9;chartOpen()}"); p.wait_for_timeout(1300); T('… le graphique s’ouvre à la bonne taille quand même',p.evaluate(ECH)==1,p.evaluate(ECH))
+    for nom,a,z in (('la barre du bas',(210,890),(235,898)),('les UT',(200,840),(240,848)),('le graphique',(200,400),(240,440)),('un doigt en bas, un sur le graphique',(150,500),(224,890))): ecarte(c,p,a,z); T(f'… deux doigts sur {nom} : la page ne grandit pas',p.evaluate(ECH)==1,p.evaluate(ECH))
+    p.evaluate("()=>{CV.off=0;CV.ym=CV.cross=null;CV.vel=0;cvFull(false);cvDirty()}"); p.wait_for_timeout(500); p.touchscreen.tap(120,300); p.wait_for_timeout(500); T('… en grand',p.evaluate("CV.full")); ecarte(c,p,(200,500),(240,840)); p.wait_for_timeout(300); p.touchscreen.tap(120,300); p.wait_for_timeout(500); q=p.evaluate(BAS); T('… puis sorti : entier, à la bonne taille',p.evaluate(ECH)==1 and not p.evaluate("CV.full") and q['dock'] and q['dock'][3]<=923 and q['dock'][2]<=448,(p.evaluate(ECH),q)); T('… aucune erreur',not e,e[:2]); ctx.close()
+    # fluidité (30/12) : une oblique qui sort de l'écran n'est tracée que là où on la voit ; les pages derrière ne suivent pas le prix ; les bougies s'affichent dès qu'elles arrivent ; pas de trou après une longue absence
+    ctx,p,e=opened(b,'plein',448,923); p.evaluate("()=>{localStorage.cvTips=9;chartOpen()}"); p.wait_for_timeout(1300)
+    r=p.evaluate("""()=>{const L=[],f={beginPath(){},moveTo(a,b){this.m=[a,b]},lineTo(a,b){L.push([...this.m,a,b])},stroke(){}};cvStroke(f,[-90000,-30000],[90000,30600],10);cvStroke(f,[-500,-500],[-50,900]);cvStroke(f,[10,20],[60,70],6);cvStroke(f,[-9000,100.5],[9000,100.5]);return L}""")
+    T('traits coupés au bord : la partie visible, à sa place',len(r)==3 and all(-60<v<1000 for l in r for v in l) and abs((r[0][1]-300)-r[0][0]*30300/90000)<.5 and r[1]==[10,20,60,70] and r[2][1]==r[2][3]==100.5,r)
+    T('mêmes nombres qu’avant',p.evaluate("()=>[[24293.456,0],[24293.456,2],[-1234567.5,1],[.00012,5],[0,2]].every(([v,d])=>cvFmt(v,d)===v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}))&&cvFmt(NaN,2)==='—'"))
+    T('derrière le graphique, rien ne se redessine',p.evaluate("()=>{const x=document.querySelector('#home [data-lvr],#home [data-mlb]');if(!x)return false;const a=opHid(x);CV.on=false;const b=opHid(x);CV.on=true;return a&&!b}"))
+    q=p.evaluate("""async()=>{const P=cvPer(CV.ut),n=CV.bars.length;CV.bars=Object.assign(CV.bars.map(b=>({...b,t:b.t-P*3000})),{inst:CV.inst,ut:CV.ut});await cvLoad();const B=CV.bars;let g=0;for(let i=1;i<B.length;i++)g=Math.max(g,(B[i].t-B[i-1].t)/P);return [n,B.length,g]}"""); T('longue absence : pas de vieilles bougies collées aux neuves',q[2]<400,q)
+    T('… aucune erreur (fluidité)',not e,e[:2]); ctx.close()
+    # connexion des ordres déjà ouverte : les bougies arrivent par elle, avant celle du graphique, et rien n'est en double ensuite
+    ctx,p,e=opened(b,'plein',448,923); p.wait_for_timeout(800); q=p.evaluate("""async()=>{localStorage.cvTips=9;chartOpen();await new Promise(r=>setTimeout(r,1500));chartClose();await new Promise(r=>setTimeout(r,500));CV.bars=[];CV.sym=null;const vrai=cvConnect;let n=0;cvConnect=()=>{n++};chartOpen();await new Promise(r=>setTimeout(r,900));const a=CV.bars.length,seul=!CV.c;cvConnect=vrai;cvConnect();await new Promise(r=>setTimeout(r,1500));const B=CV.bars;return [!!OR.c,n,seul,a,B.length,B.every((x,i)=>!i||x.t>B[i-1].t),CV.live]}"""); T('bougies par la connexion des ordres, puis la sienne, sans doublon',q[0] and q[1]==1 and q[2] and q[3]>300 and q[4]>=q[3]-5 and q[5] and q[6],q); T('… aucune erreur (ouverture)',not e,e[:2]); ctx.close()
     # ses idées (28/12, sa capture) : un nom ou une attente trop longs ne poussent plus la carte hors de l'écran (la page, elle, ne s'élargit pas : il faut mesurer la carte)
     for w,h in ((448,923),(320,568)):
         ctx,p,e=opened(b,'plein',w,h); p.evaluate("go('prepare')"); p.wait_for_timeout(500)

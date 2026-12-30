@@ -136,6 +136,16 @@
   · Verrous : `minimum-scale=1` (balise viewport), `.cv{max-width:100vw;max-height:100dvh}`, `main{overflow-x:clip}`. Ne pas les retirer. Seul dépassement trouvé ici : les onglets de Préparer qui glissent de 10 points, 0,2 s ; pas prouvé que c'était le sien.
   · Piège des essais : `innerWidth` s'élargit AVEC la page. Comparer à la largeur du téléphone, jamais à `innerWidth` (`hasard.py` ne voyait rien pour ça). Son téléphone : 448 × 923. Essais : `tests/cadre.py`.
   · « Échelle auto » et l'appareil photo : côte à côte, sur la même ligne ; l'un au-dessus de l'autre sous 380 px.
+  · PAGE AGRANDIE (30/12, 17 h 33, sa capture en sortant du grand écran). Reproduit : deux doigts écartés sur la barre du bas agrandissent toute la page ; page agrandie avant d'ouvrir = coincé, le graphique refuse le geste qui la réduit. Verrous : `.cv,.or-sheet{touch-action:pan-x pan-y}` et `cvZoom` (`maximum-scale=1` tant qu'il est ouvert ; les autres pages restent agrandissables).
+
+## Fluide
+
+- FLUIDITÉ (30/12, 17 h 36, « ça saccade, ça met du temps à s'ouvrir »). Mesuré sur un processeur bridé 6 fois : une image 13 à 19 ms de calcul, puis 5 à 11. Essais : fin de `tests/cadre.py`.
+  · JAMAIS de `toLocaleString` dans un dessin ou à chaque prix : `nFr` (01) garde la mise en forme prête, `cvMo` les mois. C'était la moitié du temps.
+  · `cvStroke` ne trace que la partie visible d'un trait (une D1 en M15 court sur des dizaines d'écrans, tirets compris). Tout nouveau trait passe par lui.
+  · `opHid` : graphique ouvert, les pages derrière ne suivent plus le prix ; `chartClose` les remet à jour.
+  · Ouverture : dessin dès les bougies reçues (avant, après deux réponses de plus), et `cvEarly` les demande à la connexion des ordres si elle est ouverte.
+  · Trouvé en passant : après une absence plus longue que 400 bougies (13 h en M2), les vieilles bougies étaient collées aux neuves, trou caché. Corrigé dans `cvLoad`.
 
 ## Menu rond et neuf UT
 

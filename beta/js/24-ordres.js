@@ -27,7 +27,7 @@ const ordDg = S => Math.min(5, Math.max(0, Number(S && S.digits) || 0));
 const ordRound = (v, dg) => Math.round(v * 10 ** dg) / 10 ** dg;
 /* break even au tick : jamais sous l'entrée en achat (ni au-dessus en vente) à cause d'un arrondi */
 const ordBE = (e, d, dg) => { const k = 10 ** dg; return (d > 0 ? Math.ceil(e * k - 1e-6) : Math.floor(e * k + 1e-6)) / k; };
-const ordFmt = (v, dg) => Number.isFinite(v) ? Number(v).toLocaleString('fr-FR', { minimumFractionDigits: dg, maximumFractionDigits: dg }) : '—';
+const ordFmt = (v, dg) => Number.isFinite(v) ? nFr(Number(v), dg, dg) : '—';
 const ordRaw = (v, dg) => Number.isFinite(v) ? String(ordRound(v, dg)) : '';
 const ordLotTxt = v => Number.isFinite(v) ? String(+v.toFixed(3)).replace('.', ',') : '—';
 const ordMoney = v => Number.isFinite(v) ? (v < 0 ? '−' : v > 0 ? '+' : '') + (Math.abs(v) < 10 ? Math.abs(v).toLocaleString('fr-FR', { maximumFractionDigits: 2 }) : Math.abs(Math.round(v)).toLocaleString('fr-FR')) + ' ' + cuS() : '—'; /* petits montants au centime : jamais « −0 € » */

@@ -115,11 +115,11 @@ function mlJournal() { /* { ids: fiches déjà montrées par leur ordre, live, w
 /* chiffres en direct des lignes, sans les redessiner */
 function mlLive() {
   document.querySelectorAll('[data-mlb]').forEach(el => {
-    if (!el.offsetParent) return; const m = mlFind(el.dataset.mlb); if (!m) return;
+    if (opHid(el)) return; const m = mlFind(el.dataset.mlb); if (!m) return;
     const h = ordPosBar(m.d, m.e, m.sl, m.tp, m.px), v = el.parentElement.querySelector('[data-mlv]'), n = mlNow(m);
     if (el.__h !== h) { el.__h = h; el.innerHTML = h; } if (v && v.textContent !== n) v.textContent = n;
   });
-  document.querySelectorAll('[data-odr],[data-odist]').forEach(el => { if (!el.offsetParent) return; const r = el.dataset.odr, o = OR.ord[r || el.dataset.odist], h = o && (r ? mlAway(o) : mlDist(o)); if (h && h !== '—' && el.__h !== h) { el.__h = h; el.innerHTML = h; } }); /* partout où il est affiché : avant, seulement au premier endroit trouvé */
+  document.querySelectorAll('[data-odr],[data-odist]').forEach(el => { if (opHid(el)) return; const r = el.dataset.odr, o = OR.ord[r || el.dataset.odist], h = o && (r ? mlAway(o) : mlDist(o)); if (h && h !== '—' && el.__h !== h) { el.__h = h; el.innerHTML = h; } }); /* partout où il est affiché : avant, seulement au premier endroit trouvé */
 }
 /* ouvrir ou replier : ce que tu touches reste sous ton doigt */
 function mlTog(w, k, el) {

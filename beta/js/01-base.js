@@ -60,6 +60,8 @@ function toTs(val) {
 /* nombre affiché à la française (virgule) : uniquement pour l'affichage, jamais pour un calcul ou un attribut SVG */
 /* « 3 positions ouvertes » / « 1 position ouverte » : chaque mot prend un s au pluriel */
 const plur = (n, w) => `${n} ${Number(n) > 1 ? w.split(' ').map(x => /[sx]$/.test(x) ? x : x + 's').join(' ') : w}`;
+/* un nombre écrit à la française. La mise en forme est préparée une fois puis gardée : la refaire à chaque prix prenait la moitié du temps d'une image du graphique (30/12) */
+const NFR = {}; const nFr = (v, a, b) => (NFR[a + '|' + b] || (NFR[a + '|' + b] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: a, maximumFractionDigits: b }))).format(v);
 const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
 /* montant affiché : arrondi au centime, sans zéros inutiles (50 et non 50.00 ; 49,5 ; 12,35) */
 /* monnaie du compte cTrader (`CT.cur`, demandée à la connexion, 24) ; sans compte : l'euro. Jamais « € » écrit en dur : son compte peut être en dollars (28/12) */
