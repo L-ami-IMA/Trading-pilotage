@@ -135,7 +135,7 @@ function rbBody(S) {
 }
 /* Réglages et « En cours » : jusqu'à quand il tourne */
 const rbTill = () => { const e = rbEnd(); return e > Date.now() ? `Il tourne jusqu’à ${enWhen(e)}` : ''; };
-const rbTillHtml = () => { const e = rbEnd(); return e > Date.now() ? `<div class="ent-t"><span>${rbTill()}</span><a href="${rbCal(e)}" target="_blank" rel="noopener">Me le rappeler</a></div>` : ''; };
+const rbTillHtml = () => { const e = rbEnd(); return e > Date.now() ? `<div class="ent-t"><span>${rbTill().replace(/ h /, '\u00a0h\u00a0')}</span><a href="${rbCal(e)}" target="_blank" rel="noopener">Me le rappeler</a></div>` : ''; };
 document.addEventListener('click', async e => {
   const b = e.target.closest('[data-rb]'); if (!b) return; ordVib(8);
   if (b.dataset.rb === 'mute') { await ctSave({ rb: { ...CT.rb, gone: CT.rb.gone || Date.now(), mute: true } }); renderHome(); toast('Compris. Si tu le relances, l’appli le verra.'); return; }

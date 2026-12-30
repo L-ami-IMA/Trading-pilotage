@@ -24,12 +24,20 @@ def photo(p, nom, de, a=None, nums=(), marge=10):
     im = Image.open(io.BytesIO(p.screenshot(clip={'x': 0, 'y': y0, 'width': 448, 'height': y1 - y0}))).convert('RGB').quantize(128, dither=0)
     f = os.path.join(DEST, nom + '.png'); im.save(f, optimize=True); print(f'{nom:8} {im.width}x{im.height} {os.path.getsize(f) // 1024} Ko'); p.evaluate("document.querySelectorAll('.gdn').forEach(x=>x.remove())")
 
-def ouvre(b, sc, traits=False, h=1500):
+def fixe(p, nom, y0=0, y1=923, nums=()):
+    """un morceau d'écran tel quel (Accueil, graphique) ; .fw : la phrase du jour, au hasard, retirée"""
+    p.evaluate("document.querySelectorAll('.toast,.beta-flag,.fw').forEach(x=>x.remove())"); p.wait_for_timeout(400); manque = p.evaluate(NUM, [list(x) for x in nums])
+    if manque: sys.exit(f'{nom} : introuvable à l’écran : {manque}')
+    im = Image.open(io.BytesIO(p.screenshot(clip={'x': 0, 'y': y0, 'width': 448, 'height': y1 - y0}))).convert('RGB').quantize(128, dither=0)
+    f = os.path.join(DEST, nom + '.png'); im.save(f, optimize=True); print(f'{nom:8} {im.width}x{im.height} {os.path.getsize(f) // 1024} Ko'); p.evaluate("document.querySelectorAll('.gdn').forEach(x=>x.remove())")
+
+def ouvre(b, sc, traits=False, h=1500, fiche=True):
     ctx = b.new_context(viewport={'width': 448, 'height': h}, device_scale_factor=2, has_touch=True, is_mobile=True, service_workers='block', locale='fr-FR', timezone_id=FUSEAU)
     horloge(ctx); p = ctx.new_page(); p.add_init_script("try{window.__SC=JSON.parse(sessionStorage.__sc||'{}')}catch(e){}\n" + FK); p.goto(f'http://127.0.0.1:{PORT}/beta/'); p.wait_for_timeout(500); p.evaluate(SEED)
     p.evaluate("async sc=>{const s=mkSeed(sc);sessionStorage.__sc=JSON.stringify({fk:s.fk});for(const t of s.T)await dbPut('trades',t);for(const a of s.A)await dbPut('analyses',a);await dbPut('meta',s.set);if(s.ct)await dbPut('meta',s.ct)}", sc); p.reload(); p.wait_for_timeout(1800)
     if traits: p.evaluate(DR)
-    p.evaluate(FILL); p.wait_for_timeout(1600); return ctx, p
+    if fiche: p.evaluate(FILL)
+    p.wait_for_timeout(1600); return ctx, p
 tap = lambda p, s, w=450: (p.locator(s).first.tap(), p.wait_for_timeout(w))
 def lieu(p, passage='1'): [tap(p, s) for s in ('[data-fpt=sr]', '[data-fpd="sr|ut|D1"]', f'[data-fpd="sr|n|{passage}"]')]
 
@@ -64,4 +72,12 @@ with sync_playwright() as pw:
     p.evaluate('()=>{dayMaxPos=()=>6}'); p.evaluate(ORD); p.wait_for_timeout(900); p.evaluate("""async()=>{delete __FK.ord[907];await ordReconcile();
       const r={id:'rvx',at:Date.now(),day:todayKey(),st:'res',rank:1,inst:'DAX',symId:101,side:1,lot:3,kind:'px',exit:{m:'tp'},fid:'',duo:[],hx:null,lk:{},px:24260,sl:24190,tp:24400,stp:false,dg:2};await ctSave({orRes:{rvx:r}});RS.C=null;ML.s='';ordRenderPos()}"""); p.wait_for_timeout(1500); p.evaluate("()=>{ML.s='';ordRenderPos()}"); p.wait_for_timeout(500)
     photo(p, 'e-attentes', '#orPanel', None, (), 0); ctx.close()
+    # ---------- les fiches « Bien démarrer », « Le droit d'exposition », « Le graphique », « Le robot »
+    ctx, p = ouvre(b, 'calme', False, 923, False); p.evaluate("()=>{go('home');scrollTo(0,0)}"); p.wait_for_timeout(1200); fixe(p, 'b-accueil', nums=[(1, '.hd-ring', 10, 10), (2, '.hd-w', 120, 14), (3, '.hp', 8, 6), (4, '.ha-go', 12, 6), (5, '#gearBtn', 2, 6)]); ctx.close()
+    ctx, p = ouvre(b, 'plein', False, 1500); p.evaluate("()=>go('evolution')"); p.wait_for_timeout(1200); photo(p, 'd-paliers', '#evStairs'); ctx.close()
+    ctx, p = ouvre(b, 'calme', False, 923); p.evaluate("()=>{localStorage.cvTips=9;" + lire('traits.js') + "}"); p.evaluate("()=>{__FK.still=true;chartOpen()}"); p.wait_for_timeout(1300); p.evaluate("()=>{cvSet('DAX','H1')}"); p.wait_for_timeout(1000); p.evaluate("()=>{demoLines()}"); p.wait_for_timeout(9000)
+    fixe(p, 'g-ecran', nums=[(1, '.mi-o', 98, 18), (2, '#srBtn', 142, 14), (3, '#cvMsB', -10, 14), (4, '[data-cvut="M5"]', 24, -4), (5, '#cvIb', 88, 2), (6, '[data-cvord]', 12, 4)])
+    p.evaluate("()=>{CV.sel='ds';cvDrChrome();cvDirty()}"); p.wait_for_timeout(700); fixe(p, 'g-trait', 560); p.evaluate("()=>{CV.sel=null;cvDrChrome();cvDirty()}"); tap(p, '[data-cvdraw]', 700); fixe(p, 'g-outils', 815); ctx.close()
+    ctx, p = ouvre(b, 'live', False, 1500); p.evaluate("""async()=>{__FK.still=true;const n=Date.now();__FK.ord[900]={orderId:900,orderType:2,orderStatus:1,limitPrice:12000,expirationTimestamp:n+18e5,tradeData:{symbolId:101,volume:1,tradeSide:1,openTimestamp:n-2*864e5,comment:'TP-robot coeur v10',label:'TP-robot'}};
+      go('home');ordOpen({tab:'pos'});await ordC();await ordReconcile();ordRenderPos()}"""); p.wait_for_timeout(1500); photo(p, 'r-etat', '.or-robot', '.ent-t'); ctx.close()
     b.close()

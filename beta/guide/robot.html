@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>Le robot · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>Le robot</h1>
+<p class="lead">Il fait, appli fermée, ce que l’appli fait quand elle est ouverte.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#role">Ce qu’il fait</a><a href="#jamais">Ce qu’il ne fait pas</a><a href="#etat">Marche-t-il ?</a><a href="#relancer">Le relancer</a><a href="#ordres">Les petits ordres</a><a href="#installer">L’installer</a><a href="#coince">Ça coince</a></nav>
+<h2 id="role">Ce qu’il fait</h2>
+<ul><li><b>Tes entrées sur une ligne</b> : contact, cassure, retour.</li><li><b>Tes sorties</b> : break even, puis suiveur.</li><li><b>Tes stops et objectifs posés sur une ligne</b> : ils la suivent. Le stop ne recule jamais.</li><li><b>Ta ligne d’arrêt</b> : touchée, il retire les entrées qui attendent.</li><li><b>Ta réserve</b> : il arme une entrée quand la place revient.</li></ul>
+<p>Il tourne chez cTrader, pas sur ton téléphone. Tu n’as aucun réglage à faire dans le robot : l’appli lui laisse ses consignes, ordre par ordre.</p>
+<div class="box"><p><b>Sans robot, tu gardes l’essentiel.</b> Un stop, un objectif et un ordre à un prix sont chez cTrader : ils tiennent, appli fermée. Le reste marche quand l’appli est ouverte.</p></div>
+
+<h2 id="jamais">Ce qu’il ne fait pas</h2>
+<ul><li>Il ne décide jamais d’une entrée. Il exécute celles que tu as armées.</li><li>Il ne touche pas aux ordres passés ailleurs que dans l’appli.</li><li>Il ne ferme une position que dans deux cas, choisis par toi : l’heure de sortie, et le filet.</li></ul>
+<h3 id="filet">Le filet</h3><p>Un montant de perte pour toute la journée, positions ouvertes comprises. Atteint, le robot ferme <b>toutes</b> les positions du compte, même celles prises dans cTrader. Une fois par jour. Il est éteint tant que tu n’as pas mis de montant, dans Réglages, cTrader.</p>
+
+<h2 id="etat">Marche-t-il ?</h2>
+<figure><img src="img/r-etat.png" width="896" height="288" loading="lazy" alt="Le bandeau du robot en marche"></figure>
+<p>Le bandeau est dans <a href="en-cours.html">En cours</a>.</p>
+<div class="way"><b>Robot en marche</b><small>Il a donné de ses nouvelles il y a peu.</small></div>
+<div class="way"><b>Robot en retard</b><small>Pas de nouvelle depuis plus de 13 minutes. Il garde tes entrées.</small></div>
+<div class="way"><b>Robot muet</b><small>Plus de 23 minutes. L’appli reprend la surveillance, tant qu’elle est ouverte.</small></div>
+<div class="way"><b>Robot arrêté</b><small>Rien n’est surveillé appli fermée, à part ce que cTrader garde lui-même.</small></div>
+<p>« Mise à jour à faire » : il marche, mais il ne sait pas tout faire. Le bandeau dit ce qui lui manque. En attendant, l’appli s’en charge quand elle est ouverte.</p>
+
+<h2 id="relancer">Le relancer</h2>
+<p>Sur un compte démo ou FTMO, cTrader l’arrête au bout de 7 jours. L’Accueil te prévient la veille.</p>
+<ol class="n"><li>Dans cTrader sur ton téléphone, ouvre Algo, puis TradingPilotage.</li><li>S’il tourne encore, arrête-le avec le carré.</li><li>Relance-le dans le cloud, avec ▶.</li><li>Reviens dans l’appli et touche <b class="q">C’est fait, vérifie</b>. Laisse-lui une minute.</li></ol>
+<p><b class="q">Mon agenda</b> met le prochain rappel dans ton agenda. L’appli fermée ne peut pas te prévenir, ton agenda si.</p>
+
+<h2 id="ordres">Les petits ordres dans cTrader</h2>
+<p>Tu verras parfois de très petits ordres, très loin du prix. Ce sont ses consignes, et le signal qui dit qu’il est vivant.</p>
+<div class="box"><p><b>N’y touche pas.</b> En supprimer un, c’est retirer l’entrée ou le réglage qu’il porte.</p></div>
+
+<h2 id="installer">L’installer, le mettre à jour</h2>
+<p>Il faut un PC Windows, une seule fois. Ensuite, tout se relance depuis ton téléphone. Les étapes sont dans le fichier <b class="q">robot/LISEZMOI.md</b> du dépôt.</p>
+<p>Sur le PC, garde une copie du robot avec « Export » dans cTrader, et envoie-la-toi. Sans PC, elle permet de le réinstaller depuis le téléphone. Refais-la après chaque mise à jour.</p>
+
+<h2 id="coince">Ça coince</h2>
+<h3>Arrêté pendant une cassure</h3><p>Pas d’entrée en retard : l’ordre est retiré, et l’appli te dit pourquoi.</p>
+<h3>Arrêté avec une position ouverte</h3><p>Son stop et son objectif restent chez cTrader, au dernier prix. Au redémarrage, il reprend la sortie prévue.</p>
+<h3>Je veux garder la main sur une position</h3><p>Dans En cours, arrête son suiveur ou son suivi de ligne. Le stop reste où il est, et le robot la laisse tranquille.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>
