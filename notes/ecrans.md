@@ -270,6 +270,7 @@
   · Trois temps, chacun à son échelle : un peu avant, pendant (blanc), jusqu'à 24 h après (gris), arrêté au premier niveau touché. Orientation du vrai prix (vente : objectif en bas). Stop déplacé = marche orange. Au doigt : heure, prix, R.
   · « Contre toi » / « Pour toi » (`mae`, `mfe`), puis UNE réponse (`fmSay`) : garder aurait donné quoi. Après un TP : jusqu'où c'est allé avant de revenir à l'entrée. Sous une sortie à la main, la moyenne (`fmAvg`, dès 5) : un cas ne prouve rien.
     Un écart au plan qui a bien tourné reste un écart, et c'est écrit.
+  · Le meilleur moment a toujours son point et son heure sur le trajet, dès 0,02 R (30/12) : la ligne blanche ne relie que les clôtures, un creux d'une minute n'y est pas. Sous 0,1 R (et moins d'un quart de l'objectif) : « presque rien », pas un pourcentage.
   · Prudence : minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté : un niveau effleuré peut différer de cTrader). Gardé dans meta `film-<id>` (hors sauvegarde), résumé dans `t.film`.
   · Piège : la classe CSS `lb` est celle de la visionneuse (`popstate` la cherche) ; ne jamais la réutiliser.
 
