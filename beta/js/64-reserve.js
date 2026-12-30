@@ -219,7 +219,7 @@ async function rsBack() {
   return true;
 }
 async function rsTick() {
-  if (RS.busy || !dataLoaded || !CT || !(rsAll().length || (CT.rsMk || []).length) || typeof ordOn !== 'function' || !ordOn() || document.hidden || WIN.off || OR.hold || LN.busy) return;
+  if (RS.busy || !dataLoaded || !CT || !(rsAll().length || (CT.rsMk || []).length) || typeof ordOn !== 'function' || !ordOn() || document.hidden || WIN.off || OR.hold || OR.fly || LN.busy) return; /* OR.fly : un ordre est en route, sa place n'est pas encore comptée */
   if (!OR.c || OR.rec !== OR.gen) { if (rsList().length) ordEnsure(); return; }
   RS.busy = true;
   try {

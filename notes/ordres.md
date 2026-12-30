@@ -296,3 +296,14 @@
   · L'UT CHANGEAIT TOUTE SEULE, trouvé par cet essai : toucher une ligne en bas du graphique agrandit le ticket, la barre des UT remontait sous le doigt et prenait le clic. `ordTapGuard` protège aussi `.cv-top` et `.cv-dock` (450 ms).
   · Les deux sont corrigés en service depuis la v14.
   · STOP TIRÉ HORS DE SA LIGNE (26/12, trouvé par les contrôles automatiques) : le ticket rapetissait en plein geste, le graphique grandissait et le stop sautait d'une vingtaine de points sous le doigt (valeur affichée juste, rien n'était envoyé). En service depuis la v18. `ordFitH` ne refait la place qu'au lâcher, et le ticket garde sa hauteur pendant le geste.
+
+## Le mode scalp
+
+- LE MODE SCALP (`84-scalp.js`, 30/12, 9 h 52, sa demande : trois boutons « Vend, Achat, Fermer », une languette pour stop, TP et durée, tout obligatoire, 15 min au plus, la même liquidité que le reste). Essais : `tests/scalp.py`. Bêta seulement.
+  · Un ordre au marché comme les autres : `scGo` fabrique un ticket (`T.scalp`) et passe par `ordSend`. Son ticket en cours (`OT`) est mis de côté puis rendu. `scLast` revoit prix, cohérence et place à la toute fin de l'appui.
+  · Stop et TP partent AVEC l'ordre, en distance, et ne sont pas recalés ensuite : 8 points = 8 points depuis la vraie entrée. `opOrigin` prend cette distance comme risque de départ.
+  · Cohérence (`scReach`) : 300 bougies M5 du marché ; au-delà de ce que le prix dépasse 1 fois sur 20 pendant la durée = refusé. Le curseur s'arrête là. Chiffre devenu trop grand (durée raccourcie) : dit, jamais corrigé tout seul. Stop et écart achat-vente : le garde-spread (`spWide`).
+  · Place = `rsRoom`, donc aussi ce qui attend déjà. Ici c'est un REFUS (sa règle), au ticket ça reste 2 s. Un scalp ouvert réduit la place des autres, et la réserve peut reprendre une entrée armée. Il compte dans les positions du jour.
+  · Durée = `T.hx`, notée avant l'envoi, sans « enlever ». Robot v5 et plus : même appli fermée ; sinon appli ouverte (c'est écrit à l'écran). L'appli prend le relais 20 s après l'heure si le robot tarde (90 s pour les autres).
+  · Pas les trois questions « sans fiche », pas de « Pourquoi maintenant ? » à la fermeture. Restent : appui de 2 s, fiche créée seule (mode Scalping, non préparée), moitié du droit dans les moments à risque.
+  · Un scalp à la fois par marché. Les traits se voient mais ne se choisissent pas (leurs réglages couvriraient « Fermer »).

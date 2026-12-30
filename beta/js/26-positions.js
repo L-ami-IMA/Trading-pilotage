@@ -57,6 +57,7 @@ function opOrigin(p) {
   const lkD = ln && ln.lk && ln.lk.sl && ln.state !== 'filled' ? lnLkDist(ln, lnAt(lnGeo(ln), p.openTs, ln.inst), p.openTs).slD : 0; /* stop sur sa propre ligne : sa distance au moment de l'entrée */
   const Dm = / D=([\d.]+)/.exec(p.cmt); /* entrée au marché : sa vraie distance est écrite dans l'ordre (un stop resté à son prix n'est pas à la distance prévue) */
   const R = Dm ? +Dm[1] : lkD > 0 ? lkD : ln && ordNum(ln.slD) > 0 ? ordNum(ln.slD) : Lc ? +Lc[1] : plan && plan.R > 0 ? plan.R : NaN;
+  if (sent && sent.sc) s0 = p.entry - d * sent.sc.sl; /* scalp : la distance fait foi, le stop part avec l'ordre et se compte depuis le vrai prix d'entrée */
   if ((from === 'line' || !Number.isFinite(s0)) && R > 0) s0 = p.entry - d * R; /* sur ligne : la distance en points fait foi, le prix noté à l'envoi a pu être recalé avec la ligne */
   if (!Number.isFinite(s0) && p.slSent > 0) s0 = p.slSent;
   if (from !== 'line' && sent && sent.fol && sent.fol.sl) { /* stop sur une ligne, ordre rempli appli fermée : le robot l'avait recalé, on relit sa ligne à l'heure de l'entrée */
@@ -66,7 +67,7 @@ function opOrigin(p) {
   if (Number.isFinite(p.stop) && (!Number.isFinite(s0) || Math.abs(p.stop - s0) <= 0.05 * R0)) s0 = p.stop; /* même stop, à l'arrondi du remplissage près */
   if (Number.isFinite(s0) && d * (p.entry - s0) <= 0) s0 = NaN; /* vu trop tard, stop déjà au break even ou en gain : le risque de départ est inconnu, on ne l'invente pas */
   const exit = (sent && sent.exit) || (ln && ln.exit) || (plan ? { m: plan.m === 'b' ? 'betrail' : 'trail', d: plan.d, be: plan.be, at: plan.at } : null);
-  return { from, cid, sid: ln ? ln.sid : (sent && sent.ln) || '', kind: ln ? ln.kind : '', s0, exit, sf: (ln && ln.sf) || (sent && sent.sf) || null, ag: (ln && ln.ag) || (sent && sent.ag) || null };
+  return { from, cid, sid: ln ? ln.sid : (sent && sent.ln) || '', kind: ln ? ln.kind : '', s0, exit, sf: (ln && ln.sf) || (sent && sent.sf) || null, ag: (ln && ln.ag) || (sent && sent.ag) || null, sc: (sent && sent.sc) || null };
 }
 
 /* ---------- fiche créée seule ---------- */
@@ -85,6 +86,7 @@ async function opAdopt(p) {
   });
   if (p.adds > 0) { rec.tAdds = String(p.adds); rec.tEntryFirst = ctRaw(p.entryFirst, dg); rec.tLotFirst = ctLots(p.lotFirst); }
   if (O.exit && O.exit.m) { rec.tExitMode = O.exit.m; if (O.exit.m === 'trail') rec.tTrailD = String(O.exit.d || 1); if (O.exit.m === 'betrail') { rec.tBeR = String(O.exit.be || 1); rec.tTrailAt = String(O.exit.at || 2); } }
+  if (O.sc) { rec.tMode = 'Scalping'; rec.scalp = O.sc; rec.events[0].label = `⚡ Scalp · ${O.sc.min} min au plus · fiche créée seule`; }
   sfToRec(rec, O.sf, nowIso); if (O.ag || Date.now() - p.openTs < 12e4) rec.ag = O.ag || agSnap(); /* pris dans cTrader et vu tout de suite : relevé maintenant */
   if (O.from !== 'ext') rec.ord = { app: true, cid: O.cid, at: rec.tExecAt, kind: O.from === 'line' ? 'line' : 'mkt' };
   const r0 = riskReal(rec); if (s0 && r0 > 0) rec.tRisk = String(+r0.toFixed(2));

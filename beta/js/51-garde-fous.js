@@ -99,8 +99,9 @@ function hxPick(T, k, v) {
 function hxState(T, miss, warn) {
   const h = T.hx; if (!h) return; if (h.at && h.at < Date.now() + 6e4) { miss.push('Ton heure de sortie est passée : choisis-en une autre'); return; }
   const shut = h.at && lnSym(T.inst) && lnOpenMs(h.at - 6e4, h.at + 6e4, T.inst) < 1e3;
-  warn.push({ info: shut || !ordRobot5() ? 0 : 1, t: `Fermée au plus tard ${h.at ? gfClk(h.at) : `${h.dur / 60} h après l’entrée`}${shut ? ' : marché fermé à cette heure, elle sortirait à la réouverture' : ordRobot5() ? '' : ', seulement si l’appli est ouverte'}` });
+  warn.push({ info: shut || !ordRobot5() ? 0 : 1, t: `Fermée au plus tard ${h.at ? gfClk(h.at) : `${hxDur(h.dur)} après l’entrée`}${shut ? ' : marché fermé à cette heure, elle sortirait à la réouverture' : ordRobot5() ? '' : ', seulement si l’appli est ouverte'}` });
 }
+const hxDur = m => m < 60 ? `${m} min` : `${m / 60} h`;
 const hxAll = () => (CT && CT.orHx) || {};
 async function hxSave(T, k) { const h = T.hx; if (!h) return; const now = Date.now(), A = Object.fromEntries(Object.entries(hxAll()).filter(([, x]) => now - (x.t || 0) < 40 * 864e5)); await ctSave({ orHx: { ...A, [k]: { ...(h.at ? { at: h.at } : { dur: h.dur }), inst: T.inst, t: now } } }); }
 /* l'heure prévue d'une position (elle peut venir de son entrée sur ligne) */
@@ -110,14 +111,14 @@ const hxOfPos = po => { const k = hxKey(gfCid(po)); return k ? { k, due: hxDue(h
 async function hxTick() {
   const now = Date.now(), late = ordRobot5() ? 9e4 : 0; /* robot en marche : il a une minute et demie d'avance */
   for (const po of Object.values(OR.pos)) {
-    const H = hxOfPos(po), id = String(po.positionId); if (!H || !H.due || now < H.due + late || OR.busy[id] || OR.hold || now < (GF.at['x' + id] || 0)) continue; const n = GF.hxc[id] = (GF.hxc[id] || 0) + 1; GF.at['x' + id] = now + Math.min(6e5, 3e4 * 2 ** (n - 1)); /* marché fermé : on réessaie de moins en moins souvent */ await ordClosePos(id, false);
+    const H = hxOfPos(po), id = String(po.positionId); if (!H || !H.due || now < H.due + (scOf(po) ? Math.min(late, 2e4) : late) || /* un scalp n'attend pas une minute et demie */ OR.busy[id] || OR.hold || now < (GF.at['x' + id] || 0)) continue; const n = GF.hxc[id] = (GF.hxc[id] || 0) + 1; GF.at['x' + id] = now + Math.min(6e5, 3e4 * 2 ** (n - 1)); /* marché fermé : on réessaie de moins en moins souvent */ await ordClosePos(id, false);
   }
   for (const [k, h] of Object.entries(hxAll())) { /* l'heure est passée avant l'entrée : elle n'a plus lieu d'être */
     if (!h.at || h.off || now < h.at + late || gfPos(k)) continue; const s = gfLine(k), o = s ? null : gfOrd(k);
     try { if (s && lnActive(s)) await lnDisarm(s.sid, 'Désarmée : l’heure de sortie prévue est passée', 'hx', now); else if (o) { await ordCancel(String(o.orderId), true, 'hx', now); toast(`${h.inst} : ordre retiré, l’heure de sortie prévue est passée.`); } } catch { }
   }
 }
-function hxLine(po) { const H = hxOfPos(po); if (!H || !H.due) return ''; const id = String(po.positionId); return `<div class="or-fol"><span>Fermée au plus tard <b>${gfClk(H.due)}</b><small>${ordRobot5() ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span><button type="button" class="linkbtn" data-gf-hxoff="${id}">enlever</button></div>`; }
+function hxLine(po) { const H = hxOfPos(po); if (!H || !H.due) return ''; const id = String(po.positionId); return `<div class="or-fol"><span>Fermée au plus tard <b>${gfClk(H.due)}</b><small>${ordRobot5() ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span>${scOf(po) ? '' : `<button type="button" class="linkbtn" data-gf-hxoff="${id}">enlever</button>`}</div>`; } /* scalp : la durée est obligatoire */
 /* enlever une sortie décidée avant l'entrée : possible, jamais d'un seul toucher, et c'est écrit */
 async function hxOff(id) {
   const po = OR.pos[id], H = po && hxOfPos(po); if (!H) return; const A = GF.ask['x' + id]; if (!(A && Date.now() - A < 6000)) { GF.ask['x' + id] = Date.now(); ordVib([20, 40]); toast('Tu l’avais décidé à froid, avant d’entrer. Touche encore « enlever » si tu veux vraiment rester.', true); return; }
@@ -193,7 +194,7 @@ setInterval(() => { gfTick().catch(() => { }); }, 5000);
 function gfCard(k) { /* sous une entrée qui attend */
   const L = duoOf(k).filter(gfLive), h = hxAll()[k], out = [];
   if (L.length) out.push(`<div class="or-fol"><span>Une seule des deux, avec <b>${L.map(x => gfNm(x)).join(' et ')}</b><small>${ordRobot5() ? 'même appli fermée' : 'tant que l’appli est ouverte'}</small></span><button type="button" class="linkbtn" data-gf-unduo="${esc(k)}">délier</button></div>`);
-  if (h && !h.off) out.push(`<div class="or-fol"><span>Fermée au plus tard <b>${h.at ? gfClk(h.at) : `${h.dur / 60} h après l’entrée`}</b></span></div>`);
+  if (h && !h.off) out.push(`<div class="or-fol"><span>Fermée au plus tard <b>${h.at ? gfClk(h.at) : `${hxDur(h.dur)} après l’entrée`}</b></span></div>`);
   return out.join('');
 }
 const gfHome = k => { const L = duoOf(k).filter(gfLive); return L.length ? `<small>Liée à ${L.map(x => gfNm(x)).join(' et ')}</small>` : ''; };
