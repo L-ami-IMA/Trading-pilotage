@@ -12,7 +12,7 @@ const cvIsBox = d => !!d && d.type === 'box';
 const bxR = d => ({ t0: Math.min(d.a.t, d.b.t), t1: Math.max(d.a.t, d.b.t), hi: Math.max(d.a.p, d.b.p), lo: Math.min(d.a.p, d.b.p) });
 const bxExt0 = () => { try { return localStorage.getItem('cvBox') === '1'; } catch { return false; } };
 function bxEdges(d) {
-  const r = bxR(d), st = { type: 'h', ut: d.ut, col: d.col, w: d.w, dash: d.dash, lock: d.lock, st: d.st, par: d.id, ...(d.ext ? {} : { t1: r.t1 }) };
+  const r = bxR(d), st = { type: 'h', ut: d.ut, col: d.col, w: d.w, dash: d.dash, lock: d.lock, st: d.st, par: d.id, fw: svOn(d) ? 1 : 0, ...(d.ext ? {} : { t1: r.t1 }) };
   return [{ ...st, id: d.id + '#0', a: { t: r.t0, p: r.hi }, nm: 'haut de zone' }, { ...st, id: d.id + '#1', a: { t: r.t0, p: r.lo }, nm: 'bas de zone' }];
 }
 function bxMid(d) { const r = bxR(d); return { type: 'h', id: d.id, ut: d.ut, a: { t: r.t0, p: (r.hi + r.lo) / 2 }, tol: Math.max((r.hi - r.lo) / 2, 1e-9), pass: d.pass, col: d.col, zone: true }; }
@@ -27,6 +27,8 @@ function bxFill(x, d, K) {
   const [x0, y0, x1, y1] = bxPx(d), s = vtSt(d, K), a = Math.max(0, x0), b = Math.min(cvPW(), x1); if (!(b > a)) return;
   x.globalAlpha = s ? .12 : d.id === CV.sel ? .26 : .2; x.fillStyle = cvCol(d); x.fillRect(a, y0, b - a, Math.max(1, y1 - y0)); x.globalAlpha = 1;
 }
+/* un coin à l'écran : celui de droite est au bout montré quand la zone suit le prix (84) */
+const bxCx = (d, k) => { const X = cvX(cvIdxT(d[k].t)); return !d.ext && svOn(d) && d[k].t === bxR(d).t1 ? Math.max(X, svX()) : X; };
 function bxKnob(d) { const [x0, y0, x1, y1] = bxPx(d); return [(Math.max(x0, 0) + Math.min(x1, cvPW())) / 2, (y0 + y1) / 2]; }
 function bxDraw(x, d, lw, col, sel) {
   const [x0, y0, x1, y1] = bxPx(d), W = Math.max(1, Math.min(lw, 2.2)); x.lineWidth = W;
@@ -34,13 +36,13 @@ function bxDraw(x, d, lw, col, sel) {
   x.lineWidth = 1; x.globalAlpha = .55; x.beginPath(); x.moveTo(x0, y0); x.lineTo(x0, y1); if (!d.ext && d.st !== 'a') { x.moveTo(x1, y0); x.lineTo(x1, y1); } x.stroke(); x.globalAlpha = 1; x.setLineDash([]);
   if (!sel || d.lock || (CV.ed && CV.ed.draft === d)) return;
   if (!(CV.ed && CV.ed.d === d)) cvMoveKnob(x, ...bxKnob(d), col);
-  for (const k of ['a', 'b']) { x.beginPath(); x.arc(cvX(cvIdxT(d[k].t)), cvYp(d[k].p), 7, 0, 7); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); }
+  for (const k of ['a', 'b']) { x.beginPath(); x.arc(bxCx(d, k), cvYp(d[k].p), 7, 0, 7); x.fillStyle = col; x.fill(); x.strokeStyle = CV_COL.bg; x.lineWidth = 2; x.stroke(); }
 }
 /* sous le doigt : un coin ou la poignée du milieu si elle est choisie, un bord, ou l'intérieur d'une petite zone */
 function bxHit(d, px, py, tol) {
   const [x0, y0, x1, y1] = bxPx(d), edge = Math.abs(py - y0) <= Math.abs(py - y1) ? 0 : 1, mine = d.id === CV.sel && !d.lock;
   if (mine) {
-    const C = ['a', 'b'].map(k => [k, Math.hypot(px - cvX(cvIdxT(d[k].t)), py - cvYp(d[k].p))]).sort((p, q) => p[1] - q[1])[0], [mx, my] = bxKnob(d), m = Math.hypot(px - mx, py - my);
+    const C = ['a', 'b'].map(k => [k, Math.hypot(px - bxCx(d, k), py - cvYp(d[k].p))]).sort((p, q) => p[1] - q[1])[0], [mx, my] = bxKnob(d), m = Math.hypot(px - mx, py - my);
     if (C[1] < 26 && C[1] <= m) return { dist: 0, handle: C[0], edge }; if (m < 24) return { dist: 0, handle: null, edge: CV.selEdge };
   }
   const ox = Math.max(x0 - px, 0, px - x1), oy = Math.max(y0 - py, 0, py - y1), side = Math.min(Math.abs(px - x0), d.ext ? Infinity : Math.abs(px - x1));

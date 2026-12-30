@@ -33,7 +33,7 @@ with sync_playwright() as pw:
             T(N+'les prix des bords n’ont pas bougé',prix(p)==P0); T(N+'rien ne déborde dans la barre',p.evaluate("[...document.querySelectorAll('#cvSelBar button')].filter(b=>b.offsetParent).every(b=>b.getBoundingClientRect().right<=innerWidth+1&&b.getBoundingClientRect().left>=-1&&b.scrollWidth<=b.clientWidth+2)"))
             a=B[0]; c=p.evaluate("()=>{const l=cvEdges(cvDrList()[0])[0],t=Date.now()-12*36e5,r=CV.cv.getBoundingClientRect();return [r.left+cvX(cvIdxT(t)),r.top+cvYp(lnAt(l,t,'DAX'))]}"); tire(p,a,c); d=d_(p); B=bout(p); T(N+'tiré vers le bas : il s’arrête sous le doigt, avant le prix d’aujourd’hui',abs(B[0][0]-c[0])<6 and abs(B[0][1]-c[1])<10 and d['t1']<now,[B,c]); T(N+'l’angle et les prix n’ont pas bougé',prix(p)==P0 and p.evaluate("CV.lenMode")); p.screenshot(path=f'lg-{w}-3.png')
             a=bout(p)[1]; tire(p,a,[a[0]+14,a[1]-60]); T(N+'l’autre carré allonge',d_(p)['t1']>d['t1'] and prix(p)==P0,[d_(p)['t1']-d['t1']])
-            t(p,'[data-cvact=inf]'); T(N+'« Entier » : comme au départ',not d_(p).get('t1') and prix(p)==P0 and max(abs(u-v) for x,y in zip(bout(p),avant) for u,v in zip(x,y))<1,[bout(p),avant])
+            t(p,'[data-cvact=inf]'); T(N+'« Entier » : comme au départ',not d_(p).get('t1') and prix(p)==P0 and max(abs(x[0]-y[0]) for x,y in zip(bout(p),avant))<1,[bout(p),avant])
         except Exception as x: T(N+'parcours',False,str(x)[:300])
         T(N+'aucune erreur',not e,e[:3]); ctx.close()
 

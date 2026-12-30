@@ -84,7 +84,7 @@ const egTxt = v => rdNum(v, v).replace(/[ \u202f]/g, '\u00a0');
 const egNums = (s, px) => [...new Set((String(s || '').match(EG_NUM) || []).map(x => Number(x.replace(/[ \u00a0\u202f]/g, '').replace(',', '.'))).filter(x => x > px * .75 && x < px * 1.25))];
 /* ses lignes visibles sur cette UT (même règle que le graphique) et leur prix de maintenant */
 function egLines(inst, ut, now) {
-  const L = [], r = CV_UTS.indexOf(ut); (rdDraws(inst) || []).filter(d => d.st !== 'a' && (d.st !== 'b' || d.ut === ut) && CV_UTS.indexOf(d.ut) <= r).forEach(d => cvEdges(d, inst).forEach(e => { L.push({ d, e, p: lnAt(e, now, inst) }); })); return L;
+  const L = [], r = CV_UTS.indexOf(ut); (rdDraws(inst) || []).filter(d => d.st !== 'a' && (d.st !== 'b' || d.ut === ut) && vsI(d) <= r).forEach(d => cvEdges(d, inst).forEach(e => { L.push({ d, e, p: lnAt(e, now, inst) }); })); return L;
 }
 /* « le bas du canal H1 (24 310) » ; une horizontale : son prix suffit */
 function egName(e, p) {

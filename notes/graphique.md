@@ -52,8 +52,14 @@
 
 ## Traits par UT
 
-- TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, JAMAIS sur les plus grandes (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
+- TRAITS PAR UT (sa règle, 23/12 au soir) : un trait se voit sur son UT et les plus petites, jamais sur les plus grandes, sauf s'il l'a choisi pour ce trait (`vs`, ci-dessous) (`cvDrVis`, partout où l'on dessine, touche ou aimante). Exception de sécurité : un trait dont dépend un ordre
   (`cvBound` : armé, stop / objectif qui le suit, choisi dans le ticket). `cvDrList` reste la liste complète (éléments, sauvegarde, ordres). Style → « UT » change l'UT d'un trait (`data-cvdut`, surtout pas `data-cvut` : c'est la barre du haut).
+
+- VISIBLE JUSQU'EN (`84-suivre.js`, `d.vs`, 30/12, 9 h 01, « tracé en H3 mais possibilité de le rendre visible en D1 »). Trait par trait, rangée `#suRow` au-dessus des trois états. Il garde son UT, sa couleur, son nom. Tout nouveau code qui demande « se voit-il ici ? » passe par `vsI(d)`, jamais par `CV_UTS.indexOf(d.ut)`. Brouillon monté = au propre ; remis en brouillon = `vs` effacé.
+- SUIVRE LE PRIX (même fichier, `d.fw`, même message : « lorsque le prix dépasse ces traits… qu'il se dessine tout seul au fur et à mesure »). Essais : `tests/suivre.py`.
+  · Fini à 8 bougies du prix ou devant (`SV_NEAR`) = il suit tout seul, 24 px devant la dernière bougie ; fini plus tôt = court, voulu. Bout tiré en arrière = arrêté ; ramené = relancé. Traits d'avant : même règle, mesurée au 30/12 (`SV0`), calculée sans rien écrire.
+  · Rien n'est réécrit bougie après bougie (sinon tout paraîtrait modifié à l'échange avec la tablette). `lnAt` lit une oblique ou un canal qui suit au-delà de son bout : Confrontation, point du matin et « quitté » le voient donc. Jamais au-delà d'une pointe.
+  · Ordres et robot : aucune différence (`lnLong` prolongeait déjà). Un ordre s'en sert = pas de bouton pour l'arrêter.
 
 ## La vie d'un trait
 
