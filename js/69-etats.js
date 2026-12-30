@@ -82,7 +82,7 @@ function vtMid(x, d, lw) { const E = cvEdges(d); if (!d.mid || d.type !== 'chan'
 /* les repères des anciens en veille */
 function vtTicks(x, PW, PH) {
   VT.tick = []; if (CV.shot || vtAll()) return; const r = CV_UTS.indexOf(CV.ut), K = cvDrList().some(d => d.st === 'a') ? vtBound() : null; if (!K) return;
-  x.save(); for (const d of cvDrList()) if (vtSt(d, K) === 'a' && CV_UTS.indexOf(d.ut) <= r && !vtSee(d, K)) vtAt(d).forEach((p, n) => { const y = cvYp(p); if (!(y > 3 && y < PH - 3)) return; VT.tick.push({ d, edge: n, y }); x.fillStyle = cvCol(d); cvRR(x, PW - 14, y - 1.5, 14, 3, 1.5); x.fill(); }); x.restore();
+  x.save(); for (const d of cvDrList()) if (vtSt(d, K) === 'a' && vsI(d) <= r && !vtSee(d, K)) vtAt(d).forEach((p, n) => { const y = cvYp(p); if (!(y > 3 && y < PH - 3)) return; VT.tick.push({ d, edge: n, y }); x.fillStyle = cvCol(d); cvRR(x, PW - 14, y - 1.5, 14, 3, 1.5); x.fill(); }); x.restore();
 }
 /* un repère se touche : son trait se montre et se règle */
 function vtHit(px, py) { if (px < cvPW() - 30 || CV.tool) return null; const q = VT.tick.filter(t => Math.abs(t.y - py) < 15).sort((a, b) => Math.abs(a.y - py) - Math.abs(b.y - py))[0]; return q ? { d: q.d, dist: 0, handle: null, edge: q.edge } : null; }
@@ -90,6 +90,7 @@ function vtHit(px, py) { if (px < cvPW() - 30 || CV.tool) return null; const q =
 /* ---------- changer d'état ---------- */
 function vtToast(msg, lab, fn) { toast(msg); const t = $('toastBox').lastElementChild; if (!t || !lab) return; const b = document.createElement('button'); b.type = 'button'; b.className = 't-act'; b.textContent = lab; b.onclick = () => { t.remove(); fn(); }; t.insertBefore(b, t.querySelector('.t-x')); }
 function vtPut(d, st) {
+  if (st === 'b') delete d.vs; /* un brouillon reste sur son UT */
   if (st !== 'a' && d.st === 'a' && d.x0 !== undefined) { if (d.ext === 1 && !vtBound().has(d.id)) d.ext = d.x0; delete d.x0; } /* il retrouve sa longueur, sauf si un ordre s'en sert : une ligne d'ordre ne raccourcit jamais */
   if (st) d.st = st; else delete d.st; if (st === 'a' || st === 'r') d.sa = Date.now(); else delete d.sa;
   if (st === 'a') { delete d.ok; if ((d.type === 'seg' || d.type === 'chan') && cvExt(d) === 0) { d.x0 = 0; d.ext = 1; } } /* il s'arrêtait dans le passé : sans ça, il n'aurait pas de prix aujourd'hui, donc rien à réveiller */
@@ -138,12 +139,12 @@ function vtChrome() {
   /* le trait touché : ses trois états */
   const S = d && vtLn(d) && !CV.styOpen && !CV.tool; seg.classList.toggle('hide', !S);
   if (S) {
-    const K = vtBound().has(d.id), s = vtSt(d, K ? new Set([d.id]) : null), low = d.ut !== CV_UTS[CV_UTS.length - 1], h = [['b', `en ${d.ut} seulement`], ['', low ? 'et UT plus petites' : `en ${d.ut}`], ['a', 'en veille']].map(([k, t]) => `<button type="button" data-vt="${k}" class="${s === k ? 'on' : ''}" aria-pressed="${s === k}"${K && k ? ' disabled' : ''}><b>${VT_I[k]}${VT_NM[k]}</b><small>${K && k ? 'un ordre s’en sert' : t}</small></button>`).join('');
+    const K = vtBound().has(d.id), s = vtSt(d, K ? new Set([d.id]) : null), low = d.ut !== CV_UTS[CV_UTS.length - 1], h = [['b', `en ${d.ut} seulement`], ['', vsTop(d) !== d.ut ? `jusqu’en ${vsTop(d)}` : low ? 'et UT plus petites' : `en ${d.ut}`], ['a', 'en veille']].map(([k, t]) => `<button type="button" data-vt="${k}" class="${s === k ? 'on' : ''}" aria-pressed="${s === k}"${K && k ? ' disabled' : ''}><b>${VT_I[k]}${VT_NM[k]}</b><small>${K && k ? 'un ordre s’en sert' : t}</small></button>`).join('');
     if (seg._h !== h) { seg._h = h; seg.innerHTML = h; } seg.style.setProperty('--u', cvCol(d));
   }
   const hu = d && CV.styOpen && ['W1', 'D1'].includes(cvStyAll(d) ? CV.styU || d.ut : d.ut); h0.classList.toggle('hide', !hu); if (hu) { const b = h0.firstChild; b.classList.toggle('on', vtHaloOn()); b.setAttribute('aria-checked', vtHaloOn()); b.style.setProperty('--u', cvCol({ ut: cvStyAll(d) ? CV.styU || d.ut : d.ut, type: 'h' })); }
   /* ce qui est de côté ou en construction, sur cet instrument */
-  const L = CV.drAll && CV.bars.length ? cvDrList() : [], K = L.some(q => q.st) ? vtBound() : null, r = CV_UTS.indexOf(CV.ut), of = (s, f) => L.filter(q => vtSt(q, K) === s && f(q)), nb = of('b', q => q.ut === CV.ut).length, nr = of('r', q => q.ut === CV.ut).length, A = of('a', q => CV_UTS.indexOf(q.ut) <= r), on = A.length ? vtAwake() : null, W = A.filter(q => on.has(q.id)), q = L.length ? vtLeft() : (VT.q = null);
+  const L = CV.drAll && CV.bars.length ? cvDrList() : [], K = L.some(q => q.st) ? vtBound() : null, r = CV_UTS.indexOf(CV.ut), of = (s, f) => L.filter(q => vtSt(q, K) === s && f(q)), nb = of('b', q => q.ut === CV.ut).length, nr = of('r', q => q.ut === CV.ut).length, A = of('a', q => vsI(q) <= r), on = A.length ? vtAwake() : null, W = A.filter(q => on.has(q.id)), q = L.length ? vtLeft() : (VT.q = null);
   const one = (k, ic, t, act, off) => `<button type="button" data-vtb="${k}"><span>${ic}${t}</span>${off ? '' : `<b>${act}</b>`}</button>`, two = (nb || nr) && A.length, all = CV.vtAll === CV.inst;
   let h = '';
   if (q) h = `<div class="q"><span>${VT_I['']}${q.t}</span><button type="button" data-vtb="ok">Garder</button><button type="button" class="go" data-vtb="old">Mettre en ancien</button></div>`;

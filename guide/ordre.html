@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>Passer un ordre · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>Passer un ordre</h1>
+<p class="lead">Le ticket envoie de vrais ordres à cTrader. Tu règles quatre cases, puis tu maintiens le bouton.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#entree">L’entrée</a><a href="#ligne">Sur une ligne</a><a href="#stop">Le stop</a><a href="#sortie">La sortie</a><a href="#lot">Le lot</a><a href="#envoyer">Envoyer</a><a href="#reserve">En réserve</a><a href="#robot">Appli fermée</a><a href="#coince">Ça coince</a></nav>
+
+<h2 id="ecran">Le ticket</h2>
+<figure><img src="img/t-ticket.png" width="896" height="628" loading="lazy" alt="Le ticket d’ordre, avec cinq repères numérotés"></figure>
+<ol class="n"><li>L’aide sur le réglage ouvert.</li><li>Le sens. Le prix affiché est celui du moment.</li><li>Stop, entrée, objectif. Touche une case : son réglage s’ouvre, un seul à la fois.</li><li>Le lot, et en dessous le maximum permis.</li><li>Le bouton résume tout. Il se maintient, il ne se touche pas.</li></ol>
+
+<h2 id="entree">L’entrée</h2>
+<figure><img src="img/t-entree.png" width="896" height="828" loading="lazy" alt="Les trois façons d’entrer"></figure>
+<ul><li><b class="q">Au marché</b> : tout de suite, au prix du moment.</li><li><b class="q">À un prix</b> : l’ordre attend chez cTrader, même appli fermée. L’appli choisit seule entre ordre limite et ordre stop.</li><li><b class="q">Sur une ligne</b> : l’entrée suit un de tes traits.</li></ul>
+<p>Avec un ordre stop, si le prix saute de plus d’un quart de la distance de ton stop, tu n’entres pas.</p>
+
+<h2 id="ligne">Entrer sur une ligne</h2>
+<div class="way"><div class="k3"><svg viewBox="0 0 96 64" fill="none" stroke="#e8eef7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 50h80" stroke="#6fb2ff" stroke-dasharray="4 5"/><path d="m10 10 16 20 8-7 14 26 12-18 8 7 18-24"/><circle cx="48" cy="49" r="4.500" fill="#6fb2ff" stroke="none"/></svg><p><b>Contact</b> Le prix touche ta ligne : tu entres au prix de la ligne.</p></div></div>
+<div class="way"><div class="k3"><svg viewBox="0 0 96 64" fill="none" stroke="#e8eef7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 25h80" stroke="#6fb2ff" stroke-dasharray="4 5"/><path d="m8 52 12-24 11 18 12-17 11 12 12-14"/><path d="M77 3v31"/><rect x="71.500" y="7" width="11" height="22" rx="1.500" fill="#6fb2ff" stroke="none"/></svg><p><b>Cassure</b> Une bougie clôture de l’autre côté : tu entres au marché, pas au prix de la ligne.</p></div></div>
+<div class="way"><div class="k3"><svg viewBox="0 0 96 64" fill="none" stroke="#e8eef7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 34h80" stroke="#6fb2ff" stroke-dasharray="4 5"/><path d="m10 56 14-13 9 9 17-32 14 14 24-20"/><circle cx="64" cy="34" r="4.500" fill="#6fb2ff" stroke="none"/></svg><p><b>Retour</b> Une bougie clôture de l’autre côté, puis le prix revient toucher la ligne. Pas de retour, pas de position.</p></div></div>
+<p>Les dessins montrent un achat. À la vente, c’est l’inverse.</p>
+<figure><img src="img/t-ligne.png" width="896" height="930" loading="lazy" alt="Le réglage d’une entrée sur une ligne, avec trois repères"></figure>
+<ol class="n"><li>La façon d’entrer. <b class="q">Cassure</b> n’est jamais choisie à ta place.</li><li>Au contact : à partir de quel passage. Pour les deux autres : l’unité de temps de la bougie qui doit clôturer.</li><li>Jusqu’à quand l’entrée reste valable, et qui la surveille.</li></ol>
+<h3>En cassure, rien ne part si</h3>
+<ul><li>le prix est déjà plus loin de la ligne que la distance de ton stop ;</li><li>la bougie a clôturé depuis plus de 5 minutes ;</li><li>le prix est revenu de l’autre côté, ou a déjà atteint ton objectif.</li></ul>
+<h3>Un écart achat-vente trop grand</h3><p>S’il dépasse le quart de ton stop, l’entrée sur ligne attend qu’il se calme.</p>
+<h3 id="fin">Quand la ligne finit</h3>
+<ul><li>Oblique, canal : ils continuent tout seuls pour ton ordre.</li><li>Triangle, biseau : à la pointe, l’entrée qui attend se désactive.</li><li>Position déjà ouverte : le stop et l’objectif restent au dernier prix. Un suiveur continue.</li></ul>
+<h3>Tu déplaces une ligne qui porte un ordre</h3><p>L’appli te demande d’abord : <b class="q">Laisser en place</b> ou <b class="q">Déplacer l’ordre</b>. Sans réponse, l’ordre ne bouge pas.</p>
+
+<h2 id="stop">Le stop</h2>
+<ul><li>Il est obligatoire : sans stop, l’ordre ne part pas.</li><li>Il peut être à un prix, ou posé sur une de tes lignes.</li><li><b class="q">Respiration</b> : quelques points derrière la ligne, pour laisser passer les mèches.</li></ul>
+<div class="box"><p><b>Entrée et stop sur deux lignes qui s’écartent</b></p><p>Le stop reste sur sa ligne et le lot baisse, pour garder le même risque. Au lot minimum, l’appli accepte jusqu’à un quart de risque en plus. Au-delà, l’entrée est retirée et l’appli te le dit.</p></div>
+<p>Une fois en position, un stop posé sur une ligne ne fait que se rapprocher. Il ne recule jamais tout seul.</p>
+
+<h2 id="sortie">La sortie</h2>
+<figure><img src="img/t-sortie.png" width="896" height="978" loading="lazy" alt="Les façons de sortir et l’heure de sortie"></figure>
+<ul><li><b class="q">Objectif fixe</b> : la position se ferme à ce prix.</li><li><b class="q">Suiveur</b> : le stop suit le meilleur prix, à la distance que tu choisis.</li><li><b class="q">BE puis suiveur</b> : le stop va d’abord à ton prix d’entrée, puis il suit.</li></ul>
+<p>1 R, c’est la distance entre ton entrée et ton stop au départ.</p>
+<p><b class="q">Sortie au plus tard</b> ferme la position à l’heure choisie, même si rien n’a été touché.</p>
+
+<h2 id="lot">Le lot</h2>
+<figure><img src="img/t-lot.png" width="896" height="732" loading="lazy" alt="Le réglage du lot, avec le bouton max"></figure>
+<p>« max » donne le plus gros lot permis par ton risque, avec ce stop. Tu peux aller au-dessus, mais c’est hors de tes règles : l’appui passe à 2 secondes.</p>
+<div class="box"><p><b>Après deux gains de suite</b></p><p>Sans fiche, ton maximum est divisé par deux. Avec une fiche préparée, il ne change pas.</p></div>
+<div class="box"><p><b>Après une perte, en gage, hors de ton plan du jour, ou à une heure inhabituelle</b></p><p>Ton droit est divisé par deux, avec ou sans fiche. Le ticket écrit la raison.</p></div>
+
+<h2 id="envoyer">Envoyer</h2>
+<figure><img src="img/t-hors.png" width="896" height="852" loading="lazy" alt="Un ordre sans fiche : l’alerte, puis le bouton entouré d’orange"></figure>
+<ol class="n"><li>Ce qui sort de tes règles ou de ta fiche est écrit ici.</li><li>Dans ce cas, le bouton est entouré d’orange et demande 2 secondes au lieu de 0,8.</li></ol>
+<h3>Sans fiche</h3><p>Trois questions passent d’abord : où est le prix, ce qu’il fait, ce qui te pousse. La position comptera « non préparée ». <b class="q">Préparer plutôt</b> t’emmène à la fiche avec tes réponses.</p>
+<h3>Pas de réponse de cTrader</h3><p>Ton ordre est peut-être passé. L’appli vérifie, et bloque un nouvel envoi pendant 45 secondes, pour ne jamais en envoyer deux.</p>
+<h3>Deux entrées en sens contraire</h3><p><b class="q">Une seule des deux</b> : la première qui part retire l’autre. C’est décoché au départ.</p>
+
+<h2 id="reserve">En réserve</h2>
+<figure><img src="img/t-reserve.png" width="896" height="820" loading="lazy" alt="Il manque de la place : mettre en réserve, ou poser quand même"></figure>
+<p>Ce choix apparaît quand l’entrée dépasserait ta ligne d’arrêt du jour, avec ce qui est déjà en cours.</p>
+<ul><li><b class="q">Mettre en réserve</b> : l’entrée ne peut pas partir. Elle s’arme seule quand il y a la place, par exemple quand une position passe à break even.</li><li>« Poser quand même » : 2 secondes d’appui, au-delà de ta ligne d’arrêt.</li></ul>
+<p>Elle ne s’arme pas si ta journée est arrêtée, si tu es en pause après une perte, à l’état chaud ou en gage, si ton nombre de positions du jour est atteint, ou si le prix est déjà passé. Le lendemain, elle te demande d’abord si elle est toujours valable.</p>
+
+<h2 id="robot">Appli fermée</h2>
+<div class="tw"><table><tr><th>Quoi</th><th>Appli fermée</th></tr>
+<tr><td>Stop et objectif à un prix</td><td>Gardés par cTrader</td></tr>
+<tr><td>Ordre à un prix</td><td>Gardé par cTrader</td></tr>
+<tr><td>Suiveur déjà démarré</td><td>Continue chez cTrader</td></tr>
+<tr><td>Entrée sur une ligne, réserve, BE puis suiveur, sortie à l’heure</td><td>Seulement si le robot tourne, dans une version assez récente</td></tr></table></div>
+<p>Le ticket te dit qui surveille : « par le robot » ou « appli ouverte ». Fie-toi à ce qui est écrit là.</p>
+
+<h2 id="coince">Ça coince</h2>
+<h3>Le bouton est gris</h3><p>Il manque quelque chose, et c’est écrit dessus : le sens, le lot, le stop, ou un niveau du mauvais côté.</p>
+<h3>« Prix très loin du marché »</h3><p>Souvent une virgule mal placée. Vérifie tes trois prix.</p>
+<h3>« Compte réel : ordres désactivés »</h3><p>Il faut l’autoriser toi-même dans Réglages.</p>
+<h3>L’appui n’a rien envoyé</h3><p>Tu as relâché trop tôt, ou quelque chose est passé hors de tes règles pendant l’appui. Relis la ligne au-dessus du bouton, puis recommence.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>

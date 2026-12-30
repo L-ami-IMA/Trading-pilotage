@@ -51,13 +51,13 @@ function miDraw() {
   x.fillStyle = 'rgba(159,190,228,.17)'; cvRR(x, xa, ya, xb - xa, yb - ya, 3); x.fill(); x.strokeStyle = 'rgba(190,212,240,.55)'; x.lineWidth = 1; x.stroke();
   for (const b of B) { const i = B.indexOf(b), up = b.c >= b.o, xx = X(i); x.fillStyle = x.strokeStyle = up ? CV_COL.cUp : CV_COL.cDown; x.beginPath(); x.moveTo(xx, Y(b.h)); x.lineTo(xx, Y(b.l)); x.lineWidth = .8; x.stroke(); const o = Y(Math.max(b.o, b.c)); x.fillRect(xx - bw * .33, o, Math.max(1, bw * .66), Math.max(1, Y(Math.min(b.o, b.c)) - o)); }
   /* ses traits au propre de cette UT et des plus grandes : la même règle que sur le graphique */
-  const q = CV_UTS.indexOf(u), jt = i => i < n ? B[i].t + P / 2 : B[n - 1].t + (i - n + 1.5) * P;
+  const tF = B[n - 1].t + 2 * P /* bout d'un trait qui suit */, q = CV_UTS.indexOf(u), jt = i => i < n ? B[i].t + P / 2 : B[n - 1].t + (i - n + 1.5) * P;
   for (const d of cvDrList()) {
-    if (!vtLn(d) || d.st || CV_UTS.indexOf(d.ut) > q) continue; x.strokeStyle = x.fillStyle = cvCol(d); x.lineWidth = d.id === CV.sel ? 2 : 1.2;
-    if (cvIsBox(d)) { const z = bxR(d), a = Math.max(0, X(iT(z.t0))), b = d.ext ? W : Math.min(W, X(iT(z.t1))); if (b > a) { x.globalAlpha = .35; x.fillRect(a, Y(z.hi), b - a, Math.max(1.5, Y(z.lo) - Y(z.hi))); x.globalAlpha = 1; } continue; }
+    if (!vtLn(d) || d.st || vsI(d) > q) continue; x.strokeStyle = x.fillStyle = cvCol(d); x.lineWidth = d.id === CV.sel ? 2 : 1.2;
+    if (cvIsBox(d)) { const z = bxR(d), a = Math.max(0, X(iT(z.t0))), b = d.ext ? W : Math.min(W, X(iT(svOn(d) ? Math.max(z.t1, tF) : z.t1))); if (b > a) { x.globalAlpha = .35; x.fillRect(a, Y(z.hi), b - a, Math.max(1.5, Y(z.lo) - Y(z.hi))); x.globalAlpha = 1; } continue; }
     for (const e of cvEdges(d)) {
-      if (e.type === 'h') { const y = Y(e.a.p); if (y < 0 || y > H) continue; x.beginPath(); x.moveTo(e.t1 ? Math.max(0, X(iT(e.a.t))) : 0, y); x.lineTo(e.t1 ? Math.min(W, X(iT(e.t1))) : W, y); x.stroke(); continue; }
-      const ck = [e.id, e.a.t, e.a.p, e.b.t, e.b.p, e.ka, e.kb, e.ext, cvCut(e), B[0].t, B[n - 1].t, u, CV.inst].join(); let G = MI.L.get(ck); if (!G) { G = []; for (let i = 0, cut = cvCut(e); i < n + FW && !(cut && jt(i) > cut + P); i++) { const v = lnAt(e, jt(i), CV.inst); if (Number.isFinite(v)) { if (G.length < 2) G.push([i, v]); else G[1] = [i, v]; } } if (MI.L.size > 120) MI.L.clear(); MI.L.set(ck, G); }
+      if (e.type === 'h') { const y = Y(e.a.p); if (y < 0 || y > H) continue; x.beginPath(); x.moveTo(e.t1 ? Math.max(0, X(iT(e.a.t))) : 0, y); x.lineTo(e.t1 ? Math.min(W, X(iT(svOn(e) ? Math.max(e.t1, tF) : e.t1))) : W, y); x.stroke(); continue; }
+      const ck = [e.id, e.a.t, e.a.p, e.b.t, e.b.p, e.ka, e.kb, e.ext, e.fw, cvCut(e), B[0].t, B[n - 1].t, u, CV.inst].join(); let G = MI.L.get(ck); if (!G) { G = []; for (let i = 0, cut = cvCut(e); i < n + FW && !(cut && jt(i) > cut + P) && !(i > n + 1 && e.type === 'seg' && !e.tip && cvExt(e) < 1 && svOn(e) && !cvLong(e)); i++) { const v = lnAt(e, jt(i), CV.inst); if (Number.isFinite(v)) { if (G.length < 2) G.push([i, v]); else G[1] = [i, v]; } } if (MI.L.size > 120) MI.L.clear(); MI.L.set(ck, G); }
       if (G.length < 2) continue; x.beginPath(); x.moveTo(X(G[0][0]), Y(G[0][1])); x.lineTo(X(G[1][0]), Y(G[1][1])); x.stroke(); /* droite entre ses deux bouts visibles, comme sur le graphique */
     }
   }

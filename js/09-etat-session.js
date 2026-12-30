@@ -165,13 +165,15 @@ function tiltCost() {
   const sc = done.filter(t => !processScore(t).pending);
   return { n: done.length, pnl, r, wr: Math.round(100 * done.filter(t => Number(t.close.pnl) > 0).length / done.length), sc: sc.length, ok: sc.filter(t => processScore(t).n === 5).length };
 }
+/* « 0/2 conformes » sous « tes 4 derniers trades » se lisait comme une erreur (30/12) : un trade sans bilan n'est pas encore jugé, on le dit */
+const confTxt = (ok, sc, n) => `${ok} conforme${ok > 1 ? 's' : ''} sur ${sc}${sc < n ? ` jugé${sc > 1 ? 's' : ''}` : ''}`;
 function pauseSasHtml() {
   const lp = pauseLeft(), ll = lossPauseLeft(), left = Math.max(lp, ll);
   if (!left) return '';
   const tot = lp >= ll ? cfgN('pause') : cfgN('lossPause'), pr = Math.max(0, Math.min(1, left / tot)), Rr = 52, C = 2 * Math.PI * Rr;
   const c = tiltCost();
   /* ce que ces moments t'ont coûté : en discipline d'abord, le R ensuite, jamais l'argent */
-  const cost = c ? `<div class="sas-cost ${c.ok < c.n ? 'bad' : ''}"><small>Tes ${c.n} dernier${c.n > 1 ? 's' : ''} trade${c.n > 1 ? 's' : ''} pris en état chaud ou juste après une perte</small><b>${c.sc ? `${c.ok}/${c.sc} conformes` : '—'}</b><span>${fmtR(c.r)} au total</span></div>`
+  const cost = c ? `<div class="sas-cost ${c.ok < c.sc ? 'bad' : ''}"><small>Tes ${c.n} dernier${c.n > 1 ? 's' : ''} trade${c.n > 1 ? 's' : ''} pris en état chaud ou juste après une perte</small><b>${c.sc ? confTxt(c.ok, c.sc, c.n) : 'Pas encore jugés'}</b><span>${fmtR(c.r)} au total</span></div>`
     : '<p class="hint" style="margin:8px 0 0;text-align:center">Pas encore d’historique en état chaud : chaque pause respectée construit le tien.</p>';
   return `<div class="sas">
     <div class="sas-breath"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${Rr}" class="sb-bg"/><circle cx="60" cy="60" r="${Rr}" class="sb-fg" stroke-dasharray="${(C * pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
@@ -295,7 +297,10 @@ function execBreaches(t, atTs, liveOpt) {
   const left = pauseAt(at), ll = lossPauseAt(at, t.id), ls = lossStreakAt(at, t.id);
   if (left > 0) out.push(`pause active (${left} min)`);
   if (ll > 0) out.push(`pause après perte (${ll} min)`);
-  if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
+  const lk = (t.scalp && !t.scalp.z) || (t.auto && t.auto.from === 'ext') ? scLockAt(at) : null; /* scalps bloqués (85) : hors de Cran, l'appli ne peut pas empêcher, elle sanctionne */
+  if (lk) out.push(t.scalp ? `${lk} : scalp sans zone préparée` : `${lk} : position ouverte hors de Cran pendant le blocage`);
+  if (t.scalp && t.scalp.z && Math.max(t.scalp.z.lo - num(t.tEntryActual), num(t.tEntryActual) - t.scalp.z.hi) > .25 * t.scalp.sl) out.push('scalp pris hors de ta zone'); /* le prix a pu glisser à l'envoi : jusqu'à un quart du stop, ce n'est pas toi */
+  if (cfg0('streak') && ls >= cfg0('streak') && !(t.scalp && t.scalp.z)) out.push(`série de ${ls} pertes`);
   const log = (settings.dayLog || {})[k];
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push(log.vol ? 'journée arrêtée par toi' : 'journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');

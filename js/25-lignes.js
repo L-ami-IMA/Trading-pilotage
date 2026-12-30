@@ -58,7 +58,7 @@ function lnAt(d, t, inst) {
   if (d.type === 'h') return d.a.p;
   if (d.type !== 'seg') return NaN;
   const ab = lnOpenMs(d.a.t, d.b.t, inst); if (!ab) return NaN;
-  const u = lnOpenMs(d.a.t, t, inst) / ab, e = cvExt(d), ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, Number(d.kb) || 1);
+  const u = lnOpenMs(d.a.t, t, inst) / ab, e = cvExt(d) < 1 && !d.tip && svOn(d) ? 1 : cvExt(d) /* il suit le prix (84) : il se lit jusqu'où il se voit */, ka = Math.min(0, Number(d.ka) || 0), kb = Math.max(1, Number(d.kb) || 1);
   if ((u < ka - 1e-9 && e < 2) || (u > kb + 1e-9 && e < 1)) return NaN;
   return d.a.p + (d.b.p - d.a.p) * u;
 }

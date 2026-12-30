@@ -169,6 +169,7 @@ function ppModes() {
   $('prepPos').querySelectorAll('.pp-mode [data-v]').forEach(b => { const v = b.dataset.v; b.classList.toggle('out', !cur && O.includes(v)); setHtml(b, `<b>${v}</b><small>${esc(styFrameTxt(v)).replace(/(\d)\.(\d)/g, '$1,$2').replace(' · ', '<br>')}</small>`); });
   /* ce que l'objectif exclut est pâli (souvent plusieurs modes vont, donc rien n'est proposé), toujours choisissable ; une fois choisi, ce que ce mode demande de lire et qui ne l'est pas encore */
   const miss = cur ? (UT_PRIO[cur] || []).filter(k => !(newPUT[k] || {}).trend) : [], t = cur ? miss.length ? `${cur} : ${miss.join(', ')} pas encore ${miss.length > 1 ? 'lues' : 'lue'}.` : '' : O.length ? `À ${frN(r, 1).replace(',0', '')} R, ton objectif sort du cadre ${O.join(' et ')}.` : '';
+  scZDraw();
   setHtml($('utModeHint'), t ? esc(t) + (miss.length ? ' <button type="button" class="linkbtn" data-ppmiss>Les lire</button>' : '') : '');
 }
 $('utModeHint').addEventListener('click', e => { if (!e.target.closest('[data-ppmiss]')) return; ordVib(8); const k = (UT_PRIO[ppV('tMode')] || []).find(k => !(newPUT[k] || {}).trend); setPTab('uts', true); const b = k && utBlk('p', k); if (b) { b.scrollIntoView({ block: 'center', behavior: 'smooth' }); ppFlash(b); } });

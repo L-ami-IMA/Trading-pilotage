@@ -2,7 +2,7 @@
    15. PHOTOGRAPHIE DE PRÉPARATION (figée) ET QUATRE VERDICTS
    ========================================================================== */
 const SNAP_LABELS = {
-  tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tEntryType: "Type d'entrée",
+  tInstrument: 'Instrument', tDirection: 'Direction', tMode: 'Mode', tScZ: 'Zone de scalp', tEntryType: "Type d'entrée",
   tUT1: 'UT contexte', tUT2: 'UT configuration', tUT3: 'UT exécution', tActivation: 'Activation', tUrge: 'Envie d’agir',
   tLotPlan: 'Lot prévu', tRisk: 'Risque max', tLoss: 'Perte au stop ($)', tGain: 'Gain visé ($)', tProba: 'Avantage perçu', tConv: 'Convergence déclarée', tEntryPlan: 'Entrée prévue', tStop: 'Stop', tTarget: 'Objectif', tExitMode: 'Sortie prévue', tTrailD: 'Distance du suiveur (R)', tBeR: 'Break even à (R)', tTrailAt: 'Suiveur activé à (R)',
   tContext: 'Contexte', tSetup: 'Configuration', tFractal: 'Lecture fractale', tAnticip: 'Mouvement attendu',
@@ -273,7 +273,7 @@ function topWeakness(days = 30) {
     ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad'],
     ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure)],
     ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k))],
-    ['position saisie après coup', t => t.source === 'retro'],
+    ['position saisie après coup', t => t.source === 'retro' && !t.scalp],
     ['position impulsive', t => t.tPrep === 'impulse'],
     ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k))],
     ['stop éloigné après l’entrée', stopWidened],
@@ -339,7 +339,7 @@ const WEAK = [
   ['pas fier de mon respect du risque', t => t.close?.pride?.risk === 'bad', 'Ne pas dépasser le lot suggéré.'],
   ['profit latent rendu au marché', t => t.tLatent === 'profit' && ['gave', 'lost'].includes(t.tSecure), 'Poser le break even dès que le profit latent le permet.'],
   ['entrée dictée par revanche / peur / impatience', t => (t.tSelf || []).some(k => ['dominated', 'revenge', 'fomo', 'impatience', 'bored', 'quickgain'].includes(k)), 'Pas d’entrée en mode casino : relevé d’état avant chaque entrée.'],
-  ['position saisie après coup', t => t.source === 'retro', 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
+  ['position saisie après coup', t => t.source === 'retro' && !t.scalp, 'Prépare la position avant d’entrer, même 30 secondes de fiche.'],
   ['position impulsive', t => t.tPrep === 'impulse', 'Pause avant toute entrée non écrite : relevé d’état puis fiche.'],
   ['gestion dictée par cupidité / ego / peur', t => (t.tSelfG || []).some(k => ['greed', 'ego', 'fear', 'hope', 'stubborn', 'panic', 'impatience'].includes(k)), 'Fixer à l’avance quand je touche à la position, et m’y tenir.'],
   ['stop éloigné après l’entrée', stopWidened, 'Le stop ne s’éloigne jamais : il se rapproche ou il est touché.'],
@@ -365,7 +365,7 @@ const COMMIT = [
   ['stop', '🧭', 'Ne jamais éloigner mon stop', t => !stopWidened(t)],
   ['adds', '➕', 'Aucun renfort hors règle', t => !addViolation(t)],
   ['limits', '🛑', 'Aucune entrée hors limites', t => !(t.execBreach || []).length],
-  ['prep', '📸', 'Préparer avant d’entrer', t => t.source !== 'retro' && !!t.snapshot?.preExec && !t.snapshot?.legacy],
+  ['prep', '📸', 'Préparer avant d’entrer', t => t.scalp ? null : t.source !== 'retro' && !!t.snapshot?.preExec && !t.snapshot?.legacy],
   ['lot', '⚖️', 'Jamais plus que le lot prévu', t => !lotOverPlan(t)],
   ['proba', '📈', 'Seulement mes setups à forte proba', t => t.tProba ? t.tProba === 'high' : null],
   ['seq', '🔁', 'Pas d’entrée juste après une perte ou un coup d’émotion', t => !riskContext(execTsOf(t), t.id).length],

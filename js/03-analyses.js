@@ -15,6 +15,6 @@ function anaMarketHtml(a) {
   const head = rated.length ? `Scénario validé par <b>${ok}/${rated.length}</b> position${rated.length > 1 ? 's' : ''}` : `<b>${wins}/${done.length}</b> position${done.length > 1 ? 's' : ''} gagnante${wins > 1 ? 's' : ''}`;
   const sc = done.filter(t => !processScore(t).pending), conf = sc.filter(t => processScore(t).n === 5).length;
   const tone = rated.length ? (ok / rated.length >= .67 ? 'ok' : ok ? 'warn' : 'bad') : '';
-  return `<div class="rmkt ${tone}">${head}${sc.length ? ` · <b class="${conf === sc.length ? 'tc-ok' : 'tc-bad'}">${conf}/${sc.length} conformes</b>` : ''}${rs.length ? ` · ${fmtR(sumR)} au total` : ''}${ps.length > done.length ? ` · ${ps.length - done.length} en cours` : ''}</div>`;
+  return `<div class="rmkt ${tone}">${head}${sc.length ? ` · <b class="${conf === sc.length ? 'tc-ok' : 'tc-bad'}">${confTxt(conf, sc.length, done.length)}</b>` : ''}${rs.length ? ` · ${fmtR(sumR)} au total` : ''}${ps.length > done.length ? ` · ${ps.length - done.length} en cours` : ''}</div>`;
 }
 /* la page d'une idée : 66-lire-idee.js */

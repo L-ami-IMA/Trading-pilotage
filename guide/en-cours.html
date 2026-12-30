@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>En cours · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>En cours</h1>
+<p class="lead">Tout ce qui est ouvert, et tout ce qui peut encore partir. C’est l’onglet à côté d’« Ordre ».</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#position">Une position</a><a href="#boutons">Les boutons</a><a href="#etats">Ce qui attend</a><a href="#retirer">Retirer</a><a href="#robot">Appli fermée</a><a href="#arret">Ligne d’arrêt</a><a href="#coince">Ça coince</a></nav>
+
+<h2 id="position">Une position ouverte</h2>
+<figure><img src="img/e-position.png" width="896" height="900" loading="lazy" alt="Une position ouverte, avec cinq repères numérotés"></figure>
+<ol class="n"><li>Ta ligne d’arrêt du jour : ce qui est déjà exposé, et ce qui reste disponible.</li><li>Le résultat maintenant, en R puis en argent.</li><li>Le chemin du prix entre ton stop et ton objectif. Le rond blanc, c’est le prix.</li><li>Les réglages de la position.</li><li>Fermer la moitié, ou tout. Maintiens le bouton.</li></ol>
+<div class="box"><p><b>Exposé</b> : ce que tu perdrais si le stop d’aujourd’hui était touché. À break even, c’est zéro, et la place redevient disponible. Un gain n’agrandit jamais ta ligne d’arrêt.</p></div>
+
+<h2 id="boutons">Les boutons</h2>
+<h3>Break even</h3><p>Le stop va à ton prix d’entrée. Si tu n’es pas encore en gain, l’appli refuse : il te sortirait tout de suite.</p>
+<h3>Suiveur</h3>
+<figure><img src="img/e-suiveur.png" width="896" height="796" loading="lazy" alt="Le réglage du suiveur"></figure>
+<ul><li><b class="q">Une fois en gain</b> : il démarre quand ton gain vaut la distance choisie. L’appli doit être ouverte à ce moment-là.</li><li><b class="q">Dès maintenant</b> : il suit tout de suite.</li></ul>
+<p>Une fois parti, c’est cTrader qui le fait suivre, même appli fermée. Il ne recule jamais. Si tu l’arrêtes, le stop reste où il est.</p>
+<h3>Stop / TP</h3><p>Rapprocher le stop est permis. L’éloigner n’est pas bloqué, mais c’est compté comme un écart : ta journée est terminée, et ton droit d’exposition descend d’un palier.</p>
+<h3>Mon plan</h3><p>Il apparaît quand ta fiche prévoit un suiveur. Il relance la sortie écrite dans la fiche.</p>
+<h3>Clôturer</h3><p>La sortie que tu avais prévue s’affiche au-dessus des boutons. <b class="q">Clôturer ½</b> n’est pas possible au lot minimum. Après une clôture à la main, l’appli te demande pourquoi, en une touche. Tu peux passer.</p>
+
+<h3 id="comportement">Comportement maintenant</h3><p>Sur la carte de l’Accueil, et dans la fiche. Tu notes en une touche ce que tu ressens et ce qui te démange, pendant la position. Tu le retrouves dans ton bilan.</p>
+
+<h2 id="etats">Ce qui attend</h2>
+<figure><img src="img/e-attentes.png" width="896" height="1344" loading="lazy" alt="Une position, un ordre à un prix, deux entrées sur une ligne et une en réserve"></figure>
+<p>À partir de deux, chacune tient sur une ligne. Touche-la pour ouvrir sa carte.</p>
+<div class="way"><b>Attend un prix</b><small>L’ordre est posé chez cTrader. Il part seul quand le prix arrive, même appli fermée.</small></div>
+<div class="way"><b>Attend ta ligne</b><small>L’entrée suit un de tes traits. Sa carte dit « Même appli fermée » si le robot surveille, sinon « Tant que l’appli est ouverte ».</small></div>
+<div class="way"><b>En réserve</b><small>Il manque de la place sous ta ligne d’arrêt. Elle ne peut pas partir. Elle s’arme seule quand la place revient.</small></div>
+<h3>La réserve dit pourquoi elle attend</h3>
+<ul><li>« Il manque… » : pas encore assez de place.</li><li><b class="q">En pause</b> : pause après une perte, état chaud, gage, journée arrêtée, ou maximum de positions atteint.</li><li><b class="q">Trop tard pour s’armer seule</b> : le prix est déjà passé. <b class="q">La revoir</b> rouvre le ticket.</li><li>Mise un autre jour : elle attend ton <b class="q">Oui, toujours valable</b>.</li></ul>
+<p>S’il y en a plusieurs, <b class="q">En premier</b> choisit celle qui s’armera d’abord.</p>
+<h3 id="fin">Quand la ligne finit</h3><p>À la pointe d’un triangle ou d’un biseau, l’entrée qui attend se désactive. Une oblique ou un canal continue tout seul. Pour une position ouverte, le stop et l’objectif restent au dernier prix.</p>
+
+<h2 id="retirer">Retirer une entrée</h2>
+<p>Ouvre sa carte, puis maintiens <b class="q">Annuler l’ordre</b>, <b class="q">Désarmer</b> ou <b class="q">Retirer</b>. L’appli relit cTrader avant de te dire que c’est fait.</p>
+
+<h2 id="robot">Appli fermée</h2>
+<div class="tw"><table><tr><th>Quoi</th><th>Appli fermée</th></tr>
+<tr><td>Stop et objectif d’une position</td><td>Gardés par cTrader, au dernier prix</td></tr>
+<tr><td>Attend un prix</td><td>Gardé par cTrader</td></tr>
+<tr><td>Attend ta ligne, en réserve</td><td>Seulement si le robot s’en occupe : c’est écrit sur la carte</td></tr>
+<tr><td>Stop ou objectif qui suit une ligne</td><td>Le robot le fait suivre. Sans lui, il s’arrête au dernier prix.</td></tr></table></div>
+<div class="box"><p><b>Dans cTrader, tu verras parfois de petits ordres très loin du prix.</b></p><p>Ce sont les consignes laissées au robot. N’y touche pas : en supprimer un, c’est retirer l’entrée ou le réglage qu’il porte.</p></div>
+
+<h2 id="arret">Ta ligne d’arrêt est touchée</h2>
+<ul><li>Les entrées qui attendaient sont retirées, pour que la journée s’arrête vraiment.</li><li>Tes positions ouvertes restent, avec leur stop.</li><li>L’Accueil garde les entrées désarmées pendant 7 jours. <b class="q">Revoir et réarmer</b> n’apparaît que si elles sont encore valables, et jamais le jour même.</li></ul>
+<p>Appli fermée, c’est le robot qui le fait. S’il ne tourne pas, elles sont retirées à la réouverture.</p>
+
+<h2 id="coince">Ça coince</h2>
+<h3>« Sans stop »</h3><p>L’appli ne peut pas calculer ce que tu risques. Pose un stop avec <b class="q">Stop / TP</b>.</p>
+<h3>« Robot arrêté »</h3><p>Ce qu’il surveillait ne l’est plus que tant que l’appli est ouverte. Relance-le depuis cTrader sur ton téléphone.</p>
+<h3>Une position que tu n’as pas prise ici</h3><p>Elle est comptée quand même. Si elle n’a pas de fiche, l’Accueil te demande d’où elle vient.</p>
+<h3>« Pas de réponse de cTrader »</h3><p>L’appli vérifie avant tout nouvel envoi. Attends qu’elle te dise ce qu’il en est.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>

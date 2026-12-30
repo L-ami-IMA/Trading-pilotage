@@ -122,7 +122,7 @@ function processScore(t) {
   const sf = t.snapshot?.fields || {}, d = sgn(t.tDirection), S = v => String(v ?? '').trim();
   const s0 = num(stop0(t)), s1 = num(t.tStop), lotP = num(sf.tLotPlan || t.tLotPlan), lotA = num(t.tLotFirst || t.tLotActual);
   const items = [
-    ['Préparée avant l’entrée, dans tes limites', t.source !== 'retro' && !!t.snapshot && !t.snapshot.legacy && !!t.snapshot.preExec && !(t.execBreach || []).length],
+    t.scalp ? ['Scalp dans tes limites', !(t.execBreach || []).length] : ['Préparée avant l’entrée, dans tes limites', t.source !== 'retro' && !!t.snapshot && !t.snapshot.legacy && !!t.snapshot.preExec && !(t.execBreach || []).length],
     ['Stop jamais éloigné', !stopWidened(t)],
     ['Lot ≤ lot prévu', !(Number.isFinite(lotP) && Number.isFinite(lotA) && lotA > lotP + 1e-9)],
     ['Renforts conformes', addsConform(t)],

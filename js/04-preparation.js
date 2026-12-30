@@ -107,7 +107,7 @@ function updatePrepareStatus() {
   if (gate && fuWait()) need(false, 'ce que tu attends');
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
-  else if (gate && sitsNow({}).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
+  else if (gate && sitLive(sitsNow({})).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
   if (gate && dayStopLine() && dayLoss(ds) >= dayStopLine()) viol.push('ligne d’arrêt du jour atteinte (perte + risque ouvert)');
   if (gate && dayMaxPos() && ds.n >= dayMaxPos()) viol.push('max positions du jour');
   if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) viol.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
