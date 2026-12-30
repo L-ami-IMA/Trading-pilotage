@@ -45,7 +45,7 @@ function mfStart() {
   if (q.t0 || !mfReady()) return;
   q.t0 = now; q.still = matchMedia('(prefers-reduced-motion:reduce)').matches; if (!q.t || q.t < 0 || q.t < CV.bars[0].t) return;
   const i = Math.floor(cvIdxT(q.t) + 1e-6), x = cvX(i); if (x > cvPW() * .12 && x < cvPW() - 8) return;
-  CV.off = CV_RM + (CV.bars.length - 1 - i) - cvPW() * .5 / CV.bw; CV.vel = 0; cvClamp(); if (OR.posFit) OR.posFit = null; /* le prix d'aujourd'hui n'a plus à tenir dans l'échelle */
+  CV.off = cvRm() + (CV.bars.length - 1 - i) - cvPW() * .5 / CV.bw; CV.vel = 0; cvClamp(); if (OR.posFit) OR.posFit = null; /* le prix d'aujourd'hui n'a plus à tenir dans l'échelle */
 }
 const mfEase = v => 1 - (1 - Math.max(0, Math.min(1, v))) ** 3;
 /* le voile et le trait : sous les ordres et les prix */

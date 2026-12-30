@@ -62,7 +62,7 @@ async function apMake(j, M) {
 }
 /* l'entrée reste à gauche avec de quoi voir avant ; un niveau très loin est signalé au bord plutôt que d'écraser les bougies */
 function apFrame(a, lv) {
-  const B = CV.bars, n = B.length; if (a) CV.bw = Math.max(1.6, Math.min(cvBwFor(CV.ut), cvPW() * .62 / Math.max(1, n - 1 - cvIdxT(a)))); CV.off = Math.min(0, CV_RM - 78 / CV.bw); /* place pour les noms des niveaux, à droite de la dernière bougie */
+  const B = CV.bars, n = B.length; if (a) CV.bw = Math.max(1.6, Math.min(cvBwFor(CV.ut), cvPW() * .62 / Math.max(1, n - 1 - cvIdxT(a)))); CV.off = Math.min(0, cvRm() - 78 / CV.bw); /* place pour les noms des niveaux, à droite de la dernière bougie */
   const V = B.slice(Math.max(0, Math.floor(cvIdx(0)))); let lo = Math.min(...V.map(b => b.l)), hi = Math.max(...V.map(b => b.h)); const s = hi - lo || 1, z0 = lo - 2 * s, z1 = hi + 2 * s;
   lv.forEach(l => { if (l.p > z0 && l.p < z1) { lo = Math.min(lo, l.p); hi = Math.max(hi, l.p); } }); const g = hi - lo; CV.ym = { mid: (lo + hi) / 2 + g * .05, span: g * 1.26 }; /* un peu d'air en haut : le titre de la photo */
 }

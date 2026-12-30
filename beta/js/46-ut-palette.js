@@ -68,7 +68,7 @@ function upEnter() { /* juste après : ce qu'on a déjà s'affiche tout de suite
 /* remettre sous les yeux la date regardée ; si cette UT ne remonte pas jusque-là, le dire et rester au présent */
 async function upPlace(now) {
   const K = UP.keep; if (!K || K.inst !== CV.inst || !CV.bars.length || CV.bars.ut !== CV.ut) return;
-  const ut = CV.ut, put = () => { const i = cvIdxT(K.t); CV.off = CV.bars.length - 1 - i + CV_RM - cvPW() * .4 / CV.bw; cvClamp(); cvDirty(); };
+  const ut = CV.ut, put = () => { const i = cvIdxT(K.t); CV.off = CV.bars.length - 1 - i + cvRm() - cvPW() * .4 / CV.bw; cvClamp(); cvDirty(); };
   if (CV.bars[0].t <= K.t) { put(); UP.keep = null; return; }
   if (now || CV.loading) return; UP.keep = null; /* pas encore là : cvLoad rappellera */
   for (let n = 0; n < 5 && CV.more && CV.ut === ut && CV.on && CV.bars[0].t > K.t; n++) await cvMore();

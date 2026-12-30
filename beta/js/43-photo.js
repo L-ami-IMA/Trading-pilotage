@@ -125,7 +125,7 @@ function phBar() {
   k.disabled = !CV.bars.length; luSync(); const c = $('cvCam'); if (c) c.disabled = !CV.bars.length;
   /* vue de départ : la sortie d'une position clôturée, ou le moment d'une photo rouverte */
   const g = m ? m.goal : PHO.mark && !PHO.mark.fit ? { t: PHO.mark.t, pad: .3 } : null;
-  if (g && CV.bars.length && CV.bars.inst === CV.inst && CV.bars.ut === CV.ut) { if (m) m.goal = null; else PHO.mark.fit = true; const vis = cvPW() / CV.bw, i = cvIdxT(g.t), back = CV.bars.length - 1 - i; if (back > vis * (1 - g.pad) - CV_RM) { CV.off = back - vis * g.pad; cvClamp(); cvDirty(); } }
+  if (g && CV.bars.length && CV.bars.inst === CV.inst && CV.bars.ut === CV.ut) { if (m) m.goal = null; else PHO.mark.fit = true; const vis = cvPW() / CV.bw, i = cvIdxT(g.t), back = CV.bars.length - 1 - i; if (back > vis * (1 - g.pad) - cvRm()) { CV.off = back - vis * g.pad; cvClamp(); cvDirty(); } }
 }
 function phInstSet(v) { const el = $('tInstrument'); el.value = v; el.dispatchEvent(new Event('input', { bubbles: true })); el.dispatchEvent(new Event('change', { bubbles: true })); }
 async function phKeep() {

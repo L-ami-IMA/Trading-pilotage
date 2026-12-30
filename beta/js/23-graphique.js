@@ -18,7 +18,7 @@ let cvZoomT = 0;
 function cvZoomKeep() { clearTimeout(cvZoomT); const ut = CV.ut, bw = Math.round(CV.bw * 10) / 10; cvZoomT = setTimeout(() => { if (CT) ctSave({ cvZoom: { ...(CT.cvZoom || {}), [ut]: bw } }).catch(() => {}); }, 600); }
 const CV_PT = { SUB: 2127, UNSUB: 2129, SPOT: 2131, LTB_SUB: 2135, LTB_UNSUB: 2136 };
 const CV_N = 400;            /* bougies par chargement */
-const CV_AX = 54, CV_TB = 20, CV_RM = 5; /* largeur de l'échelle de prix, hauteur de l'échelle de temps, marge à droite (en bougies) */
+const CV_AX = 54, CV_TB = 20; /* largeur de l'échelle de prix, hauteur de l'échelle de temps */
 const CV_COL = { up: '#3bc78b', down: '#e6535b', grid: '#15191f', axis: '#7f90a6', cUp: '#2fa074', cDown: '#c94d56', txt: '#edf4fc', bg: '#000000', cross: '#7f93ad' };
 
 var CV = {
@@ -341,8 +341,10 @@ function cvFrame() {
   if (CV.vel && CV.on) CV.raf = requestAnimationFrame(cvFrame);
 }
 const cvPW = () => CV.w - CV_AX, cvPH = () => CV.h - CV_TB;
-const cvX = i => cvPW() - (CV_RM + (CV.bars.length - 1 - i) - CV.off) * CV.bw;
-const cvIdx = x => CV.bars.length - 1 - ((cvPW() - x) / CV.bw - CV_RM + CV.off);
+/* place libre à droite de la dernière bougie, en bougies : un cinquième de la largeur, à tout zoom (30/12 : « un peu trop sur la droite contre l'écran » ; avant, 5 bougies = 15 px seulement en W1, 40 en M15) */
+const cvRm = () => Math.max(5, Math.min(110, cvPW() * .2) / CV.bw);
+const cvX = i => cvPW() - (cvRm() + (CV.bars.length - 1 - i) - CV.off) * CV.bw;
+const cvIdx = x => CV.bars.length - 1 - ((cvPW() - x) / CV.bw - cvRm() + CV.off);
 function cvClamp() {
   const n = CV.bars.length, vis = cvPW() / CV.bw;
   const lo = -vis * 3, hi = Math.max(0, n - 8);
@@ -523,7 +525,7 @@ function cvGestures(cv) {
       if (H || !V) {
         const r = H ? Math.max(dx, 1) / pinch.dx : (Math.hypot(a.x - b.x, a.y - b.y) || 1) / pinch.d;
         CV.bw = Math.max(1.2, Math.min(48, pinch.bw * r)); zoomed = true;
-        CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - mx) / CV.bw + CV_RM;
+        CV.off = (CV.bars.length - 1 - pinch.idx) - (cvPW() - mx) / CV.bw + cvRm();
       }
       if (V) {
         const span = spanOk(pinch.ym.span * pinch.dy / Math.max(dy, 8)), hi = pinch.p0 + (my - 8) / PHs() * span;
@@ -574,7 +576,7 @@ function cvGestures(cv) {
     e.preventDefault();
     const mx = pt(e).x, idx = cvIdx(mx);
     CV.bw = Math.max(1.2, Math.min(48, CV.bw * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); cvZoomKeep();
-    CV.off = (CV.bars.length - 1 - idx) - (cvPW() - mx) / CV.bw + CV_RM; cvClamp(); cvDirty();
+    CV.off = (CV.bars.length - 1 - idx) - (cvPW() - mx) / CV.bw + cvRm(); cvClamp(); cvDirty();
   }, { passive: false });
 }
 
