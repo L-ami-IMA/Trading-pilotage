@@ -96,7 +96,7 @@ function agEvo() {
 /* ---------- la méthode, sans les écarts ---------- */
 const MT_N = 30;
 function mtCalc() {
-  const R = trades.filter(t => isClosed(t) && processScore(t).n === 5).map(jR).filter(Number.isFinite), n = R.length; if (!n) return null;
+  const R = trades.filter(t => isClosed(t) && !t.scalp && processScore(t).n === 5).map(jR).filter(Number.isFinite), n = R.length; if (!n) return null;
   const m = R.reduce((a, b) => a + b, 0) / n, sd = n > 1 ? Math.sqrt(R.reduce((a, b) => a + (b - m) ** 2, 0) / (n - 1)) : NaN, w = n >= 5 && sd > 0 ? 2 * sd / Math.sqrt(n) : NaN;
   return { n, m, lo: m - w, hi: m + w };
 }

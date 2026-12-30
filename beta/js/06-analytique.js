@@ -8,7 +8,7 @@ var ePer = 30; /* 30 j par défaut : assez de positions pour juger, assez récen
 /* Un taux glissant plutôt qu'une série qui repart à zéro : un écart ne « casse » pas tout (pas d'effet « foutu pour foutu »),
    et il n'y a aucun intérêt à cacher une entrée hors app. */
 function prepRate(n = 20) {
-  const ex = trades.filter(isExec).sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, n);
+  const ex = trades.filter(t => isExec(t) && !t.scalp).sort((a, b) => execTsOf(b) - execTsOf(a)).slice(0, n);
   return { n: ex.length, prep: ex.filter(t => t.source !== 'retro').length };
 }
 var DISC_SKIP = ['risk', 'signal', 'state', 'limit', 'invalid'];

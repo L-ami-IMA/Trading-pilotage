@@ -5,7 +5,7 @@
 <a class="back" href="index.html">‹ Le guide</a>
 <h1>Le mode scalp</h1>
 <p class="lead">Trois boutons, pour un trade de 15 minutes au plus. Il partage la place de tes autres trades.</p>
-<nav class="toc" aria-label="Dans cette fiche"><a href="#ecran">L’écran</a><a href="#regler">Régler</a><a href="#entrer">Entrer</a><a href="#sortir">Sortir</a><a href="#place">La place</a><a href="#coince">Ça coince</a></nav>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#ecran">L’écran</a><a href="#regler">Régler</a><a href="#entrer">Entrer</a><a href="#zone">Trop de pertes</a><a href="#sortir">Sortir</a><a href="#place">La place</a><a href="#coince">Ça coince</a></nav>
 <h2 id="ecran">L’écran</h2>
 <p>Le bouton <b class="q">Scalp</b>, sous le graphique, ouvre le mode. La croix le quitte. Tes traits se voient encore, mais ils ne se choisissent plus.</p>
 <figure><img src="img/s-regler.png" width="896" height="892" loading="lazy" alt="La languette de réglage et les trois boutons, avec trois repères numérotés"></figure>
@@ -21,8 +21,14 @@
 <p>L’appli revérifie le prix et ta place à la toute fin de l’appui. Si quelque chose a changé, rien ne part, et c’est écrit.</p>
 <p>Un seul scalp à la fois par marché.</p>
 <p>Les deux boutons sont <b>éteints</b>, sans passage en force possible, si :</p>
-<ul><li>le risque dépasse ton maximum par trade ;</li><li>ton maximum de positions du jour est pris, ordres qui attendent compris ;</li><li>tu as arrêté ta journée.</li></ul>
-<p>Pendant une pause après une perte, l’appli te le rappelle, sans bloquer.</p>
+<ul><li>le risque dépasse ton maximum par trade ;</li><li>ton maximum de positions du jour est pris, ordres qui attendent compris ;</li><li>tu as arrêté ta journée ;</li><li>tu es en pause après une perte, ou un gage court ;</li><li>il y a déjà eu une faute dans la journée, un stop éloigné par exemple : plus de scalp jusqu’à demain.</li></ul>
+
+<h2 id="zone">Trop de pertes : il faut une zone</h2>
+<p>Pour le reste de la journée, le mode ne s’ouvre plus que dans une zone préparée après :</p>
+<ul><li>3 scalps perdus de suite,</li><li>ta limite de pertes de suite, tous trades confondus,</li><li>ou la moitié de ta perte max du jour.</li></ul>
+<p>Touche <b class="q">Préparer</b> : une fiche s’ouvre, déjà en Scalping. Sa zone se choisit à l’étape Trade, sous le mode, parmi celles que tu as tracées. Tu peux aussi en tracer une neuve.</p>
+<ul><li>Seul le bouton du sens prévu s’allume, et seulement quand le prix est dans la zone.</li><li>Le lot ne dépasse pas celui de la fiche.</li><li>Une fiche sert à un seul scalp, dans les 24 heures.</li><li>Une zone plus haute que ce que le prix fait en 15 minutes est refusée.</li></ul>
+<div class="v x"><h3>Une faute</h3><p>Un scalp pris hors de ta zone, un stop éloigné dans cTrader, ou une position ouverte dans cTrader pendant ce blocage : un palier de moins, et plus de scalp jusqu’à demain. Dans Cran, le stop d’un scalp ne s’éloigne pas.</p></div>
 
 <h2 id="sortir">Sortir</h2>
 <ul><li>Le stop ou l’objectif est touché.</li><li>Tu maintiens <b>Fermer</b>. Il ne ferme que ton scalp, jamais une position préparée.</li><li>Le temps est écoulé. La languette montre le compte à rebours.</li></ul>
@@ -31,7 +37,7 @@
 
 <h2 id="place">La place est commune</h2>
 <p>Un scalp prend sa place sous la même ligne d’arrêt que tes autres trades. Ce qui attend déjà compte aussi. S’il n’y a plus de place, il est refusé. Le ticket normal, lui, te laisse passer outre avec un appui de 2 secondes.</p>
-<ul><li>Il compte dans tes positions du jour.</li><li>Pendant qu’il est ouvert, une entrée armée peut repasser en <a href="ordre.html#reserve">réserve</a>.</li><li>Sa fiche se crée seule, en mode Scalping. Elle est « non préparée » : elle ne compte pas comme un trade propre. Voir <a href="droit.html">Le droit d’exposition</a>.</li></ul>
+<ul><li>Il compte dans tes positions du jour.</li><li>Pendant qu’il est ouvert, une entrée armée peut repasser en <a href="ordre.html#reserve">réserve</a>.</li><li>Sa fiche se crée seule, en mode Scalping. Sans faute, il est neutre : il ne fait ni avancer ni repartir ton compteur de trades propres. Voir <a href="droit.html">Le droit d’exposition</a>.</li></ul>
 
 <h2 id="coince">Ça coince</h2>
 <h3>« Trop loin pour… »</h3><p>Ton stop ou ton objectif dépasse ce que le prix fait dans cette durée. Rapproche-le, ou allonge la durée.</p>

@@ -48,7 +48,7 @@ const mlOpen = (w, k, card) => `<div class="ml-o" data-mlo="${w}" data-mlk="${es
 const mlHead = (n, l, r) => `<h4 class="ml-h"><b>${n}</b> ${l}${r ? `<span>${r}</span>` : ''}</h4>`;
 
 /* Journal : ce que la ligne dit en plus, préparée ou non, et où en est une entrée armée */
-const mlFrom = t => !t ? '' : `<span class="ml-n m">${t.auto ? `Non préparée, ${({ line: 'entrée sur ligne', app: 'depuis l’appli', ext: 'hors appli' })[t.auto.from] || 'fiche créée seule'}` : t.source === 'retro' ? 'Fiche faite après l’entrée' : 'Préparée avant l’entrée'}</span>`;
+const mlFrom = t => !t ? '' : `<span class="ml-n m">${t.scalp ? (t.auto ? 'Scalp' : 'Scalp, dans ta zone') : t.auto ? `Non préparée, ${({ line: 'entrée sur ligne', app: 'depuis l’appli', ext: 'hors appli' })[t.auto.from] || 'fiche créée seule'}` : t.source === 'retro' ? 'Fiche faite après l’entrée' : 'Préparée avant l’entrée'}</span>`;
 function mlLnSay(s) {
   let p = NaN; try { const d = lnGeo(s); if (d) p = lnAt(d, Date.now(), s.inst); } catch { }
   return `<span class="ml-n m">${Number.isFinite(p) ? `Ligne à ${pxTxt(+p.toFixed(p >= 1000 ? 0 : 5))}. ` : ''}${esc(lnStateTxt(s).replace('☁️ ', ''))}. ${s.robot ? 'Même appli fermée' : 'Tant que l’appli est ouverte'}</span>`;

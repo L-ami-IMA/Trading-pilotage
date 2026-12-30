@@ -19,6 +19,7 @@ function expoLadder() {
     const P = processScore(t), e = 100 * (riskAtEntry(t) || 0) / base, right = EXPO_T[lvl];
     const why = stopWidened(t) ? 'stop éloigné' : addViolation(t) ? 'renfort hors règle' : (t.execBreach || []).length ? 'tes limites dépassées à l’entrée' : !P.items[2][1] ? 'lot plus gros que prévu' : e > 0 && e <= 3 && e > right * 1.1 ? 'exposition au-dessus de ton droit' : '';
     if (why) { hist.push({ at: execTsOf(t), from: lvl, to: Math.max(0, lvl - 1), why, id: t.id }); lvl = Math.max(0, lvl - 1); rs = []; continue; }
+    if (t.scalp) { small.add(t.id); excN++; continue; } /* scalp sans faute : NEUTRE (30/12, 12 h 53, sa règle), ni avancer ni remettre à zéro, bilan ou pas. Une faute grave, elle, vient d'être comptée au-dessus */
     if (isSmall(t)) { small.add(t.id); continue; }
     if (isExcT(t)) { small.add(t.id); excN++; continue; } /* une exception (un fait contredisait le plan) : neutre, ni avancer ni remettre à zéro ; une faute grave descend toujours (27/12, son accord) */
     /* bilan pas fait : 48 h de délai, puis le trade compte comme non propre (sinon il suffirait de ne jamais faire le bilan d'un mauvais trade) */
@@ -31,8 +32,8 @@ function expoLadder() {
     } else rs = [];
   }
   const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
-  const pend = L.filter(t => processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
-  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nExc: excN, nSmall: L.filter(t => small.has(t.id) && !isExcT(t) && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
+  const pend = L.filter(t => !t.scalp && processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
+  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nExc: excN, nSmall: L.filter(t => small.has(t.id) && !isExcT(t) && !t.scalp && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
   _expoC = { key, v }; return v;
 }
 /* pour une position précise : la qualité ne peut que diminuer le droit */
@@ -70,6 +71,7 @@ function expoRulesHtml() {
       <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, le trade est en attente et bloque la montée de palier. Passé 48 h, il compte comme non propre : compteur à zéro.</div>
       <div class="ok"><b>🔬 Mise d’essai</b>Moins de la moitié de ton droit : bon pour t’entraîner, sans effet sur le compteur. Une faute grave y fait quand même descendre d’un palier.</div>
       <div class="ok"><b>⚠️ Exception</b>Tu es passé alors qu’un fait contredisait ton plan : sans effet sur le compteur, gagné ou perdu.</div>
+      <div class="ok"><b>⏱ Scalp</b>Pris avec le mode scalp, sans faute : sans effet, gagné ou perdu. Un stop éloigné ou un scalp pris hors de ta zone fait descendre d’un palier.</div>
       <div class="bad"><b>🎲 Gain hors règles</b>Ne compte pas, et remet le compteur à zéro.</div></div>
     <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} trades propres <b>d’affilée</b>, chacun avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’app regarde tes ${EXPO_N} derniers trades propres jusqu’à ce que la moyenne devienne positive.</p>
     <h4>↺ Compteur remis à zéro</h4><p>Trade non préparé (saisi après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
@@ -249,7 +251,7 @@ function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
    · Gains préparés : la fiche suivante ne demande rien de plus (ni version complète, ni relevé d'état, ni fenêtre). Un rappel reste, et la situation est toujours notée dans la fiche pour ses chiffres.
    · Un des deux pris sans fiche : comme avant, version complète (le cas mélangé garde la protection : choix de Claude, dit).
    · Le droit : une fiche le garde entier ; l'ordre parti SANS fiche après deux gains n'a que la moitié. Avant, c'était l'inverse. Les autres situations : `expoFree`, plus bas. */
-const gainsRaw = () => { const C = tIx().C, n = ixTo(C, Date.now(), true); return C.slice(Math.max(0, n - 2), n).some(x => x.t.source === 'retro'); };
+const gainsRaw = () => { const C = tIx().C, n = ixTo(C, Date.now(), true); return C.slice(Math.max(0, n - 2), n).some(x => x.t.source === 'retro' && !x.t.scalp); }; /* un scalp dans les règles n'est pas « sans fiche » : neutre */
 const sitLive = L => L.includes('gains') && !gainsRaw() ? L.filter(k => k !== 'gains') : L; /* ce qui DEMANDE quelque chose maintenant */
 /* L'ORDRE SANS FICHE (30/12, 8 h 51, son « Oui ») : moitié du droit aussi après une perte, en gage, hors plan ou à une heure inhabituelle, comme la fiche. Avant, l'improvisé gardait tout là où le préparé était réduit.
    Même calcul que `expoForCandidate`. Rend { cap, why } seulement si ça baisse vraiment son maximum, sinon null. */

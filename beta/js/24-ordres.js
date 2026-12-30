@@ -1159,6 +1159,7 @@ async function ordAmendPos(posId, o) {
   const req = { ctidTraderAccountId: Number(CT.acc), positionId: Number(posId) };
   const cur = Number(po.stopLoss), d = ordSide(po.tradeData && po.tradeData.tradeSide), tk = 10 ** -ordDg(S) / 2, tp = o.tp !== undefined ? o.tp : Number(po.takeProfit);
   const sl = o.sl === undefined || !Number.isFinite(Number(o.sl)) || (!o.back && cur > 0 && d * (Number(o.sl) - cur) < -tk) ? cur : Number(o.sl);
+  if (scOf(po) && ((cur > 0 && d * (sl - cur) < -tk) || (o.tp !== undefined && !(Number(o.tp) > 0)))) throw new Error(SC_KEEP); /* scalp : ni stop éloigné, ni objectif enlevé (30/12, « quand tu peux bloquer, tu bloques ») */
   if (Number.isFinite(sl) && sl > 0) req.stopLoss = sl;
   if (Number.isFinite(tp) && tp > 0) req.takeProfit = tp;
   req.trailingStopLoss = !o.off && (!!o.trail || !!po.trailingStopLoss);
@@ -1287,6 +1288,7 @@ function ordEditInfo() {
   else if (Number.isFinite(px) && d * (px - sl) <= 0) miss.push('Ce stop est déjà dépassé par le prix');
   if (Number.isFinite(tp) && Number.isFinite(px) && d * (tp - px) <= 0) miss.push('Objectif déjà dépassé par le prix');
   const widen = cur > 0 && Number.isFinite(sl) && d * (sl - cur) < -(10 ** -ordDg(S)) / 2;
+  if (scOf(po) && (widen || !Number.isFinite(tp))) miss.push(widen ? 'Scalp : le stop ne s’éloigne pas' : 'Scalp : l’objectif est obligatoire');
   return { po, S, d, sl, tp, miss, widen, same, sameT, back: same ? 0 : ordPlanBack(po, sl) };
 }
 function ordEditCalc() {
@@ -1545,6 +1547,7 @@ function ordArrow(x, y, PW, PH, po, d) { /* moment de l'entrée : une flèche su
 function ordChartDraw(x, y, PW, PH, dg) {
   if (typeof CV === 'undefined' || !CV.on) return;
   if (typeof lnChartDraw === 'function') lnChartDraw(x, PW, PH); /* passages numérotés, lignes armées, ticket sur ligne */
+  scBand(x, y, PW); /* mode scalp : ta zone préparée (85) */
   const inst = String(CV.inst || '').toUpperCase(), lines = [];
   const many = !phSolo() && mlLines(lines, x, y, PW, PH); ML.hits = []; /* deux et plus sur cet instrument : une étiquette chacun, stop et objectif pour celui que tu touches (61) */
   if (!phSolo() && !many) Object.values(OR.pos).forEach(po => {

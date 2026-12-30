@@ -295,7 +295,10 @@ function execBreaches(t, atTs, liveOpt) {
   const left = pauseAt(at), ll = lossPauseAt(at, t.id), ls = lossStreakAt(at, t.id);
   if (left > 0) out.push(`pause active (${left} min)`);
   if (ll > 0) out.push(`pause après perte (${ll} min)`);
-  if (cfg0('streak') && ls >= cfg0('streak')) out.push(`série de ${ls} pertes`);
+  const lk = (t.scalp && !t.scalp.z) || (t.auto && t.auto.from === 'ext') ? scLockAt(at) : null; /* scalps bloqués (85) : hors de Cran, l'appli ne peut pas empêcher, elle sanctionne */
+  if (lk) out.push(t.scalp ? `${lk} : scalp sans zone préparée` : `${lk} : position ouverte hors de Cran pendant le blocage`);
+  if (t.scalp && t.scalp.z && Math.max(t.scalp.z.lo - num(t.tEntryActual), num(t.tEntryActual) - t.scalp.z.hi) > .25 * t.scalp.sl) out.push('scalp pris hors de ta zone'); /* le prix a pu glisser à l'envoi : jusqu'à un quart du stop, ce n'est pas toi */
+  if (cfg0('streak') && ls >= cfg0('streak') && !(t.scalp && t.scalp.z)) out.push(`série de ${ls} pertes`);
   const log = (settings.dayLog || {})[k];
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push(log.vol ? 'journée arrêtée par toi' : 'journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');

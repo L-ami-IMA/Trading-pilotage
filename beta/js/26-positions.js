@@ -76,7 +76,7 @@ async function opAdopt(p) {
   const id = `ct-${CT.acc}-${p.id}`, had = trades.find(t => t.id === id) || await dbGet('trades', id).catch(() => null);
   if (had) { upsert(trades, had); return null; } /* déjà créée (autre onglet) */
   const O = opOrigin(p), dg = p.digits, nowIso = new Date().toISOString(), s0 = ordRaw(O.s0, dg), s1 = ordRaw(p.stop, dg);
-  const rec = {}; TF.forEach(k => rec[k] = '');
+  let rec = {}; TF.forEach(k => rec[k] = '');
   Object.assign(rec, {
     id, source: 'retro', auto: { at: nowIso, from: O.from, cid: O.cid, sid: O.sid, kind: O.kind },
     tDate: toLocalInput(new Date(p.openTs).toISOString()), tInstrument: p.instr, tDirection: p.dir, tEntryActual: ctRaw(p.entry, dg), tLotActual: ctLots(p.lots), tExecAt: new Date(p.openTs).toISOString(),
@@ -90,9 +90,11 @@ async function opAdopt(p) {
   sfToRec(rec, O.sf, nowIso); if (O.ag || Date.now() - p.openTs < 12e4) rec.ag = O.ag || agSnap(); /* pris dans cTrader et vu tout de suite : relevé maintenant */
   if (O.from !== 'ext') rec.ord = { app: true, cid: O.cid, at: rec.tExecAt, kind: O.from === 'line' ? 'line' : 'mkt' };
   const r0 = riskReal(rec); if (s0 && r0 > 0) rec.tRisk = String(+r0.toFixed(2));
+  const F = O.sc && O.sc.z && trades.find(t => t.id === O.sc.z.fid && !isExec(t) && !isClosed(t) && !(t.ct && t.ct.posId)); /* scalp pris dans une zone préparée : c'est CETTE fiche qui devient la position, sa photographie reste */
+  if (F) { const { tEntryActual, tLotActual, tExecAt, tStop, stopInit, tTarget, scalp, ord } = rec; rec = { ...F, tEntryActual, tLotActual, tExecAt, tStop, stopInit, tTarget, tExitMode: 'tp', scalp, ord, ag: rec.ag, updated: nowIso, events: [...(F.events || []), { date: nowIso, label: `Scalp pris dans ta zone, ${scZTxt(O.sc.z)}, ${O.sc.min} min au plus` }] }; }
   rec.ct = ctSummary(p);
-  rec.sits = sitsAt(p.openTs, { retro: true, risk: s0 ? riskAtEntry(rec) : NaN, excludeId: id, instr: p.instr, now: Date.now() - p.openTs < 36e5 });
-  rec.snapshot = await makeSnapshot(rec, false);
+  rec.sits = sitsAt(p.openTs, { retro: !F, ...(F ? { createdTs: thinkTs(toTs(F.created), F.links, F.tInstrument) } : {}), risk: s0 ? riskAtEntry(rec) : NaN, excludeId: rec.id, instr: p.instr, now: Date.now() - p.openTs < 36e5 });
+  if (!F) rec.snapshot = await makeSnapshot(rec, false);
   const bp = breachPatch(execBreaches(rec, p.openTs, false), nowIso); if (bp.execBreach) rec.execBreach = bp.execBreach; rec.events.push(...(bp.events || []));
   if (s0 && s1 && s0 !== s1) { Object.assign(rec, { tStop: s1, ...stopLogPatch(rec, s1, nowIso, 'cTrader') }); rec.events.push({ date: nowIso, label: `Stop vu chez cTrader : ${s0} → ${s1}` }); }
   { const st = stopState(rec); if (st.k === 'be' || st.k === 'lock') { rec.tLatent = 'profit'; rec.tSecure = st.k; } }
@@ -143,7 +145,8 @@ async function opRun(inSync) {
     if (OP.at) { const ids = new Set(Object.keys(OR.pos)); if (trades.some(t => t.ct && t.ct.posId && isExec(t) && !isClosed(t) && !ids.has(String(t.ct.posId)) && execTsOf(t) < OP.at && opTry('gone' + t.ct.posId))) sync = true; }
   } finally { OP.busy = false; }
   if (made.length) {
-    toast(made.length === 1 ? `⚡ ${made[0].tInstrument} ${made[0].tDirection === 'Achat' ? '▲' : '▼'} ${String(made[0].tLotActual).replace('.', ',')} : position sans fiche, ajoutée à « En cours » et comptée non préparée.` : `⚡ ${made.length} positions sans fiche ajoutées à « En cours », comptées non préparées.`);
+    if (made.length === 1 && made[0].scalp) toast(`Scalp ${made[0].tInstrument} ${made[0].tDirection === 'Achat' ? '▲' : '▼'} ${String(made[0].tLotActual).replace('.', ',')} ouvert, ${made[0].scalp.min} min au plus.`);
+    else toast(made.length === 1 ? `⚡ ${made[0].tInstrument} ${made[0].tDirection === 'Achat' ? '▲' : '▼'} ${String(made[0].tLotActual).replace('.', ',')} : position sans fiche, ajoutée à « En cours » et comptée non préparée.` : `⚡ ${made.length} positions sans fiche ajoutées à « En cours », comptées non préparées.`);
     ordVib([20, 40, 20]);
   }
   const sig = opSig(); if ((ch || made.length) && (made.length || sig !== OP.sig)) { OP.sig = sig; if (!inSync) renderAll(); if (typeof ordRenderSoft === 'function') ordRenderSoft(); }
@@ -221,7 +224,7 @@ function opWarn(T, risk) {
 }
 
 /* ---------- affichage ---------- */
-const opTag = t => t.auto ? `<span class="op-tag">⚡ Non préparée · ${OP_FROM[t.auto.from] || OP_FROM.ext}</span>` : '';
+const opTag = t => t.scalp ? `<span class="op-tag">Scalp · ${t.scalp.min} min au plus</span>` : t.auto ? `<span class="op-tag">⚡ Non préparée · ${OP_FROM[t.auto.from] || OP_FROM.ext}</span>` : '';
 /* dernier état connu : dit seulement quand ce n'est pas du direct */
 function opFreshHtml() {
   if (typeof ctReady !== 'function' || !ctReady() || OR.c || !OP.at || Date.now() - OP.at < 3 * 6e4) return '';
