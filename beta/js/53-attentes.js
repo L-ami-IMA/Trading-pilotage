@@ -4,7 +4,7 @@
    · L'attente se pose sur une de tes lignes ou un prix : le prix la touche, ou une bougie clôture au-dessus / au-dessous (wtStart).
    · L'appli ouverte regarde ; appli fermée, elle rattrape à l'ouverture et donne l'heure exacte (wtTick, bougies cTrader).
    · a.watch = { k: touch | up | dn, ut, inst, did, geo, p, at, on0 } ; arrivé = a.hit = { at, p }. Elle prévient, elle ne prépare ni n'envoie rien.
-   · Le point du matin (mn*) : après 4 h d'absence, ce que tes lignes et tes idées ont vécu sans toi. « Vu » le referme.
+   · Le point du matin (mn*) : après 4 h d'absence, ce que tes lignes et tes idées ont vécu sans toi. « Vu » le referme. Une info balayée s'efface seule (86-effacer.js).
    Lecture seule : aucun ordre ne part d'ici.
    ========================================================================== */
 var WT = { on: null, busy: false, last: 0, ok: {} };
@@ -118,7 +118,7 @@ const MN_K = 'tp-matin' + (IS_BETA ? '-beta' : ''), MN_GAP = 4 * 36e5;
 const mnGet = () => { try { return JSON.parse(localStorage.getItem(MN_K)) || {}; } catch { return {}; } }, mnPut = o => { try { localStorage.setItem(MN_K, JSON.stringify(o)); } catch { } };
 function mnSeen() {
   if (document.hidden || !dataLoaded || WIN.off) return; const m = mnGet(), now = Date.now();
-  if (m.seen && now - m.seen >= MN_GAP) { m.from = m.from && !m.ok && now - m.from < 3 * 864e5 ? m.from : m.seen; m.at = now; m.ok = false; } /* pas encore lu : on garde le début de l'absence précédente */
+  if (m.seen && now - m.seen >= MN_GAP) { m.from = m.from && !m.ok && now - m.from < 3 * 864e5 ? m.from : m.seen; m.at = now; m.ok = false; if (m.from !== m.offF) { m.off = {}; m.offF = m.from; } m.vide = false; } /* pas encore lu : on garde le début de l'absence précédente */
   m.seen = now; mnPut(m);
 }
 const mnOpen = () => { const m = mnGet(); return m.from && !m.ok && Date.now() - m.at < 12 * 36e5 ? m : null; };
@@ -173,18 +173,19 @@ function mnTxt(r) {
   return r.k === 't' ? `touchée ${wtWhen(r.at)}, elle a tenu` : `à ${rdPts(r.d, r.p)} du prix`;
 }
 /* touchée : son trait s'allume sur le graphique, et un rond montre l'endroit (83-montrer.js) */
-const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}" data-mn-f="${esc(JSON.stringify({ id: r.id, k: r.k, dir: r.dir, ...mfWhat(r, r.P) }))}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[(r.k === 'x' || r.k === 'v') ? (r.dir < 0 ? 'xd' : 'x') : r.k === 'r' ? 't' : r.k === 't' && r.fx ? (r.dir > 0 ? 'fx' : 'fxu') : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${mnTxt(r)}</small></span><em>${wtPx(r.p)}</em></button>`;
+const mnRow = r => `<div class="mn-s" data-noswipe data-mn-k="${esc(meKey(r))}" data-mn-v="${esc(meVal(r))}"><button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}" data-mn-f="${esc(JSON.stringify({ id: r.id, k: r.k, dir: r.dir, ...mfWhat(r, r.P) }))}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[(r.k === 'x' || r.k === 'v') ? (r.dir < 0 ? 'xd' : 'x') : r.k === 'r' ? 't' : r.k === 't' && r.fx ? (r.dir > 0 ? 'fx' : 'fxu') : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${mnTxt(r)}</small></span><em>${wtPx(r.p)}</em></button></div>`;
 var mnAll = false;
 function mnHtml() {
-  const m = mnOpen(); if (!m || !ctReady()) return ''; const D = mnData(m.from); if (!D || !D.any) return '';
+  const m = mnOpen(); if (!m || !ctReady()) return ''; const D = mnData(m.from); if (!D || !D.any) return ''; const gone = meFilter(D, m);
   const h = `<div class="mn"><div class="mn-h">${hmIc('wait')}<div><b>Pendant ton absence</b><small>depuis ${wtWhen(m.from).replace(/^à /, '').replace(/^hier à /, 'hier ').replace(/^le (.*) à /, 'le $1, ')}</small></div></div>`;
   const nR = D.L.reduce((s, x) => s + x.rows.length, 0), max = mnAll ? 99 : D.L.length > 1 ? 2 : 4; let cut = 0;
-  const body = D.L.map(x => { const R = x.rows.slice(0, max); cut += x.rows.length - R.length; if (!R.length && !x.ev.length) return ''; return `<section><h4>${esc(x.inst)} <span>${wtPx(x.px)}</span><small>${x.ch > 0 ? '+' : ''}${frN(100 * x.ch, 1).replace('-', '−')} %</small></h4>${x.ev.map(v => `<button type="button" class="mn-e ${v.k}" data-mn-id="${v.o.id}"><i></i><span><b>${v.o.dir ? `${idArw(v.o.dir)} ${v.o.dir > 0 ? 'Achat' : 'Vente'}` : 'Ton attente'}</b><small>${esc(v.t)}</small></span>${hmIc('go')}</button>`).join('')}${R.map(mnRow).join('')}</section>`; }).join('');
+  const body = D.L.map(x => { const R = x.rows.slice(0, max); cut += x.rows.length - R.length; if (!R.length && !x.ev.length) return ''; return `<section><h4>${esc(x.inst)} <span>${wtPx(x.px)}</span><small>${x.ch > 0 ? '+' : ''}${frN(100 * x.ch, 1).replace('-', '−')} %</small></h4>${x.ev.map(v => `<div class="mn-s" data-noswipe data-mn-k="${esc(meKey(v))}" data-mn-v="${esc(meVal(v))}"><button type="button" class="mn-e ${v.k}" data-mn-id="${v.o.id}"><i></i><span><b>${v.o.dir ? `${idArw(v.o.dir)} ${v.o.dir > 0 ? 'Achat' : 'Vente'}` : 'Ton attente'}</b><small>${esc(v.t)}</small></span>${hmIc('go')}</button></div>`).join('')}${R.map(mnRow).join('')}</section>`; }).join('');
   /* pas encore lues, ou cTrader muet : on le dit, on ne conclut pas (avant : « aucune ligne touchée » sans avoir rien lu) */
   const M = w => D.miss.filter(x => x.w === w).map(x => x.inst).join(', '), mw = M(true), me = M(false), miss = (mw ? `<p class="mn-w">${esc(mw)} : je lis les bougies…</p>` : '') + (me ? `<p class="mn-w">${esc(me)} : bougies pas reçues. Regarde ton graphique.</p>` : '');
+  if (!body && (m.vide || gone && !miss)) return ''; /* tout effacé une par une : comme « Vu », pas « aucune ligne touchée » */
   return h + (body + miss || '<p>Aucune de tes lignes n’a été touchée. Rien à rattraper.</p>') + (!body && D.wait ? '</div>' : `<div class="mn-f">${cut || mnAll && nR > 4 ? `<button type="button" data-mn-all>${mnAll ? 'Moins' : `Voir ${plur(cut, 'autre ligne', 'autres lignes')}`}</button>` : ''}<button type="button" class="go" data-mn-ok>Vu</button></div></div>`); /* pas de « Vu » tant qu'il n'y a rien à voir */
 }
-function mnDraw(V) { hmSet('hMorn', V && V.vt === 'bad' ? '' : mnHtml()); } /* journée finie : le graphique n'est pas remis sous ton nez */
+function mnDraw(V) { if (ME.g || ME.n) { ME.late = true; return; } /* jamais redessinée sous le doigt */ hmSet('hMorn', V && V.vt === 'bad' ? '' : mnHtml()); } /* journée finie : le graphique n'est pas remis sous ton nez */
 document.addEventListener('click', e => {
   const q = s => e.target.closest(s); let b;
   if (q('[data-mn-ok]')) { ordVib(12); const m = mnGet(); m.ok = true; mnPut(m); mnAll = false; hmSet('hMorn', ''); }
