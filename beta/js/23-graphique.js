@@ -130,7 +130,7 @@ function chartClose(fromPop) {
   if (!CV.on) return; mvOff(); const read = luOn() ? PHO.mode.read : '';
   ntEnd(true); cvFull(false); CV.on = false; /* note en cours : gardée */ CV.el.classList.remove('on'); document.body.classList.remove('cv-lock'); if (typeof OR !== 'undefined') OR.posFit = null;
   if (typeof srReset === 'function') srReset();
-  phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
+  mfOff(); phReset(); upReset(); idReset(); vtReset(); unClear(); msClear(); CV.seeY = CV.seeP = null;
   CV.sel = CV.cross = CV.tool = CV.pendA = CV.triS = null; CV.many = CV.styOpen = CV.instOpen = CV.toolsOpen = false; /* rouvert plus tard : le graphique seul, sans le trait ni l'outil d'avant (29/12) */
   cvDisconnect();
   if (typeof OT !== 'undefined' && OT && OT.pick) { OT.pick = ''; if (typeof ordRender === 'function') ordRender(); }
@@ -367,7 +367,7 @@ function cvDraw() {
   x.setTransform(dpr, 0, 0, dpr, 0, 0);
   x.fillStyle = CV_COL.bg; x.fillRect(0, 0, W, H);
   if (!n) return;
-  cvClamp();
+  mfStart(); cvClamp();
   const i0 = Math.max(0, Math.floor(cvIdx(0)) - 1), i1 = Math.min(n - 1, Math.ceil(cvIdx(PW)) + 1);
   if (i0 <= 30 && CV.more && !CV.loading) cvMore();
   let lo = Infinity, hi = -Infinity;
@@ -426,7 +426,7 @@ function cvDraw() {
   const xf = !!CV.xf && !CV.shot, colL = xf ? '#93a5bb' : B[n - 1].c >= B[n - 1].o ? CV_COL.up : CV_COL.down; /* bougies d'un fichier : gris, ce prix ne bouge plus */
   if (Number.isFinite(yLast)) { x.lineWidth = 1; x.setLineDash([4, 4]); x.strokeStyle = colL; x.beginPath(); x.moveTo(0, yLast); x.lineTo(PW, yLast); x.stroke(); x.setLineDash([]); }
   if (!CV.shot && typeof srLabels === 'function') srLabels(x, PW, PH);
-  cvDrRender(x); cvEndMark(x, PH);
+  cvDrRender(x); cvEndMark(x, PH); mfDraw(x, PW, PH);
   idDraw(x, PW, PH); wtDraw(x, PW, PH);
   if (typeof ordChartDraw === 'function') ordChartDraw(x, y, PW, PH, dg); /* positions, ordres en attente, ticket en cours */
   const lf = !Number.isFinite(yLast) ? '' : xf ? xtWhen() : cvLeft(), up = yLast + 23 > PH;
@@ -448,7 +448,7 @@ function cvDraw() {
     x.fillStyle = CV_COL.txt; x.textAlign = 'center'; x.textBaseline = 'top'; x.fillText(tl, Math.max(tw / 2, Math.min(PW - tw / 2, xx)), PH + 5);
     cvOhlc(x, B[Math.min(i, n - 1)], dg, v, yy);
   }
-  phDots(x, y);
+  mfTop(x, PW, PH); phDots(x, y);
   if (CV.shot) return; /* photo : rien d'autre que le dessin */
   msDraw(x, PW, PH); cvLoupe(x); cvHintSync(); cvPosSync(); msChrome(); miDraw(); if (Date.now() - (VT.ct || 0) > 500) { VT.ct = Date.now(); vtChrome(); }
 }

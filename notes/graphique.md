@@ -188,6 +188,14 @@
   · Décimales selon le zoom (`cvDec`) ; niveau d'ordre exact sans zéros inutiles (`cvFit`). Le prix exact reste dans le ticket et la carte. Prix de la grille masqué sous une étiquette (`gl`).
   · Boutons du bas 44 px au lieu de 50, « Second regard » et appareil photo réduits mais touchables plus large (`::after`).
 
+## Montrer l'endroit
+
+- MONTRER L'ENDROIT (`83-montrer.js`, `mf*`, 30/12, 7 h 11, « ça peut s'illuminer un temps pour que je vois direct ? Le trait puis un rond qui me montre l'endroit exact »). Essais : `tests/montrer.py`.
+  · Depuis « Pendant ton absence » : le reste s'assombrit, le trait s'allume de gauche à droite, un rond se referme sur la bougie, avec le mot et l'heure de la carte. 6 s, puis plus rien. Couleur = celle du dessin de la carte.
+  · La carte dit l'heure de CLÔTURE d'une cassure (7 h 30) ; le rond est sur la bougie qui a cassé (ouverte à 7 h 15), donc `ev.at - P`. Une touche, elle, est datée de l'ouverture. Sur une grande UT : la bougie qui contient ce moment.
+  · Attend les bougies de la bonne UT (`mfReady`). Moment hors de l'écran : le graphique y va. Ligne seulement proche : pas de rond.
+  · Dessin seulement : rien d'enregistré, jamais sur une photo ; un ticket, un outil, une autre UT l'arrêtent.
+
 ## Notes écrites
 
 - NOTES ÉCRITES (`63-notes.js`, `nt*`, même message : « marquer une annotation en texte pour que j'explique et que je le vois sur le graphe »). Essais : `tests/notes.py`.
