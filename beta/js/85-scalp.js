@@ -4,6 +4,7 @@
    · Stop, objectif et durée obligatoires (15 min au plus). La durée = la sortie à l'heure (51), notée AVANT l'envoi : robot v5 et plus appli fermée, sinon appli ouverte.
    · COHÉRENCE : ni stop ni objectif plus loin que ce que le prix parcourt en si peu de temps (`scReach`, 300 bougies M5 de CE marché). Bougies inconnues = rien ne part.
    · LA PLACE est commune (`rsRoom`) : ligne d'arrêt − pertes du jour − exposé − ce qui attend. Pas la place, ou place inconnue = REFUS (sa règle, plus stricte que le ticket). Ouvert, il compte comme les autres : tickets et réserve ont d'autant moins.
+   · SES LIMITES = REFUS (30/12, 11 h 56 : « complètement désactivé » au lieu de 2 s) : risque au-dessus de son maximum, maximum de positions du jour, journée arrêtée. Tout le reste : 0,8 s, pause et journée terminée comprises (un rappel).
    · Un seul scalp à la fois par marché. « Fermer » ne ferme QUE lui, jamais une position préparée.
    `CT.scCfg` = { DAX: { sl, tp, min, lot } } en points. Marque : `T.scalp` → `CT.orSent[cid].sc` → fiche `scalp`, mode « Scalping ». `CV.sc` : mode ouvert, le graphique ne choisit plus de trait.
    ========================================================================== */
@@ -48,6 +49,9 @@ function scNo(T, X) {
   if (!OR.c || OR.rec !== OR.gen) return no(OR.err || 'Connexion à cTrader…');
   if (w) return no(`Je vérifie ton dernier envoi… ${w} s`);
   if (scLive(T.inst).length) return no('Un scalp est déjà ouvert ici');
+  const log = (settings.dayLog || {})[todayKey()], mp = dayMaxPos(), wait = lnList().length + ordListOrds().length, n = dayStats().n;
+  if (log) return no(dayVol() ? 'Tu as arrêté ta journée' : 'Ta journée est close');
+  if (mp && n + wait >= mp) return no(n >= mp ? (mp > 1 ? `Tes ${mp} positions du jour sont prises` : 'Ta position du jour est prise') : `${mp} positions du jour prises ou qui attendent : c’est ton maximum`);
   if (!(C.sl > 0)) return no('Règle ton stop', 1); if (!(C.tp > 0)) return no('Règle ton objectif', 1); if (!SC_MIN.includes(C.min)) return no('Choisis la durée', 1);
   const L = scLim(C); if (!L.v) return no('Je regarde jusqu’où va le prix…'); if (!(L.cap > 0)) return no('Pas assez de bougies pour juger ton stop');
   const far = C.sl > L.cap + 1e-9 ? 'Stop' : C.tp > L.cap + 1e-9 ? 'Objectif' : ''; if (far) return no(`${far} trop loin pour ${C.min} min : ${scPt(L.cap)} pts au plus`, 1);
@@ -55,10 +59,12 @@ function scNo(T, X) {
   if (sp > 0 && C.tp < 2 * sp) return no(`Objectif trop près : l’écart achat-vente fait déjà ${spPts(sp)} pts`, 1);
   if (X.miss.length) return no(X.miss[0], /lot/i.test(X.miss[0]));
   if (!(X.risk > 0)) return no(`Valeur du point ${T.inst} inconnue (Réglages)`);
+  if (X.cap > 0 && X.risk > X.cap * 1.001) { const h = expoFree(T); return no(`Risque ${opEur(X.risk)} : ton maximum est ${opEur(X.cap)}${h ? `, moitié de ton droit (${h.why})` : ''}`, 1); }
   const Z = rsRoom(); if (!(Z.lim > 0)) return no('Pas de ligne d’arrêt réglée : je ne connais pas ta place');
   if (Z.E.loss >= Z.lim - .004) return no('Ligne d’arrêt du jour touchée');
   const b = rsBlind(); if (b) return no(b); if (Z.unk) return no('Une position ou un ordre sans stop : je ne peux pas compter ta place');
   if (X.risk > Z.room + .005) return no(Z.room < .5 ? 'Plus de place sous ta ligne d’arrêt' : `Il manque ${opEur(X.risk - Z.room)} de place`, Z.room >= .5);
+  const hv = X.warn.find(w => w.heavy && w.act !== 'prep'); if (hv) return no(hv.t); /* toute autre alerte qui vaudrait 2 s au ticket : ici, pas de passage en force */
   return null;
 }
 async function scGo(h) {
@@ -128,16 +134,15 @@ function scDraw() {
     CV.el.querySelectorAll('[data-sc-min]').forEach(b => b.classList.toggle('on', Number(b.dataset.scMin) === C.min)); set('scV_lot', C.lot > 0 ? ordLotTxt(C.lot) : '—');
   }
   if (!po) {
-    const hv = X && X.warn.filter(w => w.heavy && !/^Sans fiche/.test(w.t));
     const R = X && !no ? rsHold() : null, day = R && !/^Réserve/.test(R.t) ? R : null;
-    if (no) msg = [no.cfg || /manque|place|touchée/.test(no.t) ? 'w' : '', no.t]; else if (hv && hv.length) msg = ['w', hv.map(w => w.t).join('. ')]; else if (day) msg = ['w', day.t]; /* journée finie, pause après une perte : un rappel, comme au ticket, pas un refus */ else if (!ordRobot5()) msg = ['', 'Robot arrêté : garde l’appli ouverte'];
+    if (no) msg = [no.cfg || /manque|place|touchée|jour/.test(no.t) ? 'w' : '', no.t]; else if (day) msg = ['w', day.t]; /* journée finie, pause après une perte : un rappel, comme au ticket, pas un refus */ else if (!ordRobot5()) msg = ['', 'Robot arrêté : garde l’appli ouverte'];
   }
   if (SKP.err && Date.now() - SKP.at < 12e3) msg = ['e', SKP.err]; if (busy) msg = ['', 'Envoi à cTrader…']; if (SKP.tip) msg = ['', SKP.tip];
   if (!held || SKP.tip) { $('scMsg').classList.toggle('hide', !msg); $('scMsg').dataset.k = msg ? msg[0] : ''; set('scMsg', msg ? esc(msg[1]) : ''); }
   if (held) { if (no && OR.hold.el.dataset.hold === 'scgo') ordHoldCancel(); return; } /* rien ne change sous le doigt ; ce qui devient impossible arrête l'appui */
   for (const [id, d] of [['scS', -1], ['scB', 1]]) {
-    const b = $(id), heavy = !!X && X.warn.some(w => w.heavy), off = busy || !!po || !!no; b.classList.toggle('off', off); b.dataset.ms = heavy ? 2000 : 800;
-    const v = d > 0 ? q.ask : q.bid, t = (S ? ordFmt(v, Math.min(ordDg(S), v > 1000 ? 1 : 5)) : '—') + (!off && heavy ? '<i>2 s</i>' : ''), em = b.querySelector('em'); if (em.innerHTML !== t) em.innerHTML = t;
+    const b = $(id), off = busy || !!po || !!no; b.classList.toggle('off', off); b.dataset.ms = 800;
+    const v = d > 0 ? q.ask : q.bid, t = (S ? ordFmt(v, Math.min(ordDg(S), v > 1000 ? 1 : 5)) : '—'), em = b.querySelector('em'); if (em.innerHTML !== t) em.innerHTML = t;
   }
   const c = $('scC'), cl = po && OR.busy[String(po.positionId)]; c.classList.toggle('off', !po || !!cl); c.dataset.pos = po ? po.positionId : ''; const ct = cl ? 'envoi…' : po ? `${ordLotTxt(Number(po.tradeData.volume) / S.lotSize)} lot` : 'rien d’ouvert', ce = c.querySelector('em'); if (ce.textContent !== ct) ce.textContent = ct;
 }

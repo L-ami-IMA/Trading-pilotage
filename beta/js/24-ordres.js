@@ -956,7 +956,7 @@ async function ordLostAuto() {
 setInterval(() => { ordLostAuto(); }, 1000);
 /* le bouton ne se redessine pas sous le doigt : ce qui est devenu « hors de tes règles » PENDANT l'appui se voit ici. Avant (29/12), l'ordre partait avec 0,8 s au lieu de 2 s. */
 function ordHeld(h, T, X) {
-  if (!h || !h.dataset) return ''; const w = Number(h.dataset.ms) < 2000 && X.warn.find(x => x.heavy); if (w) return w.t;
+  if (!h || !h.dataset || T.scalp) return ''; /* scalp : hors règles = refusé, `scLast` vient de le revoir */ const w = Number(h.dataset.ms) < 2000 && X.warn.find(x => x.heavy); if (w) return w.t;
   return !h.classList.contains('rs-f') && !sfNext(T) && rsTk(T, X) ? 'Il n’y a plus la place sous ta ligne d’arrêt' : '';
 }
 async function ordSend(h) {
