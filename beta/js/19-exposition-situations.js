@@ -74,7 +74,7 @@ function expoRulesHtml() {
     <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} trades propres <b>d’affilée</b>, chacun avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’app regarde tes ${EXPO_N} derniers trades propres jusqu’à ce que la moyenne devienne positive.</p>
     <h4>↺ Compteur remis à zéro</h4><p>Trade non préparé (saisi après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
     <h4>⬇️ Descendre d’un palier, tout de suite</h4><p>Stop éloigné · lot plus gros que prévu · renfort hors règle · limites dépassées à l’entrée · exposition au-dessus de ton droit.</p>
-    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle) : <b>moitié</b> du droit. Après deux gains de suite : moitié seulement pour un ordre <b>sans fiche</b>. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
+    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle) : <b>moitié</b> du droit, avec ou sans fiche. Après deux gains de suite : moitié seulement <b>sans fiche</b>. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
     <h4>🚫 Ce qui ne fait jamais monter</h4><p>Les petites mises, les faits du graphique, ta lecture, ta note de décision, ton état. Sinon, il suffirait de bien déclarer pour monter.</p>
     <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes trades, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
   </div>`.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); /* jamais « : » ni « » » seul en début de ligne */
@@ -248,10 +248,16 @@ function gainsPhase() { return sitsAt(Date.now(), {}).includes('gains'); }
 /* DEUX GAINS DE SUITE (30/12, 7 h, sa règle : « la version complète après deux gains uniquement si ça a été fait sans fiche. Pour le droit, oui. Mais uniquement après deux gains »)
    · Gains préparés : la fiche suivante ne demande rien de plus (ni version complète, ni relevé d'état, ni fenêtre). Un rappel reste, et la situation est toujours notée dans la fiche pour ses chiffres.
    · Un des deux pris sans fiche : comme avant, version complète (le cas mélangé garde la protection : choix de Claude, dit).
-   · Le droit : une fiche le garde entier ; l'ordre parti SANS fiche après deux gains n'a que la moitié. Avant, c'était l'inverse. Les autres situations (perte, gage, hors plan, pollution, heure) n'ont pas changé. */
+   · Le droit : une fiche le garde entier ; l'ordre parti SANS fiche après deux gains n'a que la moitié. Avant, c'était l'inverse. Les autres situations : `expoFree`, plus bas. */
 const gainsRaw = () => { const C = tIx().C, n = ixTo(C, Date.now(), true); return C.slice(Math.max(0, n - 2), n).some(x => x.t.source === 'retro'); };
 const sitLive = L => L.includes('gains') && !gainsRaw() ? L.filter(k => k !== 'gains') : L; /* ce qui DEMANDE quelque chose maintenant */
-const expoFree = T => !!T && !T.fid && T.mode !== 'plan' && gainsPhase() ? 0.5 : 1;
+/* L'ORDRE SANS FICHE (30/12, 8 h 51, son « Oui ») : moitié du droit aussi après une perte, en gage, hors plan ou à une heure inhabituelle, comme la fiche. Avant, l'improvisé gardait tout là où le préparé était réduit.
+   Même calcul que `expoForCandidate`. Rend { cap, why } seulement si ça baisse vraiment son maximum, sinon null. */
+const EXPO_FREE = { gage: 'gage en cours', loss: 'moins d’1 h après une perte', offplan: 'hors de ton plan du jour', gains: 'deux gains de suite', late: 'heure inhabituelle' };
+function expoFree(T) {
+  if (!T || T.fid || T.mode === 'plan') return null; const X = expoLadder(); if (!X) return null; const k = sitsNow({ tInstrument: T.inst }).find(x => EXPO_FREE[x]); if (!k) return null;
+  const c0 = riskCapNoExpo(), v = Math.round(X.eur * 50) / 100, cap = c0 > 0 ? Math.min(c0, v) : v; return cap < riskCap() - .005 ? { cap, why: EXPO_FREE[k] } : null;
+}
 /* une position classée « pas prise » pour cause de situation à risque (compte comme patience) */
 async function skipTrade(t0, reason, note = '') {
   const nowIso = new Date().toISOString();

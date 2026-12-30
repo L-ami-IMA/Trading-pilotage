@@ -117,8 +117,8 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
 
 - L'endroit montré (bêta, 30/12) : toucher une ligne de « Pendant ton absence » → le trait puis le rond se voient-ils du premier coup ? Assez long, trop ? Pas publié.
-- Guide (bêta, 30/12) : « ? » et fiche illustrée de Confrontation et du ticket d'ordre. Ensuite : « En cours », puis Réglages (une phrase par option, entrée vers le guide). Pas publié.
-- Deux gains de suite (bêta, 30/12) : nouvelle règle, voir `comportement.md`. Pas publié.
+- Guide (bêta, 30/12) : trois « ? » (Confrontation, ticket, « En cours »), trois fiches, Réglages → Guide avec recherche. Restent à écrire : le graphique, le droit d'exposition, le robot, bien démarrer. Pas publié.
+- Droit d'exposition (bêta, 30/12) : ordre sans fiche réduit de moitié dans les moments à risque ; deux gains préparés ne demandent plus rien. Voir `comportement.md`. Pas publié.
 
 ## Décisions qui lui appartiennent
 

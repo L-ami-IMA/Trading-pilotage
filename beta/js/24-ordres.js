@@ -385,7 +385,7 @@ function ordState(T = OT) {
   const dist = Number.isFinite(ref) && Number.isFinite(sl) ? Math.abs(ref - sl) : NaN;
   const risk = pv && Number.isFinite(dist) && lot > 0 ? dist * lot * pv : NaN;
   const rr = Number.isFinite(tp) && dist > 0 ? d * (tp - ref) / dist : NaN;
-  const cap1 = typeof riskCap === 'function' ? riskCap() : 0, half = cap1 > 0 && expoFree(T) < 1, cap = half ? cap1 / 2 : cap1; /* deux gains de suite, sans fiche : la moitié */
+  const half = expoFree(T), cap = half ? half.cap : typeof riskCap === 'function' ? riskCap() : 0; /* sans fiche dans un moment à risque : la moitié du droit */
   /* limite ou stop : déduit du prix voulu face au marché */
   const kind = LN ? 'line' : mkt ? 'mkt' : !Number.isFinite(price) || !d || !Number.isFinite(ask) ? '' : d > 0 ? (price < ask ? 'limit' : 'stop') : (price > bid ? 'limit' : 'stop');
   const miss = [], warn = [];
@@ -410,7 +410,7 @@ function ordState(T = OT) {
   if (String(T.tp || '').trim() && !LN && T.exit.m === 'tp' && !Number.isFinite(tp)) miss.push('Objectif illisible');
   if (CT && CT.live && !CT.ordLive) miss.push('Compte réel : ordres désactivés (Réglages)');
   /* avertissements courts (bulles au-dessus du bouton) ; heavy = hors de tes règles ou de ta fiche → appui de 2 s */
-  const why2 = 'moitié de ton droit : deux gains de suite, sans fiche';
+  const why2 = half && `moitié de ton droit : sans fiche, ${half.why}`;
   if (cap > 0 && risk > cap * 1.001) warn.push({ t: `Risque ${ordMoney(-risk)} > ton max ${Math.round(cap)} ${cuS()}${half ? `, ${why2}` : ''}`, heavy: 1 });
   else if (half && d) warn.push({ info: 1, t: `Ton max est de ${Math.round(cap)} ${cuS()}, ${why2}` });
   if (!pv && d && Number.isFinite(sl)) warn.push({ t: `Valeur du point ${T.inst} inconnue (Réglages)`, heavy: 1 });
@@ -615,7 +615,7 @@ function ordRender() {
   const bubs = [CT && CT.ordPerm === 'ro' ? '<span class="or-bub bad">Jeton en lecture seule : régénère-le avec l’accès « Trading »</span>' : '',
     OR.err && !OR.c ? `<span class="or-bub warn">${esc(OR.err)}<button type="button" data-or="retry">Réessayer</button></span>` : ''].join('');
   body.innerHTML = ordPlanOn() ? `<div class="or-top"><b class="or-plan-t">Place ton trade ${esc(OT.inst)}</b>${acct}${x}</div><div id="orMain"></div>`
-    : `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">Ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">En cours</button></div>${acct}${OR.tab === 'new' ? q : ''}${x}</div>
+    : `<div class="or-top"><div class="or-tabs"><button type="button" data-or-tab="new" class="${OR.tab === 'new' ? 'on' : ''}">Ordre</button><button type="button" id="orTabPos" data-or-tab="pos" class="${OR.tab === 'pos' ? 'on' : ''}">En cours</button></div>${acct}${q}${x}</div>
     ${bubs ? `<div class="or-bubs">${bubs}</div>` : ''}<div id="orMain"></div>`;
   ordHeadSync();
   if (OR.tab === 'pos') ordRenderPos(); else ordRenderNew();

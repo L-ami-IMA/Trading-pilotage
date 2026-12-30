@@ -57,4 +57,11 @@ with sync_playwright() as pw:
     tk('tp'); p.evaluate("()=>{OT.exit={...OT.exit,m:'betrail'};ordRenderNew()}"); p.wait_for_timeout(500); pic('t-sortie')
     tk('lot'); pic('t-lot'); tk(fid=''); trois(p); p.wait_for_timeout(300); pic('t-hors', [(1, '#orWarn .or-w', 4, 0), (2, '#orSendBox .or-hold', 14, 6)])
     tk(); p.evaluate("()=>{rsTk=()=>({miss:40,cost:80,left:40});ordCalc()}"); p.wait_for_timeout(300); pic('t-reserve'); ctx.close()
+    # ---------- la fiche « En cours »
+    ORD = re.search(r'^ORD="""(.*?)"""', lire('plusieurs.py'), re.S | re.M)[1]
+    ctx, p = ouvre(b, 'live', False, 1500); p.evaluate("()=>{__FK.still=true;go('home');ordOpen({tab:'pos'})}"); p.wait_for_timeout(1800); photo(p, 'e-position', '#orPanel', None, [(1, '#orMain .ex', 210, 2), (2, '#orMain .or-pos-h .or-pl', -20, 14), (3, '#orMain .or-prule', -2, 10), (4, '#orMain [data-p-act=be]', 14, 10), (5, '#orMain .or-hold.out', 6, 4)], 0)
+    tap(p, '[data-p-act=trail]', 700); photo(p, 'e-suiveur', '#orPanel .or-trp', None, (), 6); p.evaluate("()=>{OR.trp=null;ordRenderPos()}")
+    p.evaluate('()=>{dayMaxPos=()=>6}'); p.evaluate(ORD); p.wait_for_timeout(900); p.evaluate("""async()=>{delete __FK.ord[907];await ordReconcile();
+      const r={id:'rvx',at:Date.now(),day:todayKey(),st:'res',rank:1,inst:'DAX',symId:101,side:1,lot:3,kind:'px',exit:{m:'tp'},fid:'',duo:[],hx:null,lk:{},px:24260,sl:24190,tp:24400,stp:false,dg:2};await ctSave({orRes:{rvx:r}});RS.C=null;ML.s='';ordRenderPos()}"""); p.wait_for_timeout(1500); p.evaluate("()=>{ML.s='';ordRenderPos()}"); p.wait_for_timeout(500)
+    photo(p, 'e-attentes', '#orPanel', None, (), 0); ctx.close()
     b.close()
