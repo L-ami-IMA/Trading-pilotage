@@ -73,7 +73,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 | Ordres, lignes, positions, exposition, garde-fous, réserve | 21, 24 à 27, 41, 48 à 51, 61, 62, 64, 75 | `notes/ordres.md` (« Fiabilité » d'abord) |
 | Mode scalp | 85 (et 24, 51, 62, 64) | `notes/ordres.md`, « Le mode scalp » |
 | Robot cloud | `robot/` et 25, 27, 48, 51, 64 | `notes/robot.md`, puis `notes/ordres.md` |
-| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76, 77 | `notes/ecrans.md` |
+| Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76, 77, 86 | `notes/ecrans.md` |
 | Photos, lecture d'une UT, éditeur de captures | 01 (`openLightbox`), 17, 43, 44, 70, 71 | `notes/photos.md` |
 | « ? » et guide (un écran ou une règle change = relire sa fiche) | 82, `beta/guide/`, `outils/guide-images.py` | `notes/ecrans.md`, « Le « ? » et le guide » |
 | Envies, phrases, bilan, plan du jour, mise | 18, 19, 36 à 38, 57, 58 | `notes/comportement.md` |
