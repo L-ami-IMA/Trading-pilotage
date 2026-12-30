@@ -188,8 +188,11 @@ document.addEventListener('click', async e => {
   const box = $('ctBox');
   if (b.hasAttribute('data-ct-sync')) {
     const det = b.closest('#tDetail'), tid = det && det.dataset.tid;
-    b.disabled = true; b.textContent = 'Vérification…';
-    await ctSyncNow(true);
+    /* la touche ronde garde sa taille, son dessin tourne et c'est le texte à gauche qui le dit ; les autres le disent elles-mêmes */
+    const row = b.classList.contains('ct-now') ? b.closest('.ctl-h') : null, say = row ? row.querySelector('small') : b, was = say.innerHTML;
+    if (typeof ordVib === 'function') ordVib(8);
+    b.disabled = true; if (row) row.classList.add('busy'); say.textContent = 'Vérification…';
+    try { await ctSyncNow(true); } finally { if (b.isConnected) { b.disabled = false; if (row) row.classList.remove('busy'); if (say.textContent === 'Vérification…') say.innerHTML = was; } } /* sans réseau, rien n'est redessiné : elle restait bloquée (30/12) */
     if (tid && !$('tDetail').classList.contains('hide')) showT(tid); /* la fiche ouverte montre tout de suite le nouvel état */
     return;
   }
@@ -284,9 +287,11 @@ document.addEventListener('click', async e => {
     toast(`📦 Suivi à partir du ${new Date(ctDayStart(k)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${d < 0 ? `${-d} position${d < -1 ? 's' : ''} d’avant l’app laissée${d < -1 ? 's' : ''} de côté` : d > 0 ? `${d} position${d > 1 ? 's' : ''} réaffichée${d > 1 ? 's' : ''}` : 'rien ne change'}. Modifiable dans Réglages → cTrader.`);
   }
 });
+/* ligne « état à gauche, touche pour vérifier à droite » (À relier, En cours) */
+const ctNowRow = txt => `<div class="ctl-h${ctBusy ? ' busy' : ''}"><small>${ctBusy ? 'Vérification…' : txt}</small><button type="button" class="ct-now" data-ct-sync aria-label="Vérifier maintenant chez cTrader"${ctBusy ? ' disabled' : ''}>🔄</button></div>`;
 function ctLaneHtml() {
   const P = ctPending().filter(p => p.closed), oldest = P.length ? P[P.length - 1].openTs : 0;
-  return `<div class="ctl-h"><small>${CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : ''}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`
+  return ctNowRow(CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : '')
     + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }

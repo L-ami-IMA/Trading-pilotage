@@ -228,7 +228,7 @@ const opTag = t => t.scalp ? `<span class="op-tag">Scalp · ${t.scalp.min} min a
 /* dernier état connu : dit seulement quand ce n'est pas du direct */
 function opFreshHtml() {
   if (typeof ctReady !== 'function' || !ctReady() || OR.c || !OP.at || Date.now() - OP.at < 3 * 6e4) return '';
-  return `<div class="ctl-h"><small>📶 Pas en direct · état cTrader ${esc(ago(new Date(OP.at).toISOString()))}</small><button type="button" class="linkbtn" data-ct-sync style="margin:0">🔄</button></div>`;
+  return ctNowRow(`📶 Pas en direct · état cTrader ${esc(ago(new Date(OP.at).toISOString()))}`);
 }
 const opPx = v => { const n = num(v); return Number.isFinite(n) ? n.toLocaleString('fr-FR', { minimumFractionDigits: Math.min(5, (String(v).trim().split(/[.,]/)[1] || '').length), maximumFractionDigits: 5 }) : ''; };
 const pxTxt = v => opPx(v) || String(v ?? '').trim() || '—'; /* un prix s'écrit pareil sur tous les écrans : 24 280 */

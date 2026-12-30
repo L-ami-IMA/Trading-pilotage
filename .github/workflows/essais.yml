@@ -75,7 +75,7 @@ jobs:
           - { nom: 'Confrontation', liste: 'faits niveau portee confrontation retournement raison bloque aide' }
           - { nom: 'Accueil et journal', liste: 'accueil plan journal fil onglets memoire evolution mise reglages' }
           - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel accord titre depart idees ftmo' }
-          - { nom: 'Photos et publication', liste: 'photo lecture zoom auto editeur visionneuse reprise publication' }
+          - { nom: 'Photos et publication', liste: 'photo lecture zoom auto editeur visionneuse reprise publication coupe' }
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6

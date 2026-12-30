@@ -1463,7 +1463,12 @@ details.rfold:not([open]){padding:12px 14px;margin:8px 0}details.rfold:not([open
 .ct-map summary{cursor:pointer;font-weight:600}
 .ct-mrow{display:grid;grid-template-columns:1fr auto 1fr;gap:8px;align-items:center;margin:6px 0;font-size:13.5px}
 .ct-mrow input{padding:8px 10px}
-.ctl-h{display:flex;justify-content:space-between;align-items:center;margin:-4px 2px 6px}
+.ctl-h{display:flex;justify-content:space-between;align-items:center;gap:10px;margin:0 2px 8px}
+.ctl-h small{flex:1;min-width:0}
+.ct-now{flex:none;display:grid;place-items:center;width:46px;height:42px;min-height:0;padding:0;border:0;border-radius:14px;background:#22344f;color:#c8d6e8}
+.ct-now:active{background:#28619a}.ct-now:disabled{opacity:1}.ct-now svg.tx{margin:0;width:20px;height:20px}
+.ctl-h.busy .ct-now svg{color:#8fc0ff;animation:hmspin .9s linear infinite}
+@media(prefers-reduced-motion:reduce){.ctl-h.busy .ct-now svg{animation-duration:3s}}
 .ctc{border:1px solid var(--line);border-left:4px solid var(--blue);border-radius:12px;padding:10px 12px;background:#0f1a2b;margin:0 0 10px;transition:opacity .3s,transform .3s}
 .ctc.win{border-left-color:var(--green)}.ctc.loss{border-left-color:var(--red)}.ctc.live{border-left-color:var(--amber)}
 .ctc.ctc-done{opacity:.35;transform:scale(.98)}
@@ -3493,3 +3498,8 @@ body.or-on .su-row{display:none}
 .scz-l .new{flex-direction:row;gap:8px;background:#1d3b60;font-size:14.5px;font-weight:700}.scz-l .new .ci{width:19px;height:19px}.scz-l .new:only-child{grid-column:1/-1}
 .scz-on{display:flex;align-items:center;gap:10px;min-height:54px;padding:0 6px 0 15px;border-radius:14px;background:#17395f}.scz-on b{font-size:16px;font-variant-numeric:tabular-nums}.scz-on span{flex:1;font-size:13px;color:#b9cbe2}.scz-on button{flex:none;width:44px;height:44px;min-height:0;padding:0;border:0;background:none;color:#cfe0f5;display:grid;place-items:center}.scz-on .ci{width:18px;height:18px}
 #scZone .scz-w{color:#ffdca3}
+/* ---------- 30/12 : très petits écrans, aucun mot ne sort de sa touche (tests/coupe.py) ---------- */
+@media(max-width:350px){
+  #hLive .lv-acts.lk .chip,#tDetail .live-box>.chips .chip{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;letter-spacing:-.01em;padding-inline:1px}:is(#hLive .lv-acts.lk,#tDetail .live-box>.chips) .chip .tx{margin:0;width:13px;height:13px}
+  #tDetail .bq .seg button{padding-inline:3px;font-size:13px}
+}

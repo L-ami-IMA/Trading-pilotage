@@ -47,6 +47,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `ftmo.py` (1 min 30) : le compte FTMO (solde et jours lus écran ouvert, jamais pendant la synchro, coupure au milieu, autre compte, limite fixe ou qui monte, marge, position ouverte, tailles d'écran). `__FK.bal`, `__FK.reg`, `__FK.noTrader`.
 - `depart.py` (1 min 30) : repartir à zéro une seule fois (refus au mauvais moment, archive, appui de 3 s, ce qui part et reste, cTrader et vieilles sauvegardes qui ne ramènent rien, 2e fois impossible, chiffres et suppression fermés après).
 - `cote.py` (2 min) : stop et objectif du bon côté, par de vrais touchers (prix, horizontale, oblique, canal, triangle, étiquette tirée), achat et vente ; l'UT ne change pas sous le doigt.
+- `coupe.py` (5 min) : tous les écrans, tout déplié, trois tailles : aucune touche rognée par son bloc, aucun mot qui sort de sa touche. Touche de synchro (taille fixe, jamais bloquée, même sans réseau), phrase de la pause.
 - `visuel.py` (2 min) : dix-neuf écrans sans dessin de clavier, icônes à côté de leur mot, rien qui dépasse ; Journal en cartes séparées et « Comportement maintenant » (cases, réponse sous la rangée, rien ne bouge sous le doigt), quatre tailles d'écran.
 - `relire.py` : relire une idée (lecture, scénario, une UT à la fois, gérer).
 - `DECAL=-10` devant une commande : l'appli croit être 10 h plus tôt. L'heure des essais est fixe par défaut (mercredi 15 h 10) ; `QUAND=maintenant` = la vraie heure.
