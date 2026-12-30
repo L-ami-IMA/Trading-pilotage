@@ -80,4 +80,30 @@ with sync_playwright() as pw:
     p.evaluate("()=>{const d=cvDrList().find(x=>x.id==='ds');d.ext=0;d.fw=1;CV.sel='ds';cvDrChrome();cvDirty()}"); p.wait_for_timeout(700); fixe(p, 'g-trait', 510); p.evaluate("()=>{CV.sel=null;cvDrChrome();cvDirty()}"); tap(p, '[data-cvdraw]', 700); fixe(p, 'g-outils', 815); ctx.close()
     ctx, p = ouvre(b, 'live', False, 1500); p.evaluate("""async()=>{__FK.still=true;const n=Date.now();__FK.ord[900]={orderId:900,orderType:2,orderStatus:1,limitPrice:12000,expirationTimestamp:n+18e5,tradeData:{symbolId:101,volume:1,tradeSide:1,openTimestamp:n-2*864e5,comment:'TP-robot coeur v10',label:'TP-robot'}};
       go('home');ordOpen({tab:'pos'});await ordC();await ordReconcile();ordRenderPos()}"""); p.wait_for_timeout(1500); photo(p, 'r-etat', '.or-robot', '.ent-t'); ctx.close()
+    # ---------- « L'Accueil » : pendant son absence, une ligne de chaque sorte ; puis l'endroit montré (83-montrer.js)
+    ABS = """async()=>{const I='DAX';await cvDrLoad();rdBars(I,'M15');for(let i=0;i<80&&!rdBars(I,'M15');i++)await new Promise(r=>setTimeout(r,100));const B=rdBars(I,'M15'),P=9e5,now=Date.now(),from=now-9*36e5,at=new Date(now-9e8).toISOString(),n=B.length;
+     const D=B.slice(-96),hi=Math.max(...D.map(b=>b.h)),lo=Math.min(...D.map(b=>b.l)),R=hi-lo,J=d=>cvReads(d,I).map(e=>mnJudge(B,t=>lnAt(e,t,I),lnTol(e),from,P,now,.2*R)),pt=(i,p)=>({t:B[Math.max(0,i)].t,p}),z={at};
+     const ch=(mk,k)=>{for(let i=0;i<=600;i++){const d=mk(lo-R*.1+R*1.2*i/600),q=J(d)[0];if(q&&q.k===k&&(k!=='t'||!q.fx)&&(k!=='on'||!q.ev))return d}throw Error('guide : pas de ligne « '+k+' »')};
+     CV.drAll={...CV.drAll,DAX:[ch(p=>({...z,id:'G',ut:'4H',type:'tri',a:pt(n-160,p+R*.5),b:pt(n-2,p),c:pt(n-160,p-R*1.6),d:pt(n-2,p-R*.9)}),'on'),ch(p=>({...z,id:'H',ut:'H3',type:'h',a:pt(n-120,p)}),'x'),ch(p=>({...z,id:'S',ut:'H1',type:'h',a:pt(n-90,p)}),'t'),ch(p=>({...z,id:'N',ut:'M15',type:'h',a:pt(n-40,p)}),'n')]};
+     localStorage.setItem(MN_K,JSON.stringify({seen:now,from,at:now,ok:false}));localStorage.cvTips=9;go('home');$('hMorn')._h='';renderHome()}"""
+    ctx, p = ouvre(b, 'calme', False, 923, False); p.evaluate(ABS); p.wait_for_timeout(900); photo(p, 'a-absence', '.mn'); tap(p, '.mn-r.x', 100); p.wait_for_function("()=>MF.q&&MF.q.t0&&performance.now()-MF.q.t0>1900", timeout=15000); p.evaluate("()=>{cvTips=()=>0;CV.tip='';const h=document.querySelector('#cvHint');h&&h.remove();MF.T={...MF.T,veil:1e6,hold:1e6,end:1e6}}"); fixe(p, 'a-montre', 60, 440); ctx.close()
+    ctx, p = ouvre(b, 'calme', False, 1500, False); p.evaluate("()=>{go('home');goAct()}"); p.wait_for_timeout(700); r = p.evaluate("[...document.querySelectorAll('#activation *')].filter(x=>x.checkVisibility()&&/Quelque chose à signaler/.test(x.textContent)&&!x.children.length)[0].getBoundingClientRect().top"); fixe(p, 'a-etat', 60, int(r) - 14); ctx.close()
+    # ---------- « Le graphique » : normal et en grand côte à côte, puis la roue
+    ctx, p = ouvre(b, 'calme', False, 923); p.evaluate("()=>{localStorage.cvTips=9;" + lire('traits.js') + "}"); p.evaluate("()=>{__FK.still=true;chartOpen()}"); p.wait_for_timeout(1300); p.evaluate("()=>{cvSet('DAX','H1')}"); p.wait_for_timeout(1000); p.evaluate("()=>{demoLines()}"); p.wait_for_timeout(9000)
+    V = lambda: Image.open(io.BytesIO(p.screenshot())).convert('RGB').resize((440, 906), Image.LANCZOS)
+    x = V(); p.evaluate("()=>{cvFull(true)}"); p.wait_for_timeout(700); y = V(); o = Image.new('RGB', (896, 906), '#0b1220'); o.paste(x, (0, 0)); o.paste(y, (456, 0)); o.quantize(128, dither=0).save(os.path.join(DEST, 'g-grand.png'), optimize=True); print('g-grand  Ko')
+    q = p.evaluate("()=>{const d=cvDrList().find(d=>d.id==='ds'),r=CV.cv.getBoundingClientRect(),g=cvSegPx(d),x=(g.s0[0]+g.s1[0])/2;return [r.x+x,r.y+(g.s0[1]+(g.s1[1]-g.s0[1])*(x-g.s0[0])/(g.s1[0]-g.s0[0]))]}"); p.touchscreen.tap(*q); p.wait_for_timeout(900)
+    if not p.evaluate('RO.on'): sys.exit('g-roue : la roue ne s’est pas ouverte')
+    fixe(p, 'g-roue', 560, 850); ctx.close()
+    # ---------- « Préparer »
+    ctx, p = ouvre(b, 'calme', True, 1500); et = lambda k: (p.evaluate("k=>setPTab(k,true)", k), p.wait_for_timeout(700))
+    et('uts')
+    p.evaluate("()=>[...document.querySelectorAll('.ppanel.cur .utblock')].filter(x=>x.checkVisibility()).at(-1).classList.add('gd-fin')"); photo(p, 'p-marche', '.instcol', '.gd-fin', [(1, '#instChips button', 6, 4), (2, '#pUtAlign .us', 14, 14), (3, '#pUtAlign .ut-align', 6, 4), (4, '.ut-cam', 6, 4)])
+    et('levels'); photo(p, 'p-trade', '#fuKindBox', '#tPxGrid', [(1, '#tPlace', 10, 6), (2, '#tLadder', 6, 6), (3, '.seg.xmode', 6, 6), (4, '#tPxGrid', 4, 6)])
+    p.evaluate("()=>document.querySelector('.seg.pp-k [data-v=wait]').click()"); p.wait_for_timeout(700); photo(p, 'p-attends', '#fuKindBox', '.ppanel.cur textarea:not([hidden])'); ctx.close()
+    # ---------- « Journal et Évolution » ; le film = une position inventée, sur des bougies inventées
+    ctx, p = ouvre(b, 'plein', False, 1500, False); p.evaluate("()=>{go('journal');jGo('done')}"); p.wait_for_timeout(900); photo(p, 'j-finies', '#journal .jsteps', '.jq', [(1, '#jFr', 8, 4), (2, '#jLeg .jl.ok', 6, 2), (3, '.jq', 4, 2)])
+    p.evaluate("()=>{go('evolution');document.querySelector('#evolution [data-etab=disc]').click()}"); p.wait_for_timeout(900); photo(p, 'j-regles', '#evRTop', '#eCal'); ctx.close()
+    MK = re.search(r'^MK="""(.*?)"""', lire('film.py'), re.S | re.M)[1]
+    ctx, p = ouvre(b, 'calme', False, 1500, False); p.evaluate(MK, dict(d=1, e=24300, x=24322, s=24260, tp=24380, how='manual', ago=700, dur=95, pts=[[-40, 24310], [0, 24300], [25, 24268], [60, 24335], [95, 24322], [180, 24300], [330, 24383], [700, 24350]])); p.wait_for_timeout(2500); photo(p, 'j-film', '#fmBox'); ctx.close()
     b.close()

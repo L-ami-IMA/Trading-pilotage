@@ -29,6 +29,7 @@
   · CAPTURES : `python3 outils/guide-images.py` les refait toutes, avec des données inventées et les numéros posés sur les vrais boutons. Jamais une capture à la main ni venue de lui : dépôt et page publics.
   · POUR QUE LE GUIDE RESTE VRAI : `tests/aide.py` échoue si un mot de l'appli cité (`<b class="q">`) n'existe plus, si un lien est mort, ou si une capture ne ressemble plus à l'écran. Une RÈGLE changée ne se voit pas toute seule : changer une règle = relire sa fiche.
   · RECHERCHE (`guide/index.html`, `guide.js`) : elle lit les fiches elles-mêmes (titres, paragraphes, listes, tableaux), rien à tenir à jour. Ouvert depuis Réglages, le cadre s'appelle « liste » : c'est ce qui laisse voir « ‹ Le guide » dans une fiche.
+  · AVANT DE DIRE « COMPLET » : comparer aux titres de TOUTES les notes et à chaque onglet de l'appli. Le 30/12, « complet » annoncé avec sept fiches : il a vu tout de suite trois oublis, et trois écrans n'avaient pas de fiche.
   · Nouvelle fiche : une page, une carte dans `guide/index.html`, ses captures dans le script. Écrite d'après le code, pas d'après les notes.
 - HORS LIGNE (30/12) : `sw.js` rangeait TOUTE page ouverte à la place de l'appli dans la copie hors ligne (vu avec `test-api.html` : hors ligne, l'appli ne s'ouvrait plus). Corrigé dans `outils/publier-beta.py`, essayé dans `aide.py` ; en service à la prochaine publication.
 

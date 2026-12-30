@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>L’Accueil · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>L’Accueil</h1>
+<p class="lead">Où tu en es, ce qui a bougé sans toi, et ce que tu as à faire.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#verdict">Le verdict</a><a href="#absence">Pendant ton absence</a><a href="#endroit">L’endroit exact</a><a href="#plan">Plan du jour</a><a href="#faire">À faire</a><a href="#etat">Mon état</a><a href="#envie">J’ai envie</a><a href="#arrete">J’arrête</a><a href="#coince">Ça coince</a></nav>
+<h2 id="verdict">Le verdict et l’anneau</h2>
+<p>L’anneau a un segment par position permise. Il est entier le matin, et il s’use. Touche-le pour voir d’où viennent les chiffres.</p>
+<ul><li><b class="q">Feu vert</b> : rien ne s’oppose à préparer un trade.</li><li><b class="q">Prudence</b> : une situation à risque est en cours. Elle est écrite plus bas.</li><li><b class="q">Stop</b> : pause, gage, limite atteinte, ou journée arrêtée. La raison est écrite.</li></ul>
+<p>Avec une position ouverte, la barre dessous montre ce que tu risques face à ta ligne d’arrêt.</p>
+
+<h2 id="absence">Pendant ton absence</h2>
+<p>Après 4 h sans ouvrir l’appli, elle te raconte ce que tes lignes ont vécu.</p>
+<figure><img src="img/a-absence.png" width="896" height="886" loading="lazy" alt="La carte Pendant ton absence, avec quatre lignes"></figure>
+<div class="tw"><table><tr><th>Ce qui est écrit</th><th>Ce que ça veut dire</th></tr>
+<tr><td>Cassure</td><td>Deux clôtures M15 de l’autre côté. Une mèche ou une seule clôture ne suffit pas.</td></tr>
+<tr><td>Passé, puis revenu</td><td>Une seule clôture de l’autre côté, puis le prix est rentré : une fausse sortie.</td></tr>
+<tr><td>Reprise</td><td>Elle avait cassé, et le prix est repassé du bon côté.</td></tr>
+<tr><td>En train de passer</td><td>Le prix est de l’autre côté, mais ce n’est pas encore confirmé.</td></tr>
+<tr><td>Le prix est dessus</td><td>Il touche ta ligne en ce moment. Rien n’est décidé.</td></tr>
+<tr><td>Touchée, elle a tenu</td><td>Le prix est venu, puis il est reparti.</td></tr>
+<tr><td>À quelques points du prix</td><td>Pas touchée, mais toute proche.</td></tr></table></div>
+<ul><li>Le nom dit quelle ligne et quelle UT : « Triangle haut 4H », c’est le bord du haut de ton triangle tracé en 4H.</li><li>Le chiffre à droite est le prix de la ligne maintenant.</li><li>Tes idées y sont aussi : entrée touchée, stop touché, objectif atteint.</li><li>Après trois jours d’absence, elle lit les bougies H1 au lieu de M15.</li></ul>
+<div class="box"><p>Elle regarde tes tracés <b>de W1 à M15</b>. Un brouillon caché n’y est pas. <b class="q">Vu</b> referme la carte.</p></div>
+<p>C’est un constat, jamais un signal : elle ne prépare rien et n’envoie rien. Quand ta journée est finie, elle ne s’affiche pas.</p>
+
+<h2 id="endroit">L’endroit exact</h2>
+<p>Touche une ligne de la carte. Le graphique s’ouvre dans la bonne UT, et te montre où c’est arrivé.</p>
+<figure><img src="img/a-montre.png" width="896" height="760" loading="lazy" alt="Le graphique assombri, la ligne allumée et un rond sur la bougie de la cassure"></figure>
+<ol class="n"><li>Le reste s’assombrit.</li><li>Ta ligne s’allume, de gauche à droite.</li><li>Un rond se referme sur la bougie, avec l’heure.</li></ol>
+<p>Orange : une cassure. Bleu : en ce moment. Blanc : le reste. Tout s’éteint seul au bout de 6 secondes, et rien n’a changé sur ton graphique. Une ligne seulement proche s’allume sans rond, parce qu’il n’y a pas de moment à montrer.</p>
+
+<h2 id="plan">Ton plan du jour</h2>
+<p>Tes instruments, ton nombre de positions, et l’obstacle qui te guette ce matin. Les deux premiers sont repris de la veille, l’obstacle non : c’est la vraie question.</p>
+<p>Ta parade revient quand l’obstacle arrive. Après une première position, élargir le plan demande deux touches.</p>
+
+<h2 id="faire">À faire</h2>
+<p>Une ligne par tâche : un bilan, une idée, une position à relier, le robot à relancer. Touche-la pour l’ouvrir. Quand rien ne presse, cette liste passe sous les boutons.</p>
+<p>Le bilan se fait ici, en deux questions. Tu as 48 h. Voir <a href="journal.html#bilan">Le bilan</a>.</p>
+
+<h2 id="etat">Mon état</h2>
+<figure><img src="img/a-etat.png" width="896" height="1058" loading="lazy" alt="Les deux colonnes de Mon état"></figure>
+<p>Glisse les deux colonnes : <b class="q">Ce que je ressens</b> et <b class="q">Envie de cliquer</b>. Le pointillé rouge est ton seuil. Au-dessus, c’est la pause que tu as choisie dans Réglages.</p>
+<p>« Rien de spécial » est une vraie réponse. <b class="q">Ma journée</b> montre ta courbe, avec tes entrées dessus.</p>
+
+<h2 id="envie">J’ai envie</h2>
+<p>Pour une envie d’y aller sans plan. Tu dis ce qui t’appelle, ta parade s’affiche, et une vague descend pendant 10 minutes. Tu peux fermer l’appli : la question revient sur l’Accueil.</p>
+<p>Une envie passée compte comme une réussite. Si une position sans fiche part pendant ce temps, l’appli le voit toute seule.</p>
+<p><b class="q">Je n’y crois plus</b>, tout en bas, est là pour les jours de doute.</p>
+
+<h2 id="arrete">J’arrête</h2>
+<p>Ta journée est close. Les entrées qui attendent sont annulées, tes positions ouvertes gardent leur stop et leur objectif, ta réserve reste en pause. Une position prise ensuite, avant minuit, compte comme un écart.</p>
+
+<h2 id="coince">Ça coince</h2>
+<h3>« Bougies pas reçues »</h3><p>cTrader n’a pas répondu pour cet instrument. L’appli préfère le dire que conclure à tort. Regarde ton graphique.</p>
+<h3>Une ligne n’est pas dans la carte</h3><p>Rien ne lui est arrivé, elle est tracée en M10 ou plus petit, ou elle est derrière <b>Voir les autres lignes</b>.</p>
+<h3>La pastille en haut à droite</h3><p>C’est cTrader. Touche-la pour relire tes positions.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>

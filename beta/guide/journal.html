@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>Journal et Évolution · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>Journal et Évolution</h1>
+<p class="lead">Retrouver tes trades, faire tes bilans, et voir ce qui casse.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#etapes">Le Journal</a><a href="#couleurs">Les couleurs</a><a href="#fiche">Une fiche</a><a href="#bilan">Le bilan</a><a href="#evolution">Évolution</a><a href="#lectures">Tes lectures</a><a href="#ftmo">FTMO</a><a href="#coince">Ça coince</a></nav>
+<h2 id="etapes">Le Journal, en quatre étapes</h2>
+<div class="way"><b>Idées</b><small>Tes lectures pas finies : arrivées, à préparer, en attente, dépassées.</small></div>
+<div class="way"><b>En attente</b><small>Fiches prêtes et ordres pas encore partis.</small></div>
+<div class="way"><b>En cours</b><small>Tes positions ouvertes.</small></div>
+<div class="way"><b>Finies</b><small>Tout ce qui est clôturé, avec le bilan.</small></div>
+<p>Un point bleu : quelque chose t’attend là. Un point rouge : une position n’a pas de stop.</p>
+
+<h2 id="couleurs">Lire les couleurs</h2>
+<figure><img src="img/j-finies.png" width="896" height="1174" loading="lazy" alt="Les positions finies, avec trois repères numérotés"></figure>
+<ol class="n"><li>Une barre par position. Vers le haut, un gain. Vers le bas, une perte.</li><li>La couleur dit autre chose : vert, règles tenues. Rouge, un écart. Bleu, bilan à faire. Touche un mot pour filtrer.</li><li>La réponse au bilan se donne ici aussi.</li></ol>
+<div class="box"><p><b>Une perte peut être verte.</b> « Perte propre » veut dire que tu as suivi ton plan. Un gain rouge, lui, vient d’un écart.</p></div>
+
+<h2 id="fiche">Une fiche terminée</h2>
+<figure><img src="img/j-film.png" width="896" height="1292" loading="lazy" alt="Le film d’une position terminée"></figure>
+<p>Le film montre le vrai prix : un peu avant, pendant, puis jusqu’à 24 h après. Glisse ton doigt dessus pour lire l’heure, le prix et le R.</p>
+<ul><li><b class="q">Contre toi</b> et <b class="q">Pour toi</b> : le pire et le meilleur moment pendant la position.</li><li>La phrase dessous dit ce qu’aurait donné la garder. Un cas ne prouve rien : au bout de cinq sorties à la main, elle donne aussi ta moyenne.</li><li>Prévu et réel sont face à face : entrée, stop, objectif, lot.</li><li>L’appli prend une photo du graphique à l’entrée et à la sortie. Ça se coupe dans Réglages, cTrader.</li></ul>
+
+<h2 id="bilan">Le bilan</h2>
+<p>Deux questions : as-tu suivi ton plan, et une chose à retenir. L’appli éclaire la réponse que les faits suggèrent, mais c’est toujours toi qui réponds.</p>
+<p>Tu as 48 h. Ensuite, le trade ne compte plus comme propre. Voir <a href="droit.html">Le droit d’exposition</a>.</p>
+
+<h2 id="evolution">Évolution</h2>
+<figure><img src="img/j-regles.png" width="896" height="1990" loading="lazy" alt="L’onglet Règles d’Évolution"></figure>
+<div class="tw"><table><tr><th>Onglet</th><th>Il répond à</th></tr>
+<tr><td>Bilan</td><td>Est-ce que je progresse ? La part de règles tenues, jamais le nombre de trades.</td></tr>
+<tr><td>Règles</td><td>Laquelle casse le plus ? Avec tes jours tenus.</td></tr>
+<tr><td>Résultats</td><td>Que donnent mes règles, et que coûtent mes écarts ?</td></tr>
+<tr><td>Mental</td><td>Mon état change-t-il quelque chose ?</td></tr></table></div>
+<ul><li>Une barre hachurée : la position était à une seule règle près.</li><li><b class="q">Ta règle du moment</b> : une seule à la fois. Elle est acquise à 9 fois sur 10. Un écart ne remet pas tout à zéro.</li><li>« Trop tôt pour le dire » : il n’y a pas assez de positions. L’appli préfère se taire que montrer un hasard.</li></ul>
+
+<h2 id="lectures">Tes lectures</h2>
+<p>Une entrée, un stop et un objectif écrits d’avance, c’est une lecture. Prise ou pas, elle est jugée avec les vraies bougies. Le compte est comparé au hasard, et il faut 20 lectures pour en dire quelque chose. L’argent « manqué » n’est jamais affiché.</p>
+
+<h2 id="ftmo">Ton compte FTMO</h2>
+<p>Dans Résultats : ta limite, ton départ, ton objectif, et où tu en es. La partie hachurée est ce que coûteraient tous tes stops ouverts. Choisis ton étape une fois : cTrader ne la donne pas.</p>
+<div class="box"><p>Ce sont des repères. <b>FTMO reste la référence</b> : certains comptes récents ont d’autres chiffres.</p></div>
+
+<h2 id="coince">Ça coince</h2>
+<h3>Une position reliée à la mauvaise fiche</h3><p>Ouvre-la, puis touche <b class="q">Ce n’est pas cette position ?</b></p>
+<h3>Une position manque</h3><p>Si elle n’est pas chez cTrader, note-la avec <b class="q">La noter</b>, en bas du Journal.</p>
+<h3>Une idée a disparu de l’Accueil</h3><p>Sans nouvelle pendant 14 jours, elle quitte l’Accueil. Elle est toujours dans Journal, Idées.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>
