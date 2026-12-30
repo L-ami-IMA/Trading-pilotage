@@ -962,7 +962,7 @@ function ordHeld(h, T, X) {
 async function ordSend(h) {
   const T = OT; if (!T || ['sending', 'done'].includes(T.state)) return; /* « fait » : retrouvé tout seul pendant que ton doigt était sur le bouton */
   if (CT.orLost && !await ordLostGate(T)) return; /* rien d'attendu sans raison : entre l'appui et « Envoi… », un 2ᵉ appui ne passe pas */
-  if (T.scalp && !scLast(T)) return; /* scalp : prix du moment, cohérence et place revus ici (84) */
+  if (T.scalp && !scLast(T)) return; /* scalp : prix du moment, cohérence et place revus ici (85) */
   const X = ordState(T); if (X.miss.length) { toast(X.miss[0], true); return; }
   { const w = ordHeld(h, T, X); if (w) { ordCalc(); ordVib([60, 40, 60]); toast(`${w}. Rien n’est parti : regarde, puis maintiens à nouveau.`, true); return; } }
   if (sfNext(T)) { toast(SF_Q[sfNext(T)], true); return; }

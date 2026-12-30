@@ -116,6 +116,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Second regard : après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? ».
 - Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
 
+- Suivre le prix et « Visible jusqu'en » (bêta, 30/12) : ses anciens traits se sont-ils allongés à bon escient ? 8 bougies, bonne limite ? La rangée de plus prend-elle trop de place ? Pas publié.
 - **Mode scalp (bêta, 30/12)** : première version, essayée ici seulement avec le faux cTrader. À régler avec lui : appui de 2 s ou 0,8 s ; un scalp compte dans ses 3 positions du jour ; la limite de distance (1 fois sur 20) bonne sur ses vrais DAX et BTC ? Le « ? » et le guide n'en parlent pas encore. Pas publié.
 - L'endroit montré (bêta, 30/12) : toucher une ligne de « Pendant ton absence » → le trait puis le rond se voient-ils du premier coup ? Assez long, trop ? Pas publié.
 - Guide (bêta, 30/12) : trois « ? » (Confrontation, ticket, « En cours »), sept fiches (bien démarrer, graphique, confrontation, ordre, en cours, droit d'exposition, robot), Réglages → Guide avec recherche. Complet, essayé ici seulement. Pas publié.

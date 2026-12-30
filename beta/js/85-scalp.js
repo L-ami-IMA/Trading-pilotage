@@ -1,5 +1,5 @@
 /* ==========================================================================
-   84 — LE MODE SCALP (30/12, sa demande : « le graph comme d'habitude mais en bas 3 boutons : Vend, Achat, Fermer… en haut une languette qui ouvre la config du stop, du TP puis du timing »)
+   85 — LE MODE SCALP (30/12, sa demande : « le graph comme d'habitude mais en bas 3 boutons : Vend, Achat, Fermer… en haut une languette qui ouvre la config du stop, du TP puis du timing »)
    · Un scalp EST un ordre au marché comme les autres : même porte (`ordSend`), mêmes relectures chez cTrader, mêmes comptes. Ce fichier ne parle jamais à cTrader.
    · Stop, objectif et durée obligatoires (15 min au plus). La durée = la sortie à l'heure (51), notée AVANT l'envoi : robot v5 et plus appli fermée, sinon appli ouverte.
    · COHÉRENCE : ni stop ni objectif plus loin que ce que le prix parcourt en si peu de temps (`scReach`, 300 bougies M5 de CE marché). Bougies inconnues = rien ne part.

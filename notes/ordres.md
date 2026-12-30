@@ -299,7 +299,7 @@
 
 ## Le mode scalp
 
-- LE MODE SCALP (`84-scalp.js`, 30/12, 9 h 52, sa demande : trois boutons « Vend, Achat, Fermer », une languette pour stop, TP et durée, tout obligatoire, 15 min au plus, la même liquidité que le reste). Essais : `tests/scalp.py`. Bêta seulement.
+- LE MODE SCALP (`85-scalp.js`, 30/12, 9 h 52, sa demande : trois boutons « Vend, Achat, Fermer », une languette pour stop, TP et durée, tout obligatoire, 15 min au plus, la même liquidité que le reste). Essais : `tests/scalp.py`. Bêta seulement.
   · Un ordre au marché comme les autres : `scGo` fabrique un ticket (`T.scalp`) et passe par `ordSend`. Son ticket en cours (`OT`) est mis de côté puis rendu. `scLast` revoit prix, cohérence et place à la toute fin de l'appui.
   · Stop et TP partent AVEC l'ordre, en distance, et ne sont pas recalés ensuite : 8 points = 8 points depuis la vraie entrée. `opOrigin` prend cette distance comme risque de départ.
   · Cohérence (`scReach`) : 300 bougies M5 du marché ; au-delà de ce que le prix dépasse 1 fois sur 20 pendant la durée = refusé. Le curseur s'arrête là. Chiffre devenu trop grand (durée raccourcie) : dit, jamais corrigé tout seul. Stop et écart achat-vente : le garde-spread (`spWide`).

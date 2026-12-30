@@ -1,4 +1,4 @@
-"""Le mode scalp (84-scalp.js) : trois boutons, languette, cohérence avec la durée, place commune, sortie à l'heure, jamais deux ordres, jamais une position préparée fermée."""
+"""Le mode scalp (85-scalp.js) : trois boutons, languette, cohérence avec la durée, place commune, sortie à l'heure, jamais deux ordres, jamais une position préparée fermée."""
 import sys
 from base import *
 N=[0,0]; E=[]

@@ -16,7 +16,7 @@ function sfKnown(T) {
   return { pl: /canal/i.test(g.nm || '') ? 'canal' : /triangle|biseau/i.test(g.nm || '') ? 'tri' : SF_LNP[g.type] || 'obl', re: SF_LNK[T.ln.kind] || 'att' };
 }
 const sfOf = T => ({ ...(T.sf || {}), ...sfKnown(T) });
-const sfOn = T => !!T && !T.fid && T.mode !== 'plan' && !T.scalp; /* scalp : trois boutons, pas trois questions (84) */
+const sfOn = T => !!T && !T.fid && T.mode !== 'plan' && !T.scalp; /* scalp : trois boutons, pas trois questions (85) */
 const sfNext = T => { if (!sfOn(T)) return ''; const s = sfOf(T); return ['pl', 're', 'me'].find(k => !s[k]) || ''; };
 const sfLbl = { pl: v => (FX_LB[v] || [''])[0], re: v => (FX_RT.find(x => x[0] === v) || [])[1] || '', me: v => (SF_ME.find(x => x[0] === v) || [])[1] || '' };
 /* dernière position fermée il y a moins d'une heure : dite telle quelle, jamais cochée à sa place */
