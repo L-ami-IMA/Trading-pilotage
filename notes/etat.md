@@ -5,7 +5,7 @@
 
 ## En service
 
-- Appli : `trading-v27`, publiée le 29/12 à 23 h 50. La bêta a en plus le guide (30/12). Contenu de la v27 : « Quand la ligne finit » (`ordres.md`), le robot v10 reconnu, le titre collé des règles du droit d'exposition. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v27`, publiée le 29/12 à 23 h 50. La bêta a en plus le guide et l'endroit montré depuis « Pendant ton absence » (30/12). Contenu de la v27 : « Quand la ligne finit » (`ordres.md`), le robot v10 reconnu, le titre collé des règles du droit d'exposition. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
 - **Robot v10 prêt (29/12 au soir), à installer par lui sur un PC.** Il remplace la v9, installée ou non (la v9 n'a jamais été confirmée). D'ici là, l'appli garde elle-même, ouverte, les cassures (robot avant la v8) et les entrées dont le biseau finit bientôt. À faire sans rien en attente, ou appli FERMÉE pendant l'échange : une entrée que l'appli a déjà posée sur sa ligne ne repasse pas au robot (`lnTick` ne confie que celles sans ordre), et sur une oblique son ordre expire 15 min après la fermeture de l'appli. À corriger s'il le demande.
 - Publiée avant les essais en démo ci-dessous : rien de ce qui touche aux ordres depuis le 26/12 n'a été vu avec le vrai cTrader.
@@ -116,6 +116,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 - Second regard : après quelques jours, est-ce que ça l'aide ? Sinon on l'efface. Lire « Tiennent-ils mieux que le hasard ? ».
 - Dans quelques semaines : « Tes lectures » (20 au moins), quelles phrases le font renoncer, l'agitation (20 positions au moins).
 
+- L'endroit montré (bêta, 30/12) : toucher une ligne de « Pendant ton absence » → le trait puis le rond se voient-ils du premier coup ? Assez long, trop ? Pas publié.
 - Guide (bêta, 30/12) : « ? » et fiche illustrée de Confrontation et du ticket d'ordre. Ensuite : « En cours », puis Réglages (une phrase par option, entrée vers le guide). Pas publié.
 - Deux gains de suite (bêta, 30/12) : nouvelle règle, voir `comportement.md`. Pas publié.
 

@@ -152,7 +152,7 @@ function mnData(from) {
       const q = mnJudge(B, t => lnAt(e, t, inst), lnTol(e), from, P, now, .2 * rng); if (!q || !q.k || rows.some(r => r.k === q.k && Math.abs(r.p - q.p) <= lnTol(e))) return;
       /* canal, triangle : sorti de la figure, ou rentré dedans */
       const m = (e.nm || '').match(/^(canal|triangle|biseau) (haut|bas)$/), o = E.length === 2 ? lnAt(E[1 - i], Math.min(now, last.t + P), inst) : NaN, inn = Number.isFinite(o) && (last.c - q.p) * (last.c - o) < 0;
-      rows.push({ inst, ut: d.ut, nm: wtLn(e), fg: !!m && inn && (m[2] === 'bas') === (q.dir > 0), fig: m && q.k === 'x' ? (inn ? `retour dans le ${m[1]}` : (m[2] === 'haut') === (q.dir > 0) ? `sortie du ${m[1]}` : '') : '', ...q });
+      rows.push({ inst, ut: d.ut, id: e.id, P, nm: wtLn(e), fg: !!m && inn && (m[2] === 'bas') === (q.dir > 0), fig: m && q.k === 'x' ? (inn ? `retour dans le ${m[1]}` : (m[2] === 'haut') === (q.dir > 0) ? `sortie du ${m[1]}` : '') : '', ...q });
     }); }
     rows.sort((a, b) => 'xvortn'.indexOf(a.k[0]) - 'xvortn'.indexOf(b.k[0]) || MN_UT.indexOf(a.ut) - MN_UT.indexOf(b.ut) || a.d - b.d);
     const ev = ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean);
@@ -172,7 +172,8 @@ function mnTxt(r) {
   if (r.k === 't' && r.fx) return r.fg ? `sorti par le ${r.dir > 0 ? 'bas' : 'haut'} ${wtWhen(r.fx.at)}, rentré ${wtWhen(r.fx.back)}` : `passé ${r.dir > 0 ? 'au-dessous' : 'au-dessus'} ${wtWhen(r.fx.at)}, revenu ${wtWhen(r.fx.back)}`;
   return r.k === 't' ? `touchée ${wtWhen(r.at)}, elle a tenu` : `à ${rdPts(r.d, r.p)} du prix`;
 }
-const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[(r.k === 'x' || r.k === 'v') ? (r.dir < 0 ? 'xd' : 'x') : r.k === 'r' ? 't' : r.k === 't' && r.fx ? (r.dir > 0 ? 'fx' : 'fxu') : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${mnTxt(r)}</small></span><em>${wtPx(r.p)}</em></button>`;
+/* touchée : son trait s'allume sur le graphique, et un rond montre l'endroit (83-montrer.js) */
+const mnRow = r => `<button type="button" class="mn-r ${r.k}" data-mn-go="${esc(r.inst)}|${r.ut}|${r.p}" data-mn-f="${esc(JSON.stringify({ id: r.id, k: r.k, dir: r.dir, ...mfWhat(r, r.P) }))}"><svg viewBox="0 0 32 24" aria-hidden="true">${MN_SVG[(r.k === 'x' || r.k === 'v') ? (r.dir < 0 ? 'xd' : 'x') : r.k === 'r' ? 't' : r.k === 't' && r.fx ? (r.dir > 0 ? 'fx' : 'fxu') : r.k]}</svg><span><b>${esc(r.nm.replace(/^ton /, '').replace(/^./, c => c.toUpperCase()))}</b><small>${mnTxt(r)}</small></span><em>${wtPx(r.p)}</em></button>`;
 var mnAll = false;
 function mnHtml() {
   const m = mnOpen(); if (!m || !ctReady()) return ''; const D = mnData(m.from); if (!D || !D.any) return '';
@@ -188,7 +189,7 @@ document.addEventListener('click', e => {
   const q = s => e.target.closest(s); let b;
   if (q('[data-mn-ok]')) { ordVib(12); const m = mnGet(); m.ok = true; mnPut(m); mnAll = false; hmSet('hMorn', ''); }
   else if (q('[data-mn-all]')) { ordVib(8); mnAll = !mnAll; mnDraw(hmVerdict()); }
-  else if ((b = q('[data-mn-go]'))) { ordVib(8); const [i, u, p] = b.dataset.mnGo.split('|'); OR.posFit = { inst: i.toUpperCase(), v: [Number(p)] }; chartOpen(); cvSet(i, u); CV.off = 0; CV.ym = null; CV.sel = null; cvDirty(); }
+  else if ((b = q('[data-mn-go]'))) { ordVib(8); const [i, u, p] = b.dataset.mnGo.split('|'); OR.posFit = { inst: i.toUpperCase(), v: [Number(p)] }; chartOpen(); cvSet(i, u); CV.off = 0; CV.ym = null; CV.sel = null; mfGo({ ...JSON.parse(b.dataset.mnF), inst: i, ut: u }); }
   else if ((b = q('[data-mn-id]'))) { ordVib(8); hmGo('idee'); goHomeTo(b.dataset.mnId); }
 });
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { mnSeen(); setTimeout(() => { wtTick(); if (curPage === 'home') renderHome(); }, 300); } });
