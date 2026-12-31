@@ -6,7 +6,7 @@
 ## En service
 
 - Appli : `trading-v29`, publiée le 30/12 à 19 h 25, identique à la bêta : graphique fluide (petite vue en deux couches, rien ne travaille derrière), ouverture plus rapide, page jamais bloquée agrandie, film d'une position (meilleur moment). Avant, v28 (16 h 40) : mode scalp, guide et « ? », traits qui suivent le prix. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
-- Dans la bêta, pas publié (31/12) : Accueil sans attente, même contenu (`ecrans.md`, « L'ACCUEIL SANS ATTENTE »). À revoir par lui sur son téléphone, une position ouverte.
+- Dans la bêta, pas publié (31/12) : Accueil sans attente, même contenu (`ecrans.md`, « L'ACCUEIL SANS ATTENTE »). Et « Comportement maintenant » : bouton allumé tout de suite, touchers rapprochés gardés, page qui ne descend plus seule. À revoir par lui sur son téléphone, une position ouverte.
 - Dans la bêta, pas publié (30/12) : tablette couchée réorganisée (`ecrans.md`, « COUCHÉE ET BASSE »). À lui montrer sur sa Xiaomi Pad 6.
 - À revoir par lui (v29) : fluidité, téléphone et tablette, petite vue ouverte. Tablette couchée, appli installée encore réduite le 30/12 à 19 h 07 : la fiche d'installation sans « portrait » est en ligne depuis le 29/12 à 19 h 43, Chrome doit refaire l'appli ; demandé d'essayer dans un onglet. Toujours réduite le 1er janvier = chercher un autre moyen.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.

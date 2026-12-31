@@ -324,6 +324,10 @@
 
 ## Comportement maintenant
 
+- LE BOUTON S'ALLUME SOUS LE DOIGT (31/12, 10 h 27, « ça se met en gris, ça attend un moment et passe en vert »). Mesuré comme « L'ACCUEIL SANS ATTENTE » : 3 à 7,4 s, puis 0,06 à 0,14. Essais : fin de `tests/vite.py`.
+  · Ordre : mémoire et bouton d'abord (`momentTap`, `moShow`), écriture ensuite (`momentSave`, une à la fois), les autres écrans 0,9 s après le dernier toucher (`moLater`). Écriture refusée = le bouton s'éteint et l'appli le dit.
+  · Trouvé en passant : des touchers rapprochés partaient tous de la même fiche, seul le dernier restait. Corrigé, y compris quand cTrader change le stop au même instant (`moHas`, `moAdd`).
+  · « Calme » ou « Tendu » faisait descendre la page vers « Quelque chose à signaler ? » : plus depuis ce volet (`quickAct(…, stay)`). La question reste en bas.
 - COMPORTEMENT MAINTENANT (même message : « on remet le visuel et l'agencement au goût du jour ? » ; `14-suivi-direct.js`, `livePsyHtml`, `mo-*`, icônes `MO_I`). Le même bloc sur l'Accueil et dans la fiche (Gestion).
   · Trois questions, 18 cases alignées, icônes au trait au lieu des dessins de clavier ; éteinte = calme, allumée = pleine (vert, orange, rouge). La réponse s'écrit SOUS la rangée touchée (`data-mo`), une seule à la fois ; rien ne bouge sous le doigt (vérifié).
     « ✓ Ajouté au relevé » n'existe plus : la case pleine et « Relevé en cours » le disent. Données et historique inchangés (les libellés d'origine restent dans `SELFG`, `URGES`, `LV_STATES`, `moTxt` enlève le dessin à l'affichage).

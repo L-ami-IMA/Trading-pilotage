@@ -96,17 +96,17 @@ function livePsyHtml(t) {
     ${past.length ? `<div class="mo-tl"><h4>Avant</h4>${past.slice(0, 3).map(row).join('')}${past.length > 3 ? `<details class="mo-more"><summary>${past.length - 3 > 1 ? `Les ${past.length - 3} plus anciens` : 'Le plus ancien'}</summary>${past.slice(3).map(row).join('')}</details>` : ''}</div>` : ''}
   </div>`;
 }
-/* enregistre un toucher dans le moment présent (ou en ouvre un) ; garde aussi les champs historiques pour les statistiques */
-async function momentTap(t0, kind, k) {
+/* ce qu'un toucher change dans le moment présent (ou en ouvre un) ; garde aussi les champs historiques pour les statistiques */
+function momentPatch(t0, kind, k) {
   const nowIso = new Date().toISOString(), M = (t0.tMoments || []).map(m => ({ ...m, d: [...(m.d || [])], u: [...(m.u || [])] }));
   let cm = M.at(-1); if (!cm || Date.now() - toTs(cm.last || cm.at) >= MOMENT_MS) { cm = { at: nowIso, st: '', d: [], u: [] }; M.push(cm); }
   cm.last = nowIso;
-  const patch = { tMoments: M }; let label, undo = false;
+  const patch = { tMoments: M }; let label, undo = false, act = null;
   if (kind === 'state') {
     undo = cm.st === k; cm.st = undo ? '' : k;
     const S = LV_STATES.find(x => x[0] === k);
     label = undo ? `État retiré du relevé : ${S[1]}` : `État pendant la position : ${S[1]}`;
-    if (!undo) { patch.tLiveState = { k, at: nowIso }; await quickAct(S[2], S[3]); }
+    if (!undo) { patch.tLiveState = { k, at: nowIso }; act = [S[2], S[3]]; }
   } else if (kind === 'drive') {
     undo = cm.d.includes(k); cm.d = undo ? cm.d.filter(x => x !== k) : [...cm.d, k];
     const all = new Set(t0.tSelfG || []); if (undo) { if (!M.some(m => m !== cm && (m.d || []).includes(k))) all.delete(k); } else all.add(k);
@@ -120,7 +120,48 @@ async function momentTap(t0, kind, k) {
     label = undo ? `Envie retirée du relevé : ${urLbl(k)}` : `Envie : ${urLbl(k)}`;
   }
   if (!cm.st && !cm.d.length && !cm.u.length) { M.pop(); }  /* relevé vidé : il disparaît */
-  return { updated: await liveSave(t0, patch, label), undo };
+  return { patch, ev: { date: nowIso, label }, undo, act };
+}
+/* LE BOUTON S'ALLUME SOUS LE DOIGT (31/12, « ça se met en gris, ça attend un moment et passe en vert »). Avant : enregistrer, refaire TOUS les écrans, puis allumer.
+   Et deux touchers rapprochés partaient de la même fiche : seul le dernier restait. Maintenant, dans l'ordre :
+   1. la fiche en mémoire et le bouton, tout de suite ; 2. l'écriture, une à la fois, qui ramasse les touchers arrivés entre-temps ; 3. les autres écrans, une fois le doigt au repos.
+   Écriture refusée = la fiche revient à ce qui est vraiment enregistré, et l'appli le dit : jamais un bouton vert pour rien. */
+const MO = { p: {}, busy: false, t: 0, msg: null, act: Promise.resolve() };
+const moHas = (t, e) => (t.events || []).some(x => x.date === e.date && x.label === e.label), moAdd = (id, q) => { const n = MO.p[id]; MO.p[id] = n ? { patch: { ...q.patch, ...n.patch }, evs: [...q.evs, ...n.evs] } : q; };
+function momentTap(t0, kind, k, msg) {
+  const { patch, ev, undo, act } = momentPatch(t0, kind, k), q = MO.p[t0.id], u = { ...t0, ...patch, events: [...(t0.events || []), ev], updated: ev.date };
+  MO.p[t0.id] = { patch: { ...(q ? q.patch : {}), ...patch }, evs: [...(q ? q.evs : []), ev] }; upsert(trades, u);
+  try { navigator.vibrate?.(12); } catch (e) { /* pas de vibreur : sans importance */ }
+  MO.msg = undo || !msg ? null : { id: u.id, k: kind, tone: msg[0], html: msg[1] }; moShow(u); moSay(); momentSave(); moLater(u.id);
+  if (act) MO.act = MO.act.then(() => new Promise(r => setTimeout(r, 60))).then(() => quickAct(...act, true)).then(moSay).catch(() => { });
+}
+async function momentSave() {
+  if (MO.busy) return; MO.busy = true;
+  try {
+    for (let id; (id = Object.keys(MO.p)[0]);) {
+      const q = MO.p[id], cur = trades.find(x => x.id === id); delete MO.p[id]; if (!cur) continue;
+      const miss = q.evs.filter(e => !moHas(cur, e)), rec = miss.length ? { ...cur, ...q.patch, events: [...(cur.events || []), ...miss], updated: new Date().toISOString() } : cur; if (rec !== cur) upsert(trades, rec);
+      try { await dbPut('trades', rec); } catch (err) {
+        delete MO.p[id]; if (MO.msg && MO.msg.id === id) MO.msg = null; const old = await dbGet('trades', id).catch(() => null); if (old) { upsert(trades, old); moShow(old); } moSay(); toast('Pas enregistré : ' + err.message, true); continue;
+      }
+      const now = trades.find(x => x.id === id); if (now && q.evs.some(e => !moHas(now, e))) moAdd(id, q); /* une synchro cTrader a remis la fiche d'avant pendant l'écriture : ces touchers sont reposés dessus */
+    }
+  } finally { MO.busy = false; }
+}
+/* le volet seul, valeurs changées sur place (`livePatch`, 26) */
+function moShow(t) {
+  document.querySelectorAll(`[data-lv="${CSS.escape(t.id)}"] .mo`).forEach(m => {
+    m.querySelectorAll('.lv-msg').forEach(x => { if (x.firstChild) x.innerHTML = ''; });
+    const D = m.closest('details'), put = (el, h) => { if (!el) return; const T = document.createElement('template'); T.innerHTML = h.trim(); const n = T.content.firstElementChild; if (liveSame(el, n)) livePatch(el, n); else el.replaceWith(n); };
+    if (D && D.classList.contains('lv-psy')) put(D.querySelector(':scope>summary'), moHead(t, 'Comportement maintenant')); put(m, livePsyHtml(t));
+  });
+}
+const moSay = () => { const M = MO.msg; if (M) document.querySelectorAll(`[data-lv="${CSS.escape(M.id)}"]`).forEach(c => { if (c.querySelector('.mo')) lvMsg(c, M.tone, M.html, M.k); }); };
+function moLater(id) {
+  clearTimeout(MO.t); MO.t = setTimeout(() => {
+    if (MO.busy || hmDown || OR.hold) { moLater(id); return; }
+    renderAll(); const t = trades.find(x => x.id === id); if (t) moShow(t); moSay(); if (window.__lvAfter) window.__lvAfter(id);
+  }, 900);
 }
 const isLiveT = t => !!String(t.tEntryActual || '').trim() && !isClosed(t);
 /* gestes de la fiche : allumés selon l'état réel de la position */
@@ -225,13 +266,8 @@ document.addEventListener('click', async e => {
     return;
   }
   if (a === 'state' || a === 'drive' || a === 'urge') {
-    const { updated: u, undo } = await momentTap(t0, a, b.dataset.v);
-    if (!u) return;
-    const c2 = document.querySelector(`#tDetail [data-lv="${t0.id}"]`) && card.closest('#tDetail') ? card : (document.querySelector(`[data-lv="${t0.id}"]`) || card);
-    if (undo) { lvMsg(c2, '', ''); return; }
-    if (a === 'urge') { const [tone, txt] = urgeReply(b.dataset.v, t0); lvMsg(c2, tone, esc(txt), a); }
-    else if (a === 'state' && b.dataset.v === 'hot') lvMsg(c2, 'bad', 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.', a);
-    else lvMsg(c2, '', '');
+    const v = b.dataset.v, R = a === 'urge' ? urgeReply(v, t0) : a === 'state' && v === 'hot' ? ['bad', 'État chaud noté. Aucune décision tant que tu es là-dedans : ton stop et ton TP travaillent pour toi.'] : null;
+    momentTap(t0, a, v, R && [R[0], esc(R[1])]);
     return;
   }
 });

@@ -130,7 +130,7 @@ function breatheGate(why) {
   });
 }
 /* --- relevé d'état en 1 geste --- */
-async function quickAct(level, urge) {
+async function quickAct(level, urge, stay) { /* stay : répondu depuis « Comportement maintenant », la page reste où tu réponds (31/12) */
   if (level === 8 && urge === 7) level = Math.max(8, cfgN('red')); /* bouton « Chaud » : toujours au seuil rouge, même si tu l'as relevé */
   const left = pauseLeft();
   if (left > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${left} min avant un relevé plus bas.`, true); return; }
@@ -153,7 +153,7 @@ async function quickAct(level, urge) {
     $('tUrge').value = $('tUrgeRange').value = urge;
     renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
     toast(isRed(entry) ? `État chaud enregistré : pause de ${cfgN('pause')} min.` : 'État enregistré.');
-    flAfter(() => flSee('.ckin:not(.act-ck)')); /* la question qui suit, en entier */
+    if (!stay) flAfter(() => flSee('.ckin:not(.act-ck)')); /* la question qui suit, en entier */
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
 document.querySelectorAll('.qs').forEach(b => b.onclick = () => quickAct(+b.dataset.l, +b.dataset.u));
