@@ -169,6 +169,12 @@
   · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
   · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi. Si oui, changer l'objectif d'une position en suiveur resserre un peu ce suiveur quand le prix a reculé (le stop part toujours avec l'objectif).
 
+- QUI FAIT LA SUITE (31/12, sur son vrai suiveur BTC, puis son « Oui »). Bêta seulement. Essais : `tests/quisuit.py`. Une seule réponse, `trWho` (41), pour la carte En cours et le cadre vert de l'Accueil (`trHome`) :
+  cTrader (suiveur allumé), le robot (sortie écrite dans l'ordre), l'appli ouverte (robot arrêté, ou sortie ajoutée après coup par « Mon plan » : elle n'est pas dans l'ordre), lui (`TP-stop`), personne, ou cTrader pas encore relu.
+  · Étapes cochées d'après le stop EN PLACE (`trSteps`), plus d'après le pilote. Suiveur parti d'une sortie prévue : pas de `CT.orTrl`, donc pas de point de départ noté ; le chemin se compte depuis l'entrée. Avant : « pas encore bougé » à jamais.
+  · Suiveur en marche : plus de « arrêter » à côté des étapes (il n'arrêtait pas le suiveur) ; « Régler » → « Arrêter le suiveur » le fait, et prévient le robot.
+  · Sous la barre, sans objectif et en gain : le prix a son étiquette au bout, celle du milieu se place sous son trait (`ordPosRule`). Avant : le prix du suiveur était écrit sous le rond du prix.
+
 ## Plusieurs ordres en même temps
 
 - PLUSIEURS ORDRES EN MÊME TEMPS (24/12, sa question). Essais : `tests/multi.py` (cinq entrées à la même milliseconde, quatre cassures sur la même bougie, jumelles, robot, tickets enchaînés).

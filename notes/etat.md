@@ -7,6 +7,8 @@
 
 - Appli : `trading-v31`, publiée le 31/12 vers 14 h 45, identique à la bêta : « Comportement maintenant » se referme seul (`ecrans.md`), choix sous une phrase qui restent ouverts, scalp fermé par l'heure écrit « À l'heure prévue » (`ordres.md`). Avant, v30 (11 h 25) : Accueil sans attente. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
 - À revoir par lui (v31) : le volet se referme 4 s après son dernier toucher, trop court, trop long ? Ses scalps du 30/12, reclassés à la première synchro ?
+- **Dans la bêta seulement** (31/12 au soir) : « BE puis suiveur », la carte et l'Accueil disent qui fait la suite (`ordres.md`, « QUI FAIT LA SUITE »). À lui demander avant de publier.
+- Vu en vrai par lui (31/12, 17 h 10, BTC, démo) : le suiveur de la sortie prévue tourne chez cTrader (« TSL »), son stop avance à la distance affichée et la vraie appli reçoit le nouveau niveau. Pas prouvé : que le robot le fait seul, appli fermée (essai B).
 - Vu par lui (v30, 12 h 19) : les cases s'allument vite. À revoir, une position ouverte : l'Accueil s'ouvre-t-il d'un coup ? Tablette couchée (`ecrans.md`, « COUCHÉE ET BASSE »), à lui montrer sur sa Xiaomi Pad 6. Vu ici seulement, données inventées.
 - À revoir par lui (v29) : fluidité, téléphone et tablette, petite vue ouverte. Tablette couchée, appli installée encore réduite le 30/12 à 19 h 07 : la fiche d'installation sans « portrait » est en ligne depuis le 29/12 à 19 h 43, Chrome doit refaire l'appli ; demandé d'essayer dans un onglet. Toujours réduite le 1er janvier = chercher un autre moyen.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
@@ -78,7 +80,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 2. Essai B du robot : ordre au marché, sortie « BE puis suiveur », appli fermée → BE à +1 R, suiveur à +2 R dans cTrader (le n° 6 ci-dessus).
 3. Stop / TP sur une oblique, appli ouverte puis avec le robot (horaires DAX FTMO).
 4. Suiveur à la main : « une fois en gain » puis « dès maintenant » ; le stop avance-t-il à la distance affichée ?
-   En même temps, le défaut n° 1 du 29/12 : quand le stop avance dans cTrader, la carte de la vraie appli dit-elle « Le stop n’a pas encore bougé » ? (attendu : oui ; bêta : elle suit)
+   (Suiveur d’une sortie prévue : vu en vrai le 31/12, le stop avance.)
 5. Deux entrées sur ligne armées ensemble, avec le robot, appli fermée.
 6. Réserve : le nombre de positions du jour la bloque-t-il trop souvent ?
 7. Une position fermée en deux fois ou renforcée : le film montre-t-il les bons gestes, aux bonnes heures ?
