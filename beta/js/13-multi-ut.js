@@ -347,6 +347,8 @@ function rrCalc(o) {
     else if (real > 0) note = Number.isFinite(tp) ? 'coupée en manuel avant le TP' : 'sortie manuelle en gain';
     else if (real > -1) note = 'coupée en manuel avant le stop';
     else note = real >= -1.1 ? 'au stop, prix un peu glissé' : 'perte au-delà du stop initial';
+    /* le prix seul ne dit pas qui a fermé : « en manuel » seulement si ce n'est ni l'heure prévue, ni un de ses niveaux (o.how) */
+    if (/manuel/.test(note)) note = { time: 'fermée à l’heure prévue', trail: 'sortie à ton stop suiveur', be: 'sortie à ton stop remonté à l’entrée', sl: 'sortie à ton stop', tp: 'sortie à ton objectif' }[o.how] || note;
   }
   return { planned, real, note, d };
 }

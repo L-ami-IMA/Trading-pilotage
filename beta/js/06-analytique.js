@@ -80,6 +80,7 @@ function reviewState(t) {
   const em = t.exitm || {};
   if (em.reviewSkip) return 'skip';
   if (!em.how) return 'how';
+  if (em.how === 'time') return 'done'; /* l'heure prévue a fermé : aucune décision à relire */
   if (trailOf(t)) return 'done'; /* suiveur prévu : rien à demander, cTrader compare tout seul ta sortie au suiveur */
   const av = em[afterKeyOf(em.how)];
   if (av === 'wait') return Date.now() - toTs(em.waitAt || 0) < 20 * 36e5 ? 'waiting' : 'after';
@@ -114,7 +115,7 @@ function reviewCard(t) {
     const c = exitCalc(emCtxT(t), {}), near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.03;
     const sug = !Number.isFinite(c.exitR) ? '' : near(c.exitR, c.rTP) ? 'tp' : near(c.exitR, -1) ? 'sl' : near(c.exitR, 0) ? 'be' : 'manual';
     q = 'Comment s’est-elle clôturée ?' + (em.howAsk ? ' <small class="hint">Sortie trop proche d’un de tes niveaux pour que l’app tranche seule.</small>' : ''); key = 'how'; step = '1/2';
-    opts = EM_HOW.map(([v, l]) => [v, l, v === sug]);
+    opts = emHows(gfHx(t)).map(([v, l]) => [v, l, v === sug]);
   } else {
     key = afterKeyOf(em.how); step = '2/2';
     q = RV_AFTER[key][0] + ' <small class="hint">Regarde ton graphique depuis ta sortie.</small>';

@@ -613,7 +613,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   drawLive();
   const drawRR = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: stop0(t0) || $('cStopF').value, target: tp0Of(t0) || $('cTargetF').value, exit: $('cExit').value });
+    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: stop0(t0) || $('cStopF').value, target: tp0Of(t0) || $('cTargetF').value, exit: $('cExit').value, how: (EMS.c && EMS.c.st.how) || (t0.exitm || {}).how });
     $('cRR').innerHTML = `<div class="pd-metrics" style="flex-wrap:wrap">${rrChips(rr)}</div>${Number(t0.tAdds) > 0 || Number($('cAdds').value) > 0 ? '<p class="hint" style="margin:6px 0 0">Position renforcée : le R du bilan se base sur le résultat / risque max.</p>' : ''}`;
   };
   ['cEntry', 'cExit', 'cStopF', 'cTargetF', 'cAdds'].forEach(i => $(i).addEventListener('input', drawRR));

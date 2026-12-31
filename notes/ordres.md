@@ -230,7 +230,9 @@
   · FILET : Réglages → cTrader, ÉTEINT au départ (montant à choisir par lui, jamais sous la ligne d'arrêt). Robot SEULEMENT. Ferme TOUT le compte, une fois par jour, après 3 s de suite. Marque `TP-regle <montant>/<minuit>/<spread %>`, trace `TP-filet <heure> <perte> <positions>` gardée jusqu'au lendemain.
     Ce sont les deux seuls cas où le robot ferme une position (avant la v5 : jamais).
   · `gfMarks` ne retire que les marques posées par CET appareil (`CT.gfMk`). `gfSettle` : « armée » n'est dit qu'une fois le lien et l'heure reçus par le robot, sinon il est prévenu.
-  · Clôture par l'heure ou le filet : reste « à la main » dans les statistiques, avec la vraie raison écrite (`gfClosed`). À revoir s'il s'en sert souvent.
+  · SORTIE PAR L'HEURE = « À l'heure prévue » (`exitm.how` = `time`, 31/12, sa demande : un scalp fermé seul disait « coupée en manuel avant le TP », alors que c'est voulu). Une seule règle : `gfHx` (heure prévue si c'est elle qui a fermé, sinon 0). Vaut pour toutes les sorties à l'heure, pas que les scalps.
+    Hors des sorties à la main partout : moyenne du film, « À relire », « manque à gagner », bilan (« en partie »), « coupé trop tôt » (devient « Fermé à l'heure prévue »). Sa main reste « à la main », même dix secondes avant l'heure (`orSeen[id].me`, noté par `ordClosePos` ; un geste fait DANS cTrader dans la dernière demi-minute compte comme l'heure).
+    Anciennes fiches reclassées seules à la synchro (`howWasHx`), jamais une réponse à lui. `rrCalc` reçoit `how` : « en manuel » n'est plus écrit pour un suiveur, un BE, un stop ou un objectif touché. Le FILET, lui, reste « à la main » dans les statistiques, avec sa vraie raison écrite (`gfClosed`).
   · Robot v4 encore en place : rien de tout ça appli fermée, et le ticket le dit (« Seulement appli ouverte »).
 
 ## Deux versions sur le même compte

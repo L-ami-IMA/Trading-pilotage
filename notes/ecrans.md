@@ -268,7 +268,7 @@
     Sa capture de 14 h 05 : « cTrader n'a pas encore répondu » (aucun refus noté). Trois défauts possibles, corrigés tous les trois, sans savoir lequel jouait : synchro au plus toutes les 5 min, fiche ouverte pas redessinée après une synchro,
     demande sans réponse (délai dépassé) prise pour une coupure et jamais notée. Désormais la fiche ouverte sur une clôture devinée demande elle-même (`ogAuto` → `ogNow`, une fois par ouverture de l'appli, puis « Redemander »),
     montre l'attente, puis la réponse ou la raison (`ogStateHtml`) ; `howFix` corrige aussitôt, jamais pendant la saisie. `rdConn` peut prêter la connexion d'un autre écran, fermée quand on le quitte : `ogNow` réessaie une fois.
-    `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
+    `ogHow` = la vraie sortie (objectif, stop, suiveur, BE, à l'heure prévue, à la main), prioritaire sur `autoHowOf` ; les anciennes devinées sont corrigées, jamais celles qu'il a choisies lui-même.
   · Fiche mal reliée : `ogWrong` → ligne « Fiche à vérifier » sur l'Accueil et carte en tête de fiche (« C'est bien elle » / « Séparer », `ogSplit`) ; sinon lien « Ce n'est pas cette position ? » (deux touches) dans toute fiche reliée.
 
 ## Le film d'une position

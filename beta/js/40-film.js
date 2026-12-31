@@ -13,7 +13,7 @@ function fmIn(t) {
   const d = sgn(t.tDirection), e = num(t.tEntryActual), x = num(t.tExitActual), s0 = num(stop0(t) || t.tStop), a = t.ct && t.ct.openTs ? Number(t.ct.openTs) : execTsOf(t), b = t.ct && t.ct.closeTs ? Number(t.ct.closeTs) : toTs(t.tExitAt || t.closedAt), R = Math.abs(e - s0);
   if (!isClosed(t) || !d || !(e > 0) || !(x > 0) || !(b > a)) return null;
   const s1 = num(t.tStop), tA = num(t.tTarget), t0 = num(tp0Of(t)), tp = [tA, t0].find(v => Number.isFinite(v) && d * (v - e) > 0), hasR = R > 0 && d * (e - s0) > 0;
-  return { d, e, x, a, b, s0: hasR ? s0 : NaN, s1: Number.isFinite(s1) && s1 > 0 ? s1 : hasR ? s0 : NaN, tp: tp ?? NaN, R: hasR ? R : NaN, how: t.exitm?.how || '', sig: [e, x, hasR ? s0 : '', s1, tp ?? '', a, b, t.exitm?.how || ''].join('|') };
+  return { d, e, x, a, b, s0: hasR ? s0 : NaN, s1: Number.isFinite(s1) && s1 > 0 ? s1 : hasR ? s0 : NaN, tp: tp ?? NaN, R: hasR ? R : NaN, how: t.exitm?.how || '', sig: [e, x, hasR ? s0 : '', s1, tp ?? '', a, b, (t.exitm?.how || '').replace('time', 'manual')].join('|') };
 }
 /* ce que TU as fait pendant : clôtures partielles, renforts, objectif ou stop de départ différents de la fiche.
    Heures exactes chez cTrader ; sinon la fiche (le partiel se place alors au premier passage du prix, `ts` vide). */
@@ -135,6 +135,7 @@ function fmSvg(t, I, rec) {
     ${tm(Math.max(2, xa - 14), fmHM(I.a), 'start')}${tm(g.has ? xb : xb + 4, fmHM(I.b, I.a), 'middle')}${eEnd && at(eEnd) - xb > 58 ? tm(X1 + 4, fmHM(eEnd, I.b), 'end') : ''}<g id="fmCur"></g></svg>`;
 }
 /* ---------- les réponses ---------- */
+const fmLate = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 function fmSay(t, I, F) {
   const r = v => fmR(F, v), at = ts => dayOf(ts) === dayOf(I.b) ? `à ${fmHM(ts)}` : `${new Date(ts).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmHM(ts)}`, more = F.kr === null ? NaN : F.kr - F.xr, hrs = 'en 24 h', bad = t.close?.plan && t.close.plan !== 'yes';
   if (I.how === 'tp') {
@@ -144,6 +145,8 @@ function fmSay(t, I, F) {
   if (I.how === 'sl' && F.xr < 0) return F.k === 'tp' ? ['more', 'Stop touché, puis objectif atteint', `Ton objectif a été touché ${at(F.kt)}. Avant ça, le prix a dépassé ton stop de ${r(Math.abs(F.worst - F.xr)).replace('+', '')}.`] : ['ok', 'Ton stop a fait son travail', F.worst < F.xr - 0.1 ? `Le prix a continué contre toi jusqu’à ${r(F.worst)}.` : F.k === 'wait' ? 'Ton objectif n’a pas été touché pour l’instant.' : `Ton objectif n’a pas été touché ${hrs}.`];
   if (I.how === 'trail' && F.k === 'sl' && more < -0.05) return ['ok', 'Le suiveur t’a évité pire', `Ton stop de départ a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
   if (I.how === 'trail' && F.k === 'tp' && more > 0.05) return ['more', 'Le suiveur t’a sorti trop tôt', `Avec ton stop de départ, ton objectif était touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
+  if (I.how === 'time' && F.k === 'sl' && more < -0.05) return ['ok', 'L’heure t’a évité pire', `Ton stop a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
+  if (I.how === 'time' && F.k === 'tp' && more > 0.05) return ['same', 'Ton objectif est venu après l’heure', `Touché ${at(F.kt)}, ${fmLate(F.kt - I.b)} après la fermeture prévue. Un cas ne dit pas que ta durée est trop courte.`];
   if (F.k === 'sl') return more < -0.05 ? ['ok', 'Tu as bien fait de fermer', `Ton stop a été touché ${at(F.kt)}. Garder t’aurait mené à ${r(F.kr)} au lieu de ${r(F.xr)}.${bad ? ' Ça ne rend pas l’écart au plan plus juste.' : ''}`] : ['same', 'Garder ne changeait rien', `Ton stop a été touché ${at(F.kt)}, au même niveau.`];
   if (F.k === 'tp') return more > 0.05 ? ['more', 'Garder rapportait plus', `Ton objectif a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`] : ['same', 'Garder ne changeait rien', `Ton objectif a été touché ${at(F.kt)}, au même niveau.`];
   const rg = F.u ? ` Entre ${r(F.worst)} et ${r(F.best)}.` : '';
