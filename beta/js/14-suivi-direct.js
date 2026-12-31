@@ -164,6 +164,8 @@ function moShut(D, t) {
   m.style.overflow = 'hidden'; const A = m.animate([{ height: m.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 260, easing: 'ease-in-out' }); A.onfinish = A.oncancel = () => { m.style.overflow = ''; fin(); };
 }
 setInterval(moTick, 1000);
+/* ouvert de sa main : un relevé fini ailleurs (Accueil, puis fiche) ne le referme pas sous ses yeux */
+document.addEventListener('click', e => { const s = e.target.closest && e.target.closest('summary'), D = s && s.parentElement; if (D && D.matches(MO_D) && !D.open) delete MO.on[moId(D)]; }, true);
 ['pointerdown', 'pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { MO.down = n === 'pointerdown' ? !!(e.target.closest && e.target.closest(MO_D)) : false; if (MO.down || n !== 'pointerdown') MO.touch = Date.now(); }, { capture: true, passive: true }));
 document.addEventListener('toggle', e => { const D = e.target; if (!D.matches || !D.matches(MO_D) || !D.isConnected) return; const id = moId(D), t = trades.find(x => x.id === id), cm = t && curMoment(t); if (D.open) delete MO.shut[id]; else if (cm) MO.shut[id] = cm.at; }, true);
 async function momentSave() {
