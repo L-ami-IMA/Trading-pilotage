@@ -1339,13 +1339,10 @@ function ordPosCard(po) {
   const lots = S.lotSize ? Number(po.tradeData.volume) / S.lotSize : NaN, e = Number(po.price), sl = Number(po.stopLoss), tp = Number(po.takeProfit), t = ordFicheOf(id), pil = (CT.orPil || {})[id], busy = OR.busy[id];
   const inst = S.inst || ctInstr(S.name), E = OR.edit && OR.edit.pos === id ? OR.edit : null, R = ordPosR(id, po);
   const lock = sl > 0 && d * (sl - e) >= 0, trailOn = !!po.trailingStopLoss;
-  /* le plan de sortie : étapes à venir, cochées quand elles sont faites */
-  const step = (on, t) => `<span class="or-st${on ? ' on' : ''}">${on ? cvIc('ok') : ''}${t}</span>`;
-  const pilSt = pil ? (pil.m === 'betrail' ? step(pil.step >= 1, `BE à +${frR(pil.be)}`) + step(pil.step >= 2, `Suiveur à +${frR(pil.at)}`) : pil.d === 1 ? step(true, 'Suiveur 1 R dès l’entrée') : step(pil.step >= 2, `Suiveur ${frR(pil.d)} à +${frR(pil.d - 1)}`)) : '';
-  const rp = !trailOn && ordPosPlan(po), rpOff = rp && ordStopMarkOf(id), rpSt = rp && !pil ? (rp.m === 'b' ? step(false, `BE à +${frR(rp.be)}`) + step(false, `Suiveur à +${frR(rp.at)}`) : step(false, `Suiveur ${frR(rp.d)}`)) : '';
-  const robTxt = rp ? (rpOff ? 'Tu as repris la main : le robot n’y touche plus' : ordRobotAlive() ? 'Appliqué par le robot, même appli fermée' : 'Robot arrêté : appliqué seulement appli ouverte') : pil ? 'Appliqué par l’appli, tant qu’elle est ouverte' : '';
-  const canPilot = !pil && t && trailOf(t) && !trailOn;
-  const plan = pilSt || rpSt || robTxt ? `<div class="or-pil">${pilSt || rpSt ? `<div>${pilSt || rpSt}</div>` : ''}<small>${robTxt}</small>${pil && pil.alert ? `<b class="al">${esc(pil.alert)}</b>` : ''}${pil || (rp && !rpOff) ? `<button type="button" class="linkbtn" data-p-act="unpilot" data-pos="${id}">arrêter</button>` : rpOff ? `<button type="button" class="linkbtn" data-p-act="repilot" data-pos="${id}">reprendre</button>` : ''}</div>` : '';
+  /* le plan de sortie : étapes cochées d'après cTrader, et qui fait la suite (`trWho`, 41). Suiveur en marche : la ligne du dessous le dit, et l'arrête (« Régler ») */
+  const rp = !trailOn && ordPosPlan(po), who = pil || rp ? trWho(id) : null, st = who ? trSteps(id) : '', stop = who && !trailOn && (pil || who.k !== 'off');
+  const canPilot = !pil && t && trailOf(t) && !trailOn && !(who && who.k === 'rob');
+  const plan = who ? `<div class="or-pil">${st ? `<div>${st}</div>` : ''}${trailOn ? '' : `<small>${who.s}</small>`}${pil && pil.alert ? `<b class="al">${esc(pil.alert)}</b>` : ''}${stop ? `<button type="button" class="linkbtn" data-p-act="unpilot" data-pos="${id}">arrêter</button>` : who.k === 'off' ? `<button type="button" class="linkbtn" data-p-act="repilot" data-pos="${id}">reprendre</button>` : ''}</div>` : '';
   const cap = (k, v, ph) => `<span class="or-cap"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="-1" aria-label="Plus près">−</button><input data-or-ed="${k}" inputmode="decimal" value="${esc(v)}" placeholder="${ph}"><button type="button" class="or-stp" data-ed-stp="${k}" data-dir="1" aria-label="Plus loin">+</button></span>`;
   const edit = E ? `<div class="or-ed">
       <div class="or-row or-sl"><span class="or-lab"><b>Stop</b></span><div class="or-in">${cap('sl', E.sl, '')}</div></div>
@@ -1414,10 +1411,12 @@ function ordPosBar(d, e, sl, tp, px) {
 }
 function ordPosRule(d, e, sl, tp, px, dg = 2, trail) {
   const lock = sl > 0 && d * (sl - e) >= 0;
-  /* les prix sous la règle, dans son ordre : stop, entrée, objectif */
-  const L = [sl > 0 ? [sl, 'sl' + (lock ? ' safe' : ''), trail ? 'suiveur' : lock ? 'stop protégé' : 'stop'] : [NaN, 'sl', 'stop'], [e, 'e', 'entrée'], tp > 0 ? [tp, 'tp', 'objectif'] : null].filter(Boolean);
+  /* les prix sous la règle, dans son ordre : stop, entrée, objectif. Sans objectif et en gain, le bout de la barre est le prix du moment : il a son étiquette, sinon la dernière se lisait comme la sienne (31/12 : « suiveur » écrit sous le rond) */
+  const L = [sl > 0 ? [sl, 'sl' + (lock ? ' safe' : ''), trail ? 'suiveur' : lock ? 'stop protégé' : 'stop'] : [NaN, 'sl', 'stop'], [e, 'e', 'entrée'], tp > 0 ? [tp, 'tp', 'objectif'] : d * (px - e) > 0 ? [px, 'px', 'prix'] : null].filter(Boolean);
   if (lock && sl > 0 && d * (sl - e) > 0) L.sort((a, b) => d * (a[0] - b[0])); /* stop passé devant l'entrée : les prix se lisent dans l'ordre de la barre */
-  return `${ordPosBar(d, e, sl, tp, px)}<div class="or-facts">${L.map(([p, c, l]) => `<span class="${c}"><small>${l}</small><b>${Number.isFinite(p) ? ordFmt(p, dg) : 'aucun !'}</b></span>`).join('')}</div>`;
+  /* trois étiquettes : celle du milieu se place sous son trait (124 px = la première, une demie, deux écarts), sans jamais recouvrir ses voisines */
+  const V = L.map(x => x[0]), ok = L.length === 3 && V.every(Number.isFinite), at = ok ? d * (V[1] - V[0]) / (Math.abs(V[2] - V[0]) || 1) * 100 : 0, sp = `<i style="flex-basis:max(0px,calc(${at.toFixed(1)}% - 124px))"></i>`;
+  return `${ordPosBar(d, e, sl, tp, px)}<div class="or-facts${ok ? ' at' : ''}">${L.map(([p, c, l], k) => `${ok && k === 1 ? sp : ''}<span class="${c}"><small>${l}</small><b>${Number.isFinite(p) ? ordFmt(p, dg) : 'aucun !'}</b></span>`).join('')}</div>`;
 }
 
 /* ---------- pilote de sortie ---------- */
