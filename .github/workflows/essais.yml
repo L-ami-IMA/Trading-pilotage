@@ -73,7 +73,7 @@ jobs:
           - { nom: 'Second regard et origine', liste: 'lire marche regard origine film risque prixfixe' }
           - { nom: 'Préparer et idées', liste: 'preparer etapes ecrire retour vie relire matin effacer montrer silhouettes vite' }
           - { nom: 'Confrontation', liste: 'faits niveau portee confrontation retournement raison bloque aide' }
-          - { nom: 'Accueil et journal', liste: 'accueil plan journal fil onglets memoire evolution mise reglages filmdirect' }
+          - { nom: 'Accueil et journal', liste: 'accueil plan journal fil onglets memoire evolution mise reglages filmdirect suitesuiveur' }
           - { nom: 'Comportement et mots', liste: 'comportement paroles entretien visuel accord titre depart idees ftmo' }
           - { nom: 'Photos et publication', liste: 'photo lecture zoom auto editeur visionneuse reprise publication coupe' }
     steps:

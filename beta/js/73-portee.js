@@ -133,7 +133,7 @@ function tkOf(t) {
   const k = x > 0 ? (top < TK_Q * ref ? 'non' : kept >= 1 - TK_Q ? 'ok' : a >= p ? 'tot' : 'rendu') : p >= ref / 2 ? 'rendu' : a >= (1 - TK_Q) * ref ? 'tot' : 'non';
   return { k: k === 'tot' && I.how === 'time' ? 'heure' : k, x, top, kept, done: K.done }; /* l'heure a fermé, pas lui : jamais « coupé trop tôt » */
 }
-const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && !(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) && !!fmIn(t) && !!ctSymOf(t); };
+const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && (!(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) || fmOld(t)) && !!fmIn(t) && !!ctSymOf(t); };
 function tkStatsHtml(done) {
   const D = done.map(t => [t, tkOf(t)]).filter(x => x[1]), n = D.length; if (!n) return ''; const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
   return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' || k === 'heure' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');

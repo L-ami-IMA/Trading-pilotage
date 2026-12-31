@@ -367,7 +367,7 @@ async function howFix(t) {
 }
 async function howFixAll() { let n = 0; for (const t of trades.filter(t => howOpen(t) || howWasHx(t))) if (await howFix(t)) n++; return n; }
 async function ctTrailCmpScan(c) {
-  const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (['manual', 'tp'].includes(t.exitm?.how) || t.exitm?.howAuto?.off) && !t.exitm?.trailCmp?.final
+  const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (t.exitm?.how === 'tp' || t.exitm?.howAuto?.off) /* à la main : c'est le film qui répond (`fmCmp`, 40), un seul calcul */ && !t.exitm?.trailCmp?.final
     && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
   let n = 0;
   for (const t0 of todo) {
@@ -427,7 +427,7 @@ async function ctAfterScan(c) {
   return n;
 }
 /* état du suivi SL / TP après ta sortie : démarré ? vérifié quand ? jusqu'à quand ? tranché ? */
-function trailStatusHtml(t) {
+function trailStatusHtml(t, inFiche) {
   if (!trailOf(t) || !isClosed(t)) return '';
   const how = t.exitm?.how, C = t.exitm?.trailCmp;
   const XP = exitPlanOf(t), off = !!t.exitm?.howAuto?.off && t.exitm?.howAuto?.v === how;
@@ -436,17 +436,18 @@ function trailStatusHtml(t) {
   if (how === 'time') return `<div class="ctw ok"><div><b>✓ Fermée à l’heure prévue</b><span>${esc(XP.label)} · l’heure est venue avant la fin du plan de sortie. Elle en faisait partie.</span></div></div>`;
   const lab = emHowLabel(how).replace(/^\S+\s/, '').toLowerCase();
   const ovr = t.close?.planVsData === 'override' ? '<span class="tc-warn">⚠️ Plan déclaré respecté malgré cette sortie.</span>' : '';
-  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
+  if (inFiche && how === 'manual' && fmIn(t)) return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Prévu : ${esc(XP.label)}. Ce que ton suiveur aurait donné est sous le graphique.</span></div></div>`;
+  if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff).replace('+', '')}.`}</span></div></div>`; }
   const ct = typeof ctReady === 'function' && ctReady();
-  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Comparaison avec le suiveur prévu : calculée à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
+  return `<div class="ctw warn"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>${ct ? (C ? `Le suiveur tourne encore : ${rR(C.sim)} pour l’instant, contre ${rR(C.real)} pour toi.` : 'Je compare avec ton suiveur à la prochaine synchro cTrader.') : 'Connecte cTrader pour savoir ce que le suiveur t’aurait donné.'}</span></div>${ct ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
 function howAutoHtml(t) {
   const A = t.exitm?.howAuto; if (!(A && typeof A === 'object' && t.exitm.how === A.v)) return '';
   const g = !A.sure && t.ct && t.ct.posId; if (g) setTimeout(() => ogAuto(t.id), 0); /* devinée : la fiche ouverte demande elle-même la vérité à cTrader (39-origine.js) */
   return `<div class="ctw info" data-how="${t.id}"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(String(A.why || '').replace(/^(?!cTrader)./, x => x.toUpperCase()))}. ${g ? '' : 'Faux ? Corrige-la dans le bilan.'}</span>${g ? ogStateHtml(t) : ''}</div></div>`;
 }
-function ctWatchHtml(t) {
-  if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);
+function ctWatchHtml(t, inFiche) {
+  if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t, inFiche);
   if (!isClosed(t) || typeof ctReady !== 'function' || !ctReady()) return howAutoHtml(t);
   return howAutoHtml(t) + (t.exitm?.how && fmIn(t) ? '' : ctWatchCore(t)); /* la suite est racontée par le film (40-film.js) */
 }
