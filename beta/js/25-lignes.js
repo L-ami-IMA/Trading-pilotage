@@ -29,7 +29,14 @@ function lnSym(inst) {
 const ln24 = inst => /BTC|ETH|CRYPTO|XBT/i.test(String(inst || ''));
 /* millisecondes de cotation entre t0 et t1 (signé), jours fermés enlevés (50-jours-fermes.js) */
 function lnOpenMs(t0, t1, inst) { return t1 < t0 ? -lnOpenMs(t1, t0, inst) : t1 === t0 ? 0 : lnSchedMs(t0, t1, inst) - fmOff(t0, t1, inst); }
-/* les horaires habituels seuls */
+/* les horaires habituels seuls.
+   VITE (31/12, « l'Accueil met du temps ») : une oblique vieille de deux ans recomptait 100 semaines pour CHAQUE bougie, jusqu'à 2,7 s pour « Pendant ton absence ».
+   Les semaines entières du milieu valent toutes pareil : comptées d'un coup, seules celles des bords sont mesurées. Même résultat, à la milliseconde (`tests/vite.py`). */
+const lnScM = new WeakMap(); /* horaires → { k : une semaine entière, m : durées déjà calculées } */
+function lnScOf(S, tz) {
+  let C = lnScM.get(S); if (C && C.tz === tz) return C;
+  C = { tz, k: S.every(([a, b]) => a >= 0 && b >= a && b <= 14 * 86400) ? S.reduce((s, [a, b]) => s + (b - a) * 1000, 0) : NaN, m: new Map() }; lnScM.set(S, C); return C;
+}
 function lnSchedMs(t0, t1, inst) {
   if (t1 < t0) return -lnSchedMs(t1, t0, inst);
   if (t1 === t0) return 0;
@@ -38,13 +45,15 @@ function lnSchedMs(t0, t1, inst) {
   const ov = (s, e) => Math.max(0, Math.min(e, t1) - Math.max(s, t0));
   let tot = 0;
   if (S) {
-    const tz = sym.tz || 'UTC';
+    const tz = sym.tz || 'UTC', C = lnScOf(S, tz), key = t0 + '|' + t1, had = C.m.get(key); if (had !== undefined) return had;
     const wsOf = t => { const off = cvTzOff(tz, t); return Math.floor((t + off - 3 * 864e5) / W) * W + 3 * 864e5 - off; }; /* dimanche 00:00 local */
-    for (let ws = wsOf(t0) - W; ws < t1; ws += W) {
-      const off = cvTzOff(tz, ws + 864e5);
-      for (const [a, b] of S) tot += ov(ws + a * 1000 + (cvTzOff(tz, ws) - off), ws + b * 1000 + (cvTzOff(tz, ws) - off));
+    const w0 = wsOf(t0) - W;
+    for (let ws = w0; ws < t1; ws += W) {
+      if (ws >= w0 + 4 * W && ws + 4 * W <= t1 && C.k >= 0) { const n = Math.floor((t1 - 3 * W - ws) / W); tot += n * C.k; ws += (n - 1) * W; continue; }
+      const dz = cvTzOff(tz, ws) - cvTzOff(tz, ws + 864e5);
+      for (const [a, b] of S) tot += ov(ws + a * 1000 + dz, ws + b * 1000 + dz);
     }
-    return tot;
+    if (C.m.size > 12000) C.m.clear(); C.m.set(key, tot); return tot;
   }
   /* sans horaires : fermé du vendredi 21:00 au dimanche 22:00 UTC */
   tot = t1 - t0;

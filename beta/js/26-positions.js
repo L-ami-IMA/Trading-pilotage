@@ -260,10 +260,24 @@ const opRuler = t => posRuler(t, { live: true, now: opNowR(t) }) + (opLinked(t) 
 let opTickAt = 0, opTickT = 0;
 /* le graphique couvre tout l'écran : ce qui est derrière n'a pas à suivre chaque prix */
 const opHid = el => (CV.on && !el.closest(".cv,.or-sheet")) || !el.offsetParent;
+/* CHIFFRES EN DIRECT SANS SECOUSSE (31/12, sa remarque) : remplacer des éléments, même trois, fait recalculer le style de TOUTE la page (`:has` dans app.css), 40 à 50 ms deux fois par seconde
+   dès qu'une position est ouverte : un toucher attendait son tour. Même dessin → seules les valeurs changent (attributs, texte), 0,5 ms. Dessin différent → remplacé, comme avant. */
+const LIVE_T = document.createElement('template');
+const liveSame = (a, b) => a.nodeType === b.nodeType && a.nodeName === b.nodeName && a.childNodes.length === b.childNodes.length && [...a.childNodes].every((c, i) => liveSame(c, b.childNodes[i]));
+function livePatch(a, b) {
+  if (a.nodeType !== 1) { if (a.data !== b.data) a.data = b.data; return; }
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name)) a.removeAttribute(name);
+  a.childNodes.forEach((c, i) => livePatch(c, b.childNodes[i]));
+}
+function liveSet(el, h) {
+  if (el.__h === h) return; el.__h = h; LIVE_T.innerHTML = h; const A = [...el.childNodes], B = [...LIVE_T.content.childNodes];
+  if (A.length === B.length && A.every((a, i) => liveSame(a, B[i]))) A.forEach((a, i) => livePatch(a, B[i])); else el.innerHTML = h; LIVE_T.innerHTML = '';
+}
 function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres visibles */
   const w = 500 - (Date.now() - opTickAt); if (w > 0) { if (!opTickT) opTickT = setTimeout(() => { opTickT = 0; opLiveTick(); }, w); return; }
   opTickAt = Date.now();
-  document.querySelectorAll('[data-lvr]').forEach(el => { if (opHid(el)) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; const h = opRuler(t); if (el.__h !== h) { el.__h = h; el.innerHTML = h; } });
+  document.querySelectorAll('[data-lvr]').forEach(el => { if (opHid(el)) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; liveSet(el, opRuler(t)); });
   mlLive();
 }
 function opCloseIn(t) {

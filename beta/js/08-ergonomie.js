@@ -163,8 +163,7 @@ function setStack() {
   const navH = getComputedStyle(nav).position === 'sticky' ? nav.offsetHeight : 0;
   const sbH = !sb.classList.contains('hide') && getComputedStyle(sb).position === 'sticky' ? sb.offsetHeight : 0;
   const r = document.documentElement.style;
-  r.setProperty('--hh', hh + 'px');
-  r.setProperty('--subtop', (hh + navH + sbH) + 'px');
+  for (const [k, v] of [['--hh', hh + 'px'], ['--subtop', (hh + navH + sbH) + 'px']]) if (r.getPropertyValue(k) !== v) r.setProperty(k, v); /* réécrire la même valeur recalculait tout l'écran (31/12) */
 }
 const stackRO = new ResizeObserver(setStack);
 ['hdr', 'nav', 'sessionBar'].forEach(id => stackRO.observe($(id)));

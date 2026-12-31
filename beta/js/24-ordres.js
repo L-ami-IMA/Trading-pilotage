@@ -1389,10 +1389,10 @@ function ordLivePos() {
     if (el && Number.isFinite(px)) {
       const pts = d * (px - e), m = pv ? pts * lots * pv : NaN, r = Number.isFinite(R) ? pts / R : NaN;
       const mt = Number.isFinite(m) ? ordMoney(m) : `${pts >= 0 ? '+' : '−'}${ordFmt(Math.abs(pts), Math.min(ordDg(S), 1))} pts`;
-      el.innerHTML = Number.isFinite(r) ? `<b>${r >= 0 ? '+' : '−'}${frN(Math.abs(r), 1)} R</b><small>${mt}</small>` : `<b>${mt}</b>`; /* le R d'abord ; en blanc : la barre dit déjà si tu gagnes */
+      liveSet(el, Number.isFinite(r) ? `<b>${r >= 0 ? '+' : '−'}${frN(Math.abs(r), 1)} R</b><small>${mt}</small>` : `<b>${mt}</b>`); /* le R d'abord ; en blanc : la barre dit déjà si tu gagnes */
     }
     const ru = document.querySelector(`[data-rule="${id}"]`);
-    if (ru && Number.isFinite(px)) ru.innerHTML = ordPosRule(d, e, Number(po.stopLoss), Number(po.takeProfit), px, ordDg(S), !!po.trailingStopLoss);
+    if (ru && Number.isFinite(px)) liveSet(ru, ordPosRule(d, e, Number(po.stopLoss), Number(po.takeProfit), px, ordDg(S), !!po.trailingStopLoss));
   });
   mlLive();
 }

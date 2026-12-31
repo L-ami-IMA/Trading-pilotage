@@ -30,7 +30,7 @@ function renderFxUI(fx, gate) {
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
 /* ---------- risque : plafond fixé à froid, réduction du jour, dérive d'exposition ---------- */
-function todayKey() { return new Date().toLocaleDateString('sv'); }
+function todayKey() { return dayOf(Date.now()); }
 function riskTodayVal() { const rt = settings.riskToday; return rt && rt.date === todayKey() ? num(rt.value) || 0 : 0; }
 function riskCapNoExpo() { const d = cfg0('riskDef'), t = riskTodayVal(); return d > 0 && t > 0 ? Math.min(d, t) : d > 0 ? d : t > 0 ? t : 0; }
 /* Le cadre du jour. Pas de « reste à dépenser » : un nombre de positions, un montant max par trade, et une ligne d'arrêt

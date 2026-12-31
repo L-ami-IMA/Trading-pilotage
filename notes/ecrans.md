@@ -73,6 +73,11 @@
 
 ## Accueil
 
+- L'ACCUEIL SANS ATTENTE (31/12, 9 h 20, « une position en cours, l'appli a un temps de latence pour aller dans Accueil »). Processeur bridé 6 fois, 36 traits dont des obliques de 6 jours à 2 ans et demi : 2,6 s à l'ouverture, puis 0,27. Essais : `tests/vite.py`.
+  · « Pendant ton absence » : `lnSchedMs` recomptait chaque semaine depuis l'origine de l'oblique, pour chaque bougie. Maintenant les semaines entières d'un coup, et le résultat gardé ; `MN_C` ne rejuge que si une bougie, un trait ou un jour fermé change (30 s au plus). Le graphique et les entrées sur oblique y gagnent aussi, au même chiffre près.
+  · PIÈGE : le faux serveur n'envoie pas d'horaires (`sched`), donc cette lenteur ne se voyait pas ici. `vite.py` les pose (`HOR`) : faire pareil pour toute mesure.
+  · Prix en direct (2 fois par seconde, position ouverte) : ajouter ou enlever UN élément n'importe où recalcule le style de toute la page (une centaine de `:has(` dans `app.css`), 50 à 65 ms à chaque prix. `liveSet` (26) change les valeurs sur place. Tout ce qui suit le prix passe par lui, jamais `innerHTML`.
+  · Position ouverte = bougies redemandées chaque minute au lieu de toutes les 5 (`rdBars`), donc Accueil refait 5 fois plus souvent : c'est pour ça qu'il le voyait surtout là.
 - ACCUEIL (`beta/js/28-accueil.js`, refonte du 22/12, à sa demande : visuel, pratique, envie de venir). `renderHome` est là, tout en `hm*`, style en fin d'`app.css`.
   · PLUS LISIBLE (28/12, 12 h 45, sa demande). Avant : 1 550 à 2 650 px de haut, « À faire » sous la position ouverte, exposition dite deux fois, « Ton cap » à moitié vide. Maintenant, au calme, verdict, attention, plan et actions tiennent sur le premier écran (448 × 867).
   · Ordre : date + pastille cTrader · protocole · ANNEAU à gauche, verdict à côté (même place avec ou sans position) · positions ouvertes (`#hLive`, `#lane-live`) · une carte d'attention (`#hWatch`) · pause ·

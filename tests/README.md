@@ -64,6 +64,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `effacer.py` (1 min) : une info de « Pendant ton absence » balayée seule (deux sens, trop court, défilement, deux doigts, « Annuler », réouverture, nouvelle cassure, tout effacé).
 - `suivre.py` (1 min) : un trait qui suit le prix (cinq sortes, pointe jamais dépassée, arrêté / relancé au doigt, ordres inchangés) et « Visible jusqu'en ».
 - `montrer.py` (1 min 30) : une ligne de « Pendant ton absence » touchée : le trait s'allume, le rond sur la bonne bougie et sur le trait, puis tout s'éteint ; photo, outil, autre UT, bougies lentes.
+- `vite.py` (1 min) : l'Accueil sans attente, une position ouverte : temps de cotation identique à l'ancien calcul, « Pendant ton absence » rejugée seulement si quelque chose change, prix en direct sans remplacer un seul élément.
 - `notetrait.py` (1 min) : le mot d'un trait : barre, roue du plein écran, suit le trait, autres UT, photos, fichiers.
 - `fil.py` (2 min) : le Journal par étapes (où il s'ouvre, doigt, glissé, retour), rien de caché, idées rangées par ce qu'elles demandent, « Pas prise » en cours de saisie, cinq tailles d'écran.
 - `portee.py` (1 min 30) : le rebond possible par passage sur des bougies connues, montré dans la décision sans juger, réseau lent ou refus ; le ratio dans Évolution.
