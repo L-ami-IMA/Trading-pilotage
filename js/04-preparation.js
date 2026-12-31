@@ -311,7 +311,7 @@ async function saveTrade(opts = {}) {
   record.tSelf = [...$('tSelfP').querySelectorAll('.on')].map(b => b.dataset.self);
   record.prepMode = old?.prepMode || (lastFx && lastFx.full ? 'full' : 'express');
   record.prepWhy = old?.prepWhy || (lastFx ? lastFx.why.slice() : []);
-  record.uts = finalizeUT(newPUT);
+  silStamp(newPUT); record.uts = finalizeUT(newPUT);
   record.tLatent = old?.tLatent || '';
   record.tPeak = old?.tPeak || '';
   record.tSecure = old?.tSecure || '';

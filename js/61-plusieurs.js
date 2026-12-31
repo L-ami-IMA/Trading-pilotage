@@ -27,7 +27,7 @@ function mlSay(m) {
   if (!(m.sl > 0)) return ['bad', m.pos ? 'Sans stop' : 'Stop inconnu'];
   const g = m.d * (m.sl - m.e); if (Math.abs(g) <= Math.max(Math.abs(m.e) * 1e-9, 10 ** -m.dg / 2)) return ['ok', 'Break even', exPc(0)];
   if (g > 0) return ['ok', m.R > 0 ? `Protégé +${frN(g / m.R, 1).replace(',0', '')} R` : 'Stop protégé', exPc(0)];
-  return m.risk > 0 ? ['', opEur(m.risk), exPc(m.risk)] : ['w', 'Risque inconnu'];
+  return m.risk > 0 ? ['', exPc(m.risk) ? opEur(m.risk) : expTxt(m.risk), exPc(m.risk)] : ['w', 'Risque inconnu'];
 }
 /* carte repliée : ce qui réclame une décision, ou change la suite, reste écrit sur la ligne */
 const mlDuo = k => { const L = duoOf(k).filter(gfLive); return L.length ? `<span class="ml-n">Une seule des deux, avec ${L.map(x => gfNm(x)).join(' et ')}</span>` : ''; };
@@ -41,7 +41,7 @@ const mlBtn = (w, k, lab, inner, note = '', cls = '') => w === 'j' ? `<button ty
 function mlRow(w, m) {
   const [c, s, pc] = mlSay(m), min = (Date.now() - m.at) / 6e4;
   return mlBtn(w, m.key, `${m.inst}, ${m.d > 0 ? 'achat' : 'vente'}, ${s}${pc ? `, ${pc} ${EX_L}` : ''}`, `<span class="ml-w"><b>${cvIc2(m.d)}${esc(m.inst)}</b><small>${mlLots(m.lots)}${m.t || !m.pos ? `<i>${min >= 0 && m.at ? ', ' + esc(fmtDur(min)) : ''}</i>` : ', <em>sans fiche</em>'}</small></span>
-    <span class="ml-b" data-mlb="${esc(m.key)}">${ordPosBar(m.d, m.e, m.sl, m.tp, m.px)}</span><span class="ml-v"><b data-mlv="${esc(m.key)}">${mlNow(m)}</b><small class="${c}">${s}${pc ? `<i>, ${pc}</i>` : ''}</small></span>`, mlNote(m) + (w === 'j' ? mlFrom(m.t) : ''));
+    <span class="ml-b" data-mlb="${esc(m.key)}">${ordPosBar(m.d, m.e, m.sl, m.tp, m.px)}</span><span class="ml-v"><b data-mlv="${esc(m.key)}">${mlNow(m)}</b><small class="${c}">${s}</small>${pc ? `<small>${pc} exposé</small>` : ''}</span>`, mlNote(m) + (w === 'j' ? mlFrom(m.t) : ''));
 }
 /* carte ouverte : elle prend la place de sa ligne ; son titre ou la flèche la replie */
 const mlOpen = (w, k, card) => `<div class="ml-o" data-mlo="${w}" data-mlk="${esc(k)}">${card}<button type="button" class="ml-x" data-ml="${w}" data-mlk="${esc(k)}" aria-expanded="true" aria-label="Replier">${cvIc('chev')}</button></div>`;
@@ -71,11 +71,11 @@ const mlAway = o => { const m = mlDist(o).match(/<b>(.*?)<\/b>/); return m ? 'à
 function mlOrdRow(o, w = 's') {
   const id = String(o.orderId), S = OR.spec[Number(o.tradeData.symbolId)] || {}, d = ordSide(o.tradeData.tradeSide), lots = S.lotSize ? Number(o.tradeData.volume) / S.lotSize : NaN, inst = S.inst || ctInstr(S.name || '');
   const kind = o.orderType === 2 || o.orderType === 'LIMIT' ? 'limit' : 'stop', nosl = !(Number(o.stopLoss) > 0);
-  return mlBtn(w, 'o' + id, `Ordre ${inst} qui attend un prix`, `<span class="ml-w"><b>${cvIc2(d)}${esc(inst)}</b><small>${mlLots(lots)}</small></span><span class="ml-m"><b>${ordFmt(Number(o.limitPrice || o.stopPrice), ordDg(S))}</b><small>${OR.busy['o' + id] ? 'envoi…' : 'ordre ' + ordKindShort(kind)}</small></span><span class="ml-v"><b data-odr="${id}">${mlAway(o)}</b><small>${nosl ? '<em class="bad">sans stop</em>' : exMini(exOrd(o)) || '<em>risque inconnu</em>'}</small></span>`, gfCid(o) ? mlDuo('c:' + gfCid(o)) : '', 'pend');
+  return mlBtn(w, 'o' + id, `Ordre ${inst} qui attend un prix`, `<span class="ml-w"><b>${cvIc2(d)}${esc(inst)}</b><small>${mlLots(lots)}</small></span><span class="ml-m"><b>${ordFmt(Number(o.limitPrice || o.stopPrice), ordDg(S))}</b><small>${OR.busy['o' + id] ? 'envoi…' : 'ordre ' + ordKindShort(kind)}</small></span><span class="ml-v"><b data-odr="${id}">${mlAway(o)}</b><small>${nosl ? '<em class="bad">sans stop</em>' : exTwo(exOrd(o)) || '<em>risque inconnu</em>'}</small></span>`, gfCid(o) ? mlDuo('c:' + gfCid(o)) : '', 'pend');
 }
 function mlLnRow(s, w = 's') {
   const h = Math.max(0, Math.round((s.exp - Date.now()) / 36e5));
-  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(lnLot(s))}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? `reste ${h} h` : 'bientôt fini'}</b><small>${exMini(exLn(s)) || '<em>risque inconnu</em>'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
+  return mlBtn(w, 'l' + s.sid, `Entrée ${s.inst} sur une ligne`, `<span class="ml-w"><b>${cvIc2(s.side)}${esc(s.inst)}</b><small>${mlLots(lnLot(s))}</small></span><span class="ml-m"><b>${({ touch: 'Au contact', break: 'Sur cassure', retest: 'Au retour' })[s.kind]}</b><small>${lnIc(s.geo)} ${esc((s.geo && s.geo.type === 'h' ? 'horizontale' : (s.geo && s.geo.nm) || 'oblique') + ' ' + ((s.geo && s.geo.ut) || ''))}</small></span><span class="ml-v"><b>${h >= 1 ? `reste ${h} h` : 'bientôt fini'}</b><small>${exTwo(exLn(s)) || '<em>risque inconnu</em>'}</small></span>`, mlDuo('s:' + s.sid) + (w === 'j' ? mlLnSay(s) : ''), 'pend');
 }
 function mlSheet(P, O, LN, RV = []) { /* '' = une seule chose en cours : les cartes d'avant suffisent */
   if (P.length + O.length + LN.length + RV.length < 2) return '';

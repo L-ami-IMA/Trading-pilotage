@@ -359,7 +359,7 @@ function posReadView(t) {
     ${closed ? `${filmBox(t)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}${jMiseHtml(t)}` : ''}
     ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
     ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
-    ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}
+    ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}${closed ? '' : flBox(t)}
     ${story}
     ${closed ? ruleCardHtml(t) : ''}
     ${exec && t.ct && t.ct.posId && t.source !== 'retro' && !ogWrong(t) ? `<div class="og-l" data-og="${t.id}"><button type="button" class="linkbtn" data-og-do="ask">Ce n’est pas cette position ?</button></div>` : ''}

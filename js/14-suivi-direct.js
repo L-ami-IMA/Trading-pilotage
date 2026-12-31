@@ -238,8 +238,8 @@ function liveCardHtml(t, psy, compact, psyOpen) {
     ${posRuler(t) ? `<div class="lv-ruler" data-lvr="${t.id}">${typeof opRuler === 'function' ? opRuler(t) : posRuler(t)}</div>` : ''}
     ${exPosLine(mlOfT(t))}<div class="lv-pxs">${px('Stop', t.tStop, st.k === 'open' || st.k === 'unk' ? 'sl' : 'sl ok')}${px('Entrée', t.tEntryActual, 'ent')}${trailOf(t) ? `<span class="lv-px tp"><small>Sortie</small><b>${esc(exitPlanOf(t).label)}</b></span>` : px('Objectif', t.tTarget, 'tp')}${t.tLotActual ? `<span class="lv-px"><small>Lot</small><b>${LK && Number(t.ct.closedLots) > 0 ? `${ctLots(num(t.tLotActual) - t.ct.closedLots).replace('.', ',')} sur ` : ''}${esc(String(t.tLotActual).replace('.', ','))}</b></span>` : ''}</div>
     ${LK && !trailOf(t) ? (x => x ? `<div class="lv-trail">🪜 <b>${x.h}</b>. ${x.s}</div>` : '')(trTxt(String(t.ct.posId))) : ''}
-    ${trailOf(t) && t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId] ? `<div class="lv-trail">🤖 ${esc(exitPlanOf(t).label)} : l’appli pose le break even et active le suiveur pour toi tant qu’elle est ouverte. Ne coupe pas à la main.</div>` : ''}
-    ${trailOf(t) && !(t.ct && typeof CT !== 'undefined' && CT && (CT.orPil || {})[t.ct.posId]) ? (() => { const P = exitPlanOf(t); if (LK && (OR.pos[String(t.ct.posId)] || {}).trailingStopLoss) return '<div class="lv-trail">🪜 Suiveur actif chez cTrader. Laisse-le faire, ne coupe pas à la main.</div>'; if (LK) return `<div class="lv-trail">${esc(P.label)} : personne ne l’applique pour l’instant. <button type="button" class="small-btn" data-lv-act="pilot">🤖 Appliquer mon plan</button></div>`; return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
+    ${trailOf(t) && LK ? `<div class="lv-trail" data-lvt="${t.id}">${trHome(t)}</div>` : ''}
+    ${trailOf(t) && !LK ? (() => { const P = exitPlanOf(t); return `<div class="lv-trail">${P.mode === 'betrail' ? `🔒 Break-even programmé à <b>+${frR(P.be)}</b> · 🪜 à <b>+${frR(P.act)}</b> : active le suiveur dans cTrader.` : P.dist > 1 ? `🪜 À <b>+${frR(P.act)}</b> : active le suiveur (${frR(P.dist)}) dans cTrader.` : '🪜 Ton suiveur 1 R est actif dans cTrader.'} Ensuite laisse-le faire, ne coupe pas à la main.</div>`; })() : ''}
     ${fwHoldHtml(t)}
     <div class="lv-acts${LK ? ' lk' : ''}">${LK
       ? `<button type="button" class="chip graph" data-graph-t="${t.id}">📈 Graph</button>
@@ -277,7 +277,7 @@ document.addEventListener('click', async e => {
   const card = b.closest('[data-lv]'), t0 = card && trades.find(x => x.id === card.dataset.lv); if (!t0) return;
   const a = b.dataset.lvAct, lockBox = card.querySelector('.lv-lock');
   if (a === 'open') return openLiveIn(t0.id, 's2');
-  if (a === 'pilot') { try { await ordC(); if (!OR.pos[t0.ct.posId]) await ordReconcile(); await ordPosAct('pilot', String(t0.ct.posId)); renderAll(); } catch (er) { toast(ordHuman(er), true); } return; }
+  if (a === 'pilot' || a === 'repilot') { try { await ordC(); if (!OR.pos[t0.ct.posId]) await ordReconcile(); await ordPosAct(a, String(t0.ct.posId)); renderAll(); } catch (er) { toast(ordHuman(er), true); } return; }
   if (a === 'close') return openLiveIn(t0.id, 's3');
   if (a === 'stop' && opLinked(t0)) { opEditStop(t0.ct.posId); return; }
   if (a === 'stop' || a === 'add') return openLiveIn(t0.id, 's2', a);

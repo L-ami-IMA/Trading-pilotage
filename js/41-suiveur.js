@@ -107,11 +107,42 @@ async function trTick(symId) {
     finally { delete OR.busy[id]; ordRenderSoft(); }
   }
 }
+/* QUI FAIT LA SUITE (31/12, sa question : « le robot ne fait pas tout tout seul ? »). Une seule réponse pour la carte En cours et l'Accueil, tirée de cTrader, jamais du plan.
+   Avant : suiveur en marche = « Appliqué par l'appli, tant qu'elle est ouverte », alors que cTrader le tenait ; et l'Accueil disait « personne ne l'applique » quand le robot s'en chargeait sans l'appli.
+   ct = suiveur allumé, cTrader avance le stop seul · rob = le robot lit la sortie dans l'ordre · app = l'appli seule · off = il a repris la main · non = personne · att = cTrader pas encore relu */
+function trWho(id) {
+  id = String(id); const po = OR.pos[id], pil = (CT.orPil || {})[id];
+  if (po && po.trailingStopLoss) return { k: 'ct', s: 'cTrader le fait suivre, même appli fermée' };
+  if (!po || !OR.c || OR.rec !== OR.gen) return { k: 'att', s: 'Je relis cTrader…' }; /* sans relecture, le robot aurait l'air arrêté */
+  const rp = ordPosPlan(po), off = !!(rp && ordStopMarkOf(id)), al = ordRobotAlive();
+  if (rp && !off && al) return { k: 'rob', s: 'Appliqué par le robot, même appli fermée' };
+  if (pil) return { k: 'app', s: rp && !off ? 'Robot arrêté : garde l’appli ouverte' : al && !off ? 'Garde l’appli ouverte : le robot ne connaît pas cette sortie' : 'Garde l’appli ouverte : c’est elle qui l’applique' };
+  return off ? { k: 'off', s: 'Tu as repris la main : le robot n’y touche plus' } : { k: 'non', s: rp ? 'Robot arrêté : personne ne l’applique' : 'Personne ne l’applique pour l’instant' };
+}
+/* les étapes de la sortie, cochées d'après le stop EN PLACE chez cTrader */
+function trSteps(id) {
+  const po = OR.pos[String(id)], p = (CT.orPil || {})[String(id)], r = po && ordPlanPo(po); if (!po || !(p || r)) return '';
+  const st = (on, t) => `<span class="or-st${on ? ' on' : ''}">${on ? cvIc('ok') : ''}${t}</span>`, d = ordSide(po.tradeData.tradeSide), sl = Number(po.stopLoss), on = !!po.trailingStopLoss;
+  const be = sl > 0 && d * (sl - Number(po.price)) > -(10 ** -ordDg(OR.spec[Number(po.tradeData.symbolId)])) / 2, two = p ? p.m === 'betrail' : r.m === 'b', x = p || r;
+  return two ? st(be, `BE à +${frR(x.be)}`) + st(on, `Suiveur à +${frR(x.at)}`) : x.d === 1 ? st(on, 'Suiveur 1 R dès l’entrée') : st(on, `Suiveur ${frR(x.d)} à +${frR(x.d - 1)}`);
+}
+/* le cadre vert de l'Accueil : ce qui est fait, puis qui fait la suite */
+function trHome(t) {
+  const id = String(t.ct.posId), w = trWho(id), pil = (CT.orPil || {})[id], C = w.k === 'ct' ? trCtx(id) : null, D = C ? trDist(id, C) : NaN, P = exitPlanOf(t), b = (a, l) => ` <button type="button" class="small-btn" data-lv-act="${a}">${l}</button>`;
+  if (pil && pil.alert) return `<b>${esc(pil.alert)}</b>`;
+  const s = trSteps(id);
+  return `${s ? `<div class="lv-st">${s}</div>` : w.k === 'att' ? '' : `${esc(P.label)}. `}${w.k === 'ct' ? `cTrader le fait suivre${Number.isFinite(D) ? ` à ${trPts(D)} du meilleur prix` : ''}, même appli fermée` : w.s}${w.k === 'att' ? '' : '.'}${['ct', 'rob', 'app'].includes(w.k) ? ' Ne coupe pas à la main.' : w.k === 'off' ? b('repilot', 'Reprendre') : w.k === 'non' ? b('pilot', 'Appliquer mon plan') : ''}`;
+}
+/* distance du suiveur : celle qu'il a réglée, sinon celle de la sortie prévue (pilote de l'appli, ou plan écrit dans l'ordre) */
+function trDist(id, C) { const w = trOf(id), p = (CT.orPil || {})[id], r = ordPlanPo(C.po); return w && !w.wait ? w.D : p && Number.isFinite(C.R) ? ordPilDist(p) * C.R : r ? (r.m === 't' ? r.d : r.at) * r.R : NaN; }
 /* où il en est, en une ligne (carte En cours et Accueil) */
 function trTxt(id) {
   const C = trCtx(id), w = trOf(id); if (!C) return null; const F = v => ordFmt(v, C.dg);
-  if (C.on) { const p = (CT.orPil || {})[id], D = w && !w.wait ? w.D : p && Number.isFinite(C.R) ? ordPilDist(p) * C.R : NaN, mv = w && w.from > 0 ? C.d * (C.cur - w.from) : 0;
-    return { on: true, h: 'Suiveur en marche', s: `${Number.isFinite(D) ? `À ${trPts(D)} du meilleur prix` : 'Il suit le meilleur prix'}. ${mv > 10 ** -C.dg ? `Stop avancé de ${trPts(mv)}.` : 'Le stop n’a pas encore bougé.'}` }; }
+  if (C.on) { /* chiffre protégé et chemin fait : depuis le stop en place. Parti d'une sortie prévue, il n'a pas de point de départ noté : compté depuis l'entrée (avant, le 31/12 : « pas encore bougé » à jamais) */
+    const D = trDist(id, C), tk = 10 ** -C.dg, own = w && w.from > 0, up = C.d * (C.cur - C.e), s0 = Number.isFinite(C.R) ? C.e - C.d * C.R : NaN, mv = own ? C.d * (C.cur - w.from) : up > -tk / 2 ? up : C.d * (C.cur - s0);
+    const pr = up > tk && Number.isFinite(C.R) && up / C.R >= .005 ? `, ${rR(up / C.R)} protégé` : '';
+    const say = mv > tk ? `Stop avancé de ${trPts(mv)}${own ? '' : up > tk ? ' depuis l’entrée' : ''}${pr}.` : !own && Math.abs(up) <= tk ? 'Stop à ton entrée : il avancera au prochain meilleur prix.' : 'Le stop n’a pas encore bougé.';
+    return { on: true, h: 'Suiveur en marche', s: `cTrader le fait suivre${Number.isFinite(D) ? ` à ${trPts(D)} du meilleur prix` : ''}, même appli fermée. ${say}` }; }
   if (w && w.wait) return { h: (w.ko || 0) >= 3 ? 'Suiveur pas démarré' : 'Suiveur programmé', s: (w.ko || 0) >= 3 ? 'cTrader l’a refusé trois fois. Règle-le à nouveau.' : `Démarre à ${F(C.base + C.d * w.D)}, appli ouverte. Ton stop ne bouge pas d’ici là.` };
   return null;
 }

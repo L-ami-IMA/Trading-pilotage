@@ -222,7 +222,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="xnav" data-ts="s1"><button type="button" class="ghost" data-save="1">Enregistrer</button><button type="button" data-tgo="s2" class="xnext">Suivant : Gestion ›</button></div>
 
     <!-- ② GESTION EN COURS -->
-    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? (LK ? `<div class="mg-ruler" data-lvr="${t.id}">${opRuler(t)}</div>` : `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>`) : ''}
+    <div class="tpanel" data-p="mgmt" data-ts="s2"><h3 class="sec-title">🧭 Gestion en cours</h3>${posRuler(t) ? (LK ? `<div class="mg-ruler" data-lvr="${t.id}">${opRuler(t)}</div>` : `<div class="mg-ruler"><small>Où en est ton stop</small>${posRuler(t)}</div>`) : ''}${LK ? flBox(t) : ''}
       ${isLiveT(t) ? '' : '<p class="hint" style="margin:-4px 0 8px">Pendant que la position vit : ton cadre de temps, ton suivi en direct, ton stop et ton objectif actuels. La sortie se traite à l’étape « Sortie ».</p>'}
       <div id="cStyleM"></div>
 ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><div class="esub" style="margin-top:0">📡 Suivi en direct · ce que je viens de faire <span id="cStopState" class="badge ${stopState(t).tone}" style="margin-left:6px">${stopState(t).label}</span></div><div class="chips">${cpChipsHtml(t)}</div><div id="cpBox"></div>
