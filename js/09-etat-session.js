@@ -130,7 +130,7 @@ function breatheGate(why) {
   });
 }
 /* --- relevé d'état en 1 geste --- */
-async function quickAct(level, urge) {
+async function quickAct(level, urge, stay) { /* stay : répondu depuis « Comportement maintenant », la page reste où tu réponds (31/12) */
   if (level === 8 && urge === 7) level = Math.max(8, cfgN('red')); /* bouton « Chaud » : toujours au seuil rouge, même si tu l'as relevé */
   const left = pauseLeft();
   if (left > 0 && level < cfgN('red')) { toast(`Pause en cours : encore ${left} min avant un relevé plus bas.`, true); return; }
@@ -153,7 +153,7 @@ async function quickAct(level, urge) {
     $('tUrge').value = $('tUrgeRange').value = urge;
     renderActs(); updateHeaderBadge(); renderQA(); renderSession(); renderHome();
     toast(isRed(entry) ? `État chaud enregistré : pause de ${cfgN('pause')} min.` : 'État enregistré.');
-    flAfter(() => flSee('.ckin:not(.act-ck)')); /* la question qui suit, en entier */
+    if (!stay) flAfter(() => flSee('.ckin:not(.act-ck)')); /* la question qui suit, en entier */
   } catch (err) { toast('Erreur : ' + err.message, true); }
 }
 document.querySelectorAll('.qs').forEach(b => b.onclick = () => quickAct(+b.dataset.l, +b.dataset.u));
@@ -207,7 +207,12 @@ function onEnterPrepare() {
 /* --- bandeau de session --- */
 /* Trois dates, chacune pour ce qu'elle mesure :
    préparation = tDate · exécution = tExecAt · clôture = closedAt · écart de gestion = date de l'événement (stopLog, addsLog) */
-function dayOf(ts) { return Number.isFinite(ts) && ts > 0 ? new Date(ts).toLocaleDateString('sv') : ''; }
+/* appelée des centaines de fois par écran : le jour d'un quart d'heure ne se calcule qu'une fois (aucun fuseau ne change de jour en dehors d'un quart d'heure rond) */
+const dayC = new Map(); document.addEventListener('visibilitychange', () => dayC.clear()); /* fuseau changé pendant l'absence */
+function dayOf(ts) {
+  if (!Number.isFinite(ts) || ts <= 0) return ''; const q = Math.floor(ts / 9e5); let d = dayC.get(q);
+  if (d === undefined) { if (dayC.size > 4000) dayC.clear(); dayC.set(q, d = new Date(ts).toLocaleDateString('sv')); } return d;
+}
 function isExec(t) { return !!String(t?.tEntryActual || '').trim(); }
 function execTsOf(t) { return toTs(t.tExecAt || t.tDate || t.created); }
 function closeTsOf(t) { return toTs(t.closedAt || t.tExitAt || t.tExecAt || t.tDate || t.created); }
@@ -249,7 +254,7 @@ function riskOpen(t, at = Infinity) {
 /* Statistiques d'une journée vues à un instant donné : seuls comptent les événements ANTÉRIEURS à cut.
    cut = Infinity : la journée telle qu'elle est maintenant. exId : la position qu'on est en train de contrôler.
    unk : écarts anciens sans date précise qu'on ne peut pas situer avant ou après cut (« non vérifiable »). */
-function dayStats(k = new Date().toLocaleDateString('sv'), cut = Infinity, exId = '', exT = null) {
+function dayStats(k = todayKey(), cut = Infinity, exId = '', exT = null) {
   const live = cut === Infinity, bf = ts => ts < cut, T = trades.filter(t => t.id !== exId);
   const ex = T.filter(t => isExec(t) && dayOf(execTsOf(t)) === k && bf(execTsOf(t)));
   let unk = 0;

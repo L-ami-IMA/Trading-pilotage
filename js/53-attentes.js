@@ -140,6 +140,7 @@ function mnJudge(B, lev, tol, from, P, now, near) {
   if (ev) return s0 && cur === s0 ? { ...base, k: 'r', out: E[E.length - 2] || null } : { ...base, k: 'x', dir: cur };
   return { ...base, k: base.at ? 't' : dist <= near ? 'n' : '' };
 }
+const MN_C = {}; /* dernière lecture, par marché */
 /* null = bougies pas encore là */
 function mnData(from) {
   const now = Date.now(), ID0 = idLive(), I = [...new Set([...cvInsts(), ...ID0.filter(o => o.a || o.t).map(o => o.inst)].map(x => x.trim()).filter(Boolean))].slice(0, 5), out = [], miss = []; let wait = false, any = false;
@@ -147,6 +148,10 @@ function mnData(from) {
     const D = rdDraws(inst), ids = ID0.filter(o => o.inst.toUpperCase() === inst.toUpperCase() && !['armed', 'res'].includes(o.st)); if (!D) { wait = true; continue; } const Lz = D.filter(d => MN_UT.includes(d.ut) && !ntFree(d)); if (!Lz.length && !ids.length) continue; any = true;
     const ut = now - from < 2.8 * 864e5 ? 'M15' : 'H1', P = cvPer(ut), B = rdBars(inst, ut); if (!B) { const X = RD.C[inst.toUpperCase() + '|' + ut] || {}, w = !X.err; if (w) wait = true; miss.push({ inst, w }); continue; }
     const N = B.filter(b => b.t + P > from), last = B[B.length - 1], b0 = B.filter(b => b.t + P <= from).pop() || N[0]; if (!N.length || !b0) continue;
+    /* MÊMES BOUGIES, MÊMES LIGNES = MÊME LECTURE (31/12) : cette carte se relit à chaque retour sur l'Accueil et à chaque nouvelle du marché ; seul ce qui a changé est rejugé. 30 s au plus : une oblique avance */
+    const mk = inst.toUpperCase(), mc = MN_C[mk], ms = [from, B.length, last.t, last.o, last.h, last.l, last.c, FJ.v, Math.floor(now / 3e4), JSON.stringify(Lz)].join('|'), S = (lnSym(inst) || {}).sched;
+    if (mc && mc.B === B && mc.S === S && mc.ms === ms) out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows: mc.rows, ev: evOf(ids) });
+    else {
     const day = B.slice(-Math.round(864e5 / P)), rng = Math.max(...day.map(b => b.h)) - Math.min(...day.map(b => b.l)), rows = [];
     for (const d of Lz) { const E = cvReads(d, inst); E.forEach((e, i) => {
       const q = mnJudge(B, t => lnAt(e, t, inst), lnTol(e), from, P, now, .2 * rng); if (!q || !q.k || rows.some(r => r.k === q.k && Math.abs(r.p - q.p) <= lnTol(e))) return;
@@ -155,8 +160,9 @@ function mnData(from) {
       rows.push({ inst, ut: d.ut, id: e.id, P, nm: wtLn(e), fg: !!m && inn && (m[2] === 'bas') === (q.dir > 0), fig: m && q.k === 'x' ? (inn ? `retour dans le ${m[1]}` : (m[2] === 'haut') === (q.dir > 0) ? `sortie du ${m[1]}` : '') : '', ...q });
     }); }
     rows.sort((a, b) => 'xvortn'.indexOf(a.k[0]) - 'xvortn'.indexOf(b.k[0]) || MN_UT.indexOf(a.ut) - MN_UT.indexOf(b.ut) || a.d - b.d);
-    const ev = ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean);
-    out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows, ev });
+    MN_C[mk] = { B, S, ms, rows }; out.push({ inst, px: last.c, ch: last.c / b0.c - 1, rows, ev: evOf(ids) });
+    }
+    function evOf(ids) { return ids.map(o => { if (o.st === 'came') return o.a.hit.at > from ? { o, k: 'came', t: `Ce que tu attendais est arrivé ${wtWhen(o.a.hit.at)}` } : null; if (o.st === 'wait') return null; const r = rdSince(idAs(o.a || o.t)); if (!r || !r.at || r.at < from - P) return null; return { o, k: r.st, t: r.st === 'dead' ? `Stop touché ${wtWhen(r.at)} : cette idée est terminée` : r.st === 'done' ? (r.in ? `Objectif atteint ${wtWhen(r.at)}` : `Partie sans toucher ton entrée ${wtWhen(r.at)}`) : `Ton entrée a été touchée ${wtWhen(r.at)}` }; }).filter(Boolean); }
   }
   return { L: out, any, wait, miss };
 }
