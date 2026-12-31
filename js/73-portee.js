@@ -125,18 +125,18 @@ function tkCalc(t, I, B, now = Date.now()) {
   const r = v => +v.toPrecision(6); return { v: 1, x: r(x), p: r(p), a: r(s), done };
 }
 /* un quart = la limite qu'il a acceptée : à moins d'un quart du bout, le rebond est bien pris */
-const TK_Q = .25, TK = { ok: ['Bien pris', 'sorti près du bout du rebond'], tot: ['Coupé trop tôt', 'le prix a continué'], rendu: ['Rendu au marché', 'tu avais mieux avant de sortir'], non: ['Pas de rebond', 'il n’est pas venu, ou presque pas'] };
+const TK_Q = .25, TK = { ok: ['Bien pris', 'sorti près du bout du rebond'], tot: ['Coupé trop tôt', 'le prix a continué'], heure: ['Fermé à l’heure prévue', 'le prix a continué ensuite'], rendu: ['Rendu au marché', 'tu avais mieux avant de sortir'], non: ['Pas de rebond', 'il n’est pas venu, ou presque pas'] };
 function tkOf(t) {
   const K = t.film && t.film.tk, I = K && K.v === 1 ? fmIn(t) : null; if (!I || fxParse(t.tFx).play === 'cas') return null;
   const p0 = num(tp0Of(t)), tp = Number.isFinite(p0) && I.d * (p0 - I.e) > 0 ? p0 : I.tp, ref = Number.isFinite(tp) ? Math.abs(tp - I.e) : I.R; if (!(ref > 0)) return null;
   const { x, p, a } = K, top = Math.max(p, a), kept = top > 0 ? Math.max(0, x) / top : 0;
   const k = x > 0 ? (top < TK_Q * ref ? 'non' : kept >= 1 - TK_Q ? 'ok' : a >= p ? 'tot' : 'rendu') : p >= ref / 2 ? 'rendu' : a >= (1 - TK_Q) * ref ? 'tot' : 'non';
-  return { k, x, top, kept, done: K.done };
+  return { k: k === 'tot' && I.how === 'time' ? 'heure' : k, x, top, kept, done: K.done }; /* l'heure a fermé, pas lui : jamais « coupé trop tôt » */
 }
 const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && !(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) && !!fmIn(t) && !!ctSymOf(t); };
 function tkStatsHtml(done) {
   const D = done.map(t => [t, tkOf(t)]).filter(x => x[1]), n = D.length; if (!n) return ''; const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
-  return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
+  return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' || k === 'heure' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
 }
 /* dans la fiche fermée, sous le film : en points */
 function tkLine(t) { const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e); return `<p class="fm-n tk">${K.k === 'non' ? 'Rebond : pas venu, ou presque pas' : `Rebond de <b>${P(K.top)}</b>, tu ${K.x > 0 ? `en as pris <b>${P(K.x)}</b>` : 'n’en as rien gardé'}. ${TK[K.k][0]}`}${K.done ? '.' : ', pour l’instant.'}</p>`; }

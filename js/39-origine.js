@@ -121,6 +121,7 @@ async function ogAdopt() {
 /* comment elle s'est fermée, quand cTrader l'a dit */
 function ogHow(t) {
   const M = t.ct && ogOf(t.ct.posId), x = num(t.tExitActual), e = num(t.tEntryActual), d = sgn(t.tDirection); if (!M || !M.by || !d || !Number.isFinite(x) || !Number.isFinite(e)) return null;
+  if (M.by === 'hand' && gfHx(t)) return { v: 'time', why: gfHxWhy(t), sure: true }; /* l'heure décidée avant l'entrée : ni sa main, ni un écart (31/12) */
   if (M.by === 'hand') { const g = gfClosed(t); if (g) return { v: 'manual', why: 'cTrader : ' + g, sure: true }; }
   if (M.by === 'hand') return { v: 'manual', why: 'cTrader : fermée par un ordre de clôture, pas par un niveau', sure: true };
   if (M.by === 'out') return { v: 'sl', why: 'cTrader : fermée d’office par le courtier', sure: true };

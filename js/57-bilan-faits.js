@@ -21,12 +21,13 @@ function bfFacts(t) {
   if (stopWidened(t)) { add('bad', `Stop éloigné ${why(/stop/i)}`.trim()); G.push('stop'); } else if (Number.isFinite(s0)) add('ok', 'Stop jamais éloigné');
   if (addViolation(t)) { add('bad', 'Renfort hors règle'); G.push('add'); }
   /* la sortie : cTrader l'a vue, ou lui l'a dite */
-  const em = t.exitm || {}, how = t.closeWhy ? 'manual' : em.how || '', tr = trailOf(t), r = jR(t), rt = Number.isFinite(r) ? ` à ${rR(r)}` : '', cw = (t.closeWhy || {}).k, gc = t.ct && t.ct.posId && typeof CT !== 'undefined' && CT ? gfClosed(t) : ''; let soft = false;
+  const em = t.exitm || {}, how = t.closeWhy ? 'manual' : em.how || '', tr = trailOf(t), r = jR(t), rt = Number.isFinite(r) ? ` à ${rR(r)}` : '', cw = (t.closeWhy || {}).k, gc = em.how !== 'time' && t.ct && t.ct.posId && typeof CT !== 'undefined' && CT ? gfClosed(t) : ''; let soft = false;
   if (gc) { add('ok', gc.replace(/^./, c => c.toUpperCase())); G.push('tp'); }
   else if (how === 'tp') { if (tr) { add('warn', 'Sortie à l’objectif, suiveur prévu'); soft = true; } else { add('ok', 'Sortie à ton objectif'); G.push('tp'); } }
   else if (how === 'sl') { if (!stopWidened(t)) add('ok', 'Sortie à ton stop'); G.push('sl'); }
   else if (how === 'be') { add('ok', 'Stop remonté à l’entrée, sortie là'); G.push('be'); }
   else if (how === 'trail') { add('ok', `Sortie au suiveur${rt}`); G.push('trail'); }
+  else if (how === 'time') { add('ok', `Fermée à l’heure prévue${rt}`); G.push('tp'); }
   else if (how === 'manual') { if (cw === 'plan') { add('ok', `Fermée à la main${rt}, c’était prévu`); G.push('tp'); } else { soft = true; add(cw === 'fear' || cw === 'done' ? 'bad' : 'warn', `Fermée à la main${rt}${cw ? ` : ${cwL(cw).toLowerCase()}` : ', avant ta sortie prévue'}`); G.push(cw === 'fear' ? 'fear' : cw === 'done' ? 'done' : 'hand'); } }
   /* la lecture se juge sur ce que le prix a fait, pas sur la discipline */
   const rd = (t.rd || {}).r, read = !prep ? '' : how === 'tp' || rd === 'ok' ? 'ok' : how === 'sl' && !tr ? em.afterS === 'tp' ? 'partial' : 'ko' : rd === 'ko' ? 'ko' : '';

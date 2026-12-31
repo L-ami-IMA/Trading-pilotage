@@ -34,7 +34,7 @@ const hmIc = k => `<svg class="hm-ic" viewBox="0 0 24 24" aria-hidden="true">${H
 /* n'écrit que si le contenu change (pas de clignotement, un panneau ouvert reste ouvert) ; un bloc touché depuis se redessine toujours */
 function hmSet(id, h) {
   const el = $(id); if (!el) return;
-  if (el._h === h && (!el._hit || el.querySelector('.xc-panel:not(.hide)'))) return;
+  if (el._h === h && (!el._hit || el.querySelector('.xc-panel:not(.hide),.fw-a'))) return; /* .fw-a : les choix sous une phrase, ouverts, restaient jusqu'au prochain redessin (31/12) */
   el._h = h; el._hit = false; el.innerHTML = h;
 }
 $('home').addEventListener('click', e => { for (let b = e.target; b && b.id !== 'home'; b = b.parentElement) if (b._h !== undefined) b._hit = true; }, true); /* le bloc écrit par hmSet, où qu'il soit rangé (28/12 : À faire est dans une section, un bouton « Je regarde… » y restait bloqué) */

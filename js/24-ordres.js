@@ -1177,6 +1177,7 @@ async function ordClosePos(posId, half) {
   catch (e) { delete OR.busy[posId]; draw(); toast(ordHuman(e) + ' Rien n’a été fermé.', true); return; }
   const po = OR.pos[posId]; if (!half && !GF.hxc[posId] && !(po && scOf(po))) cw = cwCtx(posId); /* fermée à l'heure décidée avant l'entrée : pas de « pourquoi maintenant ? » */
   if (!po) { delete OR.busy[posId]; draw(); toast('Cette position n’est plus ouverte chez cTrader : je complète ta fiche.'); if (typeof ctSyncNow === 'function') ctSyncNow(false); return; }
+  if (!half && !GF.hxc[posId]) ogPut(posId, { me: Date.now() }); /* c'est lui qui ferme : même à dix secondes de l'heure prévue, ce n'est pas elle */
   try {
     const S = await ordSpecById(po.tradeData.symbolId), vol = Number(po.tradeData.volume), v = half ? ordHalfVol(vol, S) : vol;
     if (!v) { toast('Déjà au lot minimum : impossible d’en fermer la moitié.', true); return; }

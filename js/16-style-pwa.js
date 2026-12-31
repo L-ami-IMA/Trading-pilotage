@@ -94,7 +94,7 @@ function styleCheck(t, o = {}) {
   res.real = styOfDur(dur, decl);
   const rr = rrCalc({ dir: t.tDirection, entry: o.entry ?? t.tEntryActual ?? e0, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: o.exit ?? t.tExitActual });
   const how = (o.how ?? t.exitm?.how) || '';
-  const byPlan = ['sl', 'tp'].includes(how) || /sortie au (stop|TP)|perte au-delà/.test(rr.note);
+  const byPlan = ['sl', 'tp', 'time'].includes(how) || /sortie au (stop|TP)|perte au-delà/.test(rr.note);
   res.rReal = rr.real;
   const ap = res.approx ? ' (heure de sortie non renseignée : basé sur la saisie du bilan)' : '';
   if (res.open) {
@@ -107,7 +107,7 @@ function styleCheck(t, o = {}) {
       res.dir = 'up';
       push('bad', `Tenue ${fmtDur(dur)} pour un ${STY_SHORT[decl]} (cadre ≤ ${fmtDur(c.dmax)})${ap} : ${STY_SHORT[decl]} transformé en ${STY_SHORT[res.real]}.${rr.real < 0 ? ' Et en perte : refus de couper, espoir d’un retour ?' : rr.real > 0 ? ' Le gain ne valide pas la dérive : ce n’était pas le plan.' : ''}`);
     } else if (Number.isFinite(c.dmin) && dur < c.dmin) {
-      if (byPlan) push('ok', `Clôturée en ${fmtDur(dur)}, mais par ton ${/stop|sl/i.test(how + rr.note) ? 'stop' : 'TP'} : c’est le plan, pas une dérive.`);
+      if (byPlan) push('ok', `Clôturée en ${fmtDur(dur)}, mais ${how === 'time' ? 'à l’heure prévue' : `par ton ${/stop|sl/i.test(how + rr.note) ? 'stop' : 'TP'}`} : c’est le plan, pas une dérive.`);
       else { res.dir = 'down'; push('bad', `Clôturée en ${fmtDur(dur)} pour un ${STY_SHORT[decl]} (cadre ≥ ${fmtDur(c.dmin)})${ap} : sortie manuelle en ${STY_SHORT[res.real]}.${Number.isFinite(rr.real) && rr.real > 0 && Number.isFinite(c.rmin) && rr.real < c.rmin ? ` ${fmtR(rr.real)} encaissé, sous le cadre (${c.rmin} R) : peur de rendre, manque de patience ?` : ' Peur, impatience ? Ce n’était pas le plan.'}`); }
     } else push('ok', `Durée ${fmtDur(dur)}${ap} : dans le cadre ${STY_SHORT[decl]}.`);
   }

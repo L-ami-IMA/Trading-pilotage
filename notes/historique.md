@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 31/12, vers 14 h 45, `trading-v31` (son « Oui » de 14 h 32) : « Comportement maintenant » se referme seul une fois fini, choix sous une phrase de l'Accueil qui ne se referment plus, scalp fermé par l'heure écrit « À l'heure prévue » (anciennes fiches reclassées à la synchro). Ni robot, ni envoi d'ordre changés. Mise à jour simulée avant : 66/66.
 - 31/12, vers 11 h 25, `trading-v30` (son « Oui » de 11 h 19) : Accueil 10 fois plus rapide une position ouverte, « Comportement maintenant » allumé sous le doigt et touchers rapprochés tous gardés, tablette couchée réorganisée. Ni robot, ni envoi d'ordre changés. Mise à jour simulée avant : 66/66.
 - 30/12, 19 h 25, `trading-v29` (son « Vas y, envoie tout sur l'App principale » de 19 h 14) : graphique sans à-coups (40 à 50 ms → 10 à 13), ouverture plus rapide, page qui ne reste plus agrandie, plus de trou caché après une longue absence, film d'une position.
 - 30/12, 16 h 40, `trading-v28` (son « Maintenant, passe tout sur l'App principale » de 16 h 30) : mode scalp, guide complet et « ? », traits qui suivent le prix et visibles sur une UT plus grande, « Pendant ton absence » (endroit montré, balayer pour effacer), droit d'exposition (ordre sans fiche à moitié dans les moments à risque), « Préparer » en Stop, touche de synchro, petits écrans.

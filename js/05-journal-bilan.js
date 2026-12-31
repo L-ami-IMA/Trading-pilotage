@@ -231,7 +231,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         <input id="cLatNow" inputmode="decimal" autocomplete="off" placeholder="ce que tu vois dans cTrader · ex. 120 ou -40" value="${esc(t.tLatNow ?? '')}">
         <div class="mg-lat-f"><span>${latHistHtml(t)}</span><span id="cPeakShow">${t.tPeak ? `Pic : <b>${esc(latFmt(t, t.tPeak))}</b>` : 'Pic : —'}</span></div></div>
       ${LK ? '' : '<small class="hint" style="display:block;margin-top:8px">Chaque geste et chaque latent sont datés dans l’historique. Éloigner le stop ou renforcer hors plan te demande une raison écrite.</small>'}</div>
-      <details class="mg-mo-d"${curMoment(t) ? ' open' : ''}>${moHead(t, 'Noter mon état maintenant', 'facultatif')}<div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
+      <details class="mg-mo-d"${moOpen(t) ? ' open' : ''}>${moHead(t, 'Noter mon état maintenant', 'facultatif')}<div class="mg-mo" data-lv="${t.id}">${livePsyHtml(t)}</div></details>` : ''}
       ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
@@ -613,7 +613,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   drawLive();
   const drawRR = () => {
     const t0 = cur(), sf = t0.snapshot?.fields || {};
-    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: stop0(t0) || $('cStopF').value, target: tp0Of(t0) || $('cTargetF').value, exit: $('cExit').value });
+    const rr = rrCalc({ dir: t0.tDirection, entry: $('cEntry').value || sf.tEntryPlan, stop: stop0(t0) || $('cStopF').value, target: tp0Of(t0) || $('cTargetF').value, exit: $('cExit').value, how: (EMS.c && EMS.c.st.how) || (t0.exitm || {}).how });
     $('cRR').innerHTML = `<div class="pd-metrics" style="flex-wrap:wrap">${rrChips(rr)}</div>${Number(t0.tAdds) > 0 || Number($('cAdds').value) > 0 ? '<p class="hint" style="margin:6px 0 0">Position renforcée : le R du bilan se base sur le résultat / risque max.</p>' : ''}`;
   };
   ['cEntry', 'cExit', 'cStopF', 'cTargetF', 'cAdds'].forEach(i => $(i).addEventListener('input', drawRR));

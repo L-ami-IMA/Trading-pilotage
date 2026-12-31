@@ -324,6 +324,7 @@ function autoHowOf(t, lvl) {
   const tpA = num(t.tTarget); /* objectif réellement en place, s'il n'était plus celui de la fiche */
   if (at(tp) || at(tpA)) return { v: 'tp', why: 'sortie au prix de ton TP' };
   if (at(s0)) return { v: 'sl', why: 'sortie au prix de ton stop initial' };
+  if (gfHx(t)) return { v: 'time', why: gfHxWhy(t) }; /* cTrader n'a pas encore répondu, mais l'heure prévue était passée */
   if (moved && at(s1) && t.trailMan) return { v: 'trail', why: 'sortie à ton stop suiveur' };
   if (moved && at(s1)) return Math.abs(s1 - e) <= tol ? { v: 'be', why: 'sortie à ton stop remonté à l’entrée' } : d * (s1 - e) > 0 ? { v: 'trail', why: 'sortie à ton stop remonté en gain' } : { v: 'sl', why: 'sortie à ton stop rapproché' };
   if (trailOf(t) && !Number.isFinite(lvl)) return null; /* plan suiveur mais pas de bougies : impossible de savoir si c'était le plan ou ta main */
@@ -356,13 +357,15 @@ async function ctAutoHowScan(c) {
   return n;
 }
 /* clôture devinée (ou restée sans réponse) : cTrader peut encore la corriger, sauf si tu y as répondu toi-même */
+/* rangée « à la main » avant le 31/12 alors que l'heure prévue l'avait fermée : reclassée toute seule, sauf s'il a répondu lui-même */
+const howWasHx = t => { const A = isClosed(t) && t.exitm?.howAuto; return !!A && A.v === 'manual' && t.exitm.how === 'manual' && /heure prévue/.test(A.why || ''); };
 const howOpen = t => isClosed(t) && !!(t.exitm?.howAuto ? t.exitm.howAuto.v === t.exitm.how && !t.exitm.howAuto.sure : t.exitm?.howAsk && !t.exitm.how) && !(Number(t.tPart) > 0) && !t.ct?.partial;
 async function howFix(t) {
-  const d = $('tDetail'); if (!howOpen(t) || (d.dataset.tid === t.id && !d.classList.contains('hide') && !d.classList.contains('m-read'))) return false; /* jamais pendant que tu remplis cette fiche */
-  const G = ogHow(t); if (!G) return false; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { delete em.afterAuto; delete em.watch; }
+  const d = $('tDetail'); const old = howWasHx(t); if (!(old || howOpen(t)) || (d.dataset.tid === t.id && !d.classList.contains('hide') && !d.classList.contains('m-read'))) return false; /* jamais pendant que tu remplis cette fiche */
+  const g = ogHow(t), G = old && !(g && g.v === 'time') ? { v: 'time', why: t.exitm.howAuto.why.replace(/^cTrader : /, ''), sure: true } : g; if (!G) return false; const nowI = new Date().toISOString(), same = G.v === t.exitm.how, em = { ...t.exitm, how: G.v, howAuto: { ...G, at: nowI } }; if (!same) { if (em.afterAuto) delete em[em.afterAuto.k]; delete em.afterAuto; delete em.watch; }
   const u = { ...t, exitm: em, ...(same ? {} : { events: [...(t.events || []), { date: nowI, label: `Clôture corrigée : ${emHowLabel(G.v)} (${G.why})` }] }) }; await dbPut('trades', u); upsert(trades, u); ogDraw(t.id, true); return !same;
 }
-async function howFixAll() { let n = 0; for (const t of trades.filter(howOpen)) if (await howFix(t)) n++; return n; }
+async function howFixAll() { let n = 0; for (const t of trades.filter(t => howOpen(t) || howWasHx(t))) if (await howFix(t)) n++; return n; }
 async function ctTrailCmpScan(c) {
   const now = Date.now(), todo = trades.filter(t => isClosed(t) && trailOf(t) && (['manual', 'tp'].includes(t.exitm?.how) || t.exitm?.howAuto?.off) && !t.exitm?.trailCmp?.final
     && now - toTs(t.tExitAt || t.closedAt) > 20 * 6e4 && now - toTs(t.tExitAt || t.closedAt) < 30 * 864e5 && trailInputs(t) && ctSymOf(t)).slice(0, 8);
@@ -430,6 +433,7 @@ function trailStatusHtml(t) {
   const XP = exitPlanOf(t), off = !!t.exitm?.howAuto?.off && t.exitm?.howAuto?.v === how;
   if (!how) return `<div class="ctw info"><div><b>Sortie prévue : ${esc(XP.label)}</b><span>Dis comment tu es sorti : par ton plan (stop, break even, suiveur) ou à la main.</span></div></div>`;
   if (!off && ['trail', 'sl', 'be'].includes(how)) return `<div class="ctw ok"><div><b>✓ Plan de sortie respecté</b><span>${esc(XP.label)} · ${how === 'trail' ? 'sortie par ton suiveur' : how === 'be' ? 'sortie au break even prévu' : 'stop initial touché avant le reste du plan'}.</span></div></div>`;
+  if (how === 'time') return `<div class="ctw ok"><div><b>✓ Fermée à l’heure prévue</b><span>${esc(XP.label)} · l’heure est venue avant la fin du plan de sortie. Elle en faisait partie.</span></div></div>`;
   const lab = emHowLabel(how).replace(/^\S+\s/, '').toLowerCase();
   const ovr = t.close?.planVsData === 'override' ? '<span class="tc-warn">⚠️ Plan déclaré respecté malgré cette sortie.</span>' : '';
   if (C && C.final) { const good = C.diff >= -0.05; return `<div class="ctw ${good ? 'ok' : 'warn'}"><div><b>🪜 Écart au plan : sortie ${esc(lab)}</b>${ovr}<span>Le suiveur aurait fait <b>${rR(C.sim)}</b>, tu as fait <b>${rR(C.real)}</b> : ${Math.abs(C.diff) < 0.05 ? 'même résultat.' : good ? `ta sortie t’a rapporté ${rR(C.diff)} de plus.` : `ta sortie t’a coûté ${rR(-C.diff)}.`}</span></div></div>`; }
@@ -439,7 +443,7 @@ function trailStatusHtml(t) {
 function howAutoHtml(t) {
   const A = t.exitm?.howAuto; if (!(A && typeof A === 'object' && t.exitm.how === A.v)) return '';
   const g = !A.sure && t.ct && t.ct.posId; if (g) setTimeout(() => ogAuto(t.id), 0); /* devinée : la fiche ouverte demande elle-même la vérité à cTrader (39-origine.js) */
-  return `<div class="ctw info" data-how="${t.id}"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(A.why)}. ${g ? '' : 'Faux ? Corrige-la dans le bilan.'}</span>${g ? ogStateHtml(t) : ''}</div></div>`;
+  return `<div class="ctw info" data-how="${t.id}"><div><b>🤖 Clôture détectée : ${esc(emHowLabel(A.v))}</b><span>${esc(String(A.why || '').replace(/^(?!cTrader)./, x => x.toUpperCase()))}. ${g ? '' : 'Faux ? Corrige-la dans le bilan.'}</span>${g ? ogStateHtml(t) : ''}</div></div>`;
 }
 function ctWatchHtml(t) {
   if (trailOf(t)) return howAutoHtml(t) + trailStatusHtml(t);

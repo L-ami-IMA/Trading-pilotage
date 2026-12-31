@@ -5,8 +5,8 @@
 
 ## En service
 
-- Appli : `trading-v30`, publiée le 31/12 vers 11 h 25, identique à la bêta : Accueil sans attente, « Comportement maintenant » qui répond tout de suite (`ecrans.md`), tablette couchée réorganisée. Avant, v29 (30/12, 19 h 25) : graphique fluide. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
-- Dans la bêta, pas publié (31/12) : « Comportement maintenant » se referme seul une fois fini (`ecrans.md`, « LE VOLET SE REFERME SEUL »). À revoir par lui : 4 s, trop court, trop long ?
+- Appli : `trading-v31`, publiée le 31/12 vers 14 h 45, identique à la bêta : « Comportement maintenant » se referme seul (`ecrans.md`), choix sous une phrase qui restent ouverts, scalp fermé par l'heure écrit « À l'heure prévue » (`ordres.md`). Avant, v30 (11 h 25) : Accueil sans attente. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- À revoir par lui (v31) : le volet se referme 4 s après son dernier toucher, trop court, trop long ? Ses scalps du 30/12, reclassés à la première synchro ?
 - Vu par lui (v30, 12 h 19) : les cases s'allument vite. À revoir, une position ouverte : l'Accueil s'ouvre-t-il d'un coup ? Tablette couchée (`ecrans.md`, « COUCHÉE ET BASSE »), à lui montrer sur sa Xiaomi Pad 6. Vu ici seulement, données inventées.
 - À revoir par lui (v29) : fluidité, téléphone et tablette, petite vue ouverte. Tablette couchée, appli installée encore réduite le 30/12 à 19 h 07 : la fiche d'installation sans « portrait » est en ligne depuis le 29/12 à 19 h 43, Chrome doit refaire l'appli ; demandé d'essayer dans un onglet. Toujours réduite le 1er janvier = chercher un autre moyen.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
@@ -20,8 +20,8 @@
 
 > Fait = l'effacer d'ici. Rien ci-dessous n'est commencé, sauf ce qui est dit « fait ».
 
-1. **Avant d'envoyer : repartir de `main`.** v30 publiée à 11 h 25 pendant que tu travaillais. `git fetch`, puis poser tes changements dessus ; ne jamais renvoyer une copie entière d'un de ces fichiers d'avant 9 h 50.
-   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; puis encore 05, 14 et 28 (volet qui se referme seul, choix d'une phrase) ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 11 h 19 valait pour v30 seulement : pour une autre publication, lui redemander.
+1. **Avant d'envoyer : repartir de `main`.** v31 publiée vers 14 h 45, avec ton travail sur « À l'heure prévue ». `git fetch`, puis poser tes changements dessus ; ne jamais renvoyer une copie entière d'un de ces fichiers d'avant 9 h 50.
+   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; puis encore 05, 14 et 28 (volet qui se referme seul, choix d'une phrase) ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 14 h 32 valait pour v31 seulement : pour une autre publication, lui redemander.
 2. **Fait (31/12, 13 h 30), ne pas refaire** : les choix sous une phrase de l'Accueil ne se referment plus seuls (`hmSet`, 28 ; essai dans `paroles`). C'était bien ce qui faisait planter `paroles` sur GitHub.
 3. **À lui demander, ne rien changer avant : « Calme » après une perte.** Lu dans le code, pas rejoué : si la respiration s'ouvre et qu'il l'annule, l'appli dit « Relevé annulé », mais « Calme » reste noté dans la position (`momentTap`, 14 ; `quickAct`, 09). Déjà ainsi avant v30. Le rejouer, puis lui demander s'il doit s'effacer.
 
@@ -133,7 +133,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 - Suivre le prix et « Visible jusqu'en » (v28, 30/12) : ses anciens traits se sont-ils allongés à bon escient ? 8 bougies, bonne limite ? La rangée de plus prend-elle trop de place ?
 - **Mode scalp (v28, 30/12)** : essayé en vrai par lui le 30/12 à 11 h 44 (stop, objectif, fermeture à l'heure). Appui de 0,8 s, refus au-delà de ses limites : pas encore vu par lui. Puis (13 h 06) neutre, pause = éteint, zone obligatoire après trop de pertes : essayé ici seulement. À décider : ses 3 positions du jour comptent les scalps, donc après 3 scalps la zone ne sert plus à rien ; le ticket sans fiche pendant ce blocage ; la limite de distance (1 fois sur 20) bonne sur ses vrais DAX et BTC ? Sa fiche : `beta/guide/scalp.html`, à relire si ses règles changent.
-- **Sortie à l'heure prévue (bêta, 31/12, PAS encore publiée)** : un scalp fermé seul est écrit « À l'heure prévue », plus « coupée en manuel avant le TP ». Ses anciennes fiches se reclassent à la première synchro. Essayé ici seulement. À revoir par lui : ses scalps du 30/12, une fois publié. Voir `ordres.md`, « SORTIE PAR L'HEURE ».
+- **Sortie à l'heure prévue (v31, 31/12)** : un scalp fermé seul est écrit « À l'heure prévue », plus « coupée en manuel avant le TP ». Ses anciennes fiches se reclassent à la première synchro. Essayé ici seulement. À revoir par lui : ses scalps du 30/12. Voir `ordres.md`, « SORTIE PAR L'HEURE ».
 - L'endroit montré (v28, 30/12) : toucher une ligne de « Pendant ton absence » → le trait puis le rond se voient-ils du premier coup ? Assez long, trop ?
 - Effacer une info de « Pendant ton absence » en la balayant (v28, 30/12) : le geste vient-il du premier coup, sans effacer sans le vouloir ?
 - Guide (v28, 30/12) : trois « ? » (Confrontation, ticket, « En cours »), onze fiches (bien démarrer, accueil, graphique, préparer, confrontation, ordre, en cours, journal et évolution, mode scalp, droit d'exposition, robot), Réglages → Guide avec recherche. Il avait relevé trois oublis (30/12, 10 h 34 : « Pendant ton absence » et l'endroit montré, le graphique en grand, la roue) : ajoutés, avec trois fiches entières qui manquaient. Essayé ici seulement.

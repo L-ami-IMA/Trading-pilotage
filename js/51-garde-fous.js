@@ -149,10 +149,20 @@ async function flTrace() {
   }
 }
 /* pourquoi une position s'est fermée « à la main » alors que ce n'était pas lui, sur le moment */
+/* l'heure prévue, si c'est ELLE qui a fermé (0 sinon). Une demi-minute d'avance est tolérée (deux horloges), sauf s'il a touché « Fermer » lui-même (`me`) */
+function gfHx(t) {
+  if (!CT || !t.ct || !t.ct.posId || !isClosed(t)) return 0; const id = String(t.ct.posId), m = ogOf(id) || {}, c = closedTs(t); if ((CT.flLog || []).some(x => x.ids.includes(id))) return 0;
+  const cid = (t.ord && t.ord.cid) || (t.auto && t.auto.cid) || (t.ctOrd && t.ctOrd.cid) || (/^TP-app (\S+)/.exec(m.cmt || '') || [])[1], k = hxKey(cid) || (cid && hxAll()['s:' + cid] ? 's:' + cid : ''), due = k ? hxDue(hxAll()[k], t.ct.openTs) : 0;
+  return due && c >= due - (m.me ? 0 : 3e4) ? due : 0;
+}
+/* la même chose en clair, pour « Clôture détectée » */
+function gfHxWhy(t) {
+  const due = gfHx(t), c = closedTs(t); if (!due) return ''; if (c > due + 12e4) return `fermée à ${daClk(c)}, après l’heure prévue (${daClk(due)})`;
+  return `fermeture automatique ${t.scalp && t.scalp.min ? `au bout de ${t.scalp.min} min` : `à ${daClk(due)}`}, choisie avant l’entrée`;
+}
 function gfClosed(t) {
-  const id = String(t.ct.posId), c = closedTs(t), F = (CT.flLog || []).find(x => x.ids.includes(id)); if (F) return `fermée par ton filet, perte totale du jour ${fmM(F.tot)} ${cuS()}`;
-  const cid = (t.ord && t.ord.cid) || (t.auto && t.auto.cid) || (t.ctOrd && t.ctOrd.cid) || (/^TP-app (\S+)/.exec((ogOf(id) || {}).cmt || '') || [])[1], k = hxKey(cid) || (cid && hxAll()['s:' + cid] ? 's:' + cid : ''), due = k ? hxDue(hxAll()[k], t.ct.openTs) : 0;
-  return due && c >= due - 3e4 ? `fermée à l’heure prévue (${daClk(due)}), décidée avant l’entrée` : '';
+  const id = String(t.ct.posId), F = (CT.flLog || []).find(x => x.ids.includes(id)); if (F) return `fermée par ton filet, perte totale du jour ${fmM(F.tot)} ${cuS()}`;
+  const due = gfHx(t); return due ? `fermée à l’heure prévue (${daClk(due)}), décidée avant l’entrée` : '';
 }
 
 /* ---------- marques pour le robot ---------- */

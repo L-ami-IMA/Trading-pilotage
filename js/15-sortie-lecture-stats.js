@@ -2,7 +2,9 @@
    33. GESTION DE LA SORTIE : BE, partiel, stop suiveur, type de clôture, après coup
    ========================================================================== */
 var EMS = {};
-var EM_HOW = [['tp', '🎯 TP auto', 'ok'], ['sl', '🛑 SL auto', ''], ['trail', '🪜 Stop suiveur', ''], ['be', '🔒 Break even', ''], ['manual', '✋ Manuelle', 'warn']];
+var EM_HOW = [['tp', '🎯 TP auto', 'ok'], ['sl', '🛑 SL auto', ''], ['trail', '🪜 Stop suiveur', ''], ['be', '🔒 Break even', ''], ['time', '⏱ À l’heure prévue', 'ok'], ['manual', '✋ Manuelle', 'warn']];
+/* « À l'heure prévue » n'est proposée que si la position avait une heure de sortie : une touche de plus à lire pour rien sinon */
+const emHows = on => EM_HOW.filter(h => h[0] !== 'time' || on);
 /* Libellé clair du prix atteint après la sortie : dans ton sens (TP, manuelle) ou contre toi (stop) */
 function pxAfterLabel(kind, dir, short) {
   const d = sgn(dir), against = kind === 'S';
@@ -94,6 +96,7 @@ function emCalcHtml(c, st) {
   if (how === 'tp') out.how = line('ok', `🎯 TP auto : plan respecté jusqu’au bout${Number.isFinite(c.rTP) ? ` · <b>${fmtR(c.rTP)}</b>${u(c.rTP)}` : ''}.`);
   else if (how === 'sl' && c.exitR < -1.05) out.how = line('warn', `🛑 Stop touché à <b>${fmtR(c.exitR)}</b>${u(c.exitR)} au lieu de −1 R : il était plus loin que prévu, ou le prix a sauté.`);
   else if (how === 'sl') out.how = line('info', `🛑 SL auto : perte encaissée comme prévu (−1 R${u(-1)}). Discipline respectée.`);
+  else if (how === 'time') out.how = line('ok', `⏱ Fermée à l’heure prévue${Number.isFinite(c.exitR) ? ` à <b>${fmtR(c.exitR)}</b>${u(c.exitR)}` : ''}. C’était décidé avant l’entrée.`);
   else if (how) {
     const pre = emHowLabel(how);
     if (Number.isFinite(c.exitR)) {
@@ -140,7 +143,7 @@ function emHtml(st, F) {
   <div class="emq"><div class="emq-q">🪜 J’ai utilisé un <b>stop suiveur</b> ?</div>${emSeg('trail', YN, st)}
     <div class="emsub" data-show="trail=yes"><div class="emq-q">A-t-il été <b>déclenché</b> ?</div>${emSeg('trailHit', YN, st)}
       <div data-show="trailHit=yes" style="margin-top:8px">${emInp('trailPrice', 'Prix de déclenchement', st)}</div><div data-calc="trail"></div></div></div>${known ? '</details>' : ''}
-  <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', EM_HOW, st)}<div data-calc="how"></div>
+  <div class="emq"><div class="emq-q">🏁 Comment la position s’est <b>clôturée</b> ?</div>${emSeg('how', emHows(st.how === 'time' || (st.howAuto || {}).v === 'time'), st)}<div data-calc="how"></div>
     <div class="emsub em-aft" data-show="how=manual,trail,be"><div class="emq-q">🔍 <b>Après coup</b>, avec les données du marché : après ma sortie, le prix a d’abord touché…</div>${emSeg('afterM', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxM', pxAfterLabel('M', ''), st)}</div></div>
     <div class="emsub em-aft" data-show="how=tp"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon TP, le prix…</div>${emSeg('afterT', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px" data-show="afterT=run">${emInp('pxT', pxAfterLabel('T', ''), st)}</div></div>
     <div class="emsub em-aft" data-show="how=sl"><div class="emq-q">🔍 <b>Après coup</b> (facultatif) : après mon stop, le prix…</div>${emSeg('afterS', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']], st)}<div style="margin-top:8px">${emInp('pxS', pxAfterLabel('S', ''), st)}</div></div>
@@ -304,7 +307,7 @@ function prideBar(t) {
 function storyHtml(t) {
   const sf = t.snapshot?.fields || {}, cl = t.close || {};
   const plan = firstLine(sf.tAnticip || t.tAnticip) || firstLine(sf.tContext || t.tContext);
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual, how: t.exitm?.how });
   const real = firstLine(cl.compare) || firstLine(cl.deviation) || (rr.note ? rr.note.charAt(0).toUpperCase() + rr.note.slice(1) : '');
   const les = firstLine(cl.lesson, 180);
   if (!plan && !real && !les) return '';
@@ -363,7 +366,7 @@ function posReadView(t) {
   </div>${ba ? `<div class="rsub">Avant / après · fais glisser</div>${ba}` : ''}</section>`;
 
   /* 1. prise de position */
-  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual });
+  const rr = rrCalc({ dir: t.tDirection, entry: t.tEntryActual || sf.tEntryPlan || t.tEntryPlan, stop: stop0(t) || t.tStop, target: tp0Of(t), exit: t.tExitActual, how: t.exitm?.how });
   const lotP = sf.tLotPlan || t.tLotPlan, RT = t.source === 'retro', lt = v => esc(String(v || '—').replace('.', ','));
   /* perte au stop, gain visé : écrits dans la fiche, sinon calculés (lot, distance, valeur du point) ; jamais « — » quand l'appli sait */
   const pvt = pvMap()[String(t.tInstrument || '').trim().toUpperCase()], e0 = num((!RT && !t.stopLn && sf.tEntryPlan) || t.tEntryFirst || t.tEntryActual || t.tEntryPlan), lq = num((!RT && lotP) || t.tLotFirst || t.tLotActual), amt = (own, lvl) => { const w = num(own), d = Math.abs(num(lvl) - e0) * lq * pvt; return w > 0 ? opEur(w) : d > 0 ? opEur(d) : '—'; };
@@ -401,7 +404,7 @@ function posReadView(t) {
 
   /* 3. sortie */
   const exH = emReadHtml(t);
-  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`, ({ tp: '🎯 TP touché', sl: '🛑 stop touché', manual: '✋ à la main', be: '🔒 break even', trail: '🪜 stop suiveur' })[t.exitm?.how] || '');
+  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`, ({ tp: '🎯 TP touché', sl: '🛑 stop touché', manual: '✋ à la main', be: '🔒 break even', trail: '🪜 stop suiveur', time: '⏱ à l’heure prévue' })[t.exitm?.how] || '');
   else if (closed) sec('plan', 'exit', 'Gestion de la sortie', `<div class="callout warn"><span>📝</span><div><b>À compléter</b><br>Break even, sécurisation, stop suiveur, type de clôture et ce qu’a fait le marché après coup : c’est ce qui alimente tes statistiques de sortie.</div></div><div class="actions"><button type="button" class="btn-green" data-rtab="exitm">🏁 Remplir la gestion de sortie</button></div>`);
 
   /* 4. à l'entrée */
@@ -482,8 +485,8 @@ function exitStatsHtml(done) {
   const amt = (rs, us) => `${rs.length ? fmtR(sum(rs)) : '—'}${money() && us.length ? ' · ' + sg(sum(us)) : ''}`;
   /* répartition */
   const H = k => E.filter(x => x.st.how === k);
-  const tn = { tp: 'ok', sl: 'bad', trail: 'info', be: 'warn', manual: 'mut' };
-  const parts = EM_HOW.map(([k, l]) => [l, H(k).length, tn[k]]);
+  const tn = { tp: 'ok', sl: 'bad', trail: 'info', be: 'warn', time: 'time', manual: 'mut' };
+  const parts = emHows(H('time').length).map(([k, l]) => [l, H(k).length, tn[k]]);
   const tot = sum(parts.map(p => p[1]));
   const stack = tot ? `<div class="stack">${parts.filter(q => q[1]).map(([l, n, c]) => `<i class="bg-${c}" style="flex:${n}" title="${esc(l)}">${n}</i>`).join('')}</div><div class="stack-leg">${parts.map(([l, n, c]) => `<span><u class="bg-${c}"></u>${l} ${n}</span>`).join('')}</div>` : '<p class="hint">Type de clôture non renseigné.</p>';
   /* protection */
