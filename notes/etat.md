@@ -21,11 +21,8 @@
 > Fait = l'effacer d'ici. Rien ci-dessous n'est commencé, sauf ce qui est dit « fait ».
 
 1. **Avant d'envoyer : repartir de `main`.** v30 publiée à 11 h 25 pendant que tu travaillais. `git fetch`, puis poser tes changements dessus ; ne jamais renvoyer une copie entière d'un de ces fichiers d'avant 9 h 50.
-   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; puis encore 05 et 14 à 12 h 45 (volet qui se referme seul) ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 11 h 19 valait pour v30 seulement : pour une autre publication, lui redemander.
-2. **À corriger dans la bêta : les choix sous une phrase de l'Accueil se referment seuls.** Toucher la phrase (`#hWord .fw`) ouvre « Elle me parle » et « Plus celle-là » (`.fw-a`) ; si l'Accueil se redessine à ce moment-là, ils disparaissent.
-   Reproduit : ouvrir les choix, `renderHome()`, il n'y en a plus. Déjà là avant v30. Cause : `hmSet` (28) réécrit un bloc touché (`_hit`) même quand son texte n'a pas changé ; il épargne `.xc-panel` ouvert, pas `.fw-a`.
-   Piste : épargner aussi `.fw-a` dans ce test. À garder : « Plus celle-là » met une autre phrase à la place, et un bloc touché se redessine toujours sinon (piège `_hit`, `ecrans.md`).
-   Essai à ajouter dans `paroles` : choix ouverts, `renderHome()`, ils sont encore là. C'est très probablement ce qui a fait planter `paroles` deux fois sur GitHub à 11 h 26 (vert en relançant, 9 fois sur 9 ici).
+   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; puis encore 05, 14 et 28 (volet qui se referme seul, choix d'une phrase) ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 11 h 19 valait pour v30 seulement : pour une autre publication, lui redemander.
+2. **Fait (31/12, 13 h 30), ne pas refaire** : les choix sous une phrase de l'Accueil ne se referment plus seuls (`hmSet`, 28 ; essai dans `paroles`). C'était bien ce qui faisait planter `paroles` sur GitHub.
 3. **À lui demander, ne rien changer avant : « Calme » après une perte.** Lu dans le code, pas rejoué : si la respiration s'ouvre et qu'il l'annule, l'appli dit « Relevé annulé », mais « Calme » reste noté dans la position (`momentTap`, 14 ; `quickAct`, 09). Déjà ainsi avant v30. Le rejouer, puis lui demander s'il doit s'effacer.
 
 **À respecter pour garder la vitesse** (`ecrans.md`, « L'ACCUEIL SANS ATTENTE » et « LE BOUTON S'ALLUME SOUS LE DOIGT »)
