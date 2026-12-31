@@ -279,6 +279,7 @@ function opLiveTick() { /* 2 fois par seconde au plus, et seulement les barres v
   opTickAt = Date.now();
   document.querySelectorAll('[data-lvr]').forEach(el => { if (opHid(el)) return; const t = trades.find(x => x.id === el.dataset.lvr); if (!t || isClosed(t)) return; liveSet(el, opRuler(t)); });
   document.querySelectorAll('[data-lvt]').forEach(el => { if (opHid(el)) return; const t = trades.find(x => x.id === el.dataset.lvt); if (t && !isClosed(t) && opLinked(t)) liveSet(el, trHome(t)); }); /* sortie prévue : étapes et gardien, au même rythme (41) */
+  flTick(); /* le film en direct (88) */
   mlLive();
 }
 function opCloseIn(t) {

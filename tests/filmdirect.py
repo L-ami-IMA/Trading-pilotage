@@ -1,0 +1,63 @@
+"""Le film en direct (88) : une position ouverte, dans sa fiche, a la barre PUIS le trajet du prix comme une position finie. Et sur les lignes, le pourcentage dit ce qu'il est."""
+from base import *
+R=[]
+def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
+nb=lambda s:' '.join(s.replace('\u00a0',' ').replace('\u202f',' ').split())
+# prix imposé, minute par minute : pts = [minutes depuis l'entrée, prix]
+POSE="""async o=>{const n=Date.now(),F=__FK,d=o.buy?1:-1,m0=Math.floor(n/6e4)-o.age;F.wig=o.wig??1;F.n=0;const K=o.pts;
+ F.path=t=>{const x=t-m0;let i=0;while(i<K.length-1&&K[i+1][0]<=x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)],f=b[0]>a[0]?Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0]))):0;return a[1]+(b[1]-a[1])*f};
+ F.still=true;F.px=K[K.length-1][1];const td={symbolId:101,volume:200,tradeSide:o.buy?1:2,openTimestamp:n-o.age*6e4,comment:'TP-app abc'};
+ F.pos['5001']={positionId:5001,tradeData:td,price:24300,stopLoss:o.sl,...(o.tp?{takeProfit:o.tp}:{}),trailingStopLoss:!!o.tr,positionStatus:1};
+ const D={...F.deals.find(x=>x.positionId===5001),tradeSide:o.buy?1:2,executionPrice:24300,executionTimestamp:n-o.age*6e4};F.deals=F.deals.filter(x=>x.positionId!==5001);F.deals.push(D);
+ const t0=trades.find(t=>t.id==='live1'),s0=24300-d*40,t={...t0,tDirection:o.buy?'Achat':'Vente',tEntryActual:'24300',tEntryPlan:'24300',stopInit:String(s0),tStop:String(o.sl),tTarget:o.tp?String(o.tp):'',tExitMode:o.tp?'tp':'betrail',snapshot:null,tExecAt:new Date(n-o.age*6e4).toISOString(),ct:{...t0.ct,openTs:n-o.age*6e4},stopLog:(o.log||[]).map(([m,a,b])=>({at:new Date(n-o.age*6e4+m*6e4).toISOString(),from:String(a),to:String(b)}))};
+ if(o.part){F.pos['5001'].tradeData.volume=100;const x={...D,dealId:9,orderId:9,tradeSide:o.buy?2:1,volume:100,filledVolume:100,executionPrice:o.part[1],executionTimestamp:n-o.age*6e4+o.part[0]*6e4,closePositionDetail:{grossProfit:2000,swap:0,commission:0,moneyDigits:2}};F.deals.push(x);await ctSave({deals:{...CT.deals,1:D,9:x}})}
+ await dbPut('trades',t);upsert(trades,t);ordDisconnect();await ordConnect();await ordReconcile();FL.D={};renderAll()}"""
+SUIV=dict(age=240,sl=24262,tr=1,wig=3,pts=[[-60,24290],[0,24300],[25,24317],[70,24270],[130,24240],[150,24252],[200,24196],[240,24206]],log=[[90,24340,24300],[140,24300,24276],[205,24276,24262]])
+SVG='#tDetail .fm-live svg.fm'
+def go(b,o,w=448,h=923):
+    ctx,p,e=opened(b,'live',w,h); p.evaluate(POSE,o); p.wait_for_timeout(900); return ctx,p,e
+def fiche(p,att=2500): p.evaluate("()=>{go('journal');showT('live1')}"); p.wait_for_timeout(att); return nb(p.inner_text('#tDetail .fm-live')) if p.locator('#tDetail .fm-live').count() else ''
+labs=lambda p:[nb(x) for x in p.evaluate("[...document.querySelector('#tDetail .fm-live svg.fm').querySelectorAll('.fl')].map(g=>g.textContent)")]
+def photo(p,n): p.evaluate("document.querySelectorAll('.toast').forEach(x=>x.remove())"); p.wait_for_timeout(250); p.screenshot(path=f'fd-{n}.png',full_page=True)
+bars=lambda p:p.evaluate("__FK.log.filter(x=>x[0]===2137).length")
+VIS="[...document.querySelectorAll('#tDetail .fm-live')].find(x=>x.offsetParent)"
+def lire(p): return nb(p.evaluate(f"(e=>e?e.innerText:'')({VIS})"))
+def labs(p): return [nb(x) for x in p.evaluate(f"[...{VIS}.querySelectorAll('g.fl')].map(g=>[...g.querySelectorAll('text')].map(x=>x.textContent).join(' '))")]
+CHOC=f"""()=>{{const s={VIS}.querySelector('svg.fm'),B=s.getBoundingClientRect(),z=B.width/340,N=[...s.querySelectorAll('g.fl text,.mk')],r=N.map(x=>x.getBoundingClientRect()),o=[];r.forEach((a,i)=>{{if(a.right>B.right+1||a.left<B.left-1||a.bottom>B.bottom+1||a.top<B.top-1)o.push('sort '+i);r.slice(i+1).forEach((b,j)=>{{if(N[i].parentNode===N[i+1+j].parentNode&&N[i].matches('g.fl text'))return;if(a.left<b.right-2&&b.left<a.right-2&&a.top<b.bottom-3*z&&b.top<a.bottom-3*z)o.push(i+'/'+(i+1+j))}})}});return o}}"""
+with sync_playwright() as pw:
+    b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
+    ACH=dict(age=50,buy=1,sl=24260,tp=24380,wig=3,pts=[[-30,24310],[0,24300],[12,24281],[50,24322]])
+    # 1. son cas : vente au suiveur. La barre reste, le trajet vient dessous
+    ctx,p,e=go(b,SUIV); n0=p.evaluate("__FK.log.filter(x=>[2106,2108,2110,2111].includes(x[0])).length"); fiche(p); s=lire(p); L=labs(p)
+    T('la barre est toujours là, le trajet juste dessous',p.evaluate(f"(()=>{{const a=document.querySelector('#tDetail .mg-ruler').getBoundingClientRect(),b={VIS}.getBoundingClientRect();return a.height>60&&b.top>=a.bottom&&b.top-a.bottom<30}})()"))
+    T('ses niveaux : entrée, stop EN PLACE, prix ; pas d’objectif inventé',[x.split()[0] for x in L]==['Entrée','Stop','Prix'] and '+0,9 R' in L[1] and '24 262' in L[1] and '+2,3 R' in L[2],L); T('l’escalier du stop',p.evaluate(f"(d=>(d.match(/V/g)||[]).length)({VIS}.querySelector('.st').getAttribute('d'))")>=3)
+    T('contre toi, pour toi',p.evaluate("(k=>Math.abs(k.mae+.45)<.12&&Math.abs(k.mfe-2.62)<.12)(FL.I['5001'].rec.F)") and 'Contre toi' in s and 'Pour toi' in s and 'stop de départ' in s,(s,p.evaluate("FL.I['5001'].rec.F")))
+    T('aucun verdict tant que c’est ouvert',not any(k in s for k in ('Garder','bien fait','trop tôt','Pas encore tranché')) and p.locator('#tDetail .fm-live .fm-v').count()==0,s); T('rien l’un sur l’autre',p.evaluate(CHOC)==[],p.evaluate(CHOC)); photo(p,'suiveur')
+    # 2. en direct : le prix bouge, le dessin suit, sans rien remplacer ni relire toutes les bougies
+    n=bars(p); p.evaluate(f"()=>{{window.__svg={VIS}.querySelector('svg.fm');window.__p=[...__svg.querySelectorAll('.p')].at(-1)}}"); p.evaluate("()=>{__FK.path=null;__FK.px=24204;__FK.still=true}"); p.wait_for_timeout(2500); L=labs(p); T('le prix bouge : l’étiquette suit','24 20' in L[2] and '+2,4 R' in L[2],L); T('même dessin gardé, seules les valeurs changent',p.evaluate(f"__svg.isConnected&&__svg==={VIS}.querySelector('svg.fm')&&__p.isConnected")); T('aucune bougie relue entre deux minutes',bars(p)==n,(bars(p),n))
+    p.evaluate("()=>{__FK.px=24150}"); p.wait_for_timeout(2500); p.evaluate("()=>{__FK.px=24200}"); p.wait_for_timeout(2500); T('un creux entre deux lectures compte',p.evaluate("FL.I['5001'].rec.F.mfe")>=3.7,p.evaluate("FL.I['5001'].rec.F")); T('… et rien l’un sur l’autre',p.evaluate(CHOC)==[],p.evaluate(CHOC))
+    p.evaluate("()=>{const q=__FK.pos['5001']={...__FK.pos['5001'],stopLoss:24230};OR.pos['5001']={...OR.pos['5001'],stopLoss:24230};FL.D['5001'].to-=61e3}"); p.wait_for_timeout(2500); L=labs(p); T('le suiveur avance : le stop aussi, avant même la fiche','24 230' in ' '.join(L),L); k=p.evaluate("n=>__FK.log.filter(x=>x[0]===2137).slice(n).filter(x=>x[1].period===1).map(x=>x[1].toTimestamp-x[1].fromTimestamp)",n); T('chaque minute : une seule petite lecture, les nouvelles bougies',len(k)==1 and k[0]<10*6e4,k)
+    # 3. le doigt : il lit, le dessin attend
+    p.evaluate(f"()=>{VIS}.scrollIntoView({{block:'center'}})"); p.wait_for_timeout(300); q=p.evaluate(f"(r=>[r.x,r.y,r.width,r.height])({VIS}.querySelector('svg.fm').getBoundingClientRect())"); p.mouse.move(q[0]+q[2]*.3,q[1]+q[3]*.5); p.mouse.down(); p.mouse.move(q[0]+q[2]*.45,q[1]+q[3]*.5); p.evaluate("()=>{__FK.px=24190}"); p.wait_for_timeout(1800); c=nb(p.evaluate(f"{VIS}.querySelector('.fm-c').textContent")); T('au doigt : heure, prix, R, et le dessin ne bouge plus','pendant' in c and ' R' in c and ':' in c and p.evaluate(f"!!{VIS}.querySelector('.fm-cur line')"),c); photo(p,'doigt'); p.mouse.up(); p.wait_for_timeout(5000); T('doigt levé : il repart',p.evaluate(f"!{VIS}.querySelector('.fm-cur line')") and '24 19' in ' '.join(labs(p)),labs(p))
+    T('regarder n’envoie aucun ordre',p.evaluate("__FK.log.filter(x=>[2106,2108,2110,2111].includes(x[0])).length")==n0); ms=p.evaluate("(()=>{const t=trades.find(t=>t.id==='live1'),a=performance.now();for(let i=0;i<40;i++)flFilm(t);return (performance.now()-a)/40})()"); T(f'léger : {ms:.1f} ms par dessin',ms<8,ms)
+    # 4. « Lire la fiche », puis fermée : le film d'une position finie prend la place
+    p.tap('#tDetail [data-mode=read]'); p.wait_for_timeout(2200); T('« Lire la fiche » : le même',len(labs(p))==3 and p.evaluate("[...document.querySelectorAll('#tDetail .fm-live')].filter(x=>x.offsetParent).length")==1,lire(p)); photo(p,'lecture')
+    n=bars(p); p.evaluate("()=>{FL.D['5001'].to-=9e5;go('home')}"); p.wait_for_timeout(2500); T('fiche quittée : plus rien n’est lu',bars(p)==n,(bars(p),n)); T('aucune erreur',not e,e); ctx.close()
+    # 5. achat avec objectif, stop de départ : rouge et vert comme une position finie
+    ctx,p,e=go(b,ACH); fiche(p); L=labs(p); T('achat : objectif en haut, stop de départ en bas',[x.split()[0] for x in L]==['TP','Prix','Entrée','Stop'] and '−1 R' in L[3] and p.evaluate(f"!{VIS}.querySelector('.st')&&{VIS}.querySelectorAll('.zt,.zs').length===2"),L); T('… chemin vers le stop et l’objectif','du chemin vers ton stop' in lire(p) and 'vers l’objectif' in lire(p) and 'de départ' not in lire(p),lire(p)); T('… rien l’un sur l’autre',p.evaluate(CHOC)==[],p.evaluate(CHOC)); photo(p,'achat')
+    # l'objectif est touché : la fiche passe au film fini
+    p.evaluate("()=>{const q=__FK.pos['5001'],d={dealId:++__FK.nid,orderId:++__FK.nid,positionId:5001,executionPrice:24380,volume:200,filledVolume:200,tradeSide:2,symbolId:101,executionTimestamp:Date.now(),dealStatus:2,closePositionDetail:{grossProfit:16000,swap:0,commission:0,moneyDigits:2}};__FK.deals.push(d);delete __FK.pos['5001'];ordReconcile().then(()=>ctSyncNow(false))}"); p.wait_for_timeout(4500); T('fermée : plus de film en direct, la fiche est close',p.evaluate("isClosed(trades.find(t=>t.id==='live1'))&&flIn(trades.find(t=>t.id==='live1'))===null")); p.evaluate("showT('live1',true,'read')"); p.wait_for_timeout(2500); T('… et le film complet est là',p.locator('#fmSvg').count()==1 and p.locator('#tDetail .fm-live').count()==0); T('aucune erreur',not e,e); ctx.close()
+    # 6. un partiel ; stop à l'entrée ; juste ouverte ; plusieurs jours
+    ctx,p,e=go(b,dict(ACH,part=[20,24310])); fiche(p); s=lire(p); T('moitié fermée : dite et dessinée, encore ouverte','50 % déjà fermés' in s and 'avant la fin' not in s and p.evaluate(f"!!{VIS}.querySelector('.gm')"),s); T('aucune erreur',not e,e); ctx.close()
+    for nom,o in (('stop à l’entrée',dict(SUIV,sl=24300,tr=0,log=[[90,24340,24300]])),('juste ouverte',dict(age=1,buy=1,sl=24260,tp=24380,pts=[[-30,24310],[0,24300],[1,24302]])),('trois jours',dict(age=4300,sl=24262,tr=1,pts=[[-600,24290],[0,24300],[900,24330],[3000,24190],[4300,24206]]))):
+        ctx,p,e=go(b,o); fiche(p,3500); s=lire(p); T(f'{nom} : dessinée, sans « NaN »',len(labs(p))>=3 and 'NaN' not in s+p.evaluate(f"{VIS}.innerHTML") and p.evaluate(CHOC)==[] and not e,(labs(p),s,p.evaluate(CHOC),e)); photo(p,nom.split()[0]); ctx.close()
+    # 7. pannes : dit, et on peut réessayer ; la barre, elle, reste
+    ctx,p,e=go(b,SUIV); p.evaluate("()=>{__FK.barKo=1}"); fiche(p); s=lire(p); T('bougies refusées : dit, avec « Réessayer »','cTrader ne répond pas' in s and 'Réessayer' in s and p.locator('#tDetail .mg-ruler').is_visible(),s); h=p.evaluate(f"{VIS}.offsetHeight"); p.evaluate("()=>{__FK.barKo=0}"); p.locator('#tDetail .tpanel [data-fmlive-re]').tap(); p.wait_for_timeout(2500); T('« Réessayer » : il arrive',len(labs(p))==3,lire(p)); T('et sa place était gardée',abs(p.evaluate(f"{VIS}.offsetHeight")-h)<=20,(h,p.evaluate(f"{VIS}.offsetHeight"))); ctx.close()
+    ctx,p,e=opened(b,'sansct'); T('sans cTrader : pas de film en direct, rien de cassé',p.evaluate("trades.filter(t=>!isClosed(t)).every(t=>flBox(t)==='')") and not e,e); ctx.close()
+    # 8. « 0 % » dit ce que c'est
+    ctx,p,e=go(b,SUIV); p.evaluate("go('journal')"); p.wait_for_timeout(600); s=nb(p.inner_text('#jOpen .ml-r')); T('ligne protégée : « 0 % exposé »','Protégé +0,9 R 0 % exposé' in s and ', 0 %' not in s,s); ctx.close()
+    ctx,p,e=go(b,ACH); p.evaluate("go('journal')"); p.wait_for_timeout(600); s=nb(p.inner_text('#jOpen .ml-r')); T('ligne à risque : « 80 € 27 % exposé »','80 € 27 % exposé' in s,s); photo(p,'liste'); ctx.close()
+    for w,h in ((360,740),(320,640),(720,1081)):
+        ctx,p,e=go(b,SUIV,w,h); p.evaluate("go('journal')"); p.wait_for_timeout(500); c=p.evaluate("[...document.querySelectorAll('#jOpen .ml-r b,#jOpen .ml-r small')].filter(e=>e.offsetParent&&e.scrollWidth>e.clientWidth+1).map(e=>e.textContent)"); fiche(p); T(f'{w} px : rien de coupé, rien qui déborde',c==[] and p.evaluate(CHOC)==[] and p.evaluate("document.documentElement.scrollWidth<=innerWidth") and len(labs(p))==3 and not e,(c,p.evaluate(CHOC),e)); photo(p,str(w)); ctx.close()
+    b.close()
+print(f'{sum(R)}/{len(R)}')

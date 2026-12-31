@@ -23,6 +23,7 @@ const exOpen = m => m.d * (m.sl - m.e) < 0; /* le stop est encore du côté de l
 /* part de la ligne d'arrêt : '' si elle n'est pas fixée */
 const exPc = (v, lim = dayStopLine()) => !(lim > 0) || !Number.isFinite(v) ? '' : v <= 0.004 ? '0 %' : v / lim < .01 ? '< 1 %' : `${Math.round(100 * v / lim)} %`;
 const exWith = (v, txt) => { const p = exPc(v); return p ? `${txt}, ${p}` : txt; };
+const exTwo = v => Number.isFinite(v) ? `${opEur(v)}${exPc(v) ? `</small><small>${exPc(v)} si prise` : ''}` : ''; /* une ligne qui attend : le montant, puis sa part de la ligne d'arrêt */
 const exMini = v => Number.isFinite(v) ? exWith(v, opEur(v)) : ''; /* sur une ligne : « 60 €, 20 % » */
 const EX_L = 'de ta ligne d’arrêt';
 

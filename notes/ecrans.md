@@ -283,6 +283,9 @@
     Un écart au plan qui a bien tourné reste un écart, et c'est écrit.
   · Le meilleur moment a toujours son point et son heure sur le trajet, dès 0,02 R (30/12) : la ligne blanche ne relie que les clôtures, un creux d'une minute n'y est pas. Sous 0,1 R (et moins d'un quart de l'objectif) : « presque rien », pas un pourcentage.
   · Prudence : minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté : un niveau effleuré peut différer de cTrader). Gardé dans meta `film-<id>` (hors sauvegarde), résumé dans `t.film`.
+  · LE FILM EN DIRECT (`88-film-direct.js`, 31/12, 20 h 21, sa demande : « la barre comme actuellement puis le graphique comme quand le trade est fini »). Bêta seulement. Essais : `tests/filmdirect.py`. Position ouverte et reliée à cTrader : sous la barre, à « Gestion » et dans « Lire la fiche ».
+    Même dessin (`fmSvg`, `I.live`), sans la partie « après » ni verdict (« garder ou fermer » ne se juge que fini). Stop EN PLACE lu chez cTrader, rouge au départ puis orange avec son escalier (`stopLog`), vert entre l'entrée et lui = protégé. Bougies lues une fois, puis les nouvelles chaque minute, seulement si la fiche est à l'écran ; entre deux, le prix en direct (`hi`, `lo`). Rien n'est enregistré.
+    Piège : deux exemplaires dans la page (lecture et gestion), un seul visible. Toujours partir de l'élément touché, jamais du premier trouvé.
   · Piège : la classe CSS `lb` est celle de la visionneuse (`popstate` la cherche) ; ne jamais la réutiliser.
 
 ## Évolution
