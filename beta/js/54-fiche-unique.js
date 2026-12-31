@@ -21,7 +21,7 @@ function fuRecord() {
     aScenario: brCompose({ ...scn, cond: sig }, ['main', 'alt', 'inv', 'cond'], scn.extra), aNextKind: wait ? 'wait' : lv ? 'opp' : '', aOppDir: g('tDirection'), aOppType: g('tEntryType'), aOppEntry: g('tEntryPlan'), aOppStop: g('tStop'), aOppTarget: g('tTarget'),
     aOppLot: g('tLotPlan'), aOppRisk: g('tRisk'), aOppLoss: g('tLoss'), aOppGain: g('tGain'), aOppCond: sig, aWaitWhat: g('tWaitWhat'), aWaitUntil: g('tWaitUntil'), aWaitScenario: g('tWaitScn'), aLnE: $('tLnE').value, aLnS: $('tLnS').value, aLnT: $('tLnT').value };
   r.f = Object.fromEntries(TF.filter(k => !FU_NOW.includes(k) && $(k).value !== '').map(k => [k, $(k).value]));
-  r.uts = finalizeUT(newPUT); r.images = newT.map(i => ({ ...i })); r.created = old?.created || at; r.updated = at; r.link = old?.link || '';
+  silStamp(newPUT); r.uts = finalizeUT(newPUT); r.images = newT.map(i => ({ ...i })); r.created = old?.created || at; r.updated = at; r.link = old?.link || '';
   r.aState = old?.aState || (acts[0] && actAge() <= cfgN('fresh') ? { level: acts[0].level, urge: acts[0].urge } : null);
   r.updates = [...(old?.updates || []), { date: at, label: old ? 'Mise à jour' : 'Création', kind: r.aNextKind }];
   const same = old && old.watch && W && ['k', 'ut', 'did', 'p', 'at'].every(k => (old.watch[k] ?? '') === (W[k] ?? '')); r.watch = W; r.hit = same ? old.hit || null : null; delete r.end;

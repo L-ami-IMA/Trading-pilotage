@@ -17,7 +17,7 @@ with sync_playwright() as pw:
     p.tap('#instChips [data-v=DAX]'); p.wait_for_timeout(200); T('les six UT sont là, avec l’appareil photo',p.locator('[data-utcam]:visible').count()==6 and p.locator('.utblock:visible').count()==6)
     T('titre = instrument',p.locator('#ppTitle').inner_text().startswith('DAX'))
     for k,t in (('D1','up'),('H3','up'),('H1','down'),('M15','up')): p.locator(f'[data-put={k}] [data-trend={t}]').tap()
-    p.wait_for_timeout(500); T('structure : 4 tracés, les 2 autres à lire',p.locator('#pUtAlign .us path').count()==6 and p.locator('#pUtAlign .us path.none').count()==2 and p.locator('#pUtAlign .us path.up').count()==3); T('étape 1 pleine',p.locator('[data-ptab=uts].full').count()==1); T('Suivant vert',p.locator('#ppNext.done').count()==1)
+    p.wait_for_timeout(500); T('structure : 4 UT en couleur, les 2 autres à lire',p.locator('#pUtAlign .us g').count()==6 and p.locator('#pUtAlign .us g.none').count()==2 and p.locator('#pUtAlign .us g.up').count()==3); T('étape 1 pleine',p.locator('[data-ptab=uts].full').count()==1); T('Suivant vert',p.locator('#ppNext.done').count()==1)
     p.evaluate('scrollTo(0,0)'); snap(p,'c1b')
     p.tap('#ppNext'); p.wait_for_timeout(400); T('étape 2',vis(p,'#scnChips'))
     p.tap('[data-sc=anti]'); p.wait_for_timeout(200)

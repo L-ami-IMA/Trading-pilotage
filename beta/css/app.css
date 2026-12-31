@@ -3507,3 +3507,11 @@ body.or-on .su-row{display:none}
   #hLive .lv-acts.lk .chip,#tDetail .live-box>.chips .chip{display:flex;align-items:center;justify-content:center;gap:3px;font-size:12px;letter-spacing:-.01em;padding-inline:1px}:is(#hLive .lv-acts.lk,#tDetail .live-box>.chips) .chip .tx{margin:0;width:13px;height:13px}
   #tDetail .bq .seg button{padding-inline:3px;font-size:13px}
 }
+
+/* LA SILHOUETTE DE CHAQUE UT (31/12, 87) : ses vrais sommets et creux, sa lecture en couleur */
+.sil :is(g,stop){--c:#6f86a3}.sil .up,.sil .up stop{--c:var(--green)}.sil .down,.sil .down stop{--c:var(--red)}.sil .range,.sil .range stop{--c:var(--amber)}
+.us.sil path{stroke:none;stroke-dasharray:none}.us.sil stop{stop-color:var(--c)}.us.sil .sl{fill:none;stroke:var(--c)}.us.sil .fk .sl{stroke-dasharray:2.5 5;stroke-width:2!important;opacity:.7}
+.us.sil circle{fill:#fff}.us.sil .none circle{fill:#9fb2c8}
+.us.sil b{display:flex;align-items:center;justify-content:center;gap:4px}.us.sil b i{font-style:normal;font-size:10.5px}.us.sil b i:empty{display:none}.us.sil b svg{width:14px;height:9px}.us.sil b path{fill:none;stroke:currentColor;stroke-width:1.7}
+.us.sil .nu .sl{animation:silgo .38s ease-out}.us.sil .nu .sf{animation:silin .38s ease-out}@keyframes silgo{from{stroke-dasharray:0 100}to{stroke-dasharray:100 0}}@keyframes silin{from{opacity:0}}
+@media(prefers-reduced-motion:reduce){.us.sil .nu :is(.sl,.sf){animation:none}}

@@ -29,6 +29,10 @@
 - Ce qui suit le prix passe par `liveSet`, jamais par `innerHTML`. Mesurer avec de vrais horaires (`HOR` dans `vite.py`), sinon la lenteur ne se voit pas.
 - Un toucher allume d'abord, enregistre ensuite, refait les écrans en dernier. Relancer `vite` après tout changement de l'Accueil ou de la carte d'une position.
 
+## Dans la bêta, pas encore publié
+
+- La silhouette de chaque UT dans Préparer (31/12 au soir, fichier 87, `ecrans.md`). Essayé ici seulement, bougies inventées. À revoir par lui : reconnaît-il ses vraies UT d'un coup d'œil ? Assez de détail, trop ? Puis lui demander avant de publier.
+
 ## Prochain rendez-vous : lundi 28/12, essais en démo sur le DAX ou le Dow
 
 Son choix du 26/12 : pas sur BTC. Le guider pas à pas, une étape à la fois, dans la vraie appli.

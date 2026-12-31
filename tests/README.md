@@ -61,6 +61,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - Largeur de son téléphone (Pixel 8 Pro) : 448 px, pas 412. À ajouter dans tout nouvel essai d'écran.
 - `faits.py` (4 min) : vert, orange, rouge sur plus de 20 000 combinaisons, puis au doigt sur quatre largeurs, à l'achat et à la vente ; exceptions, droit d'exposition, anciennes fiches.
 - `matin.py` (30 s) : « Pendant ton absence », ce que chaque ligne a vécu, 6 000 nuits au hasard.
+- `silhouettes.py` (30 s) : la forme de chaque UT dans Préparer (vraies bougies, gardée d'une ouverture à l'autre, trop vieille, sans cTrader, rangée avec l'idée, vitesse).
 - `effacer.py` (1 min) : une info de « Pendant ton absence » balayée seule (deux sens, trop court, défilement, deux doigts, « Annuler », réouverture, nouvelle cassure, tout effacé).
 - `suivre.py` (1 min) : un trait qui suit le prix (cinq sortes, pointe jamais dépassée, arrêté / relancé au doigt, ordres inchangés) et « Visible jusqu'en ».
 - `montrer.py` (1 min 30) : une ligne de « Pendant ton absence » touchée : le trait s'allume, le rond sur la bonne bougie et sur le trait, puis tout s'éteint ; photo, outil, autre UT, bougies lentes.

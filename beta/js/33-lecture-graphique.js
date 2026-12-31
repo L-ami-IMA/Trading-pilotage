@@ -34,7 +34,7 @@ function rdBars(inst, ut) {
 }
 function rdDone() {
   RD.v++; clearTimeout(RD.dT);
-  RD.dT = setTimeout(() => { egDraw(); wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } jFresh(); if (dataLoaded && curPage === 'prepare') { renderBridge(); if (fpJudge()) updatePrepareStatus(); else { fxSync('t'); cfSync(); } } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
+  RD.dT = setTimeout(() => { egDraw(); wtTick(); if (curPage === 'home' && dataLoaded && !hmTyping()) { idRefresh(); return; } jFresh(); if (dataLoaded && curPage === 'prepare') { silFresh(); renderBridge(); if (fpJudge()) updatePrepareStatus(); else { fxSync('t'); cfSync(); } } else if (dataLoaded && daList().length) { if (curPage === 'home' && daTodo().length) renderHome(); else if (curPage === 'journal' && $('jStatus').value === 'skip') renderTrades(); } }, 120);
 }
 const rdDraws = inst => { if (!CV.drAll) { if (db && Date.now() - (CV.drErr || 0) > 5000) cvDrLoad().then(rdDone); return null; } const u = String(inst || '').trim().toUpperCase(), k = Object.keys(CV.drAll).find(x => x.toUpperCase() === u); return k ? CV.drAll[k].filter(d => d.st !== 'r') : []; }; /* un brouillon rangé ne compte plus nulle part */
 

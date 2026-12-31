@@ -13,10 +13,10 @@ function legacyRows(x) {
 }
 function rowsOf(x) { return x ? (x.v2 ? (x.images || []) : legacyRows(x)) : []; }
 function emptyUT() { const o = {}; UTS.forEach(([k]) => { o[k] = { v2: true, note: '', trend: '', images: [] }; }); return o; }
-function cloneUT(u) { const o = emptyUT(); UTS.forEach(([k]) => { const x = u && u[k]; if (x) { o[k].images = rowsOf(x).map(r => ({ ...r })); o[k].trend = x.trend || ''; } }); return o; }
+function cloneUT(u) { const o = emptyUT(); UTS.forEach(([k]) => { const x = u && u[k]; if (x) { o[k].images = rowsOf(x).map(r => ({ ...r })); o[k].trend = x.trend || ''; if (x.sh) o[k].sh = x.sh; } }); return o; }
 function finalizeUT(u) {
   const o = {};
-  UTS.forEach(([k]) => { const rows = (u[k].images || []).filter(rowFilled).map(r => ({ ...r })); o[k] = { v2: true, trend: u[k].trend || '', images: rows, note: rows.map(r => r.note || '').filter(Boolean).join('\n') }; });
+  UTS.forEach(([k]) => { const rows = (u[k].images || []).filter(rowFilled).map(r => ({ ...r })); o[k] = { v2: true, trend: u[k].trend || '', images: rows, note: rows.map(r => r.note || '').filter(Boolean).join('\n'), ...(u[k].sh ? { sh: u[k].sh } : {}) }; });
   return o;
 }
 function utLabel(u) { return UTS.filter(([k]) => utHas(u[k])).map(([k]) => k).join(' › '); }
@@ -245,7 +245,7 @@ document.addEventListener('click', e => {
 function utBlk(sc, k) { return document.querySelector(`.utblock[data-put="${k}"]`); }
 function utAlignHtml(src, dir) {
   const set = UTS.filter(([k]) => src[k] && src[k].trend).map(([k]) => [k, src[k].trend]);
-  if (!set.length) return '<div class="ut-align none">Touche une tendance : la structure se dessine.</div>';
+  if (!set.length) return '<div class="ut-align none">Touche une tendance : son UT prend sa couleur.</div>';
   const ups = set.filter(x => x[1] === 'up'), downs = set.filter(x => x[1] === 'down'), dirN = ups.length + downs.length;
   const lst = a => a.map(x => x[0]).join(', ');
   const d = dir === 'Achat' ? 'up' : dir === 'Vente' ? 'down' : '';
@@ -275,7 +275,7 @@ function renderUtStrip(sc) {
   if (typeof phSoon === 'function') phSoon();
   const al = $('pUtAlign');
   const vis = UTS.filter(([k]) => { const b = utBlk(sc, k); return !(b && b.classList.contains('ut-off')); });
-  const seg = typeof ppUtPath === 'function' ? ppUtPath(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */
+  const seg = typeof silBox === 'function' ? silBox(src, vis.map(([k]) => k)) : ''; /* la structure, de la plus grande UT à la plus petite */
   if (al) al.innerHTML = seg + utAlignHtml(src, $('tDirection').value);
 }
 document.addEventListener('click', e => {

@@ -82,7 +82,7 @@ function showA(id, fromPop) {
       <div class="av-m">${a.aInstrument && a.aInstrument !== nm ? `<b>${esc(a.aInstrument)}</b>` : ''}${dirPill(a.aOppDir)}<span class="${st[0]}">${st[1]}</span>${S(f.tMode) ? `<span>${esc(f.tMode)}</span>` : ''}</div>
       <small>${esc(fmtDate(a.aDate || a.created))}${upd ? ', reprise ' + esc(ago(a.updated)) : ''}</small>
       ${now && now[1] ? `<p class="av-now ${now[0]}">${esc(now[1])}</p>` : ''}
-      ${K.length ? ppUtPath(a.uts, K) : ''}${utAlignBar(a.uts)}</div>
+      ${K.length ? silHtml(a.uts, K) : ''}${utAlignBar(a.uts)}</div>
     ${sec('read', 'Ma lecture', read || (scn || a.aNextKind === 'opp' ? '' : '<p class="av-s">Rien d’écrit.</p>'))}
     ${sec('scn', 'Mon scénario', scn)}
     ${sec('uts', 'Mes unités de temps', utReadBlocks(a.uts, gal))}
