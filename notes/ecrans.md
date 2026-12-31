@@ -328,6 +328,9 @@
   · Ordre : mémoire et bouton d'abord (`momentTap`, `moShow`), écriture ensuite (`momentSave`, une à la fois), les autres écrans 0,9 s après le dernier toucher (`moLater`). Écriture refusée = le bouton s'éteint et l'appli le dit.
   · Trouvé en passant : des touchers rapprochés partaient tous de la même fiche, seul le dernier restait. Corrigé, y compris quand cTrader change le stop au même instant (`moHas`, `moAdd`).
   · « Calme » ou « Tendu » faisait descendre la page vers « Quelque chose à signaler ? » : plus depuis ce volet (`quickAct(…, stay)`). La question reste en bas.
+- LE VOLET SE REFERME SEUL (31/12, 12 h 19, « quand j'ai fini, ça ne se ferme pas » : le texte l'annonçait, rien ne le faisait). `moTick`, `moShut` (14), même chose dans la fiche.
+  · Trois questions répondues = fini : fermé 4 s après le dernier toucher, plus si la réponse est longue à lire. Sinon 3 min. Ouvert sans rien toucher : il reste ouvert. Rouvert exprès : il ne se referme pas une deuxième fois avant les 3 min.
+  · Jamais doigt posé ; son titre reste à l'écran ; s'il est plus bas dans la page, ce qu'il lit ne bouge pas. `MO.shut` : un redessin ne le rouvre pas (avant, replié à la main, il se rouvrait).
 - COMPORTEMENT MAINTENANT (même message : « on remet le visuel et l'agencement au goût du jour ? » ; `14-suivi-direct.js`, `livePsyHtml`, `mo-*`, icônes `MO_I`). Le même bloc sur l'Accueil et dans la fiche (Gestion).
   · Trois questions, 18 cases alignées, icônes au trait au lieu des dessins de clavier ; éteinte = calme, allumée = pleine (vert, orange, rouge). La réponse s'écrit SOUS la rangée touchée (`data-mo`), une seule à la fois ; rien ne bouge sous le doigt (vérifié).
     « ✓ Ajouté au relevé » n'existe plus : la case pleine et « Relevé en cours » le disent. Données et historique inchangés (les libellés d'origine restent dans `SELFG`, `URGES`, `LV_STATES`, `moTxt` enlève le dessin à l'affichage).
