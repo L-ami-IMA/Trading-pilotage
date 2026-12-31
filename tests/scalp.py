@@ -14,6 +14,7 @@ with sync_playwright() as pw:
         ctx,p,e=opened(b,sc,w=w,h=h); E.append(e); p.evaluate("localStorage.cvTips=9;chartOpen()"); p.wait_for_timeout(1100); p.evaluate("cvSet('DAX','M5')"); p.wait_for_timeout(900)
         if cfg: p.evaluate(CFG,cfg)
         if ouvre: p.click('.cv-scb'); p.wait_for_timeout(1500)
+        if ouvre and cfg: p.evaluate(CFG,cfg); p.wait_for_timeout(500) # au lancement, tout est remis à la moitié : ses chiffres d'essai sont posés après
         return ctx,p
     def hold(p,sel,ms):
         bx=p.locator(sel).bounding_box(); p.mouse.move(bx['x']+bx['width']/2,bx['y']+bx['height']/2); p.mouse.down(); p.wait_for_timeout(ms); p.mouse.up(); p.wait_for_timeout(150)
@@ -22,19 +23,37 @@ with sync_playwright() as pw:
     C10={'sl':8,'tp':10,'min':10,'lot':1}
     # 1. première ouverture : rien de réglé, rien ne part
     ctx,p=start(ouvre=False); p.screenshot(path='sc-0.png'); p.click('.cv-scb'); p.wait_for_timeout(1700)
-    ok(p.locator('#scCfg').is_visible(),'jamais réglé : la languette s’ouvre seule'); ok(off(p,'#scS') and off(p,'#scB') and off(p,'#scC'),'trois boutons éteints'); ok('stop' in msg(p).lower(),'dit ce qui manque : '+msg(p)); ok(not p.locator('#cvDock').is_visible(),'barre d’avant rangée')
-    p.screenshot(path='sc-1.png'); hold(p,'#scB',1100); ok(not sent(p,2106),'éteint : rien ne part')
+    ok(p.locator('#scCfg').is_visible(),'jamais réglé : la languette s’ouvre seule'); ok(off(p,'#scC') and not off(p,'#scB'),'stop et objectif déjà à la moitié : prêt '+msg(p)); ok(not p.locator('#cvDock').is_visible(),'barre d’avant rangée')
+    p.screenshot(path='sc-1.png'); p.evaluate("()=>{const i=$('scI_sl');i.value=0;i.dispatchEvent(new Event('input',{bubbles:true}))}"); p.wait_for_timeout(300); ok(off(p,'#scB') and off(p,'#scS') and 'stop' in msg(p).lower(),'stop ramené à zéro : éteint, et dit '+msg(p)); hold(p,'#scB',1100); ok(not sent(p,2106),'éteint : rien ne part')
     L=J(p,"scLim()"); ok(4<L['cap']<200 and L['typ']<L['cap'],'bornes '+str(L)[:80])
     p.evaluate("()=>{for(const [k,v] of [['sl',.6],['tp',.8]]){const i=$('scI_'+k);i.value=Math.round(i.max*v);i.dispatchEvent(new Event('input',{bubbles:true}))}}"); p.wait_for_timeout(200)
     a=J(p,"scCfg()"); ok(0<a['sl']<=L['cap'] and 0<a['tp']<=L['cap'],'curseurs '+str(a)); p.click('[data-sc-st=sl][data-dir="1"]'); ok(J(p,"scCfg().sl")>a['sl'],'+ : un cran'); p.click('[data-sc-min="15"]'); ok(J(p,"scCfg().min")==15,'durée'); ok(J(p,"scLim().cap")>L['cap'],'plus de temps = plus loin'); p.wait_for_timeout(300); p.screenshot(path='sc-2.png')
     ok(J(p,"SC_MIN.at(-1)")==15,'15 min au plus')
     for _ in range(90): p.evaluate("document.querySelector('[data-sc-st=tp][data-dir=\"1\"]').click()")
     ok(J(p,"scCfg().tp<=scLim().cap+1e-9"),'le + s’arrête à la limite'); p.reload(); p.wait_for_timeout(1500); ok(J(p,"CT.scCfg.DAX.min")==15,'réglages gardés'); ctx.close()
-    # 2. incohérent avec la durée : refusé, le chiffre n'est pas changé dans son dos
-    ctx,p=start(cfg={'sl':1000,'tp':10,'min':10,'lot':.1}); ok(off(p,'#scB') and 'trop loin pour 10 min' in msg(p),'1000 pts refusés : '+msg(p)); ok(J(p,"scCfg().sl")==1000,'rien changé tout seul')
-    p.evaluate(CFG,{**C10,'tp':900}); p.wait_for_timeout(600); ok('Objectif trop loin' in msg(p),'TP aussi : '+msg(p))
+    # 1 bis. la place du curseur (31/12, 19 h 13, sa demande) : moitié au lancement, puis gardée quand la durée change, dans les deux sens
+    GL="([k,f])=>{const i=$('scI_'+k);i.value=Math.round(i.max*f/i.step)*i.step;i.dispatchEvent(new Event('input',{bubbles:true}))}"
+    PL="(()=>{const C=scCfg(),L=scLim(C);return {m:C.min,sl:C.sl,tp:C.tp,cap:L.cap,st:L.st,far:document.querySelectorAll('#scCfg .far').length}})()"; dur=lambda p,m:(p.click(f'[data-sc-min="{m}"]'),p.wait_for_timeout(150),J(p,PL))[2]; pres=lambda x,k,f:abs(x[k]-f*x['cap'])<=x['st']/2+1e-6
+    ctx,p=start(cfg=None,ouvre=False); J(p,"__FK.still=true"); p.evaluate(CFG,{'sl':3,'tp':4,'min':15,'lot':1}); p.click('.cv-scb'); p.wait_for_timeout(1700); x=J(p,PL); ok(x['m']==15 and pres(x,'sl',.5) and pres(x,'tp',.5),'lancement : la moitié, pas l’ancien réglage ; la durée reste '+str(x)); ok(not off(p,'#scB'),'et prêt '+msg(p)); p.click('.sc-tab'); p.wait_for_timeout(300); p.screenshot(path='sc-place-1.png')
+    p.evaluate(GL,['sl',1]); p.evaluate(GL,['tp',1]); p.wait_for_timeout(150); x=J(p,PL); ok(x['sl']==x['tp']==x['cap'],'à fond en 15 min '+str(x)); C15=x['cap']; caps=[C15]
+    for m in (10,5,3): x=dur(p,m); caps.append(x['cap']); ok(x['sl']==x['tp']==x['cap'] and not x['far'] and not off(p,'#scB') and 'trop loin' not in msg(p),f'15 → {m} : le maximum de {m} min, boutons allumés '+str(x)+msg(p)); p.screenshot(path=f'sc-place-{m}.png')
+    ok(caps==sorted(caps,reverse=True) and caps[-1]<caps[0],'moins de temps = moins loin '+str(caps)); x=dur(p,5); ok(x['sl']==x['cap'],'à fond en 3 → à fond en 5 '+str(x)); x=dur(p,15); ok(x['sl']==x['tp']==C15,'et revenu à 15 : le même chiffre'); ok(not sent(p,2106),'régler n’envoie rien')
+    dur(p,3); p.evaluate(GL,['sl',.5]); p.evaluate(GL,['tp',.75]); p.wait_for_timeout(100); a=J(p,"({...SKP.f})"); s3=J(p,PL)
+    for m in (5,10,15,10,5): x=dur(p,m); ok(pres(x,'sl',a['sl']) and pres(x,'tp',a['tp']),f'chacun garde sa place, {m} min '+str((a,x)))
+    x=dur(p,3); ok((x['sl'],x['tp'])==(s3['sl'],s3['tp']),'aller-retour : rien ne dérive '+str((s3,x)))
+    for _ in range(3): p.click('[data-sc-st=sl][data-dir="1"]')
+    a=J(p,"SKP.f.sl"); s3=J(p,PL); ok(abs(a-s3['sl']/s3['cap'])<1e-9,'les touches − et + déplacent aussi la place'); x=dur(p,10); ok(pres(x,'sl',a),'et elle suit '+str(x))
+    # au bout de l'appui, l'ordre porte le chiffre affiché
+    p.evaluate(GL,['sl',1]); p.evaluate(GL,['tp',1]); x=dur(p,5); hold(p,'#scB',1100); p.wait_for_timeout(1800); O=sent(p,2106); ok(len(O)==1 and O[0]['relativeStopLoss']==round(x['sl']*1e5) and O[0]['relativeTakeProfit']==round(x['tp']*1e5) and J(p,"Object.values(CT.orHx).at(-1).dur")==5,'l’ordre part avec le stop du 5 min '+str((x,O))[:260]); ctx.close()
+    # quitter puis relancer, changer de marché, bougies en retard, marché qui se calme
+    ctx,p=start(); p.evaluate(GL,['sl',1]); p.click('[data-sc=off]'); p.wait_for_timeout(500); p.click('.cv-scb'); p.wait_for_timeout(1200); x=J(p,PL); ok(pres(x,'sl',.5),'relancé : la moitié à nouveau '+str(x))
+    p.evaluate("()=>{SKP.f={sl:1,tp:.5};SKP.fit=true;window.__v=scVol;window.scVol=()=>null}"); p.wait_for_timeout(700); ok(off(p,'#scB') and 'jusqu’où' in msg(p),'maximum pas encore connu : rien ne part '+msg(p)); p.evaluate("()=>{window.scVol=window.__v}"); p.wait_for_timeout(700); x=J(p,PL); ok(x['sl']==x['cap'] and not off(p,'#scB'),'connu : posé seul '+str(x))
+    p.evaluate("()=>{const f=window.__v;window.scVol=(i,m)=>{const v=f(i,m);return v&&{cap:v.cap*.6,typ:v.typ*.6}}}"); p.wait_for_timeout(700); y=J(p,PL); ok(y['sl']==y['cap']<x['sl'] and not off(p,'#scB'),'le marché se calme : ramené au nouveau maximum, jamais bloqué '+str(y)); p.evaluate("()=>{window.scVol=window.__v}"); p.wait_for_timeout(700); ok(J(p,"scCfg().sl")==y['sl'],'il repart : le stop ne s’agrandit pas seul'); ctx.close()
+    ctx,p=start(cfg=C10); J(p,"__FK.still=true"); a=J(p,"scCfg().sl"); bx=p.locator('#scB').bounding_box(); p.mouse.move(bx['x']+20,bx['y']+20); p.mouse.down(); p.wait_for_timeout(200); p.evaluate("()=>{const f=scVol;window.scVol=(i,m)=>{const v=f(i,m);return v&&{cap:5,typ:2}}}"); p.wait_for_timeout(450); ok(J(p,"scCfg().sl")==a,'pendant l’appui : le chiffre ne bouge pas'); p.wait_for_timeout(700); p.mouse.up(); p.wait_for_timeout(300); ok(not sent(p,2106),'… et ce qui n’est plus tenable ne part pas'); ctx.close()
+    # 2. chiffre impossible (vieux réglage) : ramené au maximum avant tout envoi
+    ctx,p=start(cfg={'sl':1000,'tp':900,'min':10,'lot':.1}); x=J(p,PL); ok(x['sl']==x['tp']==x['cap'],'1000 pts : ramenés au maximum '+str(x)); ok('trop loin pour 10 min' in J(p,"(()=>{const T=scTicket(1);T.scalp.sl=1000;return scNo(T,ordState(T)).t})()"),'et la porte d’envoi les refuse toujours')
     p.evaluate(CFG,{**C10,'min':60}); p.wait_for_timeout(600); ok(off(p,'#scB'),'durée inconnue refusée')
-    p.evaluate("v=>{__FK.spread=6;}",0); p.evaluate(CFG,C10); p.wait_for_timeout(1500); ok('Écart' in msg(p),'spread trop large : '+msg(p)); ctx.close()
+    p.evaluate("v=>{__FK.spread=6;}",0); p.evaluate(CFG,C10); p.wait_for_timeout(1500); ok('Écart' in msg(p),'spread trop large : '+msg(p)); p.evaluate('__FK.spread=1'); p.evaluate(CFG,{**C10,'sl':3}); p.wait_for_timeout(1200); ok('Écart' in msg(p),'stop de 3, écart de 1 : refusé '+msg(p)); p.evaluate(CFG,{**C10,'sl':4.4}); p.wait_for_timeout(700); ok(not off(p,'#scB'),'stop agrandi à 4,4 : jugé pour lui-même '+msg(p)); ctx.close()
     # 3. un scalp, de l'appui à la fermeture
     ctx,p=start(cfg=C10); ok(not off(p,'#scS') and not off(p,'#scB') and off(p,'#scC'),'prêt '+msg(p)); p.screenshot(path='sc-3.png')
     ok(J(p,"$('scB').dataset.ms")=='800' and '2 s' not in p.inner_text('#scB'),'dans ses règles : 0,8 s'); hold(p,'#scB',500); ok(not sent(p,2106),'appui court : rien'); ok('Maintiens' in msg(p),'et c’est dit')
