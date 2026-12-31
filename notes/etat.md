@@ -6,7 +6,8 @@
 ## En service
 
 - Appli : `trading-v30`, publiée le 31/12 vers 11 h 25, identique à la bêta : Accueil sans attente, « Comportement maintenant » qui répond tout de suite (`ecrans.md`), tablette couchée réorganisée. Avant, v29 (30/12, 19 h 25) : graphique fluide. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
-- À revoir par lui (v30), une position ouverte : l'Accueil s'ouvre-t-il d'un coup ? Les cases s'allument-elles sous le doigt, la page reste-t-elle en place après « Calme » ? Tablette couchée (`ecrans.md`, « COUCHÉE ET BASSE »), à lui montrer sur sa Xiaomi Pad 6. Vu ici seulement, données inventées.
+- Dans la bêta, pas publié (31/12) : « Comportement maintenant » se referme seul une fois fini (`ecrans.md`, « LE VOLET SE REFERME SEUL »). À revoir par lui : 4 s, trop court, trop long ?
+- Vu par lui (v30, 12 h 19) : les cases s'allument vite. À revoir, une position ouverte : l'Accueil s'ouvre-t-il d'un coup ? Tablette couchée (`ecrans.md`, « COUCHÉE ET BASSE »), à lui montrer sur sa Xiaomi Pad 6. Vu ici seulement, données inventées.
 - À revoir par lui (v29) : fluidité, téléphone et tablette, petite vue ouverte. Tablette couchée, appli installée encore réduite le 30/12 à 19 h 07 : la fiche d'installation sans « portrait » est en ligne depuis le 29/12 à 19 h 43, Chrome doit refaire l'appli ; demandé d'essayer dans un onglet. Toujours réduite le 1er janvier = chercher un autre moyen.
 - À revoir par lui (v27) : un ordre dont le stop est sur un biseau, le ticket dit-il bien quand il finit ? (v26) : « Raccourcir » son biseau H1 presque vertical, au doigt, téléphone et tablette ; sa tablette qui tourne (Chrome refait l'appli installée seul, un jour ou deux) ; « Passages » et l'heure du fichier.
 - **Robot v10 en marche** (démo), vu dans l'appli principale le 30/12 à 16 h 55 (« tes garde-fous et ta réserve compris »). cTrader l'arrête seul au bout de 7 jours en démo, donc vers le 6 janvier : à relancer depuis cTrader Mobile → Algo.
@@ -20,7 +21,7 @@
 > Fait = l'effacer d'ici. Rien ci-dessous n'est commencé, sauf ce qui est dit « fait ».
 
 1. **Avant d'envoyer : repartir de `main`.** v30 publiée à 11 h 25 pendant que tu travaillais. `git fetch`, puis poser tes changements dessus ; ne jamais renvoyer une copie entière d'un de ces fichiers d'avant 9 h 50.
-   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 11 h 19 valait pour v30 seulement : pour une autre publication, lui redemander.
+   Changés dans `beta/` : `css/app.css` (une règle `.or-closes`), `js/` 08, 09, 14, 18, 24, 25, 26, 53, 61 ; puis encore 05 et 14 à 12 h 45 (volet qui se referme seul) ; aussi `tests/vite.py`, `tests/tout.py`, `essais.yml`. Son « Oui » de 11 h 19 valait pour v30 seulement : pour une autre publication, lui redemander.
 2. **À corriger dans la bêta : les choix sous une phrase de l'Accueil se referment seuls.** Toucher la phrase (`#hWord .fw`) ouvre « Elle me parle » et « Plus celle-là » (`.fw-a`) ; si l'Accueil se redessine à ce moment-là, ils disparaissent.
    Reproduit : ouvrir les choix, `renderHome()`, il n'y en a plus. Déjà là avant v30. Cause : `hmSet` (28) réécrit un bloc touché (`_hit`) même quand son texte n'a pas changé ; il épargne `.xc-panel` ouvert, pas `.fw-a`.
    Piste : épargner aussi `.fw-a` dans ce test. À garder : « Plus celle-là » met une autre phrase à la place, et un bloc touché se redessine toujours sinon (piège `_hit`, `ecrans.md`).

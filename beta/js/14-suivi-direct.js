@@ -78,15 +78,15 @@ function momentStrip(t) {
   const M = (t.tMoments || []).slice(-14); if (!M.length) return '';
   return `<span class="mo-strip" title="tes relevés pendant la position">${M.map(m => `<i class="${moTone(m)}"></i>`).join('')}</span>`;
 }
+const moTop = (t, cm) => !cm ? 'Touche ce qui est vrai : c’est noté aussitôt' : moDone(t, cm) ? '<b>Relevé complet</b>, il se referme seul' : `<b>Relevé en cours</b>, il se ferme dans ${Math.max(1, Math.ceil((MOMENT_MS - (Date.now() - toTs(cm.last || cm.at))) / 6e4))} min`;
 function livePsyHtml(t) {
   const cm = curMoment(t), M = t.tMoments || [], past = (cm ? M.slice(0, -1) : M).slice().reverse();
-  const left = cm ? Math.max(1, Math.ceil((MOMENT_MS - (Date.now() - toTs(cm.last || cm.at))) / 6e4)) : 0;
   const b = (act, k, l, tn, on) => `<button type="button" class="mo-b ${tn}${on ? ' on' : ''}" data-lv-act="${act}" data-v="${k}" aria-pressed="${!!on}">${moIc(k)}<span>${esc(moTxt(l).replace('mon TP', 'mon\u00a0TP'))}</span></button>`;
   const has = (arr, k) => !!cm && (arr || []).includes(k), D = selfgList(), dr = (k, l, c) => b('drive', k, l, c === 'pos' ? 'ok' : 'warn', has(cm && cm.d, k)), ms = k => `<div class="lv-msg" data-mo="${k}"></div>`;
   const row = m => `<div class="mo-row ${moTone(m)}"><span>${esc(ago(m.at))}</span><b>${esc(momentTxt(m))}</b></div>`;
   /* la réponse s'écrit sous la rangée touchée : rien ne bouge au-dessus du doigt */
   return `<div class="mo">
-    <p class="mo-top${cm ? ' live' : ''}">${cm ? `<b>Relevé en cours</b>, il se ferme dans ${left} min` : 'Touche ce qui est vrai : c’est noté aussitôt'}</p>
+    <p class="mo-top${cm ? ' live' : ''}">${moTop(t, cm)}</p>
     <div class="mo-g st">${LV_STATES.map(([k, l, , , tn]) => b('state', k, l, tn, !!cm && cm.st === k)).join('')}</div>${ms('state')}
     <h4>Ce qui me pilote</h4>
     <div class="mo-g dr">${D.filter(x => x[2] !== 'pos').map(x => dr(...x)).join('')}</div>
@@ -126,7 +126,7 @@ function momentPatch(t0, kind, k) {
    Et deux touchers rapprochés partaient de la même fiche : seul le dernier restait. Maintenant, dans l'ordre :
    1. la fiche en mémoire et le bouton, tout de suite ; 2. l'écriture, une à la fois, qui ramasse les touchers arrivés entre-temps ; 3. les autres écrans, une fois le doigt au repos.
    Écriture refusée = la fiche revient à ce qui est vraiment enregistré, et l'appli le dit : jamais un bouton vert pour rien. */
-const MO = { p: {}, busy: false, t: 0, msg: null, act: Promise.resolve() };
+const MO = { p: {}, busy: false, t: 0, msg: null, act: Promise.resolve(), shut: {}, done: {}, on: {}, touch: 0 };
 const moHas = (t, e) => (t.events || []).some(x => x.date === e.date && x.label === e.label), moAdd = (id, q) => { const n = MO.p[id]; MO.p[id] = n ? { patch: { ...q.patch, ...n.patch }, evs: [...q.evs, ...n.evs] } : q; };
 function momentTap(t0, kind, k, msg) {
   const { patch, ev, undo, act } = momentPatch(t0, kind, k), q = MO.p[t0.id], u = { ...t0, ...patch, events: [...(t0.events || []), ev], updated: ev.date };
@@ -135,6 +135,37 @@ function momentTap(t0, kind, k, msg) {
   MO.msg = undo || !msg ? null : { id: u.id, k: kind, tone: msg[0], html: msg[1] }; moShow(u); moSay(); momentSave(); moLater(u.id);
   if (act) MO.act = MO.act.then(() => new Promise(r => setTimeout(r, 60))).then(() => quickAct(...act, true)).then(moSay).catch(() => { });
 }
+/* LE VOLET SE REFERME SEUL (31/12, 12 h 19, « quand j'ai fini, ça ne ferme pas ») : il l'annonçait sans jamais le faire.
+   · Les trois questions répondues = fini : il se referme après le temps de lire la réponse (4 s au moins, plus si elle est longue), compté depuis le dernier toucher. Une fois par relevé complété : rouvert exprès, il reste ouvert.
+   · Sinon, 3 min après le dernier toucher, comme il le dit. Ouvert sans rien toucher : il reste ouvert.
+   · Jamais doigt posé, ni sous un graphique. Refermé (par lui ou seul), un redessin de l'écran ne le rouvre pas (`MO.shut`). */
+const moDone = (t, m) => !!(m && m.st && (m.d || []).length && (m.u || []).length) && MO.done[t.id] !== m.last;
+const moOpen = t => { const m = curMoment(t); return !!m && MO.shut[t.id] !== m.at; };
+const MO_D = 'details.lv-psy,details.mg-mo-d', moId = D => (D.closest('[data-lv]') || D.querySelector('[data-lv]') || { dataset: {} }).dataset.lv;
+function moTick() {
+  if (document.hidden || CV.on || OR.hold || hmDown || MO.down) return;
+  document.querySelectorAll(MO_D).forEach(D => {
+    if (!D.open || D._shut) return; const m = D.querySelector('.mo'), id = moId(D), t = id && trades.find(x => x.id === id); if (!m || !t || !m.offsetParent) return;
+    const cm = curMoment(t); if (!cm) { if (MO.on[id]) moShut(D, t); return; } MO.on[id] = 1;
+    const say = MO.msg && MO.msg.id === id ? MO.msg.html.length : 0;
+    if (moDone(t, cm) && Date.now() - Math.max(toTs(cm.last), MO.touch) >= Math.max(4000, 2500 + say * 60)) { MO.done[id] = cm.last; moShut(D, t); return; }
+    liveSet(m.querySelector('.mo-top'), moTop(t, cm));
+  });
+}
+function moShut(D, t) {
+  const m = D.querySelector('.mo'), cm = curMoment(t), lim = revealTop() + 8, r = D.getBoundingClientRect(), hors = r.bottom < lim || r.top > innerHeight; MO.shut[t.id] = cm ? cm.at : ''; delete MO.on[t.id]; D._shut = true;
+  const fin = () => {
+    D._shut = false; if (MO.msg && MO.msg.id === t.id) MO.msg = null; const ref = hors && r.bottom < lim ? document.elementFromPoint(innerWidth / 2, innerHeight / 2) : null, y0 = ref && ref.getBoundingClientRect().top;
+    D.open = false; const now = trades.find(x => x.id === t.id); if (now) moShow(now); if (!D.isConnected) return;
+    if (ref) { const d = ref.getBoundingClientRect().top - y0; if (Math.abs(d) > 1) scrollBy(0, d); } /* il est plus bas dans la page : ce qu'il lit ne bouge pas */
+    else if (!hors) { const y = D.getBoundingClientRect().top; if (y < lim) scrollBy({ top: y - lim, behavior: 'smooth' }); } /* son titre reste sous ses yeux */
+  };
+  if (hors || meStill()) { fin(); return; }
+  m.style.overflow = 'hidden'; const A = m.animate([{ height: m.offsetHeight + 'px', opacity: 1 }, { height: '0px', opacity: 0 }], { duration: 260, easing: 'ease-in-out' }); A.onfinish = A.oncancel = () => { m.style.overflow = ''; fin(); };
+}
+setInterval(moTick, 1000);
+['pointerdown', 'pointerup', 'pointercancel'].forEach(n => document.addEventListener(n, e => { MO.down = n === 'pointerdown' ? !!(e.target.closest && e.target.closest(MO_D)) : false; if (MO.down || n !== 'pointerdown') MO.touch = Date.now(); }, { capture: true, passive: true }));
+document.addEventListener('toggle', e => { const D = e.target; if (!D.matches || !D.matches(MO_D) || !D.isConnected) return; const id = moId(D), t = trades.find(x => x.id === id), cm = t && curMoment(t); if (D.open) delete MO.shut[id]; else if (cm) MO.shut[id] = cm.at; }, true);
 async function momentSave() {
   if (MO.busy) return; MO.busy = true;
   try {
@@ -220,7 +251,7 @@ function liveCardHtml(t, psy, compact, psyOpen) {
       <button type="button" class="chip neg" data-lv-act="add">➕ Renfort</button>`}
     </div>
     <div class="lv-lock hide"><input inputmode="decimal" autocomplete="off" placeholder="Nouveau stop, au-delà de ${esc(t.tEntryActual || 'l’entrée')}"><button type="button" class="small-btn btn-green" data-lv-act="lockgo">Valider</button><button type="button" class="ghost small-btn" data-lv-act="lockx">✕</button></div>
-    ${psy ? `<details class="lv-psy"${psyOpen || curMoment(t) ? ' open' : ''}>${moHead(t, 'Comportement maintenant')}${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
+    ${psy ? `<details class="lv-psy"${psyOpen || moOpen(t) ? ' open' : ''}>${moHead(t, 'Comportement maintenant')}${livePsyHtml(t)}</details>` : '<div class="lv-msg"></div>'}
     <small class="hint lv-last">${le ? 'Dernier geste : ' + le : 'Aucun geste noté pour l’instant.'}</small>
     ${LK ? opCloseHtml(t) : ''}
     ${xcHtml(t)}
