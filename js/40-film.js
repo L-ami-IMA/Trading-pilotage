@@ -7,13 +7,33 @@
    Dessin gardé dans meta `film-<id>` (refait si les niveaux changent) ; résumé dans la fiche : t.film. Calculs prudents :
    minutes entières seulement, stop testé avant l'objectif dans une même bougie, prix bid (spread non compté).
    ========================================================================== */
+/* LE SUIVEUR CONTINUE SANS TOI (31/12, sa question : « il va simuler le stop suiveur ? »). Fermée à la main (ou par l'heure) alors qu'un suiveur était prévu ou en marche : après la sortie, son stop continue de suivre, minute par minute.
+   Avant : le film figeait le stop à son dernier niveau, et la carte « Écart au plan » refaisait un autre calcul depuis l'entrée : deux réponses sur la même page. Maintenant un seul calcul, ici ; la carte le lit (`exitm.trailCmp`).
+   `fmTrail` = le réglage : { be, act, dist } en R (sortie prévue) ou { D } en points (réglé à la main). `fmStep` = le stop après un meilleur prix, jamais en arrière. Le stop part de celui qui était EN PLACE à la sortie. */
+function fmTrail(t, I) {
+  if (!['manual', 'time', ''].includes(I.how)) return null; const m = t.trailMan ? num(t.trailMan.D) : NaN; if (m > 0) return { D: m };
+  const P = exitPlanOf(t); return P.mode === 'tp' || !(I.R > 0) ? null : { be: P.be, act: P.act, dist: P.dist };
+}
+const fmUp = (d, a, b) => !Number.isFinite(a) ? b : !Number.isFinite(b) ? a : d > 0 ? Math.max(a, b) : Math.min(a, b);
+/* au moment de la sortie : { stop, best } ; best = le meilleur prix que ce suiveur a vu */
+function fmTr0(I, best) {
+  const { d, e, R, tr } = I, s1 = Number.isFinite(I.s1) ? I.s1 : I.s0; if (tr.D) return { D: tr.D, stop: s1, best: s1 + d * tr.D }; /* réglé en route : son meilleur prix se lit dans son stop */
+  const D = tr.dist * R, on = d * (best - e) / R >= tr.act, gap = d * (best - s1), X = { D: on && gap > 0 && gap < D * .9 ? gap : D, stop: s1, best }; X.stop = fmStep(I, X); return X; /* stop rapproché à la main : cTrader suit ensuite à cette distance-là */
+}
+function fmStep(I, X) {
+  const { d, e, R, tr } = I; if (tr.D) return fmUp(d, X.stop, X.best - d * X.D); const g = d * (X.best - e) / R; let s = X.stop;
+  if (Number.isFinite(tr.be) && g >= tr.be) s = fmUp(d, s, e); if (g >= tr.act) s = fmUp(d, s, X.best - d * X.D); return s;
+}
+/* une ancienne fiche, jugée avec le stop figé : à refaire */
+const fmOld = t => !!(t.film && !t.film.tv) && !!(fmIn(t) || {}).tr;
 const FM_AFTER = 24 * 36e5, FM_N = [16, 66, 46];
 var FM = { cur: '', busy: {}, err: {}, D: {} };
 function fmIn(t) {
   const d = sgn(t.tDirection), e = num(t.tEntryActual), x = num(t.tExitActual), s0 = num(stop0(t) || t.tStop), a = t.ct && t.ct.openTs ? Number(t.ct.openTs) : execTsOf(t), b = t.ct && t.ct.closeTs ? Number(t.ct.closeTs) : toTs(t.tExitAt || t.closedAt), R = Math.abs(e - s0);
   if (!isClosed(t) || !d || !(e > 0) || !(x > 0) || !(b > a)) return null;
   const s1 = num(t.tStop), tA = num(t.tTarget), t0 = num(tp0Of(t)), tp = [tA, t0].find(v => Number.isFinite(v) && d * (v - e) > 0), hasR = R > 0 && d * (e - s0) > 0;
-  return { d, e, x, a, b, s0: hasR ? s0 : NaN, s1: Number.isFinite(s1) && s1 > 0 ? s1 : hasR ? s0 : NaN, tp: tp ?? NaN, R: hasR ? R : NaN, how: t.exitm?.how || '', sig: [e, x, hasR ? s0 : '', s1, tp ?? '', a, b, (t.exitm?.how || '').replace('time', 'manual')].join('|') };
+  const I = { d, e, x, a, b, s0: hasR ? s0 : NaN, s1: Number.isFinite(s1) && s1 > 0 ? s1 : hasR ? s0 : NaN, tp: tp ?? NaN, R: hasR ? R : NaN, how: t.exitm?.how || '', sig: [e, x, hasR ? s0 : '', s1, tp ?? '', a, b, (t.exitm?.how || '').replace('time', 'manual')].join('|') };
+  I.tr = fmTrail(t, I); if (I.tr) I.sig += '|T2,' + Object.values(I.tr).join(); return I;
 }
 /* ce que TU as fait pendant : clôtures partielles, renforts, objectif ou stop de départ différents de la fiche.
    Heures exactes chez cTrader ; sinon la fiche (le partiel se place alors au premier passage du prix, `ts` vide). */
@@ -69,13 +89,17 @@ function fmCalc(I, B, now = Date.now()) {
   const F = { v: 1, u: R > 0 ? 'R' : '', xr: r(x), mfe, mae, mfeT, maeT, few: du.length < 2, rtp: Number.isFinite(I.tp) ? r(I.tp) : null, k: '', kt: 0, kr: null, best: r(x), worst: r(x), bestT: b, worstT: b, done: now >= b + FM_AFTER, end: b };
   /* « et si tu avais gardé ? » : ton stop en place et ton objectif, ou jusqu'au retour à l'entrée si l'objectif est déjà pris */
   const tpHit = I.how === 'tp', lvS = tpHit ? e : Number.isFinite(I.s1) && d * (x - I.s1) > 0 ? I.s1 : I.s0, lvT = tpHit ? NaN : I.tp, slOut = I.how === 'sl' && r(x) < 0;
+  const X0 = I.tr ? fmTr0(I, e + d * F.mfe * u) : null, X = X0 && Number.isFinite(X0.stop) ? X0 : null; if (X) { F.S = [[Math.round(b / 6e4), X.stop]]; F.sp = X.stop; }
   for (const q of af) {
     F.end = q.t + q.m; const f = r(fav(q)), g = r(adv(q));
+    if (X && d * (adv(q) - X.stop) <= 0) { F.k = Math.abs(X.stop - e) < u * .005 ? 'be' : X.stop === I.s0 ? 'sl' : 'trail'; F.kt = q.t; F.kr = r(X.stop); F.worst = Math.min(F.worst, F.kr); break; }
     if (slOut) { if (g < F.worst) { F.worst = g; F.worstT = q.t; } if (f > F.best) { F.best = f; F.bestT = q.t; } if (Number.isFinite(lvT) && d * (fav(q) - lvT) >= 0) { F.k = 'tp'; F.kt = q.t; F.kr = r(lvT); break; } continue; }
-    if (Number.isFinite(lvS) && d * (adv(q) - lvS) <= 0) { F.k = tpHit ? 'back' : 'sl'; F.kt = q.t; F.kr = r(lvS); F.worst = Math.min(F.worst, r(lvS)); break; }
+    if (!X && Number.isFinite(lvS) && d * (adv(q) - lvS) <= 0) { F.k = tpHit ? 'back' : 'sl'; F.kt = q.t; F.kr = r(lvS); F.worst = Math.min(F.worst, r(lvS)); break; }
     if (f > F.best) { F.best = f; F.bestT = q.t; } if (g < F.worst) { F.worst = g; F.worstT = q.t; }
     if (Number.isFinite(lvT) && d * (fav(q) - lvT) >= 0) { F.k = 'tp'; F.kt = q.t; F.kr = r(lvT); break; }
+    if (X && d * (fav(q) - X.best) > 0) { X.best = fav(q); const s = fmStep(I, X); if (s !== X.stop) { X.stop = s; F.sp = s; const z = F.S.at(-1), m = Math.round(q.t / 6e4) + 1; if (d * (s - z[1]) > u * .05) F.S.push([m, s]); } } /* une marche tous les 0,05 R : le dessin, pas le calcul */
   }
+  if (X && F.S.at(-1)[1] !== X.stop) F.S.push([Math.round((F.kt || F.end) / 6e4), X.stop]);
   F.last = af.length ? r(af[af.length - 1].c) : null;
   if (F.k) F.done = true; if (!F.k && F.done) F.k = 'none'; if (!F.k) F.k = 'wait';
   if (F.kt) F.end = F.kt; return F;
@@ -88,14 +112,20 @@ function fmPack(I, B, F) {
 async function filmMake(c, t) {
   const I = fmIn(t); if (!I) return null; const B = await fmFetch(c, t, I); if (!B.some(q => q.t + q.m > I.a && q.t < I.b + 6e4)) throw new Error('cTrader n’a plus les bougies de cette date');
   const F = fmCalc(I, B), rec = { id: 'film-' + t.id, sig: I.sig, at: Date.now(), F, G: fmPack(I, B, F) }; await dbPut('meta', rec); FM.D[t.id] = rec;
-  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R', tk: tkCalc(t, I, B) };
-  if (JSON.stringify(cur.film) !== JSON.stringify(s)) { const u = { ...cur, film: s }; await dbPut('trades', u); upsert(trades, u); }
+  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R', ...(I.tr ? { tv: 2 } : {}), tk: tkCalc(t, I, B) };
+  const P = fmCmp(cur, I, F); if (P || JSON.stringify(cur.film) !== JSON.stringify(s)) { const u = { ...cur, film: s, ...P }; await dbPut('trades', u); upsert(trades, u); }
   return rec;
+}
+/* l'écart au plan de sortie, lu par la carte de la fiche : la même réponse que le film. Rien à dire tant qu'aucune minute n'a passé */
+function fmCmp(t, I, F) {
+  if (!I.tr || I.tr.D || I.how !== 'manual' || !F.u) return null; const sim = F.kr ?? F.last, real = rReal(t) ?? F.xr, C = t.exitm.trailCmp; if (!Number.isFinite(sim) || (C && C.v === 2 && C.final === F.done && Math.abs(C.sim - sim) < .005)) return null;
+  const at = new Date().toISOString(), o = { exitm: { ...t.exitm, trailCmp: { v: 2, sim, real, diff: real - sim, final: F.done, at } } };
+  if (F.done) o.events = [...(t.events || []), { date: at, label: `🪜 Plan prévu (${exitPlanOf(t).label}) : ${F.kr === null ? `pas touché en 24 h, il serait à ${rR(sim)}` : `il aurait fait ${rR(sim)}`}, tu as fait ${rR(real)} en sortant à la main${C && C.final ? ' (recalculé)' : ''}` }]; return o;
 }
 const fmOk = (rec, I) => !!rec && !!I && rec.sig === I.sig && rec.F && rec.F.v === 1 && (rec.F.done || Date.now() - rec.at < 10 * 6e4);
 /* à la synchro : les dernières positions fermées, pour les avoir même hors ligne */
 async function filmScan(c) {
-  const now = Date.now(), L = trades.filter(t => isClosed(t) && now - closedTs(t) < 14 * 864e5 && !(t.film && t.film.done) && fmIn(t) && ctSymOf(t)).sort((a, b) => closedTs(b) - closedTs(a)).slice(0, 4);
+  const now = Date.now(), L = trades.filter(t => isClosed(t) && now - closedTs(t) < 14 * 864e5 && (!(t.film && t.film.done) || fmOld(t)) && fmIn(t) && ctSymOf(t)).sort((a, b) => closedTs(b) - closedTs(a)).slice(0, 4);
   for (const t of L) { const rec = FM.D[t.id] || await dbGet('meta', 'film-' + t.id).catch(() => null); if (fmOk(rec, fmIn(t))) continue; try { await filmMake(c, t); } catch { } }
 }
 
@@ -107,7 +137,7 @@ function fmGeo(I, rec) {
   const { G, F } = rec, W = 340, H = 236, L = 4, Rg = 86, T = 16, Bt = 24, X1 = W - Rg, has = G[2].length > 0, wP = G[0].length ? 0.12 : 0, xa = L + (X1 - L) * wP, xb = has ? L + (X1 - L) * 0.64 : X1 - 8;
   const u = I.R > 0 ? I.R : Math.abs(I.x - I.e) || I.e * 0.001, all = G.flat(), lv = [I.e, I.x, I.s0, I.tp, I.live ? I.s1 : NaN].filter(Number.isFinite);
   let lo = Math.min(...lv, ...G[1].map(q => q[1])), hi = Math.max(...lv, ...G[1].map(q => q[2])); const span = hi - lo || u, lo2 = Math.min(lo, ...all.map(q => q[1])), hi2 = Math.max(hi, ...all.map(q => q[2])); /* après la sortie : on montre, sans écraser le trade */
-  lo = Math.max(lo2, lo - span * 1.5); hi = Math.min(hi2, hi + span * 1.5); const pad = (hi - lo) * (I.live ? 0.12 : 0.04); /* en direct, le meilleur moment est souvent au bord : la place de son étiquette */ lo -= pad; hi += pad;
+  lo = Math.max(lo2, lo - span * 1.5); hi = Math.min(hi2, hi + span * 1.5); const sp = hi - lo, ed = v => Number.isFinite(v) && Math.abs(v - lo) < sp * .08 ? 'lo' : Number.isFinite(v) && Math.abs(v - hi) < sp * .08 ? 'hi' : '', E = [ed(I.e + I.d * F.mfe * u), ed(I.e + I.d * F.mae * u)], pd = k => sp * (E.includes(k) ? .12 : .04); /* le meilleur ou le pire moment tout au bord : la place de son étiquette, sinon elle couvre son point */ const p0 = pd('lo'), p1 = pd('hi'); lo -= p0; hi += p1;
   const Y = v => T + (hi - Math.max(lo, Math.min(hi, v))) / (hi - lo) * (H - T - Bt), seg = [[L, xa], [xa, xb], [xb, X1]], X = (i, k) => { const [p, q] = seg[i], n = G[i].length; return p + (q - p) * (k + 0.5) / Math.max(1, n); };
   const at = ts => { const m = ts / 6e4; for (let i = ts >= I.b ? 2 : 1; i <= 2; i++) { const S = G[i]; if (!S.length) continue; let k = 0; while (k < S.length - 1 && S[k + 1][0] <= m) k++; return X(i, k); } return xb; };
   return { W, H, L, X1, T, Bt, xa, xb, has, Y, X, at, u };
@@ -120,7 +150,7 @@ function fmSvg(t, I, rec) {
   const path = (A, c) => A.length > 1 ? `<path class="${c}" d="${A.map((q, j) => `${j ? 'L' : 'M'}${f(q[0])} ${f(Y(q[1]))}`).join('')}"/>` : '';
   const zone = (v, c) => Number.isFinite(v) ? `<rect class="${c}" x="${f(xa)}" width="${f(xb - xa)}" y="${f(Math.min(Y(v), Y(I.e)))}" height="${f(Math.abs(Y(v) - Y(I.e)))}"/>` : '', line = (v, c, x0 = L) => Number.isFinite(v) ? `<line class="${c}" x1="${f(x0)}" x2="${X1}" y1="${f(Y(v))}" y2="${f(Y(v))}"/>` : '';
   /* stop déplacé pendant la position : une marche à chaque geste */
-  let st = ''; const S = (t.stopLog || []).filter(q => num(q.to) > 0 && toTs(q.at) > I.a && toTs(q.at) < I.b); if (I.live ? I.moved : S.length && Number.isFinite(I.s0)) { let y = Y(I.s0), d = `M${f(xa)} ${f(y)}`; S.forEach(q => { const x = at(toTs(q.at)); y = Y(num(q.to)); d += `H${f(x)}V${f(y)}`; }); if (I.live) d += `H${f(xb)}V${f(Y(I.s1))}`; st = I.live ? `<path class="st" d="${d}H${X1}"/>` : `<path class="st" d="${d}H${f(xb)}"/><text class="stt" x="${f(xb - 9)}" y="${f(Math.min(H - g.Bt - 4, y + 15))}" text-anchor="end">stop déplacé</text>`; }
+  let st = ''; const S = (t.stopLog || []).filter(q => num(q.to) > 0 && toTs(q.at) > I.a && toTs(q.at) < I.b); if (I.live ? I.moved : S.length && Number.isFinite(I.s0)) { let y = Y(I.s0), d = `M${f(xa)} ${f(y)}`; S.forEach(q => { const x = at(toTs(q.at)); y = Y(num(q.to)); d += `H${f(x)}V${f(y)}`; }); if (I.live) d += `H${f(xb)}V${f(Y(I.s1))}`; st = I.live ? `<path class="st" d="${d}H${X1}"/>` : `<path class="st" d="${d}H${f(xb)}"/><text class="stt" x="${f(xb - 9)}" y="${f(Math.min(H - g.Bt - 4, y + 15))}" text-anchor="end">${I.R > 0 && Number.isFinite(I.s1) ? `stop ${fmR1(I.d * (I.s1 - I.e) / I.R)}` : 'stop déplacé'}</text>`; }
   /* étiquettes à droite : jamais l'une sur l'autre */
   const lab = [[I.tp, 'tp', 'TP'], [I.e, 'en', 'Entrée'], I.live ? [I.s1, I.moved ? 'so' : 'sl', 'Stop'] : [I.s0, 'sl', 'Stop'], [I.live ? I.x : NaN, 'nw', 'Prix']].filter(q => Number.isFinite(q[0])).map(([v, c, l]) => ({ v, c, l, y: Y(v) })).sort((a, b) => a.y - b.y); for (let k = 0; k < (lab.length > 3 ? 16 : 6); k++) for (let i = 1; i < lab.length; i++) { const o = 29 - (lab[i].y - lab[i - 1].y); if (o > 0) { lab[i - 1].y -= o / 2; lab[i].y += o / 2; } } { const o = 13 - (lab[0]?.y ?? 99); if (o > 0) lab.forEach(q => { q.y += o; }); const z = (lab.at(-1)?.y ?? 0) - (H - g.Bt - 6); if (z > 0) lab.forEach(q => { q.y -= z; }); }
   const tags = lab.map(q => `<g class="fl ${q.c}"><path d="M${X1} ${f(Y(q.v))}L${X1 + 7} ${f(q.y)}"/><text x="${X1 + 10}" y="${f(q.y - 1)}">${q.l}${q.c === 'en' ? '' : ` <tspan>${I.live && I.R > 0 ? fmR1(I.d * (q.v - I.e) / I.R) : rk(q.v)}</tspan>`}</text><text class="px" x="${X1 + 10}" y="${f(q.y + 12)}">${fmPx(q.v)}</text></g>`).join('');
@@ -131,14 +161,17 @@ function fmSvg(t, I, rec) {
     let x = m.ts > I.a && m.ts < I.b ? at(m.ts) : NaN; if (!m.ts) { const k = G[1].findIndex(q => q[1] <= m.px && q[2] >= m.px); if (k >= 0) x = X(1, k); }
     return Number.isFinite(x) ? `<g class="gm" data-k="${m.k}" transform="translate(${f(Math.max(xa + 7, Math.min(xb - 9, x)))} ${f(Y(m.px))})">${FM_G[m.k]}</g>` : ''; }).join('')
     , pl = MV.filter(m => (m.k === 'tp' || m.k === 'sl') && inY(m.px)).map(m => `<line class="pv ${m.k}" x1="${f(xa)}" x2="${f(xb)}" y1="${f(Y(m.px))}" y2="${f(Y(m.px))}"/><text class="pvt" x="${f(xa + 8)}" y="${f(Y(m.px) - 5)}">prévu</text>`).join('');
+  /* après la sortie, le suiveur qui continue : même escalier, plus pâle */
+  let sf = ''; if (F.S && G[2].length > 1) { const end = F.kt ? at(F.kt) : X(2, G[2].length - 1); let q = `M${f(xb)} ${f(Y(F.S[0][1]))}`; F.S.slice(1).forEach(([m, v]) => { q += `H${f(Math.min(end, at(m * 6e4)))}V${f(Y(v))}`; }); sf = `<path class="st o" d="${q}H${f(end)}"/>`; }
   const kx = F.kt ? at(F.kt) : 0, hit = F.kt && G[2].length ? `<circle class="h ${F.k}" cx="${f(kx)}" cy="${f(Y(back(F.kr)))}" r="6"/>` : '';
   const tm = (x, s, a) => `<text x="${f(x)}" y="${H - 6}" text-anchor="${a}">${s}</text>`, eEnd = G[2].length ? (F.kt || G[2].at(-1)[0] * 6e4) : 0;
   return `<svg class="fm"${I.live ? '' : ' id="fmSvg"'} viewBox="0 0 ${W} ${H}" role="img" aria-label="Trajet du prix ${I.live ? 'depuis ton entrée' : 'pendant et après la position'}"><g>${zone(I.tp, 'zt')}${I.live ? zone(I.s1, I.d * (I.s1 - I.e) > 0 ? 'zt' : 'zs') : zone(I.s0, 'zs')}</g>${line(I.tp, 'l tp')}${I.live && I.moved ? '' : line(I.live ? I.s1 : I.s0, 'l sl')}${line(I.e, 'l en', xa)}${pl}
-    ${band(0)}${band(1)}${band(2)}${path(P[0], 'p o')}${path(P[2], 'p o')}${path(P[1], 'p')}${st}<line class="cut" x1="${f(xb)}" x2="${f(xb)}" y1="8" y2="${H - g.Bt + 4}"/>
+    ${band(0)}${band(1)}${band(2)}${path(P[0], 'p o')}${path(P[2], 'p o')}${path(P[1], 'p')}${st}${sf}<line class="cut" x1="${f(xb)}" x2="${f(xb)}" y1="8" y2="${H - g.Bt + 4}"/>
     ${mA}${mF}${mv}${hit}<circle class="e" cx="${f(xa)}" cy="${f(Y(I.e))}" r="5.500"/><circle class="x" cx="${f(xb)}" cy="${f(Y(I.x))}" r="7.500"/>${tags}
     ${tm(Math.max(2, xa - 14), fmHM(I.a, I.live && I.b), 'start')}${tm(g.has ? xb : xb + 4, I.live ? 'maintenant' : fmHM(I.b, I.a), 'middle')}${eEnd && at(eEnd) - xb > 58 ? tm(X1 + 4, fmHM(eEnd, I.b), 'end') : ''}<g class="fm-cur"${I.live ? '' : ' id="fmCur"'}></g></svg>`;
 }
 /* ---------- les réponses ---------- */
+const g0 = I => I.R > 0 ? I.R : Math.abs(I.x - I.e) || I.e * .001;
 const fmLate = ms => { const m = Math.max(1, Math.round(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 function fmSay(t, I, F) {
   const r = v => fmR(F, v), at = ts => dayOf(ts) === dayOf(I.b) ? `à ${fmHM(ts)}` : `${new Date(ts).toLocaleDateString('fr-FR', { weekday: 'long' })} à ${fmHM(ts)}`, more = F.kr === null ? NaN : F.kr - F.xr, hrs = 'en 24 h', bad = t.close?.plan && t.close.plan !== 'yes';
@@ -146,15 +179,23 @@ function fmSay(t, I, F) {
     const x = F.best - F.xr; if (F.k === 'wait' && Date.now() - I.b < 20 * 6e4) return ['wait', 'La suite arrive', 'Le prix est relu pendant 24 h après ta sortie.'];
     return x < 0.25 ? ['ok', 'Objectif bien placé', `Après lui, le prix n’a presque plus rien donné${F.k === 'back' ? `, puis il est revenu à ton entrée ${at(F.kt)}` : ''}.`] : ['more', 'Le prix a continué', `Jusqu’à ${r(F.best)}${F.k === 'back' ? `, avant de revenir à ton entrée ${at(F.kt)}` : F.done ? ` ${hrs}` : ' pour l’instant'}. Ton objectif, lui, est encaissé.`];
   }
-  if (I.how === 'sl' && F.xr < 0) return F.k === 'tp' ? ['more', 'Stop touché, puis objectif atteint', `Ton objectif a été touché ${at(F.kt)}. Avant ça, le prix a dépassé ton stop de ${r(Math.abs(F.worst - F.xr)).replace('+', '')}.`] : ['ok', 'Ton stop a fait son travail', F.worst < F.xr - 0.1 ? `Le prix a continué contre toi jusqu’à ${r(F.worst)}.` : F.k === 'wait' ? 'Ton objectif n’a pas été touché pour l’instant.' : `Ton objectif n’a pas été touché ${hrs}.`];
+  if (I.how === 'sl' && F.xr < 0) return F.k === 'tp' ? ['more', 'Stop touché, puis objectif atteint', `Ton objectif a été touché ${at(F.kt)}. Avant ça, le prix a dépassé ton stop de ${r(Math.abs(F.worst - F.xr)).replace('+', '')}.`] : ['ok', 'Ton stop a fait son travail', F.worst < F.xr - 0.1 ? `Le prix a continué contre toi jusqu’à ${r(F.worst)}.` : !Number.isFinite(I.tp) ? 'Le prix n’est pas allé beaucoup plus loin.' : F.k === 'wait' ? 'Ton objectif n’a pas été touché pour l’instant.' : `Ton objectif n’a pas été touché ${hrs}.`];
+  const hasT = Number.isFinite(I.tp), wide = F.best - F.worst >= .1, moved = I.R > 0 && Number.isFinite(I.s1) && Math.abs(I.s1 - I.s0) > I.R * .05;
+  if (F.S && ['trail', 'be', 'sl', 'none', 'wait'].includes(F.k)) {
+    const run = F.sp !== I.s0 && Math.abs(F.sp - I.e) >= g0(I) * .005, w = F.k === 'be' || (!run && F.sp !== I.s0) ? 'Ton stop à l’entrée' : F.k === 'sl' || !run ? 'Ton stop' : 'Ton suiveur', L = I.how === 'time';
+    if (F.kt) return more < -0.05 ? ['ok', L ? 'L’heure t’a évité pire' : 'Tu as bien fait de fermer', `${w} t’aurait sorti ${at(F.kt)}, à ${r(F.kr)} au lieu de ${r(F.xr)}.${bad ? ' Ça ne rend pas l’écart au plan plus juste.' : ''}`]
+      : more > 0.05 ? [L ? 'same' : 'more', L ? 'Ton suiveur allait plus loin que l’heure' : 'Garder rapportait plus', `${w} t’aurait sorti ${at(F.kt)}, à ${r(F.kr)} au lieu de ${r(F.xr)}.${L ? ' Un cas ne dit pas que ta durée est trop courte.' : ''}`] : ['same', 'Garder ne changeait rien', `${w} t’aurait sorti ${at(F.kt)}, au même niveau.`];
+    const lv = r(I.d * (F.sp - I.e) / g0(I)), now = F.last !== null && Math.abs(F.last - F.xr) >= .05 ? ` Le prix est à ${r(F.last)}.` : '';
+    return F.k === 'none' ? ['same', `${w} n’a pas été touché`, `En 24 h, rien ne t’aurait sorti. Le prix était alors à ${r(F.last)}, ton stop à ${lv}. Toi : ${r(F.xr)}.`] : ['wait', 'Pas encore tranché', `${w} continue sans toi. Il te sortirait à ${fmPx(F.sp)}, soit ${lv}. Toi : ${r(F.xr)}.${now}`];
+  }
   if (I.how === 'trail' && F.k === 'sl' && more < -0.05) return ['ok', 'Le suiveur t’a évité pire', `Ton stop de départ a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
   if (I.how === 'trail' && F.k === 'tp' && more > 0.05) return ['more', 'Le suiveur t’a sorti trop tôt', `Avec ton stop de départ, ton objectif était touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
   if (I.how === 'time' && F.k === 'sl' && more < -0.05) return ['ok', 'L’heure t’a évité pire', `Ton stop a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
   if (I.how === 'time' && F.k === 'tp' && more > 0.05) return ['same', 'Ton objectif est venu après l’heure', `Touché ${at(F.kt)}, ${fmLate(F.kt - I.b)} après la fermeture prévue. Un cas ne dit pas que ta durée est trop courte.`];
   if (F.k === 'sl') return more < -0.05 ? ['ok', 'Tu as bien fait de fermer', `Ton stop a été touché ${at(F.kt)}. Garder t’aurait mené à ${r(F.kr)} au lieu de ${r(F.xr)}.${bad ? ' Ça ne rend pas l’écart au plan plus juste.' : ''}`] : ['same', 'Garder ne changeait rien', `Ton stop a été touché ${at(F.kt)}, au même niveau.`];
   if (F.k === 'tp') return more > 0.05 ? ['more', 'Garder rapportait plus', `Ton objectif a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`] : ['same', 'Garder ne changeait rien', `Ton objectif a été touché ${at(F.kt)}, au même niveau.`];
-  const rg = F.u ? ` Entre ${r(F.worst)} et ${r(F.best)}.` : '';
-  return F.k === 'none' ? ['same', Number.isFinite(I.tp) ? 'Ni stop ni objectif ensuite' : 'La suite, sans objectif écrit', `Regardé pendant 24 h après ta sortie.${rg}`] : ['wait', 'Pas encore tranché', `Ni ton stop ni ton objectif touchés depuis ta sortie.${rg}`];
+  const rg = F.u && wide ? ` Entre ${r(F.worst)} et ${r(F.best)}.` : '', sn = moved && !(I.d * (I.x - I.s1) > 0) ? 'Ton stop de départ' : 'Ton stop';
+  return F.k === 'none' ? ['same', hasT ? 'Ni stop ni objectif ensuite' : 'La suite, sans objectif écrit', `Regardé pendant 24 h après ta sortie.${rg}`] : ['wait', 'Pas encore tranché', `${!Number.isFinite(I.s0) ? 'Je regarde le prix pendant 24 h après ta sortie.' : hasT ? 'Ni ton stop ni ton objectif touchés depuis ta sortie.' : `${sn} n’est pas touché depuis ta sortie.`}${rg}`];
 }
 function fmFactsHtml(I, F) {
   if (!F.u) return '<p class="fm-n">Stop de départ inconnu : je ne peux pas mesurer en R.</p>';
@@ -165,7 +206,7 @@ function fmFactsHtml(I, F) {
 }
 /* un seul cas ne prouve rien : la moyenne de toutes les sorties à la main */
 function fmAvg(t) {
-  if (t.exitm?.how !== 'manual') return ''; const L = trades.filter(x => isClosed(x) && x.exitm?.how === 'manual' && x.film && x.film.done && x.film.r).map(x => (x.film.kr ?? x.film.last) - x.film.xr).filter(Number.isFinite), n = L.length, m = L.reduce((a, b) => a + b, 0) / n;
+  if (t.exitm?.how !== 'manual') return ''; const L = trades.filter(x => isClosed(x) && x.exitm?.how === 'manual' && x.film && x.film.done && x.film.r && !fmOld(x)).map(x => (x.film.kr ?? x.film.last) - x.film.xr).filter(Number.isFinite), n = L.length, m = L.reduce((a, b) => a + b, 0) / n;
   if (n < 5) return `<p class="fm-n">Un cas ne prouve rien. La tendance s’affiche à 5 sorties à la main${n ? ` (${n} pour l’instant)` : ''}.</p>`;
   return `<p class="fm-n">Sur tes ${n} sorties à la main, garder aurait ${Math.abs(m) < 0.05 ? 'donné pareil' : `${m > 0 ? 'rapporté' : 'coûté'} <b>${rR(Math.abs(m)).replace('+', '')}</b> de plus par position`} en moyenne${n < 20 ? ', encore peu de cas' : ''}.</p>`;
 }

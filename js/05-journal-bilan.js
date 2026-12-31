@@ -184,7 +184,7 @@ function showT(id, fromPop, mode, tab0) {
     ${jNavHtml(id)}
     <div class="je-h"><button type="button" id="closeTD" aria-label="Retour à la liste">${hmIc('back')}</button><b>${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</b></div>
     <div id="tPhase">${phaseHtml(t, true)}</div>
-    ${ctWatchHtml(t)}
+    ${ctWatchHtml(t, true)}
     <div class="modebar"><button type="button" data-mode="read">Lire la fiche</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
     <div class="rview">${RV.html}</div>
 
