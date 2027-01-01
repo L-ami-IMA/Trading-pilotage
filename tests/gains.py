@@ -118,8 +118,8 @@ with sync_playwright() as pw:
     p.evaluate(AUTRE,[5002,-60,False]); rt(); T('… encore au-dessus : pareil',len(k())==3,p.evaluate(CM)); p.evaluate(AUTRE,[5003,-65,False]); rt(4); T('… passé dessous, toujours en gain : il retire tout seul',k()==[] and p.evaluate("Object.keys(__FK.pos).length")==0,p.evaluate(CM))
     p.evaluate(OPEN); p.wait_for_timeout(2500); go(p,'home'); s=nb(p.inner_text('#hWatch')); T('au retour : dit que le robot l’a fait','Le robot s’en est chargé appli fermée' in s,s); T('aucune erreur (robot)',not e,e); ctx.close()
 
-    # ---------- réserve : un jour protégé, c'est l'appli qui la tient ----------
-    ctx,p,e=rgo(b); i=put(p,24230,24130,24430,1); T('avant tout gain : confiée au robot, comme avant',chez(p) and 'Le robot l’armera' in say(p,i),say(p,i)); n0=new(p)
+    # ---------- réserve, robot v10 : un jour protégé, c'est l'appli qui la tient (robot v11 : robot11.py) ----------
+    ctx,p,e=rgo(b,extra='\nwindow.__RB_V10=1;'); i=put(p,24230,24130,24430,1); T('avant tout gain : confiée au robot, comme avant',chez(p) and 'Le robot l’armera' in say(p,i),say(p,i)); n0=new(p)
     def sync(): p.evaluate("async()=>{await ctSyncNow(false);await ordReconcile();await opRun();RS.C=null}"); p.wait_for_timeout(900)
     ferm(p,901,200); sync(); T('un gain de 200 € : ligne à +100 €, la place se compte de là',p.evaluate("pgDayF()")==100 and p.evaluate("rsRoom().room")<0,p.evaluate("[pgDayF(),rsRoom().room]")); T('… l’appli reprend l’entrée au robot, et retire son autorisation',att(p,lambda:res(p)==[] and pl(p)==[] and st(p)==['res'],20000),(res(p),pl(p),st(p))); rb(p,6); T('… le robot ne peut plus rien armer',app(p)==[] and p.evaluate("Object.keys(__FK.pos).length")==2); T('… c’est dit : appli ouverte','Elle s’armera seule ensuite' in say(p,i) and 'obot' not in say(p,i),say(p,i))
     maj(p,"__FK.pos[902].stopLoss=24295;__FK.pos[903].stopLoss=24300"); T('les deux autres à break even : 100 € de place, elle s’arme seule',att(p,lambda:st(p)==['armed'],20000) and app(p)==[[24230,24130]],(st(p),app(p),p.evaluate("[rsRoom().room,RS.err]"))); tick(p,4); rb(p,4); T('… un seul ordre',len(app(p))==1 and new(p)==n0+1,(app(p),new(p)))

@@ -10,7 +10,7 @@
    ========================================================================== */
 const GF = { wide: {}, busy: false, t: 0, at: {}, hxc: {}, ask: {} }, GF_SP = 25;
 const ordRobot5 = () => (ordRobot() || {}).v >= 5;
-const gfIsMark = o => /^TP-(duo|heure|regle|filet|place) /.test(ordCmt(o));
+const gfIsMark = o => /^TP-(duo|heure|regle|filet|place|suiv|sortie) /.test(ordCmt(o));
 const gfMks = tag => Object.values(OR.ord).filter(o => ordCmt(o).startsWith(tag + ' '));
 const gfClk = t => `${dayOf(t) === todayKey() ? '' : dayOf(t) === dayOf(Date.now() + 864e5) ? 'demain ' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'long' }) + ' '}à ${daClk(t)}`;
 /* ---------- une entrée ou une position, par sa clé ---------- */
@@ -174,17 +174,24 @@ async function gfMarks() {
   for (const [k, h] of Object.entries(hxAll())) { if (h.off) continue; const [c, S] = cidOf(k); if (c) add(`TP-heure ${c} ${h.at ? '=' + Math.round(h.at / 6e4).toString(36) : '+' + h.dur.toString(36)}`, S); }
   const hb = Object.values(OR.ord).find(ordIsHb), r = `${+flAmt().toFixed(2)}`, sp = spOn() ? GF_SP : 0;
   if (hb && (flAmt() > 0 || !spOn())) { const d0 = Math.round(new Date(todayKey() + 'T00:00').getTime() / 6e4); add(`TP-regle ${r}/${d0.toString(36)}/${sp}`, hb.tradeData.symbolId, t => { const m = /^TP-regle ([\d.]+)\/([0-9a-z]+)\/([\d.]+)$/.exec(t); return !!m && m[1] === r && m[3] === String(sp) && (d0 - parseInt(m[2], 36)) % 1440 === 0; }); }
-  const M = [...gfMks('TP-duo'), ...gfMks('TP-heure'), ...gfMks('TP-regle')], mine = { ...(CT.gfMk || {}) }, keep = new Set(); let ch = false;
+  if (ordRobot11()) { /* ce que l'appli était seule à faire : sortie ajoutée après l'entrée, suiveur « une fois en gain » */
+    const f = v => String(+(+v).toFixed(5)), ok = id => { const po = OR.pos[id]; return po && !po.trailingStopLoss && !ordStopMarkOf(id) ? po : null; };
+    for (const [id, p] of Object.entries(CT.orPil || {})) { const po = ok(id), R = Math.abs(p.e - p.sl0); if (po && p.step < 2 && R > 0 && !ordPlanOf(ordCmt(po))) add(`TP-sortie ${id} ${p.m === 'betrail' ? 'b' : 't'},${f(p.be)},${f(p.at)},${f(p.d)},${f(R)}`, po.tradeData.symbolId); }
+    for (const [id, w] of Object.entries(CT.orTrl || {})) { const po = w.wait && OR.pos[id]; if (po && !po.trailingStopLoss) add(`TP-suiv ${id} ${f(w.D)}`, po.tradeData.symbolId); }
+  }
+  const M = [...gfMks('TP-duo'), ...gfMks('TP-heure'), ...gfMks('TP-regle'), ...gfMks('TP-sortie'), ...gfMks('TP-suiv')], mine = { ...(CT.gfMk || {}) }, keep = new Set(); let ch = false;
   for (const w of want) {
     const ex = M.find(o => !keep.has(o) && (w.same ? w.same(ordCmt(o)) : ordCmt(o) === w.txt)); if (ex) { keep.add(ex); if (!mine[ordCmt(ex)]) { mine[ordCmt(ex)] = now; ch = true; } continue; }
     if (now - (GF.at[w.txt] || 0) < 3e4) continue; const S = await ordSpecById(w.symId), q = ordQuote(S.id); if (!(q.bid > 0)) { await ordSubNeeded(); continue; } GF.at[w.txt] = now;
     mine[w.txt] = now; await ctSave({ gfMk: { ...(CT.gfMk || {}), [w.txt]: now } }); await ordParkSend(S, 1, Math.max(10 ** -ordDg(S) * 100, q.bid * 0.02), { comment: w.txt }); /* la nouvelle d'abord, l'ancienne ensuite */
   }
-  for (const o of M) if (!keep.has(o) && mine[ordCmt(o)]) if (await gfDrop(o)) { delete mine[ordCmt(o)]; ch = true; } /* refusée : elle reste à nous, on réessaiera. Avant (1/1), elle était oubliée, et le robot gardait un lien ou une heure que tu avais enlevés */
+  for (const o of M) if (!keep.has(o) && mine[ordCmt(o)]) if (await gfDrop(o)) { delete mine[ordCmt(o)]; delete GF.at[ordCmt(o)]; /* remise aussitôt : elle repart tout de suite, pas 30 s plus tard */ ch = true; } /* refusée : elle reste à nous, on réessaiera. Avant (1/1), elle était oubliée, et le robot gardait un lien ou une heure que tu avais enlevés */
   for (const k of Object.keys(mine)) if (!want.some(w => w.txt === k || (w.same && w.same(k))) && !gfMks(k.split(' ')[0]).some(o => ordCmt(o) === k)) { delete mine[k]; ch = true; }
   if (ch) await ctSave({ gfMk: mine });
 }
 
+/* avant de dire « même appli fermée » : la marque est-elle vraiment chez cTrader ? */
+async function gfPut(pre) { const on = () => Object.values(OR.ord).some(o => ordCmt(o).startsWith(pre)), t0 = Date.now(); while (!on() && Date.now() - t0 < 4000 && OR.c) { if (!GF.busy) await gfTick(); if (!on()) await new Promise(r => setTimeout(r, 250)); } return on(); }
 /* avant de dire « c'est enlevé » : la marque a-t-elle vraiment quitté cTrader ? */
 async function gfGone(f) {
   const on = () => Object.values(OR.ord).some(f); if (!on()) { gfSoon(50); return true; } const t0 = Date.now(); Object.values(OR.ord).filter(f).forEach(o => ordKoOff(o.orderId)); /* son geste : part toujours */

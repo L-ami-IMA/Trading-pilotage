@@ -48,7 +48,7 @@
     X.R = r; return X;
   }
   function LeaveMark(t, exp) { const s = sym(); if (!(s.Bid > 0)) return; const px = round(s.Bid * 0.5, s.Digits); PlaceLimitOrder('Buy', s.VolumeInUnitsMin, px, 'TP-raison', round(px * 0.98, s.Digits), null, exp, t); }
-  function ExitPlan(c) {
+  function ExitPlan(c, after) {
     const kv = Kv(c); if (!kv) return null;
     let v = kv.x;
     if (v === undefined) { const Lp = ParseLine(c); if (!Lp || !Lp.ExitTxt || Lp.ExitTxt === '-') return null; v = Lp.ExitTxt[0] + ',' + Lp.ExitTxt.slice(1) + ',' + Lp.SlD; }
@@ -56,13 +56,13 @@
     const x = { M: a[0][0], Be: N(a[1]), At: N(a[2]), D: N(a[3]), R: N(a[4]) };
     if ((x.M !== 'b' && x.M !== 't') || !(x.R > 0)) return null;
     if (isNaN(x.Be)) x.Be = 1; if (isNaN(x.At)) x.At = 2; if (isNaN(x.D)) x.D = 1;
-    if (x.M === 't' && x.D <= 1.0001) return null;
+    if (x.M === 't' && x.D <= 1.0001 && !after) return null;
     return x;
   }
   function Stopped() { const h = new Set(); for (const o of PendingOrders()) { if (o.Comment && o.Comment.startsWith(StopTag)) { const id = parseInt(o.Comment.slice(StopTag.length).trim(), 10); if (Number.isFinite(id)) h.add(id); } } return h; }
   function PlanOf(p) {
     const X = ExitPlan(p.Comment); if (X || !V11) return RealR(p, X);
-    const pre = ExitTag + p.Id + ' ', m = PendingOrders().filter(o => o.Comment && o.Comment.startsWith(pre)).sort((a, b) => b.Id - a.Id)[0]; return m ? ExitPlan(AppTag + '- x=' + m.Comment.slice(pre.length).trim()) : null;
+    const pre = ExitTag + p.Id + ' ', m = PendingOrders().filter(o => o.Comment && o.Comment.startsWith(pre)).sort((a, b) => b.Id - a.Id)[0]; return m ? ExitPlan(AppTag + '- x=' + m.Comment.slice(pre.length).trim(), true) : null;
   }
   function GainTrail() {
     if (!V11) return;

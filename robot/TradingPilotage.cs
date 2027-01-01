@@ -198,7 +198,7 @@ namespace cAlgo.Robots
         class Exit { public char M; public double Be, At, D, R; }
 
         // plan de sortie : « x=b,BE,activation,distance,R » (ordre du ticket) ou champ sortie du plan de ligne (R = stop)
-        Exit ExitPlan(string c)
+        Exit ExitPlan(string c, bool after = false) // after : ajouté après l'entrée, même un suiveur 1 R reste à démarrer
         {
             var kv = Kv(c); string v;
             if (kv == null) return null;
@@ -215,7 +215,7 @@ namespace cAlgo.Robots
             if (double.IsNaN(x.Be)) x.Be = 1;
             if (double.IsNaN(x.At)) x.At = 2;
             if (double.IsNaN(x.D)) x.D = 1;
-            if (x.M == 't' && x.D <= 1.0001) return null; // suiveur 1 R : natif cTrader dès l'entrée, rien à faire
+            if (x.M == 't' && x.D <= 1.0001 && !after) return null; // suiveur 1 R : natif cTrader dès l'entrée, rien à faire
             return x;
         }
 
@@ -270,7 +270,7 @@ namespace cAlgo.Robots
             var m = PendingOrders.Where(o => o.Comment != null && o.Comment.StartsWith(pre)).OrderByDescending(o => o.Id).FirstOrDefault(); // la plus récente : l'appli pose la nouvelle avant de retirer l'ancienne
             if (m == null) return null;
             Subscribe(p.SymbolName);
-            return ExitPlan(AppTag + "- x=" + m.Comment.Substring(pre.Length).Trim());
+            return ExitPlan(AppTag + "- x=" + m.Comment.Substring(pre.Length).Trim(), true);
         }
 
         // suiveur réglé à la main « une fois en gain » :  TP-suiv <position> <distance en points>   (trTick dans l'appli : mêmes règles)

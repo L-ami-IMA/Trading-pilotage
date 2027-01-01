@@ -35,7 +35,7 @@
     Maintenant : une seule remise à la fois par entrée (`LN.rp`, `lnRobotPlace`), la surveillance passe son tour, et un dernier regard juste avant d'écrire `pk` (`lnRobotPut`). Tout nouvel envoi après une attente doit relire l'état de l'entrée AVANT de partir, sans rien attendre entre les deux.
   · LE FILET (`90-doublon.js`, 19 h 07, sa question : « comment être sûr sans que tu le redises plus tard ? »). Le même symptôme avait déjà été dit corrigé le 24/12 et le 29/12 : à chaque fois une autre cause. Donc une règle qui ne dépend pas de la cause : toutes les secondes, appli ouverte, une entrée (ligne ou réserve) = UN ordre vivant ou une position chez cTrader ; le reste est retiré.
     Et à la porte de chaque envoi d'une ligne (`lnGuard`) : un ordre ou une position de CETTE entrée existe, sous n'importe quel nom = rien ne part. Déjà deux positions = dit, jamais fermé seul. Essais : `vrai2.py`, cas 32, dont le vieux défaut remis exprès.
-    Trou restant : appli fermée dans la seconde, le robot ferait les deux. Le robot v11 peut le boucher : deux plans identiques après leur n° = un seul gardé. À LUI DEMANDER.
+    Appli fermée dans la seconde : le robot v11 garde un seul plan (`robot.md`, « V11 »). Avec un v10, il ferait les deux.
   · LE TICKET PRÉVIENT COMME LE JOURNAL COMPTE (`opBreach`, 26 : la même fonction, `execBreaches`) : pause, série de pertes, stop éloigné ou écart plus tôt dans la journée → écrit, appui de 2 s, jamais bloqué. Avant : une fiche prête, prise pendant la pause, partait en 0,8 s sans un mot, puis comptait « entrée hors limites ».
     Ordre qui attend (prix, ligne) : pause = prévenu sans 2 s, il partira peut-être après. Le scalp, lui, refuse toujours (`scNo`).
     PAS TRANCHÉ, à lui demander : un ordre armé AVANT une perte, qui part pendant la pause, compte comme un écart. Le robot, lui, n'arme rien depuis la réserve pendant la pause.
@@ -177,13 +177,13 @@
 - LE SUIVEUR À LA MAIN (`beta/js/41-suiveur.js`, 23/12, après son essai en démo : « ça a vibré puis plus rien »). Avant : un toucher envoyait `trailingStopLoss` avec le stop du moment ; cTrader en déduisait la distance
   (écart prix / stop à cet instant), donc d'autant plus serrée que la position perdait. Rien à l'écran, rien dans la fiche. **Encore ainsi dans la version en service.**
   · Le bouton ouvre un réglage, rien ne part avant l'appui maintenu : distance en points (½ R, 1 R), « Une fois en gain » (proposé en perte) ou « Dès maintenant » (dit où va le stop, prévient si en perte).
-  · Une fois en gain = démarre quand le gain vaut la distance, donc stop à l'entrée au départ (`trTick`, appli OUVERTE seulement ; le robot ne connaît pas ce réglage). Ensuite cTrader suit seul.
+  · Une fois en gain = démarre quand le gain vaut la distance, donc stop à l'entrée au départ (`trTick`, appli ouverte ; appli fermée, le robot v11 le fait avec `TP-suiv`, et l'appli lui laisse 15 s d'avance). Ensuite cTrader suit seul.
   · `CT.orTrl[posId]` = { D, from, at } ou { wait, D } ; fiche : `t.trailMan`. Jamais « en marche » sans l'avoir vu dans la position. Un suiveur ne s'écarte jamais ; « Arrêter » laisse le stop en place. Remplace le pilote et le suivi de ligne du stop.
   · Sortie au suiveur, même en perte = « Stop suiveur » et plus « SL auto » (`ogMemo` / `ogRead` : `tr`) ; le film compare alors avec le stop de départ. Essais : `tests/suiveur.py` (le faux serveur ne fait pas avancer le stop : imité).
   · À confirmer sur le vrai cTrader : que la distance suivie est bien l'écart prix / stop au moment de l'envoi. Si oui, changer l'objectif d'une position en suiveur resserre un peu ce suiveur quand le prix a reculé (le stop part toujours avec l'objectif).
 
 - QUI FAIT LA SUITE (31/12, sur son vrai suiveur BTC, puis son « Oui »). Bêta seulement. Essais : `tests/quisuit.py`. Une seule réponse, `trWho` (41), pour la carte En cours et le cadre vert de l'Accueil (`trHome`) :
-  cTrader (suiveur allumé), le robot (sortie écrite dans l'ordre), l'appli ouverte (robot arrêté, ou sortie ajoutée après coup par « Mon plan » : elle n'est pas dans l'ordre), lui (`TP-stop`), personne, ou cTrader pas encore relu.
+  cTrader (suiveur allumé), le robot (sortie écrite dans l'ordre), l'appli ouverte (robot arrêté, ou sortie ajoutée après coup par « Mon plan » avec un robot v10 ; le v11 la lit dans `TP-sortie`), lui (`TP-stop`), personne, ou cTrader pas encore relu.
   · Étapes cochées d'après le stop EN PLACE (`trSteps`), plus d'après le pilote. Suiveur parti d'une sortie prévue : pas de `CT.orTrl`, donc pas de point de départ noté ; le chemin se compte depuis l'entrée. Avant : « pas encore bougé » à jamais.
   · Suiveur en marche : plus de « arrêter » à côté des étapes (il n'arrêtait pas le suiveur) ; « Régler » → « Arrêter le suiveur » le fait, et prévient le robot.
   · Sous la barre, sans objectif et en gain : le prix a son étiquette au bout, celle du milieu se place sous son trait (`ordPosRule`). Avant : le prix du suiveur était écrit sous le rond du prix.
@@ -311,8 +311,8 @@
     Premier calcul du 01/01 (« 10 % de moins », « deux fois mieux ») : sans paliers ni objectif, trop tranché ; remplacé par celui-ci, et dit à lui.
   · Au plus haut, la place du jour vaut pile un stop plein : d'où 5 % de marge dans `execBreaches` (glissement), et `nextAction` qui ne dit pas « fini » tant que rien n'est rendu. Le ticket propose le plus gros lot qui tient (`pgFit`, touche `fit`).
   · Touchée en gain : ni gage, ni « reprendre la main ». Le gage regarde toujours la vraie perte max (`dayBaseLine`).
-  · ROBOT (v4 à v10, rien à réinstaller) : ligne montée = montant NÉGATIF dans « TP-ligne » (« −120 » = arrêter quand il ne reste que 120 €) ; `Hit` compte déjà juste ainsi, joué au miroir. Il ne sait pas la faire monter : un gain encaissé appli fermée ne compte qu'à la réouverture.
-    La réserve : `Totals` compte la perte depuis zéro, pas depuis le sommet. Un jour protégé, l'appli la reprend donc (`rsBot`, même chemin que « robot arrêté »), et la lui redonne le lendemain. Un robot v11 pourrait faire les deux : à lui demander.
+  · ROBOT (v4 à v10, rien à réinstaller) : ligne montée = montant NÉGATIF dans « TP-ligne » (« −120 » = arrêter quand il ne reste que 120 €) ; `Hit` compte déjà juste ainsi, joué au miroir. Ils ne savent pas la faire monter : un gain encaissé appli fermée ne compte qu'à la réouverture. Le v11 la fait monter lui-même (`robot.md`, « V11 »).
+    La réserve : `Totals` compte la perte depuis zéro, pas depuis le sommet. Un jour protégé, l'appli la reprend donc avec un v10 (`rsBot`, même chemin que « robot arrêté »), et la lui redonne le lendemain. Un v11 la garde (`rsUp`).
   · Réglage `settings.pg` (0 éteinte, 1 large, 2 équilibrée au départ, 3 serrée), dans le contrat d'Ulysse : assouplir = 24 h.
   · Choix de Claude, dits à lui : le départ sur Équilibrée, la moitié par jour, la demi-position au minimum, seuls les gains encaissés.
 

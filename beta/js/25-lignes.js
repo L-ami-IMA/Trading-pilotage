@@ -363,7 +363,7 @@ function lnTicket(T) {
   { const z = [d && lnFin1(d, T.inst), lkFin(K, T.inst, T.exit)].filter(Boolean).sort((a, b) => a.t - b.t)[0]; if (z && z.t < now + T.ln.exp * 36e5) warn.push({ info: 1, t: `Ton ${z.nm} finit ${lnFinWhen(z.t)} : l’entrée se désactivera là` }); }
   /* qui surveille : dit seulement quand ce n'est pas ce que tu attends */
   if (s && slD > 0) { const sp = spWide('tk', T.spec && T.spec.id, slD); if (sp) warn.push({ t: `Spread de ${spPts(sp)} pts, plus du quart de ton stop ${ordRobotAlive() && !ordRobot5() ? '' : ' : l’entrée attendra qu’il se calme'}` }); }
-  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 10)' });
+  if (T.ln.kind === 'break' && ordRobotAlive() && !ordRobot8()) warn.push({ t: 'Cassure surveillée seulement appli ouverte : robot à mettre à jour (version 11)' });
   if (!ordRobotAlive() && CT.robotSeen) warn.push({ t: 'Robot arrêté : surveillée seulement appli ouverte' });
   if (ordRobotAlive() && !ordRobotFol() && (K.sl || (K.tp && T.exit.m === 'tp'))) warn.push({ info: 1, t: 'Appli fermée : stop et objectif gardent leur dernière distance' });
   return { L, slD, tpD, tpR, tol, d, miss, warn };
@@ -415,7 +415,8 @@ const LN_WHY = {
   e: () => '⌛ Entrée sur ligne expirée', l: () => 'La ligne s’arrête ici', p: () => '💥 Cassure passée depuis plus de 5 min (appli ou robot arrêté, ou spread trop large) : pas d’entrée en retard',
   r: () => '💥 Cassure ratée : le prix est revenu de l’autre côté, rien n’est parti', t: (a, b) => `💥 Cassure trop loin de ta ligne (${a} pts, limite ${b}) : rien n’est parti`,
   a: () => '↩ Cassure ratée : clôture revenue de l’autre côté', c: (a, b, sd) => `Clôture ${sd > 0 ? 'sous le support' : 'au-dessus de la résistance'} : contact annulé`, n: n => `Le ${n}ᵉ passage a déjà eu lieu sans toi`,
-  m: a => `Ton stop serait à ${a} pts de l’entrée, trop pour le plus petit lot. Rien n’est parti`, o: () => '💥 Cassure : le prix est déjà à ton objectif, rien n’est parti'
+  m: a => `Ton stop serait à ${a} pts de l’entrée, trop pour le plus petit lot. Rien n’est parti`, o: () => '💥 Cassure : le prix est déjà à ton objectif, rien n’est parti',
+  d: () => 'En double chez cTrader : le robot l’a retirée'
 };
 const LN_BAD = ['r', 'a', 'c'];
 const lnTrace = cid => cid && Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} F=`));
@@ -824,13 +825,18 @@ function lnPlanComment(s, cid, slopeDigits, l0Extra) {
   return `TP-app ${cid} L${K}${s.minN || 0}${LN_UTC[s.ut]}/${aM.toString(36)}/${s.fin && ordRobot10() ? '~' + Math.max(1, Math.floor(s.exp / 6e4) - aM).toString(36) : (s.fin ? Math.max(1, Math.floor((s.exp - s.armT) / 36e5)) : Math.round((s.exp - s.armT) / 36e5)).toString(36)}/${f(lnTol(d))}/${f(s.lot)}/${f(slD)}${own('sl')}/${f(lnTpD(s) || 0)}${lnTpD(s) > 0 ? own('tp') : ''}/${lnExitTxt(s.exit)}/${geo}/${w}`;
 }
 const lnPlanFit = (s, cid, max = 100) => { for (const [pd, x] of [[6, 2], [5, 1], [4, 0]]) { const c = lnPlanComment(s, cid, pd, x); if (c.length <= max) return c; } return ''; }; /* précision réduite seulement si nécessaire */
+/* le nom d'un plan confié au robot : 3 caractères sont l'empreinte de l'entrée. Le robot v11 reconnaît ainsi deux plans de la MÊME entrée, sans confondre deux entrées identiques armées exprès */
+function ordTwinCid(p, key) {
+  let h = 2166136261; for (const c of String(key)) h = Math.imul(h ^ c.charCodeAt(0), 16777619) >>> 0; const k = p + (h % 46656).toString(36).padStart(3, '0'), had = (CT && CT.orSent) || {}; let c = '';
+  for (let i = 0; i < 200; i++) { c = k + Math.floor(Math.random() * 1296).toString(36).padStart(2, '0'); if (!had[c]) break; } return c;
+}
 /* UN SEUL PLAN PAR ENTRÉE (1/1) : le ticket (`lnArm`) et la surveillance (`lnTick`, toutes les 15 s) pouvaient la confier au robot en même temps, pendant que l'un attendait des bougies ou la ligne d'arrêt.
    Deux plans chez le robot = deux positions. Une seule remise à la fois, et un dernier regard juste avant de partir */
 function lnRobotPlace(s) { const k = s.sid; return LN.rp[k] || (LN.rp[k] = lnRobotPut(s).finally(() => { delete LN.rp[k]; })); }
 async function lnRobotPut(s) {
   ordGate();
   await fmFor(s.inst, lnGeo(s), ...lkGeos(s));
-  const S = await ordSpecById(s.symId), now = Date.now(), cid = 'r' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), comment = lnPlanFit(s, cid);
+  const S = await ordSpecById(s.symId), now = Date.now(), cid = ordTwinCid('r', s.sid), comment = lnPlanFit(s, cid);
   if (!comment) throw new Error('plan trop long pour cTrader (100 caractères max)');
   await ctSave({ orSent: { ...(CT.orSent || {}), [cid]: { at: new Date().toISOString(), fid: s.fid, inst: s.inst, d: s.side, lot: s.lot, sl: NaN, tp: NaN, exit: s.exit, kind: 'line', ln: s.sid, robot: true, fol: s.lk } } });
   if (ordRobotCut()) await arMark(S).catch(() => { }); /* la ligne d'arrêt d'abord : tu peux fermer l'appli juste après */
@@ -864,6 +870,7 @@ async function lnRobotFilled(s, po) {
 /* l'appli ouverte regarde ce que fait le robot ; elle ne touche à rien tant qu'il tourne */
 async function lnRobotObserve(s) {
   if (s.tb) return lnRest(s);
+  if (!(s.orderId && OR.ord[s.orderId]) && !lnPosOf(s.cid)) { /* il a retiré un doublon et gardé l'autre (v11) : c'est le même plan, on suit celui qui reste */ const x = Object.values(OR.ord).find(o => { const q = (CT.orSent || {})[ordCid(o)]; return q && q.ln === s.sid && ordCid(o) !== s.cid; }); if (x) s = await lnSave(s, { orderId: String(x.orderId), cid: ordCid(x), rcid: ordCid(x) }); }
   const now = Date.now(), alive = ordRobotAlive(), o = s.orderId && OR.ord[s.orderId];
   if (o) {
     if (!alive) return lnRobotTakeBack(s);

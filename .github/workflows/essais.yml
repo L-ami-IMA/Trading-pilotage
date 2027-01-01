@@ -55,7 +55,7 @@ jobs:
           - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries scalp quisuit' }
           - { nom: 'Réserve', liste: 'reserve enchaine gains' }
           - { nom: 'Cohérence des ordres', liste: 'coherence' }
-          - { nom: 'Ordres sur un biseau', liste: 'biseau fin robot10' }
+          - { nom: 'Ordres sur un biseau', liste: 'biseau fin robot10 robot11' }
           - { nom: 'Cohérence, grille 1', liste: 'grille1' }
           - { nom: 'Cohérence, grille 2', liste: 'grille2' }
           - { nom: 'Cohérence, grille 3', liste: 'grille3' }

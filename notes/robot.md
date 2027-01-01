@@ -1,6 +1,6 @@
 # Robot cTrader (cBot dans le cloud)
 
-> v10 écrite le 29/12 au soir, installée par lui et vue en marche le 30/12 : la fin d'un biseau à la minute (`ordres.md`, « QUAND LA LIGNE FINIT »). Elle contient toute la v9 et la remplace.
+> v11 écrite le 01/01, pas encore installée (« V11 », en bas). v10 écrite le 29/12 au soir, installée par lui et vue en marche le 30/12 : la fin d'un biseau à la minute (`ordres.md`, « QUAND LA LIGNE FINIT »). Elle contient toute la v9 et la remplace.
 > v9 écrite le 29/12, installation jamais confirmée. Elle remplace la v7 et la v8, jamais installées. Elle ajoute « le stop reste sur sa ligne » (`ordres.md`) : `Distances` sans plafond, `LotFit` à la pose (`OnLine`), et 1 R = vraie distance à l'entrée (`RealR`, marque « TP-suit <cid> R=<points> », écrite si elle diffère de plus de 10 % du plan ; l'appli la lit, `ordPlanPo`). L'installer EN MÊME TEMPS que la publication de la bêta : la vraie appli v22 compterait encore le BE sur la distance d'armement.
 > Ce qu'elle change : `ordres.md`, « COHÉRENCE DES ORDRES ». Dans le plan d'une cassure, `f` après les points = prix fixe, `l` = sur une ligne.
 > Une position ouverte au marché par le robot porte `TP-app <cid>[ x=…] D=<distance du stop>`, plus le plan entier. Un stop limite déplacé garde son écart (`Mod`).
@@ -63,3 +63,14 @@
   · UNE SEULE DES DEUX AVEC UNE ENTRÉE EN RÉSERVE : `duoOpp` propose aussi « r:<id> » ; liens tenus par `rsLinks`, « délier » sur sa carte (`rsUnlink`). Marche aussi sans robot.
   · Pas vérifié en vrai : que cTrader accepte un ordre à 190 % du prix, et `PipValue` sur GER40.
   · Ne pas ouvrir l'appli originale (v10 et avant) à côté de la bêta avec une réserve : elle ne connaît pas ces ordres et les montrerait comme des ordres qui attendent.
+
+## V11 : ce que l'appli était seule à faire (01/01/2027)
+
+Sa question : « le robot gère toutes les situations que l'app propose ou il en reste ? », puis « Oui, fait tout cela ». Essai : `tests/robot11.py` ; ancien robot au miroir : `__RB_V10=1`.
+- LA LIGNE D'ARRÊT MONTE : 4ᵉ champ de `TP-ligne` = `<respiration>,<part gardée>,<ligne déjà montée>,<clôtures connues jusqu'à, min b36>,<pris ailleurs>,<ligne du jour>` (`arUpTxt`, 48). Le robot rejoue la journée (`Replay`, `Climb`) : même calcul que `arHitAt` et `pgUp`. Changer l'un = changer l'autre ; 120 journées au hasard les comparent. Semaine, mois, année restent calculés par l'appli (`pgNextEur`).
+- RÉSERVE UN JOUR PROTÉGÉ : 5ᵉ nombre de `TP-place` à 1 = la règle doit être là, sinon rien ne s'arme (`arMark` passe donc avant). La place part de la ligne montée.
+- `TP-suiv <position> <points>` : suiveur à la main « une fois en gain ». Part de l'entrée, ou du stop s'il protège déjà mieux.
+- `TP-sortie <position> <b|t>,<BE>,<activation>,<distance>,<1 R>` : sortie ajoutée après l'entrée. Un suiveur 1 R y est accepté (dans un ordre, il veut dire « cTrader le fait déjà » : `ExitPlan(…, after)`). « Arrêter » retire la marque.
+- DOUBLON : l'appli met l'empreinte de l'entrée dans le nom (`ordTwinCid`) ; même empreinte et même plan = le plus récent est gardé, raison `F=d`. Deux entrées identiques armées exprès ont deux empreintes.
+- Défaut trouvé en route, corrigé dans la bêta : « Suiveur 1 R » ajouté après l'entrée était noté fait d'office et ne démarrait JAMAIS, alors que la carte disait le contraire (`step: 0` maintenant).
+- RESTE À L'APPLI SEULE : bilan, film et fiches, photos ; suivre un trait modifié (elle réécrit le plan à l'ouverture) ; un plan de plus de 100 caractères ; semaine, mois, année.
