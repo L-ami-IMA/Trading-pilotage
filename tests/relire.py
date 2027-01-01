@@ -33,7 +33,7 @@ with sync_playwright() as pw:
     p.evaluate("()=>{go('analyses');showA('idz')}"); p.wait_for_timeout(400); p.tap('#deleteA'); p.wait_for_timeout(300); p.tap('#confirmDelA'); p.wait_for_timeout(700); T('supprimée pour de bon, retour à la liste',p.evaluate("!analyses.some(a=>a.id==='idz')") and not vis(p,'#aDetail') and p.evaluate("(async()=>!(await dbGet('analyses','idz')))()")); T('aucune erreur',not e,e); ctx.close()
     # idées pauvres, attente, petite largeur
     ctx,p,e=opened(b,'calme',360,640); 
-    for o,mots in (({'aNextKind':'','aScenario':'','aReading':'','aNote':'','images':[],'f':None,'updates':[],'uts':{}},('Rien d’écrit','pas encore de niveaux','Reprendre cette idée')),({'aNextKind':'wait','aWaitWhat':'Une vraie réaction','aWaitUntil':'16 h'},('Ce que j’attends','Une vraie réaction','16 h')),({'aScenario':'Une phrase sans libellé'},('Une phrase sans libellé','Scénario principal'))):
+    for o,mots in (({'aNextKind':'','aScenario':'','aReading':'','aNote':'','images':[],'f':None,'updates':[],'uts':{}},('Rien d’écrit','sans niveaux','Reprendre cette idée')),({'aNextKind':'wait','aWaitWhat':'Une vraie réaction','aWaitUntil':'16 h'},('Ce que j’attends','Une vraie réaction','16 h')),({'aScenario':'Une phrase sans libellé'},('Une phrase sans libellé','Scénario principal'))):
         p.evaluate(MK,o); p.evaluate("showA('idz')"); p.wait_for_timeout(350); t=p.inner_text('#aDetail .av'); T('360 px : '+mots[0],all(m in t for m in mots) and p.evaluate("document.documentElement.scrollWidth")<=360,t[:300]); p.evaluate("closeDetail($('aDetail'))"); p.wait_for_timeout(250)
     T('aucune erreur (idées pauvres)',not e,e); ctx.close()
     # idée suivie d'une position ; fiche d'une position avec ses UT

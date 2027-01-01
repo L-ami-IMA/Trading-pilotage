@@ -14,7 +14,7 @@ auto="(()=>{const t=trades.find(t=>t.auto);return t?{src:t.source,sl:t.tStop,tp:
 MK="""async o=>{const m0=Math.floor(Date.now()/6e4)-o.ago,K=o.pts;__FK.wig=o.wig??2;const h=n=>{const s=Math.sin(n*12.9898)*43758.5453;return s-Math.floor(s)};
  __FK.path=o.none?()=>NaN:t=>{const x=t-m0;let i=0;while(i<K.length-1&&K[i+1][0]<=x)i++;const a=K[i],b=K[Math.min(i+1,K.length-1)];const f=b[0]>a[0]?Math.max(0,Math.min(1,(x-a[0])/(b[0]-a[0]))):0;return a[1]+(b[1]-a[1])*f+(h(t)-.5)*(o.n??2)};
  const at=m=>new Date((m0+m)*6e4).toISOString(),t={...trades.filter(isClosed)[0],id:'film1',tInstrument:'DAX',tDirection:o.d>0?'Achat':'Vente',tEntryActual:String(o.e),tExitActual:String(o.x),tStop:o.s?String(o.s1||o.s):'',stopInit:o.s?String(o.s):'',tTarget:o.tp?String(o.tp):'',tLotActual:'1',source:'prep',ct:null,film:null,updated:new Date().toISOString(),tExecAt:at(0),tExitAt:at(o.dur),closedAt:at(o.dur),exitm:{how:o.how},close:{pnl:String((o.x-o.e)*o.d),plan:o.plan||'yes'},stopLog:o.log?[{at:at(o.log),from:String(o.s),to:String(o.s1)}]:[]};t.snapshot={preExec:true,takenAt:at(-60),fields:{tStop:t.stopInit,tTarget:t.tTarget,tLotPlan:'1',tDirection:t.tDirection,tEntryPlan:t.tEntryActual}};
- delete FM.D.film1;await dbPut('meta',{id:'film-film1',sig:'x'});await dbPut('trades',t);upsert(trades,t);go('journal');showT('film1',false,'read')}"""
+ delete FM.D.film1;await dbPut('meta',{id:'film-film1',sig:'x'});await dbPut('trades',t);upsert(trades,t);go('journal');await new Promise(r=>setTimeout(r,260));showT('film1',false,'read')}"""
 F="trades.find(t=>t.id==='film1').film"
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')

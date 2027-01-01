@@ -1,11 +1,12 @@
 # Où on en est
 
 > Seulement le présent. On remplace, on n'empile pas. Le passé : `historique.md`.
-> Mis à jour le 31/12/2026.
+> Mis à jour le 01/01/2027.
 
 ## En service
 
 - Appli : `trading-v33`, publiée le 31/12 vers minuit, identique à la bêta : fermée à la main, le suiveur continue dans le film pendant 24 h (`ecrans.md`, « LE SUIVEUR CONTINUE SANS TOI »). Avant, v32 (vers 22 h) : qui fait la suite d'un « BE puis suiveur », curseurs du scalp, film en direct, pourcentages expliqués, silhouettes des UT. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- **Dans la bêta, pas encore publié (01/01)** : relevé d'incohérences sur tous les écrans, à sa demande (utilisation, affichage, écriture, navigation). Détail : `ecrans.md`, « RETROUVER SA PLACE ». Essayé ici seulement, lui demander avant de publier.
 - À revoir par lui (v33) : son BTC du 31/12, fermé à la main à 22 h 07 (+2,6 R, stop alors à +1,16 R), premier vrai cas : où son suiveur l'aurait-il sorti ? Tranché au plus tard le 1er janvier à 22 h 07.
 - À revoir par lui (v32), tout essayé ici seulement : sur son BTC ouvert, la carte dit-elle « cTrader le fait suivre » et le graphique avance-t-il ? « Break even » et « Stop / TP » trop bas dans la fiche ? Scalp : la moitié au lancement, puis la même place en changeant de durée. Silhouettes dans Préparer : reconnaît-il ses vraies UT d'un coup d'œil, assez de détail, trop ?
 - À revoir par lui (v31) : le volet se referme 4 s après son dernier toucher, trop court, trop long ? Ses scalps du 30/12, reclassés à la première synchro ?
@@ -144,6 +145,7 @@ Tant que C à G n'ont pas marché en vrai, il ne doit pas compter dessus.
 
 ## Décisions qui lui appartiennent
 
+- Vu le 01/01, rien changé : une position encore OUVERTE chez cTrader montre déjà, dans sa fiche, « Comment la position s'est clôturée ? » (Sortie) et « Plan respecté ? » (Bilan). Les cacher jusqu'à la clôture ? À lui de dire.
 - Trouvé en écrivant le guide (30/12, rejoué), RIEN n'a été changé, à lui de choisir :
   · Après une perte : version complète pendant 60 min (`loss`), mais « Séquence à risque » dure 120 min. Entre les deux, le bandeau dit « Contexte calme » et la question dit « Il y a 90 min : perte ».
 

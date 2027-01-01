@@ -20,6 +20,16 @@
   · FILM : sa place est gardée pendant qu'il arrive (`fmH`, la hauteur du dernier) ; la suite de la fiche descendait de 330 px sous le doigt.
   · Aucun texte sous 12 px, aucune touche sous 40 px (petits écrans : la même surface), sauf les commandes serrées du graphique et du ticket. « : » jamais en début de ligne : espace insécable (`\u00a0`) dans les phrases.
 
+- RETROUVER SA PLACE, MÊMES MOTS (01/01, sa demande : « incohérences d'utilisation, d'affichage, d'écriture et de navigation »). Essai : `tests/retrouver.py`.
+  · RETOUR : une fiche ou une idée ouverte depuis l'Accueil, Évolution ou Préparer y ramène en UN retour, à la même hauteur (`navDetail`, `navBack`, 08 ; `history.state.from`). Avant : la liste du Journal, puis un deuxième retour. Le bouton dit « Retour » dans ce cas, « Liste » depuis le Journal. Toute nouvelle fermeture voulue par lui = `navBack`, pas `closeDetail`.
+  · RÉPONSES PAS ENREGISTRÉES (`89-reponses.js`) : une fiche quittée sans « Enregistrer » perdait tout sans le dire. Gardées à part, remises à la réouverture, champ par champ, sauf si la fiche a changé entre-temps. La fiche elle-même n'est jamais écrite sans lui.
+  · PAS ENCORE PRISE : le bouton du bas dit « Modifier la préparation » (avant : « Compléter le bilan »). « Aller plus loin » n'est plus montré en lecture : rien ne s'y enregistrait.
+  · DEUX CHIFFRES POUR UNE LIGNE D'ARRÊT : Réglages disait −750 €, l'Accueil −300 € (droit d'exposition). Réglages ajoute « Aujourd'hui, à … ».
+  · MON ÉTAT : « tendu » était écrit en face de 5, qui est « Calme ». Chaque mot est à la hauteur de sa zone (`stateKey`), et le mot allumé est celui du titre.
+  · « Ai-je un vrai avantage ? Forte proba… Casino » restait dans la fiche d'une position sans confrontation : remplacé par les faits du graphique (il ne veut pas noter une probabilité).
+  · MOTS : « Stop » partout, plus « SL » (« TP » reste) ; « Plan respecté ? Oui / En partie / Non » aux trois endroits ; « Lecture gardée, sans niveaux » aux quatre ; « Support ou résistance », « Triangle ou biseau » ; « Version courte » et non « Contexte calme » dans la Confrontation (l'en-tête pouvait dire « 2 situations » juste au-dessus). Stop, Entrée, Objectif dans cet ordre aussi pour les idées de l'Accueil et les ordres qui attendent.
+  · AFFICHAGE : barre de Préparer qui sortait de l'écran sur une fiche rouverte ; « Annuler » du graphique posé sur la liste des marchés ; consigne posée sur « Vue D1 » ; « Touche une tendance » dans l'étape Trade ; € et milliers manquants ; « 27 % » dit de quoi.
+
 ## Le « ? » et le guide
 
 - LE GUIDE (30/12, sa demande du 29/12 : « une partie bien intégrée et une partie hors app avec des explications et des captures »). Deux niveaux, jamais mélangés :
