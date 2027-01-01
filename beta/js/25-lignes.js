@@ -692,7 +692,10 @@ async function lnExact(cid, po) {
   if (mS || mT) await ordAmendPos(id, { ...(mS ? { sl: q.sl } : {}), ...(mT ? { tp: q.tp } : {}), back: 1 });
 }
 /* juste avant tout envoi : désarmée ou terminée entre-temps = rien ne part */
-function lnGuard(s) { if (LN.off[s.sid] || !lnActive((CT.orLines || {})[s.sid])) throw new Error('Entrée désarmée : rien n’est parti.'); if ([s.cid, s.rcid, s.pk].some(k => lnPosOf(k))) throw new Error('Elle vient de se déclencher : rien n’est renvoyé.'); /* une position porte déjà son nom (le robot vient d'entrer) : à la porte de CHAQUE envoi (29/12) */ }
+function lnGuard(s) { if (LN.off[s.sid] || !lnActive((CT.orLines || {})[s.sid])) throw new Error('Entrée désarmée : rien n’est parti.'); if ([s.cid, s.rcid, s.pk].some(k => lnPosOf(k))) throw new Error('Elle vient de se déclencher : rien n’est renvoyé.'); /* une position porte déjà son nom (le robot vient d'entrer) : à la porte de CHAQUE envoi (29/12) */
+  const mine = x => { const q = (CT.orSent || {})[ordCid(x)]; return !!q && q.ln === s.sid; }; /* et la même question sans se fier au nom (1/1) : quoi que ce soit de CETTE entrée, vivant chez cTrader = rien ne part */
+  if (Object.values(OR.pos).some(mine)) throw new Error('Elle est déjà partie : rien n’est renvoyé.'); if (Object.values(OR.ord).some(mine)) throw new Error('Elle a déjà un ordre chez cTrader : rien n’est renvoyé.');
+}
 /* cTrader refuse d'emblée (marge, stop trop près…) : nouvel essai dans 2, 10 puis 30 min, ou dès qu'une position se ferme (de la marge en moins de prise), et c'est dit.
    Marché fermé = chaque minute ; occupé un instant = 20 s. Avant (29/12) : le même ordre repartait toutes les 15 s, en silence (FTMO : 2 000 demandes par jour) */
 const lnNo = s => s.koT > Date.now() && Object.keys(OR.pos).length >= (s.koP || 0);

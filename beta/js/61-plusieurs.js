@@ -32,7 +32,7 @@ function mlSay(m) {
 /* carte repliée : ce qui réclame une décision, ou change la suite, reste écrit sur la ligne */
 const mlDuo = k => { const L = duoOf(k).filter(gfLive); return L.length ? `<span class="ml-n">Une seule des deux, avec ${L.map(x => gfNm(x)).join(' et ')}</span>` : ''; };
 function mlNote(m) {
-  if (!m.pos) return ''; const po = OR.pos[m.pos], pil = (CT.orPil || {})[m.pos], H = hxOfPos(po), bad = (pil && pil.alert) || FO.note[m.pos] || (m.t && trailOf(m.t) && !pil && !po.trailingStopLoss && !ordPosPlan(po) ? 'Ton plan de sortie n’est pas appliqué' : '');
+  if (!m.pos) return ''; const po = OR.pos[m.pos], pil = (CT.orPil || {})[m.pos], H = hxOfPos(po), bad = (DB2.pos[m.pos] && 'En double : la même entrée est partie deux fois') || (pil && pil.alert) || FO.note[m.pos] || (m.t && trailOf(m.t) && !pil && !po.trailingStopLoss && !ordPosPlan(po) ? 'Ton plan de sortie n’est pas appliqué' : '');
   return `${bad ? `<span class="ml-n w">${esc(bad)}</span>` : ''}${H && H.due ? `<span class="ml-n">Fermée au plus tard ${gfClk(H.due)}</span>` : ''}`;
 }
 const mlNow = m => { const p = m.d * (m.px - m.e); return !Number.isFinite(p) ? '—' : m.R > 0 ? `${p >= 0 ? '+' : '−'}${frN(Math.abs(p / m.R), 1)} R` : `${p >= 0 ? '+' : '−'}${ordFmt(Math.abs(p), Math.abs(p) >= 10 ? 0 : 1)} pts`; };

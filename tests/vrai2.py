@@ -243,6 +243,25 @@ def _(b):
         n=p.evaluate(PAR); T(f'31 armée pendant que la surveillance passe ({ms} ms d’attente) : un seul plan chez le robot',n==1,(n,p.evaluate("Object.values(CT.orLines).map(s=>[s.state,s.robot,s.msg])"),p.evaluate("OT&&[OT.state,OT.errMsg]")))
         p.evaluate("()=>{__FK.path=()=>24297;__FK.px=24297;for(let i=0;i<32;i++)__RB.tick()}"); p.wait_for_timeout(1200); T('… et une seule position',p.evaluate("Object.keys(__FK.pos).length")==1,p.evaluate(OUV)); p.context.close()
 
+@cas('32')
+def _(b):
+    # le filet : peu importe d'où vient le doublon, il ne reste qu'un ordre par entrée
+    ETAT="""async o=>{const n=Date.now(),at=new Date(n-6e5).toISOString(),td=c=>({symbolId:101,volume:100,tradeSide:1,openTimestamp:n-6e5,comment:'TP-app '+c}),od=(i,c)=>({orderId:i,tradeData:td(c),orderType:2,orderStatus:1,limitPrice:24200,stopLoss:24170,takeProfit:24260,clientOrderId:c}),sn=ln=>({at,fid:'',inst:'DAX',d:1,lot:1,sl:24170,tp:24260,exit:{m:'tp'},kind:'line',ln});
+     const li=(sid,cid,i)=>({sid,inst:'DAX',side:1,lot:1,kind:'touch',ut:'H1',minN:0,state:'placed',at,armT:n-6e5,exp:n+72e5,symId:101,geo:{type:'h',id:'h1',ut:'H1',a:{p:24200,t:n-4*36e5},tol:5},did:'h1',slD:30,slD0:30,tpD:60,exit:{m:'tp'},orderId:String(i),cid,ordPx:24200,gtd:n+72e5});
+     await ordC();await ordReconcile();const S={},A={};for(const [i,c,ln] of o.ord){__FK.ord[i]=od(i,c);S[c]=sn(ln)}for(const [sid,c,i] of o.li)A[sid]=li(sid,c,i);for(const [i,c,ln] of o.pos||[]){__FK.pos[i]={positionId:i,tradeData:td(c),price:24200,stopLoss:24170,takeProfit:24260,positionStatus:1};S[c]=sn(ln)}await ctSave({orSent:S,orLines:A});await ordReconcile()}"""
+    O="Object.keys(__FK.ord).filter(i=>/^TP-app/.test(__FK.ord[i].tradeData.comment)).map(Number)"
+    for nom,o,reste in (('deux ordres pour une entrée : reste celui que l’appli suit, même s’il est le plus récent',{'ord':[[71,'aa1','L1'],[72,'aa2','L1']],'li':[['L1','aa2',72]]},[72]),
+      ('deux entrées jumelles armées exprès : on n’y touche pas',{'ord':[[71,'aa1','L1'],[72,'aa2','L2']],'li':[['L1','aa1',71],['L2','aa2',72]]},[71,72]),
+      ('entrée déjà partie : l’ordre en trop s’en va, la position reste',{'ord':[[71,'aa1','L1']],'li':[['L1','aa1',71]],'pos':[[701,'aa2','L1']]},[]),
+      ('ordre oublié, sa ligne en suit un autre : retiré',{'ord':[[71,'aa1','L1'],[72,'aa2','L1'],[73,'aa3','L1']],'li':[['L1','aa1',71]]},[71]),
+      ('reste d’un remplissage en partie : il n’est pas un doublon',{'ord':[[71,'aa1','L1']],'li':[['L1','aa1',71]],'pos':[[701,'aa1','L1']]},[71])):
+        p=page(b); p.evaluate(CALME); p.evaluate(ETAT,o); p.wait_for_timeout(3800); x=p.evaluate(O); T('32 '+nom,x==reste and p.evaluate("Object.keys(__FK.pos).length")==len(o.get('pos',[])),(x,p.evaluate("__T"))); p.context.close()
+    p=page(b); p.evaluate(CALME); p.evaluate(ETAT,{'ord':[],'li':[],'pos':[[701,'aa1','L1'],[702,'aa2','L1']]}); p.wait_for_timeout(3500); s=p.evaluate("__T.filter(x=>/Deux positions pour une seule/.test(x)).length"); p.evaluate("ordOpen({tab:'pos'})"); p.wait_for_timeout(900); T('32 déjà deux positions : dit une fois, rien n’est fermé, écrit sur les deux lignes',s==1 and p.evaluate("Object.keys(__FK.pos).length")==2 and p.inner_text('#orMain').count('En double')==2,(s,p.inner_text('#orMain')[:300])); p.context.close()
+    p=page(b); p.evaluate(CALME); p.evaluate(ETAT,{'ord':[[71,'aa1','L1']],'li':[['L1','aa1',71]]}); r=p.evaluate("()=>{try{lnGuard({...CT.orLines.L1});return ''}catch(e){return e.message}}"); T('32 la porte de chaque envoi : un ordre de cette entrée est vivant, rien d’autre ne part','déjà un ordre' in r,r); p.context.close()
+    # le vieux défaut remis exprès : les protections d'avant enlevées, le filet seul suffit
+    p=page(b,extra='\n'+MI); p.evaluate("()=>{__FK.still=true;__FK.path=()=>24340;__FK.px=24340;__FK.wig=.5;__RB.start();return ordC().then(()=>ordReconcile())}"); p.wait_for_timeout(1000); ligne(p); p.wait_for_timeout(1500)
+    p.evaluate("()=>{const s=CT.orLines.z1,x={...s,robot:false,orderId:'',cid:'',pk:''};CT.orLines={...CT.orLines,z1:x};const g=lnGuard;lnGuard=()=>{};return lnRobotPut(x).finally(()=>{lnGuard=g})}"); n=p.evaluate(PAR); p.wait_for_timeout(3500); m=p.evaluate(PAR); p.evaluate("()=>{__FK.path=()=>24297;__FK.px=24297;for(let i=0;i<32;i++)__RB.tick()}"); p.wait_for_timeout(1000); T('32 le défaut remis exprès : deux plans, puis un seul, puis une seule position',n==2 and m==1 and p.evaluate("Object.keys(__FK.pos).length")==1,(n,m,p.evaluate(OUV))); p.context.close()
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for n,f in C.items():
