@@ -155,6 +155,7 @@ function ordHb() {
 const ordRobotAlive = () => !!ordRobot();
 const ordRobotFol = () => (ordRobot() || {}).v >= 3; /* robot v3 : fait aussi suivre leur ligne au stop et à l'objectif */
 const ordRobotCut = () => (ordRobot() || {}).v >= 4; /* robot v4 : respecte la ligne d'arrêt du jour appli fermée (48-ligne-arret.js) */
+const ordRobot11 = () => (ordRobot() || {}).v >= 11; /* robot v11 : la ligne d'arrêt monte appli fermée, réserve les jours protégés, suiveur « une fois en gain », sortie ajoutée après l'entrée, doublons */
 const ordRobot10 = () => (ordRobot() || {}).v >= 10; /* robot v10 : durée à la minute, une entrée se retire quand le biseau de son stop finit (25, 64) */
 const ordRobot9 = () => (ordRobot() || {}).v >= 9; /* robot v9 : le stop reste sur sa ligne, le lot baisse, comme l'appli */
 const ordRobot8 = () => (ordRobot() || {}).v >= 8; /* robot v8 : mêmes règles de « Cassure » que l'appli (distance, retour, retard, prix fixes) et raison de ses retraits */
@@ -164,7 +165,7 @@ function ordRobotNote() { rbNote(); if (ordRobotAlive() && Date.now() - toTs(CT.
 function ordRobotHtml() {
   const r = ordRobot();
   if (r && Date.now() - r.at > OR_HB_SOON) { const m = Math.round((Date.now() - r.at) / 6e4); return `<div class="or-robot wait">${cvIc('cloud')}<span><b>Robot en retard</b><small>Pas de nouvelle depuis ${m} min. Il garde tes entrées. Toujours rien dans ${Math.max(1, Math.ceil((r.at + OR_HB_LATE - Date.now()) / 6e4))} min : l’appli les reprend.</small></span></div>${rbTillHtml()}`; }
-  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 10 ? `. Mise à jour à faire (version 10) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', r.v < 6 ? 'ta réserve' : '', r.v < 8 ? 'les règles de Cassure' : '', r.v < 9 ? 'le stop qui reste sur sa ligne' : '', 'la fin d’un biseau à la minute près'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
+  if (r) { const m = Math.max(0, Math.round((Date.now() - r.at) / 6e4)); return `<div class="or-robot ok">${cvIc('cloud')}<span><b>Robot en marche</b><small>Vu il y a ${m < 1 ? 'moins d’1 min' : m + ' min'}, il surveille même appli fermée${r.v < 11 ? `. Mise à jour à faire (version 11) : ${[r.v < 3 ? 'stop et TP sur leur ligne' : '', r.v < 4 ? 'ta ligne d’arrêt' : '', r.v < 5 ? 'jours fériés, une seule des deux, sortie à l’heure, filet' : '', r.v < 6 ? 'ta réserve' : '', r.v < 8 ? 'les règles de Cassure' : '', r.v < 9 ? 'le stop qui reste sur sa ligne' : '', r.v < 10 ? 'la fin d’un biseau à la minute près' : '', 'ta ligne d’arrêt qui monte, et toutes tes sorties appli fermée'].filter(Boolean).join(', ')}` : ', ta ligne d’arrêt, tes garde-fous et ta réserve compris'}</small></span></div>${rbTillHtml()}`; }
   const h = ordHb(); if (h) return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot muet</b><small>Plus de nouvelles depuis ${Math.round((Date.now() - h.at) / 6e4)} min. L’appli surveille tant qu’elle est ouverte. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
   if (!CT.robotSeen || !OR.c || OR.rec !== OR.gen) return '';
   return `<div class="or-robot bad">${cvIc('cloud')}<span><b>Robot arrêté</b><small>Rien ne se passe appli fermée. Relance-le dans cTrader : Algo, TradingPilotage, ▶ cloud.</small></span></div>`;
@@ -181,13 +182,15 @@ function ordPlanOf(c) {
   if (!m) { const L = / L[tbrTBR]\d+[5fh3]\/[^/]*\/[^/]*\/[^/]*\/[^/]*\/([\d.]+)[fl]?\/[^/]*\/([bt])([\d.]+),([\d.]+),([\d.]+)\//.exec(c); if (L) m = [0, L[2], L[3], L[4], L[5], L[1]]; }
   return m ? { m: m[1], be: +m[2], at: +m[3], d: +m[4], R: +m[5] } : null;
 }
+/* sortie ajoutée APRÈS l'entrée (01/01, robot v11) : elle n'est pas dans l'ordre, elle est dans une marque « TP-sortie <position> <b|t>,BE,act,dist,R » (`gfMarks`) */
+function ordPlanMark(po) { const pre = `TP-sortie ${po.positionId} `, m = Object.values(OR.ord).filter(o => ordCmt(o).startsWith(pre)).pop(), p = m && ordPlanOf(' x=' + ordCmt(m).slice(pre.length)); return p ? { ...p, mark: 1 } : null; }
 /* le même, avec 1 R = la vraie distance à l'entrée. Une entrée posée par le robot garde dans son commentaire celle de l'armement ; si le stop a suivi sa ligne, la v9 écrit la vraie : « TP-suit <cid> R=<points> » */
 function ordPlanPo(po) {
-  const c = ordCmt(po), p = ordPlanOf(c); if (!p || / x=/.test(c)) return p; const cid = ordCid(po), m = Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} R=`));
+  const c = ordCmt(po), p = ordPlanOf(c); if (!p) return ordPlanMark(po); if ( / x=/.test(c)) return p; const cid = ordCid(po), m = Object.values(OR.ord).find(o => ordCmt(o).startsWith(`TP-suit ${cid} R=`));
   let R = m ? Number(ordCmt(m).split('R=')[1]) : NaN; if (!(R > 0) && ordRobot9()) { /* marque pas encore écrite */ const s = Object.values(CT.orLines || {}).find(x => x.cid === cid || x.rcid === cid), t = Number((po.tradeData || {}).openTimestamp) || Date.now(); if (s) try { R = s.state === 'filled' ? ordNum(s.slD) : lnLkDist(s, lnAt(lnGeo(s), t, s.inst), t).slD || ordNum(s.slD); } catch { } }
   return R > 0 && Math.abs(R / p.R - 1) > .1 ? { ...p, R } : p;
 }
-const ordPosPlan = po => { const p = ordPlanPo(po); return p && !(p.m === 't' && p.d <= 1) ? p : null; };
+const ordPosPlan = po => { const p = ordPlanPo(po); return p && (p.mark || !(p.m === 't' && p.d <= 1)) ? p : null; };
 const ordStopMarkOf = posId => Object.values(OR.ord).find(o => ordIsStopMark(o) && ordCmt(o).slice(8).trim() === String(posId));
 /* ordre garé (volume minimum, très loin du prix) : battement, marque, porteur d'une entrée sur ligne */
 async function ordParkSend(S, side, slD, extra) {
@@ -1247,7 +1250,8 @@ async function ordPosAct(a, posId, b) {
   if (a === 'edrm') { OR.edit.tp = ''; ordRenderPos(); return; }
   if (a === 'chart' && mlOnGraph(posId)) return;
   if (a === 'chart') { const S = OR.spec[Number(po.tradeData.symbolId)]; if (S) { if (!CV.on) chartOpen(); if (CV.inst !== S.inst) cvSet(S.inst, CV.ut); if (OT) OT.compact = true; $('orPanel').classList.add('compact'); } return; }
-  if (a === 'pilot') { const t = ordFicheOf(posId); if (!t || !trailOf(t)) return; const P = { ...(CT.orPil || {}) }, X = exitPlanOf(t); P[posId] = ordPilRec(X.mode === 'trail' ? { m: 'trail', d: X.dist } : { m: 'betrail', be: X.be, at: X.act }, sgn(t.tDirection), Number(po.price), num(t.stopInit || t.snapshot?.fields?.tStop || t.tStop), t.id, Number(po.tradeData.symbolId)); await ctSave({ orPil: P }); toast('🤖 Pilote activé pour ce plan.'); ordPilotCatchUp().catch(() => { }); ordRenderPos(); return; }
+  if (a === 'pilot') { const t = ordFicheOf(posId); if (!t || !trailOf(t)) return; const P = { ...(CT.orPil || {}) }, X = exitPlanOf(t); P[posId] = ordPilRec(X.mode === 'trail' ? { m: 'trail', d: X.dist } : { m: 'betrail', be: X.be, at: X.act }, sgn(t.tDirection), Number(po.price), num(t.stopInit || t.snapshot?.fields?.tStop || t.tStop), t.id, Number(po.tradeData.symbolId)); P[posId].step = 0; /* ajoutée après l'entrée : même un suiveur 1 R reste à démarrer. Avant (01/01), noté « fait » d'office : il ne partait jamais, et la carte disait le contraire */ await ctSave({ orPil: P });
+    { const m = ordStopMarkOf(posId); if (m) { ordKoOff(m.orderId); await ordCut(m).catch(() => { }); } } /* « arrêter » d'avant : le robot doit de nouveau lire le plan */ const rb = ordRobot11() && await gfPut(`TP-sortie ${posId} `); toast(rb ? 'Sortie confiée au robot : même appli fermée.' : 'Sortie activée. Garde l’appli ouverte : c’est elle qui l’applique.'); ordPilotCatchUp().catch(() => { }); ordRenderPos(); return; }
   if (a === 'unpilot') {
     if (!await ordPlanStop(posId)) { ordRenderPos(); return; }
     toast('Pilote arrêté : ta sortie est à toi.'); ordRenderPos(); return;

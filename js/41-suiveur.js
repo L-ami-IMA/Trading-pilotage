@@ -4,12 +4,12 @@
    En perte, le prix est près du stop : le suiveur partait donc d'autant plus serré que la position allait mal.
    Maintenant : un toucher ouvre un réglage, rien ne part avant l'appui maintenu.
    · UN réglage, la distance en points ; UN choix, « une fois en gain » (défaut en perte) ou « dès maintenant ».
-   · Une fois en gain : démarre quand le gain vaut la distance, donc le stop part de l'entrée, jamais plus loin. L'appli doit être ouverte pour le démarrer.
+   · Une fois en gain : démarre quand le gain vaut la distance, donc le stop part de l'entrée, jamais plus loin. Robot v11 (01/01) : il le démarre, même appli fermée (marque « TP-suiv », 51). Sinon, l'appli doit être ouverte.
    · Ensuite c'est cTrader qui suit, appli fermée comprise. Jamais en arrière. La carte dit où il en est ; « Arrêter » laisse le stop où il est.
    Gardé dans CT.orTrl[posId] = { D, from, at } (en marche) ou { wait: 1, D, at } (en attente) ; dans la fiche : t.trailMan.
    ========================================================================== */
 const trOf = id => ((CT && CT.orTrl) || {})[String(id)] || null;
-async function trPut(id, v) { const A = { ...((CT && CT.orTrl) || {}) }; Object.keys(A).forEach(k => { if (k !== String(id) && !OR.pos[k]) delete A[k]; }); if (v) A[String(id)] = v; else delete A[String(id)]; await ctSave({ orTrl: A }); }
+async function trPut(id, v) { const A = { ...((CT && CT.orTrl) || {}) }; Object.keys(A).forEach(k => { if (k !== String(id) && !OR.pos[k] && !A[k].wait) delete A[k]; }); if (v) A[String(id)] = v; else delete A[String(id)]; await ctSave({ orTrl: A }); }
 const trPts = v => String(+Number(v).toFixed(Math.abs(v) >= 100 ? 0 : Math.abs(v) >= 1 ? 1 : 5)).replace('.', ',') + ' pts';
 /* tout ce qu'il faut savoir de la position, au prix de maintenant */
 function trCtx(id) {
@@ -32,7 +32,7 @@ function trInfo() {
   if (!(D > 0)) return { C, miss: 'Écris une distance' };
   if (D < C.min - 1e-9) return { C, miss: `Trop serré : ${trPts(C.min)} au moins` };
   if (T.when === 'gain') { const at = C.base + C.d * D, go = C.d * (C.px - at) >= 0;
-    if (!go) return { C, D, wait: true, at, say: `Démarre à <b>${F(at)}</b>${C.base === C.e ? `, soit ${trPts(D)} de gain. Ton stop passe alors à l’entrée, puis suit chaque point gagné.` : '. Ton stop suit alors chaque point gagné.'} D’ici là il reste à ${F(C.cur)}.`, note: 'Garde l’appli ouverte pour qu’il démarre. Ensuite cTrader continue seul.' }; }
+    if (!go) return { C, D, wait: true, at, say: `Démarre à <b>${F(at)}</b>${C.base === C.e ? `, soit ${trPts(D)} de gain. Ton stop passe alors à l’entrée, puis suit chaque point gagné.` : '. Ton stop suit alors chaque point gagné.'} D’ici là il reste à ${F(C.cur)}.`, note: ordRobot11() ? 'Le robot le démarre, même appli fermée. Ensuite cTrader continue seul.' : 'Garde l’appli ouverte pour qu’il démarre. Ensuite cTrader continue seul.' }; }
   if (C.gap <= C.min / 2) return { C, miss: 'Le prix touche presque ton stop' };
   const near = D >= C.gap - 10 ** -C.dg / 2, eff = near ? C.gap : D, run = trOf(C.id), sl = near ? C.cur : ordRound(C.px - C.d * D, C.dg);
   if (C.on && near) return { C, miss: run && Math.abs(run.D - D) < C.st / 2 ? 'C’est ton réglage actuel' : `Il ne s’écarte jamais : moins de ${trPts(C.gap)}` }; /* renvoyer le même stop resserrerait la distance chez cTrader */
@@ -83,7 +83,7 @@ async function trApply() {
   const I = trInfo(); if (!I || I.miss) return; const id = I.C.id; if (OR.busy[id]) return;
   OR.busy[id] = 'trail'; OR.trp = null; ordRenderPos();
   try {
-    if (I.wait) { await trPut(id, { wait: 1, D: I.D, at: Date.now() }); await trNote(id, 0, `🪜 Suiveur programmé : ${trPts(I.D)}, une fois en gain`, {}); ordVib(15); toast(`Suiveur programmé : il démarre à ${ordFmt(I.at, I.C.dg)}.`); }
+    if (I.wait) { await trPut(id, { wait: 1, D: I.D, at: Date.now() }); await trNote(id, 0, `🪜 Suiveur programmé : ${trPts(I.D)}, une fois en gain`, {}); const rb = ordRobot11() && await gfPut(`TP-suiv ${id} `); ordVib(15); toast(`Suiveur programmé : il démarre à ${ordFmt(I.at, I.C.dg)}${rb ? ', même appli fermée' : ', appli ouverte'}.`); }
     else { const was = trOf(id); await trSend(id, I.sl, I.D, I.C.on && was && was.from ? was.from : I.C.cur); ordVib([15, 30, 15]); toast(`Suiveur en marche, à ${trPts(I.D)} du prix.`); }
   } catch (e) { toast(ordHuman(e), true); ordVib([60, 40, 60]); }
   finally { delete OR.busy[id]; ordRenderPos(); }
@@ -94,13 +94,27 @@ async function trOff(id) {
   catch (e) { toast(ordHuman(e), true); }
   finally { delete OR.busy[id]; ordRenderPos(); }
 }
-async function trCancel(id) { await trPut(id, null); await trNote(id, 0, '🪜 Suiveur programmé annulé', {}); ordVib(10); toast('Suiveur annulé. Ton stop ne bouge pas.'); ordRenderPos(); }
+async function trCancel(id) { await trPut(id, null); await trNote(id, 0, '🪜 Suiveur programmé annulé', {}); const ok = await gfGone(o => ordCmt(o).startsWith(`TP-suiv ${id} `)); ordVib(10); toast(ok ? 'Suiveur annulé. Ton stop ne bouge pas.' : 'Annulé ici, mais le robot n’est pas encore prévenu. Garde l’appli ouverte, je réessaie.', !ok); ordRenderPos(); }
+const TRW = {}, trMk = id => ordRobot11() && Object.values(OR.ord).some(o => ordCmt(o).startsWith(`TP-suiv ${id} `));
+/* le robot l'a démarré : la fiche le sait aussi */
+async function trSeen(id, w, sl) { await trPut(id, { D: w.D, from: sl, at: Date.now() }); await trNote(id, 0, `🪜 Suiveur démarré à ${trPts(w.D)} du prix, par le robot`, { trailMan: { D: w.D, at: new Date().toISOString() } }); }
+/* démarré PUIS sorti appli fermée : cTrader dit si le stop suivait, la fiche le garde (le film en a besoin). Jamais démarré : plus rien à attendre */
+async function trGone() {
+  if (!dataLoaded || !OR.c || OR.rec !== OR.gen) return;
+  for (const [id, w] of Object.entries((CT && CT.orTrl) || {})) {
+    if (!w.wait || OR.pos[id]) continue; const t = trades.find(x => x.ct && String(x.ct.posId) === id && isClosed(x)), m = ogOf(id); if (!(t && m && m.by) && Date.now() - w.at < 3 * 864e5) continue;
+    if (t && m && m.tr && !t.trailMan) { const at = new Date().toISOString(), u = { ...t, trailMan: { D: w.D, at }, events: [...(t.events || []), { date: at, label: `🪜 Suiveur démarré à ${trPts(w.D)} du prix, par le robot, appli fermée` }], updated: at }; await dbPut('trades', u); upsert(trades, u); }
+    await trPut(id, null);
+  }
+}
+setInterval(() => { trGone().catch(() => { }); }, 6000);
 /* à chaque prix : le suiveur programmé démarre quand le gain vaut sa distance */
 async function trTick(symId) {
   for (const id of Object.keys((CT && CT.orTrl) || {})) {
     const w = trOf(id), C = w && w.wait ? trCtx(id) : null; if (!C || Number(C.po.tradeData.symbolId) !== symId || !Number.isFinite(C.px) || OR.busy[id]) continue;
-    if (C.on) { await trPut(id, { D: w.D, from: C.cur, at: Date.now() }); continue; }
+    if (C.on) { await trSeen(id, w, C.cur); continue; }
     if (C.d * (C.px - C.base) < w.D || Date.now() - (w.last || 0) < 8000 || (w.ko || 0) >= 3) continue;
+    if (trMk(id)) { const t = TRW[id] = TRW[id] || Date.now(); if (Date.now() - t < 15e3) continue; } /* au robot d'abord ; s'il tarde, l'appli le fait */
     OR.busy[id] = 'trail'; const s = ordRound(C.px - C.d * w.D, C.dg), sl = C.d * (s - C.cur) > 0 ? s : C.cur;
     try { await trSend(id, sl, w.D, C.cur); ordVib([15, 30, 15]); toast(`Suiveur en marche : ton stop est à ${ordFmt(sl, C.dg)}.`); }
     catch (e) { const ko = (w.ko || 0) + 1; await trPut(id, { ...w, ko, last: Date.now() }); if (ko === 3) toast('Le suiveur programmé n’a pas pu démarrer : ' + ordHuman(e), true); }
@@ -143,7 +157,7 @@ function trTxt(id) {
     const pr = up > tk && Number.isFinite(C.R) && up / C.R >= .005 ? `, ${rR(up / C.R)} protégé` : '';
     const say = mv > tk ? `Stop avancé de ${trPts(mv)}${own ? '' : up > tk ? ' depuis l’entrée' : ''}${pr}.` : !own && Math.abs(up) <= tk ? 'Stop à ton entrée : il avancera au prochain meilleur prix.' : 'Le stop n’a pas encore bougé.';
     return { on: true, h: 'Suiveur en marche', s: `cTrader le fait suivre${Number.isFinite(D) ? ` à ${trPts(D)} du meilleur prix` : ''}, même appli fermée. ${say}` }; }
-  if (w && w.wait) return { h: (w.ko || 0) >= 3 ? 'Suiveur pas démarré' : 'Suiveur programmé', s: (w.ko || 0) >= 3 ? 'cTrader l’a refusé trois fois. Règle-le à nouveau.' : `Démarre à ${F(C.base + C.d * w.D)}, appli ouverte. Ton stop ne bouge pas d’ici là.` };
+  if (w && w.wait) return { h: (w.ko || 0) >= 3 ? 'Suiveur pas démarré' : 'Suiveur programmé', s: (w.ko || 0) >= 3 ? 'cTrader l’a refusé trois fois. Règle-le à nouveau.' : `Démarre à ${F(C.base + C.d * w.D)}, ${trMk(id) ? 'même appli fermée' : 'appli ouverte'}. Ton stop ne bouge pas d’ici là.` };
   return null;
 }
 function trLine(id) { const x = trTxt(id); return x ? `<div class="or-trl${x.on ? ' on' : ''}">${cvIc('steps')}<span><b>${x.h}</b><small>${x.s}</small></span><button type="button" class="linkbtn" data-p-act="${x.on ? 'trail' : 'trcancel'}" data-pos="${id}">${x.on ? 'Régler' : 'Annuler'}</button></div>` : ''; }

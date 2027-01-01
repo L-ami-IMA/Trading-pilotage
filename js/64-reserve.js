@@ -27,8 +27,10 @@ function rsRoom() {
   return { E, lim: E.lim, unk: E.unk + al.filter(v => !Number.isFinite(v)).length, room: E.lim - E.loss - E.lock - E.eur - E.wait - grow - exSum(al) - exSum(rsAll().filter(r => r.st === 'go').map(rsRisk)) };
 }
 /* LE ROBOT ET LA RÉSERVE UN JOUR PROTÉGÉ : il compte la place depuis zéro, pas depuis le sommet du jour. Il armerait une entrée alors qu'une perte vient de ramener la journée près de son plancher.
-   Ligne montée = l'appli garde la réserve elle-même (même chemin que « robot arrêté »), et lui redonne demain. */
-const rsBot = () => ordRobot6() && pgDayF() === null;
+   Ligne montée = l'appli garde la réserve elle-même (même chemin que « robot arrêté »), et lui redonne demain.
+   Robot v11 (01/01) : il connaît la règle (fin de « TP-ligne », `arUpTxt`) et compte comme l'appli. « Désarmer à la ligne d'arrêt » éteint = pas de règle envoyée, donc comme avant. */
+const rsUp = () => ordRobot11() && CT.lineCut !== false && pgAll().on;
+const rsBot = () => ordRobot6() && (pgDayF() === null || rsUp());
 const rsRoomC = () => { const k = dataRev; return RS.C && RS.C.k === k && Date.now() - RS.C.at < 700 ? RS.C.v : (RS.C = { at: Date.now(), k, v: rsRoom() }).v; };
 const rsRisk = r => { const pv = exPv(r.inst), v = (r.kind === 'px' ? Math.abs(r.px - r.sl) : ordNum(r.ln.slD0)) * r.lot * pv; return v > 0 ? v : NaN; };
 /* « une seule des deux » : liens gardés par numéro de réserve (« r:… »), stables d'un armement à l'autre */
@@ -267,7 +269,7 @@ async function rsPull(r) {
 }
 async function rsGive(r) {
   ordGate();
-  const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side, f = v => String(+(+v).toFixed(6)), now = Date.now(), cid = 'v' + now.toString(36).slice(-2) + Math.random().toString(36).slice(2, 5), risk = rsRisk(r); if (!(risk > 0)) return;
+  const S = await ordSpecById(r.symId), dg = ordDg(S), d = r.side, f = v => String(+(+v).toFixed(6)), now = Date.now(), cid = ordTwinCid('v', r.id), risk = rsRisk(r); if (!(risk > 0)) return;
   const R = ` R${f(risk.toFixed(risk < 10 ? 2 : 0))}`, line = !!r.ln, low = line ? d > 0 : (d > 0) !== !!r.stp, D0 = line ? r.ln.slD0 : Math.abs(r.px - r.sl), sid = line ? 'ln' + now.toString(36) + Math.random().toString(36).slice(2, 5) : '', s = line ? { ...r.ln, slD: r.ln.slD0, sid, fid: r.fid } : null; let cm;
   if (line) { await fmFor(r.inst, lnGeo(s), ...lkGeos(s)); cm = lnPlanFit(s, cid, 100 - R.length); }
   else cm = `TP-app ${cid}${ordExitTok(r.exit, D0)} P=${r.stp ? 's' : 'l'},${f(r.px)},${f(r.sl)},${r.exit.m === 'tp' && r.tp > 0 ? f(r.tp) : ''},${f(r.lot)},${Math.floor(r.at / 6e4).toString(36)}${rsFinM(r) ? ',' + rsFinM(r).toString(36) : ''}`;
@@ -330,9 +332,10 @@ function rsMarkTxt() {
   const k = todayKey(), out = t => !(t.ct && t.ct.posId), away = trades.filter(t => isClosed(t) && out(t) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0), n = trades.filter(t => isExec(t) && out(t) && dayOf(execTsOf(t)) === k).length; /* pris ailleurs : le robot ne le voit pas */
   const mp = dayMaxPos(), mx = mp ? mp - n : 0; if (mp && mx <= 0) return ''; const open = trades.some(t => isExec(t) && !isClosed(t) && out(t)); if (open) return ''; /* une position ouverte hors de cTrader : il ne pourrait pas compter la place */
   const un = Math.max(isRed(acts[0]) ? toTs(acts[0].date) + cfgN('pause') * 6e4 : 0, (x => x ? x + cfgN('lossPause') * 6e4 : 0)(rsLossAt(out))), l = lim + Math.min(0, away); if (!(l > 0)) return '';
-  let t = `TP-place ${+l.toFixed(2)},${mx},${cfgN('lossPause')},${cfg0('streak')}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(un > Date.now() ? Math.ceil(un / 6e4) : 0).toString(36)}/`; L.forEach((r, i) => { const x = (i ? '.' : '') + r.cid; if (t.length + x.length <= 100) t += x; }); return t;
+  let t = `TP-place ${+l.toFixed(2)},${mx},${cfgN('lossPause')},${cfg0('streak')}${rsUp() ? ',1' : ''}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(un > Date.now() ? Math.ceil(un / 6e4) : 0).toString(36)}/`; L.forEach((r, i) => { const x = (i ? '.' : '') + r.cid; if (t.length + x.length <= 100) t += x; }); return t;
 }
 async function rsMark() {
+  if (rsUp()) { const r = rsAll().find(x => x.rob); if (r) await arMark(await ordSpecById(r.symId)).catch(() => { }); } /* la règle de sa ligne d'arrêt d'abord : sans elle, le robot v11 n'arme rien */
   const mine = CT.rsMk || [], M = Object.values(OR.ord).filter(o => /^TP-place /.test(ordCmt(o)) && mine.includes(ordCmt(o))), t = rsBot() ? rsMarkTxt() : ''; let ok = t && M.find(o => ordCmt(o) === t);
   if (t && !ok) { const r = rsAll().find(x => x.rob), Z = await ordSpecById(r.symId), q = ordQuote(Z.id); if (!(q.bid > 0)) { await ordSubNeeded(); return; } await ctSave({ rsMk: [...mine, t].slice(-6) }); const e = new Date(); e.setHours(26, 0, 0, 0); const R = await ordParkSend(Z, 1, Math.max(10 ** -ordDg(Z) * 100, q.bid * .02), { comment: t, timeInForce: 1, expirationTimestamp: e.getTime() }); ok = R.order || {}; }
   for (const o of M) if (!ok || String(o.orderId) !== String(ok.orderId)) await gfDrop(o); /* la nouvelle d'abord */

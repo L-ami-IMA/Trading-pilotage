@@ -76,7 +76,12 @@ const arIsCap = o => /^TP-ligne /.test(ordCmt(o)), arIsCut = o => /^TP-coupe /.t
 function arBaseLine() { const l0 = cfg0('loss'), d = cfg0('riskDef'), mp = cfg0('maxPos'); let x = 0; try { x = (expoLadder() || {}).eur || 0; } catch { } const per = d > 0 && x > 0 ? Math.min(d, x) : d || x, l = l0 > 0 ? (d > 0 && per > 0 && per < d ? l0 * per / d : l0) : 0, w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l || w; }
 function arCapTxt() {
   const n = v => String(+v.toFixed(2)), F = pgDayF(), k = todayKey(), at = arHitAt(), away = trades.filter(t => isClosed(t) && !(t.ct && t.ct.posId) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0); /* prises ailleurs : le robot ne les voit pas. Ligne montée au-dessus de zéro = montant négatif : « arrêter quand la perte atteint −100 » = quand il ne reste que 100 de gain. Le robot (v4 et plus) compte déjà juste ainsi */
-  return `TP-ligne ${n(F === null ? Math.max(0, dayStopLine() + away) : away - F)},${n(Math.max(0, Math.min(arBaseLine(), pgNextEur())))}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(at ? Math.ceil(at / 6e4) : 0).toString(36)}`;
+  return `TP-ligne ${n(F === null ? Math.max(0, dayStopLine() + away) : away - F)},${n(Math.max(0, Math.min(arBaseLine(), pgNextEur())))}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(at ? Math.ceil(at / 6e4) : 0).toString(36)}${ordRobot11() ? arUpTxt(away) : ''}`;
+}
+/* la règle qui fait monter la ligne, pour le robot v11 : « /<respiration>,<part gardée>,<ligne déjà montée à>,<clôtures connues jusqu'à, min b36>,<pris ailleurs>,<ligne d'arrêt du jour> ». Les robots d'avant ne lisent pas ce champ */
+function arUpTxt(away) {
+  const V = pgAll(), lim = dayStopLine(); if (!V.on || !(lim > 0)) return ''; const n = v => String(+v.toFixed(2)), C = V.C.d, F = pgDayF(), d0 = pgFrom('d', Date.now()), last = Math.max(0, ...V.A.filter(x => x.ts >= d0).map(x => x.ts));
+  return `/${n(C.r * V.U.u)},${+C.g.toFixed(6)},${F === null ? '' : n(F)},${Math.floor(last / 6e4).toString(36)},${n(away)},${n(lim)}`;
 }
 async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n'attend pas encore) */
   if (AR.mk || !OR.c || OR.rec !== OR.gen || !ordRobotCut() || !dataLoaded) return;
