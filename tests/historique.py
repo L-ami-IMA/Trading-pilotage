@@ -9,7 +9,7 @@ def fin(p,n=14):
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome'); ctx,p,e=opened(b,'calme'); p.evaluate(TXT); p.evaluate("()=>{localStorage.cvTips=9;__FK.barT0=Date.UTC(2020,0,6);chartOpen()}"); p.wait_for_timeout(1200)
     for u in ('W1','D1'):
-        p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(900); r=fin(p); T(f'{u} : remonte jusqu’à la première bougie du broker, et le dit',r[0] is False and r[2].startswith('2020-01') and 'Début des données de ton broker' in r[3] and '2020' in r[3],r[:3]); p.screenshot(path=f'hi-{u}.png')
+        p.evaluate("u=>cvSet('DAX',u)",u); p.wait_for_timeout(900); r=fin(p); T(f'{u} : remonte jusqu’à la première bougie du courtier, et le dit',r[0] is False and r[2].startswith('2020-01') and 'Début des données de ton courtier' in r[3] and '2020' in r[3],r[:3]); p.screenshot(path=f'hi-{u}.png')
     p.evaluate("()=>{__FK.barT0=Date.UTC(1998,0,5);CV.bars=[];cvLoad()}"); p.wait_for_timeout(900); r=fin(p,45); T('données depuis 1998 : l’appli remonte jusque-là, aucune limite à elle',r[2].startswith('1998'),r[:3])
     p.evaluate("()=>{CV.bars=[];cvLoad()}"); p.wait_for_timeout(900); p.evaluate("()=>{__FK.barMax=400*864e5}"); n=p.evaluate("CV.bars.length"); p.evaluate("()=>{CV.off=CV.bars.length;cvDirty()}"); p.wait_for_timeout(900); T('plage refusée : plus courte, et ça continue',p.evaluate("CV.bars.length")>n and p.evaluate("CV.more"),(n,p.evaluate("[CV.bars.length,CV.more,CV.endWhy]")))
     # un trait ancien reste à sa place pendant que l'historique arrive, et passe là où les ordres le lisent
