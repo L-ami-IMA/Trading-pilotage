@@ -125,22 +125,29 @@ function tkCalc(t, I, B, now = Date.now()) {
   const r = v => +v.toPrecision(6); return { v: 1, x: r(x), p: r(p), a: r(s), done };
 }
 /* un quart = la limite qu'il a acceptée : à moins d'un quart du bout, le rebond est bien pris */
-const TK_Q = .25, TK = { ok: ['Bien pris', 'sorti près du bout du rebond'], tot: ['Coupé trop tôt', 'le prix a continué'], tp: ['Objectif atteint', 'le prix est allé plus loin que ton objectif'], heure: ['Fermé à l’heure prévue', 'le prix a continué ensuite'], rendu: ['Rendu au marché', 'tu avais mieux avant de sortir'], non: ['Pas de rebond', 'il n’est pas venu, ou presque pas'] };
+const TK_Q = .25, TK = { ok: ['Bien pris', 'sorti près du bout du rebond'], tot: ['Coupé trop tôt', 'le prix a continué'], mieux: ['Mieux que ton suiveur', 'le prix a continué, mais ton suiveur t’aurait sorti plus mal'], pareil: ['Pareil que ton suiveur', 'le prix a continué, mais ton suiveur t’aurait sorti au même niveau'], tp: ['Objectif atteint', 'le prix est allé plus loin que ton objectif'], heure: ['Fermé à l’heure prévue', 'le prix a continué ensuite'], rendu: ['Rendu au marché', 'tu avais mieux avant de sortir'], non: ['Pas de rebond', 'il n’est pas venu, ou presque pas'] };
+/* LE SUIVEUR TRANCHE (01/01, son « Oui ») : fermée à la main, le prix a continué, un suiveur était là (`film.tv`). « Coupé trop tôt » seulement s'il a fait mieux. `att` = il court encore, `libre` = pas touché en 24 h : pas comptées. Son stop déjà au-delà de ta sortie = il fait mieux, quoi qu'il arrive */
+const TK_NO = { att: 1, libre: 1 };
+function tkTr(f) {
+  const g = Number.isFinite(f.kr) ? f.kr - f.xr : Number.isFinite(f.sp) && f.sp - f.xr > .05 ? 1 : NaN; if (!Number.isFinite(g)) return f.done ? 'libre' : 'att';
+  return g > .05 ? 'tot' : g < -.05 ? 'mieux' : 'pareil';
+}
 function tkOf(t) {
   const K = t.film && t.film.tk, I = K && K.v === 1 ? fmIn(t) : null; if (!I || fxParse(t.tFx).play === 'cas') return null;
   const p0 = num(tp0Of(t)), tp = Number.isFinite(p0) && I.d * (p0 - I.e) > 0 ? p0 : I.tp, ref = Number.isFinite(tp) ? Math.abs(tp - I.e) : I.R; if (!(ref > 0)) return null;
   const { x, p, a } = K, top = Math.max(p, a), kept = top > 0 ? Math.max(0, x) / top : 0;
   const k = x > 0 ? (top < TK_Q * ref ? 'non' : kept >= 1 - TK_Q ? 'ok' : a >= p ? 'tot' : 'rendu') : p >= ref / 2 ? 'rendu' : a >= (1 - TK_Q) * ref ? 'tot' : 'non';
-  return { k: k === 'tot' && I.how === 'time' ? 'heure' : k === 'tot' && (I.how === 'tp' || (Number.isFinite(tp) && x >= .98 * ref)) ? 'tp' : k, x, top, kept, done: K.done }; /* l'heure ou son objectif a fermé, pas lui : jamais « coupé trop tôt » */
+  return { k: k === 'tot' && I.how === 'time' ? 'heure' : k === 'tot' && (I.how === 'tp' || (Number.isFinite(tp) && x >= .98 * ref)) ? 'tp' : k === 'tot' && t.film.tv ? tkTr(t.film) : k, x, top, kept, done: K.done }; /* l'heure ou son objectif a fermé, pas lui : jamais « coupé trop tôt » */
 }
-const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && (!(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) || fmOld(t)) && !!fmIn(t) && !!ctSymOf(t); };
+const tkMiss = t => { const K = t.film && t.film.tk; return isClosed(t) && !PT.ko[t.id] && Date.now() - closedTs(t) < 180 * 864e5 && (!(K && K.v === 1 && (K.done || Date.now() - closedTs(t) < 6e5)) || fmOld(t) || (t.film.tv && !t.film.done && Date.now() - closedTs(t) > FM_AFTER + 6e5)) && !!fmIn(t) && !!ctSymOf(t); };
 function tkStatsHtml(done) {
-  const D = done.map(t => [t, tkOf(t)]).filter(x => x[1]), n = D.length; if (!n) return ''; const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
-  return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' || k === 'tp' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' || k === 'heure' || k === 'tp' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
+  const A = done.map(t => [t, tkOf(t)]).filter(x => x[1]), D = A.filter(x => !TK_NO[x[1].k]), n = D.length, no = k => A.filter(x => x[1].k === k).length, a = no('att'), l = no('libre'); if (!A.length) return '';
+  const wait = a + l ? `<p class="en">Pas ${a + l > 1 ? 'comptées' : 'comptée'} : ${[a ? `${plur(a, 'position')} où ton suiveur court encore` : '', l ? `${plur(l, 'position')} où il n’a pas été touché en 24 h` : ''].filter(Boolean).join(', ')}.</p>` : ''; if (!n) return evSec('Tes rebonds', wait); const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
+  return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' || k === 'tp' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' || k === 'heure' || k === 'tp' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}${wait}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
 }
-/* dans la fiche fermée, sous le film : en points. « Coupé trop tôt » attend la réponse du suiveur : dit seulement s'il est sorti, et mieux que toi (01/01 : la phrase contredisait le verdict juste dessous) */
+/* dans la fiche fermée, sous le film : en points. Quand le suiveur tranche (`tkTr`), sa réponse est juste dessous, dans le verdict : rien de plus ici (01/01 : la phrase le contredisait) */
 function tkLine(t) {
-  const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e), f = t.film, mute = K.k === 'tot' && f.tv && !(Number.isFinite(f.kr) && f.kr - f.xr > .05), end = K.done ? '' : ' pour l’instant';
+  const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e), mute = TK_NO[K.k] || K.k === 'mieux' || K.k === 'pareil', end = K.done ? '' : ' pour l’instant';
   if (K.k === 'non') return `<p class="fm-n tk">Rebond : pas venu, ou presque pas${K.done ? '' : ', pour l’instant'}.</p>`;
   const got = `tu ${K.x > 0 ? `en as pris <b>${P(K.x)}</b>` : 'n’en as rien gardé'}`;
   return `<p class="fm-n tk">${mute ? `Rebond de <b>${P(K.top)}</b>${end}, ${got}.` : `Rebond de <b>${P(K.top)}</b>, ${got}. ${TK[K.k][0]}${K.done ? '.' : ', pour l’instant.'}`}</p>`;

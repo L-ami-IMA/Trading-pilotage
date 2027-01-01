@@ -1,6 +1,7 @@
 """Position au suiveur fermée à la main (31/12, sa question : « il va simuler le stop suiveur ? ») : après la sortie, le suiveur continue tout seul dans le film. Une seule réponse, la même dans la carte « Écart au plan ».
 Avant : le film figeait le stop à son dernier niveau, la carte le faisait suivre depuis l'entrée, et « Entre +2,6 R et +2,6 R », « ni ton objectif » alors qu'il n'y en avait pas."""
 from base import *
+import re
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
 nb=lambda s:' '.join(s.replace('\u00a0',' ').replace('\u202f',' ').split())
@@ -34,6 +35,16 @@ with sync_playwright() as pw:
     r,s,c=run(p,dict(V,pts=AV+[[400,24140],[700,24290],[1200,24300]])); T('sorti moins bien que toi : pas de « coupé trop tôt » non plus','Tu as bien fait de fermer' in s and 'Coupé trop tôt' not in s and 'Rebond de 160 pts' in s,s)
     r,s,c=run(p,dict(V,pts=AV+[[400,24100],[600,24190],[1200,24230]])); T('sorti mieux que toi : là, c’est dit','Coupé trop tôt.' in s and 'Garder rapportait plus' in s,s)
     r,s,c=run(p,dict(d=1,x=24400,s1=24340,dur=240,ago=300,pts=[[-60,24310],[0,24300],[200,24420],[240,24400],[300,24405]])); T('achat : « redescend », « au-dessus de »','Si le prix redescend à 24 340, il sort à +1 R' in s and 'Il te bat seulement au-dessus de 24 480.' in s,s)
+    # 3 ter. Évolution, « Tes rebonds » : le suiveur tranche (01/01, son « Oui »)
+    def tk(o): return run(p,o) and p.evaluate("(tkOf(trades.find(t=>t.id==='sv1'))||{}).k")
+    att={'att':dict(V,ago=900,pts=AV+[[400,24165],[700,24198],[900,24199]]),'mieux':dict(V,pts=AV+[[400,24140],[700,24290],[1200,24300]]),'tot':dict(V,pts=AV+[[400,24100],[600,24190],[1200,24230]]),'pareil':dict(V,pts=AV+[[400,24120],[700,24230],[1200,24290]]),'libre':dict(V,ago=1900,pts=AV+[[400,24150],[1900,24155]]),'ok':dict(V,pts=AV+[[400,24175],[700,24290],[1200,24300]]),'heure':dict(V,how='time',pts=AV+[[400,24140],[700,24290],[1200,24300]])}
+    q={k:tk(o) for k,o in att.items()}; T('sept fins, chacune sa case',all(k==v for k,v in q.items()),q); T('son stop déjà au-delà de ta sortie : « trop tôt », sans attendre',tk(dict(V,ago=900,pts=AV+[[400,24050],[900,24060]]))=='tot')
+    for i,(k,o) in enumerate(att.items()): run(p,dict(o,id=f'tk{i}',muet=1),150); p.evaluate("async i=>{const t=trades.find(t=>t.id===i);await filmMake(await rdConn(),t)}",f'tk{i}')
+    h=p.evaluate("tkStatsHtml(trades.filter(t=>/^tk\\d/.test(t.id)))"); x=nb(re.sub(r'<[^>]*>',' ',h)); T('le tableau : les nouvelles lignes, et celles qui attendent à part','Mieux que ton suiveur' in x and 'Pareil que ton suiveur' in x and 'Pas comptées : 1 position où ton suiveur court encore, 1 position où il n’a pas été touché en 24 h.' in x and '5 positions : encore peu' in x,x)
+    x=nb(re.sub(r'<[^>]*>',' ',p.evaluate("tkStatsHtml(trades.filter(t=>t.id==='tk0'))"))); T('une seule, en attente : dit, sans case vide','Pas comptée : 1 position où ton suiveur court encore.' in x and 'NaN' not in x and '%' not in x,x)
+    p.evaluate("go('evolution')"); p.wait_for_timeout(500); p.tap('[data-etab=stats]'); p.wait_for_timeout(300); p.tap('[data-days="0"]'); p.wait_for_timeout(600)
+    for w in (448,360,320): p.set_viewport_size({'width':w,'height':923}); p.wait_for_timeout(250); T(f'Évolution, {w} : les mots longs tiennent',p.evaluate("document.documentElement.scrollWidth<=innerWidth&&[...document.querySelectorAll('#evPt *')].every(x=>x.getBoundingClientRect().right<=innerWidth+1)") and 'Mieux que ton suiveur' in p.inner_text('#evPt')); p.locator('#evPt .ev-s').first.screenshot(path=f'ss-rebonds-{w}.png')
+    p.set_viewport_size({'width':448,'height':923})
     # le seuil annoncé, vérifié par le film lui-même : un point avant il ne bat pas, un point après il bat
     q=p.evaluate("""()=>{const bad=[];for(const d of [1,-1])for(const [xr,s1r,mfe] of [[2.5,1,3],[1.2,0,1.5],[.5,-1,.6],[-.5,-1,.3],[2.6,1.16,3.16],[2,1.5,2.4]])for(const tpr of [NaN,4.2])for(const tr of [{be:1,act:2,dist:2},{act:1,dist:1},{D:60}]){
       const P=v=>24300+d*v*40,I={d,e:24300,x:P(xr),a:0,b:6e4,s0:P(-1),s1:P(s1r),tp:tpr===tpr?P(tpr):NaN,R:40,how:'manual',tr},q=(t,a,b)=>({t:t*6e4,m:6e4,lo:Math.min(a,b),hi:Math.max(a,b),c:b}),B0=[q(0,I.x,P(mfe))],F=fmCalc(I,B0,6e4);if(d*(F.sp-I.x)>=0)continue;const v=fmBeat(I,F.D);
