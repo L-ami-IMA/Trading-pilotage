@@ -109,4 +109,8 @@ with sync_playwright() as pw:
     # ---------- « Le mode scalp » : la languette ouverte
     ctx, p = ouvre(b, 'calme', False, 923, False); p.evaluate("()=>{localStorage.cvTips=9;__FK.still=true;chartOpen()}"); p.wait_for_timeout(1300); p.evaluate("()=>{cvSet('DAX','M5')}"); p.wait_for_timeout(900); p.evaluate("()=>ctSave({scCfg:{...(CT.scCfg||{}),DAX:{sl:6,tp:9,min:10,lot:1}}})"); tap(p, '.cv-scb', 1700); tap(p, '.sc-tab', 700)
     y = p.evaluate("document.querySelector('#scCfg').getBoundingClientRect().top"); fixe(p, 's-regler', int(y) - 24, 923, [(1, '#scCfg', 224, 2), (2, '.sc-tab', 330, 23), (3, '#scS', 4, 4)]); ctx.close()
+    # ---------- « Tes gains protégés » : la feuille, une semaine rognée dans un bon mois
+    ctx, p = ouvre(b, 'calme', False, 923, False); G = re.search(r'^SEED="""(.*?)"""', lire('gains.py'), re.S | re.M)[1]
+    p.evaluate(G, [[12, 10, 400], [11, 10, 350], [10, 10, 300], [9, 11, 200], [2, 9, 300], [2, 11, 300], [1, 9, 300], [1, 10, -100], [1, 11, -100], [1, 12, -100], [0, 9, 250]]); p.evaluate("go('home')"); p.wait_for_timeout(500); tap(p, '[data-pg]', 700)
+    y = p.evaluate("(()=>{const r=document.querySelector('.pgs .pg').getBoundingClientRect();return [r.top-14,r.bottom+10]})()"); fixe(p, 'gains', *y); ctx.close()
     b.close()

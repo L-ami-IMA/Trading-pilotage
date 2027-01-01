@@ -42,7 +42,8 @@ with sync_playwright() as pw:
         T(f'{w} : fiche rouverte : la barre tient dans l’écran à chaque étape',not mal,mal)
         J("document.querySelector('#pTabs [data-ptab=levels]').click()"); T(f'{w} : étape Trade : pas de consigne sur des tendances qui n’y sont pas','Touche une tendance' not in p.inner_text('[data-pp=levels]'))
         # ---- mêmes chiffres, mêmes mots
-        J("go('backup')"); q=p.evaluate("[dayStopLine(),$('setDraw').innerText.replace(/\\s/g,' ')]"); T(f'{w} : Réglages dit aussi la ligne d’arrêt d’aujourd’hui',f'−{round(q[0])} ' in q[1],q)
+        J("go('backup')"); L="[dayLineTxt().replace(/\\s/g,' '),$('setDraw').innerText.replace(/\\s/g,' ')]"; q=p.evaluate(L); T(f'{w} : Réglages dit aussi la ligne d’arrêt d’aujourd’hui, montée avec ses gains',q[0][0]=='+' and q[0] in q[1],q)
+        q=p.evaluate("()=>{const v=settings.pg;settings.pg='0';setSync();const r=%s;settings.pg=v;setSync();return r}"%L); T(f'{w} : … et sans protection, celle de son droit',q[0][0]=='−' and q[0] in q[1],q)
         J("go('activation')"); mal=p.evaluate("""()=>{const o=[];for(let v=0;v<=10;v++){const i=$('actRange'),u=$('actUrgeRange');i.value=v;u.value=0;i.dispatchEvent(new Event('input',{bubbles:true}));const s=document.querySelector('[data-en=actRange] .en-k .on'),w=$('actWord').textContent;const k={Calme:'calme',Froid:'froid',Tendu:'tendu',Chaud:'hors de moi'}[w];if(!s||s.textContent!==k)o.push([v,w,s&&s.textContent])}return o}"""); T(f'{w} : Mon état : le mot allumé est celui du titre, de 0 à 10',not mal,mal)
         # ---- compter sans mentir (sa capture du 01/01 : une perte propre, et « 0/1 position gagnante »)
         idee=lambda L:J("(()=>{const a=analyses.find(a=>a.aOppEntry),c=trades.filter(isClosed);trades.forEach(t=>{t.links=(t.links||[]).filter(x=>x!==a.id)});%s.forEach(i=>{c[i].links=[a.id]});go('analyses');showA(a.id)})()"%json.dumps(L))

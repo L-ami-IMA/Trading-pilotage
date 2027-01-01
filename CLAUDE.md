@@ -72,6 +72,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
 | Graphique, traits, unités de temps, couleurs, second regard, notes écrites, brouillon / au propre / ancien, « Annuler », zone, mesurer, petite vue, endroit montré, trait qui suit le prix | 23, 27, 42, 46, 47, 63, 69, 78 à 81, 83, 84 | `notes/graphique.md` |
 | Ordres, lignes, positions, exposition, garde-fous, réserve | 21, 24 à 27, 41, 48 à 51, 61, 62, 64, 75 | `notes/ordres.md` (« Fiabilité » d'abord) |
 | Mode scalp | 85 (et 24, 51, 62, 64) | `notes/ordres.md`, « Le mode scalp » |
+| Gains protégés (ligne d'arrêt qui monte, semaine, mois, année) | 89 (et 09, 18, 26, 48, 62, 64) | `notes/ordres.md`, « Tes gains protégés » |
 | Robot cloud | `robot/` et 25, 27, 48, 51, 64 | `notes/robot.md`, puis `notes/ordres.md` |
 | Accueil, Préparer, Journal, Évolution, Réglages, idées, film, icônes, compte FTMO | 02 à 06, 08 à 16, 28 à 35, 39, 40, 45, 52 à 55, 65 à 67, 72 à 74, 76, 77, 86 à 88 | `notes/ecrans.md` |
 | Photos, lecture d'une UT, éditeur de captures | 01 (`openLightbox`), 17, 43, 44, 70, 71 | `notes/photos.md` |

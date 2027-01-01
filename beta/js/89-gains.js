@@ -77,11 +77,11 @@ const pgHit = (pnl = dayStats().pnl) => { const F = pgDayF(); return F !== null 
 /* ticket : pas la place pour ce lot, mais assez pour un plus petit → une touche, au lieu de chercher */
 function pgFit(T, risk, room) {
   const S = T.spec, st = ordLotStep(S), lot = ordNum(T.lot); if (!S || T.mode === 'plan' || !(risk > 0) || !(lot > 0) || !(room > 0)) return {};
-  const l = +(Math.floor(lot * room / risk / st + 1e-6) * st).toFixed(6); return l >= ordLotMin(S) - 1e-9 && l < lot ? { act: 'fit', al: `Lot ${ordLotTxt(l)}`, lot: l } : {};
+  const h = expoFree(T), cap = h ? h.cap : riskCap(), l = +(Math.floor(lot * (cap > 0 ? Math.min(room, cap) : room) / risk / st + 1e-6) * st).toFixed(6); return l >= ordLotMin(S) - 1e-9 && l < lot ? { act: 'fit', al: `Lot ${ordLotTxt(l)}`, lot: l } : {};
 }
 
 /* ---------- les mots : une ligne d'arrêt s'écrit avec son signe ---------- */
-const pgSg = v => v > .004 ? `+${opEur(v)}` : v < -.004 ? `−${opEur(-v)}` : `0 ${cuS()}`;
+const pgSg = v => (v > .004 ? `+${opEur(v)}` : v < -.004 ? `−${opEur(-v)}` : `0 ${cuS()}`).replace(/ /g, '\u00a0');
 const dayLineTxt = () => { const F = pgDayF(); return F === null ? `−${opEur(dayStopLine())}` : pgSg(F); };
 /* le vrai résultat, pas le plancher : un stop peut glisser un peu dessous */
 const pgBlock = (v = dayStats().pnl) => `Ligne d’arrêt du jour touchée : ${v > .5 ? `tu gardes ${pgSg(v)}` : v > -.1 * pgAll().U.u ? 'tu arrêtes à l’équilibre' : `ta journée s’arrête à ${pgSg(v)}`}`;
@@ -90,7 +90,7 @@ const pgCapWhy = () => { const c = pgCap(); return c ? `${PG_MA[c.k]} est proté
 function pgHome() {
   const V = pgAll(); if (!V.on) return ''; const L = Object.keys(PG_K).filter(k => V.P[k].F !== null), c = pgCap(); if (!L.length && !c) return '';
   const N = [...new Set([...L, ...(c ? [c.k] : [])])].sort((a, b) => 'dwmy'.indexOf(a) - 'dwmy'.indexOf(b)).map(k => PG_K[k].toLowerCase());
-  return `<button type="button" class="pg-h" data-pg>${hmIc('shield')}<span><b>Gains protégés</b><small>${N.join(', ').replace(/^./, x => x.toUpperCase())}${c ? `. Ligne d’arrêt resserrée` : ''}</small></span>${hmIc('go')}</button>`;
+  return `<button type="button" class="pg-h" data-pg>${hmIc('shield')}<span><b>Gains protégés</b><small>${N.join(', ').replace(/^./, x => x.toUpperCase())}${c ? `. ${pgDayF() === null ? 'Ligne d’arrêt resserrée' : 'Place réduite'}` : ''}</small></span>${hmIc('go')}</button>`;
 }
 /* une période : 0 à gauche, son sommet à droite. Plein = gardé, hachuré = ce qui peut encore être rendu, point blanc = maintenant */
 function pgRow(k, P) {
@@ -102,8 +102,7 @@ function pgRow(k, P) {
 }
 const pgRows = () => { const V = pgAll(); return Object.keys(PG_K).map(k => pgRow(k, V.P[k])).join(''); };
 function pgSay() {
-  const c = pgCap(), F = pgDayF(); return c ? `Ta ligne d’arrêt du jour est resserrée à −${opEur(c.eur)} : ${PG_MA[c.k]} se rapproche de son plancher. Si tu remontes, elle se rouvre dès le lendemain.`
-    : F !== null ? `Aujourd’hui, ta ligne d’arrêt est montée à ${pgSg(F)}.` : '';
+  const c = pgCap(), F = pgDayF(); return hmNb(F !== null ? `Aujourd’hui, ta ligne d’arrêt est montée à ${pgSg(F)}.${c ? ` ${PG_MA[c.k].replace(/^./, x => x.toUpperCase())} reste près de son plancher : ta place du jour est réduite.` : ''}` : c ? `Ta ligne d’arrêt du jour est resserrée à −${opEur(c.eur)} : ${PG_MA[c.k]} se rapproche de son plancher. Si tu remontes, elle se rouvre dès le lendemain.` : '');
 }
 /* Évolution → Résultats */
 function pgEvo() {
@@ -137,6 +136,6 @@ function pgSetHtml(v) {
 function pgTell() {
   if (!dataLoaded || document.hidden) return; const F = pgDayF(); if (F === null) return; const K = IS_BETA ? 'tp-pg-beta' : 'tp-pg', k = todayKey(); let m = null; try { m = JSON.parse(localStorage.getItem(K) || 'null'); } catch { }
   if (m && m.k === k && F <= m.F + .5) return; try { localStorage.setItem(K, JSON.stringify({ k, F })); } catch { return; }
-  if (pgHit()) return; ordVib([15, 40, 15]); toast(F > .004 ? `Ta ligne d’arrêt monte à ${pgSg(F)}.` : 'Journée protégée : ta ligne d’arrêt monte à zéro.');
+  if (pgHit()) return; if (!navigator.userActivation || navigator.userActivation.hasBeenActive) ordVib([15, 40, 15]); toast(F > .004 ? `Ta ligne d’arrêt monte à ${pgSg(F)}.` : 'Journée protégée : ta ligne d’arrêt monte à zéro.');
 }
 setInterval(pgTell, 3000);

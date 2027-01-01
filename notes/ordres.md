@@ -274,12 +274,28 @@
 
 - EXPOSITION EN % (`62-exposition.js`, `ex*`, 25/12, 15 h 07, sa demande : « un pourcentage de la position vis à vis de mon expo max… si elle devient BE, le pourcentage tombe à 0 »). Essais : `tests/exposition.py`.
   · 100 % = sa ligne d'arrêt du jour (`dayStopLine`), pas son max par trade : lecture de Claude, dite à lui le 25/12, à changer s'il pensait à l'autre. Exposé = lot ENCORE ouvert × distance entrée → stop du moment ; break even ou protégée = 0 %.
-    Disponible = ligne d'arrêt − pertes du jour − exposé (`exNow`). Clôturée sans perte = tout revient ; en perte = la perte reste comptée ; un gain n'agrandit jamais la ligne.
+    Disponible = ligne d'arrêt − pertes du jour − exposé (`exNow`). Clôturée sans perte = tout revient ; en perte = la perte reste comptée ; un gain n'agrandit jamais la place, il fait monter la ligne (« TES GAINS PROTÉGÉS »).
   · DEUX BORNES (15 h 51, sa question : « si une position se ferme avant qu'une autre commence, ça fausse ma limite ? » ; 16 h 01, son « Oui ») : « resterait 200 € au pire » (tout finit au stop, ensemble ou l'un après l'autre : même somme),
     « ou 240 € si ta position en cours finit à BE ou mieux » (`exIf`). Un seul chiffre dès qu'elle est à BE ou fermée. Fermée sans résultat reçu = toujours le pire. Moitié déjà fermée en perte = perdue tout de suite (`part`). Une position sans stop : plus de « au pire ».
   · Jauge (`exGauge`) sur l'Accueil et en tête d'Ordre → En cours : perdu, exposé, hachuré = ce qui attend, vide = disponible. « Une seule des deux » : la plus lourde seulement. Sans stop ou valeur du point inconnue = dit, jamais compté zéro en silence. Sans ligne d'arrêt : montants seuls.
     Journée finie (Stop ou arrêtée) : « disponibles » ne s'affiche pas, ce serait une invitation. AFFICHAGE SEULEMENT : aucune règle d'envoi ne lit ce fichier ; ce qui prévient reste `opWarn`.
   · Carte d'un ordre en attente et d'une entrée armée : montant de plus, part, ce qu'il resterait, « Graph » (`exGraph`, clés `o<ordre>` / `l<sid>` : ses trois niveaux à l'écran ; ceux d'une entrée armée sont dessinés par `lnChartDraw`), « Ma fiche ». « Gérer l'ordre » d'une fiche ouvre SA carte.
+
+## Tes gains protégés
+
+- GAINS PROTÉGÉS (`89-gains.js`, `pg*`, 01/01/2027, 12 h 11, sa demande : « protection des gains, autant journalier, hebdomadaire, mensuel et annuel… cohérent avec la limite journalière, que j'aie de quoi exposer pour pouvoir entrer en laissant de la respiration »). Bêta seulement. Essais : `tests/gains.py`.
+  · Avant (reproduit) : à +250 € dans la journée, la ligne restait à −300 € : 550 € pouvaient être rendus.
+  · UNE IDÉE : la ligne d'arrêt suit ses gains comme un stop suiveur. Plancher = sommet − respiration ; respiration = la plus grande de `r` unités et de la part du sommet qu'il accepte de rendre. Unité : stop plein (jour), ligne d'arrêt entière (semaine, mois, année), au palier qu'il avait ce jour-là (`pgUnit`).
+  · JOUR (`pgDayF`) : le plancher EST la ligne d'arrêt. `dayStopLine` reste un montant positif (ce que la journée peut perdre au plus) ; la part fermée est `pgLock`, à retirer partout avec la perte : `exNow().lock`, `rsRoom`, `dayLoss`, `opBook`, `execBreaches`, `arHitAt`. Tout nouveau calcul de place passe par `exNow` ou `rsRoom`, jamais par `dayStopLine` seul.
+  · SEMAINE, MOIS, ANNÉE (`pgCap`) : n'arrêtent rien, resserrent la ligne du JOUR à (résultat − plancher) / 2, calculée au début de la journée. Minimum : une demi-position (`PG_MIN`), qui compte encore pour le droit (`EXPO_MIN`). `riskCap` suit ; `riskCapFree` et `dayBaseLine` = sans cette protection.
+  · LES CHIFFRES viennent d'un calcul (1 500 années tirées au hasard par cas, 3 positions par jour), pas d'une impression. Équilibrée : aucune semaine montée à 2 lignes d'arrêt ne finit en perte (1 sur 200 sans), rendu maximum dans la semaine divisé par deux (12 R → 6 R), 6 % des jours sous un stop plein.
+    Prix à payer : environ 10 % de résultat en moins s'il reste parfaitement régulier ; deux fois mieux que sans s'il trade moins bien après un gain (son dérapage habituel). Un premier réglage, plus serré sur le mois et l'année, mettait 22 % des jours sous un stop plein : écarté. Une respiration du jour de 2 stops ne protégeait rien à 3 positions par jour.
+  · Au plus haut, la place du jour vaut pile un stop plein : d'où 5 % de marge dans `execBreaches` (glissement), et `nextAction` qui ne dit pas « fini » tant que rien n'est rendu. Le ticket propose le plus gros lot qui tient (`pgFit`, touche `fit`).
+  · Touchée en gain : ni gage, ni « reprendre la main ». Le gage regarde toujours la vraie perte max (`dayBaseLine`).
+  · ROBOT (v4 à v10, rien à réinstaller) : ligne montée = montant NÉGATIF dans « TP-ligne » (« −120 » = arrêter quand il ne reste que 120 €) ; `Hit` compte déjà juste ainsi, joué au miroir. Il ne sait pas la faire monter : un gain encaissé appli fermée ne compte qu'à la réouverture.
+    La réserve : `Totals` compte la perte depuis zéro, pas depuis le sommet. Un jour protégé, l'appli la reprend donc (`rsBot`, même chemin que « robot arrêté »), et la lui redonne le lendemain. Un robot v11 pourrait faire les deux : à lui demander.
+  · Réglage `settings.pg` (0 éteinte, 1 large, 2 équilibrée au départ, 3 serrée), dans le contrat d'Ulysse : assouplir = 24 h.
+  · Choix de Claude, dits à lui : le départ sur Équilibrée, la moitié par jour, la demi-position au minimum, seuls les gains encaissés.
 
 ## La réserve
 

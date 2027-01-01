@@ -3542,3 +3542,4 @@ body.or-on .su-row{display:none}
 .pg-v{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:4px;border-radius:16px;background:#0a1322}#backup .pg-v button{min-height:46px;margin:0;padding:0 2px;border-radius:12px;background:none;color:#b9c9dd;font-size:14px;font-weight:600}#backup .pg-v button.on{background:#2f81e0;color:#fff}#setPg p{margin:12px 2px 4px;font-size:13.5px;line-height:1.42;color:var(--soft)}
 .pg-d{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:14px}.pg-d span{display:flex;flex-direction:column;gap:2px;min-width:0}.pg-d b{font-size:15.5px;font-weight:750;font-variant-numeric:tabular-nums;white-space:nowrap}.pg-d small{font-size:12.5px;line-height:1.25;color:var(--soft)}
 @media(max-width:379px){#backup .pg-v button{font-size:13px}.pg-d{grid-template-columns:1fr 1fr;gap:12px 8px}}
+@media(max-width:359px){.pg-v{grid-template-columns:1fr 1fr}}

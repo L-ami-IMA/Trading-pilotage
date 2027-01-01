@@ -411,7 +411,7 @@ function ordState(T = OT) {
   if (CT && CT.live && !CT.ordLive) miss.push('Compte réel : ordres désactivés (Réglages)');
   /* avertissements courts (bulles au-dessus du bouton) ; heavy = hors de tes règles ou de ta fiche → appui de 2 s */
   const why2 = half && `moitié de ton droit : sans fiche, ${half.why}`;
-  if (cap > 0 && risk > cap * 1.001) warn.push({ t: `Risque ${ordMoney(-risk)} > ton max ${Math.round(cap)} ${cuS()}${half ? `, ${why2}` : ''}`, heavy: 1 });
+  if (cap > 0 && risk > cap * 1.001) warn.push({ t: `Risque ${ordMoney(-risk)} > ton max ${Math.round(cap)} ${cuS()}${half ? `, ${why2}` : pgCap() && cap < riskCapFree() - .005 ? `, ${pgCapWhy()}` : ''}`, heavy: 1 });
   else if (half && d) warn.push({ info: 1, t: `Ton max est de ${Math.round(cap)} ${cuS()}, ${why2}` });
   if (!pv && d && Number.isFinite(sl)) warn.push({ t: `Valeur du point ${T.inst} inconnue (Réglages)`, heavy: 1 });
   if (LN) LN.warn.forEach(w => warn.push(w));
