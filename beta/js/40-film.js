@@ -118,7 +118,7 @@ function fmPack(I, B, F) {
 async function filmMake(c, t) {
   const I = fmIn(t); if (!I) return null; const B = await fmFetch(c, t, I); if (!B.some(q => q.t + q.m > I.a && q.t < I.b + 6e4)) throw new Error('cTrader n’a plus les bougies de cette date');
   const F = fmCalc(I, B), rec = { id: 'film-' + t.id, sig: I.sig, at: Date.now(), F, G: fmPack(I, B, F) }; await dbPut('meta', rec); FM.D[t.id] = rec;
-  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R', ...(I.tr ? { tv: 2 } : {}), tk: tkCalc(t, I, B) };
+  const cur = trades.find(q => q.id === t.id) || t, s = { k: F.k, mfe: F.mfe, mae: F.mae, xr: F.xr, kr: F.kr, last: F.last, best: F.best, worst: F.worst, done: F.done, r: F.u === 'R', ...(I.tr ? { tv: 2, sp: F.S ? +(I.d * (F.sp - I.e) / g0(I)).toFixed(3) : null } : {}), tk: tkCalc(t, I, B) };
   const P = fmCmp(cur, I, F); if (P || JSON.stringify(cur.film) !== JSON.stringify(s)) { const u = { ...cur, film: s, ...P }; await dbPut('trades', u); upsert(trades, u); }
   return rec;
 }
