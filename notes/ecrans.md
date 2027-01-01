@@ -117,6 +117,11 @@
 
 ## Préparer
 
+- HORAIRES DES MARCHÉS (01/01/2027, 22 h 46, sa photo de cTrader : « je voudrais pouvoir voir ça sur l'app… je veux aussi Dax et DJ » ; `91-horaires.js`, `mk*`). Essais : `tests/horaires.py`.
+  · L'Accueil : une ligne sous la date, trois marchés, ce qui change ensuite. Pas d'horaires reçus = pas de ligne. Pause de 30 min au plus (BTC chaque soir) : dite dans la dernière heure seulement. Orange = fermeture annoncée dans les 24 h.
+  · La feuille : sept jours à toucher, les trois marchés sur la même bande de 24 h (bleu ouvert, rayé orange = enlevé par une fermeture annoncée, trait blanc = maintenant), puis « Fermetures prévues » sur 60 jours. Hauteur du jour le plus long gardée : rien ne bouge sous le doigt.
+  · `schedule` et `holiday` du symbole, relus toutes les 6 h et à l'ouverture (`CT.mkH`, par compte). Affichage seulement : les ordres gardent `lnSchedMs` et `fmHol`.
+  · À VÉRIFIER sur ses vraies données : mêmes heures que la fiche cTrader. Différence sur le week-end du BTC = séance à cheval sur la semaine, que `cvSymbol` (23) jette (`fin > début`) alors que la feuille la garde : corriger alors `cvSymbol` aussi, et le robot.
 - PRÉPARER (depuis le 24/12 au soir : UNE seule fiche, voir « UNE IDÉE = UN SEUL FIL » ; tout ce qui est dit plus bas du formulaire Analyse, `ap*`, `#aFormTabs`, n'existe plus) (`beta/js/29-preparer.js`, refonte du 22/12, à sa demande : même esprit que l'Accueil). Mise en page seulement : les RÈGLES restent dans
   `updatePrepareStatus` / `renderWork` / `renderConfront`. Tout en `pp*` (position) et `ap*` (analyse), style `#prepare …` en fin d'`app.css`, sans cadres imbriqués.
   · LA PISTE (`#pTabs`, `#aFormTabs`, classe `.pt`, `ppTrack`) : un segment par étape, qui se REMPLIT (`ppRatios`, `apRatios`) ; l'anneau de l'Accueil s'use, la piste se remplit : on récompense la préparation, jamais le trade.

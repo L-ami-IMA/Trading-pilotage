@@ -29,7 +29,7 @@
    if(m.payloadType===2111&&S.noClose)return setTimeout(()=>this.out(2132,{errorCode:'MARKET_CLOSED',description:'Market closed',positionId:p.positionId}),S.delay);
    if(m.payloadType===2106&&S.lose){S.lose=false;const o=this.out;this.out=()=>{};this.dead=true;setTimeout(()=>this.close(),S.delay*8);}
    switch(m.payloadType){case 51:return;case 2114:return r({symbol:Object.values(SYM).map(s=>({symbolId:s.symbolId,symbolName:s.symbolName,enabled:true}))});
-    case 2116:return r({symbol:p.symbolId.map(i=>({...SYM[i],...(S.hol?{holiday:S.hol}:{})}))});
+    case 2116:return r({symbol:p.symbolId.map(i=>({...SYM[i],...(S.hol?{holiday:S.hol}:{}),...((S.sch||{})[i]||{})}))});
     case 2133:return r({deal:S.deals.filter(d=>d.executionTimestamp>=p.fromTimestamp&&d.executionTimestamp<=p.toTimestamp)});
     case 2124:return r({position:Object.values(S.pos),order:Object.values(S.ord)});
     case 2181:case 2183:if(S.mute)return;if(S.loose)return setTimeout(()=>this.out(2142,{errorCode:'BLOCKED_PAYLOAD_TYPE',description:'refus'}),S.delay);
