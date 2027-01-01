@@ -5,8 +5,8 @@
 
 ## En service
 
-- Appli : `trading-v34`, publiée le 01/01 vers 15 h 30 : gains protégés, compte protégé près de la limite FTMO, premier scalp préparé du jour compté (`ordres.md`, « TES GAINS PROTÉGÉS »), et le relevé d'incohérences du matin (`ecrans.md`, « RETROUVER SA PLACE » et « COMPTER SANS MENTIR »). « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai. Robot inchangé (v10).
-- DANS LA BÊTA, pas publié, en attente de son accord : l'audit des ordres du 1/1 (`ordres.md`, « L'AUDIT DU 1/1 »). Il répare un défaut GRAVE de la v34 et d'avant : une entrée sur ligne confiée deux fois au robot = deux positions (rare). Il sait, et il lui a été dit de ne plus armer sur une ligne d'ici la mise à jour. S'y ajoute le filet contre les doublons (`90-doublon.js`).
+- Appli : `trading-v35`, publiée le 01/01 vers 20 h 35 : audit des ordres et filet contre les doublons (`ordres.md`, « L'AUDIT DU 1/1 » et « LE FILET »), textes du film quand son suiveur court encore (`ecrans.md`, « LE SUIVEUR CONTINUE SANS TOI »). Robot inchangé (v10). « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai, sauf ce qui est dit ci-dessous.
+- À revoir par lui (v35), tout essayé ici seulement : le ticket pendant une pause (« cette entrée sera un écart », 2 s) se comprend-il ? Un vrai armement sur ligne avec le robot : un seul ordre dans cTrader ?
 - À lui demander après : un ordre armé AVANT une perte, qui part pendant la pause, doit-il compter comme un écart ? Aujourd'hui, oui.
 - **Dans la bêta, pas publié (01/01, 19 h)** : le texte du film quand son suiveur court encore (« Si le prix remonte à … »), et « Coupé trop tôt » qui attend sa réponse (`ecrans.md`, « LE SUIVEUR CONTINUE SANS TOI »). Essayé ici seulement.
 - À lui demander : dans Évolution, « Tes rebonds » compte encore une telle position dans « Coupé trop tôt » (`tkOf`), suiveur sorti ou pas. Rien changé : ce sont ses stats.

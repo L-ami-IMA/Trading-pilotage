@@ -16,9 +16,9 @@ const folOf = x => { const cid = (/^TP-app (\S+)/.exec(ordCmt(x)) || [])[1], s =
 const folSt = id => ((CT && CT.orFol) || {})[id] || {};
 async function folSave(id, patch) { const A = { ...((CT && CT.orFol) || {}) }; A[id] = { ...(A[id] || {}), ...patch }; await ctSave({ orFol: A }); }
 const folOff = id => folSave(String(id), { slOff: 1, tpOff: 1 });
-async function folCut(o) { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; }
+const folCut = o => ordCut(o);
 /* « arrêter » : ses marques quittent cTrader tout de suite. faux = le robot les a encore ; `folMarks` réessaie toutes les 15 s, appli ouverte. Avant (29/12), « ils ne suivent plus la ligne » était dit avant que le robot soit prévenu */
-async function folUnmark(id) { const po = OR.pos[String(id)], F = po && folOf(po), M = () => F ? [...folMk(F.cid, 'S'), ...folMk(F.cid, 'T')] : []; if (!M().length) return true; try { await ordFresh(); for (const o of M()) await folCut(o); return true; } catch { return false; } }
+async function folUnmark(id) { const po = OR.pos[String(id)], F = po && folOf(po), M = () => F ? [...folMk(F.cid, 'S'), ...folMk(F.cid, 'T')] : []; if (!M().length) return true; try { await ordFresh(); for (const o of M()) { ordKoOff(o.orderId); /* son geste : part toujours */ await folCut(o); } return true; } catch { return false; } }
 const folLine = (k, inst) => k && !k.fix ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
 /* ordre en attente « à un prix » dont le stop ou l'objectif suit une ligne (les entrées sur ligne ont leur propre moteur, 25-lignes.js) */
 const folPend = () => ordVisOrds().map(o => ({ o, F: folOf(o) })).filter(x => x.F && !x.F.s.ln);
@@ -76,7 +76,7 @@ async function folMarks() {
     if (!folNative(F.s)) add(o, F, 'S', F.f.sl, geo('sl'), off('sl')); add(o, F, 'T', F.f.tp, geo('tp'), off('tp'));
   }
   const flags = { ...(CT.orFolM || {}) }; let ch = false;
-  const cancel = folCut;
+  const cancel = ordCutSoft;
   for (const w of want) {
     const k = w.cid + w.role, ex = folMk(w.cid, w.role), S = await ordSpecById(w.symId), txt = folMarkTxt(w.cid, w.role, w.g, w.F.s, ordDg(S), w.F.f.D0), good = ex.find(o => ordCmt(o) === txt);
     if (good) { if (!flags[k]) { flags[k] = 1; ch = true; } for (const o of ex) if (o !== good) await cancel(o); continue; }

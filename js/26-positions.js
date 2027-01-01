@@ -209,11 +209,23 @@ function opBook(fid) {
   OP.bookC = { at: Date.now(), fid, B }; return B;
 }
 const opEur = v => (Math.abs(v) < 10 ? fmM(v) : flM(v)) + ' ' + cuS(); /* petits risques au centime : 0,5 € et non 1 € */
+/* ce que le journal compterait comme un écart, et que le ticket ne disait pas : pause, série de pertes, faute plus tôt dans la journée (1/1). La même fonction que lui (`execBreaches`), donc jamais deux avis.
+   Avant : une fiche prête, prise pendant la pause après une perte, partait en 0,8 s sans un mot, puis était notée « entrée hors limites ». Gardé une seconde : le ticket se recalcule à chaque prix */
+const OP_BR = [[/^pause active \((\d+) min\)/, m => `Pause, encore ${m[1]} min`, 1], [/^pause après perte \((\d+) min\)/, m => `Pause après ta perte, encore ${m[1]} min`, 1], [/^série de (\d+) pertes/, m => `${m[1]} pertes de suite`], [/^faible avantage/, () => 'Faible avantage après une séquence à risque'],
+  [/^stop éloigné plus tôt/, () => 'Stop éloigné plus tôt aujourd’hui'], [/^renfort hors règle plus tôt/, () => 'Renfort hors règle plus tôt aujourd’hui'], [/^entrée hors limites plus tôt/, () => 'Déjà une entrée hors limites aujourd’hui']];
+function opBreach(T) {
+  if (!T.side || T.scalp || T.mode === 'plan') return null; const now = Date.now(), k = [T.fid, T.side, T.inst, T.type, !!T.ln].join('|'), C = OP.brC; if (C && C.k === k && now - C.at < 1000 && C.tr === trades && C.n === trades.length && C.ac === acts) return C.v;
+  const t = T.fid && trades.find(x => x.id === T.fid), br = execBreaches({ id: t ? t.id : '', tInstrument: T.inst, tDirection: T.side > 0 ? 'Achat' : 'Vente', tProba: t ? t.tProba : T.from === 'prep' && $('tProba') ? $('tProba').value : '' }, undefined, true);
+  const L = br.map(x => { for (const [re, f, p] of OP_BR) { const m = re.exec(x); if (m) return { t: f(m), p }; } return null; }).filter(Boolean), wait = T.type === 'px' || !!T.ln, hard = L.filter(x => !x.p), say = A => A.map((x, i) => i ? x.t[0].toLowerCase() + x.t.slice(1) : x.t).join(', ');
+  const v = !L.length ? null : !wait ? { t: `${say(L)} : cette entrée sera un écart`, heavy: 1 } : hard.length ? { t: `${say(L)} : si elle part aujourd’hui, ce sera un écart`, heavy: 1 } : { t: `${say(L)} : si elle part avant, ce sera un écart` };
+  OP.brC = { k, at: now, tr: trades, n: trades.length, ac: acts, v }; return v;
+}
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Une entrée attend déjà ta ligne : ce serait un 2ᵉ ordre', heavy: 1 });
   if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} qui ${B.wait > 1 ? 'attendent' : 'attend'}, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))}${B.F === null ? ` sur ${eur(B.lim)}` : ` avant ta ligne d’arrêt (${dayLineTxt()})`}` : '') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
+  { const b = opBreach(T); if (b) out.push(b); }
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1, room: 1 });
   if (B.lim) {
     const worst = B.loss + B.eur + B.waitEur + (Number.isFinite(risk) ? risk : 0);

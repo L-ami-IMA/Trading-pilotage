@@ -49,7 +49,7 @@ async function ordConnect() {
     if (gen !== OR.gen) { c.close(); return; }
     OR.c = c; OR.retry = 0; OR.subs = new Set(); c.watch();
     c.onEvent = ordEvent;
-    c.onClose = () => { if (OR.c !== c) return; OR.c = null; OR.subs = new Set(); OR.px = {}; ordRenderSoft(); if (ordNeed()) ordRetryLater(); };
+    c.onClose = () => { if (OR.c !== c) return; OR.c = null; OR.rec = -1; /* plus rien n'est « à jour » */ OR.subs = new Set(); OR.px = {}; ordRenderSoft(); if (ordNeed()) ordRetryLater(); };
     OR.connecting = false;
     await ordReconcile();
     try { const T = await c.send(OR_PT.TRADER, { ctidTraderAccountId: Number(CT.acc) }, 10000); OR.trader = T.trader || null; await ordCur(c); } catch { }
@@ -84,8 +84,10 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden) ordE
 
 /* positions et ordres en attente chez cTrader, tels qu'ils sont maintenant */
 async function ordReconcile() {
-  const c = OR.c; if (!c) return;
-  const R = await c.send(OR_PT.RECONCILE, { ctidTraderAccountId: Number(CT.acc) }, 15000);
+  /* UNE RELECTURE QUI N'A PAS EU LIEU EST UNE ERREUR (1/1) : avant, sans connexion, elle rendait la main en silence et l'appelant décidait sur une vieille liste ;
+     et la relecture d'une prise coupée pouvait se déclarer « à jour » pour la connexion suivante */
+  const c = OR.c, g = OR.gen, here = () => { if (OR.c !== c || OR.gen !== g) throw ctLost('Connexion à cTrader coupée pendant la relecture.'); }; if (!c) throw ctLost('Connexion à cTrader coupée.');
+  const R = await c.send(OR_PT.RECONCILE, { ctidTraderAccountId: Number(CT.acc) }, 15000); here();
   const pos = {}, ord = {};
   (R.position || []).forEach(p => { pos[String(p.positionId)] = p; });
   (R.order || []).forEach(o => { ordNorm(o); if (ordIsPending(o)) ord[String(o.orderId)] = o; });
@@ -99,6 +101,7 @@ async function ordReconcile() {
   Object.keys(P).forEach(id => { if (!pos[id]) { delete P[id]; ch = true; return; }
     const p = P[id], q = p.step < 2 && ordPosPlan(pos[id]); if (q && Math.abs(p.e - p.sl0) < q.R / 2) { P[id] = { ...p, sl0: p.e - p.dir * q.R }; ch = true; } }); /* pilote créé avant le 28/12 avec un stop déjà bougé : son R est refait */
   if (ch) await ctSave({ orPil: P });
+  here();
   if (typeof opSeen === 'function') opSeen();
   OR.rec = OR.gen; /* OR.pos / OR.ord sont à jour pour cette connexion */
   ordSubNeeded().catch(() => { }); /* position ouverte ailleurs sur un nouvel instrument : son prix aussi */
@@ -1202,10 +1205,24 @@ async function ordClosePos(posId, half) {
   } catch (e) { toast(ordHuman(e), true); ordVib([60, 40, 60]); }
   finally { delete OR.busy[posId]; draw(); }
 }
+/* retirer une marque lue par le robot. Refusé = elle y est ENCORE, et l'erreur remonte (1/1) : avant, l'appli l'oubliait et disait « arrêté » ou « enlevée », et le robot continuait.
+   RETRAIT REFUSÉ (`OR.cutKo`) : l'appli redemande seule au bout de 5 s, 10 s, 20 s… une fois par minute au plus. Avant, toutes les 5 s sans fin (FTMO : 2 000 demandes par jour). Son geste à lui part toujours */
+const ordKoWait = id => { const k = (OR.cutKo || {})[id]; return !!k && Date.now() < k.at; };
+function ordKo(id) { const K = OR.cutKo = OR.cutKo || {}, n = (K[id] ? K[id].n : 0) + 1; K[id] = { n, at: Date.now() + Math.min(6e4, 5e3 * 2 ** (n - 1)) }; }
+function ordKoOff(id) { if (OR.cutKo) delete OR.cutKo[id]; }
+async function ordCut(o) {
+  const id = String(o.orderId), no = () => { const e = new Error('cTrader n’a pas voulu retirer la consigne du robot.'); e.cutKo = true; return e; }; if (ordKoWait(id)) throw no();
+  const c = await ordC(); try { const r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(id) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw no(); }
+  catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) { if (!e.lost) { ordKo(id); e.cutKo = true; } throw e; } }
+  ordKoOff(id); delete OR.ord[id];
+}
+/* la même chose dans un ménage : un refus n'empêche pas de s'occuper des autres ; on réessaiera. vrai = partie */
+const ordCutSoft = o => ordCut(o).then(() => true, e => { if (!e.cutKo) throw e; return false; });
 async function ordCancel(orderId, auto, by = 'me', hit = 0) { /* auto : c'est l'appli qui annule ; l'erreur remonte au lieu d'un message */
+  if (!auto) ordKoOff(orderId); else if (ordKoWait(orderId)) throw new Error('cTrader refuse de retirer cet ordre : il attend encore, je réessaie.');
   OR.busy['o' + orderId] = 1; ordRenderPos(); const was = OR.ord[orderId], rec = was && arMine(was) ? daOfOrd(was, by, hit) : null;
-  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; if (rec) await daKeep(rec).catch(() => { }); if (!auto) toast('Ordre annulé.'); }
-  catch (e) { if (auto) throw e; toast(ordHuman(e), true); }
+  try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader : l’ordre attend encore.'); delete OR.ord[orderId]; ordKoOff(orderId); if (rec) await daKeep(rec).catch(() => { }); if (!auto) toast('Ordre annulé.'); }
+  catch (e) { if (!e.lost) ordKo(orderId); if (auto) throw e; toast(ordHuman(e), true); }
   finally { delete OR.busy['o' + orderId]; ordRenderPos(); }
 }
 /* 1 R d'une position : stop initial de sa fiche, sinon du pilote, sinon inconnu */
@@ -1235,7 +1252,7 @@ async function ordPosAct(a, posId, b) {
     if (!await ordPlanStop(posId)) { ordRenderPos(); return; }
     toast('Pilote arrêté : ta sortie est à toi.'); ordRenderPos(); return;
   }
-  if (a === 'repilot') { const m = ordStopMarkOf(posId); if (m) { try { const c = await ordC(), r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(m.orderId) }, 15000); ordExec(r); toast('☁️ Le robot reprend ton plan de sortie.'); } catch (e) { toast(ordHuman(e), true); } } ordRenderPos(); return; }
+  if (a === 'repilot') { const m = ordStopMarkOf(posId); if (m) { try { ordKoOff(m.orderId); await ordCut(m); toast('☁️ Le robot reprend ton plan de sortie.'); } catch (e) { toast(ordHuman(e), true); } } ordRenderPos(); return; }
   if (!po || OR.busy[posId]) return;
   if (a === 'trail') { ordVib(8); trOpen(posId); return; }
   if (a === 'troff') return trOff(posId);

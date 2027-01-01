@@ -57,7 +57,7 @@ async function duoTick() {
       if (Date.now() - P.at < 4000 && !(gfLive(P.a) && gfLive(P.b)) && !gfPos(P.a) && !gfPos(P.b)) continue; /* en train de partir */
       const ia = await gfIn(P.a), ib = await gfIn(P.b); let keep = !ia && !ib && gfLive(P.a) && gfLive(P.b);
       for (const [me, it, on] of [[P.a, P.b, ia], [P.b, P.a, ib]]) {
-        if (!on || (it === P.a ? ia : ib) || !(gfLive(it) || gfOrd(it))) continue; const nm = gfNm(it, 0), d = gfWho(me)[0], why = `${d > 0 ? 'ton achat est parti' : 'ta vente est partie'}`, s = gfLine(it) || lnList().find(x => gfCids(it).includes(x.cid));
+        if (!on || (it === P.a ? ia : ib) || !(gfLive(it) || gfOrd(it))) continue; { const o = gfOrd(it); if (o && ordKoWait(String(o.orderId))) { keep = true; continue; } } /* cTrader vient de refuser : pas avant quelques secondes */ const nm = gfNm(it, 0), d = gfWho(me)[0], why = `${d > 0 ? 'ton achat est parti' : 'ta vente est partie'}`, s = gfLine(it) || lnList().find(x => gfCids(it).includes(x.cid));
         try {
           if (s) await lnDisarm(s.sid, `Retirée : ${why}`, 'duo', Date.now()); else { const o = gfOrd(it); if (o) await ordCancel(String(o.orderId), true, 'duo', Date.now()); }
           await ctSave({ gfLog: [{ at: Date.now(), t: `${P.inst} : ${nm.toLowerCase()} ${/^A/.test(nm) ? 'retiré' : 'retirée'}, ${why}.` }, ...((CT.gfLog || []).filter(x => dayOf(x.at) === todayKey()))].slice(0, 6) }); ordVib([30, 60, 30]); toast(`${nm} ${/^A/.test(nm) ? 'retiré' : 'retirée'} : ${why}.`);
@@ -122,7 +122,7 @@ function hxLine(po) { const H = hxOfPos(po); if (!H || !H.due) return ''; const 
 /* enlever une sortie décidée avant l'entrée : possible, jamais d'un seul toucher, et c'est écrit */
 async function hxOff(id) {
   const po = OR.pos[id], H = po && hxOfPos(po); if (!H) return; const A = GF.ask['x' + id]; if (!(A && Date.now() - A < 6000)) { GF.ask['x' + id] = Date.now(); ordVib([20, 40]); toast('Tu l’avais décidé à froid, avant d’entrer. Touche encore « enlever » si tu veux vraiment rester.', true); return; }
-  delete GF.ask['x' + id]; await ctSave({ orHx: { ...hxAll(), [H.k]: { ...hxAll()[H.k], off: Date.now() } } }); const t = ordFicheOf(id); if (t) await liveSave(t, {}, `⏰ Sortie prévue ${gfClk(H.due)} enlevée en cours de position`); toast('Sortie à l’heure enlevée. C’est noté dans ta fiche.'); ordRenderPos(); gfSoon(50);
+  delete GF.ask['x' + id]; await ctSave({ orHx: { ...hxAll(), [H.k]: { ...hxAll()[H.k], off: Date.now() } } }); const t = ordFicheOf(id); if (t) await liveSave(t, {}, `⏰ Sortie prévue ${gfClk(H.due)} enlevée en cours de position`); const c = gfCid(po), ok = await gfGone(o => ordCmt(o).startsWith(`TP-heure ${c} `)); toast(ok ? 'Sortie à l’heure enlevée. C’est noté dans ta fiche.' : 'Enlevée ici, mais le robot n’est pas encore prévenu : il fermerait quand même. Garde l’appli ouverte, je réessaie.', !ok); ordRenderPos();
 }
 
 /* ---------- 4. filet ---------- */
@@ -166,7 +166,7 @@ function gfClosed(t) {
 }
 
 /* ---------- marques pour le robot ---------- */
-async function gfDrop(o) { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; }
+const gfDrop = ordCutSoft; /* vrai = partie ; refusé = on réessaiera */
 async function gfMarks() {
   if (!ordRobot5()) return; const now = Date.now(), want = [], add = (txt, symId, same) => { if (txt.length <= 100 && !want.some(w => w.txt === txt)) want.push({ txt, symId: Number(symId), same }); };
   const cidOf = k => { const x = gfPos(k) || gfOrd(k); return x ? [gfCid(x), x.tradeData.symbolId] : ['', 0]; };
@@ -180,11 +180,17 @@ async function gfMarks() {
     if (now - (GF.at[w.txt] || 0) < 3e4) continue; const S = await ordSpecById(w.symId), q = ordQuote(S.id); if (!(q.bid > 0)) { await ordSubNeeded(); continue; } GF.at[w.txt] = now;
     mine[w.txt] = now; await ctSave({ gfMk: { ...(CT.gfMk || {}), [w.txt]: now } }); await ordParkSend(S, 1, Math.max(10 ** -ordDg(S) * 100, q.bid * 0.02), { comment: w.txt }); /* la nouvelle d'abord, l'ancienne ensuite */
   }
-  for (const o of M) if (!keep.has(o) && mine[ordCmt(o)]) { await gfDrop(o); delete mine[ordCmt(o)]; ch = true; }
+  for (const o of M) if (!keep.has(o) && mine[ordCmt(o)]) if (await gfDrop(o)) { delete mine[ordCmt(o)]; ch = true; } /* refusée : elle reste à nous, on réessaiera. Avant (1/1), elle était oubliée, et le robot gardait un lien ou une heure que tu avais enlevés */
   for (const k of Object.keys(mine)) if (!want.some(w => w.txt === k || (w.same && w.same(k))) && !gfMks(k.split(' ')[0]).some(o => ordCmt(o) === k)) { delete mine[k]; ch = true; }
   if (ch) await ctSave({ gfMk: mine });
 }
 
+/* avant de dire « c'est enlevé » : la marque a-t-elle vraiment quitté cTrader ? */
+async function gfGone(f) {
+  const on = () => Object.values(OR.ord).some(f); if (!on()) { gfSoon(50); return true; } const t0 = Date.now(); Object.values(OR.ord).filter(f).forEach(o => ordKoOff(o.orderId)); /* son geste : part toujours */
+  while (on() && Date.now() - t0 < 5000) { if (GF.busy) await new Promise(r => setTimeout(r, 200)); else { await gfTick(); if (on()) await new Promise(r => setTimeout(r, 300)); } if (!OR.c) break; }
+  return !on();
+}
 /* avant de dire « même appli fermée » : le robot a-t-il vraiment reçu le lien et l'heure ? */
 async function gfSettle(T) {
   if (!T || !(T.duo || T.hx) || !ordRobot5()) return; const n0 = Date.now(), ok = () => { const c = Object.values(OR.ord).concat(Object.values(OR.pos)).map(gfCid).filter(Boolean), M = [...gfMks('TP-duo'), ...gfMks('TP-heure')].map(ordCmt).join(' ') + ' '; return duoAll().every(P => !gfLive(P.a) || !gfLive(P.b) || !!gfPos(P.a) || !!gfPos(P.b) || gfMks('TP-duo').some(o => gfCids(P.a).some(x => ordCmt(o).includes(x)) && gfCids(P.b).some(x => ordCmt(o).includes(x)))) && c.every(x => { const k = hxKey(x); return !k || hxAll()[k].off || M.includes(`TP-heure ${x} `); }); };
@@ -221,7 +227,7 @@ document.addEventListener('click', async e => {
   const b = e.target.closest('[data-gf-hx],[data-gf-hxoff],[data-gf-unduo],[data-gf-fl],[data-gf-seen]'); if (!b || b.disabled) return; const D = b.dataset;
   if (D.gfHx && OT) { hxPick(OT, D.gfHx); ordVib(8); ordRenderNew(); return; }
   if (D.gfHxoff) return hxOff(D.gfHxoff);
-  if (D.gfUnduo) { const k = D.gfUnduo; await rsUnlink(k); await ctSave({ orDuo: duoAll().filter(p => p.a !== k && p.b !== k) }); ordVib(8); toast('Elles ne sont plus liées : les deux peuvent partir.'); ordRenderPos(); gfSoon(50); return; }
+  if (D.gfUnduo) { const k = D.gfUnduo; await rsUnlink(k); await ctSave({ orDuo: duoAll().filter(p => p.a !== k && p.b !== k) }); const ids = gfCids(k), ok = await gfGone(o => /^TP-duo /.test(ordCmt(o)) && ids.some(x => ordCmt(o).split(' ').includes(x))); ordVib(8); toast(ok ? 'Elles ne sont plus liées : les deux peuvent partir.' : 'Déliées ici, mais le robot n’est pas encore prévenu. Garde l’appli ouverte, je réessaie.', !ok); ordRenderPos(); return; }
   if (D.gfFl) { const v = D.gfFl === 'off' ? 0 : num(document.querySelector('[data-gf=fl]')?.value); if (D.gfFl === 'set' && !(v > 0)) { toast('Écris un montant.', true); return; } return flSet(v || 0); }
   if ('gfSeen' in D) { await ctSave({ gfLog: (CT.gfLog || []).map(x => ({ ...x, seen: 1 })) }); renderHome(); }
 });
