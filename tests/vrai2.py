@@ -29,7 +29,6 @@ def ligne(p,**o): p.evaluate(LN,o); p.evaluate("ordC().then(()=>ordReconcile()).
 def ticket(p,typ,extra=''):
     p.evaluate("ordOpen(%s)"%("{inst:'DAX',side:1,type:'px',price:'24300',sl:'24270',tp:'24360',lot:'1'%s}"%extra if typ=='px' else "{inst:'DAX',side:1,type:'mkt',sl:'24280',tp:'24400',lot:'1'%s}"%extra)); p.wait_for_timeout(1700); trois(p); p.wait_for_timeout(200)
 def saute(p,pts): p.evaluate("n=>{const W=WebSocket.prototype,o=W.send;W.send=function(d){if(JSON.parse(d).payloadType===2106)__FK.px+=n;return o.call(this,d)}}",pts) # le prix glisse pendant l'envoi
-
 @cas('12')
 def _(b):
     # entrée sur ligne prise au marché par l'appli : au contact, puis sur cassure avec les prix de la fiche
@@ -148,7 +147,6 @@ def _(b):
     ctx,p,e=mk(b); i=put(p,24230,24130,24430,1); p.evaluate(PERD,2106); maj(p,BE); att(p,lambda:p.evaluate("!!window.__garde"),15000); att(p,lambda:False,2500); p.evaluate(AVANCE,46); att(p,lambda:st(p)==['armed'],15000); a=bas(p); T('24c jamais arrivé, 45 s plus tard : armée, un seul ordre',len(a)==1 and st(p)==['armed'],(a,st(p),say(p,i))); ctx.close()
     # un ticket sans réponse, puis « Mettre en réserve » : son ordre pourrait encore arriver
     ctx,p,e=mk(b); p.evaluate(PERD,2106); tk(p,24230,24170,24350,1); p.evaluate("ordSend()"); p.wait_for_timeout(6000); maj(p,PRIS); p.evaluate("rsPut()"); p.wait_for_timeout(2500); T('24d ticket sans réponse, puis « Mettre en réserve » : pas tant que l’envoi peut arriver',st(p)==[] and 'peut encore arriver' in p.evaluate("OT.errMsg||''"),(st(p),p.evaluate("[OT.state,OT.errMsg]"))); p.evaluate("__retard()"); p.wait_for_timeout(5000); T('… il arrive : le ticket le dit, rien en réserve',len(bas(p))==1 and st(p)==[] and p.evaluate("OT.state")=='done',(app(p),st(p),p.evaluate("[OT.state,OT.errMsg]"))); ctx.close()
-
 @cas('25')
 def _(b):
     # LE STOP RESTE SUR SA LIGNE (29/12, son choix) : s'il s'éloigne de l'entrée, le lot baisse, même risque. k = pente en points par heure
@@ -195,6 +193,45 @@ def _(b):
     p.evaluate(AVANCE,3600)
     for _ in range(3): p.evaluate("ordC().then(()=>ordReconcile()).then(()=>folTick())"); p.wait_for_timeout(1300)
     q=p.evaluate(OUV)[0]; T('26b une heure après, stop et objectif ont suivi leurs lignes',abs(q[1]-24276)<1 and abs(q[2]-24406)<1,(q,p.evaluate("[folSt('801'),FO.note['801']]"))); p.context.close()
+@cas('27')
+def _(b):
+    # 1/1 : le ticket dit AVANT ce que le journal comptera comme un écart (pause, série, faute plus tôt), et demande alors 2 s
+    PERTE="""async o=>{const n=Date.now(),iso=x=>new Date(x).toISOString(),t={...trades.find(t=>isClosed(t)),id:'perdu',tExecAt:iso(n-20*6e4),closedAt:iso(n-o.min*6e4),tExitAt:iso(n-o.min*6e4),close:{pnl:String(o.pnl)},execBreach:o.br,stopLog:[]};await dbPut('trades',t);upsert(trades,t);renderAll()}"""
+    W="ordState(OT).warn.map(w=>(w.heavy?'!':'')+w.t)"; BR="trades.filter(t=>t.ct&&t.ct.posId).map(t=>t.execBreach||[])[0]"
+    for nom,o,mot in (('pause après une perte',{'min':3,'pnl':-50},'Pause après ta perte'),('déjà un écart',{'min':30,'pnl':50,'br':['risque trop gros']},'Déjà une entrée hors limites')):
+        p=page(b); p.evaluate(CALME); p.evaluate(FICHE,{}); p.evaluate(PERTE,o); ticket(p,'mkt',",fid:'maf',from:'prep'"); w=p.evaluate(W); ms=p.evaluate("Number(document.querySelector('#orSendBox .or-hold').dataset.ms)"); p.evaluate("ordSend({dataset:{ms:2000},classList:{contains:()=>false}})"); p.wait_for_timeout(4500); br=p.evaluate(BR)
+        T(f'27a {nom} : dit dans le ticket, appui de 2 s, et c’est bien ce que le journal compte',any(x.startswith('!'+mot) for x in w) and ms==2000 and bool(br),(w,ms,br)); p.context.close()
+    p=page(b); p.evaluate(CALME); p.evaluate(PERTE,{'min':3,'pnl':-50}); ticket(p,'px'); w=p.evaluate(W); T('27b ordre à un prix pendant la pause : prévenu, sans 2 s pour ça (il partira peut-être après)',any('si elle part avant' in x and x[0]!='!' for x in w),w); p.context.close()
+    p=page(b); p.evaluate(CALME); ticket(p,'mkt'); w=p.evaluate(W); T('27c rien à signaler : rien de plus',not any('écart' in x for x in w),w); p.context.close()
+@cas('28')
+def _(b):
+    # une relecture de l'ancienne connexion, finie en retard, ne fait pas passer sa vieille liste pour celle de la nouvelle
+    p=page(b); p.evaluate(CALME); p.evaluate("ordC().then(()=>ordReconcile()).then(()=>ordSpecById(101))"); p.wait_for_timeout(600)
+    r=p.evaluate("""async()=>{const w=ms=>new Promise(r=>setTimeout(r,ms)),sv=ordSpecById;let go;const g=new Promise(r=>go=r);__FK.pos['800']={positionId:800,tradeData:{symbolId:101,volume:100,tradeSide:1,openTimestamp:Date.now()-6e5,comment:''},price:24300,stopLoss:24270,positionStatus:1};
+     ordSpecById=async id=>{await g;return sv(id)};let old='';ordReconcile().then(()=>old='finie',()=>old='refusée');await w(200);delete __FK.pos['800'];ordDisconnect();__FK.delay=500;ordConnect();for(let i=0;i<400&&!OR.c;i++)await w(10);
+     go();await w(80);const faux=OR.rec===OR.gen&&!!OR.pos['800'];__FK.delay=20;ordSpecById=sv;await w(2500);return [old,faux,OR.rec===OR.gen,Object.keys(OR.pos).length]}"""); T('28a la relecture en retard est refusée, la nouvelle donne la vraie liste',r==['refusée',False,True,0],r)
+    r=p.evaluate("async()=>{__FK.fail=true;[...__FK.socks].forEach(x=>x.close());await new Promise(r=>setTimeout(r,50));let e='';await ordReconcile().catch(x=>e=x.lost?'erreur':'?');return [!!OR.c,OR.rec===OR.gen,e]}"); T('28b prise coupée : plus rien n’est « à jour », et relire sans connexion est une erreur',r==[False,False,'erreur'],r); p.context.close()
+@cas('29')
+def _(b):
+    # cTrader refuse de retirer une consigne du robot : jamais « enlevé » à tort, et c'est réessayé
+    p=page(b,extra='\n'+MI); p.evaluate(CALME); p.evaluate("()=>{__RB.start();return ordC().then(()=>ordReconcile())}"); p.wait_for_timeout(1200)
+    p.evaluate(POS,{}); p.evaluate("ctSave({orHx:{'c:zz1':{dur:240,inst:'DAX',t:Date.now()}}})"); p.wait_for_timeout(3000); p.evaluate("gfTick()"); p.wait_for_timeout(1500); M="Object.values(__FK.ord).filter(o=>/^TP-heure zz1 /.test(o.tradeData.comment)).length"; a=p.evaluate(M)
+    p.evaluate("()=>{__FK.cancelRej=true;GF.ask.x701=Date.now();__T=[];window.__T=__T;return hxOff('701')}"); p.wait_for_timeout(300); s=p.evaluate("__T"); n=p.evaluate("__FK.log.filter(l=>l[0]===2108).length")
+    T('29a sortie à l’heure enlevée, cTrader refuse : l’appli dit que le robot n’est pas prévenu',a==1 and any('pas encore prévenu' in x for x in s) and not any('C’est noté' in x for x in s),(a,s)); T('… sans harceler cTrader',n<=2,n)
+    p.evaluate("__FK.cancelRej=false"); p.evaluate(AVANCE,70); p.evaluate("ordC().then(()=>ordReconcile()).then(()=>gfTick())"); p.wait_for_timeout(2500); p.evaluate("gfTick()"); p.wait_for_timeout(800); T('29b une minute plus tard, la consigne part toute seule',p.evaluate(M)==0,p.evaluate("Object.values(__FK.ord).map(o=>o.tradeData.comment)")); p.context.close()
+    # « une seule des deux » : l'autre ordre ne veut pas partir. Réessayé de moins en moins souvent, et retiré dès que cTrader accepte
+    p=page(b); p.evaluate(CALME); p.evaluate("""async()=>{const n=Date.now(),s=c=>({at:new Date(n-9e5).toISOString(),fid:'',inst:'DAX',d:c==='un1'?1:-1,lot:1,sl:1,tp:NaN,px:24300,exit:{m:'tp'},kind:'limit'}),td=(c,d)=>({symbolId:101,volume:100,tradeSide:d,openTimestamp:n-6e5,comment:'TP-app '+c});__FK.pos[901]={positionId:901,tradeData:td('un1',1),price:24300,stopLoss:24270,positionStatus:1};__FK.ord[77]={orderId:77,tradeData:td('de2',2),orderType:2,orderStatus:1,limitPrice:24380,stopLoss:24400};__FK.cancelRej=true;
+     await ctSave({orSent:{un1:s('un1'),de2:s('de2')},orDuo:[{a:'c:un1',b:'c:de2',inst:'DAX',at:n-9e5}]});await ordC();await ordReconcile()}"""); R8="__FK.log.filter(l=>l[0]===2108&&l[1].orderId===77).length"
+    for _ in range(6): p.evaluate("duoTick()"); p.wait_for_timeout(250)
+    n=p.evaluate(R8); p.evaluate("()=>{__FK.cancelRej=false}"); p.evaluate(AVANCE,12); p.evaluate("ordC().then(()=>ordReconcile()).then(()=>duoTick())"); p.wait_for_timeout(1200); T('29c retrait refusé : une demande, pas une toutes les cinq secondes ; puis l’ordre s’en va',n==1 and p.evaluate("!__FK.ord[77]"),(n,p.evaluate("__T"))); p.context.close()
+@cas('30')
+def _(b):
+    # entrée partie de l'appli, jamais vue ouverte (appli fermée) ; l'appli revient juste pour voir la clôture en direct : elle sait encore que c'est la sienne
+    p=page(b); p.evaluate(CALME); p.evaluate("""async()=>{await ordC();await ordReconcile();const n=Date.now(),td={symbolId:101,volume:100,tradeSide:1,openTimestamp:n-9e5,comment:'TP-app seul1'};await ctSave({orSent:{seul1:{at:new Date(n-1e6).toISOString(),fid:'',inst:'DAX',d:1,lot:1,sl:24270,tp:24360,px:24300,exit:{m:'tp'},kind:'limit'}}});
+     const v={positionId:900,volume:100,filledVolume:100,symbolId:101,dealStatus:2},x={...v,dealId:2,orderId:52,tradeSide:2,executionPrice:24360,executionTimestamp:n,closePositionDetail:{grossProfit:6000,swap:0,commission:0,moneyDigits:2}},cl={orderId:52,orderType:4,orderStatus:2,closingOrder:true,stopPrice:24270,limitPrice:24360,tradeData:{...td,tradeSide:2}};
+     __FK.deals.push({...v,dealId:1,orderId:51,tradeSide:1,executionPrice:24300,executionTimestamp:n-9e5},x);__FK.orders={900:[cl,{orderId:51,orderType:2,orderStatus:2,limitPrice:24300,stopLoss:24270,takeProfit:24360,tradeData:td}]};
+     __FK.socks.forEach(s=>s.out(2126,{executionType:3,order:cl,position:{positionId:900,tradeData:td,price:24300,positionStatus:2},deal:x}));await new Promise(r=>setTimeout(r,500));await ctSyncNow(false)}"""); p.wait_for_timeout(3500)
+    r=p.evaluate("[trades.filter(t=>t.ct&&t.ct.posId==='900').map(t=>[t.close.pnl,t.tStop,isClosed(t)]),opAsk().length,ctPending().length]"); T('30 sa fiche est créée et fermée, sans demander « quelle fiche ? »',len(r[0])==1 and r[0][0][2] and r[1]==0 and r[2]==0,(r,p.evaluate("ogOf('900')"))); p.context.close()
 
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')

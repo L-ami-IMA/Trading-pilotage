@@ -51,13 +51,13 @@ async function ogAsk(c, p) {
 }
 const OG_V = 2; /* change avec la façon de demander : les positions abandonnées avant sont relues */
 /* reste à lire : trois essais, puis un toutes les 6 heures (jamais abandonné pour de bon) */
-function ogTodo(p, now) { const m = ogOf(p.id) || {}; return p.closed && now - p.closeTs < 30 * 864e5 && !m.by && (m.kv !== OG_V || (m.ko || 0) < 3 || now - (m.try || 0) > 6 * 36e5); }
+function ogTodo(p, now) { const m = ogOf(p.id) || {}; return p.closed && now - p.closeTs < 30 * 864e5 && (!m.by || m.cmt === undefined) /* clôture vue en direct, mais ouverture jamais vue (appli fermée) : son ordre d'origine reste à lire. Avant (1/1), l'appli demandait « quelle fiche ? » pour une entrée partie d'elle */ && (m.kv !== OG_V || (m.ko || 0) < 3 || now - (m.try || 0) > 6 * 36e5); }
 /* une position : demander, retenir la réponse ou la raison du refus */
 async function ogOne(c, p) {
   const m = ogOf(p.id) || {}, n = (m.kv === OG_V ? m.ko || 0 : 0) + 1, base = { at: m.at || p.closeTs, kv: OG_V, try: Date.now() };
   try {
     const { f, err, mute } = await ogAsk(c, p);
-    ogPut(p.id, f ? { ...base, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || '', err, ko: f.by ? 0 : n } : { ...base, err, ko: n });
+    ogPut(p.id, f ? { ...base, cmt: f.cmt || m.cmt || '', tp: f.tp || m.tp || 0, sl: f.sl || m.sl || 0, sl0: f.sl0 || m.sl0 || 0, tr: !!(f.tr || m.tr), by: f.by || m.by || '', err, ko: f.by ? 0 : n } : { ...base, err, ko: n });
     return !mute;
   } catch (e) { if (e.lost) throw e; ogPut(p.id, { ...base, err: e.code || 'erreur', ko: n }); return true; }
 }

@@ -82,7 +82,7 @@ async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n
   if (AR.mk || !OR.c || OR.rec !== OR.gen || !ordRobotCut() || !dataLoaded) return;
   AR.mk = true;
   try {
-    const M = Object.values(OR.ord).filter(arIsCap), drop = async o => { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); } catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; } delete OR.ord[o.orderId]; };
+    const M = Object.values(OR.ord).filter(arIsCap), drop = ordCutSoft;
     const alien = Object.values(OR.ord).some(o => ordCid(o) && !cidMine(ordCid(o))); /* des entrées armées par l'autre version : leur consigne reste */
     if (CT.lineCut === false || !(dayStopLine() > 0)) { if (!alien) for (const o of M) await drop(o); return; }
     const at = arHitAt(), W = [...lnList().map(s => s.symId), ...ordListOrds().filter(o => arMine(o) && (!ordCid(o) || cidMine(ordCid(o)))).map(o => Number(o.tradeData.symbolId)), ...rsAll().filter(r => r.rob && r.st !== 'in').map(r => Number(r.symId))]; if (!S && !W.length && alien) return; if (!S && !W.length && !at) { for (const o of M) await drop(o); return; } /* plus rien n'attend */
@@ -112,7 +112,7 @@ async function arTrace() {
         else { const t = trades.find(x => x.ctOrd && x.ctOrd.cid === cid && x.ctOrd.status === 'pending'); if (t) { const at = new Date().toISOString(), u = { ...t, ctOrd: { ...t.ctOrd, status: 'gone' }, events: [...(t.events || []), { date: at, label: 'Ordre retiré par le robot : ligne d’arrêt du jour touchée' }], updated: at }; await dbPut('trades', u); upsert(trades, u); } }
       }
       if (off.length && dayOf(hit) === todayKey()) { const p = arLog(); await ctSave({ arLog: { day: todayKey(), at: p ? p.at : hit, off: [...(p ? p.off : []), ...off], ko: p ? p.ko : [], ran: p ? p.ran || 0 : 0, ext: p ? p.ext || 0 : ordListOrds().filter(x => !arMine(x)).length, rob: 1 } }); }
-      if (!wait) { const c = await ordC(); try { ordExec(await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(o.orderId) }, 15000)); delete OR.ord[o.orderId]; } catch { } } /* lue : la trace ne sert plus */
+      if (!wait) await ordCutSoft(o).catch(() => { }); /* lue : la trace ne sert plus */
     }
     if (n) { ordVib([30, 60, 30]); toast(`Ligne d’arrêt touchée : le robot a désarmé ${n > 1 ? `${n} entrées` : 'une entrée'} pendant ton absence.`); renderAll(); }
   } finally { AR.tr = false; }

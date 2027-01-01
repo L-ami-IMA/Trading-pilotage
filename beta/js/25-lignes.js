@@ -713,10 +713,11 @@ async function lnSend(s, cid, k, req) {
 /* annulation refusée ou sans réponse = l'ordre vit peut-être encore : l'erreur remonte, l'entrée reste affichée armée. faux = il n'y était déjà plus : rempli, ou expiré */
 async function lnCancelOrder(s) {
   if (!s.orderId || !OR.ord[s.orderId]) return true;
+  if (ordKoWait(s.orderId)) throw new Error('cTrader refuse de retirer son ordre : il attend encore, je réessaie.');
   const c = await ordC(); let was = true;
   try { const r = await c.send(OR_PT.CANCEL, { ctidTraderAccountId: Number(CT.acc), orderId: Number(s.orderId) }, 15000); ordExec(r); if (OR_EX[r.executionType] === 'cancelRej') throw new Error('Annulation refusée par cTrader.'); }
-  catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) throw e; was = false; } /* déjà parti : rempli ou expiré, la relecture le dira */
-  delete OR.ord[s.orderId]; return was;
+  catch (e) { if (!/NOT_FOUND/i.test((e.code || '') + e.message)) { if (!e.lost) ordKo(s.orderId); throw e; } was = false; } /* déjà parti : rempli ou expiré, la relecture le dira */
+  ordKoOff(s.orderId); delete OR.ord[s.orderId]; return was;
 }
 /* retirer son ordre pour en faire autre chose : vrai = plus rien à son nom chez cTrader. Rempli entre-temps, même en partie = elle est partie, rien d'autre ne part ; déjà plus là = `lnResolve` tranchera au tour suivant */
 async function lnPull(s) { const ok = await lnCancelOrder(s), po = lnPosOf(s.cid); if (!po) return ok; await lnFilled(s, String(po.positionId)); return false; }
@@ -750,7 +751,7 @@ function lnOrderGone(o, no) { /* no : refusé par cTrader au moment d'entrer, di
 }
 async function lnDisarm(sid, why = 'Entrée sur ligne désarmée par toi', by = 'me', hit = 0) {
   let s = ((CT && CT.orLines) || {})[sid]; if (!s || !lnActive(s) || LN.off[sid]) return;
-  LN.off[sid] = 1; /* à partir d'ici plus aucun envoi pour elle, même si la surveillance est en plein tour */
+  if (by === 'me') ordKoOff(s.orderId); LN.off[sid] = 1; /* à partir d'ici plus aucun envoi pour elle, même si la surveillance est en plein tour */
   const gone = async () => { const po = lnPosOf(s.cid) || lnPosOf(s.rcid) || lnPosOf(s.pk); if (po) { if (s.orderId && OR.ord[s.orderId]) await lnCancelOrder(s); /* remplie en partie : le reste ne doit pas rester seul */ await lnFilled(s, String(po.positionId)); throw new Error('elle vient de se déclencher.'); } };
   try {
     if (LN.go[sid]) { await LN.go[sid]; await new Promise(r => setTimeout(r, 30)); } /* un ordre était déjà parti : on attend sa réponse pour pouvoir le retirer */

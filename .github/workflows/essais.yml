@@ -68,6 +68,7 @@ jobs:
           - { nom: 'Robot imité', liste: 'robot robot4 robot6 large tourne' }
           - { nom: 'Pannes et calculs', liste: 'pannes calculs deux tete neutre' }
           - { nom: 'Vrai cTrader', liste: 'vrai vrai2' }
+          - { nom: 'Ordres au hasard', liste: 'ordhasard' }
           - { nom: 'Graphique', liste: 'plein aise couleurs historique rond pouce notes notetrait traces etats cadre' }
           - { nom: 'Graphique au doigt', liste: 'etatsgraph doigts ranger longueur suivre' }
           - { nom: 'Second regard et origine', liste: 'lire marche regard origine film risque prixfixe' }
