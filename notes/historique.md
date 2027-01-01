@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 01/01/2027, vers 21 h 25, `trading-v36` (son « Oui » de 21 h 14) : « Tes rebonds », « Coupé trop tôt » seulement si le suiveur a fait mieux ; lignes « Mieux que ton suiveur » et « Pareil que ton suiveur ». Faite depuis `4592c4b`, vert. Robot inchangé (v10). Mise à jour simulée avant : 66/66.
 - 01/01/2027, vers 20 h 35, `trading-v35` (son « Oui » de 20 h 23) : audit des ordres (une entrée sur ligne confiée deux fois au robot = deux positions possibles, retrait refusé dit « fait », relecture manquée, ticket qui prévient pendant une pause), filet contre les doublons (`90-doublon.js`), textes du film quand le suiveur court encore. Faite depuis `9369d57`, vert ; « Tes rebonds » (`ffccbad`) est resté dans la bêta. Robot inchangé (v10). Mise à jour simulée avant : 66/66.
 - 01/01/2027, vers 15 h 30, `trading-v34` (son « Oui » de 15 h 09) : gains protégés (la ligne d'arrêt suit ses gains : jour, semaine, mois, année), compte protégé près de la limite FTMO, premier scalp préparé du jour compté pour le droit, ticket qui propose le lot qui tient, relevé d'incohérences du matin. Robot inchangé ; la consigne « TP-ligne » peut porter un montant négatif, joué au miroir. Mise à jour simulée avant : 66/66.
 - 31/12, vers minuit, `trading-v33` (son « Oui » de 23 h 52) : après une sortie à la main, le film fait continuer le suiveur pendant 24 h ; un seul calcul pour le film et la carte « Écart au plan » ; objectif plus inventé, « Entre X et X » enlevé. Ni robot, ni envoi d'ordre changés. Mise à jour simulée avant : 66/66.
