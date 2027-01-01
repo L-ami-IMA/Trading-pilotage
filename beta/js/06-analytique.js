@@ -67,7 +67,7 @@ const RV_DAYS = 30;
 let rvFocus = null, rvOpen = false;
 function afterKeyOf(how) { return ['manual', 'trail', 'be'].includes(how) ? 'afterM' : how === 'tp' ? 'afterT' : how === 'sl' ? 'afterS' : null; }
 const RV_AFTER = {
-  afterM: ['Après ta sortie, le prix a d’abord touché…', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon SL initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']]],
+  afterM: ['Après ta sortie, le prix a d’abord touché…', [['tp', '🎯 Mon TP'], ['sl', '🛑 Mon stop initial'], ['none', '↔ Aucun des deux'], ['wait', '⏳ Trop tôt']]],
   afterT: ['Après ton TP, le prix…', [['run', '🚀 A continué'], ['back', '↩ S’est retourné'], ['wait', '⏳ Trop tôt']]],
   afterS: ['Après ton stop, le prix…', [['tp', '🎯 A atteint mon TP'], ['run', '📉 A continué contre moi'], ['none', '↔ Ni l’un ni l’autre'], ['wait', '⏳ Trop tôt']]]
 };

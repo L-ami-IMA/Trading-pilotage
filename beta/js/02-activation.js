@@ -66,7 +66,7 @@ function renderActLive() {
   $('actUrge').value = u; $('actValue').textContent = l; $('actUrgeV').textContent = u;
   [['actRange', l], ['actUrgeRange', u]].forEach(([id, v]) => {
     const c = $('actCols').querySelector(`[data-en="${id}"]`); c.style.setProperty('--v', v * 10 + '%'); c.style.setProperty('--r', red * 10 + '%'); c.style.setProperty('--z', actZone(v).c); c.classList.toggle('low', v < 2);
-    const K = c.querySelectorAll('.en-k span'); K.forEach((x, i) => x.classList.toggle('on', i === (v >= red ? 0 : v >= 6 || (id === 'actUrgeRange' && v >= 4) ? 1 : v <= 3 ? 2 : -1)));
+    const K = c.querySelectorAll('.en-k span'); K.forEach((x, i) => x.classList.toggle('on', i === (v >= red ? 0 : v >= 6 || (id === 'actUrgeRange' && v >= 4) ? 1 : id === 'actRange' && v <= 2 ? 3 : 2)));
   });
   $('activation').style.setProperty('--z', zg.c);
   $('actWord').textContent = CS[1];

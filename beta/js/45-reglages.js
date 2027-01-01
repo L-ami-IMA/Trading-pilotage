@@ -50,10 +50,11 @@ const setEur = v => `${Math.round(v).toLocaleString('fr-FR')}\u00a0${cuS()}`;
 function setDrawHtml(n) {
   const mp = Math.round(num(n.maxPos)) || 0, r = num(n.riskDef) || 0, l = num(n.loss) || 0, w = mp * r, stop = l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w, cells = mp > 0 ? Math.min(mp, 12) : 6, at = w > 0 && l > 0 && l < w ? l / w * 100 : 0;
   const t = mp > 0 ? `${mp} position${mp > 1 ? 's' : ''} au plus` : 'Positions sans limite', s = stop > 0 ? `Ta journée s’arrête à −${setEur(stop)}` : 'Aucune ligne d’arrêt en argent';
-  return `<b>${t}</b><div class="st-bar${mp > 0 ? '' : ' open'}">${Array.from({ length: cells }, (_, i) => `<i class="${at && i / cells * 100 >= at - .01 ? 'off' : ''}"></i>`).join('')}${at ? `<u style="left:${at.toFixed(1)}%"></u>` : ''}</div><small>${s}${mp > 0 && r > 0 ? `<em>${mp} × ${setEur(r)}</em>` : ''}</small>`;
+  const td = dayStopLine(), cut = td > 0 && stop > 0 && Math.round(td) < Math.round(stop) ? `<small class="st-td">Aujourd’hui, à −${setEur(td)}\u00a0: ton droit est de ${setEur(riskCap())} par trade</small>` : ''; /* l'Accueil montre celle-là : les deux chiffres se contredisaient (01/01) */
+  return `<b>${t}</b><div class="st-bar${mp > 0 ? '' : ' open'}">${Array.from({ length: cells }, (_, i) => `<i class="${at && i / cells * 100 >= at - .01 ? 'off' : ''}"></i>`).join('')}${at ? `<u style="left:${at.toFixed(1)}%"></u>` : ''}</div><small>${s}${mp > 0 && r > 0 ? `<em>${mp} × ${setEur(r)}</em>` : ''}</small>${cut}`;
 }
 function setSums(n) {
-  const L = [], add = (k, ic, tn, t, s) => L.push([k, ic, tn, t, s]), Z = v => num(v) > 0, sty = (m, x) => x.dmax ? `${m} ${x.dmax}` : `${m} libre`, G = n.gage, gn = ['stop', 'adds', 'loss'].filter(k => G[k]).length;
+  const L = [], add = (k, ic, tn, t, s) => L.push([k, ic, tn, t, s]), Z = v => num(v) > 0, sty = (m, x) => x.dmax ? `${m} ${String(x.dmax).replace(/(\d)\s*h/, '$1 h').replace(/(\d)\s*m$/, '$1 min').replace(/(\d)\s*j/, '$1 j').replace(/(\d)\s*sem/, '$1 sem')}` : `${m} libre`, G = n.gage, gn = ['stop', 'adds', 'loss'].filter(k => G[k]).length;
   const fav = String(n.favs || '').split(',').map(x => x.trim()).filter(Boolean), pv = pvParse(n.pv), miss = fav.filter(x => !(num(pv[x.toUpperCase()]) > 0)), bad = pvAudit().some(a => a.bad), sy = hmSync(), d = bkAge();
   add('lim', 'ring', '', 'Limites du jour', [Z(n.maxPos) ? plur(Math.round(num(n.maxPos)), 'position') : 'positions libres', Z(n.loss) ? '−' + setEur(num(n.loss)) : 'perte libre', Z(n.streak) ? `stop après ${plur(Math.round(num(n.streak)), 'perte')}` : 'pas de stop sur série'].join(', '));
   add('risk', 'coin', '', 'Risque', Z(n.riskDef) ? `${setEur(num(n.riskDef))} par trade` : 'pas fixé');

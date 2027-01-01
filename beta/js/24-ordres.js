@@ -777,7 +777,7 @@ function ordDoneHtml(T) {
     <p>${ordRobotAlive() && lnRobOk(r.ln) ? 'Le robot surveille, même appli fermée.' : 'L’appli surveille tant qu’elle est ouverte.'}${r.fiche ? ' Ta fiche passera en exécutée au déclenchement.' : ''}</p>${act}`;
   const fiche = r.fiche ? (pend ? 'Ta fiche passera en exécutée au déclenchement.' : 'Ta fiche est exécutée et reliée.') : !T.fid ? (pend ? 'Sans fiche : elle comptera non préparée.' : 'Comptée non préparée, visible sur l’Accueil et le Journal.') : '';
   return `<div class="or-done ${pend ? 'pend' : 'ok'}"><i class="or-done-ic">${cvIc(pend ? 'wait' : 'ok')}</i><h3>${pend ? 'Elle attend son prix' : 'Position ouverte'}</h3>${who}
-    ${facts([[pend ? 'attend' : 'entrée', ordFmt(r.price, dg), 'e'], ['stop', ordFmt(r.sl, dg), 'sl'], Number.isFinite(r.tp) ? ['objectif', ordFmt(r.tp, dg), 'tp'] : ['sortie', esc(ordExitTxt(T.exit)), 'tp']])}
+    ${facts([['stop', ordFmt(r.sl, dg), 'sl'], [pend ? 'attend' : 'entrée', ordFmt(r.price, dg), 'e'], Number.isFinite(r.tp) ? ['objectif', ordFmt(r.tp, dg), 'tp'] : ['sortie', esc(ordExitTxt(T.exit)), 'tp']])}
     ${r.note ? `<p class="warn">${esc(r.note)}</p>` : ''}${fiche ? `<p>${fiche}</p>` : ''}${act}`;
 }
 
@@ -1370,7 +1370,7 @@ function ordOrdCard(o) {
   const px = Number(o.limitPrice || o.stopPrice), kind = o.orderType === 2 || o.orderType === 'LIMIT' ? 'limit' : 'stop', t = trades.find(x => x.ctOrd && String(x.ctOrd.orderId) === id);
   const sl = Number(o.stopLoss), tp = Number(o.takeProfit);
   return `<div class="or-pos pend" data-oord="${id}"><div class="or-pos-h"><span class="or-who">${cvIc2(d)}<b>${esc(S.inst || ctInstr(S.name))}</b><small>${ordLotTxt(lots)} lot${lots >= 2 ? 's' : ''}, ordre ${ordKindShort(kind)}</small></span><span class="or-pl" data-odist="${id}">${mlDist(o) || '—'}</span></div>
-    <div class="or-facts"><span class="pd"><small>entrée</small><b>${ordFmt(px, dg)}</b></span><span class="sl"><small>stop</small><b>${sl > 0 ? ordFmt(sl, dg) : 'aucun'}</b></span><span class="tp"><small>objectif</small><b>${tp > 0 ? ordFmt(tp, dg) : 'aucun'}</b></span></div>
+    <div class="or-facts"><span class="sl"><small>stop</small><b>${sl > 0 ? ordFmt(sl, dg) : 'aucun'}</b></span><span class="pd"><small>entrée</small><b>${ordFmt(px, dg)}</b></span><span class="tp"><small>objectif</small><b>${tp > 0 ? ordFmt(tp, dg) : 'aucun'}</b></span></div>
     ${exWaitLine(exOrd(o), !(sl > 0))}
     ${t ? '<small class="or-note">Ta fiche passera en exécutée au déclenchement</small>' : ''}
     ${typeof folHtml === 'function' ? folHtml(o, '') : ''}${gfCid(o) ? gfCard('c:' + gfCid(o)) : ''}
@@ -1516,7 +1516,7 @@ function ordTicketLines() {
   if (!ordTicketOnChart() || OT.ln || (OT.wait && OT.pick === 'line')) return []; /* sur ligne : dessin parallèle à la ligne (lnChartDraw), rien à attraper */
   const X = ordState(OT), L = [], R = X.d && Number.isFinite(X.dist) && X.dist > 0, G = k => OT.lk[k] ? lkGeo(OT.lk[k], OT.inst) : null, gi = k => { const g = G(k); return g ? ' ' + lnIc(g) : ''; };
   if (Number.isFinite(X.ref)) L.push({ k: 'price', p: X.ref, g: G('price'), col: ORC.e, lab: X.mkt ? 'Entrée' : `Entrée${gi('price') || (X.kind === 'limit' ? ' limite' : X.kind === 'stop' ? ' stop' : '')}` });
-  if (Number.isFinite(X.sl)) L.push({ k: 'sl', p: X.sl, g: G('sl'), col: ORC.sl, lab: `SL${OT.lk.sl && OT.lk.sl.m > 0 ? ` ligne +${lkMTxt(OT.lk.sl.m, X.dg)}` : gi('sl')}${R && Number.isFinite(X.risk) ? ' ' + ordMoney(-X.risk) : ''}` });
+  if (Number.isFinite(X.sl)) L.push({ k: 'sl', p: X.sl, g: G('sl'), col: ORC.sl, lab: `Stop${OT.lk.sl && OT.lk.sl.m > 0 ? ` ligne +${lkMTxt(OT.lk.sl.m, X.dg)}` : gi('sl')}${R && Number.isFinite(X.risk) ? ' ' + ordMoney(-X.risk) : ''}` });
   if (Number.isFinite(X.tp) && OT.exit.m === 'tp') L.push({ k: 'tp', p: X.tp, g: G('tp'), col: ORC.tp, lab: `TP${gi('tp')}${Number.isFinite(X.rr) && X.rr > 0 ? ' ' + frN(X.rr, 1).replace(',0', '') + ' R' : ''}` });
   return L;
 }
@@ -1555,14 +1555,14 @@ function ordChartDraw(x, y, PW, PH, dg) {
     const d = ordSide(po.tradeData.tradeSide), lots = Number(po.tradeData.volume) / S.lotSize;
     lines.push({ p: Number(po.price), col: ORC.e, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(lots)}` });
     ordArrow(x, y, PW, PH, po, d);
-    if (Number(po.stopLoss) > 0) lines.push({ p: Number(po.stopLoss), col: ORC.sl, lab: po.trailingStopLoss ? 'SL suiveur' : 'SL' });
+    if (Number(po.stopLoss) > 0) lines.push({ p: Number(po.stopLoss), col: ORC.sl, lab: po.trailingStopLoss ? 'Stop suiveur' : 'Stop' });
     if (Number(po.takeProfit) > 0) lines.push({ p: Number(po.takeProfit), col: ORC.tp, lab: 'TP' });
   });
   if (!phSolo() && !many) ordVisOrds().forEach(o => {
     const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || String(S.inst).toUpperCase() !== inst) return;
     const d = ordSide(o.tradeData.tradeSide);
     lines.push({ p: Number(o.limitPrice || o.stopPrice), col: ORC.pend, lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(Number(o.tradeData.volume) / S.lotSize)} attend`, dash: true });
-    if (OR.posFit) { if (Number(o.stopLoss) > 0) lines.push({ p: Number(o.stopLoss), col: ORC.sl, lab: 'SL', dash: true, w: 1 }); if (Number(o.takeProfit) > 0) lines.push({ p: Number(o.takeProfit), col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } /* « Graph » d'un ordre en attente */
+    if (OR.posFit) { if (Number(o.stopLoss) > 0) lines.push({ p: Number(o.stopLoss), col: ORC.sl, lab: 'Stop', dash: true, w: 1 }); if (Number(o.takeProfit) > 0) lines.push({ p: Number(o.takeProfit), col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } /* « Graph » d'un ordre en attente */
   });
   if (!phSolo()) rsLines(lines);
   lines.push(...phLines());

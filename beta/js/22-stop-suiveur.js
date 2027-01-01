@@ -5,10 +5,10 @@
    Prudence intégrée : dans une bougie, le stop est testé AVANT de profiter du plus haut (jamais d'optimisme sur l'ordre).
    ========================================================================== */
 var TRAIL_RULES = [
-  { k: 'plan', ic: '🎯', l: 'Plan pur', d: 'SL initial et TP fixes, aucune intervention' },
+  { k: 'plan', ic: '🎯', l: 'Plan pur', d: 'Stop initial et TP fixes, aucune intervention' },
   { k: 'be1', ic: '🔒', l: 'BE à +1 R puis TP', d: 'stop à l’entrée dès +1 R, TP inchangé' },
   { k: 'tr1', ic: '🪜', l: 'Suiveur 1 R', d: 'le stop suit le meilleur prix à 1 R de distance, sans TP' },
-  { k: 'tr05', ic: '🪜', l: 'Suiveur serré 0,5 R dès +1 R', d: 'SL initial jusqu’à +1 R, puis suit à 0,5 R, sans TP' }
+  { k: 'tr05', ic: '🪜', l: 'Suiveur serré 0,5 R dès +1 R', d: 'Stop initial jusqu’à +1 R, puis suit à 0,5 R, sans TP' }
 ];
 var TRAIL_H = 72; /* heures max rejouées après l'entrée */
 var trailRun = null; /* { done, total } pendant le calcul */

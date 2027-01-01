@@ -388,7 +388,7 @@ function pickFiles(cb) {
    5. NAVIGATION
    ========================================================================== */
 function go(pageId, fromPop) {
-  if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (!fromPop && pageId !== curPage) { navLeave(pageId); navPush({ page: pageId }); }
   if (!fromPop && pageId === 'journal' && curPage !== 'journal' && typeof jEnter === 'function') try { jEnter(); } catch (e) { } /* ce qui vit d'abord */
   if (curPage === 'backup' && pageId !== 'backup') setLeave();
   if (pageId !== curPage && typeof flToasts === 'function') flToasts();

@@ -410,7 +410,7 @@ function riskFavList() { return String(settings.riskFavs || DEF.riskFavs).split(
 function renderRiskChips() {
   const cur = num($('tRisk').value), lim = dayStopLine(), used = dayLoss(dayStats()), cap = riskCap();
   const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
-  $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (≤ ${cap}, fixé à froid) :` : 'Risque rapide :'}</small>` + list.map(x => {
+  $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (${opEur(cap)} max, fixé à froid)\u00a0:` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
     return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta ligne d’arrêt"' : ''}>${x}</button>`;
   }).join('');
@@ -487,8 +487,8 @@ function ladderHtml(o) {
   if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#e6edf7', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${frN(xr, 2)} R` : '', true, 2); }
   const over = Number.isFinite(risk$) && o.riskMax > 0 && risk$ > o.riskMax * 1.001;
   const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? frN(rr, 2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
-  const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${fmM(risk$)}, au-delà de ton maximum (${o.riskMax}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
+  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + opEur(risk$) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${opEur(o.riskMax)}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? fmM(rr) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + opEur(gain$) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
+  const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${opEur(risk$)}, au-delà de ton maximum (${opEur(o.riskMax)}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
   const ruler = wrongSl ? '' : planRuler({ d, e, sl, tp: wrongTp ? NaN : tp, exit: o.exit, scale: o.scale, f });
   return tiles + ruler + warn;
 }
@@ -504,7 +504,7 @@ function renderLadderPos() {
   const h = lotSugHtml(v('tInstrument'), e, st, num(v('tRisk')), num(v('tLotPlan')), '');
   lnNotes('t');
   setHtml($('tLotSug'), h);
-  setHtml($('pUtAlign2'), v('tDirection') ? utAlignHtml(newPUT, v('tDirection')) : '');
+  setHtml($('pUtAlign2'), v('tDirection') && UTS.some(([k]) => newPUT[k] && newPUT[k].trend) ? utAlignHtml(newPUT, v('tDirection')) : '');
   $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
 }
 const lotFor = (rk, e, st, pv) => Math.floor(rk / (Math.abs(e - st) * pv) * 100 + 1e-9) / 100;

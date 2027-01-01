@@ -126,11 +126,11 @@ function xcHtml(t, compact) {
       <label style="margin-top:8px">🕒 Heure de sortie</label>
       <input type="datetime-local" data-f="exitat">
       <label style="margin-top:8px">Plan respecté ?</label>
-      <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">Partiellement</button><button type="button" data-v="no">Non</button></div>
+      <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">En partie</button><button type="button" data-v="no">Non</button></div>
       <label>État à la clôture</label>
       <div class="xseg" data-g="emo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div>
       <label>Comment s’est-elle clôturée ?</label>
-      <div class="xseg" data-g="how"><button type="button" data-v="tp">🎯 TP auto</button><button type="button" data-v="sl">🛑 SL auto</button><button type="button" data-v="trail">🪜 Suiveur</button><button type="button" data-v="be">🔒 BE</button><button type="button" data-v="manual">✋ Manuelle</button></div>
+      <div class="xseg" data-g="how"><button type="button" data-v="tp">🎯 TP auto</button><button type="button" data-v="sl">🛑 Stop auto</button><button type="button" data-v="trail">🪜 Suiveur</button><button type="button" data-v="be">🔒 BE</button><button type="button" data-v="manual">✋ Manuelle</button></div>
       <button type="button" class="small-btn" data-xc-ok="cl">Valider la clôture</button>
     </div>
   </div>`;
@@ -350,7 +350,7 @@ const WEAK = [
   ['renfort non prévu au-dessus du PRU', addUnplanned, 'Si tu veux renforcer, écris les niveaux dans la préparation : sinon, un seul ordre.'],
   ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Attendre le niveau et le moment notés avant d’exécuter.'],
   ['clôture en état chaud', t => t.close?.emo === 'hot', 'Ne rien décider en état chaud : relevé d’état avant toute clôture non prévue.'],
-  ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong', 'Laisse travailler ton TP et ton SL : ne coupe pas sans raison écrite à l’avance.'],
+  ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong', 'Laisse travailler ton TP et ton stop : ne coupe pas sans raison écrite à l’avance.'],
   ['stop chassé puis TP atteint', t => t.exitm?.how === 'sl' && t.exitm?.afterS === 'tp', 'Place le stop derrière la structure qui invalide vraiment le scénario, pas au plus serré.']
 ];
 const inDays = (a, b) => trades.filter(t => { const ts = closeTsOf(t); return ts >= Date.now() - a * 864e5 && ts < Date.now() - b * 864e5; });

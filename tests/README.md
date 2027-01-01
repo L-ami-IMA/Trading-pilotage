@@ -12,6 +12,7 @@ Tout est inventé : faux cTrader, fausses fiches, faux graphique. Aucune clé, a
 - `reglages.py` : Réglages (rien de perdu, plus strict / plus souple, instruments, cTrader) et Mon état.
 - `auto.py` : photos automatiques à l'entrée et à la sortie, barre des UT en bas.
 - `accord.py` (1 min 30) : les écrans d'accord entre eux (barre du bas, retour à chaque toucher, tailles, mêmes chiffres, mêmes cartes, étapes en haut, film qui ne pousse plus la suite), trois tailles de téléphone.
+- `retrouver.py` (1 min 30) : revenir là d'où l'on vient en un seul retour (Accueil, Évolution, idées), réponses pas enregistrées gardées puis remises, fiche pas encore prise sans bilan, barre de Préparer dans l'écran, ligne d'arrêt et état dits pareil partout.
 - `titre.py` (30 s) : fenêtre des règles du droit d'exposition, le titre reste collé en haut quand on défile, quatre tailles.
 - `vrai.py [numéros]` (4 min) : ce que le vrai cTrader envoie et que le faux n'envoyait pas (suiveur avancé 2107, session coupée 2164, rempli en partie 11, refusé au moment d'entrer 7), et les gestes au mauvais moment. `RACINE= python3 tests/vrai.py` = la version en service.
 - `vrai2.py [numéros]` (8 min) : la suite, cas 12 à 26 : l'entrée annoncée sans son stop, réponse perdue (appli fermée, ordre livré en retard, position déjà refermée, réserve), robot en retard ou qui entre au même instant, ce que l'appli dit face au vrai stop, refus répétés, stop qui reste sur sa ligne (lot réduit). `RACINE= python3 tests/vrai2.py` = la version en service.

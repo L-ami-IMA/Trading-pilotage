@@ -173,16 +173,16 @@ function planInvalidation(t) {
 function showT(id, fromPop, mode, tab0) {
   const t = trades.find(x => x.id === id);
   if (!t) return;
-  const d = $('tDetail'); d.dataset.tid = id; jStepFor(t);
+  const d = $('tDetail'); if (!d.classList.contains('hide')) fdKeep(d.dataset.tid !== id); d.dataset.tid = id; jStepFor(t);
   const RV = posReadView(t), LK = opLinked(t), ctF = !!(t.ct && t.ct.posId && isExec(t)); /* cTrader donne déjà entrée, lot, heures, sortie, résultat : montrés comme des faits, corrigeables d'une touche */
   d.classList.remove('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.add('hide');
   $(d.id === 'aDetail' ? 'analyses' : 'journal').classList.add('detail-open');
-  if (!fromPop) navPush({ page: d.id === 'aDetail' ? 'analyses' : 'journal', detail: { k: d.id === 'aDetail' ? 'a' : 't', id } });
+  if (!fromPop) navDetail('journal', 't', id);
   window.scrollTo(0, 0);
   d.innerHTML = `
     ${jNavHtml(id)}
-    <div class="je-h"><button type="button" id="closeTD" aria-label="Retour à la liste">${hmIc('back')}</button><b>${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</b></div>
+    <div class="je-h"><button type="button" id="closeTD" aria-label="Retour">${hmIc('back')}</button><b>${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</b></div>
     <div id="tPhase">${phaseHtml(t, true)}</div>
     ${ctWatchHtml(t, true)}
     <div class="modebar"><button type="button" data-mode="read">Lire la fiche</button><button type="button" data-mode="edit">${String(t.tEntryActual || '').trim() && !isClosed(t) ? '🧭 Gérer &amp; clôturer' : '✏️ Bilan &amp; modification'}</button></div>
@@ -209,7 +209,7 @@ function showT(id, fromPop, mode, tab0) {
     <div class="tpanel" data-p="entry" data-ts="s1"><h3 class="sec-title">🧠 À l’entrée</h3>
       <div class="grid">
         ${t.source === 'retro' ? `<div class="full"><label>Comment suis-je entré ?</label><select id="cPrep" class="hide"><option value="">-</option><option value="thought">thought</option><option value="mixed">mixed</option><option value="impulse">impulse</option></select><div class="seg bub" data-for="cPrep"><button type="button" data-v="thought">🧠 Préparé</button><button type="button" data-v="mixed">🫀 Feeling</button><button type="button" data-v="impulse">⚡ Impulsif</button></div></div>` : ''}
-        <select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><input type="hidden" id="cFx" value="${esc(t.tFx || '')}">${t.source === 'retro' ? '<div class="full" data-fxh="c"></div>' : fxCalc(t.tFx, false)?.done ? '' : `<div class="full"><label>Ai-je un vrai avantage ?</label><div class="seg wide" data-for="cProba"><button type="button" data-v="high">📈 Forte proba</button><button type="button" data-v="mid">⚖️ Moyenne</button><button type="button" data-v="low">📉 Faible proba</button><button type="button" data-v="casino">🎲 Casino 50/50</button></div></div>`}
+        <select id="cProba" class="hide"><option value="">-</option><option value="high">high</option><option value="mid">mid</option><option value="low">low</option><option value="casino">casino</option></select><input type="hidden" id="cFx" value="${esc(t.tFx || '')}">${t.source !== 'retro' && fxCalc(t.tFx, false)?.done ? '' : '<div class="full" data-fxh="c"></div>'}
         <div class="full"><label>Mon état à l’entrée</label><select id="cState" class="hide"><option value="">-</option><option value="calm">calm</option><option value="tense">tense</option><option value="hot">hot</option></select><div class="seg " data-for="cState"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div></div>
         <div class="full"><label>Qu’est-ce qui m’a poussé à entrer ?</label><div class="chips" id="cSelf">${selfChips(t.tSelf || [])}</div></div>
         <div class="full"><label>Suis-je honnête avec moi-même ?</label><select id="cHonest" class="hide"><option value="">-</option><option value="yes">yes</option><option value="half">half</option><option value="no">no</option></select><div class="seg " data-for="cHonest"><button type="button" data-v="yes">🪞 Franc</button><button type="button" data-v="half">🤔 À moitié</button><button type="button" data-v="no">🙈 Je me mens</button></div></div>
@@ -275,7 +275,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     <!-- ④ BILAN -->
     <div class="tpanel" data-p="bilan" data-ts="s4"><h3 class="sec-title">🪞 Bilan</h3>
       <div class="grid">
-        <div class="full"><label>J’ai respecté mon plan ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">Partiellement</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">🟠 Partiellement</button><button type="button" data-v="no">❌ Non</button></div>${trailOf(t) ? `<p class="xm-hint">Ta sortie prévue : <b>${esc(exitPlanOf(t).label)}</b> (${esc(exitPlanOf(t).how)}). Sortie par ton stop, ton break even ou ton suiveur = plan respecté. Clôture à la main avant = écart.</p>` : ''}</div>
+        <div class="full"><label>Plan respecté ?</label><select id="cPlan" class="hide"><option value="">Non renseigné</option><option value="yes">Oui</option><option value="partial">En partie</option><option value="no">Non</option></select><div class="seg " data-for="cPlan"><button type="button" data-v="yes">✅ Oui</button><button type="button" data-v="partial">🟠 En partie</button><button type="button" data-v="no">❌ Non</button></div>${trailOf(t) ? `<p class="xm-hint">Ta sortie prévue : <b>${esc(exitPlanOf(t).label)}</b> (${esc(exitPlanOf(t).how)}). Sortie par ton stop, ton break even ou ton suiveur = plan respecté. Clôture à la main avant = écart.</p>` : ''}</div>
         ${t.close?.proud && !t.close?.pride ? `<div class="full hint">Ancienne réponse « fier de mes décisions » : ${t.close.proud === 'yes' ? 'Oui' : 'Non'}</div>` : ''}
         <div class="full"><label>Suis-je fier… ?</label><div class="pgrid"><div class="prow"><div><span class="pq">Ma prise de position</span></div><select id="cPrEntry" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrEntry"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Le déroulé de la position</span></div><select id="cPrFlow" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrFlow"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">La sécurisation du capital</span><small class="psug" id="cPrSecureHint"></small></div><select id="cPrSecure" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrSecure"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Ma sortie</span></div><select id="cPrExit" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrExit"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div><div class="prow"><div><span class="pq">Mon respect du risque (lot et stop)</span><small class="psug" id="cPrRiskHint"></small></div><select id="cPrRisk" class="hide"><option value="">-</option><option value="good">good</option><option value="mid">mid</option><option value="bad">bad</option></select><div class="seg" data-for="cPrRisk"><button type="button" data-v="good" data-tone="ok" title="Fier">👍</button><button type="button" data-v="mid" data-tone="warn" title="Moyen">😐</button><button type="button" data-v="bad" data-tone="bad" title="Pas fier">👎</button></div></div></div></div>
         <div class="full"><label>Avec les mêmes infos qu’à l’entrée, referais-je les mêmes décisions ?</label><select id="cRedo" class="hide"><option value="">-</option><option value="yes">yes</option><option value="adjust">adjust</option><option value="no">no</option></select><div class="seg" data-for="cRedo"><button type="button" data-v="yes">♻️ Oui, tout</button><button type="button" data-v="adjust">🔧 Avec ajustements</button><button type="button" data-v="no">🚫 Non</button></div><div class="hint" id="cRedoHint" style="margin-top:6px"></div></div>
@@ -346,7 +346,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   tintSelects();
   bindDetailSegs(d);
 
-  $('closeTD').onclick = () => closeDetail(d);
+  $('closeTD').onclick = () => navBack(d);
   $('bilanStickyBar').classList.remove('hide');
   renderSnap(t);
   $('editTrade').onclick = () => editT(t);
@@ -442,7 +442,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     };
     try {
       await dbPut('trades', updated);
-      upsert(trades, updated);
+      upsert(trades, updated); fdDrop(id);
       renderAll();
       const stillOpen = isExec(updated) && !isClosed(updated), from = window.__mgFrom; window.__mgFrom = '';
       if (stillOpen && from && from !== 'journal' && !stopW) {
@@ -549,21 +549,21 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   /* barre du bas : en lecture, un seul bouton ; position en cours aux étapes ①② = « Enregistrer · en cours » et « Clôturer », à égalité */
   const stickySync = () => {
     const rd = detailMode === 'read', two = isOpenExec && !rd && !['s3', 's4'].includes(curStep);
-    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd ? (processScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
+    $('bilanStickySave').textContent = isOpenExec ? (rd ? '🧭 Mettre à jour la gestion' : 'Enregistrer') : rd && !isExec(t) && !isClosed(t) ? '✏️ Modifier la préparation' : rd ? (processScore(t).pending ? '✏️ Compléter le bilan' : '✏️ Modifier le bilan') : 'Enregistrer le bilan';
     $('bilanStickyClose').classList.toggle('hide', !two);
-    $('bilanStickyBack').classList.toggle('hide', two);
+    $('bilanStickyBack').classList.toggle('hide', two); $('bilanStickyBack').textContent = navBackTo() ? 'Retour' : 'Liste';
   };
   const setMode = (m, tab) => {
     detailMode = m;
-    d.classList.toggle('m-read', m === 'read');
+    d.classList.toggle('m-read', m === 'read'); d.classList.toggle('m-prep', !isExec(t) && !isClosed(t));
     d.classList.toggle('m-edit', m !== 'read');
     d.querySelectorAll('.modebar [data-mode]').forEach(b => b.classList.toggle('on', b.dataset.mode === m));
     stickySync();
-    if (m === 'read') { window.scrollTo(0, 0); return; }
+    if (m === 'read') { window.scrollTo(0, 0); return; } fdSay();
     { const tb = tab || 's' + Math.min(4, phaseOf(cur()).cur); setTTab(tb); setTimeout(() => setTTab(tb, true), 60); }
   };
   setModeFn = setMode;
-  window.__curTid = id;
+  window.__curTid = id; const fdN = window.__fdN = (window.__fdN || 0) + 1;
   d.querySelector('.modebar').onclick = e => { const b = e.target.closest('[data-mode]'); if (b) setMode(b.dataset.mode); };
   d.querySelector('.rview').onclick = e => {
     const z = e.target.closest('[data-gz]');
@@ -582,6 +582,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
   markTabs();
   bilanGuide(d, t);
   pgridSync(d);
+  setTimeout(() => { if (d.dataset.tid === id && window.__fdN === fdN) { fdOpen(cur()); markTabs(); pgridSync(d); if (detailMode === 'edit') fdSay(); } }, 0); /* toute la fiche est montée */
 
   $('execNow').onclick = async () => {
     const t0 = cur(), nowIso = new Date().toISOString();
@@ -675,7 +676,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     `;
     $('cancelDelT').onclick = () => $('tDeleteConfirm').innerHTML = '';
     $('confirmDelT').onclick = async () => {
-      await dbDel('trades', id);
+      await dbDel('trades', id); fdDrop(id);
       closeDetail(d);
       await refresh();
       toast('Position supprimée.');
@@ -746,7 +747,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
         const planLine = sc.length ? `<p class="hint" style="margin:6px 0 0">📸 Niveaux prévus : ${sc.map((l, i) => `<b class="${used.has(i) ? 'tc-x' : ''}">${esc(l.raw)} × ${l.lot}${used.has(i) ? ' (fait)' : ''}</b>`).join(' · ')}</p>` : '<p class="hint" style="margin:6px 0 0">📸 Aucun renfort prévu dans ta préparation : tout renfort sera « non prévu ».</p>';
         box.innerHTML = `<div class="cp-box"><b>➕ Renfort</b>${planLine}
           <div class="duo" style="margin-top:10px"><div><label>Lot ajouté</label><input data-addlot inputmode="decimal" autocomplete="off"></div><div><label>Prix d’entrée du renfort</label><input data-addpx inputmode="decimal" autocomplete="off"></div></div>
-          <div class="duo"><div><label>SL commun après renfort</label><input data-addsl inputmode="decimal" autocomplete="off" value="${esc(t0.tStop || '')}"></div><div><label>TP commun</label><input data-addtp inputmode="decimal" autocomplete="off" value="${esc(t0.tTarget || '')}"></div></div>
+          <div class="duo"><div><label>Stop commun après renfort</label><input data-addsl inputmode="decimal" autocomplete="off" value="${esc(t0.tStop || '')}"></div><div><label>TP commun</label><input data-addtp inputmode="decimal" autocomplete="off" value="${esc(t0.tTarget || '')}"></div></div>
           <div data-addrisk></div>
           <div data-addwhyb class="hide">${planHtml}${why}</div>
           <div class="actions"><button type="button" class="small-btn" data-cpgo disabled>Enregistrer</button><button type="button" class="ghost small-btn" data-cpx>Annuler</button></div></div>`;
@@ -760,7 +761,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
           const t1 = cur(), q = sel => num(box.querySelector(sel).value);
           const c = classifyAdd(t1, { lot: q('[data-addlot]'), px: q('[data-addpx]'), stop: q('[data-addsl]') });
           const out = box.querySelector('[data-addrisk]'), wb = box.querySelector('[data-addwhyb]'), cb = box.querySelector('.cp-box');
-          if (!c.ready) { out.innerHTML = '<div class="cf-ch warn" style="margin-top:8px">Renseigne le lot, le prix et le SL commun : l’app classe ton renfort et calcule ton risque.</div>'; wb.classList.add('hide'); go.disabled = true; cb.classList.remove('bad'); return; }
+          if (!c.ready) { out.innerHTML = '<div class="cf-ch warn" style="margin-top:8px">Renseigne le lot, le prix et le stop commun : l’app classe ton renfort et calcule ton risque.</div>'; wb.classList.add('hide'); go.disabled = true; cb.classList.remove('bad'); return; }
           const needWhy = c.kind !== 'plan' || c.over || c.widened || !c.known;
           const cons = c.violation ? `<b>Violation de règle</b> (${c.why.join(', ')}) : tu peux l’enregistrer (ton journal doit dire la vérité), mais processus plafonné à 2/5 et <b>journée terminée</b>.`
             : c.kind === 'up' ? 'Non prévu : pas de sanction au score, mais il sera signalé dans tes statistiques. Explique-toi.'
@@ -769,7 +770,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
             <b>${ADD_L[c.kind]}</b>${c.kind === 'plan' ? ` (niveau ${c.planIdx + 1})` : ''}<br>
             PRU ${t1.tEntryActual} → <b>${+c.pru1.toFixed(Math.max(decOf(t1.tEntryActual), 2))}</b> · ${+c.lotT.toFixed(4)} lot · ${c.prot ? '🛡 total protégé au stop' : 'perte possible au stop'}<br>
             ${c.known ? `Risque net au stop <b>${fmM(c.riskNet)}</b> · renfort seul <b>${fmM(c.riskAdd)}</b> · max <b>${c.maxR}</b>${c.over ? ' → <b>dépassé</b>' : ''}` : 'Risque incalculable (valeur du point ou risque max manquant) : tu augmentes une exposition que tu ne sais pas chiffrer.'}
-            ${c.widened ? '<br>↘ Ce SL est plus éloigné que l’actuel : c’est aussi un <b>stop éloigné</b>.' : ''}
+            ${c.widened ? '<br>↘ Ce stop est plus éloigné que l’actuel : c’est aussi un <b>stop éloigné</b>.' : ''}
             <br>${cons}</div>`;
           wb.classList.toggle('hide', !needWhy);
           cb.classList.toggle('bad', c.violation);
@@ -806,7 +807,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
           const pru = String(+c.pru1.toFixed(dec)), lotT = String(+c.lotT.toFixed(4)), tp = raw('[data-addtp]');
           const rec = { at: new Date().toISOString(), lot: a0.lot, px: raw('[data-addpx]'), stop: raw('[data-addsl]'), tp, pruBefore: t1.tEntryActual, pruAfter: pru, lotAfter: lotT, kind: c.kind, planIdx: c.planIdx, prot: c.prot, riskNet: c.known ? +c.riskNet.toFixed(2) : null, riskAdd: c.known ? +c.riskAdd.toFixed(2) : null, known: c.known, over: c.over, widened: c.widened, why: c.why, violation: c.violation, reason };
           const patch = { tAdds: String(n), tLotActual: lotT, tEntryActual: pru, tEntryFirst: t1.tEntryFirst || t1.tEntryActual, tLotFirst: t1.tLotFirst || t1.tLotActual, tStop: raw('[data-addsl]'), tTarget: tp || t1.tTarget, addsLog: [...(t1.addsLog || []), rec], ...stopLogPatch(t1, raw('[data-addsl]'), rec.at, 'renfort') };
-          const label = `Renfort n°${n} (${ADD_L[c.kind].replace(/^\S+ /, '')}${c.why.length ? ', ' + c.why.join(', ') : ''}) : +${a0.lot} lot à ${rec.px} · SL ${rec.stop}${tp ? ' · TP ' + tp : ''} · PRU ${t1.tEntryActual} → ${pru}${c.violation ? ' · VIOLATION' : ''}${reason ? ' · raison : ' + reason : ''}`;
+          const label = `Renfort n°${n} (${ADD_L[c.kind].replace(/^\S+ /, '')}${c.why.length ? ', ' + c.why.join(', ') : ''}) : +${a0.lot} lot à ${rec.px} · stop ${rec.stop}${tp ? ' · TP ' + tp : ''} · PRU ${t1.tEntryActual} → ${pru}${c.violation ? ' · VIOLATION' : ''}${reason ? ' · raison : ' + reason : ''}`;
           if (await patchTrade(patch, label)) {
             $('cAdds').value = String(n); $('cLot').value = lotT; $('cEntry').value = pru; $('cStopF').value = rec.stop; if (tp) $('cTargetF').value = tp;
             updHints(); box.innerHTML = '';

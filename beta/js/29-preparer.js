@@ -95,7 +95,7 @@ function ppSync() {
   /* un seul gros bouton : avancer tant qu'il reste des étapes, passer l'ordre quand tout est vert ou à la dernière */
   const end = last || (ready && isNew);
   ppNextBtn('ppNext', P_STEPS, pTab, R[pTab] >= 1, !isNew || dirty && !!ppV('tInstrument')); $('ppNext').classList.toggle('hide', !cf && (end || last));
-  if (cf) { $('ppNext').dataset.to = 'cf:' + cf; $('ppNext').classList.toggle('done', !!cfDone()[CF.open]); setHtml($('ppNext'), `<span>${isNew && !ready ? '' : 'Suivant : '}${CF_N[cf]}</span>${hmIc('go')}`); }
+  if (cf) { $('ppNext').dataset.to = 'cf:' + cf; $('ppNext').classList.toggle('done', !!cfDone()[CF.open]); setHtml($('ppNext'), `<span>${CF_N[cf]}</span>${hmIc('go')}`); }
   $('btnExecuted').classList.toggle('hide', !end || !open || !!cf);
   document.querySelectorAll('.btn-save-pos').forEach(b => b.classList.toggle('hide', isNew && !ready)); /* incomplète : le brouillon se garde tout seul */
   /* « Garder » à tout moment : l'idée attend, avec tout ce qui est écrit */

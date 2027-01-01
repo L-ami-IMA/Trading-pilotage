@@ -25,7 +25,7 @@ function renderFxUI(fx, gate) {
   if (!gate) { setHtml(b, ''); return; }
   setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
     ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
-    : `<div class="fxb exp"><span><b>Contexte calme.</b> ${fx.mid ? 'Le graphique, puis ta tête.' : 'Version courte.'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
+    : `<div class="fxb exp"><span><b>Version courte${fx.mid ? '\u00a0:</b> le graphique, puis ta tête.' : '.</b>'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 

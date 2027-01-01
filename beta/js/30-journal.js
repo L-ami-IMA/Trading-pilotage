@@ -251,7 +251,7 @@ function jRulesHtml(t) {
 }
 $('tDetail').addEventListener('click', async e => {
   const n = e.target.closest('[data-jgo]'), q = e.target.closest('.jq [data-v]');
-  if (n && n.dataset.jgo) { ordVib(8); try { history.replaceState({ page: 'journal', detail: { k: 't', id: n.dataset.jgo } }, ''); } catch { } showT(n.dataset.jgo, true, 'read'); return; }
+  if (n && n.dataset.jgo) { ordVib(8); try { history.replaceState({ page: 'journal', detail: { k: 't', id: n.dataset.jgo }, ...(navBackTo() ? { from: navBackTo() } : {}) }, ''); } catch { } showT(n.dataset.jgo, true, 'read'); return; }
   if (q) { const w = q.closest('.jq'); if (w.classList.contains('busy')) return; q.classList.add('on'); if (await jPlanSave(w.dataset.jq, q.dataset.v, w)) { const y = scrollY; showT(w.dataset.jq, true, 'read'); window.scrollTo(0, y); } }
 });
 

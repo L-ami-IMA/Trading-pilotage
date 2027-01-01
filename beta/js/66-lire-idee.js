@@ -57,7 +57,7 @@ function avNext(a) {
     if (a.rd && RC_L[a.rd.r]) out.push(`<p class="av-s">${RC_L[a.rd.r].replace(/^./, c => c.toUpperCase())}, ${esc(wtWhen(a.rd.at))}.</p>`);
   } else if (a.aNextKind === 'wait') {
     out.push(`<p class="av-w ${a.hit ? 'ok' : 'warn'}">${hmIc('wait')}<b>${a.hit ? esc(wtHitTxt(a)) : a.watch ? 'Je surveille : ' + esc(wtTxt(a.watch)) : 'Tu attends'}</b></p>`, tx('Ce que j’attends, ou ne comprends pas encore', a.aWaitWhat), tx('Jusqu’où j’attends', a.aWaitUntil), tx('Ce qui lèverait le doute', a.aWaitScenario));
-  } else out.push('<p class="av-s">Une lecture, pas encore de niveaux.</p>');
+  } else out.push('<p class="av-s">Lecture gardée, sans niveaux.</p>');
   return out.join('');
 }
 
@@ -65,7 +65,7 @@ function avNext(a) {
 function showA(id, fromPop) {
   const a = analyses.find(x => x.id === id); if (!a) return;
   const d = $('aDetail'); d.classList.remove('hide'); $('aListCard').classList.add('hide'); $('analyses').classList.add('detail-open');
-  if (!fromPop) navPush({ page: 'analyses', detail: { k: 'a', id } }); window.scrollTo(0, 0);
+  if (!fromPop) navDetail('analyses', 'a', id); window.scrollTo(0, 0);
   const gal = [], ps = posOf(a), f = a.f || {}, S = v => String(v ?? '').trim(), nm = anaTitle(a), K = aSeen(a.uts), alive = !a.end && !ps.length;
   const st = a.end ? ['', a.end.k === 'inv' ? 'Invalidée' : a.end.k === 'beta' ? 'Déjà tradée dans la bêta' : 'Rangée'] : a.hit ? ['ok', 'C’est arrivé'] : a.aNextKind === 'opp' ? ['ok', 'Niveaux posés'] : a.aNextKind === 'wait' ? ['warn', 'J’attends'] : ['', 'Lecture seule'];
   const now = alive && a.aNextKind ? paState(a) : null, upd = a.updated && a.created && a.updated.slice(0, 16) !== a.created.slice(0, 16);
@@ -77,7 +77,7 @@ function showA(id, fromPop) {
   const ups = a.updates || [], pos = ps.length ? `${anaMarketHtml(a)}<div class="js-l">${ps.map(t => isExec(t) || isClosed(t) ? jRow(t, new Set()) : jReadyRow({ t, say: paState(idAs(t)) })).join('')}</div>` : '';
   const go1 = a.aNextKind === 'opp' && !a.rd && !a.end ? 'Préparer la position' : a.hit && !a.end ? 'Préparer maintenant' : 'Reprendre cette idée', gr = ctReady() && idList().some(o => o.id === id && o.inst);
   d.innerHTML = `<div class="av">
-    <button type="button" class="av-back" id="closeAD">${avIc('back')}Idées</button>
+    <button type="button" class="av-back" id="closeAD">${avIc('back')}${navBackTo() ? 'Retour' : 'Idées'}</button>
     <div class="av-h"><h2>${esc(nm)}</h2>
       <div class="av-m">${a.aInstrument && a.aInstrument !== nm ? `<b>${esc(a.aInstrument)}</b>` : ''}${dirPill(a.aOppDir)}<span class="${st[0]}">${st[1]}</span>${S(f.tMode) ? `<span>${esc(f.tMode)}</span>` : ''}</div>
       <small>${esc(fmtDate(a.aDate || a.created))}${upd ? ', reprise ' + esc(ago(a.updated)) : ''}</small>
@@ -97,7 +97,7 @@ function showA(id, fromPop) {
   d.querySelectorAll('[data-gz]').forEach(el => el.onclick = () => openLightbox(gal, Number(el.dataset.gz)));
   d.querySelectorAll('.jr[data-t]').forEach(el => el.onclick = e => { e.stopPropagation(); go('journal'); showT(el.dataset.t); });
   d.querySelectorAll('.xc').forEach(x => x.addEventListener('click', async e => { const n = dataRev; await xcHandler(e); if (dataRev !== n && !d.classList.contains('hide')) showA(id, true); })); /* « Pas prise » d'ici : le bouton ne faisait rien */
-  $('closeAD').onclick = () => closeDetail(d); $('editA').onclick = () => { ordVib(10); positionFromAnalysis(a.id); }; $('aGraph')?.addEventListener('click', () => { ordVib(8); idGraph(a.id); });
+  $('closeAD').onclick = () => navBack(d); $('editA').onclick = () => { ordVib(10); positionFromAnalysis(a.id); }; $('aGraph')?.addEventListener('click', () => { ordVib(8); idGraph(a.id); });
   $('endA')?.addEventListener('click', async () => { await idEndAsk(a.id); showA(a.id, true); }); $('backA')?.addEventListener('click', async () => { ordVib(10); await idEnd(a.id, true); toast('Idée remise.'); showA(a.id, true); });
   $('deleteA').onclick = () => {
     ordVib(20); const c = $('aDeleteConfirm'); c.innerHTML = `<p>Supprimer cette idée pour de bon ?${ps.length ? ' La fiche de la position reste.' : ''}</p><div><button type="button" id="cancelDelA">Garder</button><button type="button" class="yes" id="confirmDelA">Supprimer</button></div>`; c.scrollIntoView({ block: 'center', behavior: 'smooth' });

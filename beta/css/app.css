@@ -3518,3 +3518,15 @@ body.or-on .su-row{display:none}
 .us.sil b{display:flex;align-items:center;justify-content:center;gap:4px}.us.sil b i{font-style:normal;font-size:10.5px}.us.sil b i:empty{display:none}.us.sil b svg{width:14px;height:9px}.us.sil b path{fill:none;stroke:currentColor;stroke-width:1.7}
 .us.sil .nu .sl{animation:silgo .38s ease-out}.us.sil .nu .sf{animation:silin .38s ease-out}@keyframes silgo{from{stroke-dasharray:0 100}to{stroke-dasharray:100 0}}@keyframes silin{from{opacity:0}}
 @media(prefers-reduced-motion:reduce){.us.sil .nu :is(.sl,.sf){animation:none}}
+
+/* ---------- COHÉRENCE (01/01) ---------- */
+#tDetail.m-read>.bl-more,#tDetail.m-prep .rfoot{display:none!important} /* « Aller plus loin » s'écrit dans le bilan, pas en lecture (rien ne s'y enregistrait) ; pas prise : un seul bouton, celui du bas */
+.pp-r:has(>.btn-save-pos:not(.hide)):has(>#ppNext:not(.hide)):has(>#ppPrev:not(.hide))>.btn-save-pos{white-space:normal;line-height:1.15;width:86px;padding:0 8px}.pp-r>#ppNext{min-width:0}
+@media(max-width:430px){.pp-r:has(>.btn-save-pos:not(.hide)):has(>#ppNext:not(.hide)):has(>#ppPrev:not(.hide))>.pd-stop{display:none}}
+.cv:has(.cv-ipop:not(.hide)) .cv-un{display:none} /* il couvrait un marché de la liste */
+.cv:has(.cv-mi:not(.on):not(.hide)) .cv-hint:not(.pick){left:auto;right:62px;transform:none;max-width:calc(100% - 172px)} /* la consigne à côté de « Vue D1 », pas dessus */
+.st-d>small.st-td{display:block;margin-top:7px;color:#ffca7a}
+.idc p.s.ok,.cv-idb p.s.ok{color:#a9d1ff} /* la distance à l'entrée est bleue partout */
+.id-l small::first-letter,.or-facts small::first-letter{text-transform:uppercase}.or-facts small{display:block}
+.en-k{position:relative;display:block}.en-k span{position:absolute;left:0;right:0;transform:translateY(50%);bottom:40%}.en-k span:first-child{top:0;bottom:auto;transform:none}.en-k span:nth-child(2){bottom:65%}.en-k span:nth-child(4){bottom:10%}
+[data-en=actUrgeRange] .en-k span:nth-child(2){bottom:55%}[data-en=actUrgeRange] .en-k span:nth-child(3){bottom:15%}

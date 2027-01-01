@@ -151,7 +151,7 @@ function mlLines(lines, x, y, PW, PH) {
     const w = on ? 2 : 1;
     if (on && CV.yMap) { const band = (v, c) => { if (!(v > 0)) return; const a = y(e), b = y(v); x.fillStyle = c; x.fillRect(0, Math.min(a, b), PW, Math.abs(a - b)); }; x.save(); x.beginPath(); x.rect(0, 0, PW, PH); x.clip(); band(sl, d * (sl - e) >= 0 ? 'rgba(59,199,139,.10)' : 'rgba(255,92,108,.10)'); band(tp, 'rgba(59,199,139,.08)'); x.restore(); }
     const L = [{ p: e, col, lab, txt, dash: pend, w, mk: k, sel: on, on, a: any && !on ? .4 : .8 }];
-    if (sl > 0) L.push({ p: sl, col: ORC.sl, lab: trail ? 'SL suiveur' : 'SL', dash: pend, w: 1.5, mk: k, sel: on, tick: !on }); if (tp > 0) L.push({ p: tp, col: ORC.tp, lab: 'TP', dash: pend, w: 1.5, mk: k, sel: on, tick: !on });
+    if (sl > 0) L.push({ p: sl, col: ORC.sl, lab: trail ? 'Stop suiveur' : 'Stop', dash: pend, w: 1.5, mk: k, sel: on, tick: !on }); if (tp > 0) L.push({ p: tp, col: ORC.tp, lab: 'TP', dash: pend, w: 1.5, mk: k, sel: on, tick: !on });
     if (on) A.unshift(...L); else A.push(...L);
   };
   P.forEach(po => { const m = mlOfPo(po), on = m.key === sel, no = !(m.sl > 0); add(m.key, on, m.e, m.sl, m.tp, m.d, ORC.e, `${m.d > 0 ? '▲' : '▼'} ${ordLotTxt(m.lots)}  ${no ? 'sans stop' : mlNow(m)}`, no ? '#ff8a96' : '', false, !!po.trailingStopLoss); if (on || !any) ordArrow(x, y, PW, PH, po, m.d); });

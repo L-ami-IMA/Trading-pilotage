@@ -27,8 +27,8 @@ function paState0(a) {
   if (a.aNextKind === 'wait' && a.hit) return ['ok', wtHitTxt(a), `Ce que tu attendais est arrivé ${wtWhen(a.hit.at)}.`];
   if (a.aNextKind === 'wait' && a.watch) { const w = wtTxt(a.watch); return ['warn', w, `Je surveille : ${w}. Pas encore arrivé.`]; }
   if (a.aNextKind === 'wait') { const w = String(a.aWaitUntil || a.aWaitWhat || '').trim(); return ['warn', w ? `J’attends : ${w}` : 'Tu avais choisi d’attendre', w ? `Tu attendais : « ${w} ».` : 'Tu avais choisi d’attendre.']; }
-  const r = rdSince(a); if (!r) return ['', a.aNextKind === 'opp' ? `Entrée ${a.aOppEntry || '—'}` : 'Pas encore de niveaux', ''];
-  if (!r.st) return ['', a.aNextKind === 'opp' ? 'Niveaux incomplets' : 'Pas encore de niveaux', ''];
+  const r = rdSince(a); if (!r) return ['', a.aNextKind === 'opp' ? `Entrée ${a.aOppEntry || '—'}` : 'Lecture gardée, sans niveaux', ''];
+  if (!r.st) return ['', a.aNextKind === 'opp' ? 'Niveaux incomplets' : 'Lecture gardée, sans niveaux', ''];
   const at = rdAgo(r.at), n = v => rdNum(v, v), oth = r.hi !== undefined ? ` Depuis, le prix est allé de ${n(r.lo)} à ${n(r.hi)}.` : '';
   if (r.st === 'dead') return ['bad', 'Stop déjà touché', `Ton stop a été touché ${at}. Ce scénario est mort.`];
   if (r.st === 'done') return ['bad', r.in ? 'Objectif déjà atteint' : 'Partie sans toi', `${r.in ? 'Le mouvement est fait' : 'Le prix est parti sans toi'} : objectif atteint ${at}. Entrer maintenant, c’est un autre trade.`];
@@ -38,13 +38,13 @@ function paState0(a) {
 function paRow(a, used) {
   const [tn, s] = paState(a), K = aSeen(a.uts), dead = tn === 'bad', nm = a.aName || String(a.aScenario || a.aReading || '').replace(/^[^:\n]{1,40}:\s*/, '').slice(0, 60);
   return `<button type="button" class="pa-c${dead ? ' off' : ''}" data-pa-pick="${a.id}">${K.length ? ppUtPath(a.uts, K, 86, 48) : `<span class="pa-0">${hmIc('read')}</span>`}
-    <span class="pa-b"><b>${esc(a.aInstrument || '—')}${a.aNextKind === 'opp' ? jArw(a.aOppDir) : ''}<small>${esc(ago(a.updated || a.created))}</small></b>${nm ? `<span>${esc(nm)}</span>` : ''}<em class="${tn}">${esc(s)}${used ? `, déjà ${plur(used, 'position')}` : ''}</em></span>${hmIc('go')}</button>`;
+    <span class="pa-b"><b>${esc(a.aInstrument || '—')}${a.aNextKind === 'opp' ? jArw(a.aOppDir) : ''}<small>${esc(ago(a.updated || a.created))}</small></b>${nm ? `<span>${esc(nm.replace(/^\p{Ll}/u, c => c.toUpperCase()))}</span>` : ''}<em class="${tn}">${esc(s)}${used ? `, déjà ${plur(used, 'position')}` : ''}</em></span>${hmIc('go')}</button>`;
 }
 /* une fiche prête, dans la même liste : elle se rouvre telle quelle */
 function paRowT(t) {
   const [tn, s] = paState(idAs(t)), K = aSeen(t.uts), nm = brParse(t.tAnticip, ['main', 'alt', 'inv', 'cond']).main;
   return `<button type="button" class="pa-c${tn === 'bad' ? ' off' : ''}" data-pa-t="${t.id}">${K.length ? ppUtPath(t.uts, K, 86, 48) : `<span class="pa-0">${hmIc('target')}</span>`}
-    <span class="pa-b"><b>${esc(t.tInstrument || '—')}${jArw(t.tDirection)}<small>prête</small></b>${nm ? `<span>${esc(nm.slice(0, 60))}</span>` : ''}<em class="${tn}">${esc(s)}</em></span>${hmIc('go')}</button>`;
+    <span class="pa-b"><b>${esc(t.tInstrument || '—')}${jArw(t.tDirection)}<small>prête</small></b>${nm ? `<span>${esc(nm.slice(0, 60).replace(/^\p{Ll}/u, c => c.toUpperCase()))}</span>` : ''}<em class="${tn}">${esc(s)}</em></span>${hmIc('go')}</button>`;
 }
 function paLinked(a, exec) {
   const [tn, , long] = paState(a), v = anaAns(a.id), wait = a.aNextKind === 'wait', dead = tn === 'bad', open = !!bridgeOpen[a.id], K = aSeen(a.uts), W = anaWarnings(a);
