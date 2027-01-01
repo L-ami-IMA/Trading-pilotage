@@ -1206,9 +1206,9 @@ async function ordClosePos(posId, half) {
   finally { delete OR.busy[posId]; draw(); }
 }
 /* retirer une marque lue par le robot. Refusé = elle y est ENCORE, et l'erreur remonte (1/1) : avant, l'appli l'oubliait et disait « arrêté » ou « enlevée », et le robot continuait.
-   RETRAIT REFUSÉ (`OR.cutKo`) : l'appli redemande seule au bout de 10 s, 20 s, 40 s… 5 min au plus. Avant, toutes les 5 s sans fin (FTMO : 2 000 demandes par jour). Son geste à lui part toujours */
+   RETRAIT REFUSÉ (`OR.cutKo`) : l'appli redemande seule au bout de 5 s, 10 s, 20 s… une fois par minute au plus. Avant, toutes les 5 s sans fin (FTMO : 2 000 demandes par jour). Son geste à lui part toujours */
 const ordKoWait = id => { const k = (OR.cutKo || {})[id]; return !!k && Date.now() < k.at; };
-function ordKo(id) { const K = OR.cutKo = OR.cutKo || {}, n = (K[id] ? K[id].n : 0) + 1; K[id] = { n, at: Date.now() + Math.min(3e5, 1e4 * 2 ** (n - 1)) }; }
+function ordKo(id) { const K = OR.cutKo = OR.cutKo || {}, n = (K[id] ? K[id].n : 0) + 1; K[id] = { n, at: Date.now() + Math.min(6e4, 5e3 * 2 ** (n - 1)) }; }
 function ordKoOff(id) { if (OR.cutKo) delete OR.cutKo[id]; }
 async function ordCut(o) {
   const id = String(o.orderId), no = () => { const e = new Error('cTrader n’a pas voulu retirer la consigne du robot.'); e.cutKo = true; return e; }; if (ordKoWait(id)) throw no();

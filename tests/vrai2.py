@@ -233,6 +233,16 @@ def _(b):
      __FK.socks.forEach(s=>s.out(2126,{executionType:3,order:cl,position:{positionId:900,tradeData:td,price:24300,positionStatus:2},deal:x}));await new Promise(r=>setTimeout(r,500));await ctSyncNow(false)}"""); p.wait_for_timeout(3500)
     r=p.evaluate("[trades.filter(t=>t.ct&&t.ct.posId==='900').map(t=>[t.close.pnl,t.tStop,isClosed(t)]),opAsk().length,ctPending().length]"); T('30 sa fiche est créée et fermée, sans demander « quelle fiche ? »',len(r[0])==1 and r[0][0][2] and r[1]==0 and r[2]==0,(r,p.evaluate("ogOf('900')"))); p.context.close()
 
+@cas('31')
+def _(b):
+    # le ticket confie l'entrée au robot, et la surveillance passe au même instant (bougies ou ligne d'arrêt lentes à arriver) : un seul plan, une seule position
+    for ms in (0,80,400):
+        p=page(b,extra='\n'+MI); p.evaluate("()=>{__FK.still=true;__FK.path=()=>24340;__FK.px=24340;__FK.wig=.5;__RB.start();return ordC().then(()=>ordReconcile())}"); p.wait_for_timeout(1200)
+        p.evaluate("ordOpen({inst:'DAX',side:1,lot:'1'})"); p.wait_for_timeout(1500); p.evaluate("async()=>{const n=Date.now(),g={type:'h',id:'gz',ut:'M15',a:{t:n-6*36e5,p:24300},tol:5};await cvDrLoad();CV.drAll={...(CV.drAll||{}),DAX:[{...g,at:new Date(n).toISOString()}]};lnMake(OT,g);OT.ln.kind='touch';OT.ln.me=1;OT.ln.minN=0;OT.ln.slD='30';OT.ln.tpD='60';ordRenderNew()}"); trois(p)
+        p.evaluate("ms=>{const f=fmFor;fmFor=async(...a)=>{if(Object.keys(CT.orLines||{}).length)await new Promise(r=>setTimeout(r,ms));return f(...a)};const i=setInterval(()=>lnTick().catch(()=>{}),15);ordSend().catch(()=>{});setTimeout(()=>clearInterval(i),4000)}",ms); p.wait_for_timeout(4800)
+        n=p.evaluate(PAR); T(f'31 armée pendant que la surveillance passe ({ms} ms d’attente) : un seul plan chez le robot',n==1,(n,p.evaluate("Object.values(CT.orLines).map(s=>[s.state,s.robot,s.msg])"),p.evaluate("OT&&[OT.state,OT.errMsg]")))
+        p.evaluate("()=>{__FK.path=()=>24297;__FK.px=24297;for(let i=0;i<32;i++)__RB.tick()}"); p.wait_for_timeout(1200); T('… et une seule position',p.evaluate("Object.keys(__FK.pos).length")==1,p.evaluate(OUV)); p.context.close()
+
 with sync_playwright() as pw:
     b=pw.chromium.launch(executable_path='/usr/bin/google-chrome')
     for n,f in C.items():

@@ -127,5 +127,5 @@ function arCardHtml() {
     ${L.ran ? `<p>${L.ran > 1 ? `${L.ran} entrées s’étaient déjà déclenchées` : 'Une entrée s’était déjà déclenchée'}, ${L.ran > 1 ? 'elles gardent leur stop' : 'elle garde son stop'}.</p>` : ''}
     ${L.ext ? `<p>${L.ext > 1 ? `${L.ext} ordres posés` : 'Un ordre posé'} hors de l’appli ${L.ext > 1 ? 'attendent' : 'attend'} encore dans cTrader. Je n’y touche pas.</p>` : ''}${n ? `<p>Demain, je te dirai si ${n > 1 ? 'elles ont' : 'elle a'} encore du sens.</p>` : ''}</div>`;
 }
-document.addEventListener('click', e => { const b = e.target.closest('[data-ar-go]'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Un instant…'; arCheck(true).finally(() => { if (curPage === 'home') renderHome(); }); });
+document.addEventListener('click', e => { const b = e.target.closest('[data-ar-go]'); if (!b || b.disabled) return; b.disabled = true; b.textContent = 'Un instant…'; OR.cutKo = {}; /* son geste part toujours, même juste après un refus */ arCheck(true).finally(() => { if (curPage === 'home') renderHome(); }); });
 setInterval(() => { arCheck().catch(() => { }); if (!document.hidden) arMark().catch(() => { }); }, 15000);
