@@ -13,15 +13,18 @@ function expoLadder() {
   const L = trades.filter(t => isClosed(t) && execTsOf(t) >= start).sort((a, b) => execTsOf(a) - execTsOf(b));
   const own = cfg0('riskDef'), key = start + '|' + own + '|' + (settings.pv || '') + '|' + base + '|' + L.map(t => t.id + (t.updated || '')).join(',') + '|' + Math.floor(Date.now() / 6e5); /* les 48 h du bilan passent aussi appli ouverte */
   if (_expoC && _expoC.key === key) return _expoC.v;
-  let lvl = 0, rs = [], excN = 0; const hist = [], small = new Set();
+  let lvl = 0, rs = [], excN = 0; const hist = [], small = new Set(), skip = new Set(), scDay = new Set();
   const isSmall = t => { const r = riskAtEntry(t) || 0, ref = own > 0 ? Math.min(own, EXPO_T[lvl] * base / 100) : EXPO_T[lvl] * base / 100; return !(r >= (EXPO_MIN - EXPO_TOL) * ref); }; /* risque inconnu : ne prouve rien non plus */
   for (const t of L) {
     const P = processScore(t), e = 100 * (riskAtEntry(t) || 0) / base, right = EXPO_T[lvl];
     const why = stopWidened(t) ? 'stop éloigné' : addViolation(t) ? 'renfort hors règle' : (t.execBreach || []).length ? 'tes limites dépassées à l’entrée' : !P.items[2][1] ? 'lot plus gros que prévu' : e > 0 && e <= 3 && e > right * 1.1 ? 'exposition au-dessus de ton droit' : '';
     if (why) { hist.push({ at: execTsOf(t), from: lvl, to: Math.max(0, lvl - 1), why, id: t.id }); lvl = Math.max(0, lvl - 1); rs = []; continue; }
-    if (t.scalp) { small.add(t.id); excN++; continue; } /* scalp sans faute : NEUTRE (30/12, 12 h 53, sa règle), ni avancer ni remettre à zéro, bilan ou pas. Une faute grave, elle, vient d'être comptée au-dessus */
+    /* SCALP SANS FAUTE (01/01/2027, 14 h 16, son « Oui » ; avant : toujours neutre). Préparé (pris dans la zone de sa fiche, ou fiche Scalping envoyée au ticket) : LE PREMIER DU JOUR compte comme un trade normal, dans les deux sens (bilan, plan, résultat).
+       Les suivants du jour, et ceux du mode scalp sans zone préparée : neutres. Sinon 20 scalps en deux semaines feraient monter le droit. Une faute grave, elle, vient d'être comptée au-dessus */
+    const sc = t.scalp || t.tMode === 'Scalping', k = sc ? dayOf(execTsOf(t)) : ''; if (sc && (t.scalp && !t.scalp.z || scDay.has(k))) { small.add(t.id); skip.add(t.id); excN++; continue; }
     if (isSmall(t)) { small.add(t.id); continue; }
     if (isExcT(t)) { small.add(t.id); excN++; continue; } /* une exception (un fait contredisait le plan) : neutre, ni avancer ni remettre à zéro ; une faute grave descend toujours (27/12, son accord) */
+    if (sc) scDay.add(k); /* celui-ci compte : c'est le scalp du jour */
     /* bilan pas fait : 48 h de délai, puis le trade compte comme non propre (sinon il suffirait de ne jamais faire le bilan d'un mauvais trade) */
     if (P.pending) { const late = Date.now() - closedTs(t) > EXPO_LATE; if (late) { if (rs.length) hist.push({ at: closedTs(t) + EXPO_LATE, from: lvl, to: lvl, why: 'bilan non fait sous 48 h', id: t.id }); rs = []; } continue; }
     if (P.n === 5) {
@@ -32,8 +35,8 @@ function expoLadder() {
     } else rs = [];
   }
   const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
-  const pend = L.filter(t => !t.scalp && processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
-  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nExc: excN, nSmall: L.filter(t => small.has(t.id) && !isExcT(t) && !t.scalp && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
+  const pend = L.filter(t => !skip.has(t.id) && processScore(t).pending && Date.now() - closedTs(t) <= EXPO_LATE).map(t => ({ id: t.id, left: Math.max(1, Math.ceil((closedTs(t) + EXPO_LATE - Date.now()) / 36e5)) }));
+  const v = { lvl, pct, eur: Math.round(pct * base) / 100, next: EXPO_T[lvl + 1] || null, streak: rs.length, avg, hist, start, base, pend, small, min: Math.round(EXPO_MIN * (own > 0 ? Math.min(own, pct * base / 100) : pct * base / 100) * 100) / 100, nExc: excN, nSmall: L.filter(t => small.has(t.id) && !isExcT(t) && !skip.has(t.id) && execTsOf(t) >= (hist.length ? hist[hist.length - 1].at : 0)).length };
   _expoC = { key, v }; return v;
 }
 /* pour une position précise : la qualité ne peut que diminuer le droit */
@@ -71,7 +74,7 @@ function expoRulesHtml() {
       <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, la position est en attente et bloque la montée de palier. Passé 48 h, elle compte comme non propre : compteur à zéro.</div>
       <div class="ok"><b>🔬 Mise d’essai</b>Moins de la moitié de ton droit : bon pour t’entraîner, sans effet sur le compteur. Une faute grave y fait quand même descendre d’un palier.</div>
       <div class="ok"><b>⚠️ Exception</b>Tu es passé alors qu’un fait contredisait ton plan : sans effet sur le compteur, gagné ou perdu.</div>
-      <div class="ok"><b>⏱ Scalp</b>Pris avec le mode scalp, sans faute : sans effet, gagné ou perdu. Un stop éloigné ou un scalp pris hors de ta zone fait descendre d’un palier.</div>
+      <div class="ok"><b>⏱ Scalp</b>Préparé avec sa zone : le premier du jour compte comme un trade normal, gagné ou perdu. Les suivants, et ceux sans fiche : sans effet. Un stop éloigné ou un scalp pris hors de ta zone fait descendre d’un palier.</div>
       <div class="bad"><b>🎲 Gain hors règles</b>Ne compte pas, et remet le compteur à zéro.</div></div>
     <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} positions propres <b>d’affilée</b>, chacune avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’appli regarde tes ${EXPO_N} dernières positions propres jusqu’à ce que la moyenne devienne positive.</p>
     <h4>↺ Compteur remis à zéro</h4><p>Position non préparée (saisie après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
