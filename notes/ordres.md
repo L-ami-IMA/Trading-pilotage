@@ -283,7 +283,7 @@
 
 ## Tes gains protégés
 
-- GAINS PROTÉGÉS (`89-gains.js`, `pg*`, 01/01/2027, 12 h 11, sa demande : « protection des gains, autant journalier, hebdomadaire, mensuel et annuel… cohérent avec la limite journalière, que j'aie de quoi exposer pour pouvoir entrer en laissant de la respiration »). Bêta seulement. Essais : `tests/gains.py`.
+- GAINS PROTÉGÉS (`89-gains.js`, `pg*`, 01/01/2027, 12 h 11, sa demande : « protection des gains, autant journalier, hebdomadaire, mensuel et annuel… cohérent avec la limite journalière, que j'aie de quoi exposer pour pouvoir entrer en laissant de la respiration »). En service depuis la v34. Essais : `tests/gains.py`.
   · Avant (reproduit) : à +250 € dans la journée, la ligne restait à −300 € : 550 € pouvaient être rendus.
   · UNE IDÉE : la ligne d'arrêt suit ses gains comme un stop suiveur. Plancher = sommet − respiration ; respiration = la plus grande de `r` unités et de la part du sommet qu'il accepte de rendre. Unité : stop plein (jour), ligne d'arrêt entière (semaine, mois, année), au palier qu'il avait ce jour-là (`pgUnit`).
   · JOUR (`pgDayF`) : le plancher EST la ligne d'arrêt. `dayStopLine` reste un montant positif (ce que la journée peut perdre au plus) ; la part fermée est `pgLock`, à retirer partout avec la perte : `exNow().lock`, `rsRoom`, `dayLoss`, `opBook`, `execBreaches`, `arHitAt`. Tout nouveau calcul de place passe par `exNow` ou `rsRoom`, jamais par `dayStopLine` seul.

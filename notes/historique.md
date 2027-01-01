@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 01/01/2027, vers 15 h 30, `trading-v34` (son « Oui » de 15 h 09) : gains protégés (la ligne d'arrêt suit ses gains : jour, semaine, mois, année), compte protégé près de la limite FTMO, premier scalp préparé du jour compté pour le droit, ticket qui propose le lot qui tient, relevé d'incohérences du matin. Robot inchangé ; la consigne « TP-ligne » peut porter un montant négatif, joué au miroir. Mise à jour simulée avant : 66/66.
 - 31/12, vers minuit, `trading-v33` (son « Oui » de 23 h 52) : après une sortie à la main, le film fait continuer le suiveur pendant 24 h ; un seul calcul pour le film et la carte « Écart au plan » ; objectif plus inventé, « Entre X et X » enlevé. Ni robot, ni envoi d'ordre changés. Mise à jour simulée avant : 66/66.
 - 31/12, vers 22 h, `trading-v32` (son « Oui » de 21 h 43) : la carte et l'Accueil disent qui fait la suite d'une sortie « BE puis suiveur », scalp aux curseurs qui gardent leur place, film en direct sous la barre d'une position ouverte, pourcentages expliqués, silhouettes des UT dans Préparer. Robot inchangé ; envoi des ordres inchangé, un scalp part avec les distances de ses nouveaux curseurs. Mise à jour simulée avant : 66/66.
 - 31/12, vers 14 h 45, `trading-v31` (son « Oui » de 14 h 32) : « Comportement maintenant » se referme seul une fois fini, choix sous une phrase de l'Accueil qui ne se referment plus, scalp fermé par l'heure écrit « À l'heure prévue » (anciennes fiches reclassées à la synchro). Ni robot, ni envoi d'ordre changés. Mise à jour simulée avant : 66/66.
