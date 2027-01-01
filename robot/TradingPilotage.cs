@@ -1,5 +1,5 @@
 // =====================================================================================================
-//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 10
+//  Trading-pilotage : ROBOT CLOUD (cBot cTrader) — version 11
 //  Il fait, appli fermée, ce que l'appli fait quand elle est ouverte :
 //    1. Pilote de sortie : break even à +X R, puis activation du suiveur cTrader (jamais de recul du stop).
 //    2. Entrée sur ligne (contact, Nᵉ passage, cassure clôturée, cassure puis retour), horizontale ou oblique.
@@ -35,7 +35,13 @@
 //   12. Biseau ou triangle fini (version 10), à la minute près : l'entrée dont le stop ou l'objectif est posé dessus se retire quand sa pointe
 //       est passée. L'appli écrit sa durée en minutes (« ~ » devant). Avant, je ne comptais qu'en heures entières. Vaut aussi pour une entrée
 //       à un prix sortie de la réserve : elle garde son heure de fin chez cTrader.
-//   13. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
+//   13. Ta ligne d'arrêt monte (version 11) : elle suit tes gains encaissés du jour, appli fermée comprise. L'appli écrit la règle à la fin de
+//       « TP-ligne … » ; je refais le même calcul à chaque clôture. Elle ne redescend pas. Touchée = ce qui attend est retiré, comme avant.
+//       La réserve compte la place depuis cette ligne montée : elle reste donc active ces jours-là.
+//   14. Le suiveur réglé à la main « une fois en gain » (version 11, « TP-suiv <position> <points> ») : je le démarre quand le gain vaut la distance.
+//   15. Une sortie ajoutée après l'entrée (version 11, « TP-sortie <position> … ») : break even et suiveur, comme si tu l'avais choisie dans le ticket.
+//   16. Doublon (version 11) : deux plans pour la même entrée = je garde le plus récent et je retire l'autre, avant qu'aucun des deux n'entre.
+//   17. Battement : un petit ordre « TP-robot » (achat limite à moitié prix, volume minimum) renouvelé toutes les
 //       10 min. Tant qu'il existe, l'appli sait que le robot tourne. S'il n'est plus renouvelé, il expire seul.
 //  Il ne touche QUE les ordres et positions envoyés par l'appli (commentaire qui commence par « TP-app »).
 //  Une exception : le filet, qui protège tout le compte et ferme donc toutes les positions.
@@ -55,10 +61,10 @@ namespace cAlgo.Robots
     [Robot(TimeZone = TimeZones.UTC, AccessRights = AccessRights.None)]
     public class TradingPilotage : Robot
     {
-        const string Ver = "10";
+        const string Ver = "11";
         const string AppTag = "TP-app ";
         const string HbLabel = "TP-robot";
-        const string HbComment = "TP-robot coeur v10"; // l'appli lit la version ici
+        const string HbComment = "TP-robot coeur v11"; // l'appli lit la version ici
         const string OrdLabel = "Trading-pilotage";
         const string StopTag = "TP-stop ";
         const string FolTag = "TP-suit ";
@@ -69,6 +75,8 @@ namespace cAlgo.Robots
         const string RuleTag = "TP-regle ";
         const string NetTag = "TP-filet ";
         const string PlaceTag = "TP-place ";
+        const string GainTag = "TP-suiv ";
+        const string ExitTag = "TP-sortie ";
         const double SpreadPct = 25; // garde-spread : part du stop, en %, si l'appli n'a rien dit d'autre
         const int FolGapSec = 120, OrphanSec = 60; // un recalage au plus toutes les 2 min par niveau ; marque sans position ni ordre : retirée après 1 min
         const int HbLifeMin = 30, HbEveryMin = 10;
@@ -93,6 +101,8 @@ namespace cAlgo.Robots
         readonly Dictionary<int, double> _lastTp = new Dictionary<int, double>();
         string _hitKey = "";
         long _hitAt;
+        double _dayF = double.NaN, _dayS;   // ligne du jour montée avec les gains (NaN = pas encore), et résultat du jour
+        readonly Dictionary<string, HashSet<string>> _plans = new Dictionary<string, HashSet<string>>(); // même entrée, même plan : les noms déjà vus
         readonly Dictionary<string, List<long[]>> _shut = new Dictionary<string, List<long[]>>();
         readonly Dictionary<string, DateTime> _shutAt = new Dictionary<string, DateTime>();
         readonly Dictionary<int, DateTime> _clWait = new Dictionary<int, DateTime>();
@@ -110,7 +120,7 @@ namespace cAlgo.Robots
         readonly HashSet<string> _gone = new HashSet<string>();   // réserve : le prix est déjà passé à l'entrée
         string _resKey = "", _resSum = "";
         DateTime _resAt = DateTime.MinValue;
-        double _resLoss;
+        double _resLoss, _resPart;
         int _resN, _resRow;
         long _resLast;
 
@@ -126,6 +136,7 @@ namespace cAlgo.Robots
             try { CatchUp(); } catch (Exception e) { Print("⚠️ Rattrapage : " + e.Message); }
             Heartbeat();
             SafeCut();
+            SafeTwin();
             SafeDuo();
             SafeReserve();
             try { Lines(); } catch (Exception e) { Print("⚠️ Lignes : " + e.Message); }
@@ -137,6 +148,7 @@ namespace cAlgo.Robots
             _sec++;
             SafeNet();
             SafeCut();
+            SafeTwin();
             SafeDuo();
             SafeReserve();
             SafeHours();
@@ -245,6 +257,46 @@ namespace cAlgo.Robots
         void SafePilot(string sym)
         {
             try { Pilot(sym); } catch (Exception e) { Say("pil", "⚠️ Pilote : " + e.Message); }
+            try { GainTrail(sym); } catch (Exception e) { Say("gt", "⚠️ Suiveur une fois en gain : " + e.Message); }
+        }
+
+        // le plan de sortie d'une position : écrit dans son ordre, sinon ajouté après l'entrée (version 11)
+        //   TP-sortie <position> <b|t>,<BE>,<activation>,<distance>,<1 R en points>
+        Exit PlanOf(Position p)
+        {
+            var X = ExitPlan(p.Comment);
+            if (X != null) return RealR(p, X);
+            string pre = ExitTag + p.Id.ToString(Inv) + " ";
+            var m = PendingOrders.Where(o => o.Comment != null && o.Comment.StartsWith(pre)).OrderByDescending(o => o.Id).FirstOrDefault(); // la plus récente : l'appli pose la nouvelle avant de retirer l'ancienne
+            if (m == null) return null;
+            Subscribe(p.SymbolName);
+            return ExitPlan(AppTag + "- x=" + m.Comment.Substring(pre.Length).Trim());
+        }
+
+        // suiveur réglé à la main « une fois en gain » :  TP-suiv <position> <distance en points>   (trTick dans l'appli : mêmes règles)
+        //   il part de l'entrée, ou du stop s'il protège déjà mieux ; jamais un stop plus loin que celui en place
+        void GainTrail(string sym)
+        {
+            foreach (var m in PendingOrders.Where(o => o.Comment != null && o.Comment.StartsWith(GainTag)).OrderByDescending(o => o.Id).ToList())
+            {
+                var w = Words(m.Comment);
+                int id;
+                if (w.Length < 3 || !int.TryParse(w[1], NumberStyles.Integer, Inv, out id)) continue;
+                double D = N(w[2]);
+                var p = Positions.FirstOrDefault(q => q.Id == id);
+                if (p == null || p.HasTrailingStop || !p.StopLoss.HasValue || !(D > 0)) continue;
+                if (sym != null && p.SymbolName != sym) continue;
+                Subscribe(p.SymbolName);
+                DateTime wait;
+                if (_posWait.TryGetValue(p.Id, out wait) && Server.Time < wait) continue;
+                var s = p.Symbol;
+                int d = p.TradeType == TradeType.Buy ? 1 : -1;
+                double px = d > 0 ? s.Bid : s.Ask, cur = p.StopLoss.Value, from = d * (cur - p.EntryPrice) > 0 ? cur : p.EntryPrice;
+                if (!(px > 0) || d * (px - from) < D - 1e-9) continue;
+                double sl = Math.Round(px - d * D, s.Digits);
+                if (d * (sl - cur) <= 0) sl = cur;
+                Modify(p, sl, true, "🪜 Suiveur une fois en gain, à " + F(D) + " pts du prix");
+            }
         }
 
         // positions que tu as reprises en main (« arrêter » le pilote dans l'appli)
@@ -259,15 +311,16 @@ namespace cAlgo.Robots
             return h;
         }
 
-        // ménage : un « TP-stop » dont la position est fermée ne sert plus
+        // ménage : une marque (« TP-stop », « TP-suiv », « TP-sortie ») dont la position est fermée ne sert plus
         void CleanStops()
         {
             var open = new HashSet<int>(Positions.Select(p => p.Id));
             foreach (var o in PendingOrders.ToList())
             {
                 int id;
-                if (o.Comment != null && o.Comment.StartsWith(StopTag) && int.TryParse(o.Comment.Substring(StopTag.Length).Trim(), NumberStyles.Integer, Inv, out id) && !open.Contains(id))
-                    CancelPendingOrder(o);
+                if (o.Comment == null || !(o.Comment.StartsWith(StopTag) || o.Comment.StartsWith(GainTag) || o.Comment.StartsWith(ExitTag))) continue;
+                var w = Words(o.Comment);
+                if (w.Length > 1 && int.TryParse(w[1], NumberStyles.Integer, Inv, out id) && !open.Contains(id)) CancelPendingOrder(o);
             }
         }
 
@@ -278,7 +331,7 @@ namespace cAlgo.Robots
             {
                 if (sym != null && p.SymbolName != sym) continue;
                 if (p.HasTrailingStop) continue;
-                var X = RealR(p, ExitPlan(p.Comment));
+                var X = PlanOf(p);
                 if (X == null) continue;
                 if (stopped == null) stopped = Stopped();
                 if (stopped.Contains(p.Id)) continue;
@@ -313,7 +366,7 @@ namespace cAlgo.Robots
             foreach (var p in Positions.ToList())
             {
                 if (p.HasTrailingStop || stopped.Contains(p.Id)) continue;
-                var X = RealR(p, ExitPlan(p.Comment));
+                var X = PlanOf(p);
                 if (X == null) continue;
                 var s = p.Symbol;
                 int d = p.TradeType == TradeType.Buy ? 1 : -1;
@@ -391,6 +444,7 @@ namespace cAlgo.Robots
                 if (IsRes(o.Comment) && (Held(o, o.Symbol) || _deny.Contains(Cid(o.Comment)))) continue; // en réserve : elle ne surveille pas encore sa ligne
                 DateTime w;
                 if (_ordWait.TryGetValue(o.Id, out w) && Server.Time < w) continue;
+                if (IsTwin(o)) continue;
                 try { LineStep(o, fols); } catch (Exception e) { Fail(o, e.Message); }
             }
         }
@@ -1089,8 +1143,9 @@ namespace cAlgo.Robots
 
         // ------------------------------------------------------------------ 4. ligne d'arrêt du jour
         //  TP-ligne <montant aujourd'hui>,<montant les jours suivants>/<minuit d'aujourd'hui chez toi, min b36>/<déjà traité par l'appli jusqu'à, min b36>
+        //    version 11, à la fin :  /<respiration>,<part gardée>,<ligne déjà montée à, ou vide>,<clôtures connues jusqu'à, min b36>,<résultat pris ailleurs>,<ligne d'arrêt du jour>
         //  TP-coupe <heure où la ligne a été touchée, min b36> <cid> <cid>…   (trace lue puis retirée par l'appli)
-        class Cap { public double A, B; public long Day0, Ack; public int Id; }
+        class Cap { public double A, B, R, G, F0 = double.NaN, Away, Lim; public long Day0, Ack, From; public int Id; public bool Up; }
         class Done { public double Net; public long Last; }
 
         Cap ReadCap()
@@ -1106,9 +1161,43 @@ namespace cAlgo.Robots
                 if (v.Length < 2 || !B36(f[1], out d0) || !B36(f[2], out ack)) continue;
                 var c = new Cap { A = N(v[0]), B = N(v[1]), Day0 = d0, Ack = ack, Id = o.Id };
                 if (double.IsNaN(c.A) || double.IsNaN(c.B)) continue;
+                if (f.Length > 3)
+                {
+                    var u = f[3].Split(',');
+                    long from;
+                    if (u.Length >= 6 && B36(u[3], out from))
+                    {
+                        c.R = N(u[0]); c.G = N(u[1]); c.F0 = N(u[2]); c.From = from; c.Away = N(u[4]); c.Lim = N(u[5]);
+                        c.Up = c.R > 0 && c.G > 0 && c.G < 1 && c.Lim > 0 && !double.IsNaN(c.Away);
+                    }
+                }
                 if (best == null || c.Id > best.Id) best = c; // l'appli pose la nouvelle avant de retirer l'ancienne
             }
             return best;
+        }
+
+        // la ligne quand un nouveau sommet est atteint : elle monte, ou reste où elle est (pgUp dans l'appli)
+        static double Climb(double F, double top, double r, double g)
+        {
+            if (!(top >= r - 0.005)) return F;
+            return Math.Max(double.IsNaN(F) ? 0 : F, Math.Round(top - Math.Max(r, (1 - g) * top), 2, MidpointRounding.AwayFromZero));
+        }
+
+        // la journée rejouée clôture par clôture (arHitAt dans l'appli) : où en est la ligne, et depuis quand elle est touchée (0 = pas touchée)
+        long Replay(Cap c, bool today, long start, IEnumerable<Done> L)
+        {
+            double s = today ? c.Away : 0, lim = today ? c.Lim : c.B, top = 0, f = today ? c.F0 : double.NaN;
+            long at = 0, from = today ? c.From * Minute : 0;
+            Func<bool> under = () => double.IsNaN(f) ? -s >= lim - 1e-6 : s <= f + 0.004;
+            if (under()) at = start;
+            foreach (var d in L)
+            {
+                s += d.Net;
+                if (d.Last >= from && s > top + 1e-9) { top = s; f = Climb(f, top, c.R, c.G); } // avant : déjà compté par l'appli dans F0
+                if (under()) { if (at == 0) at = d.Last; } else at = 0;
+            }
+            _dayF = f; _dayS = s;
+            return at;
         }
 
         // heure (ms UTC) où la perte encaissée du jour a atteint la ligne ; 0 = pas touchée, repassée au-dessus depuis, ou déjà traitée par l'appli
@@ -1122,6 +1211,7 @@ namespace cAlgo.Robots
             if (key == _hitKey) return _hitAt;
             long start = (c.Day0 + k * 1440) * Minute, at = 0;
             double lim = k == 0 ? c.A : c.B, sum = 0;
+            _dayF = double.NaN; _dayS = 0;
             if (k == 0 || lim > 0)
             {
                 var open = new HashSet<int>(Positions.Select(p => p.Id));
@@ -1134,11 +1224,16 @@ namespace cAlgo.Robots
                     d.Net += h.NetProfit;
                     d.Last = Math.Max(d.Last, Ms(h.ClosingTime));
                 }
-                if (lim <= 0) at = start; // l'appli compte déjà des pertes prises ailleurs qui suffisent
-                foreach (var d in sums.Values.Where(x => x.Last >= start && x.Last <= now).OrderBy(x => x.Last))
+                var done = sums.Values.Where(x => x.Last >= start && x.Last <= now).OrderBy(x => x.Last).ToList();
+                if (c.Up) at = Replay(c, k == 0, start, done);
+                else
                 {
-                    sum += d.Net;
-                    if (-sum >= lim - 1e-6) { if (at == 0) at = d.Last; } else at = 0;
+                    if (lim <= 0) at = start; // l'appli compte déjà des pertes prises ailleurs qui suffisent
+                    foreach (var d in done)
+                    {
+                        sum += d.Net;
+                        if (-sum >= lim - 1e-6) { if (at == 0) at = d.Last; } else at = 0;
+                    }
                 }
             }
             _hitKey = key;
@@ -1279,6 +1374,53 @@ namespace cAlgo.Robots
             if (alive) { _orphan.Remove(m.Id); return; }
             if (!_orphan.TryGetValue(m.Id, out t)) { _orphan[m.Id] = Server.Time; return; }
             if ((Server.Time - t).TotalSeconds >= OrphanSec) { CancelPendingOrder(m); _orphan.Remove(m.Id); }
+        }
+
+        // --- a bis. doublon (version 11) : la même entrée confiée deux fois. L'appli met l'empreinte de l'entrée au début du nom (« r » ou « v », puis 3 caractères) :
+        //     même empreinte ET même plan = la même entrée. Deux entrées identiques armées exprès ont deux empreintes : je n'y touche pas
+        static string TwinKey(string c)
+        {
+            if (!IsApp(c) || (LineTok(c) == null && !IsRes(c))) return null;
+            string id = Cid(c);
+            if (id.Length != 6 || (id[0] != 'r' && id[0] != 'v')) return null;
+            return id.Substring(0, 4) + c.Substring(AppTag.Length + id.Length);
+        }
+
+        void SafeTwin()
+        {
+            try { Twin(); } catch (Exception e) { Say("tw", "⚠️ Doublons : " + e.Message); }
+        }
+
+        void Twin()
+        {
+            foreach (var p in Positions) { string k = TwinKey(p.Comment); if (k != null) PlanSeen(k, Cid(p.Comment)); }
+            var G = PendingOrders.Where(o => TwinKey(o.Comment) != null).GroupBy(o => TwinKey(o.Comment)).ToList();
+            foreach (var g in G)
+            {
+                foreach (var o in g) PlanSeen(g.Key, Cid(o.Comment));
+                int last = g.Max(o => o.Id);
+                foreach (var o in g.ToList())
+                {
+                    string me = Cid(o.Comment);
+                    bool gone = _plans[g.Key].Any(c => c != me && In(c)); // l'autre est déjà entré
+                    if ((o.Id == last && !gone) || Waiting(o)) continue;
+                    Cancel(o, gone ? "en double, l'entrée est déjà partie" : "en double, je garde le plus récent", "d");
+                }
+            }
+        }
+
+        void PlanSeen(string key, string cid)
+        {
+            HashSet<string> h;
+            if (!_plans.TryGetValue(key, out h)) { if (_plans.Count > 500) _plans.Clear(); _plans[key] = h = new HashSet<string>(); }
+            h.Add(cid);
+        }
+
+        // refusé une fois : il reste chez cTrader, mais il n'entre pas
+        bool IsTwin(PendingOrder o)
+        {
+            string k = TwinKey(o.Comment);
+            return k != null && PendingOrders.Any(q => q.Id > o.Id && TwinKey(q.Comment) == k);
         }
 
         // --- b. garde-spread : l'écart achat / vente comparé au stop ; une fois trop large, il doit redescendre nettement (70 % du seuil)
@@ -1439,7 +1581,7 @@ namespace cAlgo.Robots
         //  (0 = pas de limite pour les trois derniers nombres). Les cid sont dans TON ordre. Valable ce jour-là seulement.
         //  Entrée en réserve : ordre « TP-app <cid> … R<risque> ». Très loin du prix (30 % / 190 %) = en réserve ; ailleurs = armée.
         //  Entrée à un prix : mot « P=<l|s>,<entrée>,<stop>,<objectif ou vide>,<lot>,<mise en réserve, min b36>[,<fin, min b36>] » (l = limite, s = stop ; fin : version 10).
-        class Place { public double Lim; public int Max, Row, Id; public long Pause, Day0, Until; public string[] Cids; }
+        class Place { public double Lim; public bool Up; public int Max, Row, Id; public long Pause, Day0, Until; public string[] Cids; }
         class Res { public PendingOrder O; public string Cid; public Line L; public bool Stp, Held, Native; public double E, Sl, Tp, Lot, Cost; public long At, End; public int D; }
 
         static string ResTok(string c)
@@ -1469,7 +1611,7 @@ namespace cAlgo.Robots
                 if (f.Length < 4 || !B36(f[1], out d0) || !B36(f[2], out un)) continue;
                 var v = f[0].Split(',');
                 if (v.Length < 4 || !(N(v[0]) > 0)) continue;
-                var c = new Place { Lim = N(v[0]), Max = (int)Lg(v[1]), Pause = Lg(v[2]), Row = (int)Lg(v[3]), Day0 = d0, Until = un, Id = o.Id, Cids = f[3].Split('.') };
+                var c = new Place { Lim = N(v[0]), Max = (int)Lg(v[1]), Pause = Lg(v[2]), Row = (int)Lg(v[3]), Day0 = d0, Until = un, Id = o.Id, Up = v.Length > 4 && v[4] == "1", Cids = f[3].Split('.') };
                 if (best == null || c.Id > best.Id) best = c; // l'appli pose la nouvelle avant de retirer l'ancienne
             }
             return best;
@@ -1562,8 +1704,22 @@ namespace cAlgo.Robots
                 if (v > 0) eur += v;
             }
             var costs = WaitCosts(out wait, out nWait, ref unk);
-            double room = P.Lim - _resLoss - eur - wait;
-            bool stop = _resLoss >= P.Lim - 0.004;
+            // ligne montée avec les gains du jour (version 11) : ce qui est gardé n'est plus de la place (exNow dans l'appli)
+            double kept = 0;
+            bool floor = false;
+            if (P.Up)
+            {
+                var cap = ReadCap();
+                if (cap == null || !cap.Up || cap.Day0 != P.Day0) { Say("rw", "📦 Réserve en pause : j'attends la règle de ta ligne d'arrêt"); return; }
+                Hit();
+                if (!double.IsNaN(_dayF))
+                {
+                    kept = Math.Max(0, Math.Min(cap.Lim, cap.Lim - (_dayS - _resPart - _dayF)) - _resLoss - Math.Max(0, -cap.Away));
+                    floor = _dayS <= _dayF + 0.004;
+                }
+            }
+            double room = P.Lim - _resLoss - kept - eur - wait;
+            bool stop = _resLoss >= P.Lim - 0.004 || floor;
             var armed = all.Where(x => !x.Held).OrderByDescending(x => { int i = Array.IndexOf(P.Cids, x.Cid); return i < 0 ? int.MaxValue : i; }).ToList();
             if (stop) { foreach (var x in armed) Hold(x, "ligne d'arrêt touchée"); return; }
             string key = History.Count() + "|" + Positions.Count();
@@ -1579,7 +1735,7 @@ namespace cAlgo.Robots
             foreach (var c in P.Cids)
             {
                 var x = all.FirstOrDefault(q => q.Held && q.Cid == c);
-                if (x == null || double.IsNaN(x.Cost) || Waiting(x.O) || PartnerIn(c)) continue;
+                if (x == null || double.IsNaN(x.Cost) || Waiting(x.O) || PartnerIn(c) || IsTwin(x.O)) continue;
                 if (Math.Max(0, x.Cost - PartnerCost(c, costs)) > room + 0.5) continue; // elle ne tient pas : la suivante, peut-être
                 if (Passed(x, now)) { Say("rg" + c, "📦 " + x.O.SymbolName + " : le prix est déjà passé à ton entrée, je ne l'arme pas"); continue; }
                 Say("rw", "📦 Réserve : il y a la place");
@@ -1659,7 +1815,8 @@ namespace cAlgo.Robots
                 sum += d.Net;
                 _resRow = d.Net < 0 ? _resRow + 1 : 0;
             }
-            _resLoss = Math.Max(0, -sum) + part.Values.Where(v => v < 0).Sum(v => -v); // moitié déjà fermée en perte : perdue
+            _resPart = part.Values.Where(v => v < 0).Sum(v => -v);
+            _resLoss = Math.Max(0, -sum) + _resPart; // moitié déjà fermée en perte : perdue
             _resN = day.Count;
             var lost = sums.Values.Where(x => x.Net < 0).ToList();
             _resLast = lost.Count > 0 ? lost.Max(x => x.Last) : 0;

@@ -3,9 +3,9 @@
 // But : vérifier le protocole appli ↔ robot (commentaires, ordres garés, battement, pilote) de bout en bout.
 (() => {
   const S = () => window.__FK;
-  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : window.__RB_V8 ? 'TP-robot coeur v8' : window.__RB_V9 ? 'TP-robot coeur v9' : 'TP-robot coeur v10', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, V9 = V8 && !window.__RB_V8, V10 = V9 && !window.__RB_V9, Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
+  const AppTag = 'TP-app ', HbLabel = 'TP-robot', HbComment = window.__RB_OLD ? 'TP-robot coeur v1' : window.__RB_V3 ? 'TP-robot coeur v3' : window.__RB_V4 ? 'TP-robot coeur v4' : window.__RB_V5 ? 'TP-robot coeur v5' : window.__RB_V6 ? 'TP-robot coeur v6' : window.__RB_V7 ? 'TP-robot coeur v7' : window.__RB_V8 ? 'TP-robot coeur v8' : window.__RB_V9 ? 'TP-robot coeur v9' : window.__RB_V10 ? 'TP-robot coeur v10' : 'TP-robot coeur v11', V5 = !window.__RB_OLD && !window.__RB_V3 && !window.__RB_V4, V6 = V5 && !window.__RB_V5, V7 = V6 && !window.__RB_V6, V8 = V7 && !window.__RB_V7, V9 = V8 && !window.__RB_V8, V10 = V9 && !window.__RB_V9, V11 = V10 && !window.__RB_V10, GainTag = 'TP-suiv ', ExitTag = 'TP-sortie ', Late = 5 * 6e4, PlaceTag = 'TP-place ', DuoTag = 'TP-duo ', HourTag = 'TP-heure ', RuleTag = 'TP-regle ', NetTag = 'TP-filet ', SpreadPct = 25, StopTag = 'TP-stop ', FolTag = 'TP-suit ', CapTag = 'TP-ligne ', CutTag = 'TP-coupe ', FolGapSec = 120, OrphanSec = 60;
   const Minute = 6e4, Hour = 36e5, Day = 864e5, Week = 7 * Day, Gtd = 15 * Minute;
-  const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), resKey: '', resAt: 0, realR: {} };
+  const R = window.__RB = { on: false, log: [], sec: 0, hbNext: 0, posWait: {}, posFails: {}, ordWait: {}, ordFails: {}, said: {}, folNext: {}, orphan: {}, lastSl: {}, lastTp: {}, clWait: {}, clFails: {}, wide: new Set(), netIds: new Set(), netDay: -1, netSec: 0, deny: new Set(), gone: new Set(), plans: {}, resKey: '', resAt: 0, realR: {} };
   const Print = m => { R.log.push(m); };
   const Say = (k, m) => { if (R.said[k] === m) return; R.said[k] = m; Print(m); };
   const now = () => Date.now();
@@ -60,7 +60,20 @@
     return x;
   }
   function Stopped() { const h = new Set(); for (const o of PendingOrders()) { if (o.Comment && o.Comment.startsWith(StopTag)) { const id = parseInt(o.Comment.slice(StopTag.length).trim(), 10); if (Number.isFinite(id)) h.add(id); } } return h; }
-  function CleanStops() { const open = new Set(Positions().map(p => p.Id)); for (const o of PendingOrders()) { if (o.Comment && o.Comment.startsWith(StopTag)) { const id = parseInt(o.Comment.slice(StopTag.length).trim(), 10); if (Number.isFinite(id) && !open.has(id)) CancelPendingOrder(o); } } }
+  function PlanOf(p) {
+    const X = ExitPlan(p.Comment); if (X || !V11) return RealR(p, X);
+    const pre = ExitTag + p.Id + ' ', m = PendingOrders().filter(o => o.Comment && o.Comment.startsWith(pre)).sort((a, b) => b.Id - a.Id)[0]; return m ? ExitPlan(AppTag + '- x=' + m.Comment.slice(pre.length).trim()) : null;
+  }
+  function GainTrail() {
+    if (!V11) return;
+    for (const m of PendingOrders().filter(o => o.Comment && o.Comment.startsWith(GainTag)).sort((a, b) => b.Id - a.Id)) {
+      const w = m.Comment.split(' ').filter(Boolean); if (w.length < 3) continue; const D = N(w[2]), p = Positions().find(q => String(q.Id) === w[1]); if (!p || p.HasTrailingStop || !(p.StopLoss > 0) || !(D > 0)) continue;
+      if (R.posWait[p.Id] && now() < R.posWait[p.Id]) continue; const s = sym(), d = p.TradeType === 'Buy' ? 1 : -1, px = d > 0 ? s.Bid : s.Ask, cur = p.StopLoss, from = d * (cur - p.EntryPrice) > 0 ? cur : p.EntryPrice;
+      if (!(px > 0) || d * (px - from) < D - 1e-9) continue; let sl = round(px - d * D, s.Digits); if (d * (sl - cur) <= 0) sl = cur; Modify(p, sl, true, '🪜 suiveur une fois en gain');
+    }
+  }
+  function CleanStops() { if (V11) { const open = new Set(Positions().map(p => String(p.Id))); for (const o of PendingOrders()) if (o.Comment && (o.Comment.startsWith(GainTag) || o.Comment.startsWith(ExitTag)) && !open.has(o.Comment.split(' ')[1])) CancelPendingOrder(o); } CleanStops0(); }
+  function CleanStops0() { const open = new Set(Positions().map(p => p.Id)); for (const o of PendingOrders()) { if (o.Comment && o.Comment.startsWith(StopTag)) { const id = parseInt(o.Comment.slice(StopTag.length).trim(), 10); if (Number.isFinite(id) && !open.has(id)) CancelPendingOrder(o); } } }
   const BreakEven = (e, d, dg) => { const k = 10 ** dg; return (d > 0 ? Math.ceil(e * k - 1e-6) : Math.floor(e * k + 1e-6)) / k; };
   function Modify(p, sl, trail, why) {
     const r = ModifyPosition(p, sl, p.TakeProfit, trail);
@@ -70,7 +83,7 @@
   function Pilot() {
     let stopped = null;
     for (const p of Positions()) {
-      if (p.HasTrailingStop) continue; const X = RealR(p, ExitPlan(p.Comment)); if (!X) continue;
+      if (p.HasTrailingStop) continue; const X = PlanOf(p); if (!X) continue;
       if (!stopped) stopped = Stopped(); if (stopped.has(p.Id)) continue;
       if (R.posWait[p.Id] && now() < R.posWait[p.Id]) continue;
       const s = sym(), d = p.TradeType === 'Buy' ? 1 : -1, px = d > 0 ? s.Bid : s.Ask; if (!(px > 0)) continue;
@@ -321,20 +334,30 @@
     for (const o of PendingOrders()) {
       if (!o.Comment || !o.Comment.startsWith(CapTag)) continue; const f = o.Comment.slice(CapTag.length).trim().split('/'); if (f.length < 3) continue;
       const v = f[0].split(','), d0 = B36(f[1]), ack = B36(f[2]); if (v.length < 2 || d0 === null || ack === null) continue;
-      const c = { A: N(v[0]), B: N(v[1]), Day0: d0, Ack: ack, Id: o.Id }; if (isNaN(c.A) || isNaN(c.B)) continue; if (!best || c.Id > best.Id) best = c;
+      const c = { A: N(v[0]), B: N(v[1]), Day0: d0, Ack: ack, Id: o.Id }; if (isNaN(c.A) || isNaN(c.B)) continue;
+      if (V11 && f.length > 3) { const u = f[3].split(','), from = B36(u[3]); if (u.length >= 6 && from !== null) { Object.assign(c, { R: N(u[0]), G: N(u[1]), F0: N(u[2]), From: from, Away: N(u[4]), Lim: N(u[5]) }); c.Up = c.R > 0 && c.G > 0 && c.G < 1 && c.Lim > 0 && !isNaN(c.Away); } }
+      if (!best || c.Id > best.Id) best = c;
     }
     return best;
+  }
+  const Climb = (F, top, r, g) => top >= r - 0.005 ? Math.max(isNaN(F) ? 0 : F, Math.round((top - Math.max(r, (1 - g) * top)) * 100) / 100) : F;
+  function Replay(c, today, start, L) {
+    let s = today ? c.Away : 0, lim = today ? c.Lim : c.B, top = 0, f = today ? c.F0 : NaN, at = 0; const from = today ? c.From * Minute : 0, under = () => isNaN(f) ? -s >= lim - 1e-6 : s <= f + 0.004;
+    if (under()) at = start;
+    for (const d of L) { s += d.Net; if (d.Last >= from && s > top + 1e-9) { top = s; f = Climb(f, top, c.R, c.G); } if (under()) { if (at === 0) at = d.Last; } else at = 0; }
+    R.dayF = f; R.dayS = s; return at;
   }
   function Hit() {
     if (window.__RB_OLD || window.__RB_V3) return 0;
     const c = ReadCap(); if (!c) return 0; const nw = now(), k = Flr(Math.trunc(nw / Minute) - c.Day0, 1440); if (k < 0) return 0;
     const key = History().length + '|' + Positions().length + '|' + k + '|' + c.Id; if (key === R.hitKey) return R.hitAt;
-    const start = (c.Day0 + k * 1440) * Minute, lim = k === 0 ? c.A : c.B; let at = 0, sum = 0;
+    const start = (c.Day0 + k * 1440) * Minute, lim = k === 0 ? c.A : c.B; let at = 0, sum = 0; R.dayF = NaN; R.dayS = 0;
     if (k === 0 || lim > 0) {
       const open = new Set(Positions().map(p => String(p.Id))), by = {};
       for (const h of History()) { if (open.has(String(h.PositionId))) continue; const d = by[h.PositionId] || (by[h.PositionId] = { Net: 0, Last: 0 }); d.Net += h.NetProfit; d.Last = Math.max(d.Last, h.ClosingTime); }
-      if (lim <= 0) at = start;
-      for (const d of Object.values(by).filter(x => x.Last >= start && x.Last <= nw).sort((a, b) => a.Last - b.Last)) { sum += d.Net; if (-sum >= lim - 1e-6) { if (at === 0) at = d.Last; } else at = 0; }
+      const done = Object.values(by).filter(x => x.Last >= start && x.Last <= nw).sort((a, b) => a.Last - b.Last);
+      if (c.Up) at = Replay(c, k === 0, start, done); else { if (lim <= 0) at = start; }
+      if (!c.Up) for (const d of done) { sum += d.Net; if (-sum >= lim - 1e-6) { if (at === 0) at = d.Last; } else at = 0; }
     }
     R.hitKey = key; R.hitAt = at > c.Ack * Minute ? at : 0; return R.hitAt;
   }
@@ -367,6 +390,14 @@
       Orphan(m, A.length > 0 && B.length > 0);
     }
   }
+  function TwinKey(c) { if (!V11 || !IsApp(c) || (!LineTok(c) && !IsRes(c))) return null; const id = Cid(c); return id.length !== 6 || !'rv'.includes(id[0]) ? null : id.slice(0, 4) + c.slice(AppTag.length + id.length); }
+  const PlanSeen = (k, cid) => (R.plans[k] = R.plans[k] || new Set()).add(cid);
+  function Twin() {
+    if (!V11) return; for (const p of Positions()) { const k = TwinKey(p.Comment); if (k) PlanSeen(k, Cid(p.Comment)); }
+    const G = {}; for (const o of PendingOrders()) { const k = TwinKey(o.Comment); if (k) (G[k] = G[k] || []).push(o); }
+    for (const k in G) { G[k].forEach(o => PlanSeen(k, Cid(o.Comment))); const last = Math.max(...G[k].map(o => o.Id)); for (const o of G[k]) { const me = Cid(o.Comment), gone = [...R.plans[k]].some(c => c !== me && In(c)); if ((o.Id === last && !gone) || (R.ordWait[o.Id] && now() < R.ordWait[o.Id])) continue; Cancel(o, gone ? 'en double, déjà partie' : 'en double', 'd'); } }
+  }
+  const IsTwin = o => { const k = TwinKey(o.Comment); return !!k && PendingOrders().some(q => q.Id > o.Id && TwinKey(q.Comment) === k); };
   function Wide(o, L, s) {
     if (!V5) return false; let pct = SpreadPct; const Q = ReadRule(); if (Q) pct = Q.Spr; const sp = s.Ask - s.Bid;
     if (!(pct > 0) || !(sp > 0) || !(L.SlD > 0)) { R.wide.delete(o.Id); return false; }
@@ -405,7 +436,7 @@
     let best = null;
     for (const o of PendingOrders()) {
       if (!o.Comment || !o.Comment.startsWith(PlaceTag)) continue; const f = o.Comment.slice(PlaceTag.length).trim().split('/'), d0 = B36(f[1]), un = B36(f[2]); if (f.length < 4 || d0 === null || un === null) continue;
-      const v = f[0].split(','); if (v.length < 4 || !(N(v[0]) > 0)) continue; const c = { Lim: N(v[0]), Max: Lg(v[1]), Pause: Lg(v[2]), Row: Lg(v[3]), Day0: d0, Until: un, Id: o.Id, Cids: f[3].split('.') }; if (!best || c.Id > best.Id) best = c;
+      const v = f[0].split(','); if (v.length < 4 || !(N(v[0]) > 0)) continue; const c = { Lim: N(v[0]), Max: Lg(v[1]), Pause: Lg(v[2]), Row: Lg(v[3]), Day0: d0, Until: un, Id: o.Id, Up: V11 && v[4] === '1', Cids: f[3].split('.') }; if (!best || c.Id > best.Id) best = c;
     }
     return best;
   }
@@ -430,7 +461,9 @@
     if (!all.length) return; const Q = PlaceToday(); if (!Q) return;
     const nw = now(), start = Q.Day0 * Minute, T = Totals(start, nw); let eur = 0, unk = null;
     for (const p of Positions()) { if (p.StopLoss == null || !(p.StopLoss > 0)) { unk = 'une position sans stop'; continue; } const v = (p.TradeType === 'Buy' ? 1 : -1) * (p.EntryPrice - p.StopLoss) * p.raw.tradeData.volume / 100 * Val(sym()); if (v > 0) eur += v; }
-    const W = WaitCosts(); if (W.unk) unk = W.unk; const room = Q.Lim - T.loss - eur - W.wait, stop = T.loss >= Q.Lim - 0.004; R.room = room;
+    const W = WaitCosts(); if (W.unk) unk = W.unk; let kept = 0, floor = false;
+    if (Q.Up) { const cap = ReadCap(); if (!cap || !cap.Up || cap.Day0 !== Q.Day0) { Say('rw', '📦 en pause : j’attends la règle de ta ligne d’arrêt'); return; } Hit(); if (!isNaN(R.dayF)) { kept = Math.max(0, Math.min(cap.Lim, cap.Lim - (R.dayS - T.part - R.dayF)) - T.loss - Math.max(0, -cap.Away)); floor = R.dayS <= R.dayF + 0.004; } }
+    const room = Q.Lim - T.loss - kept - eur - W.wait, stop = T.loss >= Q.Lim - 0.004 || floor; R.room = room;
     const ix = x => { const i = Q.Cids.indexOf(x.Cid); return i < 0 ? 1e9 : i; }, armed = all.filter(x => !x.Held).sort((a, b) => ix(b) - ix(a));
     if (stop) { armed.forEach(x => Hold(x, "ligne d'arrêt touchée")); return; }
     const key = History().length + '|' + Positions().length; if (key !== R.resKey) { R.resKey = key; R.resAt = nw; } if (nw - R.resAt < (window.__RB_CALM ?? 3000)) return;
@@ -438,7 +471,7 @@
     const why = unk ? unk : Q.Max > 0 && T.n + W.n >= Q.Max ? 'nombre de positions' : Q.Row > 0 && T.row >= Q.Row ? 'série' : Q.Pause > 0 && T.last > 0 && nw < T.last + Q.Pause * Minute ? 'pause après une perte' : nw < Q.Until * Minute ? 'pause en cours' : null;
     if (why) { Say('rw', '📦 en pause : ' + why); return; }
     for (const c of Q.Cids) {
-      const x = all.find(q => q.Held && q.Cid === c); if (!x || isNaN(x.Cost) || Waiting(x.O) || PartnerIn(c)) continue;
+      const x = all.find(q => q.Held && q.Cid === c); if (!x || isNaN(x.Cost) || Waiting(x.O) || PartnerIn(c) || IsTwin(x.O)) continue;
       if (Math.max(0, x.Cost - PartnerCost(c, W.c)) > room + 0.5) continue; if (Passed(x, nw)) { Say('rg' + c, '📦 prix déjà passé'); continue; }
       Say('rw', '📦 il y a la place'); Arm(x); return;
     }
@@ -459,7 +492,7 @@
     const open = new Set(Positions().map(p => String(p.Id))), day = new Set(Positions().filter(p => p.EntryTime >= start).map(p => String(p.Id))), part = {}, by = {};
     for (const h of History()) { const k = String(h.PositionId); if (h.EntryTime >= start) day.add(k); if (open.has(k)) { part[k] = (part[k] || 0) + h.NetProfit; continue; } const d = by[k] || (by[k] = { Net: 0, Last: 0 }); d.Net += h.NetProfit; d.Last = Math.max(d.Last, h.ClosingTime); }
     let sum = 0, row = 0; for (const d of Object.values(by).filter(x => x.Last >= start && x.Last <= nw).sort((a, b) => a.Last - b.Last)) { sum += d.Net; row = d.Net < 0 ? row + 1 : 0; }
-    return { loss: Math.max(0, -sum) + Object.values(part).filter(v => v < 0).reduce((a, v) => a - v, 0), n: day.size, row, last: Math.max(0, ...Object.values(by).filter(x => x.Net < 0).map(x => x.Last)) };
+    const lp = Object.values(part).filter(v => v < 0).reduce((a, v) => a - v, 0); return { part: lp, loss: Math.max(0, -sum) + lp, n: day.size, row, last: Math.max(0, ...Object.values(by).filter(x => x.Net < 0).map(x => x.Last)) };
   }
   function WaitCosts() {
     const c = {}; let wait = 0, n = 0, unk = null;
@@ -483,11 +516,11 @@
     const o = x.O, s = sym(); R.deny.add(x.Cid); if (Waiting(o)) return; const low = (x.D > 0) !== x.Stp, m = (s.Bid + s.Ask) / 2, pk = round(low ? m * 0.3 : m * 1.9, s.Digits), dist = x.L ? x.L.SlD : x.D * (x.E - x.Sl);
     const r = Mod(o, pk, round(pk - x.D * dist, s.Digits), null, x.L ? x.L.Exp : x.End > 0 ? x.End : null, s.VolumeInUnitsMin, false); if (r.ok) { delete R.ordFails[o.Id]; Print(`📦 #${o.Id} : retourne en réserve, ${why}`); } else Fail(o, 'à remettre en réserve, refusé');
   }
-  function Lines() { const fols = Fols(), hit = Hit(); for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment) || Doomed(o, hit)) continue; if (V6 && IsRes(o.Comment) && (Held(o, sym()) || R.deny.has(Cid(o.Comment)))) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; try { LineStep(o, fols); } catch (e) { Fail(o, e.message); } } }
+  function Lines() { const fols = Fols(), hit = Hit(); for (const o of PendingOrders()) { if (!o.Comment || !o.Comment.startsWith(AppTag) || !LineTok(o.Comment) || Doomed(o, hit)) continue; if (V6 && IsRes(o.Comment) && (Held(o, sym()) || R.deny.has(Cid(o.Comment)))) continue; if (R.ordWait[o.Id] && now() < R.ordWait[o.Id]) continue; if (IsTwin(o)) continue; try { LineStep(o, fols); } catch (e) { Fail(o, e.message); } } }
   Object.assign(R, {
     ParseLine, Shut, Duo, Reserve, ReadPlace, IsRes, Held, Hours, Net, SpreadGuard, ReadRule, Hit, Cut, ReadCap, LineAt, OpenMs, Fols, Follow, ParseFol, Events, Lines, Pilot, Heartbeat, CleanStops,
-    start() { R.on = true; Heartbeat(); Cut(); if (V5) Duo(); if (V6) Reserve(); Lines(); Print('robot démarré'); },
-    tick() { if (!R.on) return; if (V5) Net(); Cut(); if (V5) Duo(); if (V6) Reserve(); if (V5) Hours(); Pilot(); if (V5) SpreadGuard(); Lines(); Follow(); CleanStops(); if (now() >= R.hbNext) Heartbeat(); },
+    start() { R.on = true; Heartbeat(); Cut(); Twin(); if (V5) Duo(); if (V6) Reserve(); Lines(); Print('robot démarré'); },
+    tick() { if (!R.on) return; if (V5) Net(); Cut(); Twin(); if (V5) Duo(); if (V6) Reserve(); if (V5) Hours(); Pilot(); GainTrail(); if (V5) SpreadGuard(); Lines(); Follow(); CleanStops(); if (now() >= R.hbNext) Heartbeat(); },
     stop() { R.on = false; for (const o of PendingOrders().filter(x => x.Label === HbLabel)) CancelPendingOrder(o); Print('robot arrêté'); }
   });
 })();
