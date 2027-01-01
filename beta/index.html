@@ -124,7 +124,7 @@
 
       <div class="ppanel" data-pp="state"><h3 class="sec-title">🧭 Ta situation, avant tout graphique</h3>
         <div id="pauseSas"></div>
-        <p class="hint" style="margin:0 0 8px">D’abord le contexte, ensuite le marché : l’app te dit si tu es dans une situation où tu dérapes d’habitude.</p>
+        <p class="hint" style="margin:0 0 8px">D’abord le contexte, ensuite le marché : l’appli te dit si tu es dans une situation où tu dérapes d’habitude.</p>
       <div id="quickAct" class="qa">
         <span id="qaInfo" class="hide"></span>
         <div id="pStateCard" class="scard-box"></div>
@@ -144,7 +144,7 @@
         <div class="w2 w2-g"><input type="hidden" id="tAnaOk"><div id="anaBridge"></div>
         <div class="instcol"><label>Instrument</label><input id="tInstrument" class="hide" autocomplete="off"><div id="instChips" class="chips"></div></div>
         <label class="pp-l">Tendance, de la plus grande UT à la plus petite</label>
-        <div id="tLinksBox" class="hide"><label>Analyses de marché liées</label><select id="tLinks" multiple size="4"></select></div>
+        <div id="tLinksBox" class="hide"><label>Idées liées</label><select id="tLinks" multiple size="4"></select></div>
         <div class="ut-strip-wrap"><div class="ut-strip" id="pUtStrip"></div></div><div id="pUtAlign" style="margin-bottom:6px"></div></div>
         <div class="w2 w2-d"><div class="utblock" data-put="W1">
           <div class="ut-h"><div class="ut-name"><span class="ut-k">W1</span><small>Hebdo</small></div><div class="trends" data-trends="p" data-ut="W1"><button type="button" data-trend="up" title="Haussier" aria-label="W1 haussier">▲</button><button type="button" data-trend="down" title="Baissier" aria-label="W1 baissier">▼</button><button type="button" data-trend="range" title="Range" aria-label="W1 en range"><svg viewBox="0 0 26 16" width="24" height="15" aria-hidden="true"><line x1="2" y1="2" x2="24" y2="2" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><line x1="2" y1="14" x2="24" y2="14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><polyline points="4,12 9,4 14,12 19,4 22,8" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"/></svg></button><button type="button" data-trend="unsure" title="Incertain" aria-label="W1 incertain">?</button></div></div>
@@ -275,7 +275,7 @@
           <div><label>Lot réel</label><input id="tGoLot" type="number" step="0.01" inputmode="decimal"></div>
         </div>
         <button type="button" id="goBtn" class="go-btn off">🔒 Pas encore</button>
-        <p class="hint go-man" style="margin:8px 0 0;text-align:center">Passe l’ordre chez ton broker, puis touche le bouton : la fiche est figée à cet instant.</p>
+        <p class="hint go-man" style="margin:8px 0 0;text-align:center">Passe l’ordre chez ton courtier, puis touche le bouton : la fiche est figée à cet instant.</p>
         <details class="dt hide"><summary>Corrections après exécution</summary>
           <div class="grid">
           <div class="full hint">À remplir après l’exécution : la photographie de préparation est figée à l’enregistrement de la fiche.</div>
@@ -283,7 +283,7 @@
           <div><label>Lot réel</label><input id="tLotActual" type="number" step="0.01" inputmode="decimal"></div>
           <div><label>Entrée réelle</label><input id="tEntryActual" inputmode="decimal" autocomplete="off"></div>
           <div><label>Prix de sortie réel</label><input id="tExitActual" inputmode="decimal" autocomplete="off"></div>
-          <div><label>Renforcements (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
+          <div><label>Renforts (nombre)</label><input id="tAdds" type="number" min="0" inputmode="numeric"></div>
         </div>
       
         </details>
@@ -348,7 +348,7 @@
     <div class="hl" id="set-ct"><button type="button" class="hl-h" data-setl="ct" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="ctBox"></div></div></div></div></div>
     <div class="hl" id="set-acct"><button type="button" class="hl-h" data-setl="acct" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><p class="st-n">Sert à dire ton exposition en % du compte, face aux limites FTMO (calculées sur le capital de départ).</p><div class="sr"><label for="sAcctBase"><b>Capital de départ</b><small>Celui du début du challenge, pas ton solde du jour</small></label><input id="sAcctBase" class="st-i" inputmode="numeric" placeholder="100000"></div><select id="sAcctType" class="hide" aria-hidden="true" tabindex="-1"><option value="2step"></option><option value="1step"></option></select><div class="st-seg" id="setAcct"><button type="button" data-v="2step">2 étapes<small>5 % par jour</small></button><button type="button" data-v="1step">1 étape<small>3 % par jour</small></button></div><p class="st-n" id="setAcctN"></p></div></div></div></div>
     <div class="hl" id="set-aff"><button type="button" class="hl-h" data-setl="aff" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><label class="sr tg"><span><b>Montrer les montants en argent</b><small>Journal et Évolution. Sinon le R seul ; le montant reste dans la fiche</small></span><input id="sMoney" type="checkbox"><i></i></label><label class="sr tg"><span><b>M’avertir quand un trade sort de son cadre</b><small>Notification du téléphone, appli ouverte même en arrière-plan</small></span><input id="sStyNotif" type="checkbox"><i></i></label><div class="sr col"><label for="sName"><b>Ton prénom</b><small>Facultatif. Le sas te parle de loin : « qu’est-ce que Marc devrait faire ? »</small></label><input id="sName" autocomplete="off"></div></div></div></div></div>
-    <div class="hl" id="set-sav"><button type="button" class="hl-h" data-setl="sav" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="bkAge"></div><div id="xtRow"></div><div id="btRow"></div><button type="button" class="hl-do" id="csv">Exporter le journal pour un tableur (CSV)</button><label class="hl-do st-f">Restaurer une sauvegarde<input id="import" type="file" accept=".json,application/json"></label><div id="importConfirmArea"></div><p class="st-n">Restaurer remplace tout ce qui est sur ce téléphone. Une copie de l’état actuel est téléchargée juste avant.</p><div class="st-app"><b>Application</b><p id="pwaState"></p><button type="button" id="pwaInstall" class="hl-do hide">Installer l’application</button></div><ul class="st-l"><li>Tes positions, analyses et captures restent sur ce téléphone : rien ne part sur un serveur.</li><li>Navigation privée, ou données du navigateur effacées : le journal disparaît avec.</li><li>Pour changer de téléphone, restaure ta sauvegarde (fichier JSON).</li><li>Les images sont compressées avant d’être gardées.</li></ul></div></div></div></div>
+    <div class="hl" id="set-sav"><button type="button" class="hl-h" data-setl="sav" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="bkAge"></div><div id="xtRow"></div><div id="btRow"></div><button type="button" class="hl-do" id="csv">Exporter le journal pour un tableur (CSV)</button><label class="hl-do st-f">Restaurer une sauvegarde<input id="import" type="file" accept=".json,application/json"></label><div id="importConfirmArea"></div><p class="st-n">Restaurer remplace tout ce qui est sur ce téléphone. Une copie de l’état actuel est téléchargée juste avant.</p><div class="st-app"><b>Application</b><p id="pwaState"></p><button type="button" id="pwaInstall" class="hl-do hide">Installer l’application</button></div><ul class="st-l"><li>Tes positions, tes idées et tes captures restent sur ce téléphone : rien ne part sur un serveur.</li><li>Navigation privée, ou données du navigateur effacées : le journal disparaît avec.</li><li>Pour changer de téléphone, restaure ta sauvegarde (fichier JSON).</li><li>Les images sont compressées avant d’être gardées.</li></ul></div></div></div></div>
     <div class="hl" id="set-rz"><button type="button" class="hl-h" data-setl="rz" aria-expanded="false"></button><div class="hl-w" inert><div class="hl-b"><div><div id="zrBox"></div></div></div></div></div>
   </section>
 </main>

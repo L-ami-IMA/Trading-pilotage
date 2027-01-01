@@ -49,7 +49,7 @@ async function rcJudge(c, sym, q) {
     if (!s.in && Math.min(end, f + 7 * 864e5) >= q.t0 + RC_MAX) return { r: 'none', at: q.t0 + RC_MAX };
   }
   if (s.in && now - s.in > RC_IN) return { r: 'none', at: s.in + RC_IN };
-  return !any && now - q.t0 > 5 * 864e5 ? { r: 'nd', at: now } : null; /* bougies que le broker n'a plus : on ne redemande pas sans fin */
+  return !any && now - q.t0 > 5 * 864e5 ? { r: 'nd', at: now } : null; /* bougies que le courtier n'a plus : on ne redemande pas sans fin */
 }
 /* au plus quelques lectures à la fois, jamais pendant un geste ; ce qui n'est pas fini se redemande plus tard */
 async function rcScan() {

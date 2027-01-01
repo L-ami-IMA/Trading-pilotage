@@ -3530,3 +3530,4 @@ body.or-on .su-row{display:none}
 .id-l small::first-letter,.or-facts small::first-letter{text-transform:uppercase}.or-facts small{display:block}
 .en-k{position:relative;display:block}.en-k span{position:absolute;left:0;right:0;transform:translateY(50%);bottom:40%}.en-k span:first-child{top:0;bottom:auto;transform:none}.en-k span:nth-child(2){bottom:65%}.en-k span:nth-child(4){bottom:10%}
 [data-en=actUrgeRange] .en-k span:nth-child(2){bottom:55%}[data-en=actUrgeRange] .en-k span:nth-child(3){bottom:15%}
+.er-b.nul{background:#22303f!important} /* rien de jugé : ni rouge, ni vert */

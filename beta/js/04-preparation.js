@@ -163,7 +163,7 @@ function updatePrepareStatus() {
       const rp = [e, st, t].every(Number.isFinite) && e !== st ? Math.abs(t - e) / Math.abs(e - st) : NaN;
       const out = Number.isFinite(rp) && ((Number.isFinite(c.rmax) && rp > c.rmax + 1e-9) || (Number.isFinite(c.rmin) && rp < c.rmin - 1e-9));
       mets.push([out ? 'warn' : Number.isFinite(rp) ? 'ok' : '', `⏱ ${STY_TAG[md]} <b>${esc(styFrameTxt(md))}</b>`, 'Cadre réglable dans Réglages']);
-      if (out) { const like = styOfR(rp); lines.push(['warn', `R ${rp.toFixed(2)} hors du cadre ${STY_SHORT[md]} (${styFrameTxt(md)})${like ? ` : c’est un objectif de ${STY_SHORT[like]}` : ''}. Soit le mode est faux, soit le TP l’est. Décide-le maintenant, pas pendant le trade.`]); }
+      if (out) { const like = styOfR(rp); lines.push(['warn', `R ${fmM(rp)} hors du cadre ${md.toLowerCase()} (${styFrameTxt(md)})${like ? ` : c’est un objectif de ${STY_SHORT[like]}` : ''}. Soit le mode est faux, soit le TP l’est. Décide-le maintenant, pas pendant le trade.`]); }
       const snapMode = oldT?.snapshot?.fields?.tMode;
       if (!gate && snapMode && md !== snapMode) lines.push(['bad', `Mode changé après l’entrée : ${snapMode} → ${md}. Requalifier un trade en cours, c’est la dérive à éviter : le contrôle restera sur ${snapMode}.`]);
     }

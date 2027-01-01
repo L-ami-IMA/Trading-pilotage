@@ -46,17 +46,17 @@ document.addEventListener('click', e => { const b = e.target.closest('[data-utv]
 }
 
 /* ---------- la suite : ses niveaux ou ce qu'il attend, puis les positions nées de l'idée ---------- */
-function avNext(a) {
+function avNext(a, born) {
   const out = [], mt = (l, v, sub, tn) => String(v || '').trim() ? mtile(l, esc(v), sub || '', tn || '') : '', tx = (l, v, c) => richText(v) ? `<div class="av-n${c ? ' ' + c : ''}"><small>${l}</small><div class="rtext">${avRt(v)}</div></div>` : '';
   if (a.aNextKind === 'opp') {
     const rr = rrCalc({ dir: a.aOppDir, entry: a.aOppEntry, stop: a.aOppStop, target: a.aOppTarget }), lad = planRuler({ d: sgn(a.aOppDir), e: num(a.aOppEntry), sl: num(a.aOppStop), tp: num(a.aOppTarget), f: v => pxTxt(v) });
-    const T = (lad ? '' : mt('Ratio', Number.isFinite(rr.planned) ? frN(rr.planned, 2) + ' R' : '', 'à l’objectif')) + mt('Lot', a.aOppLot) + mt('Risque max', a.aOppRisk) + mt('Perte au stop', a.aOppLoss) + mt('Gain visé', a.aOppGain);
-    out.push(`${lad || `<div class="av-px">${[['Entrée', a.aOppEntry], ['Stop', a.aOppStop], ['Objectif', a.aOppTarget]].filter(x => x[1]).map(([l, v]) => `<span><small>${l}</small><b>${esc(pxTxt(v))}</b></span>`).join('')}</div>`}${T ? `<div class="mtiles">${T}</div>` : ''}`);
+    const T = (lad ? '' : mt('Ratio', Number.isFinite(rr.planned) ? fmM(rr.planned) + ' R' : '', 'à l’objectif')) + mt('Lot', a.aOppLot) + mt('Risque max', a.aOppRisk) + mt('Perte au stop', a.aOppLoss) + mt('Gain visé', a.aOppGain);
+    out.push(`${lad || `<div class="av-px">${[['Stop', a.aOppStop], ['Entrée', a.aOppEntry], ['Objectif', a.aOppTarget]].filter(x => x[1]).map(([l, v]) => `<span><small>${l}</small><b>${esc(pxTxt(v))}</b></span>`).join('')}</div>`}${T ? `<div class="mtiles">${T}</div>` : ''}`);
     /* la condition est déjà une branche du scénario quand elle vient de la fiche */
     if (!brParse(a.aScenario, ['main', 'alt', 'inv', 'cond']).cond) out.push(tx('Je n’entre que si', a.aOppCond));
     if (a.rd && RC_L[a.rd.r]) out.push(`<p class="av-s">${RC_L[a.rd.r].replace(/^./, c => c.toUpperCase())}, ${esc(wtWhen(a.rd.at))}.</p>`);
   } else if (a.aNextKind === 'wait') {
-    out.push(`<p class="av-w ${a.hit ? 'ok' : 'warn'}">${hmIc('wait')}<b>${a.hit ? esc(wtHitTxt(a)) : a.watch ? 'Je surveille : ' + esc(wtTxt(a.watch)) : 'Tu attends'}</b></p>`, tx('Ce que j’attends, ou ne comprends pas encore', a.aWaitWhat), tx('Jusqu’où j’attends', a.aWaitUntil), tx('Ce qui lèverait le doute', a.aWaitScenario));
+    out.push(a.hit || a.watch ? `<p class="av-w ${a.hit ? 'ok' : 'warn'}">${hmIc('wait')}<b>${a.hit ? esc(wtHitTxt(a)) : (born ? '' : 'Je surveille : ') + esc(wtTxt(a.watch))}</b></p>` : '', tx('Ce que j’attends, ou ne comprends pas encore', a.aWaitWhat), tx('Jusqu’où j’attends', a.aWaitUntil), tx('Ce qui lèverait le doute', a.aWaitScenario));
   } else out.push('<p class="av-s">Lecture gardée, sans niveaux.</p>');
   return out.join('');
 }
@@ -67,7 +67,8 @@ function showA(id, fromPop) {
   const d = $('aDetail'); d.classList.remove('hide'); $('aListCard').classList.add('hide'); $('analyses').classList.add('detail-open');
   if (!fromPop) navDetail('analyses', 'a', id); window.scrollTo(0, 0);
   const gal = [], ps = posOf(a), f = a.f || {}, S = v => String(v ?? '').trim(), nm = anaTitle(a), K = aSeen(a.uts), alive = !a.end && !ps.length;
-  const st = a.end ? ['', a.end.k === 'inv' ? 'Invalidée' : a.end.k === 'beta' ? 'Déjà tradée dans la bêta' : 'Rangée'] : a.hit ? ['ok', 'C’est arrivé'] : a.aNextKind === 'opp' ? ['ok', 'Niveaux posés'] : a.aNextKind === 'wait' ? ['warn', 'J’attends'] : ['', 'Lecture seule'];
+  const born = ps.some(t => isExec(t) || isClosed(t)); /* elle a donné une position : ni « C'est arrivé », ni « Préparer maintenant » (01/01) */
+  const st = born && !a.end ? ['', ps.length > 1 ? `Devenue ${ps.length} positions` : 'Devenue une position'] : a.end ? ['', a.end.k === 'inv' ? 'Invalidée' : a.end.k === 'beta' ? 'Déjà tradée dans la bêta' : 'Rangée'] : a.hit ? ['ok', 'C’est arrivé'] : a.aNextKind === 'opp' ? ['ok', 'Niveaux posés'] : a.aNextKind === 'wait' ? ['warn', 'J’attends'] : ['', 'Lecture seule'];
   const now = alive && a.aNextKind ? paState(a) : null, upd = a.updated && a.created && a.updated.slice(0, 16) !== a.created.slice(0, 16);
   const sec = (k, t, h) => h ? `<section class="av-c" data-av="${k}"><h3>${t}</h3>${h}</section>` : '';
   /* les mots d'abord (le principal en grand), puis la photo du scénario */
@@ -75,7 +76,7 @@ function showA(id, fromPop) {
   const scn = (scnHtml(a.aScenario) || richText(a.aScenario)) + fut.map(pic).join('') + (richText(f.tReason) ? `<div class="av-n"><small>Pourquoi elle mérite ton capital</small><div class="rtext">${avRt(f.tReason)}</div></div>` : '');
   const read = (richText(a.aReading) ? `<div class="rtext">${avRt(a.aReading)}</div>` : '') + (richText(a.aNote) ? `<div class="av-n"><small>Notes</small><div class="rtext">${avRt(a.aNote)}</div></div>` : '');
   const ups = a.updates || [], pos = ps.length ? `${anaMarketHtml(a)}<div class="js-l">${ps.map(t => isExec(t) || isClosed(t) ? jRow(t, new Set()) : jReadyRow({ t, say: paState(idAs(t)) })).join('')}</div>` : '';
-  const go1 = a.aNextKind === 'opp' && !a.rd && !a.end ? 'Préparer la position' : a.hit && !a.end ? 'Préparer maintenant' : 'Reprendre cette idée', gr = ctReady() && idList().some(o => o.id === id && o.inst);
+  const go1 = born ? 'Préparer une autre position' : a.aNextKind === 'opp' && !a.rd && !a.end ? 'Préparer la position' : a.hit && !a.end ? 'Préparer maintenant' : 'Reprendre cette idée', gr = ctReady() && idList().some(o => o.id === id && o.inst);
   d.innerHTML = `<div class="av">
     <button type="button" class="av-back" id="closeAD">${avIc('back')}${navBackTo() ? 'Retour' : 'Idées'}</button>
     <div class="av-h"><h2>${esc(nm)}</h2>
@@ -86,7 +87,7 @@ function showA(id, fromPop) {
     ${sec('read', 'Ma lecture', read || (scn || a.aNextKind === 'opp' ? '' : '<p class="av-s">Rien d’écrit.</p>'))}
     ${sec('scn', 'Mon scénario', scn)}
     ${sec('uts', 'Mes unités de temps', utReadBlocks(a.uts, gal))}
-    ${sec('next', a.aNextKind === 'wait' ? 'Ce que j’attends' : 'Mes niveaux', avNext(a))}
+    ${sec('next', a.aNextKind === 'wait' ? born ? 'Ce que j’attendais' : 'Ce que j’attends' : a.aNextKind === 'opp' ? 'Mes niveaux' : 'La suite', avNext(a, born))}
     ${sec('pos', ps.length > 1 ? `Les ${ps.length} positions qui en sont nées` : 'La position qui en est née', pos)}
     ${ups.length > 1 ? `<details class="av-c av-u"><summary>${ups.length} mises à jour${hmIc('down')}</summary>${ups.slice().reverse().map(u => `<p><b>${esc(u.label)}</b>${u.kind === 'opp' ? ', avec niveaux' : u.kind === 'wait' ? ', en attente' : ''}<small>${new Date(u.date).toLocaleString('fr-FR', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</small></p>`).join('')}</details>` : ''}
     <section class="av-c av-gr" data-av="manage"><h3>Gérer</h3>
@@ -100,7 +101,7 @@ function showA(id, fromPop) {
   $('closeAD').onclick = () => navBack(d); $('editA').onclick = () => { ordVib(10); positionFromAnalysis(a.id); }; $('aGraph')?.addEventListener('click', () => { ordVib(8); idGraph(a.id); });
   $('endA')?.addEventListener('click', async () => { await idEndAsk(a.id); showA(a.id, true); }); $('backA')?.addEventListener('click', async () => { ordVib(10); await idEnd(a.id, true); toast('Idée remise.'); showA(a.id, true); });
   $('deleteA').onclick = () => {
-    ordVib(20); const c = $('aDeleteConfirm'); c.innerHTML = `<p>Supprimer cette idée pour de bon ?${ps.length ? ' La fiche de la position reste.' : ''}</p><div><button type="button" id="cancelDelA">Garder</button><button type="button" class="yes" id="confirmDelA">Supprimer</button></div>`; c.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    ordVib(20); const c = $('aDeleteConfirm'); c.innerHTML = `<p>Supprimer cette idée pour de bon ?${ps.length ? ps.length > 1 ? ' Les fiches de ses positions restent.' : ' La fiche de la position reste.' : ''}</p><div><button type="button" id="cancelDelA">Garder</button><button type="button" class="yes" id="confirmDelA">Supprimer</button></div>`; c.scrollIntoView({ block: 'center', behavior: 'smooth' });
     $('cancelDelA').onclick = () => { c.innerHTML = ''; };
     $('confirmDelA').onclick = async () => { try { await dbDel('analyses', id); } catch (e) { toast('Pas supprimée : ' + e.message, true); return; } closeDetail(d); await refresh(); toast('Idée supprimée.'); };
   };

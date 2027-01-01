@@ -95,7 +95,7 @@ function renderWork() {
     ['Fiche complète et conforme à tes règles', !prepMissing.length, prepMissing.length ? `${prepMissing[0]}${prepMissing.length > 1 ? ` · +${prepMissing.length - 1}` : ''}` : ''],
     full ? ['« Si ça tourne mal » est rempli', $('tPlan').checked, ''] : [isTrailPlan() ? 'Plan écrit : entrée, stop, sortie, lot' : 'Plan écrit : entrée, stop, objectif, lot', !holes, ''],
     full ? ['Avantage assez fort sur le graphique', $('tQuality').checked, ''] : ['Raison écrite (une vraie phrase)', v('tReason').length >= RAISON_MIN, ''],
-    fxGet('t').v === 2 ? ['Les faits vont avec ton plan, ou tu as dit pourquoi', fpPass(), ''] : ['Forte probabilité', pr === 'high', pr ? 'avantage déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
+    fxGet('t').v === 2 ? ['Les faits vont avec ton plan, ou tu as dit pourquoi', fpPass(), ''] : ['Avantage fort', pr === 'high', pr ? 'déclaré : ' + ((PROBA[pr] || [])[1] || pr) : 'réponds au graphique, étape 4'],
     ['La confrontation est passée (feu vert)', workOk, ''],
     /* sur un niveau : l'ordre attend ton prix tout seul (limite, ou au marché si le prix y est déjà), rien à déclarer */
     [et === 'Confirmation' ? 'Le signal de confirmation est apparu (pas avant)' : 'Le timing est là : j’entre maintenant', $('tTiming').checked || (OA && (et === 'Anticipation' || (et === 'Confirmation' && goWait))), ''],
@@ -258,10 +258,10 @@ function utAlignHtml(src, dir) {
         : `<div class="ut-align warn">⚠ Contre-tendance : <b>${boss[0]}</b> est ${boss[1] === 'up' ? 'haussière' : 'baissière'}. Objectif court, taille réduite, ou attendre.</div>`;
     }
     if (against.length) return `<div class="ut-align warn">↩ Dans le sens de <b>${boss[0]}</b>, mais ${lst(against)} en repli. C’est un pullback : ton entrée attend-elle que la petite UT se retourne dans ton sens ?</div>`;
-    return `<div class="ut-align ok">✅ ${dir} dans le sens de ${lst(with_)}${set.length > dirN ? ` · ${set.length - dirN} en range / incertaine(s)` : ''}.</div>`;
+    return `<div class="ut-align ok">✅ ${dir} dans le sens de ${lst(with_)}${set.length > dirN ? ` · ${set.length - dirN} en range ou incertaine${set.length - dirN > 1 ? 's' : ''}` : ''}.</div>`;
   }
   if (ups.length && downs.length) return `<div class="ut-align warn">⚠ UT en conflit : ▲ ${lst(ups)} · ▼ ${lst(downs)}. Laquelle commande ton scénario ?</div>`;
-  if (dirN) return `<div class="ut-align ok">✅ Alignées ${ups.length ? 'à la hausse' : 'à la baisse'} : ${lst(ups.length ? ups : downs)}${set.length > dirN ? ` · ${set.length - dirN} en range / incertaine(s)` : ''}.</div>`;
+  if (dirN) return `<div class="ut-align ok">✅ Alignées ${ups.length ? 'à la hausse' : 'à la baisse'} : ${lst(ups.length ? ups : downs)}${set.length > dirN ? ` · ${set.length - dirN} en range ou incertaine${set.length - dirN > 1 ? 's' : ''}` : ''}.</div>`;
   return '<div class="ut-align">Aucune UT directionnelle : range ou incertitude partout. Patience, ou trade de range assumé.</div>';
 }
 function renderUtStrip(sc) {
@@ -340,8 +340,8 @@ function rrCalc(o) {
   let note = '';
   if (Number.isFinite(real)) {
     const eq = (a, b) => Math.abs(a - b) <= Math.abs(b) * 1e-9 + 1e-9;
-    if (Number.isFinite(tp) && eq(x, tp)) note = 'sortie au TP';
-    else if (eq(x, s0)) note = 'sortie au stop';
+    if (Number.isFinite(tp) && eq(x, tp)) note = 'sortie à ton objectif';
+    else if (eq(x, s0)) note = 'sortie à ton stop';
     else if (eq(x, e)) note = 'sortie à break even';
     else if (Number.isFinite(tp) && d * (x - tp) > 0) note = 'sortie au-delà du TP';
     else if (real > 0) note = Number.isFinite(tp) ? 'coupée en manuel avant le TP' : 'sortie manuelle en gain';
@@ -355,7 +355,7 @@ function rrCalc(o) {
 function rrChips(rr) {
   return [
     `<span class="mchip">🎯 R prévu (TP) <b>${Number.isFinite(rr.planned) ? fmM(rr.planned) : '—'}</b></span>`,
-    `<span class="mchip">📐 R réalisé <b>${Number.isFinite(rr.real) ? sg(rr.real) : '—'}</b></span>`,
+    `<span class="mchip">📐 R réalisé <b>${Number.isFinite(rr.real) ? fmtR(rr.real) : '—'}</b></span>`,
     rr.note ? `<span class="mchip${/manuel/.test(rr.note) ? ' m-warn' : ''}">✂️ ${esc(rr.note)}</span>` : ''
   ].join('');
 }

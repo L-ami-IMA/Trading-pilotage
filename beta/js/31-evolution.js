@@ -18,7 +18,7 @@ const evSec = (h, body, r = '') => body ? `<section class="ev-s"><h3><span>${h}<
 /* une ligne = une part tenue ; s'il y a des positions derrière, elle s'ouvre dessus */
 function evRow(k, label, good, n, o = {}) {
   const bad = o.list || [], op = bad.length && evOpen[k]; evLists[k] = bad;
-  const in1 = `<span class="er-t"><b>${label}</b><em>${o.txt || evN(good, n)}</em>${bad.length ? hmIc('down') : ''}</span>${o.nobar ? '' : `<span class="er-b ${o.cls || ''}"><i style="width:${evPc(good, n) || 0}%"></i></span>`}${o.sub ? `<small>${o.sub}</small>` : ''}`;
+  const in1 = `<span class="er-t"><b>${label}</b><em>${o.txt || evN(good, n)}</em>${bad.length ? hmIc('down') : ''}</span>${o.nobar ? '' : `<span class="er-b ${n ? o.cls || '' : 'nul'}"><i style="width:${evPc(good, n) || 0}%"></i></span>`}${o.sub ? `<small>${o.sub}</small>` : ''}`;
   return `<div class="er-w${op ? ' open' : ''}">${bad.length ? `<button type="button" class="er" data-ev-open="${k}" aria-expanded="${!!op}">${in1}</button>` : `<div class="er">${in1}</div>`}${op ? evListHtml(bad) : ''}</div>`;
 }
 function evListHtml(L) {
@@ -50,7 +50,7 @@ function evBuckets(L, from) {
   if (ePer === 7) { for (let i = 6; i >= 0; i--) { const d = new Date(now - i * day); B.push({ k: dayOf(+d), l: d.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', ''), t: jDayLab(dayOf(+d)) }); } }
   const first = L.length ? Math.min(...L.map(closeTsOf)) : now, start = ePer ? from : first, span = (now - start) / day, mode = ePer === 7 ? 'd' : span > 126 ? 'm' : 'w', key = ts => { if (mode === 'd') return dayOf(ts); const d = mode === 'w' ? jMon(ts) : new Date(new Date(ts).getFullYear(), new Date(ts).getMonth(), 1, 12); return dayOf(+d); };
   if (mode !== 'd') for (let d = mode === 'w' ? jMon(start) : new Date(new Date(start).getFullYear(), new Date(start).getMonth(), 1, 12); +d <= now;) {
-    const e = new Date(+d + 6 * day), sm = d.getMonth() === e.getMonth(); B.push({ k: dayOf(+d), l: mode === 'm' ? d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }).replace('.', ''), t: mode === 'm' ? evCap(d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) : +jMon(now) === +d ? 'Cette semaine' : `${d.toLocaleDateString('fr-FR', sm ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} au ${e.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` });
+    const e = new Date(+d + 6 * day), sm = d.getMonth() === e.getMonth(); B.push({ k: dayOf(+d), l: mode === 'm' ? d.toLocaleDateString('fr-FR', { month: 'short' }).replace('.', '') : d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }), t: mode === 'm' ? evCap(d.toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })) : +jMon(now) === +d ? 'Cette semaine' : `${d.toLocaleDateString('fr-FR', sm ? { day: 'numeric' } : { day: 'numeric', month: 'short' })} au ${e.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}` });
     if (mode === 'w') d.setDate(d.getDate() + 7); else d.setMonth(d.getMonth() + 1);
   }
   B.forEach(b => { b.T = []; }); L.forEach(t => { const b = B.find(x => x.k === key(closeTsOf(t))); if (b) b.T.push(t); });
@@ -163,7 +163,8 @@ function evRules(PE, done) {
   if (!PE.length) { ['evRTop', 'evRSig', 'evRSit', 'evRead'].forEach(k => setHtml($(k), k === 'evRTop' ? evHead('Aucune position sur cette période', 'Tes 5 règles se lisent ici dès ta première entrée.') : '')); return; }
   const S = PE.map(t => [t, processScore(t).items]), R = [0, 1, 2, 3, 4].map(i => { const L = S.filter(([t]) => i !== 4 || t.close?.plan); return { i, n: L.length, bad: L.filter(([, I]) => !I[i][1]).map(([t]) => t) }; });
   const worst = [...R].sort((a, b) => b.bad.length - a.bad.length)[0], nb = R.filter(r => r.bad.length).length;
-  setHtml($('evRTop'), evHead(!worst.bad.length ? 'Tes 5 règles tiennent' : `Ça casse surtout sur ${EV_R5S[worst.i]}`, !worst.bad.length ? `${plur(PE.length, 'position')} sur la période, aucun écart.` : nb < 5 ? `${5 - nb} règle${nb < 4 ? 's' : ''} sur 5 sans un seul écart.` : '')
+  const nb5 = PE.filter(t => isClosed(t) && !t.close?.plan).length; /* le plan ne se juge qu'au bilan (01/01) */
+  setHtml($('evRTop'), evHead(!worst.bad.length ? nb5 ? 'Aucun écart pour l’instant' : 'Tes 5 règles tiennent' : `Ça casse surtout sur ${EV_R5S[worst.i]}`, !worst.bad.length ? nb5 ? `${plur(PE.length, 'position')}, ${plur(nb5, 'bilan')} à faire : le plan n’est pas encore jugé.` : `${plur(PE.length, 'position')} sur la période, aucun écart.` : nb < 5 ? `${5 - nb} règle${nb < 4 ? 's' : ''} sur 5 sans un seul écart.` : '')
     + `<div class="ev-c">${R.map(r => evRow('r' + r.i, EV_R5[r.i], r.n - r.bad.length, r.n, { list: r.bad, txt: r.n ? evN(r.n - r.bad.length, r.n) : '—' })).join('')}</div>`);
   /* autres habitudes à surveiller : seulement celles qui ont des cas */
   const sty = PE.map(t => [t, styleCheck(t)]).filter(([, r]) => r.mode), sB = sty.filter(([, r]) => r.dir === 'up' || r.dir === 'down' || r.relabel), lat = PE.filter(t => t.tLatent === 'profit'), gave = lat.filter(t => ['gave', 'lost'].includes(t.tSecure)), rec = PE.filter(t => riskContext(toTs(t.tExecAt || t.tDate || t.created), t.id).length), imp = PE.filter(t => t.tPrep === 'impulse'), unp = PE.filter(addUnplanned), xi = exposureInfo();
@@ -230,7 +231,7 @@ function evFacts(L, R, tot, prev) {
     <div class="ef-w"><small>Un gain moyen, une perte moyenne</small><p><i style="width:${Math.round(100 * aw / mx)}%"></i><b>${W.length ? rR(aw) : '—'}</b></p><p><i class="l" style="width:${Math.round(100 * al / mx)}%"></i><b>${Lo.length ? rR(-al) : '—'}</b></p>${W.length && Lo.length ? `<span>${aw >= al ? `Tes gains sont ${f1(aw / al)} fois plus gros que tes pertes.` : `Il te faut plus de ${Math.round(100 * al / (aw + al))} % de gagnantes pour rester positif.`}</span>` : ''}</div>
     <div><small>Pire creux</small><b>${dd < -0.05 ? rR(dd) : '0 R'}</b><span>depuis un sommet</span></div>
     <div><small>Pertes propres</small><b>${clean}</b><span>${luck ? `et ${luck} gain${luck > 1 ? 's' : ''} de chance` : 'le coût du métier'}</span></div>
-    ${money() ? `<div class="ef-w"><small>En argent</small><b>${sg(+pnl.toFixed(0))}</b><span>${ePer ? `période d’avant : ${sg(+pp.toFixed(0))}` : 'depuis le début'}</span></div>` : ''}</div>`;
+    ${money() ? `<div class="ef-w"><small>En argent</small><b>${sg(+pnl.toFixed(0))} ${cuS()}</b><span>${ePer ? `période d’avant : ${sg(+pp.toFixed(0))} ${cuS()}` : 'depuis le début'}</span></div>` : ''}</div>`;
 }
 function evResLanes(done, PE, from) {
   const E = done.filter(t => ['manual', 'trail', 'be'].includes(t.exitm?.how)).map(t => exitCalc(emCtxT(t), t.exitm).diffR).filter(Number.isFinite), net = E.reduce((a, b) => a + b, 0), has = done.some(t => t.exitm && t.exitm.how);
@@ -272,7 +273,7 @@ function evMental(PE, done, from) {
   setHtml($('eTrig'), T.length ? `<div class="jz">${T.slice(0, 8).map(([l, n, k]) => `<div><span>${esc(l)}</span><i><u class="${TRIG_RISK.includes(k) ? 'bad' : ''}" style="width:${Math.round(100 * n / T[0][1])}%"></u></i><b>${n}</b></div>`).join('')}</div>` : ''); evLane('trig', 'temp', 'amber', T.length ? 'Tes déclencheurs' : '', T.length ? `Le plus fréquent : ${esc(T[0][0].toLowerCase())}` : '');
   const H = [['yes', 'Franc'], ['half', 'À moitié'], ['no', 'Tu te mentais']].map(([k, l]) => [l, PE.filter(t => t.tHonest === k).length]), hn = H.reduce((a, x) => a + x[1], 0), RP = PE.filter(t => t.source === 'retro' && t.tPrep), rp = [['thought', 'Réfléchie'], ['mixed', 'Au feeling'], ['impulse', 'Impulsive']].map(([k, l]) => [l, RP.filter(t => t.tPrep === k).length]);
   const bars = L => { const m = Math.max(1, ...L.map(x => x[1])); return `<div class="jz">${L.map(([l, n], i) => `<div><span>${l}</span><i><u class="${i === 2 ? 'bad' : i ? '' : 'ok'}" style="width:${Math.round(100 * n / m)}%"></u></i><b>${n}</b></div>`).join('')}</div>`; };
-  setHtml($('eHon'), (hn ? bars(H) : '') + (RP.length ? `<p class="en"><b>Tes entrées sans fiche</b></p>${bars(rp)}` : '')); evLane('hon', 'loop', 'grey', hn || RP.length ? 'Ton honnêteté' : '', hn ? `Franc avec toi-même ${evN(H[0][1], hn)}` : 'Tes entrées sans fiche');
+  setHtml($('eHon'), (hn ? bars(H) : '') + (RP.length ? `${hn ? '<p class="en"><b>Tes entrées sans fiche</b></p>' : ''}${bars(rp)}` : '')); evLane('hon', 'loop', 'grey', hn || RP.length ? 'Ton honnêteté' : '', hn ? `Franc avec toi-même ${evN(H[0][1], hn)}` : 'Tes entrées sans fiche');
 }
 
 /* ---------- assemblage ---------- */

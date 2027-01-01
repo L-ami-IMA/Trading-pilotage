@@ -37,7 +37,7 @@ function stopWidened(t) {
   const s0 = num(stop0(t)), s1 = num(t.tStop), d = sgn(t.tDirection);
   return Number.isFinite(s0) && Number.isFinite(s1) && !!d && d * (s1 - s0) < 0;
 }
-/* Journal daté des stops : la réalité du broker est toujours enregistrée, l'éloignement est toujours une violation,
+/* Journal daté des stops : la réalité du courtier est toujours enregistrée, l'éloignement est toujours une violation,
    quel que soit le chemin (gestion, renfort, bilan). Renvoie le morceau à fusionner dans la position, ou {} si rien ne change. */
 function stopLogPatch(t, newStop, at, src) {
   const to = String(newStop ?? '').trim(), from = String(t.tStop ?? '').trim();
@@ -202,7 +202,7 @@ function showT(id, fromPop, mode, tab0) {
         <div class="full" id="cMirror"></div>
         ${ctF ? `<details class="full ct-facts"${zrLock(t) ? ' data-lock' : ''}><summary>🔗 <b>${esc(pxTxt(t.tEntryActual))}</b> · ${esc(jLot(t) || '—')} · ${esc(fmtWhen(t.tExecAt))}<span>${zrLock(t) ? 'cTrader' : 'corriger'}</span></summary><div class="grid">` : ''}<div><label>${t.tEntryFirst ? 'PRU (entrée moyenne)' : 'Entrée réelle'}</label><input id="cEntry" inputmode="decimal" autocomplete="off" value="${esc(t.tEntryActual ?? '')}"></div>
         <div><label>Lot réel</label><input id="cLot" type="number" step="0.01" inputmode="decimal" value="${esc(t.tLotActual ?? '')}"></div>
-        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + new Date(t.tExecAt).toLocaleString('fr-FR') : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>${ctF ? '</div></details>' : ''}
+        <div class="full"><label>🕒 Heure d’entrée</label><div class="dt-now"><input id="cExecAt" type="datetime-local" value="${toLocalInput(t.tExecAt)}"><button type="button" class="secondary small-btn" id="execNow" title="J’ai exécuté maintenant">⚡ Maintenant</button></div><small class="hint" id="execAtInfo" style="display:block;margin-top:4px">${t.tExecAt ? 'Exécutée le ' + evWhen(t.tExecAt) : 'Pas encore exécutée : saisis l’entrée réelle et touche ⚡ au moment où tu entres.'}</small></div>${ctF ? '</div></details>' : ''}
         <div class="full" id="cmpLive"></div>
       </div>
     </div>
@@ -235,7 +235,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
       ${isLiveT(t) ? '' : `<div class="grid" style="margin-top:10px">
         <div><label>Stop actuel</label><input id="cStopF" inputmode="decimal" autocomplete="off" value="${esc(t.tStop ?? '')}"><small class="hint tc-bad" id="cStopWarn" style="display:block;margin-top:4px"></small></div>
         <div><label>Objectif actuel (TP)</label><input id="cTargetF" inputmode="decimal" autocomplete="off" value="${esc(t.tTarget ?? '')}"></div>
-        <div class="full"><label>Renforcements (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
+        <div class="full"><label>Renforts (nombre)</label><input id="cAdds" type="number" min="0" inputmode="numeric" value="${esc(t.tAdds ?? '')}"></div>
         <div class="full hint" style="margin-top:-2px">Stop et lot prévus restent figés dans la photographie : la comparaison prévu → réel est à l’étape « Entrée ».</div>
       </div>`}
     </div>
@@ -600,7 +600,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
     try {
       await dbPut('trades', updated);
       upsert(trades, updated);
-      $('execAtInfo').textContent = 'Exécutée le ' + new Date(nowIso).toLocaleString('fr-FR');
+      $('execAtInfo').textContent = 'Exécutée le ' + evWhen(nowIso);
       $('cExecAt').value = toLocalInput(nowIso); drawStyle();
       drawLive();
       toast(br.length ? 'Entrée enregistrée comme violation (hors limites).' : 'Exécution enregistrée.', !!br.length);
@@ -692,7 +692,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
 
   const drawTimeline = () => {
     $('timeline').innerHTML = (cur().events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date))
-      .map(e => `<div class="event"><b>${esc(e.label)}</b><small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
+      .map(e => `<div class="event"><b>${esc(e.label)}</b><small>${evWhen(e.date)}</small></div>`).join('');
   };
   drawTimeline();
 
@@ -761,7 +761,7 @@ ${String(t.tEntryActual || '').trim() && !isClosed(t) ? `<div class="live-box"><
           const t1 = cur(), q = sel => num(box.querySelector(sel).value);
           const c = classifyAdd(t1, { lot: q('[data-addlot]'), px: q('[data-addpx]'), stop: q('[data-addsl]') });
           const out = box.querySelector('[data-addrisk]'), wb = box.querySelector('[data-addwhyb]'), cb = box.querySelector('.cp-box');
-          if (!c.ready) { out.innerHTML = '<div class="cf-ch warn" style="margin-top:8px">Renseigne le lot, le prix et le stop commun : l’app classe ton renfort et calcule ton risque.</div>'; wb.classList.add('hide'); go.disabled = true; cb.classList.remove('bad'); return; }
+          if (!c.ready) { out.innerHTML = '<div class="cf-ch warn" style="margin-top:8px">Renseigne le lot, le prix et le stop commun : l’appli classe ton renfort et calcule ton risque.</div>'; wb.classList.add('hide'); go.disabled = true; cb.classList.remove('bad'); return; }
           const needWhy = c.kind !== 'plan' || c.over || c.widened || !c.known;
           const cons = c.violation ? `<b>Violation de règle</b> (${c.why.join(', ')}) : tu peux l’enregistrer (ton journal doit dire la vérité), mais processus plafonné à 2/5 et <b>journée terminée</b>.`
             : c.kind === 'up' ? 'Non prévu : pas de sanction au score, mais il sera signalé dans tes statistiques. Explique-toi.'

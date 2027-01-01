@@ -28,7 +28,7 @@ function expoLadder() {
       const r = rReal(t); rs.push(Number.isFinite(r) ? r : 0); if (rs.length > EXPO_N) rs.shift();
       const avg = rs.reduce((a, b) => a + b, 0) / rs.length;
       const waiting = L.some(x => x !== t && execTsOf(x) < execTsOf(t) && !small.has(x.id) && processScore(x).pending && Date.now() - closedTs(x) <= EXPO_LATE); /* passé 48 h, il a déjà remis le compteur à zéro : il ne bloque plus */
-      if (rs.length >= EXPO_N && avg > 0 && !waiting && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} trades propres d’affilée, ${rR(avg)} par trade`, id: t.id }); lvl++; rs = []; }
+      if (rs.length >= EXPO_N && avg > 0 && !waiting && lvl < EXPO_T.length - 1) { hist.push({ at: execTsOf(t), from: lvl, to: lvl + 1, why: `${EXPO_N} positions propres d’affilée, ${rR(avg)} par position`, id: t.id }); lvl++; rs = []; }
     } else rs = [];
   }
   const pct = EXPO_T[lvl], avg = rs.length ? rs.reduce((a, b) => a + b, 0) / rs.length : null;
@@ -54,31 +54,31 @@ function expoRulesHtml() {
   const X = expoLadder();
   return `<div class="sitg-card exi" role="dialog" aria-modal="true">
     <div class="exi-h"><b>🎚 Ton droit d’exposition · les règles</b><button type="button" class="ghost small-btn" data-exi-close aria-label="Fermer">✕</button></div>
-    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} ${cuS()} par trade</b> · ${X.streak}/${EXPO_N} trades propres</div>${expoLadderHtml(X)}
-    <p class="exi-n">Pour compter, un trade doit engager <b>au moins ${jEur(X.min)}</b>, la moitié de ton droit.${X.nSmall ? ` ${plur(X.nSmall, 'mise')} plus petite${X.nSmall > 1 ? 's' : ''} depuis le dernier changement : sans effet.` : ''}</p>` : ''}
-    <h4>✅ Un trade « propre » respecte ces 5 règles</h4>
-    <ol class="exi-l"><li><b>Préparé avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Un trade pris sans fiche ne compte jamais.</li>
+    ${X ? `<div class="exi-now">Aujourd’hui : <b>${fpct(X.pct)} · ${Math.round(X.eur)} ${cuS()} par trade</b> · ${X.streak} sur ${EXPO_N} positions propres</div>${expoLadderHtml(X)}
+    <p class="exi-n">Pour compter, une position doit engager <b>au moins ${jEur(X.min)}</b>, la moitié de ton droit.${X.nSmall ? ` ${plur(X.nSmall, 'mise')} plus petite${X.nSmall > 1 ? 's' : ''} depuis le dernier changement : sans effet.` : ''}</p>` : ''}
+    <h4>✅ Une position « propre » respecte ces 5 règles</h4>
+    <ol class="exi-l"><li><b>Préparée avant l’entrée</b>, fiche remplie dans Préparer avant de cliquer, sans dépasser tes limites. Une position prise sans fiche ne compte jamais.</li>
       <li><b>Stop jamais éloigné.</b> Le rapprocher est permis. L’éloigner une seule fois casse la règle, même si tu le remets ensuite.</li>
       <li><b>Lot ≤ lot prévu</b> à la première entrée.</li>
       <li><b>Renforts conformes</b> : pas de moyenne à la baisse, pas de surexposition.</li>
       <li><b>Plan respecté</b> : ta réponse au bilan. Si elle est fausse, le droit l’est aussi.</li></ol>
     <p class="exi-n">Le résultat ne compte pas pour être « propre » : une perte propre compte, un gros gain hors règles ne compte pas.</p>
     <h4>🧩 Cas concrets</h4>
-    <div class="exi-c"><div class="ok"><b>🔒 Break even</b>Stop rapproché : autorisé. Le trade reste propre (0 R dans la moyenne).</div>
+    <div class="exi-c"><div class="ok"><b>🔒 Break even</b>Stop rapproché : autorisé. La position reste propre (0 R dans la moyenne).</div>
       <div class="ok"><b>✂️ Gains partiels</b>Autorisés s’ils suivent ton plan.</div>
-      <div class="warn"><b>✋ TP coupé à la main</b>Selon ton plan : « plan respecté », le trade compte. Par peur alors que ton plan disait d’attendre : « non », compteur à zéro.</div>
+      <div class="warn"><b>✋ TP coupé à la main</b>Selon ton plan : « plan respecté », la position compte. Par peur alors que ton plan disait d’attendre : « non », compteur à zéro.</div>
       <div class="ok"><b>🛑 Perte au stop</b>Perte propre : elle compte.</div>
-      <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, le trade est en attente et bloque la montée de palier. Passé 48 h, il compte comme non propre : compteur à zéro.</div>
+      <div class="warn"><b>⏳ Bilan pas fait</b>Tu as 48 h. Pendant ce délai, la position est en attente et bloque la montée de palier. Passé 48 h, elle compte comme non propre : compteur à zéro.</div>
       <div class="ok"><b>🔬 Mise d’essai</b>Moins de la moitié de ton droit : bon pour t’entraîner, sans effet sur le compteur. Une faute grave y fait quand même descendre d’un palier.</div>
       <div class="ok"><b>⚠️ Exception</b>Tu es passé alors qu’un fait contredisait ton plan : sans effet sur le compteur, gagné ou perdu.</div>
       <div class="ok"><b>⏱ Scalp</b>Pris avec le mode scalp, sans faute : sans effet, gagné ou perdu. Un stop éloigné ou un scalp pris hors de ta zone fait descendre d’un palier.</div>
       <div class="bad"><b>🎲 Gain hors règles</b>Ne compte pas, et remet le compteur à zéro.</div></div>
-    <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} trades propres <b>d’affilée</b>, chacun avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’app regarde tes ${EXPO_N} derniers trades propres jusqu’à ce que la moyenne devienne positive.</p>
-    <h4>↺ Compteur remis à zéro</h4><p>Trade non préparé (saisi après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
+    <h4>⬆️ Monter d’un palier</h4><p>${EXPO_N} positions propres <b>d’affilée</b>, chacune avec au moins <b>la moitié de ton droit</b> exposée, et un résultat moyen <b>positif</b> sur ces ${EXPO_N}. Sinon, l’appli regarde tes ${EXPO_N} dernières positions propres jusqu’à ce que la moyenne devienne positive.</p>
+    <h4>↺ Compteur remis à zéro</h4><p>Position non préparée (saisie après coup), plan non respecté, ou bilan pas fait sous 48 h.</p>
     <h4>⬇️ Descendre d’un palier, tout de suite</h4><p>Stop éloigné · lot plus gros que prévu · renfort hors règle · limites dépassées à l’entrée · exposition au-dessus de ton droit.</p>
-    <h4>✂️ Pour un trade précis, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle, gage en cours) : <b>moitié</b> du droit, avec ou sans fiche. Après deux gains de suite : moitié seulement <b>sans fiche</b>. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
+    <h4>✂️ Pour une position précise, la qualité ne peut que réduire</h4><p>Situation à risque (après une perte, hors plan, pollution, heure inhabituelle, gage en cours) : <b>moitié</b> du droit, avec ou sans fiche. Après deux gains de suite : moitié seulement <b>sans fiche</b>. Plan contredit ou « nulle part » : pas d’ordre du tout. Jamais plus que ton palier.</p>
     <h4>🚫 Ce qui ne fait jamais monter</h4><p>Les petites mises, les faits du graphique, ta lecture, ta note de décision, ton état. Sinon, il suffirait de bien déclarer pour monter.</p>
-    <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes trades, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
+    <p class="exi-n">Paliers : ${EXPO_T.map(fpct).join(' · ')} du capital de départ. Ton plafond des Réglages reste prioritaire : c’est toujours le plus bas des deux qui s’applique. Tout est recalculé depuis tes positions, à partir du ${X ? esc(new Date(X.start).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })) : 'premier jour'}.</p>
   </div>`.replace(/ ([:;?!»%€])/g, '\u00a0$1').replace(/« /g, '«\u00a0'); /* jamais « : » ni « » » seul en début de ligne */
 }
 document.addEventListener('click', e => {

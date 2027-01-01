@@ -72,12 +72,12 @@ function styleCheck(t, o = {}) {
   res.rNow = risk > 0 && Number.isFinite(tpNow) ? Math.abs(tpNow - e0) / risk : NaN;
   const nxt = STY_ORDER[STY_ORDER.indexOf(decl) + 1], prv = STY_ORDER[STY_ORDER.indexOf(decl) - 1];
   if (Number.isFinite(res.rPlan)) {
-    if (Number.isFinite(c.rmax) && res.rPlan > c.rmax + 1e-9) push('warn', `R prévu ${res.rPlan.toFixed(2)} pour un ${STY_SHORT[decl]} (cadre ≤ ${c.rmax} R) : c’est un objectif de ${STY_SHORT[styOfR(res.rPlan) || nxt] || 'style plus long'}.`);
-    else if (Number.isFinite(c.rmin) && res.rPlan < c.rmin - 1e-9) push('warn', `R prévu ${res.rPlan.toFixed(2)} pour un ${STY_SHORT[decl]} (cadre ≥ ${c.rmin} R) : objectif de ${STY_SHORT[styOfR(res.rPlan) || prv] || 'style plus court'}.`);
+    if (Number.isFinite(c.rmax) && res.rPlan > c.rmax + 1e-9) push('warn', `R prévu ${fmM(res.rPlan)} pour un ${STY_SHORT[decl]} (cadre ≤ ${c.rmax} R) : c’est un objectif de ${STY_SHORT[styOfR(res.rPlan) || nxt] || 'style plus long'}.`);
+    else if (Number.isFinite(c.rmin) && res.rPlan < c.rmin - 1e-9) push('warn', `R prévu ${fmM(res.rPlan)} pour un ${STY_SHORT[decl]} (cadre ≥ ${c.rmin} R) : objectif de ${STY_SHORT[styOfR(res.rPlan) || prv] || 'style plus court'}.`);
   }
   if (Number.isFinite(res.rNow) && Number.isFinite(tp0) && Math.abs(tpNow - tp0) > risk * 0.02) {
-    if (Number.isFinite(c.rmax) && res.rNow > c.rmax && !(res.rPlan > c.rmax)) { push('bad', `TP repoussé à ${frN(res.rNow, 2)} R (cadre ${STY_SHORT[decl]} ≤ ${c.rmax} R) : ton ${STY_SHORT[decl]} est en train de devenir un ${STY_SHORT[nxt] || 'trade plus long'}.`); res.dir = res.dir || 'up'; }
-    else if (Number.isFinite(c.rmin) && res.rNow < c.rmin && !(res.rPlan < c.rmin)) { push('warn', `TP rapproché à ${frN(res.rNow, 2)} R (cadre ${STY_SHORT[decl]} ≥ ${c.rmin} R) : ça ressemble à un ${STY_SHORT[prv] || 'trade plus court'}. Peur de rendre ?`); res.dir = res.dir || 'down'; }
+    if (Number.isFinite(c.rmax) && res.rNow > c.rmax && !(res.rPlan > c.rmax)) { push('bad', `TP repoussé à ${frN(res.rNow, 2)} R (cadre ${decl.toLowerCase()} ≤ ${c.rmax} R) : ton ${STY_SHORT[decl]} est en train de devenir un ${STY_SHORT[nxt] || 'trade plus long'}.`); res.dir = res.dir || 'up'; }
+    else if (Number.isFinite(c.rmin) && res.rNow < c.rmin && !(res.rPlan < c.rmin)) { push('warn', `TP rapproché à ${frN(res.rNow, 2)} R (cadre ${decl.toLowerCase()} ≥ ${c.rmin} R) : ça ressemble à un ${STY_SHORT[prv] || 'trade plus court'}. Peur de rendre ?`); res.dir = res.dir || 'down'; }
   }
   /* durée */
   const inTs = toTs(o.execAt ?? t.tExecAt);
@@ -98,10 +98,10 @@ function styleCheck(t, o = {}) {
   res.rReal = rr.real;
   const ap = res.approx ? ' (heure de sortie non renseignée : basé sur la saisie du bilan)' : '';
   if (res.open) {
-    if (res.ratio >= 1) { res.dir = 'up'; push('bad', `Ouverte depuis ${fmtDur(dur)} : au-delà du cadre ${STY_SHORT[decl]} (≤ ${fmtDur(c.dmax)}). Ton ${STY_SHORT[decl]} devient un ${STY_SHORT[nxt] || 'trade plus long'}. Ne change pas l’étiquette : reviens à ton invalidation et applique ta sortie.`); }
-    else if (res.ratio >= 0.75) push('warn', `${fmtDur(dur)} sur ${fmtDur(c.dmax)} : fin du cadre ${STY_SHORT[decl]} dans ${fmtDur(c.dmax - dur)}. Décide maintenant ce que tu fais à l’échéance, pas sous la pression.`);
+    if (res.ratio >= 1) { res.dir = 'up'; push('bad', `Ouverte depuis ${fmtDur(dur)} : au-delà du cadre ${decl.toLowerCase()} (≤ ${fmtDur(c.dmax)}). Ton ${STY_SHORT[decl]} devient un ${STY_SHORT[nxt] || 'trade plus long'}. Ne change pas l’étiquette : reviens à ton invalidation et applique ta sortie.`); }
+    else if (res.ratio >= 0.75) push('warn', `${fmtDur(dur)} sur ${fmtDur(c.dmax)} : fin du cadre ${decl.toLowerCase()} dans ${fmtDur(c.dmax - dur)}. Décide maintenant ce que tu fais à l’échéance, pas sous la pression.`);
     else if (Number.isFinite(c.dmin) && dur < c.dmin) push('hint', `Ouverte depuis ${fmtDur(dur)}. Un ${STY_SHORT[decl]} se joue sur au moins ${fmtDur(c.dmin)} : pas de sortie manuelle prématurée sans signal écrit dans ton plan.`);
-    else push('ok', `Ouverte depuis ${fmtDur(dur)} : dans le cadre ${STY_SHORT[decl]}.`);
+    else push('ok', `Ouverte depuis ${fmtDur(dur)} : dans le cadre ${decl.toLowerCase()}.`);
   } else {
     if (Number.isFinite(c.dmax) && dur > c.dmax) {
       res.dir = 'up';
@@ -109,7 +109,7 @@ function styleCheck(t, o = {}) {
     } else if (Number.isFinite(c.dmin) && dur < c.dmin) {
       if (byPlan) push('ok', `Clôturée en ${fmtDur(dur)}, mais ${how === 'time' ? 'à l’heure prévue' : `par ton ${/stop|sl/i.test(how + rr.note) ? 'stop' : 'TP'}`} : c’est le plan, pas une dérive.`);
       else { res.dir = 'down'; push('bad', `Clôturée en ${fmtDur(dur)} pour un ${STY_SHORT[decl]} (cadre ≥ ${fmtDur(c.dmin)})${ap} : sortie manuelle en ${STY_SHORT[res.real]}.${Number.isFinite(rr.real) && rr.real > 0 && Number.isFinite(c.rmin) && rr.real < c.rmin ? ` ${fmtR(rr.real)} encaissé, sous le cadre (${c.rmin} R) : peur de rendre, manque de patience ?` : ' Peur, impatience ? Ce n’était pas le plan.'}`); }
-    } else push('ok', `Durée ${fmtDur(dur)}${ap} : dans le cadre ${STY_SHORT[decl]}.`);
+    } else push('ok', `Durée ${fmtDur(dur)}${ap} : dans le cadre ${decl.toLowerCase()}.`);
   }
   return finish(res);
   function finish(r) {
@@ -169,7 +169,7 @@ const pwaStandalone = () => matchMedia('(display-mode: standalone)').matches || 
 function pwaSync() {
   $('pwaInstall').classList.toggle('hide', !pwaPrompt);
   $('pwaState').textContent = pwaStandalone() ? 'Installée : tu l’utilises depuis son icône.'
-    : pwaPrompt ? 'Installe l’app pour l’ouvrir depuis une icône, en plein écran, même sans réseau.'
+    : pwaPrompt ? 'Installe l’appli pour l’ouvrir depuis une icône, en plein écran, même sans réseau.'
     : 'Pour installer : menu ⋮ de Chrome → « Installer l’application » (ou « Ajouter à l’écran d’accueil »).';
 }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaPrompt = e; pwaSync(); });

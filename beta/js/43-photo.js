@@ -37,7 +37,7 @@ function phShot(S) {
   if (CV.on) cvDirty();
   return { id: crypto.randomUUID(), date: new Date(now).toISOString(), name: `${inst} ${ut}, ${phWhen(now)}`, data, note: '', phase: '', cv: { inst, ut, t: now } };
 }
-/* le marché ne cote plus (maintenance du broker, week-end, soir) : la photo le dit, avec l'heure de sa dernière bougie */
+/* le marché ne cote plus (maintenance du courtier, week-end, soir) : la photo le dit, avec l'heure de sa dernière bougie */
 function phOld(B, ut, now) {
   const b = B && B[B.length - 1], P = cvPer(ut); if (!b || P > 4 * 36e5 || now - (b.t + P) < P + 6e5) return '';
   const d = new Date(b.t); return `Ne cote plus : dernière bougie ${d.toDateString() === new Date(now).toDateString() ? 'à ' + phWhen(b.t).split(' à ')[1] : phWhen(b.t)}`;

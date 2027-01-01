@@ -78,17 +78,17 @@ function exitCalc(c, st) {
 function exitVerdictOf(t) { return t.exitm ? exitCalc(emCtxT(t), t.exitm).verdict : ''; }
 function emCalcHtml(c, st) {
   const out = { part: '', trail: '', how: '', verdict: '' };
-  const u = r => Number.isFinite(r) && c.usdR > 0 ? ' · ' + sg(r * c.usdR) : '';
+  const u = r => Number.isFinite(r) && c.usdR > 0 ? ' · ' + sg(r * c.usdR) + ' ' + cuS() : '';
   const line = (tone, html) => `<div class="emline ${tone}">${html}</div>`;
   const card = (tone, title, txt) => `<div class="vcard ${tone}"><span class="vt">${title}</span>${txt ? `<p>${txt}</p>` : ''}</div>`;
   if (st.part === 'yes') {
     if (Number.isFinite(c.partR)) {
       const w = c.partPct > 0 ? c.partPct / 100 : NaN, p = c.pTP(num(st.partPrice));
-      out.part = line(c.partR > 0 ? 'ok' : 'warn', `✂️ Sortie partielle à <b>${esc(st.partPrice)}</b> : <b>${fmtR(c.partR)}</b>${Number.isFinite(p) ? ` · ${pctTxt(p)} du chemin vers le TP` : ''}${Number.isFinite(w) ? `<br>Sur ${Math.round(c.partPct)} % de la position ≈ <b>${fmtR(c.partR * w)}</b>${u(c.partR * w)} sécurisés` : ''}`);
+      out.part = line(c.partR > 0 ? 'ok' : 'warn', `✂️ Sortie partielle à <b>${esc(pxTxt(st.partPrice))}</b> : <b>${fmtR(c.partR)}</b>${Number.isFinite(p) ? ` · ${pctTxt(p)} du chemin vers le TP` : ''}${Number.isFinite(w) ? `<br>Sur ${Math.round(c.partPct)} % de la position ≈ <b>${fmtR(c.partR * w)}</b>${u(c.partR * w)} sécurisés` : ''}`);
     } else out.part = line('', 'Indique le prix de la sortie partielle (et le % fermé) pour chiffrer ce que tu as sécurisé.');
   }
   if (st.trail === 'yes') {
-    if (st.trailHit === 'yes' && Number.isFinite(c.trailR)) out.trail = line(c.trailR > 0 ? 'ok' : 'warn', `🪜 Déclenché à <b>${esc(st.trailPrice)}</b> : <b>${fmtR(c.trailR)}</b>${u(c.trailR)}<br><b>${pctTxt(c.trailPctTP)}</b> du chemin vers le TP · variation du prix ${Number.isFinite(c.trailMove) ? (c.trailMove > 0 ? '+' : '') + frN(c.trailMove, 2) + ' %' : '—'}${c.trailR <= 0 ? '<br>Déclenché sous ton prix d’entrée : le suiveur n’a rien protégé.' : ''}`);
+    if (st.trailHit === 'yes' && Number.isFinite(c.trailR)) out.trail = line(c.trailR > 0 ? 'ok' : 'warn', `🪜 Déclenché à <b>${esc(pxTxt(st.trailPrice))}</b> : <b>${fmtR(c.trailR)}</b>${u(c.trailR)}<br><b>${pctTxt(c.trailPctTP)}</b> du chemin vers le TP · variation du prix ${Number.isFinite(c.trailMove) ? (c.trailMove > 0 ? '+' : '') + frN(c.trailMove, 2) + ' %' : '—'}${c.trailR <= 0 ? '<br>Déclenché sous ton prix d’entrée : le suiveur n’a rien protégé.' : ''}`);
     else if (st.trailHit === 'yes') out.trail = line('', 'Indique le prix de déclenchement pour calculer le pourcentage.');
     else if (st.trailHit === 'no') out.trail = line('', 'Stop suiveur posé mais pas déclenché : la position s’est clôturée autrement.');
   }
@@ -100,7 +100,7 @@ function emCalcHtml(c, st) {
   else if (how) {
     const pre = emHowLabel(how);
     if (Number.isFinite(c.exitR)) {
-      if (c.exitR > 0.02) out.how = line(c.exitPctTP >= 100 ? 'ok' : 'warn', `${pre} : clôturée à <b>${pctTxt(c.exitPctTP)} du TP</b> · ${fmtR(c.exitR)}${Number.isFinite(c.rTP) ? ` sur ${fmtR(c.rTP)} possibles` : ''}.`);
+      if (c.exitR > 0.02) out.how = line(c.exitPctTP >= 100 ? 'ok' : 'warn', `${pre} : clôturée à <b>${pctTxt(c.exitPctTP)} du chemin vers ton TP</b> · ${fmtR(c.exitR)}${Number.isFinite(c.rTP) ? ` sur ${fmtR(c.rTP)} possibles` : ''}.`);
       else if (c.exitR < -0.02) out.how = line('warn', `${pre} : clôturée à <b>${pctTxt(-c.exitR * 100)} du chemin vers ton stop</b> · ${fmtR(c.exitR)} : perte coupée avant le stop.`);
       else out.how = line('', `${pre} : clôturée à break even (≈ 0 R).`);
     } else out.how = line('', 'Renseigne le prix de sortie pour calculer la part du chemin faite vers ton TP ou ton stop.');
@@ -331,7 +331,7 @@ function utAlignBar(uts) {
   if (!n) return `<div class="utalign"><span>${tr.length} UT lues, aucune tendance directionnelle</span></div>`;
   const ratio = n / tr.length, lvl = ratio >= .8 ? ['ok', 'alignement fort'] : ratio >= .6 ? ['warn', 'alignement moyen'] : ['bad', 'UT en conflit'];
   const word = dom === 'up' ? (n > 1 ? 'haussières' : 'haussière') : (n > 1 ? 'baissières' : 'baissière');
-  return `<div class="utalign"><div class="ua-bar">${UTS.map(([k]) => { const x = (u[k] && u[k].trend) || ''; return `<i class="${x || 'off'}" title="${k}"></i>`; }).join('')}</div><span><b>${n}/${tr.length}</b> UT ${word} · <b class="tc-${lvl[0]}">${lvl[1]}</b></span></div>`;
+  return `<div class="utalign"><div class="ua-bar">${UTS.map(([k]) => { const x = (u[k] && u[k].trend) || ''; return `<i class="${x || 'off'}" title="${k}"></i>`; }).join('')}</div><span><b>${n} UT sur ${tr.length}</b> ${word} · <b class="tc-${lvl[0]}">${lvl[1]}</b></span></div>`;
 }
 function posReadView(t) {
   const gal = [], sf = t.snapshot?.fields || {}, closed = isClosed(t), exec = !!String(t.tEntryActual || '').trim();
@@ -355,10 +355,10 @@ function posReadView(t) {
   const hero = `<section class="rsec rsec-bare" data-r="sum">${ogCardHtml(t)}<div class="rhero jh ${jt}">
     <div class="rh-top"><div style="min-width:0"><div class="rh-inst">${esc(t.tInstrument || 'Sans instrument')} ${dirPill(t.tDirection)}</div>
       <small class="rh-when">${when}</small></div>
-      ${closed ? `<div class="jh-r"><b>${jRes(t)}</b>${r !== null && money() ? `<small>${sg(pnl)}</small>` : ''}</div>` : `<span class="badge ${stat[0]}">${stat[1]}</span>`}</div>
+      ${closed ? `<div class="jh-r"><b>${jRes(t)}</b>${r !== null && money() ? `<small>${sg(pnl)} ${cuS()}</small>` : ''}</div>` : `<span class="badge ${stat[0]}">${stat[1]}</span>`}</div>
     ${closed ? `${filmBox(t)}<div class="jh-w"><i class="jd-o ${jt}"></i><b>${esc(jWord(t))}</b>${dq.pending ? '' : `<span>Décision ${fmt5(dq.n)}</span>`}</div>${jRulesHtml(t)}${jMiseHtml(t)}` : ''}
     ${V && !closed ? `<div class="rverdict ${V.tone}">${esc(V.txt)}</div>` : ''}
-    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un PnL de <b>${esc(String(t.close.pnl))}</b>, mais tes prix (entrée ${esc(t.tEntryActual || '—')}, sortie ${esc(t.tExitActual || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
+    ${(() => { const m = closed && resultMismatch(t); return m ? `<div class="cf-ch warn" style="margin-top:8px">⚠ Résultat incohérent : tu as saisi un résultat de <b>${esc(sg(Number(t.close.pnl)))} ${cuS()}</b>, mais tes prix (entrée ${esc(pxTxt(t.tEntryActual) || '—')}, sortie ${esc(pxTxt(t.tExitActual) || '—')}) donnent <b>${rR(m.r)}</b>. L’un des deux est faux : corrige-le dans le bilan, sinon tes statistiques mentent.</div>` : ''; })()}
     ${ruler ? `<div class="rruler-w">${ruler}</div>` : ''}${closed ? '' : flBox(t)}
     ${story}
     ${closed ? ruleCardHtml(t) : ''}
@@ -375,7 +375,7 @@ function posReadView(t) {
   const tags = [t.tMode ? `<span class="badge">${esc(t.tMode)}</span>` : '', t.tEntryType ? `<span class="badge">${esc(t.tEntryType)}</span>` : '', prepBadge(t), styleBadge(t)].join('');
   sec('plan', 'exec', 'Prise de position',
     (tags.trim() ? `<div class="rh-meta" style="margin:0 0 12px">${tags}</div>` : '') +
-    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? fmM(rr.planned) + ' R' : '—', 'si TP touché')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '')}${RT ? `${mtile('Perte au stop', lossT, t.auto && !t.stopInit ? 'dernier stop vu' : 'à l’entrée')}${mtile('Gain visé', gainT, 'si TP touché')}${mtile('Lot', lt(t.tLotActual))}` : `${mtile('Lot', `${lt(lotP)} → ${lt(t.tLotActual)}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', rkP > 0 ? opEur(rkP) : '—')}${mtile('Perte au stop', lossT)}${mtile('Gain visé', gainT)}`}</div>` +
+    `<div class="mtiles">${mtile('R prévu', Number.isFinite(rr.planned) ? fmM(rr.planned) + ' R' : '—', 'si objectif atteint')}${mtile('R réalisé', r !== null ? fmtR(r) : '—', rr.note || '')}${RT ? `${mtile('Perte au stop', lossT, t.auto && !t.stopInit ? 'dernier stop vu' : 'à l’entrée')}${mtile('Gain visé', gainT, 'si objectif atteint')}${mtile('Lot', lt(t.tLotActual))}` : `${mtile('Lot', `${lt(lotP)} → ${lt(t.tLotActual)}`, 'prévu → réel', Number(lotP) > 0 && Number(t.tLotActual) > Number(lotP) ? 'bad' : '')}${mtile('Risque max', rkP > 0 ? opEur(rkP) : '—')}${mtile('Perte au stop', lossT)}${mtile('Gain visé', gainT)}`}</div>` +
     (t.snapshot ? `<div class="rsub">${RT ? `Tes niveaux, de l’entrée ${closed ? 'à la fin' : 'à maintenant'}` : 'Prévu → réel'}</div>${planVsRealHtml(t)}` : '') +
     (lad ? `<details class="dt rlad"><summary>Échelle des prix</summary><div class="ladwrap">${lad}</div></details>` : '') +
     (exec ? `<div class="rsub">Cadre de style</div>${styleBoxHtml(t, {}, '⏱ Style')}` : ''),
@@ -394,7 +394,7 @@ function posReadView(t) {
     const hasUT = UTS.some(([k]) => t.uts && t.uts[k] && (t.uts[k].trend || rowsOf(t.uts[k]).some(rowFilled)));
     const utB = utReadBlocks(t.uts, gal);
     const changed = t.snapshot ? SNAP_FIELDS.filter(k => S(sf[k]) !== S(t[k]) && !['tStop', 'tTarget', 'tLotPlan'].includes(k)) : [];
-    const body = (kind ? `<div class="row" style="margin:0 0 12px"><span class="badge ${kind[0]}">${kind[1]}</span>${t.prepMode ? `<span class="badge" title="${esc((t.prepWhy || []).join(' · '))}">${t.prepMode === 'express' ? '⚡ fiche express' : '🧪 confrontation complète'}</span>` : ''}<span class="badge" id="rSnapInt">intégrité…</span><small class="hint">figée le ${new Date(t.snapshot.takenAt).toLocaleString('fr-FR')}</small></div>` : '') +
+    const body = (kind ? `<div class="row" style="margin:0 0 12px"><span class="badge ${kind[0]}">${kind[1]}</span>${t.prepMode ? `<span class="badge" title="${esc((t.prepWhy || []).join(' · '))}">${t.prepMode === 'express' ? '⚡ fiche express' : '🧪 confrontation complète'}</span>` : ''}<span class="badge" id="rSnapInt">intégrité…</span><small class="hint">${toTs(t.snapshot.takenAt) ? 'figée le ' + evWhen(t.snapshot.takenAt) : ''}</small></div>` : '') +
       (hasUT ? `${utStrip(t.uts)}${utAlignBar(t.uts)}` : '') +
       (blocks ? `<div class="rsub">Mon scénario</div>${blocks}` : '') +
       (utB ? `<div class="rsub">Lecture par UT</div>${utB}` : '') +
@@ -404,7 +404,7 @@ function posReadView(t) {
 
   /* 3. sortie */
   const exH = emReadHtml(t);
-  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`, ({ tp: '🎯 TP touché', sl: '🛑 stop touché', manual: '✋ à la main', be: '🔒 break even', trail: '🪜 stop suiveur', time: '⏱ à l’heure prévue' })[t.exitm?.how] || '');
+  if (exH) sec('plan', 'exit', 'Gestion de la sortie', exH + `<div class="actions"><button type="button" class="ghost small-btn" data-rtab="exitm">✏️ Modifier la gestion de sortie</button></div>`, ({ tp: '🎯 objectif atteint', sl: '🛑 stop touché', manual: '✋ à la main', be: '🔒 break even', trail: '🪜 stop suiveur', time: '⏱ à l’heure prévue' })[t.exitm?.how] || '');
   else if (closed) sec('plan', 'exit', 'Gestion de la sortie', `<div class="callout warn"><span>📝</span><div><b>À compléter</b><br>Break even, sécurisation, stop suiveur, type de clôture et ce qu’a fait le marché après coup : c’est ce qui alimente tes statistiques de sortie.</div></div><div class="actions"><button type="button" class="btn-green" data-rtab="exitm">🏁 Remplir la gestion de sortie</button></div>`);
 
   /* 4. à l'entrée */
@@ -435,14 +435,14 @@ function posReadView(t) {
   if (Number(t.tAdds) > 0) lat.push(vc('warn', `➕ ${plur(esc(t.tAdds), 'renfort')}`));
   const pk = num(t.tPeak);
   const latTxt = t.tLatent === 'profit' && pk > 0 && Number.isFinite(pnl) && closed ? (pnl >= pk ? `<div class="emline ok">Tu as encaissé ${sg(pnl)} pour un pic de +${fmM(pk)}.</div>` : `<div class="emline ${pnl < 0 ? 'bad' : 'warn'}">Pic à +${fmM(pk)}, clôture à ${sg(pnl)} : ${fmM(pk - pnl)} rendus (${Math.round((pk - pnl) / pk * 100)} % du pic).</div>`) : '';
-  const moves = (t.events || []).filter(e => /^Stop (déplacé|éloigné|rapproché)|^Break even|^Profit sécurisé|^Renfort|^État pendant/.test(e.label)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
+  const moves = (t.events || []).filter(e => /^Stop (déplacé|éloigné|rapproché)|^Break even|^Profit sécurisé|^Renfort|^État pendant/.test(e.label)).map(e => `<div>${esc(e.label)}<small>${evWhen(e.date)}</small></div>`).join('');
   sec('psy', 'mgmt', 'Gestion pendant la position', (gs ? `<div class="rsub" style="margin-top:0">Ce qui a dirigé mes décisions</div><div class="vchips">${gs}</div>` : '') + (lat.length ? `<div class="rsub">Profit et protection</div><div class="vchips">${lat.join('')}</div>${latTxt}` : '') + (moves ? `<div class="rsub">Actions notées</div><div class="rtl">${moves}</div>` : ''));
 
   /* 6. bilan */
   const pb = prideBar(t);
   const verd = Object.entries(VERD_L).filter(([k]) => t.close?.[k]).map(([k, [l, m]]) => `<div class="kv"><span>${l}</span><span class="vchip ${t.close[k] === 'na' ? '' : TONES[t.close[k]] || ''}">${esc(m[t.close[k]] || t.close[k])}</span></div>`).join('');
   const top = [t.close?.plan && PLAN_L[t.close.plan] ? vc(PLAN_L[t.close.plan][0], PLAN_L[t.close.plan][1]) : '', t.close?.emo && STATE_L[t.close.emo] ? vc(STATE_L[t.close.emo][0], 'Clôture ' + STATE_L[t.close.emo][1]) : ''].join('');
-  sec('psy', 'bilan', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (pb ? `<div class="rsub">Suis-je fier ?</div>${pb}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''), closed ? (decisionScore(t).pending ? `${decisionScore(t).done}/5 verdicts` : 'complet ✓') : '');
+  sec('psy', 'bilan', 'Bilan', (top ? `<div class="vchips">${top}</div>` : '') + (pb ? `<div class="rsub">Suis-je fier ?</div>${pb}` : '') + (verd ? `<div class="rsub">Verdicts</div>${verd}` : ''), closed ? (decisionScore(t).pending ? `${decisionScore(t).done ? `${decisionScore(t).done} avis sur 5` : ''}` : 'complet ✓') : '');
 
   /* 7. leçon */
   const c = t.close || {};
@@ -461,7 +461,7 @@ function posReadView(t) {
 
   /* 9. historique */
   const linked = analyses.filter(a => (t.links || []).includes(a.id)).map(a => `<div class="item t-ok" role="button" tabindex="0" data-goa="${a.id}"><b>🔎 ${esc(anaTitle(a))}</b><small>${esc(String(a.aReading || '').slice(0, 120))}</small></div>`).join('');
-  const tl = (t.events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date)).map(e => `<div>${esc(e.label)}<small>${new Date(e.date).toLocaleString('fr-FR')}</small></div>`).join('');
+  const tl = (t.events || []).slice().sort((a, b) => toTs(a.date) - toTs(b.date)).map(e => `<div>${esc(e.label)}<small>${evWhen(e.date)}</small></div>`).join('');
   sec('media', 'media', 'Historique', (linked ? `<div class="rsub" style="margin-top:0">Idée de départ</div>${linked}` : '') + (tl ? `<div class="rsub">Chronologie</div><div class="rtl">${tl}</div>` : ''));
 
   const used = new Set(['sum', ...secs.map(s => s.grp)]);
@@ -482,7 +482,7 @@ function exitStatsHtml(done) {
   const kpi = (l, v, sub, tone) => `<div class="kpi ${tone ? 'k-' + tone : ''}"><small>${l}</small><b>${v}</b><span>${sub || ''}</span></div>`;
   const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : NaN;
   const sum = a => a.reduce((x, y) => x + y, 0);
-  const amt = (rs, us) => `${rs.length ? fmtR(sum(rs)) : '—'}${money() && us.length ? ' · ' + sg(sum(us)) : ''}`;
+  const amt = (rs, us) => `${rs.length ? fmtR(sum(rs)) : '—'}${money() && us.length ? ' · ' + sg(sum(us)) + ' ' + cuS() : ''}`;
   /* répartition */
   const H = k => E.filter(x => x.st.how === k);
   const tn = { tp: 'ok', sl: 'bad', trail: 'info', be: 'warn', time: 'time', manual: 'mut' };
@@ -506,7 +506,7 @@ function exitStatsHtml(done) {
   /* l'argent n'est qu'une traduction du R : chaque position a son propre risque en argent, donc la somme en argent
      peut avoir un autre signe que la somme en R. Le verdict se lit en R ; l'argent n'apparaît que si demandé, et l'écart est expliqué. */
   const hasU = money() && (secU.length || misU.length), uSplit = hasU && Math.abs(netU) >= 0.5 && Math.sign(netU) !== Math.sign(netR);
-  const uIn = hasU && !uSplit ? ' (' + sg(netU) + ')' : '';
+  const uIn = hasU && !uSplit ? ' (' + sg(netU) + ' ' + cuS() + ')' : '';
   const uNote = uSplit ? `<br><small class="hint">En argent : ${sg(netU)}. Le signe diffère parce qu’un R ne vaut pas la même somme d’une position à l’autre : les interventions qui t’ont coûté portaient sur des positions plus grosses en argent.</small>` : '';
   const head = rated.length ? `<div class="headline ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}">${netR > 0.05 ? `✅ Tes interventions sur les sorties t’ont <b>rapporté ${fmtR(netR)}</b>${uIn} par rapport à laisser faire ton stop et ton TP.` : netR < -0.05 ? `❌ Tes interventions sur les sorties t’ont <b>coûté ${fmtR(netR)}</b>${uIn} : laisse davantage travailler ton plan.` : '⚖️ Tes interventions sur les sorties sont neutres : ni gain ni perte nette par rapport au plan.'}<br><small class="hint">Sur ${plur(rated.length, 'sortie relue')} après coup · ${right.length} fois raison.</small>${uNote}</div>` : '';
   const gainEx = D.filter(x => x.c.exitR > 0.02), lossEx = D.filter(x => x.c.exitR < -0.02);
@@ -518,14 +518,14 @@ function exitStatsHtml(done) {
   const tpA = H('tp'), tpRun = tpA.filter(x => x.st.afterT === 'run'), tpBack = tpA.filter(x => x.st.afterT === 'back');
   const tpExtra = fin(tpRun, x => x.c.extraR);
   /* résultat moyen par type */
-  const byHow = EM_HOW.map(([k, l]) => { const a = H(k).map(x => Number(x.t.close.pnl) || 0); return a.length ? `<div class="kv"><span>${l}</span><span><b>${sg(avg(a))}</b> <small class="hint">moy. · ${a.length} pos. · total ${sg(sum(a))}</small></span></div>` : ''; }).join('');
+  const byHow = EM_HOW.map(([k, l]) => { const T = H(k).map(x => x.t), a = T.map(t => Number(t.close.pnl) || 0), q = T.map(jR).filter(Number.isFinite); return T.length ? `<div class="kv"><span>${l}</span><span><b>${q.length ? rR(avg(q)) : '—'}</b> <small class="hint">en moyenne · ${plur(T.length, 'position')}${q.length > 1 ? ` · ${rR(sum(q))} au total` : ''}${money() ? ` (${sg(+sum(a).toFixed(0))} ${cuS()})` : ''}</small></span></div>` : ''; }).join('');
   /* dernières */
   const VL = { right: ['ok', '✅ raison'], wrong: ['bad', '❌ manque à gagner'], missed: ['warn', '🚀 TP dépassé'], neutral: ['', '↔ neutre'], even: ['', '⚖️ égal'] };
   const last = E.slice().sort((a, b) => closedTs(b.t) - closedTs(a.t)).slice(0, 6).map(x => {
     const v = VL[x.c.verdict], p = Number(x.t.close.pnl);
-    return `<div class="item ${itemCls(x.t)}" role="button" tabindex="0" data-eopen="${x.t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.t.tInstrument || '—')} · ${dirHtml(x.t)}</b><span class="badge">${sg(p)}</span></div><small>${esc(emHowLabel(x.st.how) || 'Clôture ?')}${Number.isFinite(x.c.exitPctTP) && ['manual', 'trail', 'be'].includes(x.st.how) && x.c.exitR > 0 ? ' · ' + pctTxt(x.c.exitPctTP) + ' du TP' : ''}${v ? ` · <span class="tc-${v[0] || ''}">${v[1]}</span>` : ''}${Number.isFinite(x.c.diffR) ? ' · ' + fmtR(x.c.diffR) : ''}</small></div>`;
+    return `<div class="item ${itemCls(x.t)}" role="button" tabindex="0" data-eopen="${x.t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(x.t.tInstrument || '—')} · ${dirHtml(x.t)}</b><span class="badge">${jRes(x.t)}${money() && Number.isFinite(jR(x.t)) ? ` · ${sg(+p.toFixed(0))} ${cuS()}` : ''}</span></div><small>${esc(emHowLabel(x.st.how) || 'Clôture ?')}${Number.isFinite(x.c.exitPctTP) && ['manual', 'trail', 'be'].includes(x.st.how) && x.c.exitR > 0 ? ' · ' + pctTxt(x.c.exitPctTP) + ' du TP' : ''}${v ? ` · <span class="tc-${v[0] || ''}">${v[1]}</span>` : ''}${Number.isFinite(x.c.diffR) ? ' · ' + fmtR(x.c.diffR) : ''}</small></div>`;
   }).join('');
-  const r1 = v => (v > 0 ? '+' : '') + v.toFixed(1).replace('.', ',') + ' R';
+  const r1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(1).replace('.', ',') + ' R';
   const cutTP = D.filter(x => x.st.afterM === 'tp').length, cutSL = D.filter(x => x.st.afterM === 'sl').length, reread = D.filter(x => x.st.afterM).length;
   const sR = sum(secR), mR = sum(misR), mxD = Math.max(sR, -mR, 0.1);
   const hero = rated.length ? `<div class="xs-hero ${netR > 0.05 ? 'ok' : netR < -0.05 ? 'bad' : ''}"><small>Tes sorties à la main · bilan</small><b>${netR > 0.05 || netR < -0.05 ? r1(netR) : '≈ 0 R'}</b><span>${netR > 0.05 ? `Tes interventions t’ont <b>rapporté</b> par rapport à laisser faire ton stop et ton TP${uIn}.` : netR < -0.05 ? `Tes interventions t’ont <b>coûté</b> par rapport à laisser faire ton stop et ton TP${uIn}. Laisse davantage travailler ton plan.` : 'Tes interventions n’ont presque rien changé : autant laisser travailler ton plan.'}</span>
@@ -537,13 +537,13 @@ function exitStatsHtml(done) {
     `<div class="esub">Comment tu clôtures</div>${stack}` +
     (D.length ? `<div class="esub">Quand tu sors à la main</div><div class="sh-grid">
       <div class="sh-t ${rated.length ? tone3(pct(right.length, rated.length)) : ''}"><small>Le marché t’a donné raison</small><b>${rated.length ? `${right.length} fois sur ${rated.length}` : '—'}</b><span>${reread} sur ${D.length} relues après coup</span></div>
-      <div class="sh-t"><small>Coupées, puis TP touché</small><b class="${cutTP ? 'tc-bad' : 'tc-ok'}">${cutTP}</b><span>trade${cutTP > 1 ? 's' : ''} gagnant${cutTP > 1 ? 's' : ''} écourté${cutTP > 1 ? 's' : ''}</span></div>
-      <div class="sh-t"><small>Coupées, puis stop touché</small><b class="${cutSL ? 'tc-ok' : ''}">${cutSL}</b><span>bonne${cutSL > 1 ? 's' : ''} sortie${cutSL > 1 ? 's' : ''} : la perte évitée</span></div>
+      <div class="sh-t"><small>Coupées, puis objectif atteint</small><b class="${cutTP ? 'tc-bad' : 'tc-ok'}">${cutTP}</b><span>${cutTP ? `${cutTP > 1 ? 'positions gagnantes écourtées' : 'position gagnante écourtée'}` : 'aucune écourtée'}</span></div>
+      <div class="sh-t"><small>Coupées, puis stop touché</small><b class="${cutSL ? 'tc-ok' : ''}">${cutSL}</b><span>${cutSL ? `bonne${cutSL > 1 ? 's' : ''} sortie${cutSL > 1 ? 's' : ''} : la perte évitée` : 'pas encore arrivé'}</span></div>
       <div class="sh-t"><small>En gain, tu sors à</small><b>${Number.isFinite(aPctTP) ? pctTxt(aPctTP) : '—'}</b><div class="sh-bar"><i class="${Number.isFinite(aPctTP) && aPctTP >= 80 ? 'ok' : 'bad'}" style="width:${Number.isFinite(aPctTP) ? Math.min(100, Math.round(aPctTP)) : 0}%"></i></div><span>de ton TP, en moyenne${Number.isFinite(aPctSL) ? ` · en perte : ${pctTxt(aPctSL)} du chemin vers ton stop` : ''}</span></div>
     </div>` : '') +
     (prot.length ? `<div class="esub">Protection de tes gains</div><div class="xs-prs">${prot.map(pRow).join('')}</div>` : '') +
     '<details class="ev-more"><summary>Détail des sorties : suiveur, stop et TP auto, par type, dernières</summary>' + (trHY.length ? `<div class="esub">Stop suiveur</div><div class="kpis">${kpi('Déclenché en moyenne à', trP.length ? pctTxt(avg(trP)) + ' du TP' : '—', trR.length ? 'soit ' + fmtR(avg(trR)) : '', trP.length ? (avg(trP) >= 60 ? 'ok' : 'warn') : '')}${kpi('Déclenchés', `${trHY.length}/${trY.length}`, 'parmi les suiveurs posés', '')}</div>` : '') +
-    (slA.length || tpA.length ? `<div class="esub">Stop et TP automatiques</div><div class="kpis">${slA.length ? kpi('Stops chassés', `${slHunt.length}/${slA.length}`, 'TP touché après le stop', slHunt.length ? 'bad' : 'ok') + kpi('Stops justifiés', `${slOk.length}/${slA.length}`, 'le prix a continué contre moi', '') : ''}${tpA.length ? kpi('TP dépassés ensuite', `${tpRun.length}/${tpA.length}`, tpExtra.length ? 'potentiel moy. ' + fmtR(avg(tpExtra)) : '', tpRun.length > tpBack.length ? 'warn' : '') + kpi('TP bien placés', `${tpBack.length}/${tpA.length}`, 'retournement après le TP', tpBack.length ? 'ok' : '') : ''}</div>` : '') +
+    (slA.length || tpA.length ? `<div class="esub">Stop et TP automatiques</div><div class="kpis">${slA.length ? kpi('Stops chassés', `${slHunt.length} sur ${slA.length}`, 'objectif atteint après le stop', slHunt.length ? 'bad' : 'ok') + kpi('Stops justifiés', `${slOk.length} sur ${slA.length}`, 'le prix a continué contre moi', '') : ''}${tpA.length ? kpi('TP dépassés ensuite', `${tpRun.length} sur ${tpA.length}`, tpExtra.length ? 'potentiel moy. ' + fmtR(avg(tpExtra)) : '', tpRun.length > tpBack.length ? 'warn' : '') + kpi('TP bien placés', `${tpBack.length} sur ${tpA.length}`, 'retournement après le TP', tpBack.length ? 'ok' : '') : ''}</div>` : '') +
     (byHow ? `<div class="esub">Résultat moyen par type de clôture</div>${byHow}` : '') +
     (last ? `<div class="esub">Dernières sorties</div>${last}` : '') + '</details>';
 }

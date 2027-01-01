@@ -291,7 +291,7 @@ function ctHuman(e) {
   const raw = String((e && (e.code || '')) + ' ' + (e && e.message || '')).trim(), m = (e && e.message) || 'erreur inconnue';
   if (e && e.dead) return 'cTrader a coupé la session : je me reconnecte.';
   if (/CANT_ROUTE|cannot route|SERVER_IS_UNDER_MAINTENANCE|maintenance/i.test(raw))
-    return `🛠 Serveur de trading injoignable : cTrader ou ton broker est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
+    return `🛠 Serveur de trading injoignable : cTrader ou ton courtier est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
   if (/Connexion fermée|impossible|timeout|délai|network|Failed to fetch/i.test(raw))
     return `📶 Connexion à cTrader interrompue : réseau faible ou serveur indisponible. Réessaie dans un moment. (${m})`;
   return m;

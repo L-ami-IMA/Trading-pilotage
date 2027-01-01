@@ -37,7 +37,7 @@ with sync_playwright() as pw:
         ctx.set_offline(True); p.locator('#lane-ct .ct-now').tap(); p.wait_for_timeout(1500); c=q(); T(f'{w} : sans réseau, elle n’est pas restée bloquée',not c['busy'] and not c['off'] and 'Synchro' in c['t'],c); ctx.close()
     # ---------- pause : « 0/2 conformes » sous « tes 4 derniers trades » se lisait comme une erreur
     ctx,p,e=opened(b,'matin'); p.tap('[data-hm-act=state]'); p.wait_for_timeout(200); p.tap('#hState [data-l="8"]'); p.wait_for_timeout(1000); W=lambda n,sc,ok:p.evaluate("([n,sc,ok])=>{window.tiltCost=()=>({n,sc,ok,r:-1.23});const d=document.createElement('div');d.innerHTML=pauseSasHtml();const x=d.querySelector('.sas-cost');return [x.querySelector('b').textContent,x.classList.contains('bad')]}",[n,sc,ok])
-    for x,r in (((4,2,0),['0 conforme sur 2 jugés',True]),((4,2,2),['2 conformes sur 2 jugés',False]),((4,1,1),['1 conforme sur 1 jugé',False]),((4,4,3),['3 conformes sur 4',True]),((4,0,0),['Pas encore jugés',False])): T(f'pause : {r[0]}, rouge = {r[1]}',W(*x)==r,W(*x))
+    for x,r in (((4,2,0),['aucune sur 2 jugées dans tes règles',True]),((4,2,2),['2 sur 2 jugées dans tes règles',False]),((4,1,1),['1 sur 1 jugée dans tes règles',False]),((4,4,3),['3 sur 4 dans tes règles',True]),((4,0,0),['Pas encore jugées',False])): T(f'pause : {r[0]}, rouge = {r[1]}',W(*x)==r,W(*x))
     p.evaluate("()=>{tiltCost=()=>({n:4,sc:2,ok:0,r:-1.23});document.querySelector('#pauseSasH').innerHTML=pauseSasHtml()}"); p.wait_for_timeout(300)
     for w in (412,320): p.set_viewport_size({'width':w,'height':915}); p.wait_for_timeout(200); q=p.locator('.sas-cost'); q.scroll_into_view_if_needed(); q.screenshot(path=f'coupe-pause{w}.png')
     ctx.close()

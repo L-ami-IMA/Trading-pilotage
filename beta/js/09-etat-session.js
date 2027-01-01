@@ -47,7 +47,7 @@ function pvAudit() {
 }
 function pvAuditHtml() {
   const A = pvAudit();
-  if (!A.length) return '<p class="st-n">Contrôle automatique : dès 2 trades sortis au stop de départ sur un instrument, l’appli vérifie que ta perte réelle correspond au risque affiché.</p>';
+  if (!A.length) return '<p class="st-n">Contrôle automatique : dès 2 positions sorties au stop de départ sur un instrument, l’appli vérifie que ta perte réelle correspond au risque affiché.</p>';
   return `<div class="pva">${A.map(a => {
     const x = String(+a.med.toFixed(2)).replace('.', ',');
     if (a.n < 2) return `<div class="pva-r"><b>${esc(a.k)}</b><span>1 stop seulement : contrôle à partir de 2.</span></div>`;
@@ -166,14 +166,14 @@ function tiltCost() {
   return { n: done.length, pnl, r, wr: Math.round(100 * done.filter(t => Number(t.close.pnl) > 0).length / done.length), sc: sc.length, ok: sc.filter(t => processScore(t).n === 5).length };
 }
 /* « 0/2 conformes » sous « tes 4 derniers trades » se lisait comme une erreur (30/12) : un trade sans bilan n'est pas encore jugé, on le dit */
-const confTxt = (ok, sc, n) => `${ok} conforme${ok > 1 ? 's' : ''} sur ${sc}${sc < n ? ` jugé${sc > 1 ? 's' : ''}` : ''}`;
+const confTxt = (ok, sc, n) => `${ok || 'aucune'} sur ${sc}${sc < n ? ` jugée${sc > 1 ? 's' : ''}` : ''} dans tes règles`;
 function pauseSasHtml() {
   const lp = pauseLeft(), ll = lossPauseLeft(), left = Math.max(lp, ll);
   if (!left) return '';
   const tot = lp >= ll ? cfgN('pause') : cfgN('lossPause'), pr = Math.max(0, Math.min(1, left / tot)), Rr = 52, C = 2 * Math.PI * Rr;
   const c = tiltCost();
   /* ce que ces moments t'ont coûté : en discipline d'abord, le R ensuite, jamais l'argent */
-  const cost = c ? `<div class="sas-cost ${c.ok < c.sc ? 'bad' : ''}"><small>Tes ${c.n} dernier${c.n > 1 ? 's' : ''} trade${c.n > 1 ? 's' : ''} pris en état chaud ou juste après une perte</small><b>${c.sc ? confTxt(c.ok, c.sc, c.n) : 'Pas encore jugés'}</b><span>${fmtR(c.r)} au total</span></div>`
+  const cost = c ? `<div class="sas-cost ${c.ok < c.sc ? 'bad' : ''}"><small>${c.n > 1 ? `Tes ${c.n} dernières positions prises` : 'Ta dernière position prise'} en état chaud ou juste après une perte</small><b>${c.sc ? confTxt(c.ok, c.sc, c.n) : 'Pas encore jugées'}</b><span>${fmtR(c.r)} au total</span></div>`
     : '<p class="hint" style="margin:8px 0 0;text-align:center">Pas encore d’historique en état chaud : chaque pause respectée construit le tien.</p>';
   return `<div class="sas">
     <div class="sas-breath"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${Rr}" class="sb-bg"/><circle cx="60" cy="60" r="${Rr}" class="sb-fg" stroke-dasharray="${(C * pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
@@ -293,7 +293,7 @@ function lossStreakAt(at, exId) {
 /* Limites revérifiées au moment même de l'exécution (une fiche préparée plus tôt ne les contourne pas).
    t doit porter l'entrée, le lot et le stop RÉELS. atTs = heure de l'entrée : pour une saisie après coup,
    seuls les événements antérieurs à l'entrée comptent ; ce qui ne peut pas être situé va dans .notes (« non vérifiable »).
-   L'app ne bloque pas le broker : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
+   L'app ne bloque pas le courtier : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
 function execBreaches(t, atTs, liveOpt) {
   /* temps réel = déclaré par l'appelant (bouton « j'entre maintenant »), jamais déduit d'une fenêtre de temps :
      une saisie après coup, même de 20 min, ne voit que ce qui précède son heure d'entrée */
@@ -338,7 +338,7 @@ function execGate(br, el) {
   else toast(`À vérifier : ${br.notes.join(' ; ')}. Corrige si tu peux. Déjà entré ? Touche à nouveau pour enregistrer quand même.`, true);
   return false;
 }
-function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le broker ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
+function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le courtier ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
 function breachPatch(br, at) {
   const ev = [];
   if (br.length) ev.push({ date: at, label: 'Entrée hors limites · VIOLATION : ' + br.join(', ') });

@@ -251,7 +251,7 @@ function cfStats() {
     else if (F.tr) add(fpNiv(F) ? 'Retour vers un niveau' : FX_TRN[F.tr].replace(/^./, x => x.toUpperCase()), D.filter(x => x[1].tr === F.tr && fpNiv(x[1]) === fpNiv(F)).map(x => x[0]));
   }
   if (c && c.v2 && c.done) { const V = D.filter(x => x[1].v === 2); if (FP_PLAY[F.play]) add(FP_PLAY[F.play], V.filter(x => x[1].play === F.play).map(x => x[0])); if (fpD(F, 'sr').n) add(`Support, ${FP_ORD[fpD(F, 'sr').n]} passage`, V.filter(x => (x[1].el || []).includes('sr') && fpD(x[1], 'sr').n === fpD(F, 'sr').n).map(x => x[0])); if (c.vd === 'o') add('Tes exceptions', V.filter(x => x[1].exc).map(x => x[0])); }
-  else if (pr) add(`Avantage ${((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : '').toLowerCase()}`, done.filter(t => t.tProba === pr));
+  else if (pr) add(((PROBA[pr] || [])[1] || pr).replace(/^\S+\s/, m => /[a-zà-ÿ]/i.test(m) ? m : ''), done.filter(t => t.tProba === pr));
   const a = acts[0]; if (a && actAge() <= cfgN('fresh')) { const st = isRed(a) ? 'hot' : stTense(a) ? 'tense' : 'calm'; add({ calm: 'Quand tu es calme', tense: 'Quand tu es tendu', hot: 'Quand tu es chaud' }[st], done.filter(t => stateOf(t) === st)); }
   if (riskContext(Date.now(), '').length) add('Juste après une perte ou une frustration', done.filter(t => riskContext(entryTs(t), t.id).length));
   [...$('tSelfP').querySelectorAll('.chip.on')].forEach(b => add(selfTx(b), done.filter(t => (t.tSelf || []).includes(b.dataset.self))));

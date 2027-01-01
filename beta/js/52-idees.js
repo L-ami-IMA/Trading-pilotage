@@ -66,7 +66,7 @@ function idLane() {
   const L = idLive(), alive = L.filter(o => !o.dead), n = k => alive.filter(o => o.st === k).length, C = alive.find(o => o.st === 'came'), P = alive.find(o => o.st === 'prep'), H = alive.find(o => o.r && rsHot(o.r));
   const one = o => `${o.inst || '—'} ${idArw(o.dir)}`.trim();
   const sub = H ? `${one(H)} en réserve : à toi de répondre` : C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${n('armed') > 1 ? n('armed') + ' attendent' : 'Une attend'} le prix, rien à faire` : n('res') ? `${n('res') > 1 ? n('res') + ' en réserve' : 'Une en réserve'}, rien à faire` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
-  return ['idee', 'target', L.length > 1 ? 'Tes idées' : 'Ton idée', sub, H || C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), H || n('came') + n('prep') + n('opp') ? 1 : 0];
+  return ['idee', 'target', L.every(o => o.t) && L.length ? L.length > 1 ? 'Tes entrées en attente' : 'Ton entrée en attente' : L.some(o => o.t) ? 'Tes idées et tes entrées' : L.length > 1 ? 'Tes idées' : 'Ton idée', sub, H || C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), H || n('came') + n('prep') + n('opp') ? 1 : 0];
 }
 /* les bougies viennent d'arriver : l'Accueil se met à jour, sans refermer ce qu'il est en train de remplir */
 function idRefresh() { if (!$('hTodo').querySelector('.xc-panel:not(.hide)')) renderHome(); }

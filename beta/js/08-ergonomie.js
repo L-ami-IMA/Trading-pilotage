@@ -200,7 +200,7 @@ document.addEventListener('paste', async e => {
   e.preventDefault();
   newT.push(...await processImages(files, 'before'));
   renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
-  toast(files.length + ' capture(s) collée(s).');
+  toast(plur(files.length, 'capture') + (files.length > 1 ? ' collées.' : ' collée.'));
 });
 
 let rz, rzW = innerWidth;

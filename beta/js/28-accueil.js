@@ -281,7 +281,7 @@ function hmOpenFor(id) { if (id && ML.h !== id && hmLiveL().some(t => t.id === i
 function hmProgHtml() {
   const X = expoLadder(); if (!X) return '';
   if (!X.next) return `<div class="hg"><div class="hg-h"><b>Palier maximum : ${fpct(X.pct)}</b></div></div>`;
-  return `<button type="button" class="hg" data-exi aria-label="${X.streak} trades propres sur ${EXPO_N}. Toucher pour les règles"><span class="hg-h"><b>${X.streak}<small> sur ${EXPO_N} trades propres</small></b><span>${fpct(X.pct)}<em>${hmIc('go')}</em><strong>${fpct(X.next)}</strong></span></span>
+  return `<button type="button" class="hg" data-exi aria-label="${X.streak} positions propres sur ${EXPO_N}. Toucher pour les règles"><span class="hg-h"><b>${X.streak}<small> sur ${EXPO_N} positions propres</small></b><span>${fpct(X.pct)}<em>${hmIc('go')}</em><strong>${fpct(X.next)}</strong></span></span>
     <span class="hg-b">${Array.from({ length: EXPO_N / 5 }, (_, g) => `<span>${[0, 1, 2, 3, 4].map(i => `<i class="${g * 5 + i < X.streak ? 'on' : ''}"></i>`).join('')}</span>`).join('')}</span>${X.nSmall ? `<span class="hg-n">${plur(X.nSmall, 'petite mise', 'petites mises')} sans effet : il faut ${jEur(X.min)} exposés pour compter</span>` : ''}</button>`;
 }
 const HM_WD = { ok: ['tenu', '<path d="m6.500 12.500 3.700 3.700 7.500-8.500"/>'], bad: ['écart', '<path d="m7.500 7.500 9 9M16.500 7.500l-9 9"/>'], wait: ['en cours', '<path d="M12 7v5.500l3.500 2"/>'], rest: ['repos', '<path d="M8 12h8"/>'] };
@@ -318,7 +318,7 @@ function hmCapHtml() {
   else out.push(`<button type="button" class="hc warn" onclick="goCommit()"><small>Ta règle du moment</small><b>${cm ? esc(cm) : 'À fixer'}</b><span>Une seule règle à tenir</span></button>`);
   if (nS.n) out.push(`<button type="button" class="hc ok" data-hm-act="nvevo"><small>Envies laissées passer</small><b>${nS.pass} sur ${nS.n}</b><span>Ces 7 derniers jours</span></button>`);
   if (r.n && !(ruleAcq('prep') && r.prep === r.n)) { const pc = Math.round(100 * r.prep / r.n), C = 2 * Math.PI * 15; out.push(`<div class="hc ${pc >= 80 ? 'ok' : 'bad'}"><small>Préparées avant d’entrer</small><div class="hc-p"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle cx="18" cy="18" r="15" class="v" stroke-dasharray="${(C * pc / 100).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 18 18)"/></svg><b>${r.prep}<small> sur ${r.n}</small></b></div><span>Tes dernières positions</span></div>`); }
-  if (w) out.push(`<div class="hc wide warn"><small>Ton point faible sur 30 jours</small><b>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))}</b><span>${w.n} cas sur ${w.total}</span></div>`);
+  if (w) out.push(`<div class="hc wide warn"><small>Ton point faible sur 30 jours</small><b>${esc(w.label.charAt(0).toUpperCase() + w.label.slice(1))}</b><span>${w.n} fois sur ${w.total}</span></div>`);
   if (xi && xi.drift) out.push(`<div class="hc wide bad"><small>Dérive d’exposition</small><b>+${Math.round((xi.ratio - 1) * 100)} % de risque</b><span>Tes 5 dernières positions : ${xi.last} contre ${xi.med} d’habitude.</span></div>`);
   return `<div class="hc-g">${out.join('')}</div>`;
 }

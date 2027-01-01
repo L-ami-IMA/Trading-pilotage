@@ -114,7 +114,7 @@ function reviewCard(t) {
   if (st === 'how') {
     const c = exitCalc(emCtxT(t), {}), near = (a, b) => Number.isFinite(a) && Number.isFinite(b) && Math.abs(a - b) <= 0.03;
     const sug = !Number.isFinite(c.exitR) ? '' : near(c.exitR, c.rTP) ? 'tp' : near(c.exitR, -1) ? 'sl' : near(c.exitR, 0) ? 'be' : 'manual';
-    q = 'Comment s’est-elle clôturée ?' + (em.howAsk ? ' <small class="hint">Sortie trop proche d’un de tes niveaux pour que l’app tranche seule.</small>' : ''); key = 'how'; step = '1/2';
+    q = 'Comment s’est-elle clôturée ?' + (em.howAsk ? ' <small class="hint">Sortie trop proche d’un de tes niveaux pour que l’appli tranche seule.</small>' : ''); key = 'how'; step = '1/2';
     opts = emHows(gfHx(t)).map(([v, l]) => [v, l, v === sug]);
   } else {
     key = afterKeyOf(em.how); step = '2/2';
@@ -124,7 +124,7 @@ function reviewCard(t) {
   const ca = t.closedAt || t.tExecAt || t.tDate;
   return `<div class="item rv ${itemCls(t)}" data-rv="${t.id}">
     <div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || 'Sans instrument')} · ${dirHtml(t)}</b>${statusBadgeCore(t)}</div>
-    <small>Clôturée ${esc(ago(ca))}${S2(t.tExitActual) ? ' · sortie ' + esc(t.tExitActual) : ''}${em.how && st === 'after' ? ' · ' + esc(emHowLabel(em.how)) : ''}</small>
+    <small>Clôturée ${esc(ago(ca))}${S2(t.tExitActual) ? ' · sortie ' + esc(pxTxt(t.tExitActual)) : ''}${em.how && st === 'after' ? ' · ' + esc(emHowLabel(em.how)) : ''}</small>
     <div class="rv-q"><span class="rv-step">${step}</span>${q}</div>
     <div class="eseg">${opts.map(([v, l, s]) => `<button type="button" data-rv-set="${key}:${v}" class="${s ? 'sug' : ''}">${l}</button>`).join('')}</div>${opts.some(o => o[2]) ? '<small class="hint" style="display:block;margin-top:5px">💡 Bordure dorée : suggéré d’après ton prix de sortie.</small>' : ''}
     ${ctWatchHtml(t)}
@@ -135,9 +135,9 @@ const S2 = v => String(v ?? '').trim();
 function reviewIntro(p) {
   const pct = p.n ? Math.round(p.done / p.n * 100) : 0;
   const teaser = p.man < 3
-    ? `Encore <b>${3 - p.man}</b> sortie(s) manuelle / suiveur / BE relue(s) pour savoir si tes interventions te <b>rapportent ou te coûtent</b>.`
+    ? `Encore <b>${plur(3 - p.man, 'sortie')}</b> à la main, au suiveur ou à break even à relire pour savoir si tes interventions te <b>rapportent ou te coûtent</b>.`
     : `Ce mois, tes interventions sur les sorties : <b class="${p.net > 0.05 ? 'tc-ok' : p.net < -0.05 ? 'tc-bad' : ''}">${fmtR(p.net)}</b> par rapport à laisser faire ton plan.`;
-  return `<div class="rv-prog">📊 ${teaser}<div class="bt"><i class="b-${pct >= 80 ? 'ok' : pct >= 50 ? 'warn' : 'bad'}" style="width:${pct}%"></i></div><small class="hint">${p.done}/${p.n} sorties relues sur ${RV_DAYS} jours · 2 touches par position</small></div>`;
+  return `<div class="rv-prog">📊 ${teaser}<div class="bt"><i class="b-${pct >= 80 ? 'ok' : pct >= 50 ? 'warn' : 'bad'}" style="width:${pct}%"></i></div><small class="hint">${p.done ? `${p.done} sur ${p.n} ${p.done > 1 ? 'relues' : 'relue'}` : 'Aucune encore relue'} en ${RV_DAYS} jours</small></div>`;
 }
 function rvVerdict(c) {
   const d = Number.isFinite(c.diffR) ? ' ' + fmtR(c.diffR) : '';

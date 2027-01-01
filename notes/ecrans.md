@@ -30,6 +30,17 @@
   · MOTS : « Stop » partout, plus « SL » (« TP » reste) ; « Plan respecté ? Oui / En partie / Non » aux trois endroits ; « Lecture gardée, sans niveaux » aux quatre ; « Support ou résistance », « Triangle ou biseau » ; « Version courte » et non « Contexte calme » dans la Confrontation (l'en-tête pouvait dire « 2 situations » juste au-dessus). Stop, Entrée, Objectif dans cet ordre aussi pour les idées de l'Accueil et les ordres qui attendent.
   · AFFICHAGE : barre de Préparer qui sortait de l'écran sur une fiche rouverte ; « Annuler » du graphique posé sur la liste des marchés ; consigne posée sur « Vue D1 » ; « Touche une tendance » dans l'étape Trade ; € et milliers manquants ; « 27 % » dit de quoi.
 
+- COMPTER SANS MENTIR (01/01, sa capture : une perte propre, et « 0/1 position gagnante » juste au-dessus). Essai : `tests/retrouver.py`, rejoué avec zéro, une, plusieurs positions.
+  · Zéro se dit « aucune », une seule dit ce qu'elle est (`winTxt`, 01-base). Jamais « 0/1 », « 0 gagnante », « (s) ». Une gagnante = `jUp` PARTOUT (le R d'abord), pas le montant.
+  · Page d'une idée qui a donné UNE position : plus de résumé, la ligne suffit. Étiquette « Devenue une position », bouton « Préparer une autre position » (avant : « C'est arrivé » et « Préparer maintenant »).
+  · On compte des POSITIONS (« 8 sur 20 positions propres »), on PARLE d'un trade (« ce trade », « 100 € par trade »). « Dans tes règles » partout, plus « conforme » pour une position.
+  · Une règle que rien n'a encore jugée : barre grise (elle était rouge) et pas « Tes 5 règles tiennent » tant que des bilans manquent.
+  · Objectif atteint puis prix plus loin = « Objectif atteint », plus « Coupé trop tôt » (`tkOf`, clé `tp`).
+  · Entrée dépassée par le prix : « Pas prise » est le bouton plein, « Passer l'ordre » s'efface. Il marche toujours.
+  · Évolution, détail des sorties : en R ; l'argent seulement si « Montrer les montants en argent » est allumé, toujours avec sa devise.
+  · « 1er janvier » : `toLocaleDateString` et `toLocaleString` en 'fr-FR' sont corrigés dans 01-base. Une date d'événement = `evWhen`. Un négatif s'écrit « − », jamais « - » (`frN`).
+  · « l'appli », « courtier », « avantage » (plus « proba »).
+
 ## Le « ? » et le guide
 
 - LE GUIDE (30/12, sa demande du 29/12 : « une partie bien intégrée et une partie hors app avec des explications et des captures »). Deux niveaux, jamais mélangés :

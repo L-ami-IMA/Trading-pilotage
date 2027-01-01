@@ -1,6 +1,7 @@
 """Cohérence du 01/01 : revenir là d'où l'on vient en un seul retour, des réponses pas enregistrées jamais perdues, une fiche pas encore prise sans « bilan », une barre qui ne dépasse pas,
 les mêmes mots et les mêmes chiffres d'un écran à l'autre."""
 from base import *
+import re,json
 R=[]
 def T(n,c,x=''): R.append(bool(c)); print(('OK   ' if c else 'ECHEC ')+n,'' if c else x)
 src=lire('journal.py'); RICH=src[src.index('RICH="""')+8:]; RICH=RICH[:RICH.index('"""')]
@@ -43,5 +44,19 @@ with sync_playwright() as pw:
         # ---- mêmes chiffres, mêmes mots
         J("go('backup')"); q=p.evaluate("[dayStopLine(),$('setDraw').innerText.replace(/\\s/g,' ')]"); T(f'{w} : Réglages dit aussi la ligne d’arrêt d’aujourd’hui',f'−{round(q[0])} ' in q[1],q)
         J("go('activation')"); mal=p.evaluate("""()=>{const o=[];for(let v=0;v<=10;v++){const i=$('actRange'),u=$('actUrgeRange');i.value=v;u.value=0;i.dispatchEvent(new Event('input',{bubbles:true}));const s=document.querySelector('[data-en=actRange] .en-k .on'),w=$('actWord').textContent;const k={Calme:'calme',Froid:'froid',Tendu:'tendu',Chaud:'hors de moi'}[w];if(!s||s.textContent!==k)o.push([v,w,s&&s.textContent])}return o}"""); T(f'{w} : Mon état : le mot allumé est celui du titre, de 0 à 10',not mal,mal)
+        # ---- compter sans mentir (sa capture du 01/01 : une perte propre, et « 0/1 position gagnante »)
+        idee=lambda L:J("(()=>{const a=analyses.find(a=>a.aOppEntry),c=trades.filter(isClosed);trades.forEach(t=>{t.links=(t.links||[]).filter(x=>x!==a.id)});%s.forEach(i=>{c[i].links=[a.id]});go('analyses');showA(a.id)})()"%json.dumps(L))
+        P=p.evaluate("trades.filter(isClosed).map((t,i)=>[i,jUp(t)]).filter(x=>x[1]<0).map(x=>x[0])"); G=p.evaluate("trades.filter(isClosed).map((t,i)=>[i,jUp(t)]).filter(x=>x[1]>0).map(x=>x[0])")
+        idee(P[:1]); x=p.inner_text('#aDetail'); T(f'{w} : une seule position, perdante : jamais « gagnante », et la ligne suffit','gagnante' not in x and not p.locator('#aDetail .rmkt').count(),x[-400:])
+        T(f'{w} : l’idée a donné une position : elle le dit, et le bouton aussi','Devenue une position' in x and 'Préparer une autre position' in x and 'Niveaux posés' not in x and 'maintenant' not in x,x)
+        idee(P[:2]); x=p.inner_text('#aDetail .rmkt'); T(f'{w} : deux perdantes : « Aucune gagnante sur 2 »',x.startswith('Aucune gagnante sur 2'),x)
+        idee([P[0],G[0]]); x=p.inner_text('#aDetail .rmkt'); T(f'{w} : une de chaque : « 1 gagnante sur 2 »',x.startswith('1 gagnante sur 2'),x)
+        T(f'{w} : 0, 1, plusieurs : les mots justes',p.evaluate("[winTxt(0,1),winTxt(1,1),winTxt(0,1,0),winTxt(0,3),winTxt(1,3),winTxt(2,3)]")==['perdante','gagnante','nulle','aucune gagnante sur 3','1 gagnante sur 3','2 gagnantes sur 3'])
+        T(f'{w} : « 1er janvier », et pas de secondes dans l’historique',p.evaluate("[new Date(2027,0,1,9).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),new Date(2027,0,11,9).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}),/:\\d\\d:/.test(evWhen(new Date()))]")==['1er janvier','11 janvier',False])
+        J("go('journal')"); tx=''
+        for g in ("go('home')","go('journal');jGo('done')","go('evolution');document.querySelector('#eTabs [data-etab=stats]').click();document.querySelectorAll('#evolution details').forEach(x=>x.open=true)","go('evolution');document.querySelector('#eTabs [data-etab=disc]').click()"): J(g); tx+=p.evaluate("document.querySelector('.page.active').innerText")+'\n'
+        mal=re.findall(r'.{0,20}(?:\b0/\d+ \w+|\b0 (?:position|gagnante|conforme)s?\b|(?<![\w−])-\d|\(s\)|Invalid|undefined|NaN|\d trades?\b).{0,20}',tx); T(f'{w} : Accueil, Journal, Évolution : ni « 0 gagnante », ni tiret pour moins, ni « (s) »',not mal,mal[:6])
+        # une règle pas encore jugée n'est ni tenue ni cassée
+        J("(()=>{trades.forEach(t=>{if(isClosed(t))t.close={...t.close,plan:''}});dataRev++;renderAll();go('evolution');document.querySelector('#eTabs [data-etab=disc]').click()})()"); q=p.evaluate("[document.querySelector('#evRTop').innerText,document.querySelectorAll('#evRTop .er-b.nul').length]"); T(f'{w} : bilans pas faits : pas « Tes 5 règles tiennent », barre neutre','Tes 5 règles tiennent' not in q[0] and q[1]==1,q)
         T(f'{w} : aucune erreur',not e,e[:3]); ctx.close()
     b.close(); print(sum(R),'/',len(R)); sys.exit(0 if all(R) else 1)

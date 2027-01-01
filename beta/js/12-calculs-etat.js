@@ -48,7 +48,7 @@ function stateOf(t) {
   return k === 'cold' ? 'calm' : k;
 }
 const STATE_LU = () => ({ calm: [2, 1], tense: [6, 5], hot: [Math.max(8, cfgN('red')), 7] });
-var PROBA = { high: ['ok', '📈 Forte proba'], mid: ['', '⚖️ Proba moyenne'], low: ['warn', '📉 Faible proba'], casino: ['bad', '🎲 Casino 50/50'] };
+var PROBA = { high: ['ok', '📈 Avantage fort'], mid: ['', '⚖️ Avantage moyen'], low: ['warn', '📉 Avantage faible'], casino: ['bad', '🎲 Casino, 50/50'] };
 function prepBadge(t) {
   let out = '';
   if (t.source === 'retro') {
@@ -218,8 +218,8 @@ function ckTilesHtml(on, attr) {
 /* la réponse neutre de « Mon état » (28/12) : seule, elle décoche les autres */
 const ckNoneHtml = () => `<button type="button" class="ck-t ck-none" data-none aria-pressed="false"><i>${moIc('calm')}</i><span>Rien de spécial</span></button>`;
 function ckWhyHtml(on) {
-  const why = on.map(t => { const u = TAG_UI[t]; if (!u) return ''; const st = trigStats(t); return `<div class="ck-why${TRIG_RISK.includes(t) ? ' risk' : ''}"><b>${esc(u[1])}</b><span>${esc(u[2])}</span>${st ? `<small>Après « ${esc(u[1].toLowerCase())} », tes ${st.n} dernières positions : <b class="${st.ok === st.n ? 'tc-ok' : 'tc-bad'}">${st.ok}/${st.n} conformes</b>.</small>` : ''}</div>`; }).join('');
-  const seq = on.some(t => TRIG_RISK.includes(t)) ? `<div class="ck-seq">Séquence à risque pendant ${cfgN('recMin')} min : l’app exigera un avantage fort et refusera les trades « faible avantage » sans justification écrite.</div>` : '';
+  const why = on.map(t => { const u = TAG_UI[t]; if (!u) return ''; const st = trigStats(t); return `<div class="ck-why${TRIG_RISK.includes(t) ? ' risk' : ''}"><b>${esc(u[1])}</b><span>${esc(u[2])}</span>${st ? `<small>Après « ${esc(u[1].toLowerCase())} », tes ${st.n} dernières positions : <b class="${st.ok === st.n ? 'tc-ok' : 'tc-bad'}">${st.ok || 'aucune'} dans tes règles</b>.</small>` : ''}</div>`; }).join('');
+  const seq = on.some(t => TRIG_RISK.includes(t)) ? `<div class="ck-seq">Séquence à risque pendant ${cfgN('recMin')} min : l’appli exigera un avantage fort et refusera les trades « faible avantage » sans justification écrite.</div>` : '';
   return why + seq;
 }
 function relDetailHtml() {

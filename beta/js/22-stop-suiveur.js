@@ -94,7 +94,7 @@ async function trailSimRun(all) {
   try { c && c.close(); } catch { }
   prev.at = new Date().toISOString(); await dbPut('meta', prev).catch(() => { });
   trailRun = null; renderTrail();
-  toast(err ? 'Stop suiveur : ' + err : `🪜 ${plur(todo.length, 'trade')} rejoué${todo.length > 1 ? 's' : ''}.`, !!err);
+  toast(err ? 'Stop suiveur : ' + err : `🪜 ${plur(todo.length, 'position')} rejouée${todo.length > 1 ? 's' : ''}.`, !!err);
 }
 async function renderTrail() {
   const box = $('eTrail'); if (!box) return;
@@ -105,9 +105,9 @@ async function renderTrail() {
   const eligible = trades.filter(t => isClosed(t) && trailInputs(t)).length;
   const head = ''; /* le titre est sur la ligne repliable (31-evolution.js) */
   if (trailRun) { box.innerHTML = `${head}<div class="ts-run"><span class="sx-spin"></span><span>Rejeu avec cTrader… <b>${trailRun.done}/${trailRun.total}</b></span><div class="sh-bar"><i class="ok" style="width:${trailRun.total ? Math.round(100 * trailRun.done / trailRun.total) : 0}%"></i></div></div>`; return; }
-  if (!ct) { box.innerHTML = `${head}<div class="ctw warn"><div><b>🔌 cTrader n’est pas connecté sur cette app</b><span>${rows.length ? `Tes derniers résultats (${plur(rows.length, 'trade')}) sont gardés, mais rejouer demande cTrader. ` : ''}Tes accès cTrader ne sont jamais copiés dans les sauvegardes : après une restauration ou sur une nouvelle version ouverte ailleurs, il faut te reconnecter une fois.</span></div><button type="button" class="small-btn" data-go-ct>Connecter ›</button></div>`; return; }
+  if (!ct) { box.innerHTML = `${head}<div class="ctw warn"><div><b>🔌 cTrader n’est pas connecté sur cette appli</b><span>${rows.length ? `Tes derniers résultats (${plur(rows.length, 'position')}) sont gardés, mais rejouer demande cTrader. ` : ''}Tes accès cTrader ne sont jamais copiés dans les sauvegardes : après une restauration ou sur une nouvelle version ouverte ailleurs, il faut te reconnecter une fois.</span></div><button type="button" class="small-btn" data-go-ct>Connecter ›</button></div>`; return; }
   const btn = (txt) => `<button type="button" class="small-btn" data-trail-run>${txt}</button>`;
-  if (!rows.length) { box.innerHTML = `${head}<p class="hint">Même entrée, même stop initial : seule la sortie change. ${eligible ? `${plur(eligible, 'trade')} ${eligible > 1 ? 'peuvent' : 'peut'} être rejoué${eligible > 1 ? 's' : ''} (60 max).` : 'Aucun trade avec entrée, stop initial et sortie renseignés.'}</p>${eligible ? btn('▶ Rejouer mes trades') : ''}`; return; }
+  if (!rows.length) { box.innerHTML = `${head}<p class="hint">Même entrée, même stop initial : seule la sortie change. ${eligible ? `${plur(eligible, 'position')} ${eligible > 1 ? 'peuvent' : 'peut'} être rejouée${eligible > 1 ? 's' : ''} (60 max).` : 'Aucune position avec entrée, stop initial et sortie renseignés.'}</p>${eligible ? btn('▶ Rejouer mes positions') : ''}`; return; }
   /* contrôles de robustesse, activables par toi (mémorisés) */
   const hasCap = rows.every(r => r.cap), O = { cap: false, top: false, sty: false, ...(settings.trailOpts || {}) };
   if (!hasCap) O.cap = false; /* pas de données « durée du style » : l'interrupteur reste éteint tant que le rejeu n'est pas refait */
@@ -119,29 +119,29 @@ async function renderTrail() {
   const L = RULES.map(r => ({ ...r, tot: total(rows, r.k), win: rows.filter(x => val(x, r.k) > 0.02).length }));
   const real = L[0].tot, best = [...L].sort((a, b) => b.tot - a.tot)[0], mx = Math.max(...L.map(r => Math.abs(r.tot)), 0.01);
   const few = n < 20, diff = best.tot - real, per = nUsed ? diff / nUsed : 0;
-  const ctx = [O.cap ? 'durée du style respectée' : '', O.top ? 'sans les 2 meilleurs trades de chaque façon' : ''].filter(Boolean).join(' · ');
+  const ctx = [O.cap ? 'durée du style respectée' : '', O.top ? 'sans les 2 meilleures positions de chaque façon' : ''].filter(Boolean).join(' · ');
   const verdict = best.k === 'real' ? ['ok', `<b>Tes sorties actuelles font mieux</b> que chaque règle testée${ctx ? ` (${ctx})` : ''} : pas de raison d’ajouter un suiveur pour l’instant.`]
-    : per < 0.1 ? ['', `<b>Écart trop faible</b>${ctx ? ` (${ctx})` : ''} : ${rR(diff)} sur ${plur(nUsed, 'trade')}, soit ${rR(per)} par trade. Un suiveur ne changerait presque rien.`]
-    : [few ? 'warn' : 'ok', `<b>${best.ic} ${best.l}</b> aurait fait <b>${rR(diff)}</b> de plus que toi sur ${plur(nUsed, 'trade')} (${rR(per)} par trade)${ctx ? `, ${ctx}` : ''}.${few ? ' Échantillon encore petit : attends 20 trades avant d’en faire une règle.' : ''}`];
+    : per < 0.1 ? ['', `<b>Écart trop faible</b>${ctx ? ` (${ctx})` : ''} : ${rR(diff)} sur ${plur(nUsed, 'position')}, soit ${rR(per)} par position. Un suiveur ne changerait presque rien.`]
+    : [few ? 'warn' : 'ok', `<b>${best.ic} ${best.l}</b> aurait fait <b>${rR(diff)}</b> de plus que toi sur ${plur(nUsed, 'position')} (${rR(per)} par position)${ctx ? `, ${ctx}` : ''}.${few ? ' Échantillon encore petit : attends 20 positions avant d’en faire une règle.' : ''}`];
   const sw = (k, ic, l, dis) => `<button type="button" class="ts-sw${O[k] ? ' on' : ''}" data-trail-opt="${k}"${dis ? ' disabled' : ''}><i></i>${ic} ${l}</button>`;
   /* par style : une ligne par style, la meilleure façon de sortir surlignée */
   const styHtml = !O.sty ? '' : (() => {
     const G = STY_ORDER.map(m => [m, rows.filter(r => r.mode === m)]).concat([['', rows.filter(r => !STY_ORDER.includes(r.mode))]]).filter(([, g]) => g.length);
     return `<div class="ts-sty" style="--nc:${RULES.length}"><div class="ts-sh"><span></span>${RULES.map(r => `<b title="${esc(r.l)}">${r.ic}${r.k === 'tr05' ? '½' : ''}</b>`).join('')}</div>${G.map(([m, g]) => {
       /* trop peu de trades une fois les 2 meilleurs retirés : on n'affiche pas des « 0 » trompeurs */
-      if (O.top && g.length <= 2) return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span><em class="ts-na">trop peu une fois les 2 meilleurs retirés</em></div>`;
+      if (O.top && g.length <= 2) return `<div class="ts-sr"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'position')}</small></span><em class="ts-na">trop peu une fois les 2 meilleures retirées</em></div>`;
       const tots = RULES.map(r => total(g, r.k)), hi = Math.max(...tots), bi = tots.filter(v => Math.abs(v - hi) < 0.005).length > 1 ? -1 : tots.indexOf(hi);
-      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'trade')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best' : ''}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
-    }).join('')}<small class="hint">En R. ✋ toi · 🎯 plan pur · 🔒 BE puis TP · 🪜 suiveur 1 R · 🪜½ suiveur serré${RULES.some(r => r.k.startsWith('my')) ? ' · ⭐ ta règle' : ''}. Sous 5 trades, un style ne dit encore rien.</small></div>`;
+      return `<div class="ts-sr${g.length < 5 ? ' few' : ''}"><span><b>${m ? STY_TAG[m] : 'Sans style'}</b><small>${plur(g.length, 'position')}</small></span>${tots.map((v, i) => `<em class="${i === bi && g.length >= 5 ? 'best' : ''}">${(v > 0.05 ? '+' : v < -0.05 ? '−' : '') + String(Math.abs(+v.toFixed(1))).replace('.', ',')}</em>`).join('')}</div>`;
+    }).join('')}<small class="hint">En R. ✋ toi · 🎯 plan pur · 🔒 BE puis TP · 🪜 suiveur 1 R · 🪜½ suiveur serré${RULES.some(r => r.k.startsWith('my')) ? ' · ⭐ ta règle' : ''}. Sous 5 positions, un style ne dit encore rien.</small></div>`;
   })();
   box.innerHTML = `${head}
     <div class="ts-sws">${sw('cap', '⏱', 'Durée du style', !hasCap)}${sw('top', '✂️', 'Sans les 2 meilleurs')}${sw('sty', '🧩', 'Par style')}</div>
     ${!hasCap ? `<p class="hint" style="margin:0 0 8px">⏱ demande un nouveau rejeu (la durée du style n’existait pas lors du premier calcul).</p>` : ''}
-    ${mineMissing ? `<div class="ctw info" style="margin:0 0 8px"><div><b>⭐ Ta règle n’est pas encore rejouée</b><span>Touche « Tout rejouer » en bas pour la comparer sur tes trades.</span></div></div>` : ''}
+    ${mineMissing ? `<div class="ctw info" style="margin:0 0 8px"><div><b>⭐ Ta règle n’est pas encore rejouée</b><span>Touche « Tout rejouer » en bas pour la comparer sur tes positions.</span></div></div>` : ''}
     <div class="ts-v ${verdict[0]}">${verdict[1]}</div>
     ${styHtml}
     <div class="ts-list">${L.map(r => `<div class="ts-r${r === best ? ' best' : ''}${r.k === 'real' ? ' me' : ''}"><div class="ts-l"><b>${r.ic} ${r.l}</b><small>${r.d} · ${Math.round(100 * r.win / n)} % gagnants</small></div><div class="ts-bar"><i class="${r.tot >= 0 ? 'p' : 'n'}" style="width:${Math.max(2, Math.round(100 * Math.abs(r.tot) / mx))}%"></i></div><b class="ts-t ${r.tot >= 0 ? 'tc-ok' : 'tc-bad'}">${rR(r.tot)}</b></div>`).join('')}</div>
-    <p class="hint" style="margin:6px 0">Rejoué sur ${plur(n, 'trade')} avec les bougies M1 cTrader (prix bid, spread non compté), jusqu’à ${O.cap ? 'la durée max de ton style (sinon ' + TRAIL_H + ' h)' : TRAIL_H + ' h après l’entrée'}. Dans une bougie, le stop est testé avant le plus haut : les chiffres sont plutôt pessimistes pour les suiveurs.${S.at ? ` Calculé le ${new Date(S.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : ''}</p>
+    <p class="hint" style="margin:6px 0">Rejoué sur ${plur(n, 'position')} avec les bougies M1 cTrader (prix bid, spread non compté), jusqu’à ${O.cap ? 'la durée max de ton style (sinon ' + TRAIL_H + ' h)' : TRAIL_H + ' h après l’entrée'}. Dans une bougie, le stop est testé avant le plus haut : les chiffres sont plutôt pessimistes pour les suiveurs.${S.at ? ` Calculé le ${new Date(S.at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })}.` : ''}</p>
     <div class="ts-acts">${!hasCap ? btn('🔄 Rejouer avec la durée du style') : eligible > n ? btn(`▶ Rejouer les ${eligible - n > 1 ? eligible - n + ' nouveaux' : 'nouveau'}`) : ''}<button type="button" class="ghost small-btn" data-trail-run="all">🔄 Tout rejouer</button></div>`;
 }
 document.addEventListener('click', async e => {
@@ -219,20 +219,20 @@ function ctCardHtml(p) {
   const cands = ctCandidates(p), sel = ctOpenCard[p.id] && trades.find(t => t.id === ctOpenCard[p.id]) || cands[0] || null;
   const dur = p.closeTs ? fmtDur((p.closeTs - p.openTs) / 6e4) : 'en cours';
   const diffs = sel ? ctDiffs(sel, p) : [];
-  const tLabel = t => `${esc(t.tInstrument || '—')} ${t.tDirection === 'Achat' ? '▲' : t.tDirection === 'Vente' ? '▼' : ''} · ${isExec(t) ? 'exécutée ' + esc(fmtHM(execTsOf(t))) + ' à ' + esc(t.tEntryActual) : 'préparée ' + esc(fmtHM(toTs(t.created || t.tDate))) + (t.tEntryPlan ? ' · entrée prévue ' + esc(t.tEntryPlan) : '')}`;
+  const tLabel = t => `${esc(t.tInstrument || '—')} ${t.tDirection === 'Achat' ? '▲' : t.tDirection === 'Vente' ? '▼' : ''} · ${isExec(t) ? 'exécutée ' + esc(fmtHM(execTsOf(t))) + ' à ' + esc(pxTxt(t.tEntryActual)) : 'préparée ' + esc(fmtHM(toTs(t.created || t.tDate))) + (t.tEntryPlan ? ' · entrée prévue ' + esc(pxTxt(t.tEntryPlan)) : '')}`;
   const others = trades.filter(t => !(t.ct && t.ct.posId) && t !== sel && Math.abs(toTs(t.tExecAt || t.created || t.tDate) - p.openTs) < 3 * 864e5).slice(0, 12);
   return `<div class="ctc ${p.closed ? '' : 'live'}" data-ctpos="${p.id}">
     <div class="ctc-h"><b>${esc(p.instr || p.symName)} ${p.dir === 'Achat' ? '<span class="dir-buy">▲ Achat</span>' : '<span class="dir-sell">▼ Vente</span>'}</b><span class="ctc-r">${p.closed ? `<b>${sg(p.net)}</b>` : '<span class="badge warn">❓ quelle fiche ?</span>'}</span></div>
-    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${ctPx(p.entry, p.digits)}${p.closed ? ' → ' + ctPx(p.exit, p.digits) : ''}</span><span>${ctLots(p.lots).replace('.', ',')} lot${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span>${p.closed || !('stop' in p) ? `<small>${esc(p.symName)}</small>` : `<span>⛔ ${Number.isFinite(p.stop) ? ctPx(p.stop, p.digits) : 'aucun stop vu'}</span><span>${opRiskBadge(opRisk(p))}</span>`}</div>
+    <div class="ctc-m"><span>🕒 ${esc(fmtHM(p.openTs))}${p.closeTs ? ' → ' + esc(new Date(p.closeTs).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' })) : ''} · ${esc(dur)}</span><span>${pxTxt(+p.entry.toFixed(p.digits))}${p.closed ? ' → ' + pxTxt(+p.exit.toFixed(p.digits)) : ''}</span><span>${ctLots(p.lots).replace('.', ',')} lot${p.lots >= 2 ? 's' : ''}${p.adds ? ` · ${p.adds} renfort${p.adds > 1 ? 's' : ''}` : ''}${p.partial ? ' · sorties partielles' : ''}</span>${p.closed || !('stop' in p) ? `<small>${esc(p.symName)}</small>` : `<span>⛔ ${Number.isFinite(p.stop) ? pxTxt(+p.stop.toFixed(p.digits)) : 'aucun stop vu'}</span><span>${opRiskBadge(opRisk(p))}</span>`}</div>
     ${sel ? `<div class="ctc-f"><small>C’est cette fiche ?</small><b>${tLabel(sel)}</b>
       ${diffs.length ? `<div class="ctc-d"><small>Ta fiche et cTrader diffèrent : coche ce que tu corriges avec cTrader</small>${diffs.map(x => `<label class="check"><input type="checkbox" data-ctfix="${x.k}" checked> ${esc(x.lab)} : <s>${esc(x.mine)}</s> → <b>${esc(x.show)}</b></label>`).join('')}</div>` : ''}</div>`
-      : '<div class="ctc-f none"><small>Aucune fiche ne correspond</small><b>Tu as pris cette position sans fiche dans l’app.</b></div>'}
+      : '<div class="ctc-f none"><small>Aucune fiche ne correspond</small><b>Tu as pris cette position sans fiche dans l’appli.</b></div>'}
     <div class="ctc-a">
       ${sel ? `<button type="button" class="small-btn ctc-yes" data-ct-link="${sel.id}">✅ Oui, c’est ma fiche</button>` : ''}
       ${p.closed ? `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-ct-retro>${sel ? '⚡ Non, prise sans fiche' : '⚡ Créer sa fiche'}</button>` : `<button type="button" class="small-btn ${sel ? 'ghost' : ''}" data-op-none>⚡ Non, prise sans fiche</button>`}
       ${others.length || (sel && cands.length > 1) ? `<select data-ct-pick aria-label="Choisir une autre fiche"><option value="">Une autre fiche…</option>${[...new Set([...cands.filter(t => t !== sel), ...others])].map(t => `<option value="${t.id}">${tLabel(t).replace(/<[^>]+>/g, '')}</option>`).join('')}</select>` : ''}
     </div>
-    ${sel ? '' : '<p class="hint" style="margin:6px 0 0">Elle comptera comme un trade <b>non préparé</b> : c’est la réalité de ta journée.</p>'}
+    ${sel ? '' : '<p class="hint" style="margin:6px 0 0">Elle comptera comme une position <b>non préparée</b> : c’est la réalité de ta journée.</p>'}
   </div>`;
 }
 document.addEventListener('change', e => {
@@ -269,8 +269,8 @@ function ctCutHtml() {
   const k = ctCutDraft || ctCutDefault(), from = ctDayStart(k), L = ctLinkedIds(), cur0 = toTs(CT && CT.matchFrom || 0);
   const free = ctPositions().filter(p => !L.has(p.id));
   const n = free.filter(p => p.openTs >= cur0 && p.openTs < from).length, back = free.filter(p => p.openTs >= from && p.openTs < cur0).length;
-  return `<div class="ctcut"><b>📦 Positions d’avant l’app</b><p>Ce qui précède ton suivi n’a pas de fiche à rapprocher : on ne te demande pas d’inventer un contexte, et tes stats de discipline restent justes. Ces positions ne sont pas supprimées chez cTrader, juste pas importées.</p>
-    <label>Je suis mon trading dans l’app depuis le</label><input type="date" data-ct-cutdate value="${esc(k)}" max="${new Date().toLocaleDateString('sv')}">
+  return `<div class="ctcut"><b>📦 Positions d’avant l’appli</b><p>Ce qui précède ton suivi n’a pas de fiche à rapprocher : on ne te demande pas d’inventer un contexte, et tes stats de discipline restent justes. Ces positions ne sont pas supprimées chez cTrader, juste pas importées.</p>
+    <label>Je suis mon trading dans l’appli depuis le</label><input type="date" data-ct-cutdate value="${esc(k)}" max="${new Date().toLocaleDateString('sv')}">
     <div class="actions"><button type="button" class="small-btn" data-ct-cutgo ${n || back ? '' : 'disabled'}>${n ? `✅ Ne pas importer ${n} position${n > 1 ? 's' : ''} d’avant le ${esc(new Date(from).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}` : back ? `↩ Réafficher ${back} position${back > 1 ? 's' : ''} depuis le ${esc(new Date(from).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))}` : 'Rien ne change avec cette date'}</button><button type="button" class="ghost small-btn" data-ct-cutx>Annuler</button></div></div>`;
 }
 var ctCutDraft = '';
@@ -284,7 +284,7 @@ document.addEventListener('click', async e => {
     await ctSave({ matchFrom: new Date(ctDayStart(k)).toISOString() });
     ctCutOpen = false; ctCutDraft = ''; renderAll(); ctRender();
     const d = ctPending().length - before;
-    toast(`📦 Suivi à partir du ${new Date(ctDayStart(k)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${d < 0 ? `${-d} position${d < -1 ? 's' : ''} d’avant l’app laissée${d < -1 ? 's' : ''} de côté` : d > 0 ? `${d} position${d > 1 ? 's' : ''} réaffichée${d > 1 ? 's' : ''}` : 'rien ne change'}. Modifiable dans Réglages → cTrader.`);
+    toast(`📦 Suivi à partir du ${new Date(ctDayStart(k)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' })} : ${d < 0 ? `${-d} position${d < -1 ? 's' : ''} d’avant l’appli laissée${d < -1 ? 's' : ''} de côté` : d > 0 ? `${d} position${d > 1 ? 's' : ''} réaffichée${d > 1 ? 's' : ''}` : 'rien ne change'}. Modifiable dans Réglages → cTrader.`);
   }
 });
 /* ligne « état à gauche, touche pour vérifier à droite » (À relier, En cours) */
@@ -292,7 +292,7 @@ const ctNowRow = txt => `<div class="ctl-h${ctBusy ? ' busy' : ''}"><small>${ctB
 function ctLaneHtml() {
   const P = ctPending().filter(p => p.closed), oldest = P.length ? P[P.length - 1].openTs : 0;
   return ctNowRow(CT && CT.lastSync ? 'Synchro ' + esc(ago(CT.lastSync)) : '')
-    + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’app ? <b>Choisir le début de mon suivi ›</b></button>` : '')
+    + (ctCutOpen ? ctCutHtml() : P.length && Date.now() - oldest > 864e5 ? `<button type="button" class="ctcut-b" data-ct-cutopen>📦 Certaines datent d’avant l’appli ? <b>Choisir le début de mon suivi ›</b></button>` : '')
     + P.slice(0, 5).map(ctCardHtml).join('') + (P.length > 5 ? `<p class="hint" style="margin:6px 2px 0">+ ${plur(P.length - 5, 'autre')} ensuite, de la plus récente à la plus ancienne.</p>` : '');
 }
 async function ctInit() {

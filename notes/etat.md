@@ -6,7 +6,7 @@
 ## En service
 
 - Appli : `trading-v33`, publiée le 31/12 vers minuit, identique à la bêta : fermée à la main, le suiveur continue dans le film pendant 24 h (`ecrans.md`, « LE SUIVEUR CONTINUE SANS TOI »). Avant, v32 (vers 22 h) : qui fait la suite d'un « BE puis suiveur », curseurs du scalp, film en direct, pourcentages expliqués, silhouettes des UT. « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
-- **Dans la bêta, pas encore publié (01/01)** : relevé d'incohérences sur tous les écrans, à sa demande (utilisation, affichage, écriture, navigation). Détail : `ecrans.md`, « RETROUVER SA PLACE ». Essayé ici seulement, lui demander avant de publier.
+- **Dans la bêta, pas encore publié (01/01)** : relevé d'incohérences sur tous les écrans, à sa demande (utilisation, affichage, écriture, navigation). Détail : `ecrans.md`, « RETROUVER SA PLACE » et « COMPTER SANS MENTIR » (deuxième tour, après sa capture). Essayé ici seulement, lui demander avant de publier.
 - À revoir par lui (v33) : son BTC du 31/12, fermé à la main à 22 h 07 (+2,6 R, stop alors à +1,16 R), premier vrai cas : où son suiveur l'aurait-il sorti ? Tranché au plus tard le 1er janvier à 22 h 07.
 - À revoir par lui (v32), tout essayé ici seulement : sur son BTC ouvert, la carte dit-elle « cTrader le fait suivre » et le graphique avance-t-il ? « Break even » et « Stop / TP » trop bas dans la fiche ? Scalp : la moitié au lancement, puis la même place en changeant de durée. Silhouettes dans Préparer : reconnaît-il ses vraies UT d'un coup d'œil, assez de détail, trop ?
 - À revoir par lui (v31) : le volet se referme 4 s après son dernier toucher, trop court, trop long ? Ses scalps du 30/12, reclassés à la première synchro ?
