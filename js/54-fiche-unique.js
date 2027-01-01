@@ -111,7 +111,7 @@ async function fuOldDraft() {
   if (d.aInstrument || d.aReading || d.aScenario || d.aNote || (d.imgsA || []).length || Object.values(d.uts || {}).some(v => (v || []).length)) {
     const now = new Date().toISOString(), u = emptyUT(); UTS.forEach(([k]) => { u[k].trend = (d.trends || {})[k] || ''; u[k].images = ((d.uts || {})[k] || []).map(n => n && typeof n === 'object' ? n : { note: n || '' }); });
     const r = { ...Object.fromEntries(AF.map(k => [k, d[k] || ''])), id: crypto.randomUUID(), uts: finalizeUT(u), images: d.imgsA || [], created: now, updated: now, link: '', aState: null, updates: [{ date: now, label: 'Création', kind: d.aNextKind || '' }] }; r.aUT = utLabel(u); r.aBias = biasOf(u);
-    await fuPut(r); renderAll(); toast('Ton brouillon d’analyse est rangé dans tes idées.');
+    await fuPut(r); renderAll(); toast('Ton brouillon est rangé dans tes idées.');
   }
   await dbDel('meta', 'draftA').catch(() => { });
 }

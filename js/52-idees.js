@@ -32,7 +32,7 @@ function idList() {
 function idSay(o) {
   if (o.st === 'came') return ['blue', wtHitTxt(o.a)];
   if (o.st === 'wait') { const w = o.a.watch, x = w ? wtTxt(w) : idS(o.a.aWaitUntil || o.a.aWaitWhat); return ['warn', x || 'Tu avais choisi d’attendre']; }
-  if (o.st === 'draft') return ['', 'Lecture gardée, pas encore de trade'];
+  if (o.st === 'draft') return ['', 'Lecture gardée, sans niveaux'];
   if (o.st === 'armed' || o.st === 'res') return ['', ''];
   const p = paState(idAs(o.a || o.t)); return [p[0], p[1]];
 }
@@ -43,7 +43,7 @@ function idLive() {
   V.forEach(o => { o.dead = idDead(o); }); V.sort((x, y) => x.dead - y.dead || ID_ST[x.st][2] - ID_ST[y.st][2] || (x.r && y.r ? x.r.rank - y.r.rank : 0) || y.ts - x.ts); V.old = L.length - V.length; return V;
 }
 const idArw = d => d > 0 ? '▲' : d < 0 ? '▼' : '';
-const idName = o => { if (o.a) return idS(o.a.aName) || idS(brParse(o.a.aScenario, ['main', 'alt', 'inv', 'cond']).main) || idS(o.a.aReading).split('\n')[0].replace(/^[^:\n]{1,30}:\s*/, ''); return o.t ? idS(o.t.tName) || idS(brParse(o.t.tAnticip, ['main', 'alt', 'inv', 'cond']).main) : ''; };
+const idName = o => idNm0(o).replace(/^\p{Ll}/u, c => c.toUpperCase()), idNm0 = o => { if (o.a) return idS(o.a.aName) || idS(brParse(o.a.aScenario, ['main', 'alt', 'inv', 'cond']).main) || idS(o.a.aReading).split('\n')[0].replace(/^[^:\n]{1,30}:\s*/, ''); return o.t ? idS(o.t.tName) || idS(brParse(o.t.tAnticip, ['main', 'alt', 'inv', 'cond']).main) : ''; };
 
 /* ---------- l'Accueil : une ligne, une carte par idée, la même forme à toutes les étapes ---------- */
 function idCard(o) {
@@ -57,7 +57,7 @@ function idCard(o) {
   return `<div class="idc ${o.dead ? 'dead' : c}" ${o.a ? `data-open-a="${o.id}"` : o.t ? `data-open-t="${o.id}"` : ''}>
     <div class="id-h"><b>${esc(o.inst || 'Sans instrument')} ${o.dir ? `<span class="${o.dir > 0 ? 'dir-buy' : 'dir-sell'}">${idArw(o.dir)} ${o.dir > 0 ? 'Achat' : 'Vente'}</span>` : ''}</b>${o.t && o.st !== 'armed' && o.st !== 'res' ? `<span data-stylive="${o.id}">${styleBadge(o.t)}</span>` : ''}<em>${o.dead ? 'Dépassée' : o.st === 'armed' ? (o.s ? 'Attend ta ligne' : 'Attend un prix') : w}</em></div>${track}
     ${nm ? `<p class="n">${esc(nm.slice(0, 90))}</p>` : ''}${sy[1] ? `<p class="s ${sy[0]}">${hmNb(esc(sy[1]))}</p>` : ''}
-    ${lv && lv.some(idS) ? `<div class="id-l"><span><small>entrée</small>${esc(pxTxt(lv[0]) || '—')}</span><span><small>stop</small>${esc(pxTxt(lv[1]) || '—')}</span>${idS(lv[2]) ? `<span><small>objectif</small>${esc(pxTxt(lv[2]))}</span>` : ''}${o.t && !o.s && !o.r ? graph : ''}</div>` : ''}
+    ${lv && lv.some(idS) ? `<div class="id-l"><span><small>stop</small>${esc(pxTxt(lv[1]) || '—')}</span><span><small>entrée</small>${esc(pxTxt(lv[0]) || '—')}</span>${idS(lv[2]) ? `<span><small>objectif</small>${esc(pxTxt(lv[2]))}</span>` : ''}${o.t && !o.s && !o.r ? graph : ''}</div>` : ''}
     ${o.s ? lnHomeHtml([o.s]) : ''}${o.o ? mlOrdRow(o.o, 'j') : ''}${o.r ? rsRow(o.r, 'j') : ''}${act}</div>`;
 }
 function idLaneHtml(L) { return L.slice(0, 4).map(idCard).join('') + (L.length > 4 || L.old ? `<p class="hint" style="margin:8px 2px 0">${[L.length > 4 ? `+ ${plur(L.length - 4, 'autre')} dans le Journal` : '', L.old ? `${plur(L.old, 'plus ancienne', 'plus anciennes')} dans Journal, Idées` : ''].filter(Boolean).join(', ')}.</p>` : ''); }
@@ -66,7 +66,7 @@ function idLane() {
   const L = idLive(), alive = L.filter(o => !o.dead), n = k => alive.filter(o => o.st === k).length, C = alive.find(o => o.st === 'came'), P = alive.find(o => o.st === 'prep'), H = alive.find(o => o.r && rsHot(o.r));
   const one = o => `${o.inst || '—'} ${idArw(o.dir)}`.trim();
   const sub = H ? `${one(H)} en réserve : à toi de répondre` : C ? `${one(C)} : c’est arrivé` : P ? `${one(P)} prête${n('prep') > 1 ? `, et ${n('prep') - 1} autre${n('prep') > 2 ? 's' : ''}` : ''}` : n('opp') ? `${one(alive.find(o => o.st === 'opp'))} à préparer` : n('armed') ? `${n('armed') > 1 ? n('armed') + ' attendent' : 'Une attend'} le prix, rien à faire` : n('res') ? `${n('res') > 1 ? n('res') + ' en réserve' : 'Une en réserve'}, rien à faire` : n('wait') ? `${alive.filter(o => o.st === 'wait').slice(0, 2).map(one).join(', ')} : tu attends` : L.length ? 'À ranger ou à refaire' : '';
-  return ['idee', 'target', L.length > 1 ? 'Tes idées' : 'Ton idée', sub, H || C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), H || n('came') + n('prep') + n('opp') ? 1 : 0];
+  return ['idee', 'target', L.every(o => o.t) && L.length ? L.length > 1 ? 'Tes entrées en attente' : 'Ton entrée en attente' : L.some(o => o.t) ? 'Tes idées et tes entrées' : L.length > 1 ? 'Tes idées' : 'Ton idée', sub, H || C || P || n('opp') ? 'blue' : 'amber', L.length, () => idLaneHtml(L), H || n('came') + n('prep') + n('opp') ? 1 : 0];
 }
 /* les bougies viennent d'arriver : l'Accueil se met à jour, sans refermer ce qu'il est en train de remplir */
 function idRefresh() { if (!$('hTodo').querySelector('.xc-panel:not(.hide)')) renderHome(); }

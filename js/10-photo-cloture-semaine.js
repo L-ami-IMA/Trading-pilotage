@@ -68,7 +68,7 @@ async function renderSnap(t, boxId = 'snapBox', compact = false) {
   const changed = SNAP_FIELDS.filter(k => String(f[k] ?? '').trim() !== String(t[k] ?? '').trim());
   const kind = sn.legacy ? ['warn', 'reconstituée'] : sn.preExec ? ['ok', 'prise avant exécution'] : ['bad', 'prise après exécution'];
   box.innerHTML =
-    (compact && kind[0] === 'ok' ? '' : `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${new Date(sn.takenAt).toLocaleString('fr-FR')}` : ''}</small></div>`) +
+    (compact && kind[0] === 'ok' ? '' : `<div class="row" style="margin-top:0"><span class="badge ${kind[0]}">${kind[1]}</span>${compact ? '' : '<span class="badge" id="snapInt">intégrité…</span>'}<small class="hint">${toTs(sn.takenAt) ? `figée le ${evWhen(sn.takenAt)}` : ''}</small></div>`) +
     (compact ? '' : posRuler(t) ? `<div class="mg-ruler" style="margin-top:10px">${posRuler(t)}</div>` : '') +
     `<div style="margin-top:8px">${planVsRealHtml(t)}</div>` +
     (!compact && (execInfo || slip) ? `<p class="hint" style="margin:6px 0 0">${esc((slip + execInfo).replace(/^ · /, ''))}</p>` : '') +
@@ -106,8 +106,9 @@ function xcHtml(t, compact) {
   const noExec = !String(t.tEntryActual || '').trim(), OA = typeof ordAvail === 'function' && ordAvail(), LK = !noExec && typeof opLinked === 'function' && opLinked(t);
   /* ordre déjà chez cTrader : ni « exécuté » (il le dira), ni « pas prise » (l'ordre partirait quand même) → on gère l'ordre d'abord */
   if (noExec && OA && ordPendOf(t)) return `<div class="xc row" style="margin-top:8px"><span class="badge warn">${t.ctOrd.status === 'reserve' ? 'En réserve' : t.ctOrd.kind === 'line' ? 'Attend ta ligne' : `Attend ${t.ctOrd.price ? esc(pxTxt(t.ctOrd.price)) : 'un prix'}`}</span><button type="button" class="ghost small-btn" data-graph-t="${t.id}">📈 Graph</button><button type="button" class="small-btn" data-ord-manage="${t.id}">${t.ctOrd.status === 'reserve' ? 'La voir' : 'Gérer l’ordre'}</button></div>`;
+  const dead = noExec && paState(idAs(t))[0] === 'bad'; /* le prix est parti sans lui : ce qu'on lui tend d'abord, c'est « Pas prise » (01/01) */
   return `<div class="xc row" style="margin-top:8px">
-    ${noExec && OA ? `<button type="button" class="small-btn btn-green" data-ord-go="${t.id}">⚡ Passer l’ordre</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
+    ${noExec && OA ? `<button type="button" class="small-btn ${dead ? 'ghost' : 'btn-green'}" data-ord-go="${t.id}">⚡ Passer l’ordre</button><button type="button" class="${dead ? '' : 'ghost '}small-btn" data-xc-open="sk">🚫 Pas prise</button>` : noExec ? `<button type="button" class="small-btn" data-xc-open="ex">Exécuté</button><button type="button" class="ghost small-btn" data-xc-open="sk">🚫 Pas prise</button>` : `<button type="button" class="small-btn xc-go" data-xc-go="s2" data-id="${t.id}">${LK ? '📋 Voir la fiche' : '🧭 Gérer'}</button>${LK ? '' : `<button type="button" class="small-btn" data-xc-open="cl">${compact ? '🏁 Clôturer' : '🏁 Clôture express'}</button>${compact ? '' : `<button type="button" class="ghost small-btn" data-xc-go="s3" data-id="${t.id}">Clôture complète ›</button>`}`}`}
     ${noExec ? `<div class="xc-panel hide" data-panel="sk" data-id="${t.id}">
       <label>Pourquoi ne l’as-tu pas prise ?</label>
       <div class="sk-r xseg" data-g="skr">${SKIP_R.filter(([k]) => !SKIP_OLD.includes(k)).map(([k, l]) => `<button type="button" data-v="${k}">${l}</button>`).join('')}</div>
@@ -126,11 +127,11 @@ function xcHtml(t, compact) {
       <label style="margin-top:8px">🕒 Heure de sortie</label>
       <input type="datetime-local" data-f="exitat">
       <label style="margin-top:8px">Plan respecté ?</label>
-      <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">Partiellement</button><button type="button" data-v="no">Non</button></div>
+      <div class="xseg" data-g="plan"><button type="button" data-v="yes">Oui</button><button type="button" data-v="partial">En partie</button><button type="button" data-v="no">Non</button></div>
       <label>État à la clôture</label>
       <div class="xseg" data-g="emo"><button type="button" data-v="calm">😌 Calme</button><button type="button" data-v="tense">😬 Tendu</button><button type="button" data-v="hot">🔥 Chaud</button></div>
       <label>Comment s’est-elle clôturée ?</label>
-      <div class="xseg" data-g="how"><button type="button" data-v="tp">🎯 TP auto</button><button type="button" data-v="sl">🛑 SL auto</button><button type="button" data-v="trail">🪜 Suiveur</button><button type="button" data-v="be">🔒 BE</button><button type="button" data-v="manual">✋ Manuelle</button></div>
+      <div class="xseg" data-g="how"><button type="button" data-v="tp">🎯 TP auto</button><button type="button" data-v="sl">🛑 Stop auto</button><button type="button" data-v="trail">🪜 Suiveur</button><button type="button" data-v="be">🔒 BE</button><button type="button" data-v="manual">✋ Manuelle</button></div>
       <button type="button" class="small-btn" data-xc-ok="cl">Valider la clôture</button>
     </div>
   </div>`;
@@ -237,7 +238,10 @@ function statusBadgeCore(t) {
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = jToday;
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (pgHit(d.pnl)) return { tone: 'bad', text: `${pgBlock(d.pnl)}.`, btn: 'Relire mes positions du jour', run: today };
+  const tight = pgDayF() !== null || !!pgCap(); /* ligne montée ou resserrée par ses gains : une seule position peut la remplir. Ce n'est pas « fini » tant que rien n'est perdu : si elle finit bien, la place revient */
+  if (loss && tight && Math.max(0, -d.pnl) >= loss - .004) return { tone: 'bad', text: `Ligne d’arrêt du jour touchée (−${Math.round(loss)} ${cuS()}) : elle était resserrée, ${pgCapWhy() || 'par tes gains'}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && !tight && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };
@@ -257,7 +261,7 @@ function nextAction() {
   { const D = bkDue(); if (trades.length + analyses.length >= 3 && D.due) return { tone: 'ok', text: `💾 ${D.txt}.`, btn: 'Sauvegarder en un geste', run: exportBackup }; }
   const rvN = rvDaily().today.length;
   if (rvN) return { tone: 'ok', text: `🔍 ${plur(rvN, 'sortie')} à relire aujourd’hui : deux touches chacune, et tes stats de sortie se construisent.`, btn: 'Relire maintenant', run: () => { rvOpen = true; renderHome(); setTimeout(() => ($('hTodo').querySelector('[data-rv]') || $('hTodo')).scrollIntoView({ behavior: 'smooth', block: 'center' }), 60); } };
-  { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + (sk.length - 1) + ' autre(s)' : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
+  { const sk = sitsNow({}); if (sk.length) return { tone: 'warn', text: `⚠️ ${SIT_DEF[sk[0]][1]}${sk.length > 1 ? ' + ' + plur(sk.length - 1, 'autre') : ''} : prépare seulement un trade de ton plan.`, btn: '＋ Préparer une position', run: newTrade }; }
   return { tone: 'ok', text: 'Tout est en ordre.', btn: '＋ Préparer une position', run: newTrade };
 }
 function topWeakness(days = 30) {
@@ -265,7 +269,7 @@ function topWeakness(days = 30) {
   const rec = trades.filter(t => closeTsOf(t) >= since);
   const defs = [
     ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0],
-    ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba)],
+    ['position à faible avantage', t => ['low', 'casino'].includes(t.tProba)],
     ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad'],
     ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad'],
     ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad'],
@@ -331,7 +335,7 @@ function weakBase(label) {
 }
 const WEAK = [
   ['trade en séquence à risque (perte, frustration, euphorie)', t => riskContext(entryTs(t), t.id).length > 0, 'Après une perte ou une frustration : pause, relevé d’état, puis seulement un trade à fort avantage.'],
-  ['position à faible proba / casino 50/50', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
+  ['position à faible avantage', t => ['low', 'casino'].includes(t.tProba), 'N’entrer qu’avec un avantage clair : sinon, passer.'],
   ['pas fier de ma prise de position', t => t.close?.pride?.entry === 'bad', 'Relire la condition d’entrée écrite avant d’entrer.'],
   ['pas fier du déroulé de la position', t => t.close?.pride?.flow === 'bad', 'Décider à l’avance quand je touche (ou pas) à la position.'],
   ['pas fier de la sécurisation du capital', t => t.close?.pride?.secure === 'bad', 'Poser le break even dès que le profit latent le permet.'],
@@ -350,7 +354,7 @@ const WEAK = [
   ['renfort non prévu au-dessus du PRU', addUnplanned, 'Si tu veux renforcer, écris les niveaux dans la préparation : sinon, un seul ordre.'],
   ['bonne lecture mais exécution ratée', t => t.close?.read === 'ok' && t.close?.exec && t.close.exec !== 'ok', 'Attendre le niveau et le moment notés avant d’exécuter.'],
   ['clôture en état chaud', t => t.close?.emo === 'hot', 'Ne rien décider en état chaud : relevé d’état avant toute clôture non prévue.'],
-  ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong', 'Laisse travailler ton TP et ton SL : ne coupe pas sans raison écrite à l’avance.'],
+  ['sortie manuelle avec manque à gagner', t => ['manual', 'trail', 'be'].includes(t.exitm?.how) && exitVerdictOf(t) === 'wrong', 'Laisse travailler ton TP et ton stop : ne coupe pas sans raison écrite à l’avance.'],
   ['stop chassé puis TP atteint', t => t.exitm?.how === 'sl' && t.exitm?.afterS === 'tp', 'Place le stop derrière la structure qui invalide vraiment le scénario, pas au plus serré.']
 ];
 const inDays = (a, b) => trades.filter(t => { const ts = closeTsOf(t); return ts >= Date.now() - a * 864e5 && ts < Date.now() - b * 864e5; });
@@ -367,7 +371,7 @@ const COMMIT = [
   ['limits', '🛑', 'Aucune entrée hors limites', t => !(t.execBreach || []).length],
   ['prep', '📸', 'Préparer avant d’entrer', t => t.scalp ? null : t.source !== 'retro' && !!t.snapshot?.preExec && !t.snapshot?.legacy],
   ['lot', '⚖️', 'Jamais plus que le lot prévu', t => !lotOverPlan(t)],
-  ['proba', '📈', 'Seulement mes setups à forte proba', t => t.tProba ? t.tProba === 'high' : null],
+  ['proba', '📈', 'Seulement mes setups à fort avantage', t => t.tProba ? t.tProba === 'high' : null],
   ['seq', '🔁', 'Pas d’entrée juste après une perte ou un coup d’émotion', t => !riskContext(execTsOf(t), t.id).length],
   ['signal', '⏳', 'Attendre mon signal avant d’entrer', t => t.close?.confirm && t.close.confirm !== 'na' ? t.close.confirm !== 'skipped' : null],
   ['plan', '📋', 'Suivre mon plan jusqu’à la sortie', t => t.close?.plan ? t.close.plan === 'yes' : null],
@@ -418,7 +422,8 @@ function lossStreak() {
   for (const t of cl) { if (Number(t.close.pnl) < 0) n++; else break; }
   return n;
 }
-function dayLoss(d) { return Math.max(0, -d.pnl) + d.exposed; }
+/* ce qui est déjà pris sur la ligne d'arrêt du jour : perdu, fermé par ses gains protégés (89), exposé */
+function dayLoss(d) { return Math.max(0, -d.pnl) + pgLock(d.pnl) + d.exposed; }
 
 function validateBackup(d) {
   const okRec = x => x && typeof x === 'object' && typeof x.id === 'string' && x.id.length > 0;

@@ -7,6 +7,18 @@
 function upsert(arr, rec) { dataRev++; /* ce qui est calculé sur les fiches se recalcule */ const i = arr.findIndex(x => x.id === rec.id); i < 0 ? arr.push(rec) : (arr[i] = rec); }
 let ignorePop = 0, curPage = 'home';
 function navPush(st) { try { history.pushState(st, ''); } catch {} }
+/* RETOUR LÀ D'OÙ L'ON VIENT (01/01) : une fiche ou une idée ouverte depuis l'Accueil, Évolution ou Préparer y ramène, à la même hauteur, en UN retour (« ‹ », « Retour » ou le téléphone).
+   Avant, on tombait sur la liste du Journal, et il fallait deux retours. Ouverte depuis sa liste : rien ne change. */
+let navFrom = null; const navY = {};
+function navLeave(to) { navY[curPage] = scrollY; navFrom = { page: curPage, to, at: Date.now() }; }
+function navDetail(page, k, id) {
+  const st = history.state, f = navFrom; navFrom = null;
+  if (st && st.detail && st.detail.k === k && st.detail.id === id) return; /* la même fiche redessinée : pas un pas de plus */
+  if (f && f.to === page && f.page !== page && Date.now() - f.at < 200 && !ignorePop && st && st.page === page && !st.detail) { try { history.replaceState({ page, detail: { k, id }, from: f.page }, ''); return; } catch { } }
+  navPush({ page, detail: { k, id } });
+}
+const navBackTo = () => (history.state && history.state.detail && history.state.from) || '';
+function navBack(d) { if (navBackTo()) { ordVib(8); history.back(); } else closeDetail(d); }
 /* ---------- Bilan guidé : la question en cours en avant, les réponses repliées, le verdict qui se construit en direct ---------- */
 var BQ = [['cPlan', 'Plan respecté'], ['cPrEntry', 'Fierté', ['cPrEntry', 'cPrFlow', 'cPrSecure', 'cPrExit', 'cPrRisk']], ['cRedo', 'Je referais'], ['cRead', 'Lecture'], ['cAnticip', 'Anticipation'], ['cConfirm', 'Confirmation'], ['cExec', 'Exécution']];
 /* grilles de fierté : la ligne à remplir est mise en avant ; une ligne répondue se replie (toucher = la rouvrir) */
@@ -79,6 +91,7 @@ function bilanGuide(d, t) {
   refresh(false);
 }
 function hideDetailUI(d) {
+  if (d.id === 'tDetail' && !d.classList.contains('hide')) fdKeep(true); /* des réponses pas enregistrées : gardées (89) */
   d.classList.add('hide');
   $(d.id === 'aDetail' ? 'aListCard' : 'jListCard').classList.remove('hide');
   $(d.id === 'aDetail' ? 'analyses' : 'journal').classList.remove('detail-open');
@@ -87,7 +100,9 @@ function hideDetailUI(d) {
 function closeDetail(d) {
   const wasOpen = !d.classList.contains('hide');
   hideDetailUI(d);
-  if (wasOpen && history.state?.detail) { ignorePop++; history.back(); }
+  if (!wasOpen || !history.state?.detail) return;
+  if (history.state.from) { try { history.replaceState({ page: history.state.page }, ''); } catch { } return; } /* ouverte d'ailleurs : pas de liste derrière elle dans l'historique */
+  ignorePop++; history.back();
 }
 addEventListener('popstate', e => {
   if (ignorePop > 0) { ignorePop--; return; }
@@ -105,6 +120,7 @@ addEventListener('popstate', e => {
   hideDetailUI($('tDetail'));
   hideDetailUI($('aDetail'));
   go(st.page || 'home', true);
+  if (!st.detail && navY[st.page] > 0 && ['home', 'evolution', 'activation'].includes(st.page)) { const y = navY[st.page]; window.scrollTo(0, y); requestAnimationFrame(() => window.scrollTo(0, y)); }
   if (st.detail) (st.detail.k === 'a' ? showA : showT)(st.detail.id, true);
 });
 const TONES = { adjust: 'warn', thought: 'ok', mixed: 'warn', impulse: 'bad', ok: 'ok', yes: 'ok', given: 'ok', partial: 'warn', early: 'warn', late: 'warn', skipped: 'warn', notgiven: 'warn', ko: 'bad', no: 'bad', level: 'bad', plan: 'bad', calm: 'ok', tense: 'warn', hot: 'bad', good: 'ok', mid: 'warn', bad: 'bad', half: 'warn', be: 'ok', lock: 'ok', part: 'ok', gain: 'ok', gave: 'warn', lost: 'bad' };
@@ -136,8 +152,8 @@ function procTagHtml(t) {
 let saveBilanFn = null;
 var detailMode = 'read', setModeFn = null;
 $('bilanStickyClose').onclick = () => { const b = document.querySelector('#tDetail [data-tgo="s3"]') || document.querySelector('#tDetail #tTabs [data-tab="s3"]'); b && b.click(); };
-$('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) { const t = trades.find(x => x.id === window.__curTid); setModeFn('edit', t && isExec(t) && !isClosed(t) ? 's2' : undefined); } else if (saveBilanFn) saveBilanFn(); };
-$('bilanStickyBack').onclick = () => closeDetail($('tDetail'));
+$('bilanStickySave').onclick = () => { if (detailMode === 'read' && setModeFn) { const t = trades.find(x => x.id === window.__curTid); if (t && !isExec(t) && !isClosed(t)) { ordVib(8); editT(t); return; } /* pas encore prise : il n'y a pas de bilan à faire (01/01) */ setModeFn('edit', t && isExec(t) && !isClosed(t) ? 's2' : undefined); } else if (saveBilanFn) saveBilanFn(); };
+$('bilanStickyBack').onclick = () => navBack($('tDetail'));
 
 /* Hauteur réelle de la pile collée en haut : en-tête + nav (écran large) ou bandeau de session (mobile, s'il est affiché).
    Les barres de bulles se collent juste dessous : plus de vide quand le bandeau est masqué (Accueil). */
@@ -184,7 +200,7 @@ document.addEventListener('paste', async e => {
   e.preventDefault();
   newT.push(...await processImages(files, 'before'));
   renderUploadPreview('tPreview', newT, ['before', 'during', 'after']);
-  toast(files.length + ' capture(s) collée(s).');
+  toast(plur(files.length, 'capture') + (files.length > 1 ? ' collées.' : ' collée.'));
 });
 
 let rz, rzW = innerWidth;

@@ -100,7 +100,7 @@ function scNo(T, X) {
   if (mp && n + wait >= mp) return no(n >= mp ? (mp > 1 ? `Tes ${mp} positions du jour sont prises` : 'Ta position du jour est prise') : `${mp} positions du jour prises ou qui attendent : c’est ton maximum`);
   const D = dayStats(), pz = Math.max(pauseLeft(), lossPauseLeft()), bad = D.moved ? 'stop éloigné' : D.addViol ? 'renfort hors règle' : D.breach ? 'entrée hors limites' : '';
   if (bad) return no(`Faute aujourd’hui (${bad}) : plus de scalp jusqu’à demain`); if (gageActive()) return no('Gage en cours : pas de scalp avant sa fin'); if (pz > 0) return no(`Pause, encore ${pz} min`);
-  { const l = dayStopLine(); if (l > 0 && D.pnl <= -l + .004) return no('Ligne d’arrêt du jour touchée'); } /* avant la zone : préparer n'y changerait rien */
+  { const l = dayStopLine(); if (pgHit(D.pnl)) return no(pgBlock()); if (l > 0 && D.pnl <= -l + .004) return no('Ligne d’arrêt du jour touchée'); } /* avant la zone : préparer n'y changerait rien */
   const zb = scZone(T, X, no); if (zb) return zb;
   if (SKP.fit && !(scLim(C).v && !scLim(C).cap)) return no('Je regarde jusqu’où va le prix…');
   if (!(C.sl > 0)) return no('Règle ton stop', 1); if (!(C.tp > 0)) return no('Règle ton objectif', 1); if (!SC_MIN.includes(C.min)) return no('Choisis la durée', 1);
@@ -112,6 +112,7 @@ function scNo(T, X) {
   if (!(X.risk > 0)) return no(`Valeur du point ${T.inst} inconnue (Réglages)`);
   { const h = expoFree(T), cap = X.cap; if (cap > 0 && X.risk > cap * 1.001) return no(`Risque ${opEur(X.risk)} : ton maximum est ${opEur(cap)}${h ? `, moitié de ton droit (${h.why})` : ''}`, 1); }
   const Z = rsRoom(); if (!(Z.lim > 0)) return no('Pas de ligne d’arrêt réglée : je ne connais pas ta place');
+  if (Z.E.F !== null && Z.E.loss + Z.E.lock >= Z.lim - .004) return no(pgBlock());
   if (Z.E.loss >= Z.lim - .004) return no('Ligne d’arrêt du jour touchée');
   const b = rsBlind(); if (b) return no(b); if (Z.unk) return no('Une position ou un ordre sans stop : je ne peux pas compter ta place');
   if (X.risk > Z.room + .005) return no(Z.room < .5 ? 'Plus de place sous ta ligne d’arrêt' : `Il manque ${opEur(X.risk - Z.room)} de place`, Z.room >= .5);

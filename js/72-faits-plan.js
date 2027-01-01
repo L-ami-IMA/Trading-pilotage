@@ -12,7 +12,7 @@
    Les fiches d'avant (sans v: 2) gardent leur calcul et leur affichage (18, 35).
    ========================================================================== */
 const FP_PL = ['sr', 'flip', 'obl', 'range', 'canal', 'tri', 'zone', 'psy'], FP_FIG = ['range', 'canal', 'tri'];
-const FP_LB = { sr: 'Support, résistance', flip: 'Cassé puis retesté', obl: 'Oblique', range: 'Range', canal: 'Canal', tri: 'Triangle, biseau', zone: 'Zone de départ', psy: 'Prix rond', none: 'Au milieu' };
+const FP_LB = { sr: 'Support ou résistance', flip: 'Cassé puis retesté', obl: 'Oblique', range: 'Range', canal: 'Canal', tri: 'Triangle ou biseau', zone: 'Zone de départ', psy: 'Prix rond', none: 'Au milieu' };
 const FP_BORD = { k: 'b', l: 'Tu es où dedans ?', o: [['haut', 'Bord haut'], ['mid', 'Au milieu'], ['bas', 'Bord bas']] };
 const FP_Q = { sr: { k: 'n', l: 'Quel passage ?', o: [['1', '1ᵉʳ'], ['2', '2ᵉ'], ['3', '3ᵉ'], ['4', '4ᵉ et +']] }, range: FP_BORD, canal: FP_BORD, tri: FP_BORD, zone: { k: 'f', l: 'Le prix y revient…', o: [['1', 'Pour la 1ʳᵉ fois'], ['2', 'Encore une fois']] } };
 const FP_PLAY = { court: 'Rebond court', grand: 'Grand rebond', cas: 'Cassure' };

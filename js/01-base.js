@@ -62,7 +62,12 @@ function toTs(val) {
 const plur = (n, w) => `${n} ${Number(n) > 1 ? w.split(' ').map(x => /[sx]$/.test(x) ? x : x + 's').join(' ') : w}`;
 /* un nombre écrit à la française. La mise en forme est préparée une fois puis gardée : la refaire à chaque prix prenait la moitié du temps d'une image du graphique (30/12) */
 const NFR = {}; const nFr = (v, a, b) => (NFR[a + '|' + b] || (NFR[a + '|' + b] = new Intl.NumberFormat('fr-FR', { minimumFractionDigits: a, maximumFractionDigits: b }))).format(v);
-const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',');
+const frN = (v, d = 2) => Number(v).toFixed(d).replace('.', ',').replace('-', '−');
+/* COMPTER (01/01, sa remarque : « 0/1 position gagnante » se lisait comme une victoire). Zéro se dit « aucune », une seule dit ce qu'elle est. */
+const winTxt = (w, n, one) => n === 1 ? (w ? 'gagnante' : one === 0 ? 'nulle' : 'perdante') : w ? `${w} gagnante${w > 1 ? 's' : ''} sur ${n}` : `aucune gagnante sur ${n}`;
+/* une date d'événement : « 30 nov., 10:00 » (avant : « 30/11/2026 10:00:00 ») ; « 1er janvier », jamais « 1 janvier » */
+const evWhen = d => { const x = new Date(d); return Number.isFinite(+x) ? x.toLocaleString('fr-FR', { day: 'numeric', month: 'short', ...(x.getFullYear() === new Date().getFullYear() ? {} : { year: 'numeric' }), hour: '2-digit', minute: '2-digit' }) : 'date inconnue'; };
+['toLocaleDateString', 'toLocaleString'].forEach(k => { const f = Date.prototype[k]; Date.prototype[k] = function (l, o) { const r = f.call(this, l, o); return l === 'fr-FR' && this.getDate() === 1 ? r.replace(/(^|\s)1 (?=[a-zéû]{3})/, '$11er ') : r; }; });
 /* montant affiché : arrondi au centime, sans zéros inutiles (50 et non 50.00 ; 49,5 ; 12,35) */
 /* monnaie du compte cTrader (`CT.cur`, demandée à la connexion, 24) ; sans compte : l'euro. Jamais « € » écrit en dur : son compte peut être en dollars (28/12) */
 const cuS = () => (typeof CT !== 'undefined' && CT && CT.cur) || '€';
@@ -388,7 +393,7 @@ function pickFiles(cb) {
    5. NAVIGATION
    ========================================================================== */
 function go(pageId, fromPop) {
-  if (!fromPop && pageId !== curPage) navPush({ page: pageId });
+  if (!fromPop && pageId !== curPage) { navLeave(pageId); navPush({ page: pageId }); }
   if (!fromPop && pageId === 'journal' && curPage !== 'journal' && typeof jEnter === 'function') try { jEnter(); } catch (e) { } /* ce qui vit d'abord */
   if (curPage === 'backup' && pageId !== 'backup') setLeave();
   if (pageId !== curPage && typeof flToasts === 'function') flToasts();

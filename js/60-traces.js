@@ -84,7 +84,7 @@ async function xtBound() {
 /* ---------- 3. les bougies qui partent avec ---------- */
 async function xtBars(inst, tick) {
   const mk = CT.acc + '|' + inst, m = XT.mem[mk]; if (m && Date.now() - m.at < 6e5) { tick(CV_UTS.length); return m; } /* renvoyé dans les 10 min : rien à redemander */
-  const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error(`${inst} inconnu chez ton broker`); const o = { at: Date.now(), sym: { digits: sym.digits, sched: sym.sched, tz: sym.tz }, off: {}, ut: {} };
+  const c = await rdConn(), sym = await cvSymbol(c, inst); if (!sym) throw new Error(`${inst} inconnu chez ton courtier`); const o = { at: Date.now(), sym: { digits: sym.digits, sched: sym.sched, tz: sym.tz }, off: {}, ut: {} };
   /* page après page, comme le graphique qu'on fait défiler (25/12, sa question : « pourquoi aussi peu d'historique ? », 4H s'arrêtait au 14 juillet). H3 = les H1 déjà là, regroupées */
   const pack = B => B.map(b => [Math.round(b.t / 6e4), +b.o.toFixed(5), +b.h.toFixed(5), +b.l.toFixed(5), +b.c.toFixed(5)]), H = {};
   for (const u of CV_UTS.filter(x => x !== 'H3')) {

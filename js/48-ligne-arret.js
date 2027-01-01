@@ -15,7 +15,8 @@ function arHitAt() {
   const lim = dayStopLine(), k = todayKey(); if (!(lim > 0)) return 0;
   const L = trades.filter(t => isClosed(t) && dayOf(closeTsOf(t)) === k).map(t => [closeTsOf(t), Number(t.close.pnl) || 0]);
   try { opLoose().forEach(p => { if (p.closed && dayOf(p.closeTs) === k) L.push([p.closeTs, Number(p.net) || 0]); }); } catch { }
-  let s = 0, at = 0; for (const [ts, v] of L.sort((a, b) => a[0] - b[0])) { s += v; if (-s >= lim - 1e-6) at = at || ts; else at = 0; }
+  const C = pgAll().on ? PG_L[pgLv()].d : null; let s = 0, at = 0, top = 0, F = null; /* la ligne monte avec les gains du jour (89) : rejouée clôture par clôture */
+  for (const [ts, v] of L.sort((a, b) => a[0] - b[0])) { s += v; if (C && s > top) { top = s; F = pgUp(F, top, C.r * pgUnit(ts).u, C.g); } if (F !== null ? s <= F + .004 : -s >= lim - 1e-6) at = at || ts; else at = 0; }
   return at;
 }
 const arMine = o => /^TP-app /.test(ordCmt(o)) || (o.tradeData || {}).label === 'Trading-pilotage';
@@ -74,8 +75,8 @@ const arIsCap = o => /^TP-ligne /.test(ordCmt(o)), arIsCut = o => /^TP-coupe /.t
 /* les jours suivants : tes réglages de base et ton droit, sans ce qui ne vaut qu'aujourd'hui (plan du jour, risque réduit) */
 function arBaseLine() { const l0 = cfg0('loss'), d = cfg0('riskDef'), mp = cfg0('maxPos'); let x = 0; try { x = (expoLadder() || {}).eur || 0; } catch { } const per = d > 0 && x > 0 ? Math.min(d, x) : d || x, l = l0 > 0 ? (d > 0 && per > 0 && per < d ? l0 * per / d : l0) : 0, w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l || w; }
 function arCapTxt() {
-  const n = v => String(+Math.max(0, v).toFixed(2)), k = todayKey(), at = arHitAt(), away = trades.filter(t => isClosed(t) && !(t.ct && t.ct.posId) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0); /* prises ailleurs : le robot ne les voit pas */
-  return `TP-ligne ${n(dayStopLine() + away)},${n(arBaseLine())}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(at ? Math.ceil(at / 6e4) : 0).toString(36)}`;
+  const n = v => String(+v.toFixed(2)), F = pgDayF(), k = todayKey(), at = arHitAt(), away = trades.filter(t => isClosed(t) && !(t.ct && t.ct.posId) && dayOf(closeTsOf(t)) === k).reduce((a, t) => a + (Number(t.close.pnl) || 0), 0); /* prises ailleurs : le robot ne les voit pas. Ligne montée au-dessus de zéro = montant négatif : « arrêter quand la perte atteint −100 » = quand il ne reste que 100 de gain. Le robot (v4 et plus) compte déjà juste ainsi */
+  return `TP-ligne ${n(F === null ? Math.max(0, dayStopLine() + away) : away - F)},${n(Math.max(0, Math.min(arBaseLine(), pgNextEur())))}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(at ? Math.ceil(at / 6e4) : 0).toString(36)}`;
 }
 async function arMark(S) { /* S : instrument de l'entrée qu'on va poser (elle n'attend pas encore) */
   if (AR.mk || !OR.c || OR.rec !== OR.gen || !ordRobotCut() || !dataLoaded) return;

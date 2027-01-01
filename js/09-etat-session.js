@@ -2,7 +2,7 @@
    14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
    ========================================================================== */
 const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
-const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, gage: { on: true, stop: true, adds: true, loss: true }, acctBase: '100000', acctType: '2step' };
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, pg: '2', gage: { on: true, stop: true, adds: true, loss: true }, acctBase: '100000', acctType: '2step' };
 let settings = { ...DEF };
 let qaTags = new Set();
 const cfgN = k => Number(settings[k]) || DEF[k];
@@ -47,7 +47,7 @@ function pvAudit() {
 }
 function pvAuditHtml() {
   const A = pvAudit();
-  if (!A.length) return '<p class="st-n">Contrôle automatique : dès 2 trades sortis au stop de départ sur un instrument, l’appli vérifie que ta perte réelle correspond au risque affiché.</p>';
+  if (!A.length) return '<p class="st-n">Contrôle automatique : dès 2 positions sorties au stop de départ sur un instrument, l’appli vérifie que ta perte réelle correspond au risque affiché.</p>';
   return `<div class="pva">${A.map(a => {
     const x = String(+a.med.toFixed(2)).replace('.', ',');
     if (a.n < 2) return `<div class="pva-r"><b>${esc(a.k)}</b><span>1 stop seulement : contrôle à partir de 2.</span></div>`;
@@ -166,14 +166,14 @@ function tiltCost() {
   return { n: done.length, pnl, r, wr: Math.round(100 * done.filter(t => Number(t.close.pnl) > 0).length / done.length), sc: sc.length, ok: sc.filter(t => processScore(t).n === 5).length };
 }
 /* « 0/2 conformes » sous « tes 4 derniers trades » se lisait comme une erreur (30/12) : un trade sans bilan n'est pas encore jugé, on le dit */
-const confTxt = (ok, sc, n) => `${ok} conforme${ok > 1 ? 's' : ''} sur ${sc}${sc < n ? ` jugé${sc > 1 ? 's' : ''}` : ''}`;
+const confTxt = (ok, sc, n) => `${ok || 'aucune'} sur ${sc}${sc < n ? ` jugée${sc > 1 ? 's' : ''}` : ''} dans tes règles`;
 function pauseSasHtml() {
   const lp = pauseLeft(), ll = lossPauseLeft(), left = Math.max(lp, ll);
   if (!left) return '';
   const tot = lp >= ll ? cfgN('pause') : cfgN('lossPause'), pr = Math.max(0, Math.min(1, left / tot)), Rr = 52, C = 2 * Math.PI * Rr;
   const c = tiltCost();
   /* ce que ces moments t'ont coûté : en discipline d'abord, le R ensuite, jamais l'argent */
-  const cost = c ? `<div class="sas-cost ${c.ok < c.sc ? 'bad' : ''}"><small>Tes ${c.n} dernier${c.n > 1 ? 's' : ''} trade${c.n > 1 ? 's' : ''} pris en état chaud ou juste après une perte</small><b>${c.sc ? confTxt(c.ok, c.sc, c.n) : 'Pas encore jugés'}</b><span>${fmtR(c.r)} au total</span></div>`
+  const cost = c ? `<div class="sas-cost ${c.ok < c.sc ? 'bad' : ''}"><small>${c.n > 1 ? `Tes ${c.n} dernières positions prises` : 'Ta dernière position prise'} en état chaud ou juste après une perte</small><b>${c.sc ? confTxt(c.ok, c.sc, c.n) : 'Pas encore jugées'}</b><span>${fmtR(c.r)} au total</span></div>`
     : '<p class="hint" style="margin:8px 0 0;text-align:center">Pas encore d’historique en état chaud : chaque pause respectée construit le tien.</p>';
   return `<div class="sas">
     <div class="sas-breath"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="${Rr}" class="sb-bg"/><circle cx="60" cy="60" r="${Rr}" class="sb-fg" stroke-dasharray="${(C * pr).toFixed(1)} ${C.toFixed(1)}" transform="rotate(-90 60 60)"/></svg>
@@ -293,7 +293,7 @@ function lossStreakAt(at, exId) {
 /* Limites revérifiées au moment même de l'exécution (une fiche préparée plus tôt ne les contourne pas).
    t doit porter l'entrée, le lot et le stop RÉELS. atTs = heure de l'entrée : pour une saisie après coup,
    seuls les événements antérieurs à l'entrée comptent ; ce qui ne peut pas être situé va dans .notes (« non vérifiable »).
-   L'app ne bloque pas le broker : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
+   L'app ne bloque pas le courtier : si tu es déjà entré, l'entrée est enregistrée, mais comme violation. */
 function execBreaches(t, atTs, liveOpt) {
   /* temps réel = déclaré par l'appelant (bouton « j'entre maintenant »), jamais déduit d'une fenêtre de temps :
      une saisie après coup, même de 20 min, ne voit que ce qui précède son heure d'entrée */
@@ -310,12 +310,12 @@ function execBreaches(t, atTs, liveOpt) {
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push(log.vol ? 'journée arrêtée par toi' : 'journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
   const stop0 = live ? t.tStop : stopAt(t, at), lotA = String(t.tLotActual ?? '').trim();
-  const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), pgF = k === todayKey() ? pgDayF(live ? Infinity : at, t) : null, lossDone = Math.max(0, -ds.pnl) + pgLock(ds.pnl, pgF, lim); /* gains du jour protégés : la ligne est montée (89) */
   const dd = sgn(t.tDirection), e0 = num(t.tEntryActual), s0 = num(stop0);
   /* un stop au niveau ou au-delà de l'entrée n'est pas « sans risque » à l'ouverture : c'est une saisie incohérente */
   if (dd && Number.isFinite(e0) && Number.isFinite(s0) && dd * (e0 - s0) <= 0) { notes.push(`stop ${stop0} du mauvais côté de l’entrée ${t.tEntryActual} : vérifie tes prix`); out.ack = true; }
-  if (lim && lossDone >= lim) out.push('limite de perte du jour atteinte');
-  else if (lim && r !== null && lossDone + ds.exposed + r > lim + 1e-9) out.push(`pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
+  if (lim && lossDone >= lim - .004) out.push(pgF === null ? 'limite de perte du jour atteinte' : `ligne d’arrêt du jour touchée (montée à ${pgSg(pgF)} avec tes gains)`);
+  else if (lim && r !== null && lossDone + ds.exposed + r > lim + (pgF === null ? 1e-9 : .05 * riskCap())) /* au plus haut, la place vaut pile un stop plein : un point de glissement n'est pas une faute (même marge que le plafond) */ out.push(pgF !== null ? `pire cas sous ta ligne d’arrêt du jour (montée à ${pgSg(pgF)} avec tes gains)` : `pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
   { const mpx = k === todayKey() ? dayMaxPos() : cfg0('maxPos'); if (mpx && ds.n >= mpx) out.push(`maximum de ${mpx} positions atteint`); }
   const cap = k === todayKey() ? riskCap() : cfg0('riskDef');
   if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque ${lotA ? 'réel' : 'estimé (lot prévu)'} ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
@@ -338,7 +338,7 @@ function execGate(br, el) {
   else toast(`À vérifier : ${br.notes.join(' ; ')}. Corrige si tu peux. Déjà entré ? Touche à nouveau pour enregistrer quand même.`, true);
   return false;
 }
-function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le broker ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
+function breachWarn(br) { toast(`Hors limites : ${br.join(', ')}. Pas encore entré ? N’entre pas. Déjà entré chez le courtier ? Touche à nouveau pour l’enregistrer : violation, processus plafonné à 2/5.`, true); }
 function breachPatch(br, at) {
   const ev = [];
   if (br.length) ev.push({ date: at, label: 'Entrée hors limites · VIOLATION : ' + br.join(', ') });
@@ -356,7 +356,7 @@ function renderSession() {
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     ...(per ? [`<span class="badge">Par trade ${Math.round(per)} ${cuS()} max</span>`] : []),
-    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt −${Math.round(loss)} ${cuS()} · aujourd’hui −${Math.round(dayLoss(d))} ${cuS()}</span>`] : []),
+    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt ${dayLineTxt()}${pgDayF() === null ? ` · aujourd’hui −${Math.round(dayLoss(d))} ${cuS()}` : ''}</span>`] : []),
     ...(d.exposed > 0 ? [`<span class="badge ${pc}" title="Perte possible si tous les stops ouverts sont touchés. Ce n’est pas le drawdown réel du compte.">Risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops éloignés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
@@ -409,8 +409,8 @@ $('instChips').onclick = e => {
 function riskFavList() { return String(settings.riskFavs || DEF.riskFavs).split(/[;,\s]+/).map(num).filter(x => Number.isFinite(x) && x > 0).slice(0, 5); }
 function renderRiskChips() {
   const cur = num($('tRisk').value), lim = dayStopLine(), used = dayLoss(dayStats()), cap = riskCap();
-  const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
-  $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (≤ ${cap}, fixé à froid) :` : 'Risque rapide :'}</small>` + list.map(x => {
+  const rest = lim ? Math.floor(lim - used) : 0, list = cap ? [...new Set([cap, ...(rest >= 1 && rest < cap ? [rest] : []), ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList(); /* moins de place qu'un risque plein : ce qui tient encore, prêt à toucher */
+  $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (${opEur(cap)} max, fixé à froid)\u00a0:` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
     return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta ligne d’arrêt"' : ''}>${x}</button>`;
   }).join('');
@@ -487,8 +487,8 @@ function ladderHtml(o) {
   if (Number.isFinite(o.exit) && !exAt) { const xr = d ? d * (o.exit - e) / dist : NaN; g += line(o.exit, '#e6edf7', 'Sortie', Number.isFinite(xr) ? `${xr >= 0 ? '+' : ''}${frN(xr, 2)} R` : '', true, 2); }
   const over = Number.isFinite(risk$) && o.riskMax > 0 && risk$ > o.riskMax * 1.001;
   const tile = (lab, val, cls, sub) => `<div class="lad-t ${cls}"><small>${lab}</small><b>${val}</b>${sub ? `<span>${sub}</span>` : ''}</div>`;
-  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + risk$.toFixed(0) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${o.riskMax}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? frN(rr, 2) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + gain$.toFixed(0) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
-  const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${fmM(risk$)}, au-delà de ton maximum (${o.riskMax}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
+  const tiles = `<div class="lad-tiles">${tile('Risque', Number.isFinite(risk$) ? '−' + opEur(risk$) : '—', over ? 'bad' : Number.isFinite(risk$) ? 'ok' : '', o.riskMax > 0 ? `max ${opEur(o.riskMax)}` : Number.isFinite(risk$) ? '' : (o.pv ? 'lot ?' : 'valeur du point ?'))}${tile('Ratio', Number.isFinite(rr) && !wrongTp ? fmM(rr) + ' R' : '—', !Number.isFinite(rr) || wrongTp ? '' : rr >= 2 ? 'ok' : rr >= 1 ? 'warn' : 'bad', Number.isFinite(rr) && !wrongTp && rr < 1 ? 'gain < risque' : '')}${tile('Gain visé', Number.isFinite(gain$) && !wrongTp ? '+' + opEur(gain$) : '—', Number.isFinite(gain$) && !wrongTp ? 'ok' : '', '')}</div>`;
+  const warn = wrongSl ? `<div class="cf-ch bad" style="margin-top:6px">Stop du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'sous' : 'au-dessus de'} l’entrée.</div>` : wrongTp ? `<div class="cf-ch bad" style="margin-top:6px">Objectif du mauvais côté : en ${o.dir.toLowerCase()}, il doit être ${d > 0 ? 'au-dessus de' : 'sous'} l’entrée.</div>` : over ? `<div class="cf-ch bad" style="margin-top:6px">Ce lot risque ${opEur(risk$)}, au-delà de ton maximum (${opEur(o.riskMax)}). Baisse le lot, ou passe ton tour : le stop, lui, ne bouge pas pour rentrer dans le budget.</div>` : '';
   const ruler = wrongSl ? '' : planRuler({ d, e, sl, tp: wrongTp ? NaN : tp, exit: o.exit, scale: o.scale, f });
   return tiles + ruler + warn;
 }
@@ -504,7 +504,7 @@ function renderLadderPos() {
   const h = lotSugHtml(v('tInstrument'), e, st, num(v('tRisk')), num(v('tLotPlan')), '');
   lnNotes('t');
   setHtml($('tLotSug'), h);
-  setHtml($('pUtAlign2'), v('tDirection') ? utAlignHtml(newPUT, v('tDirection')) : '');
+  setHtml($('pUtAlign2'), v('tDirection') && UTS.some(([k]) => newPUT[k] && newPUT[k].trend) ? utAlignHtml(newPUT, v('tDirection')) : '');
   $('tEntryNote').textContent = Number.isFinite(e) && Number.isFinite(st) && e !== st ? `distance au stop ${+Math.abs(e - st).toFixed(5)}` : '';
 }
 const lotFor = (rk, e, st, pv) => Math.floor(rk / (Math.abs(e - st) * pv) * 100 + 1e-9) / 100;

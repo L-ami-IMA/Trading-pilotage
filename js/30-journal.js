@@ -95,7 +95,7 @@ function jCapHtml(L) {
   const t = jPick && trades.find(x => x.id === jPick);
   if (t) return `<button type="button" class="jc-p" data-t="${t.id}"><i class="jd-o ${jTone(t)}"></i><span><b>${esc(t.tInstrument || '—')} ${jArw(t.tDirection)} ${jRes(t)}</b><small>${jDayLab(dayOf(execTsOf(t)))}, ${esc(jWord(t).replace(/^./, c => c.toLowerCase()))}</small></span>${hmIc('go')}</button>`;
   const rs = L.map(jR).filter(Number.isFinite), sum = rs.reduce((a, b) => a + b, 0), win = L.filter(t => jUp(t) > 0).length, pnl = L.reduce((a, t) => a + (Number(t.close.pnl) || 0), 0);
-  return L.length ? `<p><b>${rs.length ? rR(sum) : sg(pnl)}</b>${money() && rs.length ? ` (${sg(+pnl.toFixed(0))})` : ''} au total, ${win} gagnante${win > 1 ? 's' : ''} sur ${L.length}</p>` : '';
+  return L.length ? `<p><b>${rs.length ? rR(sum) : sg(pnl)}</b>${money() && rs.length ? ` (${sg(+pnl.toFixed(0))} ${cuS()})` : ''}${L.length > 1 ? ` au total, ${winTxt(win, L.length)}` : `, ${winTxt(win, 1, jUp(L[0]))}`}</p>` : '';
 }
 
 /* ---------- la mise ----------
@@ -156,7 +156,7 @@ function renderTrades() {
   $('jTop').classList.toggle('hide', !L.length || st === 'skip'); $('jFiltBtn').parentNode.classList.toggle('hide', !L.length && !skipped.length && !act.length && !daList().length);
   if (L.length) {
     const ev = N.ok + N.bad;
-    setHtml($('jHead'), ev ? `<b>${N.ok}</b> position${N.ok > 1 ? 's' : ''} sur ${ev} dans tes règles` : 'Dis si ton plan a été respecté pour voir ta discipline');
+    setHtml($('jHead'), ev ? N.ok ? `<b>${N.ok}</b> position${N.ok > 1 ? 's' : ''} sur ${ev} dans tes règles` : ev > 1 ? `Aucune des ${ev} dans tes règles` : 'Pas dans tes règles' : 'Dis si ton plan a été respecté pour voir ta discipline');
     setHtml($('jFr'), jFrise(L, sel)); setHtml($('jCap'), jCapHtml(shown));
     setHtml($('jLeg'), Object.entries(J_CAT).filter(([k]) => N[k]).map(([k, [l, v]]) => `<button type="button" class="jl ${k}${cat && cat[0] === k ? ' on' : ''}" data-jcat="${v}" aria-pressed="${!!(cat && cat[0] === k)}" aria-label="${N[k]} ${l}"><i class="jd-o ${k}"></i><b>${N[k]}</b>${{ ok: 'tenue' + (N[k] > 1 ? 's' : ''), bad: 'écart' + (N[k] > 1 ? 's' : ''), wait: 'bilan' + (N[k] > 1 ? 's' : '') }[k]}</button>`).join(''));
   }
@@ -251,7 +251,7 @@ function jRulesHtml(t) {
 }
 $('tDetail').addEventListener('click', async e => {
   const n = e.target.closest('[data-jgo]'), q = e.target.closest('.jq [data-v]');
-  if (n && n.dataset.jgo) { ordVib(8); try { history.replaceState({ page: 'journal', detail: { k: 't', id: n.dataset.jgo } }, ''); } catch { } showT(n.dataset.jgo, true, 'read'); return; }
+  if (n && n.dataset.jgo) { ordVib(8); try { history.replaceState({ page: 'journal', detail: { k: 't', id: n.dataset.jgo }, ...(navBackTo() ? { from: navBackTo() } : {}) }, ''); } catch { } showT(n.dataset.jgo, true, 'read'); return; }
   if (q) { const w = q.closest('.jq'); if (w.classList.contains('busy')) return; q.classList.add('on'); if (await jPlanSave(w.dataset.jq, q.dataset.v, w)) { const y = scrollY; showT(w.dataset.jq, true, 'read'); window.scrollTo(0, y); } }
 });
 
@@ -274,7 +274,7 @@ function renderAnalyses() {
   const pos = G.end.filter(a => posOf(a).length).length;
   setHtml($('aList'), sec('C’est arrivé', G.came, 'came') + sec('À préparer', G.opp, 'opp') + sec('J’attends', G.wait, 'wait') + sec('À finir', G.draft, 'draft') + sec(G.past.length > 1 ? 'Dépassées par le prix' : 'Dépassée par le prix', G.past, 'past')
     + (G.old.length ? fold('old', `${G.old.length} oubliée${G.old.length > 1 ? 's' : ''}`, 'Plus touchée' + (G.old.length > 1 ? 's' : '') + ' depuis deux semaines', () => `<div class="js-l">${G.old.map(a => aRowLive(a, 'old')).join('')}</div>`) : '')
-    + (G.end.length ? fold('end', `${G.end.length} terminée${G.end.length > 1 ? 's' : ''}`, pos ? `dont ${pos} devenue${pos > 1 ? 's' : ''} une position` : 'rangées ou invalidées', () => jGroups(G.end, a => toTs(a.aDate || a.created)).map(d => jSec(esc(d.l), '', d.T.map(aRowEnd).join(''))).join('')) : '')
+    + (G.end.length ? fold('end', `${G.end.length} terminée${G.end.length > 1 ? 's' : ''}`, pos ? pos < G.end.length ? `dont ${pos} devenue${pos > 1 ? 's' : ''} une position` : pos > 1 ? 'toutes devenues des positions' : 'devenue une position' : 'rangées ou invalidées', () => jGroups(G.end, a => toTs(a.aDate || a.created)).map(d => jSec(esc(d.l), '', d.T.map(aRowEnd).join(''))).join('')) : '')
     || (analyses.length ? `<div class="je"><b>Rien ici avec ce filtre</b><button type="button" class="ghost" data-aclr>Tout afficher</button></div>`
     : `<div class="je big">${jEmptyArt()}<b>Aucune idée pour l’instant</b><span>Tout part de la lecture du marché : une idée finit en position, ou rangée.</span><button type="button" class="ha-go" data-anew>${hmIc('read')}Commencer ma première idée</button></div>`));
   if (curPage === 'analyses') jStepsDraw();

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#0b1220"><meta name="robots" content="noindex">
+<title>Tes gains protégés · Guide de Cran</title><link rel="stylesheet" href="guide.css"></head><body><main>
+<!-- <b class="q"> = un mot affiché par l'appli, lettre pour lettre : tests/aide.py vérifie qu'il existe toujours dans le code. Captures : outils/guide-images.py -->
+<a class="back" href="index.html">‹ Le guide</a>
+<h1>Tes gains protégés</h1>
+<p class="lead">Ta ligne d’arrêt suit tes gains, comme un stop suiveur suit le prix.</p>
+<nav class="toc" aria-label="Dans cette fiche"><a href="#idee">L’idée</a><a href="#jour">Le jour</a><a href="#long">Semaine, mois, année</a><a href="#compte">Si tu perds</a><a href="#respiration">La respiration</a><a href="#regler">Régler</a><a href="#ferme">Appli fermée</a><a href="#coince">Ça coince</a></nav>
+<h2 id="idee">L’idée</h2>
+<figure><img src="img/gains.png" width="896" height="732" loading="lazy" alt="Les quatre périodes : ce qui est gardé, ce qui peut être rendu, et où tu en es"></figure>
+<ul><li>Bleu plein : ce que tu gardes.</li><li>Hachuré : ce que tu peux encore rendre.</li><li>Point blanc : où tu en es.</li></ul>
+<p>Seuls les gains encaissés comptent. Une position ouverte garde son stop et son suiveur.</p>
+
+<h2 id="jour">Le jour</h2>
+<p>Le matin, ta ligne d’arrêt est sous zéro. Dès que tu as gagné un stop plein, elle monte à zéro : la journée ne doit plus finir en perte. Ensuite, elle monte avec toi. Elle ne redescend pas.</p>
+<p>Exemple, avec 100 € de risque par trade et une ligne à −300 € :</p>
+<div class="tw"><table><tr><th>Au plus haut</th><th>Ta ligne d’arrêt</th></tr>
+<tr><td>+60 €</td><td>−300 €</td></tr><tr><td>+100 €</td><td>0 €</td></tr><tr><td>+150 €</td><td>+50 €</td></tr><tr><td>+250 €</td><td>+125 €</td></tr><tr><td>+400 €</td><td>+200 €</td></tr></table></div>
+<p>Touchée, c’est la même chose que d’habitude : plus d’entrée aujourd’hui, et ce qui attendait est retiré. Ce n’est pas une faute, et il n’y a pas de gage.</p>
+
+<h2 id="long">Semaine, mois, année</h2>
+<p>Là, rien ne s’arrête. Plus ton résultat descend vers son plancher, plus ta ligne d’arrêt du jour se resserre : au plus la moitié de ce qui reste au-dessus du plancher.</p>
+<p>Exemple : ta semaine est montée à +900 €, son plancher est à +300 €. Tu redescends à +600 €. Le lendemain, ta ligne d’arrêt est à −150 €, au lieu de −300 €. Tu remontes : elle se rouvre le jour d’après.</p>
+
+<h2 id="compte">Et si tu perds ?</h2>
+<p>Le même principe protège ton compte. Ta journée ne peut pas perdre plus du dixième de ce qui te sépare de la limite de perte FTMO. Loin de la limite, ça ne change rien. Plus elle est proche, plus ta ligne d’arrêt est petite.</p>
+<p>Exemple, sur 100 000 € : à 92 000 €, il reste 2 000 € avant la limite. Ta ligne d’arrêt est à −200 €, au lieu de −300 €. Cette protection reste allumée même si tu éteins celle de tes gains.</p>
+
+<h2 id="respiration">La respiration</h2>
+<ul><li>Juste après un gain, il te reste toujours au moins un stop plein.</li><li>Au plus haut de ta semaine, de ton mois ou de ton année, ta ligne d’arrêt du jour est entière.</li><li>Au pire, il te reste une demi-position par jour. Tu n’es jamais enfermé jusqu’à la fin du mois.</li></ul>
+<p>Le ticket dépasse de peu ? Il propose le plus gros lot qui tient. Un toucher suffit.</p>
+
+<h2 id="regler">Régler</h2>
+<p>Réglages, <b class="q">Gains protégés</b>. Trois niveaux, avec tes montants écrits dessous.</p>
+<ul><li><b class="q">Large</b> : elle démarre plus tard et laisse plus de place.</li><li><b class="q">Équilibrée</b> : le réglage de départ.</li><li><b class="q">Serrée</b> : elle garde plus. Ta ligne du jour peut être réduite même au plus haut de ta semaine.</li></ul>
+<p>Resserrer est immédiat. Assouplir ou éteindre attend 24 h, comme tes autres limites.</p>
+
+<h2 id="ferme">Appli fermée</h2>
+<ul><li>Le robot connaît ta ligne du moment, même au-dessus de zéro. Il retire ce qui attend si elle est touchée.</li><li>Il ne sait pas la faire monter : un gain encaissé appli fermée compte dès que tu rouvres Cran.</li><li>Un jour où ta ligne est montée, la réserve s’arme seulement appli ouverte.</li></ul>
+
+<h2 id="coince">Ça coince</h2>
+<h3>J’ai gagné, et ma ligne n’a pas bougé</h3><p>Il faut au moins un stop plein de gain dans la journée, encaissé. Regarde le montant écrit à droite de <b class="q">Jour</b>.</p>
+<h3>Je suis repassé un peu sous le plancher</h3><p>Un stop peut glisser. L’appli écrit ton vrai résultat, pas le plancher.</p>
+<h3>Puis-je passer outre ?</h3><p>Au ticket, oui, avec 2 secondes d’appui. L’entrée compte alors comme un écart. En mode scalp, non.</p>
+<p class="foot">Captures faites avec des données inventées.</p>
+</main><script src="guide.js"></script></body></html>

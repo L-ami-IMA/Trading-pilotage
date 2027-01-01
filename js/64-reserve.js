@@ -24,8 +24,11 @@ async function rsSave(id, patch) { const A = { ...(CT.orRes || {}) }, cur = A[id
 const rsAlien = () => Object.values(OR.ord).filter(o => ordIsCarrier(o) && ordParked(o) && !cidMine(ordCid(o)) && !(rsIsOrd(o) && rsHeld(o) !== false)).map(o => { const p = ordCmt(o).split('/'), pv = exPv(exSpec(o).inst), v = Number(p[4]) * Number(p[5]) * pv; return v > 0 ? v : NaN; });
 function rsRoom() {
   const E = exNow(), al = rsAlien(), grow = exSum(lnList().map(s => Math.max(0, (ordNum(s.slD0) || 0) - (ordNum(s.slD) || 0)) * s.lot * exPv(s.inst))); /* stop accroché à une ligne : compté à sa plus grande distance */
-  return { E, lim: E.lim, unk: E.unk + al.filter(v => !Number.isFinite(v)).length, room: E.lim - E.loss - E.eur - E.wait - grow - exSum(al) - exSum(rsAll().filter(r => r.st === 'go').map(rsRisk)) };
+  return { E, lim: E.lim, unk: E.unk + al.filter(v => !Number.isFinite(v)).length, room: E.lim - E.loss - E.lock - E.eur - E.wait - grow - exSum(al) - exSum(rsAll().filter(r => r.st === 'go').map(rsRisk)) };
 }
+/* LE ROBOT ET LA RÉSERVE UN JOUR PROTÉGÉ : il compte la place depuis zéro, pas depuis le sommet du jour. Il armerait une entrée alors qu'une perte vient de ramener la journée près de son plancher.
+   Ligne montée = l'appli garde la réserve elle-même (même chemin que « robot arrêté »), et lui redonne demain. */
+const rsBot = () => ordRobot6() && pgDayF() === null;
 const rsRoomC = () => { const k = dataRev; return RS.C && RS.C.k === k && Date.now() - RS.C.at < 700 ? RS.C.v : (RS.C = { at: Date.now(), k, v: rsRoom() }).v; };
 const rsRisk = r => { const pv = exPv(r.inst), v = (r.kind === 'px' ? Math.abs(r.px - r.sl) : ordNum(r.ln.slD0)) * r.lot * pv; return v > 0 ? v : NaN; };
 /* « une seule des deux » : liens gardés par numéro de réserve (« r:… »), stables d'un armement à l'autre */
@@ -46,6 +49,7 @@ function rsHold(R0 = rsRoomC()) {
   if (ordNoLive()) return { t: 'Compte réel : ordres désactivés (Réglages)', day: 1 };
   const lim = R0.lim, d = dayStats(), mp = dayMaxPos(), over = dayOverInfo(), G = gageActive(), p = Math.max(pauseLeft(), lossPauseLeft());
   if (!(lim > 0)) return { t: 'Pas de ligne d’arrêt réglée : je ne connais pas ta place' };
+  if (R0.E.F !== null && R0.E.loss + R0.E.lock >= lim - .004) return { t: pgBlock(), day: 1 };
   if (R0.E.loss >= lim - .004) return { t: 'Ligne d’arrêt du jour touchée', day: 1 };
   if ((settings.dayLog || {})[todayKey()]) return { t: 'Ta journée est arrêtée', day: 1 };
   if (over.length) return { t: `Journée terminée : ${over[0][2]}`, day: 1 };
@@ -62,13 +66,13 @@ const rsFits = (T, X) => { if (!rsOn() || !OR.c || OR.rec !== OR.gen || !(X.risk
 function rsTk(T, X) {
   if (!rsOn() || !T || T.mode === 'plan' || X.mkt || !X.d || !(X.risk > 0) || !OR.c || OR.rec !== OR.gen) return null;
   const Z = rsRoomC(); if (!(Z.lim > 0) || Z.unk) return null;
-  const cost = rsAsk(T, X); if (cost <= Z.room + .5 || X.risk > Z.lim - Z.E.loss + .5) return null; /* elle tient, ou même seule elle ne tiendrait pas aujourd'hui */
+  const cost = rsAsk(T, X); if (cost <= Z.room + .5 || X.risk > Z.lim - Z.E.loss - Z.E.lock + .5) return null; /* elle tient, ou même seule elle ne tiendrait pas aujourd'hui */
   const H = rsHold(Z); if (H && H.day) return null;
   return { miss: cost - Z.room, cost, left: Math.max(0, Z.room) };
 }
 function rsHoldHtml(T, X, Z) {
   const hv = X.warn.some(w => w.heavy && !w.room), L = T.ln;
-  return `${sfOn(T) ? sfDoneHtml(T) : ''}<div class="rs-tk"><p>${cvIc('box')}<span><b>Il manque ${opEur(Z.miss)}</b><small>Elle s’armera seule dès qu’il y a la place${ordRobot6() ? ', même appli fermée' : ''}</small></span></p>
+  return `${sfOn(T) ? sfDoneHtml(T) : ''}<div class="rs-tk"><p>${cvIc('box')}<span><b>Il manque ${opEur(Z.miss)}</b><small>Elle s’armera seule dès qu’il y a la place${rsBot() ? ', même appli fermée' : ', appli ouverte'}</small></span></p>
     <button type="button" class="or-hold rsq${hv ? ' heavy' : ''}" data-hold="reserve" data-ms="${hv ? 2000 : 800}"><span class="or-hold-fill"></span><b>${cvIc2(X.d)}Mettre en réserve</b><small>${hv ? 'Maintiens 2 s' : 'Maintiens'}</small></button>
     <button type="button" class="or-hold sm rs-f" data-hold="send" data-ms="2000"><span class="or-hold-fill"></span><b>${L ? 'Armer' : 'Poser'} quand même</b><small>au-delà de ta ligne d’arrêt, 2 s</small></button></div>`;
 }
@@ -100,7 +104,7 @@ async function rsPut() {
 }
 function rsDoneHtml(T, who, facts, act) {
   const r = T.res; return `<div class="or-done pend"><i class="or-done-ic">${cvIc('box')}</i><h3>En réserve</h3>${who}${facts([[r.ln ? 'ligne à' : 'entrée', ordFmt(r.price, ordDg(T.spec)), 'e'], ['prendrait', opEur(r.cost)], ['il manque', opEur(r.miss), 'pd']])}
-    <p>${ordRobot6() ? 'Elle ne peut pas partir pour l’instant. Le robot l’armera dès qu’il y a la place, même appli fermée.' : 'Rien n’est posé chez cTrader. Elle s’armera seule dès qu’il y a la place, tant que l’appli est ouverte.'}</p>${act}`;
+    <p>${rsBot() ? 'Elle ne peut pas partir pour l’instant. Le robot l’armera dès qu’il y a la place, même appli fermée.' : 'Rien n’est posé chez cTrader. Elle s’armera seule dès qu’il y a la place, tant que l’appli est ouverte.'}</p>${act}`;
 }
 
 /* ---------- où en est-elle ? (k : ce qui la retient) ---------- */
@@ -119,7 +123,7 @@ function rsSay(r) {
   if (r.day !== todayKey()) return { k: 'ask', t: `Mise en réserve ${daWhen(r.at).replace(/ à .*/, '')}`, s: 'Toujours valable ? Sans ta réponse, elle ne s’arme pas.' };
   const H = rsHold(); if (H) return { k: 'hold', t: 'En pause', s: H.t };
   const c = rsCost(r), Z = rsRoomC(); if (!Number.isFinite(c)) return { k: 'hold', t: 'En pause', s: 'Valeur du point inconnue (Réglages)' };
-  if (c > Z.room + .5) return { k: 'room', t: `Il manque ${opEur(c - Z.room)}`, s: r.rob ? 'Le robot l’armera ensuite, même appli fermée' : 'Elle s’armera seule ensuite' };
+  if (c > Z.room + .5) return { k: 'room', t: `Il manque ${opEur(c - Z.room)}`, s: r.rob && rsBot() ? 'Le robot l’armera ensuite, même appli fermée' : 'Elle s’armera seule ensuite' };
   if (r.ko && Date.now() < r.koT) return { k: 'err', t: 'cTrader a refusé', s: `${r.ko}. Nouvel essai ${gfClk(r.koT)}.` };
   if (!OR.c) return { k: 'wait', t: 'La place est là', s: 'J’attends la connexion à cTrader' };
   return { k: 'wait', t: 'La place est là', s: rsBlind() || (CT.orLost ? 'Un envoi est resté sans réponse : je vérifie d’abord' : '') || (r.rob ? 'Le robot s’en occupe' : p === null ? 'Je vérifie ce que le prix a fait' : 'Elle s’arme dans un instant') };
@@ -227,7 +231,7 @@ async function rsTick() {
     await rsSettle(); if (OR.rec !== OR.gen) return; await rsLinks(); if (await rsHand()) return; if (CT.resOn === false) return;
     const bl = rsBlind(); if (bl) { if (/fermer/.test(bl) && Date.now() - RS.sync > 2e4) { RS.sync = Date.now(); await ctSyncNow(false); } else opSoon(); return; }
     if (await rsBack()) { rsSoon(1200); return; }
-    await ordSubNeeded(); const r = rsList().find(x => x.st === 'res' && !x.rob && !x.pk && !(ordRobot6() && lnRobOk(x) && Date.now() - (x.robKo || 0) > 6e5) && !rsStop(x)); if (!r) return;
+    await ordSubNeeded(); const r = rsList().find(x => x.st === 'res' && !x.rob && !x.pk && !(rsBot() && lnRobOk(x) && Date.now() - (x.robKo || 0) > 6e5) && !rsStop(x)); if (!r) return;
     if (r.kind === 'px') await rsArmPx(r); else await rsArmLine(r); rsSoon(1200); /* une à la fois : la suivante se compte avec celle-ci */
   } catch (e) { RS.err = ordHuman(e); } finally { RS.busy = false; rsShow(); }
 }
@@ -299,7 +303,7 @@ async function rsRob(r) {
     const old = r.ln && Date.now() > r.ln.exp - 6e4; await rsEnd(g, mate ? 'duo' : old ? 'exp' : 'rv', mate ? 'Sortie de la réserve : l’autre des deux est partie' : old ? 'Sortie de la réserve : sa durée est passée' : 'Retirée chez cTrader'); toast(`${rsNm(r)} n’est plus en réserve : ${mate ? 'l’autre des deux est partie' : old ? 'sa durée est passée' : 'son ordre a été retiré chez cTrader'}.`); return false;
   }
   const h = rsHeld(o); if (h === null) { await ordSubNeeded(); return false; }
-  if (!ordRobot6() || !lnRobOk(r) || lnPlanNew(o)) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
+  if (!rsBot() || !lnRobOk(r) || lnPlanNew(o)) { /* robot arrêté, ou revenu à une ancienne version : l'appli la reprend */
     if (h) { await rsPull(r); return false; } if (L && lnActive(L)) { await rsSave(r.id, { rob: false }); return false; } await rsSave(r.id, { rob: false }); return false;
   }
   if (!h && r.st === 'res') { /* il l'a armée */
@@ -315,7 +319,7 @@ async function rsRob(r) {
 }
 /* ce que l'appli confie, puis l'autorisation du jour */
 async function rsHand() {
-  const v6 = ordRobot6(), H = rsHold(); let did = false;
+  const v6 = rsBot(), H = rsHold(); let did = false;
   const r = v6 && !(H && H.day) && CT.resOn !== false && rsList().find(x => x.st === 'res' && !x.rob && !x.pk && lnRobOk(x) && x.day === todayKey() && !x.past && Date.now() - (x.robKo || 0) > 6e5 && (!x.hx || !x.hx.at || x.hx.at > Date.now() + 12e4));
   if (r && rsPast(r) === '') { await rsGive(r); did = true; rsSoon(900); }
   await rsMark(); return did;
@@ -329,7 +333,7 @@ function rsMarkTxt() {
   let t = `TP-place ${+l.toFixed(2)},${mx},${cfgN('lossPause')},${cfg0('streak')}/${Math.round(new Date(k + 'T00:00').getTime() / 6e4).toString(36)}/${(un > Date.now() ? Math.ceil(un / 6e4) : 0).toString(36)}/`; L.forEach((r, i) => { const x = (i ? '.' : '') + r.cid; if (t.length + x.length <= 100) t += x; }); return t;
 }
 async function rsMark() {
-  const mine = CT.rsMk || [], M = Object.values(OR.ord).filter(o => /^TP-place /.test(ordCmt(o)) && mine.includes(ordCmt(o))), t = ordRobot6() ? rsMarkTxt() : ''; let ok = t && M.find(o => ordCmt(o) === t);
+  const mine = CT.rsMk || [], M = Object.values(OR.ord).filter(o => /^TP-place /.test(ordCmt(o)) && mine.includes(ordCmt(o))), t = rsBot() ? rsMarkTxt() : ''; let ok = t && M.find(o => ordCmt(o) === t);
   if (t && !ok) { const r = rsAll().find(x => x.rob), Z = await ordSpecById(r.symId), q = ordQuote(Z.id); if (!(q.bid > 0)) { await ordSubNeeded(); return; } await ctSave({ rsMk: [...mine, t].slice(-6) }); const e = new Date(); e.setHours(26, 0, 0, 0); const R = await ordParkSend(Z, 1, Math.max(10 ** -ordDg(Z) * 100, q.bid * .02), { comment: t, timeInForce: 1, expirationTimestamp: e.getTime() }); ok = R.order || {}; }
   for (const o of M) if (!ok || String(o.orderId) !== String(ok.orderId)) await gfDrop(o); /* la nouvelle d'abord */
   if (!t && mine.length) await ctSave({ rsMk: [] });
@@ -348,7 +352,7 @@ function rsCard(r) {
   return `<div class="or-pos pend rsv" data-rsc="${r.id}"><div class="or-pos-h"><span class="or-who">${cvIc2(r.side)}<b>${esc(r.inst)}</b><small>${mlLots(r.lot)}, ${esc(rsHow(r))}</small></span><span class="or-pl"><b>${opEur(rsRisk(r))}</b><small>${exPc(rsRisk(r)) ? exPc(rsRisk(r)) + ' si prise' : 'de risque'}</small></span></div>
     <p class="ln-st">${cvIc('box')}<span><b>${esc(s.t)}</b><small>${esc(s.s)}</small></span></p>
     ${s.k === 'room' ? `<div class="rs-b" aria-hidden="true"><i style="width:${Math.max(2, Math.min(100, 100 * Math.max(0, Z.room) / rsCost(r))).toFixed(0)}%"></i></div><p class="ex-l">${opEur(Math.max(0, Z.room))} de libres sur les ${opEur(rsCost(r))} qu’elle prendrait</p>` : ''}
-    <div class="or-facts"><span class="pd"><small>entrée</small><b>${Number.isFinite(p) ? pxTxt(+p.toFixed(r.dg)) : '—'}</b></span><span class="sl"><small>stop</small><b>${r.kind === 'px' ? pxTxt(r.sl) : pt(slD)}</b></span><span class="tp"><small>objectif</small><b>${r.exit.m !== 'tp' ? 'suiveur' : tpD > 0 && (r.kind !== 'px' || r.tp > 0) ? (r.kind === 'px' ? pxTxt(r.tp) : `${frN(tpD / slD, 1).replace(',0', '')} R`) : 'aucun'}</b></span></div>
+    <div class="or-facts"><span class="sl"><small>stop</small><b>${r.kind === 'px' ? pxTxt(r.sl) : pt(slD)}</b></span><span class="pd"><small>entrée</small><b>${Number.isFinite(p) ? pxTxt(+p.toFixed(r.dg)) : '—'}</b></span><span class="tp"><small>objectif</small><b>${r.exit.m !== 'tp' ? 'suiveur' : tpD > 0 && (r.kind !== 'px' || r.tp > 0) ? (r.kind === 'px' ? pxTxt(r.tp) : `${frN(tpD / slD, 1).replace(',0', '')} R`) : 'aucun'}</b></span></div>
     <small class="or-note">${r.rob ? 'Elle ne peut pas partir pour l’instant. Dans cTrader tu verras un petit ordre très loin du prix : n’y touche pas.' : 'Rien n’est posé chez cTrader. Elle s’arme seulement appli ouverte.'}</small>${rsMates(r).length ? `<div class="or-fol"><span>Une seule des deux, avec <b>${rsMates(r).map(x => gfNm(x)).join(' et ')}</b></span><button type="button" class="linkbtn" data-rs="unduo">délier</button></div>` : ''}${act}
     <div class="or-closes">${exGraphBtn('r' + r.id)}${r.fid ? `<button type="button" class="or-soft ex-g" data-ex-fiche="${r.fid}">Ma fiche</button>` : ''}${L.length > 1 && n > 0 ? '<button type="button" class="or-soft ex-g" data-rs="up">En premier</button>' : ''}<button type="button" class="or-hold sm" data-hold="rsoff" data-rid="${r.id}" data-ms="700"><span class="or-hold-fill"></span><b>Retirer</b><small>maintiens</small></button></div></div>`;
 }
@@ -365,5 +369,5 @@ document.addEventListener('click', async e => {
 function rsLines(lines) {
   if (ordTicketOnChart()) return; const I = String(CV.inst || '').toUpperCase();
   rsList().filter(r => String(r.inst).toUpperCase() === I).forEach(r => { const p = rsPx(r), on = ML.s === 'r' + r.id, d = r.side; if (!Number.isFinite(p)) return; lines.push({ p, col: '#9fb0c6', lab: `${d > 0 ? '▲' : '▼'} ${ordLotTxt(r.lot)} en réserve`, dash: true, w: on ? 2 : 1, a: on ? 1 : .6 });
-    if (on) { const sl = r.kind === 'px' ? r.sl : p - d * r.ln.slD0, tp = r.kind === 'px' ? r.tp : p + d * lnTpD(r.ln); lines.push({ p: sl, col: ORC.sl, lab: 'SL', dash: true, w: 1 }); if (tp > 0 && r.exit.m === 'tp') lines.push({ p: tp, col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } });
+    if (on) { const sl = r.kind === 'px' ? r.sl : p - d * r.ln.slD0, tp = r.kind === 'px' ? r.tp : p + d * lnTpD(r.ln); lines.push({ p: sl, col: ORC.sl, lab: 'Stop', dash: true, w: 1 }); if (tp > 0 && r.exit.m === 'tp') lines.push({ p: tp, col: ORC.tp, lab: 'TP', dash: true, w: 1 }); } });
 }

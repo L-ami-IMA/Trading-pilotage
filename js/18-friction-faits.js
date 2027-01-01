@@ -15,7 +15,7 @@ function frictionMode(gate) {
     if (xi && xi.high) why.push('risque au-dessus de ta médiane');
   }
   const pr = $('tProba').value, v2 = fxGet('t').v === 2; /* un fait qui contredit demande une phrase, pas toute la confrontation */
-  if (pr && pr !== 'high' && !v2) why.push('avantage ' + String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
+  if (pr && pr !== 'high' && !v2) why.push(String((PROBA[pr] || [])[1] || pr).replace(/^\S+ /, '').toLowerCase());
   if (fxForce) why.push('choisie par toi');
   const full = why.length > 0; return { full, mid: mid && !full, why };
 }
@@ -25,7 +25,7 @@ function renderFxUI(fx, gate) {
   if (!gate) { setHtml(b, ''); return; }
   setHtml(b, fx.full && !fxForce && fx.why.every(w => /^avantage/.test(w)) ? '' : fx.full
     ? (W => `<div class="fxb full"><span>${W.length ? `<b>${esc(W.join(', ').replace(/^./, c => c.toUpperCase()))}.</b> Dans ces moments-là, le cerveau se raconte une histoire.` : '<b>Version complète.</b>'}</span>${fxForce ? '<button type="button" class="linkbtn" data-fxforce>Version courte</button>' : ''}</div>`)(fx.why.filter(w => !/^avantage|choisie par toi/.test(w)))
-    : `<div class="fxb exp"><span><b>Contexte calme.</b> ${fx.mid ? 'Le graphique, puis ta tête.' : 'Version courte.'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
+    : `<div class="fxb exp"><span><b>Version courte${fx.mid ? '\u00a0:</b> le graphique, puis ta tête.' : '.</b>'}</span><button type="button" class="linkbtn" data-fxforce>Version complète</button></div>`);
 }
 document.addEventListener('click', e => { if (!e.target.closest('[data-fxforce]')) return; fxForce = !fxForce; updatePrepareStatus(); if (fxForce) setPTab('test', true); });
 
@@ -39,17 +39,22 @@ function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'functi
 /* « Repartir petit » réduit tout le cadre du jour, pas seulement le risque par trade :
    la perte max du jour baisse dans la même proportion (risque 125 au lieu de 250 → perte max 375 au lieu de 750). */
 /* une seule règle : la perte max du jour suit TON RISQUE PAR TRADE dans la même proportion, quelle que soit la raison (repartir petit, droit d'exposition) */
-function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCap(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
+function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCapFree(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
 function dayLossLim() { const l = cfg0('loss'); return l > 0 ? Math.round(l * dayLossCut() * 100) / 100 : 0; }
-function dayStopLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
-function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} ${cuS()}) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
+/* la ligne d'arrêt de base, puis celle du jour : ses gains de la semaine, du mois ou de l'année peuvent la resserrer (89). Ici, toujours un montant positif : ce que la journée peut perdre au plus.
+   Journée gagnante protégée : la ligne passe au-dessus de zéro (`pgDayF`), et la part fermée se retire de la place avec `pgLock`. */
+function dayStopLine() { return Math.min(dayBaseLine(), pgCapEur()); }
+function dayBaseLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCapFree(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
+function dayStopSrc() { if (pgCap()) return pgCapWhy(); const l = dayLossLim(), mp = dayMaxPos(), per = riskCapFree(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} ${cuS()}) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
-  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} ${cuS()} max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} ${cuS()}` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
+  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} ${cuS()} max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} ${cuS()}` : ''}${dayStopLine() ? ` · ligne d’arrêt ${dayLineTxt()}` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
 }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
-function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
+/* jamais plus que ce que la journée peut perdre : un jour resserré par ses gains, un trade ne dépasse pas la ligne */
+function riskCap() { const r = riskCapFree(); return r > 0 ? Math.min(r, pgCapEur()) : r; }
+function riskCapFree() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
     /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
@@ -69,12 +74,14 @@ function exposureInfo(cur) {
 }
 
 /* ---------- contrat d'Ulysse : assouplir prend 24 h, durcir est immédiat ---------- */
-var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf', scaleTol: 'up' };
-var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut', scaleTol: 'Tolérance renfort prévu (%)' };
+var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf', scaleTol: 'up', pg: 'down' };
+var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut', scaleTol: 'Tolérance renfort prévu (%)', pg: 'Protection des gains' };
 /* réglages où 0 ne veut rien dire (une pause ou un seuil ne se désactive pas) : 0 = valeur par défaut, et l'app le dit */
 var ZERO_DEF = ['red', 'fresh', 'pause', 'lossPause', 'recMin'];
 function scaleTolV(v = settings.scaleTol) { const t = String(v ?? '').trim(); return t === '' ? Number(DEF.scaleTol) : Math.max(0, num(t) || 0); }
-function effV(k, v) { if (k === 'scaleTol') return scaleTolV(v); const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
+/* protection des gains : 0 = éteinte, vraie valeur ; jamais réglée = équilibrée */
+function pgLv(v = settings.pg) { const t = String(v ?? '').trim(), n = t === '' ? Number(DEF.pg) : Number(t); return [0, 1, 2, 3].includes(n) ? n : Number(DEF.pg); }
+function effV(k, v) { if (k === 'pg') return pgLv(v); if (k === 'scaleTol') return scaleTolV(v); const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
 function isLooser(k, a, b) { const A = effV(k, a), B = effV(k, b); return LOOSEN[k] === 'down' ? B < A : B > A; }
 /* Règles à plat : réglages simples, cadres de style (sty|Mode|champ), valeurs du point (pv|INSTRUMENT) */
 var STY_F = { dmin: 'durée min', dmax: 'durée max', rmin: 'R min', rmax: 'R max' };
@@ -127,6 +134,7 @@ function ulyssesPending(cur, sp, why) {
 }
 function fmtSet(k, v) {
   const s = String(v ?? '').trim();
+  if (k === 'pg') return pgNm(s).toLowerCase();
   if (k === 'scaleTol') return s === '' ? `défaut (${DEF.scaleTol})` : s;
   if (k.startsWith('sty|')) return s || 'sans limite';
   if (k.startsWith('pv|')) return s || 'supprimée';
@@ -407,12 +415,12 @@ function fxStatsHtml() {
   const since = Date.now() - 30 * 864e5, saved = skipped.filter(t => t.skip && toTs(t.skip.at) >= since && fxPolN(t.tFx) > 0).length;
   const pol = trades.filter(t => isClosed(t) && t.exitm && t.exitm.pol), polY = pol.filter(t => t.exitm.pol === 'yes');
   if (!done.length && !saved && !pol.length) return '';
-  const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${S.n} trades</small></div>` : ''; };
+  const row = (l, L) => { const S = fxStat(L); return S.n ? `<div class="fx-m"><span>${l}</span><b class="${S.r >= 0.1 ? 'ok' : S.r < -0.1 ? 'bad' : ''}">${S.win} % · ${Number.isFinite(S.r) ? rR(S.r) : '—'}</b><small>${plur(S.n, 'position')}</small></div>` : ''; };
   const old = done.filter(x => !x[1].v2);
   return `<div class="esub">🔍 Tes faits du graphique</div>${fpStatsHtml(row)}${[0, 1, 2, 3].map(n => row(n === 3 ? '3 éléments ou plus' : n === 0 ? 'Aucun élément' : n + ' élément' + (n > 1 ? 's' : ''), old.filter(x => Math.min(3, x[1].n) === n).map(x => x[0]))).join('')}
     ${row('Niveau décisif', done.filter(x => fxParse(x[0].tFx).w === 'dec').map(x => x[0]))}${row('Niveau secondaire', done.filter(x => fxParse(x[0].tFx).w === 'sec').map(x => x[0]))}${[['Anticipation', '', 'Retournement, sur le niveau'], ...Object.keys(FX_TS).map(k => ['Confirmation', k, 'Retournement, ' + FX_TS[k]]), ['Confirmation', '', 'Retournement, après un signal']].map(([et, tn, l]) => row(l, done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'turn' && fxEt(G) === et && (G.tn || '') === tn; }).map(x => x[0]))).join('')}${row('Contre la tendance', done.filter(x => { const G = fxParse(x[0].tFx); return G.tr === 'against' && !fpNiv(G); }).map(x => x[0]))}
-    <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Trades de pollution pas pris (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
-    ${pol.length ? `<div class="fx-m"><span>Trades qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
+    <div class="esub">🌿 Ton temps de vie</div><div class="fx-m"><span>Positions de pollution pas prises (30 j)</span><b class="ok">${saved}</b><small>du temps de vie rendu</small></div>
+    ${pol.length ? `<div class="fx-m"><span>Positions qui t’ont pollué</span><b class="${polY.length ? 'bad' : 'ok'}">${polY.length}/${pol.length}</b><small>${polY.length ? rR(polY.map(rReal).filter(Number.isFinite).reduce((a, b) => a + b, 0) / Math.max(1, polY.length)) + ' en moyenne' : ''}</small></div>` : ''}${fxPolMirror()}`;
 }
 
 /* ---------- Accueil : les situations en cartes (un chiffre, deux barres), le détail à un tap ---------- */
@@ -426,8 +434,8 @@ function sitCardsHtml(keys) {
     const D = SIT_DEF[k], m = sitMirror(k), c = sitCostVal(k);
     let big = '', sub = '';
     if (c.n >= 2 && c.sum <= -0.5) { big = `<b class="sc-big bad">${rR(c.sum)}</b>`; sub = 'coût sur 30 jours'; }
-    else if (m && Number.isFinite(m.r)) { big = `<b class="sc-big ${m.r < 0 ? 'bad' : 'neu'}">${rR(m.r)}</b>`; sub = m.r > 0 ? `en moyenne ici · ${m.n} trades · gain de chance` : `en moyenne ici · ${m.n} trades`; }
-    else { big = `<b class="sc-big mute">${D[0]}</b>`; sub = 'pas encore assez de trades'; }
+    else if (m && Number.isFinite(m.r)) { big = `<b class="sc-big ${m.r < 0 ? 'bad' : 'neu'}">${rR(m.r)}</b>`; sub = m.r > 0 ? `en moyenne ici · ${plur(m.n, 'position')} · gain de chance` : `en moyenne ici · ${plur(m.n, 'position')}`; }
+    else { big = `<b class="sc-big mute">${D[0]}</b>`; sub = 'pas encore assez de positions'; }
     let bars = '';
     if (m && Number.isFinite(m.r) && Number.isFinite(m.r0)) {
       const mx = Math.max(Math.abs(m.r), Math.abs(m.r0), 0.1), w = v => Math.max(6, Math.round(100 * Math.abs(v) / mx));
@@ -454,13 +462,13 @@ function expoHtml(done) {
   /* une exposition aberrante (plus de 3 % sur un seul trade, ou 15 fois ton habitude) vient presque toujours d'une saisie : stop, lot ou valeur du point.
      On la met de côté pour ne pas fausser l'échelle ni les moyennes, et on te la montre pour que tu la corriges. */
   const med0 = L0.length ? L0[Math.floor(L0.length / 2)].e : 0, odd = L0.filter(x => x.e > 3 || (med0 > 0 && x.e > 15 * med0)), L = L0.filter(x => !odd.includes(x));
-  const oddHtml = odd.length ? `<div class="sit-later ready" style="margin:6px 0 8px"><b>⚠️ ${odd.length} trade${odd.length > 1 ? 's' : ''} à vérifier, mis de côté</b><span>Exposition impossible : ${odd.map(x => `<button type="button" class="linkbtn" style="margin:0" data-odd-t="${x.t.id}">${esc(x.t.tInstrument || '—')} · ${esc(new Date(execTsOf(x.t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} · ${x.e.toFixed(1).replace('.', ',')} %</button>`).join(', ')}. Vérifie le stop, le lot ou la valeur du point.</span></div>` : '';
-  const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + '\u00a0%', f1 = v => (v > 0 ? '+' : '') + v.toFixed(2).replace('.', ',') + ' %';
+  const oddHtml = odd.length ? `<div class="sit-later ready" style="margin:6px 0 8px"><b>⚠️ ${plur(odd.length, 'position')} à vérifier, mise${odd.length > 1 ? 's' : ''} de côté</b><span>Exposition impossible : ${odd.map(x => `<button type="button" class="linkbtn" style="margin:0" data-odd-t="${x.t.id}">${esc(x.t.tInstrument || '—')} · ${esc(new Date(execTsOf(x.t)).toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' }))} · ${x.e.toFixed(1).replace('.', ',')} %</button>`).join(', ')}. Vérifie le stop, le lot ou la valeur du point.</span></div>` : '';
+  const dLim = settings.acctType === '1step' ? 3 : 5, f2 = v => v.toFixed(2).replace('.', ',') + '\u00a0%', f1 = v => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v).toFixed(2).replace('.', ',') + ' %';
   /* la pire journée, face à la limite FTMO */
   const byD = {}; done.forEach(t => { const k = dayOf(closedTs(t)), p = Number(t.close?.pnl); if (Number.isFinite(p)) byD[k] = (byD[k] || 0) + p; });
   const worstD = Object.entries(byD).sort((a, b) => a[1] - b[1])[0], wPct = worstD ? 100 * worstD[1] / base : 0;
   const ownL = cfg0('loss') > 0 ? 100 * cfg0('loss') / base : null, refL = ownL || dLim, wE = worstD ? -worstD[1] : 0;
-  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 4px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= refL * 0.8 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / refL))}%"></i></div><b class="${-wPct >= refL * 0.8 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:0 0 8px">${Math.round(wE)} ${cuS()} perdus le ${esc(new Date(worstD[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} (trades clôturés). Barre pleine = ${ownL ? `<b>ta</b> limite de perte du jour (${Math.round(cfg0('loss'))} ${cuS()}, soit ${f2(ownL)})` : `la limite FTMO (${dLim} %)`}. Limite FTMO : ${dLim} % = ${Math.round(base * dLim / 100).toLocaleString('fr-FR')} ${cuS()}.</p>` : '';
+  const dayCard = worstD && wPct < 0 ? `<div class="xs-pr" style="margin:4px 0 4px"><span>📉 Ta pire journée</span><div class="sh-bar"><i class="${-wPct >= refL * 0.8 ? 'bad' : 'ok'}" style="width:${Math.min(100, Math.round(100 * -wPct / refL))}%"></i></div><b class="${-wPct >= refL * 0.8 ? 'tc-bad' : ''}">${f1(wPct)}</b></div><p class="hint" style="margin:0 0 8px">${Math.round(wE)} ${cuS()} perdus le ${esc(new Date(worstD[0] + 'T12:00').toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))} (positions clôturées). Barre pleine = ${ownL ? `<b>ta</b> perte max des Réglages (${Math.round(cfg0('loss'))} ${cuS()}, soit ${f2(ownL)})` : `la limite FTMO (${dLim} %)`}. Limite FTMO\u00a0: ${dLim} % = ${Math.round(base * dLim / 100).toLocaleString('fr-FR')} ${cuS()}.</p>`.replace(/ ([:%€$£])/g, '\u00a0$1') : ''; /* jamais un « % » ni un « : » seul en début de ligne */
   if (L.length < 6) return `<div class="esub">📏 Ton exposition</div>${oddHtml}${dayCard}<p class="hint">Il faut au moins 6 positions clôturées avec un stop pour comparer tes niveaux d’exposition (${L.length}/6).</p>`;
   const n = L.length, med = L[Math.floor(n / 2)].e, lim = num(settings.riskDef) > 0 ? 100 * num(settings.riskDef) / base : null;
   const c1 = L[Math.floor(n / 3)].e, c2 = L[Math.floor(2 * n / 3)].e;
@@ -472,16 +480,16 @@ function expoHtml(done) {
   const rx = rank(L.map(x => x.e)), ry = rank(L.map(x => x.r)), mx = (n - 1) / 2;
   let sxy = 0, sxx = 0, syy = 0; for (let i = 0; i < n; i++) { sxy += (rx[i] - mx) * (ry[i] - mx); sxx += (rx[i] - mx) ** 2; syy += (ry[i] - mx) ** 2; }
   const rho = sxx && syy ? sxy / Math.sqrt(sxx * syy) : 0, enough = n >= 10, flat = L[n - 1].e / L[0].e < 1.25; /* mise quasi constante : rien à comparer */
-  const verdict = flat ? ['ok', `<b>Ta mise est constante</b> (autour de ${f2(med)})\u00a0: aucun lien taille / résultat à chercher, c’est exactement ce qu’on veut.`] : !enough ? ['', `Encore ${10 - n} trade${10 - n > 1 ? 's' : ''} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
-    : rho <= -0.3 ? ['bad', '<b>Plus tu t’exposes, moins tu gagnes.</b> Tes gros trades sont tes moins bons : la taille vient sans doute de l’émotion, pas de la qualité du setup.']
+  const verdict = flat ? ['ok', `<b>Ta mise est constante</b> (autour de ${f2(med)})\u00a0: aucun lien taille / résultat à chercher, c’est exactement ce qu’on veut.`] : !enough ? ['', `Encore ${plur(10 - n, 'position')} avant de pouvoir dire s’il y a un lien entre ta taille et ton résultat.`]
+    : rho <= -0.3 ? ['bad', '<b>Plus tu t’exposes, moins tu gagnes.</b> Tes grosses positions sont tes moins bonnes : la taille vient sans doute de l’émotion, pas de la qualité du setup.']
     : rho >= 0.3 ? ['ok', '<b>Plus tu t’exposes, mieux ça se passe.</b> Tu sembles grossir sur tes meilleurs setups. Garde-le sous tes limites.']
-    : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ton trade : autant la garder constante.'];
+    : ['', '<b>Aucun lien net entre ta taille et ton résultat.</b> Ta mise ne dit rien de la qualité de ta position : autant la garder constante.'];
   /* nuage de points : exposition (horizontal) contre résultat en R (vertical) */
   const W = 340, H = 170, Lm = 30, Rm = 10, Tp = 10, B = 24, eMax = Math.max(...L.map(x => x.e), lim || 0) * 1.12, rMin = Math.min(-1.2, ...L.map(x => x.r)), rMax = Math.max(1.2, ...L.map(x => x.r));
   const X = e => Lm + e / eMax * (W - Lm - Rm), Y = r => Tp + (rMax - r) / (rMax - rMin) * (H - Tp - B);
   const svg = `<svg class="pcv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Exposition contre résultat">
     <line x1="${Lm}" x2="${W - Rm}" y1="${Y(0)}" y2="${Y(0)}" stroke="#5c6b82" stroke-dasharray="3 3"/><text x="${Lm - 4}" y="${Y(0) + 4}" text-anchor="end" class="pcv-a">0 R</text>
-    <text x="${Lm - 4}" y="${Y(rMax) + 8}" text-anchor="end" class="pcv-a">${rMax.toFixed(1).replace('.', ',')}</text><text x="${Lm - 4}" y="${Y(rMin)}" text-anchor="end" class="pcv-a">${rMin.toFixed(1).replace('.', ',')}</text>
+    <text x="${Lm - 4}" y="${Y(rMax) + 8}" text-anchor="end" class="pcv-a">${rMax.toFixed(1).replace('.', ',')}</text><text x="${Lm - 4}" y="${Y(rMin)}" text-anchor="end" class="pcv-a">${rMin.toFixed(1).replace('.', ',').replace('-', '−')}</text>
     ${lim ? `<line x1="${X(lim)}" x2="${X(lim)}" y1="${Tp}" y2="${H - B}" stroke="#e0a640" stroke-dasharray="4 3"/><text x="${X(lim) > W - 70 ? X(lim) - 4 : X(lim) + 4}" y="${Tp + 9}" text-anchor="${X(lim) > W - 70 ? 'end' : 'start'}" class="pcv-z" fill="#f0c060">ta limite</text>` : ''}
     ${L.map(x => `<circle cx="${X(x.e).toFixed(1)}" cy="${Y(x.r).toFixed(1)}" r="4" fill="${x.r > 0.02 ? (processScore(x.t).n === 5 ? '#4fbf7a' : '#9aa6b8') : '#e0606f'}" opacity=".85"/>`).join('')}
     ${[0.25, 0.5, 0.75].map(k => `<text x="${X(eMax * k).toFixed(1)}" y="${H - 6}" text-anchor="middle" class="pcv-a">${f2(eMax * k)}</text>`).join('')}<text x="${Lm}" y="${H - 6}" class="pcv-a">0</text></svg>`;
@@ -491,15 +499,15 @@ function expoHtml(done) {
   const over = lim ? L.filter(x => x.e > lim * 1.05).length : 0;
   return `<div class="esub">📏 Ton exposition · en % des ${Math.round(base / 1000)} k de départ</div>
     <div class="sh-grid">
-      <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par trade (médiane)${lim ? ` · ta limite\u00a0: ${f2(lim)}` : ''}</span></div>
-      <div class="sh-t ${over ? 'bad' : 'ok'}"><small>Au-dessus de ta limite</small><b class="${over ? 'tc-bad' : 'tc-ok'}">${lim ? `${over} sur ${n}` : '—'}</b><span>${lim ? 'trades trop exposés' : 'renseigne ton risque par trade'}</span></div>
+      <div class="sh-t"><small>Exposition habituelle</small><b>${f2(med)}</b><span>par position (médiane)${lim ? ` · ta limite des Réglages\u00a0: ${f2(lim)}` : ''}</span></div>
+      <div class="sh-t ${over ? 'bad' : 'ok'}"><small>Au-dessus de ta limite</small><b class="${over ? 'tc-bad' : 'tc-ok'}">${lim ? `${over || 'Aucune'} sur ${n}` : '—'}</b><span>${lim ? `position${over > 1 ? 's' : ''} trop exposée${over > 1 ? 's' : ''}` : 'renseigne ton risque par trade'}</span></div>
     </div>
     ${oddHtml}${dayCard}
     <div class="pcv-msg ${verdict[0] ? 'tc-' + verdict[0] : ''}" style="color:inherit">${verdict[1]}</div>
     ${flat ? '' : `${svg}
     <div class="pc-leg"><span><i class="pcv-dot" style="background:#4fbf7a"></i>gagné dans les règles</span><span><i class="pcv-dot" style="background:#9aa6b8"></i>gagné hors règles</span><span><i class="pcv-dot" style="background:#e0606f"></i>perdu</span></div>`}
-    <div class="ss-grid${flat ? ' hide' : ''}" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par trade · ${S.w} % gagnants</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${A.length} trades</span>${S.ev ? `<span class="ss-r"><b class="${S.ok / S.ev < 0.5 ? 'tc-bad' : S.ok === S.ev ? 'tc-ok' : ''}">${S.ok} sur ${S.ev}</b> dans tes règles</span>` : ''}</div>`; }).join('')}</div>
-    ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">${flat ? '' : `exposé ${f2(S.mE)} en moyenne · `}${nn} trades</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} %</b></div>`).join('')}</div>` : ''}
-    <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ.${flat ? '' : ' Les 3 niveaux sont calculés sur tes propres trades (un tiers chacun).'}</p>`;
+    <div class="ss-grid${flat ? ' hide' : ''}" style="grid-template-columns:repeat(${T.length},minmax(0,1fr));margin-top:8px">${T.map(([ic, l, A]) => { const S = st(A); const ab = lim && S.mE > lim * 1.05; return `<div class="ss-c${ab ? ' bad' : ''}"><span class="ss-h" style="min-height:0">${ic} ${l}</span><small>${f2(S.lo)} à ${f2(S.hi)}${ab ? '<br><b class="tc-bad">au-dessus de ta limite</b>' : ''}</small><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 && !ab ? 'tc-ok' : ''}" style="font-size:20px">${rR(S.R)}</b><small>par position · ${S.w} % gagnantes</small><span class="ss-r"><b class="${S.P < 0 ? 'tc-bad' : ''}">${f1(S.P)}</b> du compte · ${plur(A.length, 'position')}</span>${S.ev ? `<span class="ss-r"><b class="${S.ok / S.ev < 0.5 ? 'tc-bad' : S.ok === S.ev ? 'tc-ok' : ''}">${S.ok} sur ${S.ev}</b> dans tes règles</span>` : ''}</div>`; }).join('')}</div>
+    ${insRows.length ? `<div class="esub">Par instrument</div><div class="xs-prs">${insRows.map(([k, S, nn]) => `<div class="xs-pr" style="grid-template-columns:70px 1fr 120px"><span><b>${esc(k)}</b></span><span style="font-size:12.5px;color:var(--muted)">${flat ? '' : `exposé ${f2(S.mE)} en moyenne · `}${plur(nn, 'position')}</span><b class="${S.R < -0.05 ? 'tc-bad' : S.R > 0.05 ? 'tc-ok' : ''}">${rR(S.R)} · ${S.w} % gagnantes</b></div>`).join('')}</div>` : ''}
+    <p class="hint" style="margin:6px 0 0">Exposition = ce que tu perds si le stop d’entrée est touché, divisé par ton capital de départ.${flat ? '' : ' Les 3 niveaux sont calculés sur tes propres positions (un tiers chacun).'}</p>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('[data-odd-t]'); if (b) { e.stopPropagation(); go('journal'); showT(b.dataset.oddT); } });

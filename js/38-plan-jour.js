@@ -32,7 +32,7 @@ function plRing(n) {
   return `<svg class="pl-r" viewBox="0 0 100 100" aria-hidden="true">${N === 1 ? `<circle cx="50" cy="50" r="${R}" class="${u ? 'u' : ''}"/>` : Array.from({ length: N }, (_, i) => `<path d="M${P(i * st + gap / 2)}A${R} ${R} 0 0 1 ${P((i + 1) * st - gap / 2)}" class="${i < u ? 'u' : ''}"/>`).join('')}<text x="50" y="61">${n}</text></svg>`;
 }
 function plHead(d) {
-  const per = riskCap(), l = dayLossLim(), w = per > 0 ? d.maxPos * per : 0, stop = l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w;
+  const per = riskCap(), l = dayLossLim(), w = riskCapFree() > 0 ? d.maxPos * riskCapFree() : 0, stop = Math.min(l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w, pgCapEur());
   return `<div class="pl-h">${plRing(d.maxPos)}<span><b>Ton plan du jour</b><small>${plur(d.maxPos, 'position')} au plus${stop ? `, arrêt à −${Math.round(stop)} ${cuS()}` : ''}</small></span><button type="button" class="or-x" data-plan-close aria-label="Replier">${cvIc('x')}</button></div>`;
 }
 /* ce qui s'élargit par rapport au plan déjà posé, une fois qu'une position a été prise */

@@ -291,7 +291,7 @@ function ctHuman(e) {
   const raw = String((e && (e.code || '')) + ' ' + (e && e.message || '')).trim(), m = (e && e.message) || 'erreur inconnue';
   if (e && e.dead) return 'cTrader a coupé la session : je me reconnecte.';
   if (/CANT_ROUTE|cannot route|SERVER_IS_UNDER_MAINTENANCE|maintenance/i.test(raw))
-    return `🛠 Serveur de trading injoignable : cTrader ou ton broker est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
+    return `🛠 Serveur de trading injoignable : cTrader ou ton courtier est sans doute en maintenance (fréquent le week-end). Rien n'est perdu, réessaie plus tard. (${m})`;
   if (/Connexion fermée|impossible|timeout|délai|network|Failed to fetch/i.test(raw))
     return `📶 Connexion à cTrader interrompue : réseau faible ou serveur indisponible. Réessaie dans un moment. (${m})`;
   return m;
@@ -459,12 +459,12 @@ function ctWatchCore(t) {
   let tone = 'info', title, sub, btn = false;
   if (A && A.final && A.v !== 'wait') { tone = 'ok'; title = '🤖 Tranché avec cTrader'; sub = A.why; }
   else if (A && A.final) { tone = 'warn'; title = '🤖 Impossible de trancher'; sub = A.why; }
-  else if (!em.how) { tone = 'warn'; title = '🤖 Suivi SL / TP en pause'; sub = 'Dis d’abord comment tu as clôturé (manuel, TP, SL…) : le suivi démarre aussitôt.'; }
+  else if (!em.how) { tone = 'warn'; title = '🤖 Suivi stop / TP en pause'; sub = 'Dis d’abord comment tu as clôturé (à la main, TP, stop…) : le suivi démarre aussitôt.'; }
   else if (!k) return '';
   else if (em[k] && em[k] !== 'wait' && !A) return ''; /* tu as répondu toi-même */
   else if (W && W.bad) { tone = 'warn'; title = '🤖 Suivi impossible'; sub = W.why; }
-  else if (age < 20 * 6e4) { title = '🤖 Suivi SL / TP'; sub = `Démarre à ${hm(x0 + 20 * 6e4)}, 20 min après ta sortie.`; btn = false; }
-  else { title = '🤖 Suivi en cours'; sub = `${W ? `Ni SL ni TP touché · vérifié à ${hm(W.at)}` : 'Pas encore vérifié'} · surveillé jusqu’à ${hm(x0 + 24 * 36e5)}`; btn = true; }
+  else if (age < 20 * 6e4) { title = '🤖 Suivi stop / TP'; sub = `Démarre à ${hm(x0 + 20 * 6e4)}, 20 min après ta sortie.`; btn = false; }
+  else { title = '🤖 Suivi en cours'; sub = `${W ? `Ni stop ni TP touché · vérifié à ${hm(W.at)}` : 'Pas encore vérifié'} · surveillé jusqu’à ${hm(x0 + 24 * 36e5)}`; btn = true; }
   return `<div class="ctw ${tone}"><div><b>${title}</b><span>${esc(sub)}</span></div>${btn ? '<button type="button" class="small-btn" data-ct-sync>🔄 Vérifier</button>' : ''}</div>`;
 }
 function ctSymOf(t) {
@@ -498,9 +498,9 @@ async function ctAfterOne(c, t) {
   if (k === 'afterM' || k === 'afterS') {
     const lvlAdv = k === 'afterM' ? sl0 : sl0 - d * R;
     const r = race(tp, fav, lvlAdv, adv, 'tp', k === 'afterM' ? 'sl' : 'run');
-    if (r && r.both) return { v: 'wait', why: 'TP et SL dans la même minute : indéterminé', final: true };
-    if (r) return { v: r.v, why: `${r.v === 'tp' ? 'TP ' + tp : k === 'afterM' ? 'SL initial ' + sl0 : 'encore 1 R contre toi'} touché à ${hm(r.ts)}${note}`, final: true };
-    return full ? { v: 'none', why: 'ni TP ni SL en 24 h' + note, final: true } : { v: 'wait', why: 'rien de touché pour l’instant', final: false };
+    if (r && r.both) return { v: 'wait', why: 'TP et stop dans la même minute : indéterminé', final: true };
+    if (r) return { v: r.v, why: `${r.v === 'tp' ? 'TP ' + tp : k === 'afterM' ? 'Stop initial ' + sl0 : 'encore 1 R contre toi'} touché à ${hm(r.ts)}${note}`, final: true };
+    return full ? { v: 'none', why: 'ni TP ni stop en 24 h' + note, final: true } : { v: 'wait', why: 'rien de touché pour l’instant', final: false };
   }
   if (k === 'afterT') {
     const r = race(tp + d * R, fav, e, adv, 'run', 'back');

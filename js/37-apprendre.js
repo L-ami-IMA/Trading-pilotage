@@ -114,7 +114,7 @@ const BIL_COLD = 60 * 6e4, bilCold = t => Math.max(0, closedTs(t) + BIL_COLD - D
 function bilCard(p) {
   const t = p.t, v = BIL[t.id], r = jR(t), F = bfFacts(t), les = v ? bfLes(F, v) : [], a = (k, l) => `<button type="button" data-bl="${k}" class="${F.v === k ? 'sug' : ''}">${l}${F.v === k ? '<small>selon les faits</small>' : ''}</button>`;
   return `<div class="item bl" data-bil="${t.id}"><div class="row" style="margin-top:0;justify-content:space-between"><b>${esc(t.tInstrument || '—')} ${dirHtml(t)}</b><small>${Number.isFinite(r) ? rR(r) + ', ' : ''}encore ${p.left} h</small></div>
-    ${!v ? `${bfHtml(F)}<h5>Tu as suivi ton plan ?</h5><div class="bl-g">${a('yes', 'Oui')}${a('partial', 'En partie')}${a('no', 'Non')}</div>`
+    ${!v ? `${bfHtml(F)}<h5>Plan respecté ?</h5><div class="bl-g">${a('yes', 'Oui')}${a('partial', 'En partie')}${a('no', 'Non')}</div>`
     : `<h5>Une chose à retenir ?</h5>${les.length ? `<div class="bf-l">${les.map(x => `<button type="button" data-bf>${hmNb(esc(x))}</button>`).join('')}</div>` : ''}<textarea rows="2" data-bl-t placeholder="${les.length ? 'Ou avec tes mots' : v === 'yes' ? 'Ce que tu refais la prochaine fois' : 'Ce qui t’en a éloigné'}"></textarea><div class="bl-g two"><button type="button" data-bl="none">Rien à noter</button><button type="button" class="go" data-bl="save">Garder</button></div>`}
     <button type="button" class="linkbtn" data-hm-bil="${t.id}">Aller plus loin</button></div>`;
 }

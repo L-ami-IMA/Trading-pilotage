@@ -205,20 +205,22 @@ function opBook(fid) {
   const mine = trades.find(t => t.id === fid)?.ctOrd, A = [];
   (typeof lnList === 'function' ? lnList() : []).forEach(s => { if (!fid || s.fid !== fid) A.push(ordNum(s.slD) * lnLot(s) * (pv[String(s.inst || '').toUpperCase()] || 0)); });
   ordListOrds().forEach(o => { const S = OR.spec[Number(o.tradeData.symbolId)]; if (!S || (mine && String(mine.orderId) === String(o.orderId))) return; A.push(Math.abs(Number(o.limitPrice || o.stopPrice) - Number(o.stopLoss || NaN)) * Number(o.tradeData.volume) / S.lotSize * (pv[String(S.inst || '').toUpperCase()] || 0)); });
-  const B = { n: open.length + ask.length, eur: ds.exposed, est: ds.expEst, unk, wait: A.length, waitEur: A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0), day: ds.n, loss: Math.max(0, -ds.pnl), lim: dayStopLine(), mp: dayMaxPos() };
+  const B = { n: open.length + ask.length, eur: ds.exposed, est: ds.expEst, unk, wait: A.length, waitEur: A.reduce((a, v) => a + (Number.isFinite(v) ? v : 0), 0), day: ds.n, loss: Math.max(0, -ds.pnl) + pgLock(ds.pnl), F: pgDayF(), lim: dayStopLine(), mp: dayMaxPos() };
   OP.bookC = { at: Date.now(), fid, B }; return B;
 }
-const opEur = v => (Math.abs(v) < 10 ? fmM(v) : Math.round(v)) + ' ' + cuS(); /* petits risques au centime : 0,5 € et non 1 € */
+const opEur = v => (Math.abs(v) < 10 ? fmM(v) : flM(v)) + ' ' + cuS(); /* petits risques au centime : 0,5 € et non 1 € */
 function opWarn(T, risk) {
   const B = opBook(T.fid && T.fid !== '__new' ? T.fid : ''), out = [], eur = opEur;
   if (T.from === 'prep' && T.fid === '__new' && opPrepCur() && lnActive(opPrepCur())) out.push({ t: 'Une entrée attend déjà ta ligne : ce serait un 2ᵉ ordre', heavy: 1 });
-  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} qui ${B.wait > 1 ? 'attendent' : 'attend'}, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))} sur ${eur(B.lim)}` : '') });
+  if (B.n || B.wait) out.push({ info: 1, t: [B.n ? `${B.n} ouverte${B.n > 1 ? 's' : ''}, ${B.unk && !B.eur ? 'risque inconnu' : `${expTxt(B.eur, B.est || B.unk ? '≥ ' : '')}`}` : '', B.wait ? `${B.wait} qui ${B.wait > 1 ? 'attendent' : 'attend'}, ${eur(B.waitEur)}` : ''].filter(Boolean).join(' et ') + (B.lim ? `. Reste ${eur(Math.max(0, B.lim - B.loss - B.eur - B.waitEur))}${B.F === null ? ` sur ${eur(B.lim)}` : ` avant ta ligne d’arrêt (${dayLineTxt()})`}` : '') });
   if ((settings.dayLog || {})[todayKey()]) out.push({ t: `${dayVol() ? 'Tu as arrêté ta journée' : 'Journée close'} : cette entrée sera un écart`, heavy: 1 });
   if (B.mp && B.day + B.wait >= B.mp) out.push({ t: `Position ${B.day + B.wait + 1} du jour > ton max ${B.mp}`, heavy: 1, room: 1 });
   if (B.lim) {
     const worst = B.loss + B.eur + B.waitEur + (Number.isFinite(risk) ? risk : 0);
-    if (B.loss >= B.lim) out.push({ t: `Ligne d’arrêt du jour atteinte (−${eur(B.lim)})`, heavy: 1 });
-    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta ligne d’arrêt −${eur(B.lim)}`, heavy: 1, room: 1 });
+    if (B.F !== null && B.loss >= B.lim - .004) out.push({ t: pgBlock(), heavy: 1 });
+    else if (B.F !== null && worst > B.lim + .5) out.push({ t: `Au pire, ta journée passerait ${eur(worst - B.lim)} sous ta ligne d’arrêt (${dayLineTxt()})`, heavy: 1, room: 1, ...pgFit(T, risk, risk - (worst - B.lim)) });
+    else if (B.loss >= B.lim) out.push({ t: `Ligne d’arrêt du jour atteinte (−${eur(B.lim)})`, heavy: 1 });
+    else if (worst > B.lim + 0.5) out.push({ t: `Pire cas −${eur(worst)} > ta ligne d’arrêt −${eur(B.lim)}`, heavy: 1, room: 1, ...pgFit(T, risk, risk - (worst - B.lim)) });
   }
   return out;
 }

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   GRAPHIQUE EN DIRECT : les bougies de ton broker (cTrader), sur tes 9 UT
+   GRAPHIQUE EN DIRECT : les bougies de ton courtier (cTrader), sur tes 9 UT
    Lecture seule. Cours acheteur (bid), comme le graphique cTrader.
    Glisser = se déplacer · pincer = zoomer (même un outil en main) · appui long = réticule, un toucher le ferme · double toucher = revenir au présent.
    Un toucher dans le vide = le graphique seul, en grand ; un autre toucher = les UT, les outils et l'ordre reviennent (`cvFull`).
@@ -237,7 +237,7 @@ async function cvLoad(resub) {
   try {
     const sym = await cvSymbol(c, inst);
     if (gen !== CV.gen || inst !== CV.inst) return;
-    if (!sym) { CV.loading = false; cvMsg(`🔍 Je ne trouve pas <b>${esc(inst)}</b> chez ton broker. Vérifie le nom dans Réglages → cTrader → Noms des instruments.`); cvChrome(); return; }
+    if (!sym) { CV.loading = false; cvMsg(`🔍 Je ne trouve pas <b>${esc(inst)}</b> chez ton courtier. Vérifie le nom dans Réglages → cTrader → Noms des instruments.`); cvChrome(); return; }
     const prev = CV.sym;
     CV.sym = sym;
     const B = await cvFetch(c, sym, ut, Date.now() + 6e4, CV_N);
@@ -280,7 +280,7 @@ async function cvMore() {
 /* première bougie disponible : dit que c'est la fin des données du broker, ou le refus de cTrader (23/12 : « c'est normal que je n'aie pas plus d'historique ? ») */
 function cvEndMark(x, PH) {
   if (CV.more || !CV.bars.length) return; const xx = cvX(0); if (xx < -4 || xx > cvPW()) return;
-  const a = CV.xf ? 'Début des bougies du fichier' : CV.endWhy ? `cTrader refuse plus loin (${CV.endWhy})` : 'Début des données de ton broker', b = new Date(CV.bars[0].t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  const a = CV.xf ? 'Début des bougies du fichier' : CV.endWhy ? `cTrader refuse plus loin (${CV.endWhy})` : 'Début des données de ton courtier', b = new Date(CV.bars[0].t).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
   x.save(); x.strokeStyle = '#7f93ad'; x.lineWidth = 1; x.setLineDash([2, 4]); x.beginPath(); x.moveTo(Math.round(xx - CV.bw / 2) + .5, 0); x.lineTo(Math.round(xx - CV.bw / 2) + .5, PH); x.stroke(); x.setLineDash([]);
   x.font = '600 12px system-ui,sans-serif'; x.textBaseline = 'middle'; const w = Math.max(x.measureText(a).width, x.measureText(b).width) + 20, x0 = xx - w - 10 >= 6 ? xx - w - 10 : Math.max(6, Math.min(cvPW() - w - 6, xx + 6)); /* dans le vide, à gauche de la première bougie, dès qu'il y a la place */ x.fillStyle = '#0b1420ee'; cvRR(x, x0, 54, w, 42, 10); x.fill(); x.textAlign = 'left'; x.fillStyle = '#c4d4e8'; x.fillText(a, x0 + 10, 67); x.fillStyle = '#93a5bb'; x.fillText(b, x0 + 10, 84); x.restore();
 }
