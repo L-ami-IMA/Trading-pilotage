@@ -24,6 +24,12 @@ function fmStep(I, X) {
   const { d, e, R, tr } = I; if (tr.D) return fmUp(d, X.stop, X.best - d * X.D); const g = d * (X.best - e) / R; let s = X.stop;
   if (Number.isFinite(tr.be) && g >= tr.be) s = fmUp(d, s, e); if (g >= tr.act) s = fmUp(d, s, X.best - d * X.D); return s;
 }
+/* le prix à partir duquel ce suiveur ferait mieux que ta sortie (ou l'objectif, s'il est plus près) ; NaN = inconnu. D = la distance suivie */
+function fmBeat(I, D) {
+  const { d, e, x, R, tr, tp } = I, far = (a, b) => d * (a - b) > 0 ? a : b, near = (a, b) => d * (a - b) > 0 ? b : a; if (!tr || !(D > 0)) return NaN;
+  let v = x + d * D; if (!tr.D) { v = far(v, e + d * tr.act * R); if (Number.isFinite(tr.be) && d * (e - x) > 0) v = near(v, e + d * tr.be * R); }
+  return Number.isFinite(tp) && d * (tp - x) > 0 ? near(v, tp) : v;
+}
 /* une ancienne fiche, jugée avec le stop figé : à refaire */
 const fmOld = t => !!(t.film && !t.film.tv) && !!(fmIn(t) || {}).tr;
 const FM_AFTER = 24 * 36e5, FM_N = [16, 66, 46];
@@ -89,7 +95,7 @@ function fmCalc(I, B, now = Date.now()) {
   const F = { v: 1, u: R > 0 ? 'R' : '', xr: r(x), mfe, mae, mfeT, maeT, few: du.length < 2, rtp: Number.isFinite(I.tp) ? r(I.tp) : null, k: '', kt: 0, kr: null, best: r(x), worst: r(x), bestT: b, worstT: b, done: now >= b + FM_AFTER, end: b };
   /* « et si tu avais gardé ? » : ton stop en place et ton objectif, ou jusqu'au retour à l'entrée si l'objectif est déjà pris */
   const tpHit = I.how === 'tp', lvS = tpHit ? e : Number.isFinite(I.s1) && d * (x - I.s1) > 0 ? I.s1 : I.s0, lvT = tpHit ? NaN : I.tp, slOut = I.how === 'sl' && r(x) < 0;
-  const X0 = I.tr ? fmTr0(I, e + d * F.mfe * u) : null, X = X0 && Number.isFinite(X0.stop) ? X0 : null; if (X) { F.S = [[Math.round(b / 6e4), X.stop]]; F.sp = X.stop; }
+  const X0 = I.tr ? fmTr0(I, e + d * F.mfe * u) : null, X = X0 && Number.isFinite(X0.stop) ? X0 : null; if (X) { F.S = [[Math.round(b / 6e4), X.stop]]; F.sp = X.stop; F.D = X.D; }
   for (const q of af) {
     F.end = q.t + q.m; const f = r(fav(q)), g = r(adv(q));
     if (X && d * (adv(q) - X.stop) <= 0) { F.k = Math.abs(X.stop - e) < u * .005 ? 'be' : X.stop === I.s0 ? 'sl' : 'trail'; F.kt = q.t; F.kr = r(X.stop); F.worst = Math.min(F.worst, F.kr); break; }
@@ -186,7 +192,8 @@ function fmSay(t, I, F) {
     if (F.kt) return more < -0.05 ? ['ok', L ? 'L’heure t’a évité pire' : 'Tu as bien fait de fermer', `${w} t’aurait sorti ${at(F.kt)}, à ${r(F.kr)} au lieu de ${r(F.xr)}.${bad ? ' Ça ne rend pas l’écart au plan plus juste.' : ''}`]
       : more > 0.05 ? [L ? 'same' : 'more', L ? 'Ton suiveur allait plus loin que l’heure' : 'Garder rapportait plus', `${w} t’aurait sorti ${at(F.kt)}, à ${r(F.kr)} au lieu de ${r(F.xr)}.${L ? ' Un cas ne dit pas que ta durée est trop courte.' : ''}`] : ['same', 'Garder ne changeait rien', `${w} t’aurait sorti ${at(F.kt)}, au même niveau.`];
     const lv = r(I.d * (F.sp - I.e) / g0(I)), now = F.last !== null && Math.abs(F.last - F.xr) >= .05 ? ` Le prix est à ${r(F.last)}.` : '';
-    return F.k === 'none' ? ['same', `${w} n’a pas été touché`, `En 24 h, rien ne t’aurait sorti. Le prix était alors à ${r(F.last)}, ton stop à ${lv}. Toi : ${r(F.xr)}.`] : ['wait', 'Pas encore tranché', `${w} continue sans toi. Il te sortirait à ${fmPx(F.sp)}, soit ${lv}. Toi : ${r(F.xr)}.${now}`];
+    const bt = fmBeat(I, F.D), beat = I.d * (F.sp - I.x) > 0 ? ' Il fait déjà mieux que toi.' : Number.isFinite(bt) ? ` Il te bat seulement ${I.d < 0 ? 'sous' : 'au-dessus de'} ${fmPx(bt > 1000 ? Math.round(bt) : bt)}.` : '';
+    return F.k === 'none' ? ['same', `${w} n’a pas été touché`, `En 24 h, rien ne t’aurait sorti. Le prix était alors à ${r(F.last)}, ton stop à ${lv}. Toi : ${r(F.xr)}.`] : ['wait', `${w} ${w === 'Ton suiveur' ? 'court encore' : 'tient encore'}`, `Si le prix ${I.d < 0 ? 'remonte' : 'redescend'} à ${fmPx(F.sp)}, il sort à ${lv}. Toi : ${r(F.xr)}.${now}${beat}`]; /* 01/01 : « il te sortirait à » se lisait comme maintenant */
   }
   if (I.how === 'trail' && F.k === 'sl' && more < -0.05) return ['ok', 'Le suiveur t’a évité pire', `Ton stop de départ a été touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];
   if (I.how === 'trail' && F.k === 'tp' && more > 0.05) return ['more', 'Le suiveur t’a sorti trop tôt', `Avec ton stop de départ, ton objectif était touché ${at(F.kt)} : ${r(F.kr)} au lieu de ${r(F.xr)}.`];

@@ -138,8 +138,13 @@ function tkStatsHtml(done) {
   const D = done.map(t => [t, tkOf(t)]).filter(x => x[1]), n = D.length; if (!n) return ''; const V = D.filter(x => x[1].k !== 'non'), pc = L => Math.round(100 * L.reduce((a, x) => a + x[1].kept, 0) / L.length);
   return evSec('Tes rebonds', `<div class="ev-c">${Object.keys(TK).map(k => { const X = D.filter(x => x[1].k === k); return X.length ? evRow('tk' + k, TK[k][0], X.length, n, { list: X.map(x => x[0]), cls: k === 'ok' || k === 'tp' ? 'ok' : 'neu', sub: TK[k][1] + (k === 'tot' || k === 'heure' || k === 'tp' ? ` : il restait ${100 - pc(X)} % du rebond` : k === 'rendu' ? ` : ${100 - pc(X)} % rendus` : '') }) : ''; }).join('')}</div>${n < 20 ? `<p class="en">${plur(n, 'position')} : encore peu pour en tirer une règle.</p>` : ''}`, V.length >= 5 ? `<small>tu gardes ${pc(V)} % du rebond</small>` : '');
 }
-/* dans la fiche fermée, sous le film : en points */
-function tkLine(t) { const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e); return `<p class="fm-n tk">${K.k === 'non' ? 'Rebond : pas venu, ou presque pas' : `Rebond de <b>${P(K.top)}</b>, tu ${K.x > 0 ? `en as pris <b>${P(K.x)}</b>` : 'n’en as rien gardé'}. ${TK[K.k][0]}`}${K.done ? '.' : ', pour l’instant.'}</p>`; }
+/* dans la fiche fermée, sous le film : en points. « Coupé trop tôt » attend la réponse du suiveur : dit seulement s'il est sorti, et mieux que toi (01/01 : la phrase contredisait le verdict juste dessous) */
+function tkLine(t) {
+  const K = tkOf(t); if (!K) return ''; const I = fmIn(t), P = v => rbPt(v, I.e), f = t.film, mute = K.k === 'tot' && f.tv && !(Number.isFinite(f.kr) && f.kr - f.xr > .05), end = K.done ? '' : ' pour l’instant';
+  if (K.k === 'non') return `<p class="fm-n tk">Rebond : pas venu, ou presque pas${K.done ? '' : ', pour l’instant'}.</p>`;
+  const got = `tu ${K.x > 0 ? `en as pris <b>${P(K.x)}</b>` : 'n’en as rien gardé'}`;
+  return `<p class="fm-n tk">${mute ? `Rebond de <b>${P(K.top)}</b>${end}, ${got}.` : `Rebond de <b>${P(K.top)}</b>, ${got}. ${TK[K.k][0]}${K.done ? '.' : ', pour l’instant.'}`}</p>`;
+}
 
 /* ---------- Évolution, onglet des résultats ---------- */
 const PT_B = [['z', 'Moins de 1 R visé', 0, .995], ['a', 'Entre 1 et 1,5 R', .995, 1.5], ['b', 'Entre 1,5 et 3 R', 1.5, 3], ['c', '3 R ou plus', 3, Infinity]];
