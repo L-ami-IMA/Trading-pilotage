@@ -1252,7 +1252,7 @@ async function ordPosAct(a, posId, b) {
     if (!await ordPlanStop(posId)) { ordRenderPos(); return; }
     toast('Pilote arrêté : ta sortie est à toi.'); ordRenderPos(); return;
   }
-  if (a === 'repilot') { const m = ordStopMarkOf(posId); if (m) { try { await ordCut(m); toast('☁️ Le robot reprend ton plan de sortie.'); } catch (e) { toast(ordHuman(e), true); } } ordRenderPos(); return; }
+  if (a === 'repilot') { const m = ordStopMarkOf(posId); if (m) { try { ordKoOff(m.orderId); await ordCut(m); toast('☁️ Le robot reprend ton plan de sortie.'); } catch (e) { toast(ordHuman(e), true); } } ordRenderPos(); return; }
   if (!po || OR.busy[posId]) return;
   if (a === 'trail') { ordVib(8); trOpen(posId); return; }
   if (a === 'troff') return trOff(posId);

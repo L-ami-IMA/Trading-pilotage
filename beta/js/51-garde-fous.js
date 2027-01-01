@@ -187,7 +187,7 @@ async function gfMarks() {
 
 /* avant de dire « c'est enlevé » : la marque a-t-elle vraiment quitté cTrader ? */
 async function gfGone(f) {
-  const on = () => Object.values(OR.ord).some(f); if (!on()) { gfSoon(50); return true; } const t0 = Date.now();
+  const on = () => Object.values(OR.ord).some(f); if (!on()) { gfSoon(50); return true; } const t0 = Date.now(); Object.values(OR.ord).filter(f).forEach(o => ordKoOff(o.orderId)); /* son geste : part toujours */
   while (on() && Date.now() - t0 < 5000) { if (GF.busy) await new Promise(r => setTimeout(r, 200)); else { await gfTick(); if (on()) await new Promise(r => setTimeout(r, 300)); } if (!OR.c) break; }
   return !on();
 }

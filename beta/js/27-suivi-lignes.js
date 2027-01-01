@@ -18,7 +18,7 @@ async function folSave(id, patch) { const A = { ...((CT && CT.orFol) || {}) }; A
 const folOff = id => folSave(String(id), { slOff: 1, tpOff: 1 });
 const folCut = o => ordCut(o);
 /* « arrêter » : ses marques quittent cTrader tout de suite. faux = le robot les a encore ; `folMarks` réessaie toutes les 15 s, appli ouverte. Avant (29/12), « ils ne suivent plus la ligne » était dit avant que le robot soit prévenu */
-async function folUnmark(id) { const po = OR.pos[String(id)], F = po && folOf(po), M = () => F ? [...folMk(F.cid, 'S'), ...folMk(F.cid, 'T')] : []; if (!M().length) return true; try { await ordFresh(); for (const o of M()) await folCut(o); return true; } catch { return false; } }
+async function folUnmark(id) { const po = OR.pos[String(id)], F = po && folOf(po), M = () => F ? [...folMk(F.cid, 'S'), ...folMk(F.cid, 'T')] : []; if (!M().length) return true; try { await ordFresh(); for (const o of M()) { ordKoOff(o.orderId); /* son geste : part toujours */ await folCut(o); } return true; } catch { return false; } }
 const folLine = (k, inst) => k && !k.fix ? lkShift(lnFind(k.did, (CV.drAll || {})[inst] || [], inst), k) : null; /* ligne supprimée = plus rien à suivre */
 /* ordre en attente « à un prix » dont le stop ou l'objectif suit une ligne (les entrées sur ligne ont leur propre moteur, 25-lignes.js) */
 const folPend = () => ordVisOrds().map(o => ({ o, F: folOf(o) })).filter(x => x.F && !x.F.s.ln);
