@@ -2,7 +2,7 @@
    14. ÉTAT ÉMOTIONNEL, SESSION, SAISIE RAPIDE, LOT SUGGÉRÉ
    ========================================================================== */
 const TAGS = ['Opportunité manquée', 'Euphorie / gains', 'Perte / frustration', "Ennui / envie d'agir", 'Fatigue', 'Accumulation'];
-const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, gage: { on: true, stop: true, adds: true, loss: true }, acctBase: '100000', acctType: '2step' };
+const DEF = { red: 8, fresh: 45, pause: 10, loss: '', maxPos: '', favs: '', pv: '', recMin: 120, lossPause: 10, riskFavs: '50, 100, 200', streak: 3, riskDef: '', scaleTol: 0.1, pg: '2', gage: { on: true, stop: true, adds: true, loss: true }, acctBase: '100000', acctType: '2step' };
 let settings = { ...DEF };
 let qaTags = new Set();
 const cfgN = k => Number(settings[k]) || DEF[k];
@@ -310,12 +310,12 @@ function execBreaches(t, atTs, liveOpt) {
   if (log && toTs(log.at) && toTs(log.at) <= at) out.push(log.vol ? 'journée arrêtée par toi' : 'journée déjà close (protocole)');
   if (['low', 'casino'].includes(t.tProba) && riskContext(at, t.id).length) out.push('faible avantage après une séquence à risque');
   const stop0 = live ? t.tStop : stopAt(t, at), lotA = String(t.tLotActual ?? '').trim();
-  const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), lossDone = Math.max(0, -ds.pnl);
+  const r = riskReal(t, { stop: stop0 }), lim = k === todayKey() ? dayStopLine() : cfg0('loss'), pgF = k === todayKey() ? pgDayF(live ? Infinity : at, t) : null, lossDone = Math.max(0, -ds.pnl) + pgLock(ds.pnl, pgF, lim); /* gains du jour protégés : la ligne est montée (89) */
   const dd = sgn(t.tDirection), e0 = num(t.tEntryActual), s0 = num(stop0);
   /* un stop au niveau ou au-delà de l'entrée n'est pas « sans risque » à l'ouverture : c'est une saisie incohérente */
   if (dd && Number.isFinite(e0) && Number.isFinite(s0) && dd * (e0 - s0) <= 0) { notes.push(`stop ${stop0} du mauvais côté de l’entrée ${t.tEntryActual} : vérifie tes prix`); out.ack = true; }
-  if (lim && lossDone >= lim) out.push('limite de perte du jour atteinte');
-  else if (lim && r !== null && lossDone + ds.exposed + r > lim + 1e-9) out.push(`pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
+  if (lim && lossDone >= lim - .004) out.push(pgF === null ? 'limite de perte du jour atteinte' : `ligne d’arrêt du jour touchée (montée à ${pgSg(pgF)} avec tes gains)`);
+  else if (lim && r !== null && lossDone + ds.exposed + r > lim + (pgF === null ? 1e-9 : .05 * riskCap())) /* au plus haut, la place vaut pile un stop plein : un point de glissement n'est pas une faute (même marge que le plafond) */ out.push(pgF !== null ? `pire cas sous ta ligne d’arrêt du jour (montée à ${pgSg(pgF)} avec tes gains)` : `pire cas au-delà de ta perte max du jour (perte ${lossDone.toFixed(0)} + risques ouverts ${ds.exposed.toFixed(0)}${ds.expEst ? ' (estimé)' : ''} + cette position ${r.toFixed(0)} > ${lim})`);
   { const mpx = k === todayKey() ? dayMaxPos() : cfg0('maxPos'); if (mpx && ds.n >= mpx) out.push(`maximum de ${mpx} positions atteint`); }
   const cap = k === todayKey() ? riskCap() : cfg0('riskDef');
   if (cap > 0 && r !== null && r > cap * 1.05 + 1e-9) /* même tolérance que la fiche (arrondi du lot) */ out.push(`risque ${lotA ? 'réel' : 'estimé (lot prévu)'} ${r.toFixed(0)} au-dessus de ton plafond ${cap}`);
@@ -356,7 +356,7 @@ function renderSession() {
     `<span class="badge ${sc}" data-go="prepare" style="cursor:pointer">${esc(st)} ›</span>`,
     `<span class="badge ${nc}">Positions ${d.n}${mp ? ' / ' + mp : ''}</span>`,
     ...(per ? [`<span class="badge">Par trade ${Math.round(per)} ${cuS()} max</span>`] : []),
-    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt −${Math.round(loss)} ${cuS()} · aujourd’hui −${Math.round(dayLoss(d))} ${cuS()}</span>`] : []),
+    ...(loss ? [`<span class="badge ${pc}" title="Ton pire cas autorisé aujourd’hui (${esc(dayStopSrc())}). Une protection, pas un budget.">Ligne d’arrêt ${dayLineTxt()}${pgDayF() === null ? ` · aujourd’hui −${Math.round(dayLoss(d))} ${cuS()}` : ''}</span>`] : []),
     ...(d.exposed > 0 ? [`<span class="badge ${pc}" title="Perte possible si tous les stops ouverts sont touchés. Ce n’est pas le drawdown réel du compte.">Risque ouvert au stop ${d.expEst ? '≈' : ''}${d.exposed.toFixed(0)}</span>`] : []),
     `<span class="badge ${d.moved ? 'bad' : ''}">Stops éloignés ${d.moved}</span>`,
     `<span class="badge ${d.over ? 'bad' : ''}">Lots &gt; plan ${d.over}</span>`
@@ -409,7 +409,7 @@ $('instChips').onclick = e => {
 function riskFavList() { return String(settings.riskFavs || DEF.riskFavs).split(/[;,\s]+/).map(num).filter(x => Number.isFinite(x) && x > 0).slice(0, 5); }
 function renderRiskChips() {
   const cur = num($('tRisk').value), lim = dayStopLine(), used = dayLoss(dayStats()), cap = riskCap();
-  const list = cap ? [...new Set([cap, ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList();
+  const rest = lim ? Math.floor(lim - used) : 0, list = cap ? [...new Set([cap, ...(rest >= 1 && rest < cap ? [rest] : []), ...riskFavList().filter(x => x < cap)])].sort((a, b) => b - a) : riskFavList(); /* moins de place qu'un risque plein : ce qui tient encore, prêt à toucher */
   $('riskChips').innerHTML = `<small class="hint">${cap ? `Risque (${opEur(cap)} max, fixé à froid)\u00a0:` : 'Risque rapide :'}</small>` + list.map(x => {
     const over = lim && used + x > lim;
     return `<button type="button" class="chip${cur === x ? ' on' : ''}${over ? ' neg' : ''}" data-riskq="${x}"${over ? ' title="Dépasserait ta ligne d’arrêt"' : ''}>${x}</button>`;

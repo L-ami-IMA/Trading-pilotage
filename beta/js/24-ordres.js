@@ -872,6 +872,7 @@ async function ordClick(e) {
   if (a === 'wick') { const w = lkWick(T); if (!w || !w.v) return; lkSetM(T, w.v); ordVib(12); ordRenderNew(); ordChartDirty(); toast(`Respiration ${lkMTxt(w.v, ordDg(T.spec))} pts : au-delà de la plus longue mèche sur ${w.n} passages en ${CV.ut}.`); return; }
   if (a === 'unpick') { T.pick = ''; ordRender(); ordChartDirty(); return; }
   if (a === 'prep') { msgOut('noprep', true); ordToPrep(); return; }
+  if (a === 'fit') { const w = ordState(T).warn.find(x => x.act === 'fit'); if (!w) return; ordSetField('lot', String(w.lot)); ordVib(12); return; } /* le plus gros lot qui tient avant la ligne d'arrêt */
   if (a === 'lotrisk') { const X = ordState(T); if (X.pv && X.cap > 0 && X.dist > 0) { const l = ordLotFor(X, X.cap); if (!(l >= ordLotMin(X.S))) { toast(`Même le lot minimum (${ordLotTxt(ordLotMin(X.S))}) dépasse ton risque max avec ce stop : rapproche le stop ou renonce.`, true); return; } ordSetField('lot', String(l)); ordVib(6); } return; }
   if (a === 'lotplan' && T.plan) { ordSetField('lot', String(ordNum(T.plan.lot))); return; }
   if (a === 'manual') { ordDraftClear('prep'); ordClose(); await saveTrade({ executed: { entry: ($('tGoEntry').value.trim() || $('tEntryPlan').value.trim()), lot: ($('tGoLot').value.trim() || $('tLotPlan').value.trim()) } }); return; }
@@ -1765,7 +1766,7 @@ function ordSettingsHtml() {
   const perm = CT.ordPerm === 'ro' ? '<em class="tc-bad">Clé en lecture seule : refais-la avec l’accès « Trading ».</em>' : CT.ordPerm === 'ok' ? '<em class="tc-ok">Droit de trading vérifié.</em>' : 'Droit de trading pas encore vérifié (au 1er ordre).';
   return sw('ordOn', CT.ordOn !== false, 'Passer mes ordres depuis l’appli', `Ticket, positions, pilote de sortie. ${perm}`)
     + (CT.live ? sw('ordLive', CT.ordLive, 'Autoriser les ordres sur ce compte RÉEL', 'De l’argent réel peut partir.', 'warn') : '')
-    + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta perte du jour la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot')
+    + sw('lineCut', CT.lineCut !== false, 'Désarmer à la ligne d’arrêt', 'Quand ta journée la touche, les entrées qui attendent encore sont retirées. Appli fermée aussi, avec le robot')
     + sw('resOn', CT.resOn !== false, 'Réserve', 'Plus assez de place sous ta ligne d’arrêt : l’entrée est gardée de côté et s’arme seule quand la place revient. Appli fermée aussi, avec le robot version 6')
     + sw('spGuard', CT.spGuard !== false, 'Attendre si le spread est trop large', 'Pas d’entrée sur ligne tant qu’il dépasse le quart de ton stop')
     + flHtml()

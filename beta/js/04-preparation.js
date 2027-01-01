@@ -76,7 +76,7 @@ function updatePrepareStatus() {
   const gate = isNew || !String(oldT?.tEntryActual || '').trim();
   /* plafond de risque fixé à froid : dans une fiche non exécutée, le risque ne peut que baisser */
   { const cap = riskCap(), r0 = num(v('tRisk'));
-    if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
+    if (gate && cap > 0 && Number.isFinite(r0) && r0 > cap + 1e-9) { $('tRisk').value = cap; toast(`Risque plafonné à ${cap} : ${pgCap() && riskCap() < riskCapFree() - .005 ? `${pgCapWhy()}, ta ligne d’arrêt du jour est resserrée` : riskCapFromExpo() ? 'c’est ton droit d’exposition, gagné par ta discipline' : 'fixé à froid dans tes réglages'}. Ici, il ne peut que baisser.`, true); } }
   { const XC = expoForCandidate({ id: v('tId'), tFx: v('tFx'), tInstrument: v('tInstrument'), tLotPlan: v('tLotPlan'), tEntryPlan: v('tEntryPlan'), tStop: v('tStop'), tDirection: v('tDirection') }), r0 = num(v('tRisk'));
     if (XC && XC.f > 0 && XC.f < 1 && notExecuted() && (!Number.isFinite(r0) || r0 > XC.eurT + 1e-9)) { $('tRisk').value = XC.eurT; if (window.__expoHalfT !== XC.why.join() && $('prepare').classList.contains('active') && (v('tInstrument') || v('tEntryPlan'))) { window.__expoHalfT = XC.why.join(); toast(XC.f ? `🎚 Risque ramené à ${Math.round(XC.eurT)} ${cuS()} : moitié de ton droit (${XC.why.join(', ')}).` : `🎚 Faits « casino » : pas de droit d’exposition pour ce trade.`, !XC.f); } } } /* info utile, pas une erreur : rouge seulement si le trade n'a plus aucun droit */
   if (gate) lotFill('tLotPlan', v('tInstrument'), num(v('tEntryPlan')), num(v('tStop')), num(v('tRisk')));
@@ -108,7 +108,7 @@ function updatePrepareStatus() {
   const left = pauseLeft(), ds = dayStats();
   if (left > 0) viol.push(`pause ${left} min`);
   else if (gate && sitLive(sitsNow({})).length) need(actAge() <= cfgN('fresh'), 'relevé d’état (situation à risque)');
-  if (gate && dayStopLine() && dayLoss(ds) >= dayStopLine()) viol.push('ligne d’arrêt du jour atteinte (perte + risque ouvert)');
+  if (gate && dayStopLine() && dayLoss(ds) >= dayStopLine()) viol.push(pgHit(ds.pnl) ? pgBlock(ds.pnl).replace(/^L/, 'l').replace('touchée', 'atteinte') : pgDayF() !== null ? `plus de place avant ta ligne d’arrêt (${dayLineTxt()}) tant que ta position en cours peut perdre` : 'ligne d’arrêt du jour atteinte (perte + risque ouvert)');
   if (gate && dayMaxPos() && ds.n >= dayMaxPos()) viol.push('max positions du jour');
   if (gate && cfg0('streak') && lossStreak() >= cfg0('streak')) viol.push(`série de ${lossStreak()} pertes : stop pour aujourd’hui`);
   if (gate && ds.moved > 0) viol.push('stop éloigné aujourd’hui : journée terminée');
@@ -117,7 +117,7 @@ function updatePrepareStatus() {
   if (gate && (settings.dayLog || {})[todayKey()]) viol.push(`${dayVol() ? 'journée arrêtée par toi' : 'journée close (protocole)'} : plus aucune position aujourd’hui`);
   const _e = num(v('tEntryPlan')), _s = num(v('tStop')), _lp = num(v('tLotPlan')), _rk = num(v('tRisk')), _pv = pvMap()[v('tInstrument').toUpperCase()];
   if (_pv && [_e, _s, _lp, _rk].every(Number.isFinite) && _lp * Math.abs(_e - _s) * _pv > _rk * 1.05) viol.push('risque du lot > max');
-  if (gate && dayStopLine() && Number.isFinite(_rk) && dayLoss(ds) + _rk > dayStopLine() + 0.5 && dayLoss(ds) < dayStopLine()) viol.push('ce trade dépasserait ta ligne d’arrêt du jour');
+  if (gate && dayStopLine() && Number.isFinite(_rk) && dayLoss(ds) + _rk > dayStopLine() + 0.5 && dayLoss(ds) < dayStopLine()) viol.push(`ce trade dépasserait ta ligne d’arrêt du jour${pgDayF() !== null || pgCap() ? ` (${dayLineTxt()}) : ${opEur(Math.max(0, dayStopLine() - dayLoss(ds)))} au plus` : ''}`);
   const sc = scaleRisk();
   if (sc && sc.unknown) todo.push('risque total du fractionnement incalculable (valeur du point, entrée, stop, lot)');
   if (sc && !sc.unknown) {

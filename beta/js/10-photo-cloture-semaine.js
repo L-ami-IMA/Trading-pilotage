@@ -238,7 +238,10 @@ function statusBadgeCore(t) {
 function nextAction() {
   const d = dayStats(), left = pauseLeft(), loss = dayStopLine(), mp = dayMaxPos();
   const today = jToday;
-  if (loss && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (pgHit(d.pnl)) return { tone: 'bad', text: `${pgBlock(d.pnl)}.`, btn: 'Relire mes positions du jour', run: today };
+  const tight = pgDayF() !== null || !!pgCap(); /* ligne montée ou resserrée par ses gains : une seule position peut la remplir. Ce n'est pas « fini » tant que rien n'est perdu : si elle finit bien, la place revient */
+  if (loss && tight && Math.max(0, -d.pnl) >= loss - .004) return { tone: 'bad', text: `Ligne d’arrêt du jour touchée (−${Math.round(loss)} ${cuS()}) : elle était resserrée, ${pgCapWhy() || 'par tes gains'}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
+  if (loss && !tight && dayLoss(d) >= loss) return { tone: 'bad', text: `Ligne d’arrêt du jour atteinte (pire cas) : perte ${Math.max(0, -d.pnl).toFixed(0)} + risque ouvert au stop ${d.exposed.toFixed(0)} / ${loss}. Pas de nouvelle entrée.`, btn: 'Relire mes positions du jour', run: today };
   if (d.addViol > 0) return { tone: 'bad', text: 'Renfort hors règle aujourd’hui (moyenne non prévue ou risque dépassé) : la journée est terminée. Le marché t’a donné tort une fois, n’insiste pas.', btn: 'Relire mes positions du jour', run: today };
   if (d.moved > 0) return { tone: 'bad', text: 'Tu as éloigné un stop aujourd’hui : la journée est terminée. Tu as payé plus que prévu une fois, pas deux.', btn: 'Relire mes positions du jour', run: today };
   if (d.breach > 0) return { tone: 'bad', text: 'Entrée prise hors de tes limites aujourd’hui : la journée est terminée. La prochaine serait pour te refaire.', btn: 'Relire mes positions du jour', run: today };
@@ -419,7 +422,8 @@ function lossStreak() {
   for (const t of cl) { if (Number(t.close.pnl) < 0) n++; else break; }
   return n;
 }
-function dayLoss(d) { return Math.max(0, -d.pnl) + d.exposed; }
+/* ce qui est déjà pris sur la ligne d'arrêt du jour : perdu, fermé par ses gains protégés (89), exposé */
+function dayLoss(d) { return Math.max(0, -d.pnl) + pgLock(d.pnl) + d.exposed; }
 
 function validateBackup(d) {
   const okRec = x => x && typeof x === 'object' && typeof x.id === 'string' && x.id.length > 0;

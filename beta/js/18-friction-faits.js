@@ -39,17 +39,22 @@ function dayMaxPos() { const s0 = cfg0('maxPos'), P = typeof dayPlan === 'functi
 /* « Repartir petit » réduit tout le cadre du jour, pas seulement le risque par trade :
    la perte max du jour baisse dans la même proportion (risque 125 au lieu de 250 → perte max 375 au lieu de 750). */
 /* une seule règle : la perte max du jour suit TON RISQUE PAR TRADE dans la même proportion, quelle que soit la raison (repartir petit, droit d'exposition) */
-function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCap(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
+function dayLossCut() { const l = cfg0('loss'), d = cfg0('riskDef'), r = riskCapFree(); return l > 0 && d > 0 && r > 0 && r < d ? r / d : 1; }
 function dayLossLim() { const l = cfg0('loss'); return l > 0 ? Math.round(l * dayLossCut() * 100) / 100 : 0; }
-function dayStopLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
-function dayStopSrc() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCap(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} ${cuS()}) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
+/* la ligne d'arrêt de base, puis celle du jour : ses gains de la semaine, du mois ou de l'année peuvent la resserrer (89). Ici, toujours un montant positif : ce que la journée peut perdre au plus.
+   Journée gagnante protégée : la ligne passe au-dessus de zéro (`pgDayF`), et la part fermée se retire de la place avec `pgLock`. */
+function dayStopLine() { return Math.min(dayBaseLine(), pgCapEur()); }
+function dayBaseLine() { const l = dayLossLim(), mp = dayMaxPos(), per = riskCapFree(), w = mp > 0 && per > 0 ? mp * per : 0; return l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w; }
+function dayStopSrc() { if (pgCap()) return pgCapWhy(); const l = dayLossLim(), mp = dayMaxPos(), per = riskCapFree(), w = mp > 0 && per > 0 ? mp * per : 0; return w > 0 && (!(l > 0) || w <= l) ? `${mp} position${mp > 1 ? 's' : ''} × ${Math.round(per)} ${cuS()}` : dayLossCut() < 1 ? `ta perte max (${Math.round(cfg0('loss'))} ${cuS()}) ramenée à ton risque du jour` : 'ta limite de perte du jour'; }
 function renderTodayCut() {
   const el = $('sTodayCut'); if (!el) return;
   const t = riskTodayVal();
-  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} ${cuS()} max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} ${cuS()}` : ''}${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
+  el.innerHTML = t > 0 ? `<div class="st-now"><b>Aujourd’hui seulement :</b> risque ${Math.round(riskCap() || t)} ${cuS()} max par trade${dayLossCut() < 1 ? ` et perte max ${Math.round(dayLossLim())} ${cuS()}` : ''}${dayStopLine() ? ` · ligne d’arrêt ${dayLineTxt()}` : ''}. Ces réglages restent ta base : ils reviennent demain.</div>` : '';
 }
 function riskCapFromExpo() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return x > 0 && (!(c > 0) || x < c); }
-function riskCap() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
+/* jamais plus que ce que la journée peut perdre : un jour resserré par ses gains, un trade ne dépasse pas la ligne */
+function riskCap() { const r = riskCapFree(); return r > 0 ? Math.min(r, pgCapEur()) : r; }
+function riskCapFree() { const c = riskCapNoExpo(); let x = 0; try { const X = expoLadder(); x = X ? X.eur : 0; } catch {} return c > 0 && x > 0 ? Math.min(c, x) : c > 0 ? c : x; }
 function exposureInfo(cur) {
   const ex = trades.filter(t => isExec(t) && execTsOf(t) >= Date.now() - 30 * 864e5).sort((a, b) => execTsOf(a) - execTsOf(b))
     /* risque réellement pris à l'entrée (stop initial, premier lot) ; à défaut, le risque prévu */
@@ -69,12 +74,14 @@ function exposureInfo(cur) {
 }
 
 /* ---------- contrat d'Ulysse : assouplir prend 24 h, durcir est immédiat ---------- */
-var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf', scaleTol: 'up' };
-var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut', scaleTol: 'Tolérance renfort prévu (%)' };
+var LOOSEN = { red: 'up', fresh: 'up', pause: 'down', lossPause: 'down', recMin: 'down', loss: 'upInf', maxPos: 'upInf', streak: 'upInf', riskDef: 'upInf', scaleTol: 'up', pg: 'down' };
+var LOOSEN_L = { red: 'Seuil rouge', fresh: 'Relevé valable (min)', pause: 'Pause après relevé rouge (min)', lossPause: 'Pause après une perte (min)', recMin: 'Fenêtre séquence à risque (min)', loss: 'Perte max / jour', maxPos: 'Max positions / jour', streak: 'Stop après N pertes', riskDef: 'Risque par défaut', scaleTol: 'Tolérance renfort prévu (%)', pg: 'Protection des gains' };
 /* réglages où 0 ne veut rien dire (une pause ou un seuil ne se désactive pas) : 0 = valeur par défaut, et l'app le dit */
 var ZERO_DEF = ['red', 'fresh', 'pause', 'lossPause', 'recMin'];
 function scaleTolV(v = settings.scaleTol) { const t = String(v ?? '').trim(); return t === '' ? Number(DEF.scaleTol) : Math.max(0, num(t) || 0); }
-function effV(k, v) { if (k === 'scaleTol') return scaleTolV(v); const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
+/* protection des gains : 0 = éteinte, vraie valeur ; jamais réglée = équilibrée */
+function pgLv(v = settings.pg) { const t = String(v ?? '').trim(), n = t === '' ? Number(DEF.pg) : Number(t); return [0, 1, 2, 3].includes(n) ? n : Number(DEF.pg); }
+function effV(k, v) { if (k === 'pg') return pgLv(v); if (k === 'scaleTol') return scaleTolV(v); const n = Number(String(v ?? '').replace(',', '.')) || 0; if (LOOSEN[k] === 'upInf') return n > 0 ? n : Infinity; return n || Number(DEF[k]) || 0; }
 function isLooser(k, a, b) { const A = effV(k, a), B = effV(k, b); return LOOSEN[k] === 'down' ? B < A : B > A; }
 /* Règles à plat : réglages simples, cadres de style (sty|Mode|champ), valeurs du point (pv|INSTRUMENT) */
 var STY_F = { dmin: 'durée min', dmax: 'durée max', rmin: 'R min', rmax: 'R max' };
@@ -127,6 +134,7 @@ function ulyssesPending(cur, sp, why) {
 }
 function fmtSet(k, v) {
   const s = String(v ?? '').trim();
+  if (k === 'pg') return pgNm(s).toLowerCase();
   if (k === 'scaleTol') return s === '' ? `défaut (${DEF.scaleTol})` : s;
   if (k.startsWith('sty|')) return s || 'sans limite';
   if (k.startsWith('pv|')) return s || 'supprimée';

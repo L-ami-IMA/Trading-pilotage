@@ -53,7 +53,7 @@ jobs:
         include:
           - { nom: 'Ordres 1', liste: 'ordres fiabilite multi suiveur ligne' }
           - { nom: 'Ordres 2', liste: 'garde respiration cote arret plusieurs exposition feries scalp quisuit' }
-          - { nom: 'Réserve', liste: 'reserve enchaine' }
+          - { nom: 'Réserve', liste: 'reserve enchaine gains' }
           - { nom: 'Cohérence des ordres', liste: 'coherence' }
           - { nom: 'Ordres sur un biseau', liste: 'biseau fin robot10' }
           - { nom: 'Cohérence, grille 1', liste: 'grille1' }

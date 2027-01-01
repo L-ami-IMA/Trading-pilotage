@@ -43,7 +43,7 @@ function expoForCandidate(c) {
   if (fc && fc.done && !fc.v2) { /* depuis le 27/12, un plan contredit est refusé : inutile de réduire en plus */ if (fc.pr === 'casino') { f = 0; why.push('faits du graphique : casino'); } else if (fc.pr === 'low') { f = 0.5; why.push('faits du graphique faibles'); } }
   const sk = sitsNow(c).filter(k => ['loss', 'gage', 'pol', 'offplan', 'late'].includes(k)); /* pas `gains` : une fiche préparée garde tout son droit (`expoFree`) */
   if (sk.length) { f = Math.min(f, 0.5); why.push(SIT_DEF[sk[0]][1].toLowerCase()); }
-  const cap = riskCapNoExpo(), eur = X.eur * f;
+  const c0 = riskCapNoExpo(), g = pgCapEur(), cap = g < Infinity ? (c0 > 0 ? Math.min(c0, g) : g) : c0, eur = X.eur * f; /* g : sa semaine, son mois ou son année protégés (89) */
   return { ...X, f, why, eurT: Math.round((cap > 0 ? Math.min(cap, eur) : eur) * 100) / 100, capped: cap > 0 && cap < eur };
 }
 const fpct = v => { const t = Number(v).toFixed(3).replace(/0$/, ''); return t.replace('.', ',') + ' %'; };
@@ -96,7 +96,7 @@ function gageTriggered(k = todayKey()) {
   const d = dayStats(), out = [];
   if (gageCfg().stop && d.moved) out.push('stop');
   if (gageCfg().adds && d.addViol) out.push('adds');
-  if (gageCfg().loss && dayStopLine() && Math.max(0, -d.pnl) >= dayStopLine()) out.push('loss');
+  if (gageCfg().loss && dayBaseLine() && Math.max(0, -d.pnl) >= dayBaseLine()) out.push('loss'); /* la vraie perte max : une ligne resserrée ou montée par ses gains ne le met pas en gage */
   return out;
 }
 const gageActive = () => { const now = Date.now(); return Object.values(settings.gageLog || {}).find(g => toTs(g.at) <= now && now < toTs(g.until)) || null; };
@@ -532,7 +532,7 @@ function renderProto() {
       <p style="margin:0 0 6px">Le ${esc(new Date(prev + 'T12:00').toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' }))}, tu as clos ta journée (${esc(((L.why || []).length ? L.why : M.why || []).join(', '))}).${L.tom ? ` Tu avais écrit pour aujourd’hui :</p>
       <blockquote class="cf-quote">« ${esc(L.tom)} »</blockquote>` : '</p>'}
       ${trig ? `<p class="hint" style="margin:8px 0 0">Ton déclencheur : « ${esc(trig)} ». Si tu le sens revenir, c’est le signal, pas le marché.</p>` : ''}
-      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? ` · ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} ${cuS()} par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} ${cuS()}` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} ${cuS()})${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
+      <div class="actions">${done ? `<span class="badge ok">🔽 Réduit aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? ` · ligne d’arrêt ${dayLineTxt()}` : ''}</span>` : half ? `<button type="button" class="small-btn" data-rep-half="${half}">🔽 Repartir petit : ${Math.round(half)} ${cuS()} par trade${lossHalf ? ` · ligne d’arrêt −${lossHalf} ${cuS()}` : ''} aujourd’hui<small style="display:block;font-weight:400;opacity:.85">la moitié de ton droit actuel (${Math.round(cur)} ${cuS()})${nSt ? `, toujours ${nSt} stops` : ''}</small></button>` : '<span class="hint">Fixe ton risque par défaut (Réglages) pour pouvoir le réduire en un geste.</span>'}<button type="button" class="ghost small-btn" data-rep-ok>C’est noté</button></div>
     </div>`;
     return;
   }
@@ -591,7 +591,7 @@ $('hProto').addEventListener('click', async e => {
   const h = e.target.closest('[data-rep-half]');
   if (h) {
     try { await patchSettings({ riskToday: { date: todayKey(), value: num(h.dataset.repHalf) }, repriseAck: todayKey() }); } catch (err) { toast('Erreur : ' + err.message, true); return; }
-    toast(`Aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? `, ligne d’arrêt −${Math.round(dayStopLine())} ${cuS()}` : ''}. Demain, retour à ton droit normal.`);
+    toast(`Aujourd’hui : ${Math.round(riskCap())} ${cuS()} par trade${dayStopLine() ? `, ligne d’arrêt ${dayLineTxt()}` : ''}. Demain, retour à ton droit normal.`);
     renderHome(); renderSession(); renderTodayCut(); updatePrepareStatus(); return;
   }
   if (e.target.closest('[data-rep-ok]')) { try { await patchSettings({ repriseAck: todayKey() }); } catch (err) { } renderHome(); }

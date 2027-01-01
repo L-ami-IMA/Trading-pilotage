@@ -8,8 +8,8 @@
    · Enregistrer garde TOUT le reste des réglages (avant : couleurs des UT, sortie par défaut et options de suiveur étaient effacées).
    ========================================================================== */
 var SET = { open: '', keep: false, why: null };
-const SET_F = { red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol' };
-const SET_G = { on: 'sGageOn', stop: 'sGageStop', adds: 'sGageAdds', loss: 'sGageLoss' }, SET_N = { maxPos: 'Positions par jour', loss: 'Perte max par jour', streak: 'Stop après pertes', riskDef: 'Risque par trade', scaleTol: 'Écart d’un renfort', red: 'Seuil rouge', fresh: 'Relevé valable', pause: 'Pause après rouge', lossPause: 'Pause après une perte', recMin: 'Séquence à risque', favs: 'Favoris', riskFavs: 'Montants rapides', pvOk: 'Valeurs vérifiées', styNotif: 'Avertissement', showMoney: 'Montants', firstName: 'Prénom', acctBase: 'Capital', acctType: 'Challenge', pv: 'Instruments' };
+const SET_F = { red: 'sRed', fresh: 'sFresh', pause: 'sPause', loss: 'sLoss', maxPos: 'sMaxPos', favs: 'sFavs', pv: 'sPv', recMin: 'sRecMin', lossPause: 'sLossPause', riskFavs: 'sRiskFavs', streak: 'sStreak', riskDef: 'sRiskDef', scaleTol: 'sScaleTol', pg: 'sPg' };
+const SET_G = { on: 'sGageOn', stop: 'sGageStop', adds: 'sGageAdds', loss: 'sGageLoss' }, SET_N = { pg: 'Protection des gains', maxPos: 'Positions par jour', loss: 'Perte max par jour', streak: 'Stop après pertes', riskDef: 'Risque par trade', scaleTol: 'Écart d’un renfort', red: 'Seuil rouge', fresh: 'Relevé valable', pause: 'Pause après rouge', lossPause: 'Pause après une perte', recMin: 'Séquence à risque', favs: 'Favoris', riskFavs: 'Montants rapides', pvOk: 'Valeurs vérifiées', styNotif: 'Avertissement', showMoney: 'Montants', firstName: 'Prénom', acctBase: 'Capital', acctType: 'Challenge', pv: 'Instruments' };
 const setLab = k => SET_N[k] || labelOf(k);
 Object.assign(HM_I, {
   ruler: '<path d="M3 8.500h18v7H3zM7 8.500v3M11 8.500v4M15 8.500v3M19 8.500v4"/>', coin: '<circle cx="12" cy="12" r="8.500"/><path d="M14.500 9.200c-3-1.700-5.500-.3-5.500 2.800s2.500 4.500 5.500 2.800M7.500 11h5M7.500 13h4"/>',
@@ -50,13 +50,14 @@ const setEur = v => `${Math.round(v).toLocaleString('fr-FR')}\u00a0${cuS()}`;
 function setDrawHtml(n) {
   const mp = Math.round(num(n.maxPos)) || 0, r = num(n.riskDef) || 0, l = num(n.loss) || 0, w = mp * r, stop = l > 0 && w > 0 ? Math.min(l, w) : l > 0 ? l : w, cells = mp > 0 ? Math.min(mp, 12) : 6, at = w > 0 && l > 0 && l < w ? l / w * 100 : 0;
   const t = mp > 0 ? `${mp} position${mp > 1 ? 's' : ''} au plus` : 'Positions sans limite', s = stop > 0 ? `Ta journée s’arrête à −${setEur(stop)}` : 'Aucune ligne d’arrêt en argent';
-  const td = dayStopLine(), cut = td > 0 && stop > 0 && Math.round(td) < Math.round(stop) ? `<small class="st-td">Aujourd’hui, à −${setEur(td)}\u00a0: ton droit est de ${setEur(riskCap())} par trade</small>` : ''; /* l'Accueil montre celle-là : les deux chiffres se contredisaient (01/01) */
+  const td = dayStopLine(), cut = pgDayF() !== null ? `<small class="st-td ok">Aujourd’hui, à ${dayLineTxt()}\u00a0: elle est montée avec tes gains</small>` : pgCap() ? `<small class="st-td">Aujourd’hui, à −${setEur(td)}\u00a0: ${pgCapWhy()}</small>` : td > 0 && stop > 0 && Math.round(td) < Math.round(stop) ? `<small class="st-td">Aujourd’hui, à −${setEur(td)}\u00a0: ton droit est de ${setEur(riskCap())} par trade</small>` : ''; /* l'Accueil montre celle-là : les deux chiffres se contredisaient (01/01) */
   return `<b>${t}</b><div class="st-bar${mp > 0 ? '' : ' open'}">${Array.from({ length: cells }, (_, i) => `<i class="${at && i / cells * 100 >= at - .01 ? 'off' : ''}"></i>`).join('')}${at ? `<u style="left:${at.toFixed(1)}%"></u>` : ''}</div><small>${s}${mp > 0 && r > 0 ? `<em>${mp} × ${setEur(r)}</em>` : ''}</small>${cut}`;
 }
 function setSums(n) {
   const L = [], add = (k, ic, tn, t, s) => L.push([k, ic, tn, t, s]), Z = v => num(v) > 0, sty = (m, x) => x.dmax ? `${m} ${String(x.dmax).replace(/(\d)\s*h/, '$1 h').replace(/(\d)\s*m$/, '$1 min').replace(/(\d)\s*j/, '$1 j').replace(/(\d)\s*sem/, '$1 sem')}` : `${m} libre`, G = n.gage, gn = ['stop', 'adds', 'loss'].filter(k => G[k]).length;
   const fav = String(n.favs || '').split(',').map(x => x.trim()).filter(Boolean), pv = pvParse(n.pv), miss = fav.filter(x => !(num(pv[x.toUpperCase()]) > 0)), bad = pvAudit().some(a => a.bad), sy = hmSync(), d = bkAge();
   add('lim', 'ring', '', 'Limites du jour', [Z(n.maxPos) ? plur(Math.round(num(n.maxPos)), 'position') : 'positions libres', Z(n.loss) ? '−' + setEur(num(n.loss)) : 'perte libre', Z(n.streak) ? `stop après ${plur(Math.round(num(n.streak)), 'perte')}` : 'pas de stop sur série'].join(', '));
+  add('pg', 'shield', '', 'Gains protégés', pgLv(n.pg) ? `${pgNm(n.pg)} : jour, semaine, mois, année` : 'protection éteinte');
   add('risk', 'coin', '', 'Risque', Z(n.riskDef) ? `${setEur(num(n.riskDef))} par trade` : 'pas fixé');
   add('etat', 'temp', '', 'État et pauses', `rouge dès ${num(n.red) || DEF.red}, pause ${num(n.pause) || DEF.pause} min`);
   add('sty', 'frame', '', 'Cadre par style', [sty('scalp', n.sty['Scalping']), sty('day', n.sty['Day trading']), sty('swing', n.sty['Swing'])].join(', '));
@@ -71,7 +72,7 @@ function setSums(n) {
 }
 HM_I.ring = '<circle cx="12" cy="12" r="8.500" stroke-dasharray="14.800 3" transform="rotate(-85 12 12)"/>';
 /* quelles lignes contiennent un changement pas encore enregistré */
-const SET_L = { lim: ['maxPos', 'loss', 'streak'], risk: ['riskDef', 'riskFavs', 'scaleTol'], etat: ['red', 'pause', 'lossPause', 'recMin', 'fresh'], sty: ['sty|'], gage: ['gage|'], inst: ['favs', 'pv|', 'pvOk'], acct: ['acctBase', 'acctType'], aff: ['showMoney', 'styNotif', 'firstName'] };
+const SET_L = { pg: ['pg'], lim: ['maxPos', 'loss', 'streak'], risk: ['riskDef', 'riskFavs', 'scaleTol'], etat: ['red', 'pause', 'lossPause', 'recMin', 'fresh'], sty: ['sty|'], gage: ['gage|'], inst: ['favs', 'pv|', 'pvOk'], acct: ['acctBase', 'acctType'], aff: ['showMoney', 'styNotif', 'firstName'] };
 function setSync() {
   if (!dataLoaded) return; const D = setDiff(), n = D.n, K = [...D.tight, ...Object.keys(D.loose), ...D.free];
   const put = (el, h) => { if (el && el._h !== h) { el._h = h; el.innerHTML = h; } };
@@ -80,7 +81,7 @@ function setSync() {
     el.className = `hl ${tn}${on ? ' open' : ''}${ch ? ' ch' : ''}`; el.querySelector('.hl-w').inert = !on; const h = el.querySelector('.hl-h'); h.setAttribute('aria-expanded', on);
     put(h, `<span class="hl-i">${hmIc(ic)}</span><span class="hl-t"><b>${t}</b><small>${s}</small></span>${hmIc('down')}`);
   });
-  put($('setDraw'), setDrawHtml(n)); zrDraw();
+  put($('setDraw'), setDrawHtml(n)); put($('setPg'), pgSetHtml(n.pg)); zrDraw();
   const d = bkAge(), bt = d === null || d >= 7 ? 'bad' : d >= 3 ? 'warn' : 'ok', sy = hmSync();
   put($('setBk'), `<i class="${bt}"></i>${d === null ? 'Jamais sauvegardé' : d < 1 ? 'Sauvegardé aujourd’hui' : `Sauvegardé il y a ${Math.floor(d)} j`}`);
   put($('setCtS'), `<i class="${sy ? sy[0] : 'warn'}"></i>${sy ? esc(sy[1]) : 'cTrader pas branché'}`); put($('setCt').querySelector('b'), sy ? 'Synchroniser' : 'Brancher');
@@ -110,6 +111,7 @@ $('backup').addEventListener('click', e => {
     const v = Math.min(mx, Math.max(mn, dir > 0 ? Math.floor(cur / st + 1e-6) * st + st : Math.ceil(cur / st - 1e-6) * st - st)); if (v === cur) { ordVib([20, 30, 20]); return; }
     i.value = String(+v.toFixed(2)); ordVib(8); i.classList.remove('pop'); void i.offsetWidth; i.classList.add('pop'); setSync(); return;
   }
+  if ((b = q('[data-pg-v]'))) { ordVib(8); $('sPg').value = b.dataset.pgV; setSync(); return; }
   if ((b = q('#setAcct button'))) { $('sAcctType').value = b.dataset.v; ordVib(8); setSync(); }
 });
 $('backup').addEventListener('input', () => setSync());
