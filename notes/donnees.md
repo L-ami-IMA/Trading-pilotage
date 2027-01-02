@@ -55,6 +55,17 @@
   · DÉFAUT CORRIGÉ : lecture des traits ratée une fois = `CV.drAll` vide, et le trait suivant effaçait tous les autres. Maintenant `null`, rien n'est réécrit, nouvel essai après 3 s ; le suivi d'une ligne attend au lieu de la croire effacée.
   · Pas fait : ouvrir le fichier directement dans l'appli depuis le partage Android (demande un ajout au manifeste) ; synchro automatique.
 
+## SÉCURITÉ
+
+- SÉCURITÉ (`92-securite.js`, `sec*`, 02/01/2027, sa demande : « des tests de professionnels de la sécurité… je ne veux que personne puisse s'infiltrer »). Essais : `tests/securite.py` (1 min 30).
+  · UN FICHIER N'EST JAMAIS CRU SUR PAROLE : tout ce qui entre par un fichier passe par `secData` (sauvegarde et copies, dans `restoreAsk`), `secDeep` (reprise de la bêta) ou `xtRead` (tracés). Numéro de fiche trafiqué = fichier refusé. Ses textes reviennent à l'identique, sauf « < » collé à une lettre, changé en « ‹ ».
+    `dbRestore` écrit des champs nommés un par un, jamais un objet du fichier recopié en entier. Nouvelle porte d'entrée = la même règle, et un cas dans l'essai.
+  · LA PAGE N'EXÉCUTE QUE SES FICHIERS (Content-Security-Policy, en tête d'`index.html`) : pas d'attribut `onclick="…"` (muet, et `controles.py` le refuse), mettre `data-do` et une ligne dans `SEC_DO`. Ni `eval`, ni `new Function`. Nouvelle adresse à joindre = l'ajouter à `connect-src`, avec son accord.
+    Le petit script du manifeste est autorisé par son empreinte, calculée par `outils/publier-beta.py`.
+  · « OUBLIER » ferme aussi les connexions ouvertes. La vraie appli montre si la bêta garde une clé et peut l'effacer (deux touchers) ; la bêta ne peut pas effacer celle de la vraie appli. `test-api.html` ne garde plus rien ; ce qu'elle avait gardé est effacé à l'ouverture de l'appli.
+  · Une valeur venue d'un fichier ou de cTrader et écrite dans la page passe par `esc`, même un numéro.
+  · Reste hors du code : qui entre dans son compte GitHub change l'appli. Double authentification, à lui de la mettre.
+
 ## Repartir à zéro, une seule fois
 
 - REPARTIR À ZÉRO (`beta/js/68-depart.js`, `zr*`, Réglages → dernière ligne, 26/12, 13 h 25, sa demande : « repartir sur un historique propre… une option validée qu'une seule fois, après je garde mon historique et ne pourrais plus jamais le réinitialiser »). Essais : `tests/depart.py`.

@@ -320,7 +320,7 @@ function baCompare(beforeIm, afterIm, gal, labels = ['Avant', 'Après']) {
   gal.push({ data: afterIm.data, name: afterIm.name, note: afterIm.note, cv: afterIm.cv, label: labels[1] }); const i1 = gal.length - 1;
   return `<div class="bacmp" style="--x:50%"><img src="${afterIm.data}" alt="" data-gz="${i1}"><img class="ba-top" src="${beforeIm.data}" alt="" data-gz="${i0}">
     <button type="button" class="ba-zoom" data-gz="${i0}" aria-label="Agrandir">⤢</button><span class="ba-l">${esc(labels[0])}</span><span class="ba-r">${esc(labels[1])}</span><i class="ba-bar"></i>
-    <input type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(labels[0])} et ${esc(labels[1])}" oninput="this.parentNode.style.setProperty('--x',this.value+'%')"></div>`;
+    <input type="range" min="0" max="100" value="50" aria-label="Comparer ${esc(labels[0])} et ${esc(labels[1])}" data-cmpx></div>`;
 }
 /* Alignement des UT : combien vont dans le même sens */
 function utAlignBar(uts) {

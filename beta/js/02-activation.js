@@ -121,7 +121,7 @@ $('saveAct').onclick = async () => {
     document.querySelectorAll('#actTrig .on, #actCtx .chip').forEach(b => b.classList.remove('on'));
     renderActs(); renderQA(); renderSession(); renderHome();
     const red = isRed(entry);
-    $('actDone').innerHTML = `<div class="en-ok ${red ? 'bad' : 'ok'}"><b>${red ? `C’est noté. Pause de ${cfgN('pause')} min` : 'C’est noté'}</b>${red ? '<p>Éloigne-toi des graphiques.</p>' : ''}<div>${red ? '' : '<button type="button" class="go" onclick="newTrade()">Préparer</button>'}<button type="button" onclick="go(\'home\')">Accueil</button></div></div>`;
+    $('actDone').innerHTML = `<div class="en-ok ${red ? 'bad' : 'ok'}"><b>${red ? `C’est noté. Pause de ${cfgN('pause')} min` : 'C’est noté'}</b>${red ? '<p>Éloigne-toi des graphiques.</p>' : ''}<div>${red ? '' : '<button type="button" class="go" data-do="fiche">Préparer</button>'}<button type="button" data-do="accueil">Accueil</button></div></div>`;
     ordVib([20, 40, 20]); openActPage(); window.scrollTo({ top: 0, behavior: 'smooth' });
   } catch (err) {
     toast('Erreur lors de l’enregistrement : ' + err.message, true);
@@ -201,7 +201,7 @@ function renderActs() {
     const ts = toTs(a.date), dl = dayLabel(ts), z = stZone(a.level, a.urge); let head = '';
     if (dl !== lastDay) head = (dl !== todayL && !opened ? (opened = true, '<details class="act-old"><summary>Jours précédents</summary>') : '') + `<div class="act-hday">${dl}</div>`;
     lastDay = dl; const tags = [...(a.triggers || []).map(t => (TAG_UI[t] || [, t])[1]), ...(a.none && !a.checked ? ['rien de spécial'] : []), ...(a.ctx || [])], h = new Date(ts).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
-    return `${head}<div class="act-hi" style="--z:${z.c}"><em>${h}</em><i>${a.level}</i><div><b>${CK_STATE[stateKey(a.level, a.urge) || 'calm'][1]}<span>envie ${a.urge}${a.checked ? ', calme vérifié' : ''}</span></b>${tags.length ? `<small>${tags.map(esc).join(', ')}</small>` : ''}${a.note ? `<small class="q">« ${esc(a.note)} »</small>` : ''}</div></div>`;
+    return `${head}<div class="act-hi" style="--z:${z.c}"><em>${h}</em><i>${esc(a.level)}</i><div><b>${CK_STATE[stateKey(a.level, a.urge) || 'calm'][1]}<span>envie ${esc(a.urge)}${a.checked ? ', calme vérifié' : ''}</span></b>${tags.length ? `<small>${tags.map(esc).join(', ')}</small>` : ''}${a.note ? `<small class="q">« ${esc(a.note)} »</small>` : ''}</div></div>`;
   }).join('') + (opened ? '</details>' : '') || '<div class="en-0"><p>Aucun relevé.</p></div>';
   if ($('activation').classList.contains('active')) { renderActDay(); renderActInsight(); }
 }

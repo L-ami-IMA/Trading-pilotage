@@ -49,6 +49,14 @@ def cles():
         for n, l in enumerate(lire(f).split('\n'), 1):
             if CLE.search(l) or CONNUES.search(l): yield f'{f}, ligne {n}' # jamais la clé elle-même : ce journal est public
 
+def barriere(page, js, css=None):
+    """la page n'exécute que ses fichiers (92-securite.js) : un onclick="…" y serait muet, et la protection ne doit jamais disparaître sans bruit"""
+    h = lire(page)
+    if not re.search(r"Content-Security-Policy\" content=\"default-src 'self'; script-src 'self'[^;]*; ", h) or re.search(r"script-src[^;]*unsafe", h): yield f'{page} : protection absente ou affaiblie'
+    for f in [page] + [f'{js}/{x}' for x in sorted(os.listdir(js))]:
+        for n, l in enumerate(lire(f).split('\n'), 1):
+            if re.search(r'<[a-z][^>]*\son[a-z]+=\\?["\']', l): yield f'{f}, ligne {n} : attribut on…="", mettre data-do'
+
 def fusion():
     """une fusion à moitié faite : node ne lit pas les feuilles de style, elles passaient avec les deux versions dedans (29/12)"""
     for f in subprocess.check_output(['git', 'ls-files', '-z'], text=True).split('\0'):
@@ -67,7 +75,7 @@ def node(f):
 
 T('code de la bêta lisible', syntaxe('beta/js')); T('code en service lisible', syntaxe('js')); T('robot imité lisible', syntaxe('robot'))
 T('bêta : tous les fichiers branchés', branches('beta/index.html', 'beta/js')); T('en service : tous les fichiers branchés', branches('index.html', 'js'))
-T('version en service complète', en_service()); T('aucune clé dans le dépôt', cles())
+T('version en service complète', en_service()); T('aucune clé dans le dépôt', cles()); T('bêta : rien d’autre que ses fichiers ne s’exécute', barriere('beta/index.html', 'beta/js'))
 T('aucune fusion à moitié faite', fusion()); T('feuilles de style bien fermées', accolades(*[d + f for d in ('beta/css/', 'css/') for f in sorted(os.listdir(d)) if f.endswith('.css')]))
 T('aucun nom déclaré deux fois', node('tests/noms.js')); T('second regard : calcul', node('tests/zones.js'))
 T('CLAUDE.md sous 200 lignes', [f'{n} lignes' for n in [lire('CLAUDE.md').count('\n')] if n >= 200])

@@ -20,7 +20,7 @@ const ppDirty = () => ['tInstrument', 'tDirection', 'tMode', 'tEntryPlan', 'tSto
 /* ---------- la structure dessinée : W1 = grand mouvement, M5 = petit (dessin de prix, pas une courbe réelle) ---------- */
 function ppUtPath(src, vis, W = 340, H = 66) { /* petit format : vignette du Journal */
   const n = vis.length; if (!n) return '';
-  const z = H / 66, T = vis.map(k => (src[k] || {}).trend || ''), amp = i => z * (30 - (n > 1 ? 16 * i / (n - 1) : 0));
+  const z = H / 66, T = vis.map(k => esc((src[k] || {}).trend || '')), amp = i => z * (30 - (n > 1 ? 16 * i / (n - 1) : 0));
   const shape = { up: [[.4, -.85], [.6, -.45], [1, -1]], down: [[.4, .85], [.6, .45], [1, 1]], range: [[.22, -.3], [.48, .3], [.76, -.3], [1, 0]] };
   let y = 0; const S = T.map((t, i) => { const p = [[0, y]]; (shape[t] || [[1, 0]]).forEach(([x, d]) => p.push([x, y + d * amp(i)])); y = p[p.length - 1][1]; return p; });
   const ys = S.flat().map(p => p[1]), lo = Math.min(...ys), hi = Math.max(...ys), k = Math.min(1, (H - 16 * z) / ((hi - lo) || 1)), oy = H / 2 - k * (lo + hi) / 2, f = v => v.toFixed(1);

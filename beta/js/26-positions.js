@@ -303,7 +303,7 @@ function opCloseIn(t) {
   const vol = po ? Number(po.tradeData.volume) : S && S.lotSize ? Math.round((num(t.tLotActual) - (Number(t.ct.closedLots) || 0)) * S.lotSize) : 0, half = ordHalfVol(vol, S);
   return `${cwPlanHtml(t)}${half ? `<button type="button" class="or-hold sm out" data-hold="phalf" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer ½</b><small>maintiens</small></button>` : '<button type="button" class="or-hold sm off" disabled><b>½ impossible</b><small>lot minimum</small></button>'}<button type="button" class="or-hold sm out" data-hold="pclose" data-pos="${id}" data-ms="900"><span class="or-hold-fill"></span><b>Clôturer tout</b><small>maintiens</small></button>`;
 }
-const opCloseHtml = t => `<div class="or-closes op-close" data-opc="${t.ct.posId}">${opCloseIn(t)}</div>`;
+const opCloseHtml = t => `<div class="or-closes op-close" data-opc="${esc(t.ct.posId)}">${opCloseIn(t)}</div>`;
 function opCloseDraw(posId) { const t = ordFicheOf(posId); if (t) document.querySelectorAll(`[data-opc="${posId}"]`).forEach(el => { el.innerHTML = opCloseIn(t); }); }
 document.addEventListener('pointerdown', e => { if (e.target.closest && e.target.closest('.op-close')) ordHoldStart(e); });
 document.addEventListener('contextmenu', e => { if (e.target.closest && e.target.closest('.op-close')) e.preventDefault(); });

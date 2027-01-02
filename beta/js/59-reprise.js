@@ -49,7 +49,7 @@ async function btOpen() {
   const el = document.createElement('div'); el.className = 'nxs bt-sh'; el.setAttribute('data-noswipe', '');
   el.innerHTML = '<div class="nx-scrim" data-bt="x"></div><div class="nx-p" role="dialog" aria-modal="true" aria-label="Reprendre de la bêta"></div>';
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on')); navPush({ ...(history.state || { page: curPage }), nx: 1 }); btDraw();
-  try { BT.o = await btRead(); BT.P = BT.o && await btPlan(BT.o); const P = BT.P; if (P) BT.on = { d: P.nd > 0, a: P.A.length > 0, s: !!P.sty && !P.styHere }; BT.st = !P ? 'none' : P.nd || P.A.length || P.sty ? 'plan' : 'same'; }
+  try { BT.o = await btRead(); if (BT.o) { secData({ trades: [], analyses: BT.o.A }); ['A', 'dr', 'set'].forEach(k => { BT.o[k] = secDeep(BT.o[k], ''); }); } BT.P = BT.o && await btPlan(BT.o); const P = BT.P; if (P) BT.on = { d: P.nd > 0, a: P.A.length > 0, s: !!P.sty && !P.styHere }; BT.st = !P ? 'none' : P.nd || P.A.length || P.sty ? 'plan' : 'same'; }
   catch (e) { BT.st = 'err'; BT.err = e.message || 'lecture impossible'; }
   btDraw();
 }

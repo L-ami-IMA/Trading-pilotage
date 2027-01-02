@@ -58,8 +58,7 @@ th{color:var(--muted);font-weight:600}
   <label>Access token <span style="font-weight:400">(page « Sandbox »)</span></label>
   <input id="tok" type="password" autocomplete="off" autocapitalize="off" spellcheck="false">
   <label>Compte (accountId)</label>
-  <input id="acc" inputmode="numeric" value="49621653">
-  <label class="check"><input type="checkbox" id="remember"> Mémoriser sur ce téléphone (stockage local du navigateur)</label>
+  <input id="acc" inputmode="numeric">
   <label>Instrument pour les bougies</label>
   <div class="row"><input id="sym" placeholder="ex : GER40, US30, BTC" value="GER40"></div>
   <button id="go">▶ Lancer le test</button>
@@ -88,12 +87,7 @@ th{color:var(--muted);font-weight:600}
 const $ = id => document.getElementById(id);
 const HOST = 'wss://demo.ctraderapi.com:5036';
 const PT = { APP_AUTH: 2100, APP_AUTH_RES: 2101, ACC_AUTH: 2102, ACC_AUTH_RES: 2103, SYMBOLS: 2114, SYMBOLS_RES: 2115, DEALS: 2133, DEALS_RES: 2134, BARS: 2137, BARS_RES: 2138, ERROR: 2142, HEARTBEAT: 51 };
-const KEYS = ['cid', 'csec', 'tok', 'acc', 'sym'];
-
-try {
-  const saved = JSON.parse(localStorage.getItem('ctraderTest') || 'null');
-  if (saved) { KEYS.forEach(k => { if (saved[k]) $(k).value = saved[k]; }); $('remember').checked = true; }
-} catch {}
+try { localStorage.removeItem('ctraderTest'); } catch {} /* avant le 02/01/2027, cette page pouvait garder les clés */
 
 const steps = [];
 function step(key, title) { steps.push({ key, title, st: 'run', msg: '' }); draw(); }
@@ -135,10 +129,6 @@ function connect() {
 $('go').onclick = async () => {
   const v = k => $(k).value.trim();
   if (!v('cid') || !v('csec') || !v('tok') || !v('acc')) { alert('Remplis les 4 champs : Client ID, Client Secret, Access token et compte.'); return; }
-  try {
-    if ($('remember').checked) localStorage.setItem('ctraderTest', JSON.stringify(Object.fromEntries(KEYS.map(k => [k, v(k)]))));
-    else localStorage.removeItem('ctraderTest');
-  } catch {}
   const acc = Number(v('acc'));
   $('go').disabled = true; $('go').textContent = '⏳ Test en cours…';
   steps.length = 0; $('verdict').innerHTML = ''; $('resCard').hidden = false; $('dealsCard').hidden = true; $('barsCard').hidden = true;

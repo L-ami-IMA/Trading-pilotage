@@ -13,7 +13,7 @@ Usage : python3 outils/publier-beta.py   (depuis la racine du dépôt)
   un téléphone garde manifest.webmanifest, portrait. Même `id`, mêmes adresses : c'est la même appli.
 - Ne touche ni à manifest.webmanifest, ni aux icônes, ni au dossier beta/.
 """
-import json, os, re, shutil, sys
+import base64, hashlib, json, os, re, shutil, sys
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 B = os.path.join(ROOT, 'beta')
@@ -27,7 +27,9 @@ def main():
     html, k = re.subn(r'<title>β · ', '<title>', html); n += k
     html, k = re.subn(r'(<link rel="icon"[^>]*>)', lambda m: '<link rel="manifest" href="manifest.webmanifest">\n' + TABLETTE + '\n' + m[1], html, count=1); n += k
     html, k = re.subn(r'\s*<div class="beta-flag">[^<]*</div>', '', html); n += k
-    if n != 3: sys.exit(f'index.html : transformations attendues 3, faites {n} — vérifier beta/index.html')
+    sha = 'sha256-' + base64.b64encode(hashlib.sha256(TABLETTE[8:-9].encode()).digest()).decode()  # le seul script écrit dans la page : autorisé par son empreinte
+    html, k = re.subn(r"script-src 'self'", lambda m: f"script-src 'self' '{sha}'", html); n += k
+    if n != 4: sys.exit(f'index.html : transformations attendues 4, faites {n} — vérifier beta/index.html')
     for d in ('css', 'js', 'guide'):
         dst = os.path.join(ROOT, d)
         if os.path.isdir(dst): shutil.rmtree(dst)
