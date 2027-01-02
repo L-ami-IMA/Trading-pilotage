@@ -2,6 +2,7 @@
    91 — HORAIRES DES MARCHÉS (1/1/2027, sa demande, photo de cTrader : « je voudrais pouvoir voir ça sur l'app, DAX, DJ et BTC »)
    · Tout vient de cTrader (`schedule` et `holiday` du symbole) : rien n'est écrit ici à la main. Gardé dans `CT.mkH` = { at, L: { DAX: { name, tz, S, H } } }, relu toutes les 6 h et à l'ouverture de la feuille.
    · À l'heure du téléphone : chaque borne est convertie depuis le fuseau de cTrader, au jour dit (changement d'heure compris).
+   · SES COULEURS (2/1, 10 h 12 : « orange maintenance, rouge fermé et vert ouvert ») : ligne, bandes, listes. C'est le marché, pas lui : l'exception à « vert = règle tenue, rouge = écart ».
    · L'Accueil : une ligne, ce qui change ensuite. Une petite pause (30 min au plus, BTC chaque soir) n'y est dite que dans l'heure qui précède. La feuille, elle, montre tout.
    · Affichage seulement : aucun ordre n'en dépend (`lnSchedMs` et `fmHol`, 25 et 50, gardent leur propre calcul).
    ========================================================================== */
@@ -40,6 +41,7 @@ const mkHM = t => { const d = new Date(t), h = d.getHours(), m = d.getMinutes();
 const mkAt = (t, now = Date.now()) => (t < mkMid(now, 1) ? '' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'short' }) + ' ') + mkHM(t);
 const mkIn = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 const MK_N = [[/maint/i, 'Maintenance'], [/christmas eve/i, 'Veille de Noël'], [/boxing/i, 'Lendemain de Noël'], [/christmas|x-?mas/i, 'Noël'], [/new year'?s? eve/i, 'Saint-Sylvestre'], [/new year/i, 'Nouvel an'], [/good friday/i, 'Vendredi saint'], [/easter/i, 'Lundi de Pâques'], [/thanksgiving/i, 'Thanksgiving'], [/independence|4th of july/i, 'Fête nationale américaine'], [/labou?r/i, 'Fête du travail'], [/memorial/i, 'Memorial Day'], [/luther|mlk/i, 'Martin Luther King'], [/president|washington/i, 'Presidents’ Day'], [/juneteenth/i, 'Juneteenth']];
+const mkCol = (on, why) => on ? 'on' : why === 'Maintenance' ? 'w' : 'off';
 const mkName = s => { s = String(s || ''); const k = MK_N.find(([r]) => r.test(s)); return k ? k[1] : s.replace(/\d{1,2}[/.]\d{1,2}[/.]\d{2,4}/g, '').replace(/\s+/g, ' ').trim().slice(0, 40) || 'Jour férié'; };
 
 /* ---------- lecture chez cTrader ---------- */
@@ -64,13 +66,13 @@ async function mkLoad(ask) {
 /* ---------- l'Accueil : une ligne ---------- */
 function mkDraw() {
   if (!$('hMkt')) return; const now = Date.now(), L = MK_L.filter(i => mkOk(mkGet(i)));
-  hmSet('hMkt', !L.length ? '' : `<button type="button" class="mk-s" data-mk aria-label="Horaires des marchés">${L.map(i => { const s = mkNow(mkGet(i), now), w = s.on && s.t && s.why && s.t - now < 24 * 36e5;
-    return `<span class="${s.on ? w ? 'w' : 'on' : 'off'}"><b><i></i>${i}</b><small>${s.on ? s.t ? `${s.pause ? 'pause' : 'ferme'} ${mkAt(s.t, now)}` : 'ouvert' : s.t ? `ouvre ${mkAt(s.t, now)}` : 'fermé'}</small></span>`; }).join('')}</button>`);
+  hmSet('hMkt', !L.length ? '' : `<button type="button" class="mk-s" data-mk aria-label="Horaires des marchés">${L.map(i => { const s = mkNow(mkGet(i), now), soon = s.on && s.t && s.why && s.t - now < 24 * 36e5;
+    return `<span class="${mkCol(s.on, s.why)}${soon ? ' s' : ''}"><b><i></i>${i}</b><small>${s.on ? s.t ? `${s.pause ? 'pause' : 'ferme'} ${mkAt(s.t, now)}` : 'ouvert' : s.t ? `ouvre ${mkAt(s.t, now)}` : 'fermé'}</small></span>`; }).join('')}</button>`);
 }
 
 /* ---------- la feuille : les trois marchés sur le même jour, puis ce qui est annoncé ---------- */
 function mkState(x, now) {
-  const s = mkNow(x, now), t = s.t; if (!s.on) return `<span class="off">Fermé${s.why ? ` (${esc(s.why)})` : ''}${t ? `, ouvre ${t < mkMid(now, 1) ? 'à ' : ''}${mkAt(t, now)}` : ''}</span>`;
+  const s = mkNow(x, now), t = s.t; if (!s.on) return `<span class="${mkCol(false, s.why)}">${s.why === 'Maintenance' ? 'Maintenance' : 'Fermé'}${s.why && s.why !== 'Maintenance' ? ` (${esc(s.why)})` : ''}${t ? `, ouvre ${t < mkMid(now, 1) ? 'à ' : ''}${mkAt(t, now)}` : ''}</span>`;
   return `<span class="on">Ouvert${t ? `, ${s.pause ? 'pause' : 'ferme'} ${t < mkMid(now, 1) ? 'à ' : ''}${mkAt(t, now)}${t - now < 12 * 36e5 ? ` (dans ${mkIn(t - now)})` : ''}` : ''}</span>`;
 }
 /* ce qu'une fermeture annoncée enlève vraiment aux heures habituelles */
@@ -83,16 +85,16 @@ function mkNews(now) {
 function mkBody() {
   const now = Date.now(), any = MK_L.some(i => mkOk(mkGet(i))), at = (CT && CT.mkH && CT.mkH.at) || 0;
   if (!any) return `<p class="mk-n">${MK.run ? 'Je demande à cTrader…' : !ordOn() ? 'Connecte d’abord ton compte : Réglages, puis cTrader.' : MK.err ? 'cTrader ne répond pas. Réessaie dans un instant.' : 'cTrader ne donne pas d’horaires pour ce compte.'}</p>`;
-  const n = MK.day, d0 = mkMid(now, n), d1 = mkMid(now, n + 1), T = d1 - d0, pc = t => (100 * (t - d0) / T).toFixed(2), bar = ([a, b], k) => `<u class="${k}" style="left:${pc(a)}%;width:${(100 * (b - a) / T).toFixed(2)}%"></u>`;
-  const days = [0, 1, 2, 3, 4, 5, 6].map(k => { const a = mkMid(now, k), b = mkMid(now, k + 1), hol = MK_L.some(i => { const x = mkGet(i); return mkOk(x) && mkHol(x, a, b).some(h => mkClip(mkSched(x, a, b), h.a, h.b).length); }), D = new Date(a);
-    return `<button type="button" class="${k === n ? 'on' : ''}" data-mk-d="${k}" aria-pressed="${k === n}"><small>${k ? D.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') : 'auj.'}</small><b>${D.getDate()}</b>${hol ? '<i></i>' : ''}</button>`; }).join('');
+  const n = MK.day, d0 = mkMid(now, n), d1 = mkMid(now, n + 1), T = d1 - d0, pc = t => (100 * (t - d0) / T).toFixed(2), mt = n => n === 'Maintenance', bar = ([a, b], k) => `<u class="${k}" style="left:${pc(a)}%;width:${(100 * (b - a) / T).toFixed(2)}%"></u>`;
+  const days = [0, 1, 2, 3, 4, 5, 6].map(k => { const a = mkMid(now, k), b = mkMid(now, k + 1), hs = MK_L.flatMap(i => { const x = mkGet(i); return mkOk(x) ? mkHol(x, a, b).filter(h => mkClip(mkSched(x, a, b), h.a, h.b).length) : []; }), hol = [...new Set(hs.map(h => mt(h.n) ? 'w' : 'r'))], D = new Date(a);
+    return `<button type="button" class="${k === n ? 'on' : ''}" data-mk-d="${k}" aria-pressed="${k === n}"><small>${k ? D.toLocaleDateString('fr-FR', { weekday: 'short' }).replace('.', '') : 'auj.'}</small><b>${D.getDate()}</b>${hol.length ? `<em>${hol.map(c => `<i class="${c}"></i>`).join('')}</em>` : ''}</button>`; }).join('');
   const rows = MK_L.map(i => { const x = mkGet(i); if (!mkOk(x)) return `<div class="mk-r"><div class="mk-h"><b>${i}</b><span class="off">Pas d’horaires chez ton courtier</span></div></div>`;
     const O = mkOpen(x, d0, d1), H = mkHol(x, d0, d1).flatMap(h => mkClip(mkSched(x, d0, d1), h.a, h.b).map(q => [q, h.n])), why = [...new Set(H.map(q => q[1]))].join(', ');
     const tx = O.length ? O.length === 1 && O[0][1] - O[0][0] >= T ? 'Toute la journée' : O.map(([a, b]) => `<span>${a <= d0 ? '0 h' : mkHM(a)} → ${mkHM(b)}</span>`).join('') : 'Fermé toute la journée';
-    return `<div class="mk-r"><div class="mk-h"><b>${i}</b>${n ? '' : mkState(x, now)}</div><div class="mk-b">${O.map(q => bar(q, 'o')).join('')}${H.map(q => bar(q[0], 'h')).join('')}${n ? '' : `<em style="left:${pc(now)}%"></em>`}</div><p>${tx}${why ? `<span class="w">${esc(why)}</span>` : ''}</p></div>`; }).join('');
+    return `<div class="mk-r"><div class="mk-h"><b>${i}</b>${n ? '' : mkState(x, now)}</div><div class="mk-b">${O.map(q => bar(q, 'o')).join('')}${H.map(q => bar(q[0], mt(q[1]) ? 'h' : 'h r')).join('')}${n ? '' : `<em style="left:${pc(now)}%"></em>`}</div><p>${tx}${why ? `<span class="${mt(why) ? 'w' : 'r'}">${esc(why)}</span>` : ''}</p></div>`; }).join('');
   const N = mkNews(now), dt = t => new Date(t).toLocaleDateString('fr-FR', { weekday: 'short', day: 'numeric', month: 'short' });
   return `<div class="mk-d" role="group" aria-label="Jour montré">${days}</div><div class="mk-t">${rows}<div class="mk-x">${[0, 6, 12, 18, 24].map(h => `<span>${h} h</span>`).join('')}</div></div>
-    <h3>Fermetures prévues</h3>${N.length ? `<ul class="mk-l">${N.map(g => `<li><span><b>${dt(g.a)}</b><small>${g.all ? 'toute la journée' : `${mkHM(g.a)} → ${mkMid(g.a) === mkMid(g.b - 1) ? '' : dt(g.b) + ' '}${mkHM(g.b)}`}</small></span><span><b>${g.I.join(', ')}</b><small>${esc(g.n)}</small></span></li>`).join('')}</ul>` : '<p class="mk-n">Aucune annoncée par cTrader.</p>'}
+    <h3>Fermetures prévues</h3>${N.length ? `<ul class="mk-l">${N.map(g => `<li class="${mt(g.n) ? 'w' : 'r'}"><span><b>${dt(g.a)}</b><small>${g.all ? 'toute la journée' : `${mkHM(g.a)} → ${mkMid(g.a) === mkMid(g.b - 1) ? '' : dt(g.b) + ' '}${mkHM(g.b)}`}</small></span><span><b>${g.I.join(', ')}</b><small>${esc(g.n)}</small></span></li>`).join('')}</ul>` : '<p class="mk-n">Aucune annoncée par cTrader.</p>'}
     <p class="mk-f">À l’heure de ton téléphone. ${MK.err ? 'cTrader ne répond pas : horaires lus' : 'Donné par cTrader, lu'} ${at < mkMid(now) ? 'le ' + new Date(at).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }) + ' ' : ''}à ${mkHM(at)}.</p>`;
 }
 function mkSheet() {

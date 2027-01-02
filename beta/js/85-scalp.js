@@ -10,9 +10,11 @@
    · Un seul scalp à la fois par marché. « Fermer » ne ferme QUE lui, jamais une position préparée.
    · LE CURSEUR GARDE SA PLACE (31/12, 19 h 13, sa demande) : à chaque lancement (et à chaque marché), stop et objectif à la moitié du maximum. Changer la durée garde la place du curseur, dans les deux sens : à fond reste à fond, la moitié reste la moitié.
      Avant : 340 pts réglés en 15 min restaient 340 en 10 min, « Stop trop loin », boutons éteints. `SKP.f` = la place de chacun (0 à 1), écrite SEULEMENT quand il touche au réglage : passer de 15 à 3 puis revenir rend le même chiffre.
+   · LE CURSEUR VA DEUX FOIS PLUS LOIN (2/1, sa demande, forte volatilité : les 300 dernières bougies n'ont pas encore vu le mouvement) : `cap` = le maximum d'avant, un trait au milieu ; `top` = 2 × `cap`, le bout. Tout le reste part de `cap` : la moitié du lancement, et la durée changée (au-delà du trait = revient AU TRAIT, jamais au bout).
+     Passé le trait par sa main (`SKP.o`), le marché qui se calme le ramène au bout seulement ; sinon au trait, comme avant.
    `CT.scCfg` = { DAX: { sl, tp, min, lot } } en points. Marque : `T.scalp` → `CT.orSent[cid].sc` → fiche `scalp`, mode « Scalping ». `CV.sc` : mode ouvert, le graphique ne choisit plus de trait.
    ========================================================================== */
-const SKP = { inst: '', S: null, T: null, open: false, err: '', tip: '', tipT: 0, V: {}, at: 0, f: { sl: .5, tp: .5 }, fit: false };
+const SKP = { inst: '', S: null, T: null, open: false, err: '', tip: '', tipT: 0, V: {}, at: 0, f: { sl: .5, tp: .5 }, o: {}, fit: false };
 const SC_MIN = [3, 5, 10, 15], SC_Q = .95, SC_N = 60;
 
 /* ---------- ce qui est un scalp ---------- */
@@ -38,25 +40,27 @@ function scVol(inst, m) { const B = rdBars(inst, 'M5'); if (!B) return null; con
 function scStep(cap, dg) { const t = cap / 40, k = 10 ** Math.floor(Math.log10(t > 0 ? t : 1)), n = t / k; return Math.max(10 ** -dg, (n <= 1 ? 1 : n <= 2 ? 2 : n <= 5 ? 5 : 10) * k); }
 const scPt = v => ordFmt(v, v >= 10 && Number.isInteger(+v.toFixed(6)) ? 0 : v >= 100 ? 0 : Math.min(ordDg(SKP.S), v >= 1 ? 1 : 5)).replace(/,0+$/, '');
 /* les bornes des réglages, maintenant */
-function scLim(C = scCfg()) { const v = C.min ? scVol(SKP.inst, C.min) : null; if (!v || !(v.cap > 0) || !SKP.S) return { v, cap: 0, st: 0 }; const st = scStep(v.cap, ordDg(SKP.S)); return { v, st, cap: +(Math.floor(v.cap / st + 1e-9) * st).toFixed(5), typ: v.typ }; }
+function scLim(C = scCfg()) { const v = C.min ? scVol(SKP.inst, C.min) : null; if (!v || !(v.cap > 0) || !SKP.S) return { v, cap: 0, top: 0, st: 0 }; const st = scStep(v.cap, ordDg(SKP.S)), cap = +(Math.floor(v.cap / st + 1e-9) * st).toFixed(5); return { v, st, cap, top: +(2 * cap).toFixed(5), typ: v.typ }; }
 
 /* ---------- ses réglages, un par marché ---------- */
 const scCfg = () => ({ sl: 0, tp: 0, min: 10, lot: SKP.S ? ordLotMin(SKP.S) : 0, ...((CT && CT.scCfg) || {})[ordUp(SKP.inst)] });
 function scSet(p) { const C = { ...scCfg(), ...p }; ctSave({ scCfg: { ...(CT.scCfg || {}), [ordUp(SKP.inst)]: C } }).catch(() => { }); SKP.err = ''; scDraw(); }
 
 /* ---------- la place du curseur ---------- */
+/* jusqu'où CE réglage peut aller : au trait, ou au bout s'il a lui-même passé le trait */
+const scTop = (k, L) => SKP.o[k] ? L.top : L.cap;
 const scAt = (f, L) => f > 0 ? +Math.min(L.cap, Math.max(L.st, Math.round(f * L.cap / L.st) * L.st)).toFixed(5) : 0;
 /* il règle lui-même : le chiffre, et sa place */
-function scPut(k, v, L) { if (L.cap > 0) SKP.f = { ...SKP.f, [k]: Math.min(1, v / L.cap) }; scSet({ [k]: v }); }
+function scPut(k, v, L) { if (L.cap > 0) { SKP.f = { ...SKP.f, [k]: Math.min(1, v / L.cap) }; SKP.o = { ...SKP.o, [k]: v > L.cap + 1e-9 }; } scSet({ [k]: v }); }
 /* la durée change : même place sur le curseur. Bougies pas encore lues = posé dès qu'elles arrivent, rien ne part avant (`SKP.fit`) */
-function scMin(min) { const L = scLim({ ...scCfg(), min }); SKP.fit = !(L.cap > 0); scSet({ min, ...(SKP.fit ? {} : { sl: scAt(SKP.f.sl, L), tp: scAt(SKP.f.tp, L) }) }); }
+function scMin(min) { if (min === scCfg().min && !SKP.fit) return; SKP.o = {}; const L = scLim({ ...scCfg(), min }); SKP.fit = !(L.cap > 0); scSet({ min, ...(SKP.fit ? {} : { sl: scAt(SKP.f.sl, L), tp: scAt(SKP.f.tp, L) }) }); }
 /* à chaque tour : la place demandée est posée dès que le maximum est connu ; et si le marché se calme, un chiffre passé au-dessus du maximum revient dessus (jamais l'inverse : un stop ne s'agrandit pas seul). Jamais sous le doigt ni pendant un envoi */
 function scFit() {
   if (!SKP.S || SKP.T || OR.hold || scLive(SKP.inst).length) return; const C = scCfg(), L = scLim(C); if (!(L.cap > 0)) return;
   if (SKP.fit) { SKP.fit = false; scSet({ sl: scAt(SKP.f.sl, L), tp: scAt(SKP.f.tp, L) }); return; }
-  const p = {}; for (const k of ['sl', 'tp']) if (C[k] > L.cap + 1e-9) p[k] = L.cap; if (Object.keys(p).length) scSet(p);
+  const p = {}; for (const k of ['sl', 'tp']) if (C[k] > scTop(k, L) + 1e-9) p[k] = scTop(k, L); if (Object.keys(p).length) scSet(p);
 }
-const scHalf = () => { SKP.f = { sl: .5, tp: .5 }; SKP.fit = true; };
+const scHalf = () => { SKP.f = { sl: .5, tp: .5 }; SKP.o = {}; SKP.fit = true; };
 
 /* ---------- le ticket ---------- */
 /* prix refaits juste avant l'envoi : les distances sont les siennes, le prix est celui du moment */
@@ -105,7 +109,7 @@ function scNo(T, X) {
   if (SKP.fit && !(scLim(C).v && !scLim(C).cap)) return no('Je regarde jusqu’où va le prix…');
   if (!(C.sl > 0)) return no('Règle ton stop', 1); if (!(C.tp > 0)) return no('Règle ton objectif', 1); if (!SC_MIN.includes(C.min)) return no('Choisis la durée', 1);
   const L = scLim(C); if (!L.v) return no('Je regarde jusqu’où va le prix…'); if (!(L.cap > 0)) return no('Pas assez de bougies pour juger ton stop');
-  const far = C.sl > L.cap + 1e-9 ? 'Stop' : C.tp > L.cap + 1e-9 ? 'Objectif' : ''; if (far) return no(`${far} trop loin pour ${C.min} min : ${scPt(L.cap)} pts au plus`, 1);
+  const far = C.sl > scTop('sl', L) + 1e-9 ? 'sl' : C.tp > scTop('tp', L) + 1e-9 ? 'tp' : ''; if (far) return no(`${far === 'sl' ? 'Stop' : 'Objectif'} trop loin pour ${C.min} min : ${scPt(scTop(far, L))} pts au plus`, 1);
   const sp = X.q.ask - X.q.bid, tight = spWide('scalp' + C.sl, X.S.id, C.sl); /* une mémoire par stop : refusé à 2,8 pts, un stop de 4 restait refusé (31/12) */ if (tight) return no(`Écart achat-vente de ${spPts(sp)} pts : trop pour un stop de ${scPt(C.sl)}`, 1);
   if (sp > 0 && C.tp < 2 * sp) return no(`Objectif trop près : l’écart achat-vente fait déjà ${spPts(sp)} pts`, 1);
   if (X.miss.length) return no(X.miss[0], /lot/i.test(X.miss[0]));
@@ -133,7 +137,7 @@ function scErr(t) { SKP.err = String(t || 'Refusé').replace(/^\p{Extended_Picto
 /* ---------- l'écran ---------- */
 function scBuild() {
   if ($('cvSc')) return; const el = document.createElement('div'); el.id = 'cvSc'; el.className = 'cv-scz';
-  const row = (k, l) => `<div class="sc-r" data-k="${k}"><span class="sc-l"><b>${l}</b><small id="scE_${k}"></small></span><button type="button" data-sc-st="${k}" data-dir="-1" aria-label="${l} : moins">−</button>${k === 'lot' ? '' : `<span class="sc-sl"><i class="sc-typ hide" id="scY_${k}"></i><input type="range" id="scI_${k}" min="0" max="1" step="1" value="0" aria-label="${l} en points"></span>`}<b class="sc-v" id="scV_${k}">—</b><button type="button" data-sc-st="${k}" data-dir="1" aria-label="${l} : plus">+</button></div>`;
+  const row = (k, l) => `<div class="sc-r" data-k="${k}"><span class="sc-l"><b>${l}</b><small id="scE_${k}"></small></span><button type="button" data-sc-st="${k}" data-dir="-1" aria-label="${l} : moins">−</button>${k === 'lot' ? '' : `<span class="sc-sl"><i class="sc-typ hide" id="scY_${k}"></i><i class="sc-typ m hide" id="scM_${k}"></i><input type="range" id="scI_${k}" min="0" max="1" step="1" value="0" aria-label="${l} en points"></span>`}<b class="sc-v" id="scV_${k}">—</b><button type="button" data-sc-st="${k}" data-dir="1" aria-label="${l} : plus">+</button></div>`;
   el.innerHTML = `<div class="sc-cfg hide" id="scCfg">${row('sl', 'Stop')}${row('tp', 'Objectif')}
       <p class="sc-n" id="scN"></p>
       <div class="sc-r sc-m"><span class="sc-l"><b>Durée</b></span><div class="sc-seg">${SC_MIN.map(m => `<button type="button" data-sc-min="${m}">${m} min</button>`).join('')}</div></div>${row('lot', 'Lot')}</div>
@@ -151,7 +155,7 @@ function scBuild() {
     if (D.sc === 'prep') return scPrep();
     if (D.scMin) return scMin(Number(D.scMin));
     if (D.scSt === 'lot') { if (!SKP.S) return; const st = ordLotStep(SKP.S); return scSet({ lot: +Math.min(ordLotMax(SKP.S), Math.max(ordLotMin(SKP.S), C.lot + st * Number(D.dir))).toFixed(6) }); }
-    if (D.scSt) { const L = scLim(C); if (!L.st) return; const k = D.scSt, v = Number(D.dir) > 0 ? Math.floor(C[k] / L.st + 1e-6) + 1 : Math.ceil(C[k] / L.st - 1e-6) - 1; scPut(k, +Math.min(L.cap, Math.max(L.st, v * L.st)).toFixed(5), L); }
+    if (D.scSt) { const L = scLim(C); if (!L.st) return; const k = D.scSt, v = Number(D.dir) > 0 ? Math.floor(C[k] / L.st + 1e-6) + 1 : Math.ceil(C[k] / L.st - 1e-6) - 1; scPut(k, +Math.min(L.top, Math.max(L.st, v * L.st)).toFixed(5), L); }
   });
 }
 function scOn() {
@@ -180,11 +184,11 @@ function scDraw() {
   if (SKP.open && S) {
     const L = scLim(C), pv = pvMap()[ordUp(SKP.inst)];
     for (const k of ['sl', 'tp']) {
-      const i = $('scI_' + k), far = L.cap > 0 && C[k] > L.cap + 1e-9; i.disabled = !(L.cap > 0); if (L.cap > 0) { i.max = L.cap; i.step = L.st; if (document.activeElement !== i || Number(i.value) !== C[k]) i.value = Math.min(L.cap, C[k]); } i.style.setProperty('--p', L.cap > 0 ? Math.min(100, C[k] / L.cap * 100).toFixed(1) + '%' : '0%');
+      const i = $('scI_' + k), far = L.cap > 0 && C[k] > scTop(k, L) + 1e-9; i.disabled = !(L.cap > 0); if (L.cap > 0) { i.max = L.top; i.step = L.st; if (document.activeElement !== i || Number(i.value) !== C[k]) i.value = Math.min(L.top, C[k]); } i.style.setProperty('--p', L.cap > 0 ? Math.min(100, C[k] / L.top * 100).toFixed(1) + '%' : '0%');
       set('scV_' + k, C[k] > 0 ? `${scPt(C[k])}<small>pts</small>` : '—'); set('scE_' + k, C[k] > 0 && pv && C.lot > 0 ? `${k === 'sl' ? '−' : '+'}${opEur(C[k] * C.lot * pv)}` : 'obligatoire'); i.closest('.sc-r').classList.toggle('far', far);
-      const y = $('scY_' + k); y.classList.toggle('hide', !(L.cap > 0)); if (L.cap > 0) y.style.setProperty('--y', Math.min(1, L.typ / L.cap).toFixed(3));
+      const y = $('scY_' + k); y.classList.toggle('hide', !(L.cap > 0)); if (L.cap > 0) y.style.setProperty('--y', Math.min(1, L.typ / L.top).toFixed(3)); $('scM_' + k).classList.toggle('hide', !(L.cap > 0));
     }
-    set('scN', L.cap > 0 ? `<i></i>En ${C.min} min, le prix fait d’habitude ${scPt(+(L.typ).toPrecision(2))} pts` : L.v ? 'Pas assez de bougies sur ce marché' : 'Je regarde jusqu’où va le prix…');
+    set('scN', L.cap > 0 ? `<i></i>En ${C.min} min, d’habitude ${scPt(+(L.typ).toPrecision(2))} pts<i class="m"></i>rarement plus de ${scPt(L.cap)}` : L.v ? 'Pas assez de bougies sur ce marché' : 'Je regarde jusqu’où va le prix…');
     CV.el.querySelectorAll('[data-sc-min]').forEach(b => b.classList.toggle('on', Number(b.dataset.scMin) === C.min)); set('scV_lot', C.lot > 0 ? ordLotTxt(C.lot) : '—');
   }
   if (!po) {
