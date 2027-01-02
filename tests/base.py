@@ -1,10 +1,22 @@
 """Base commune des essais : sert le dépôt, ouvre la bêta dans un Chrome sans tête (tactile, 412 x 915) avec le faux cTrader et des données inventées.
 Les images produites vont dans SORTIE (/tmp/essais), jamais dans le dépôt."""
-import sys,json,os
+import sys,json,os,time
 ICI=os.path.dirname(os.path.abspath(__file__)); DEPOT=os.path.dirname(ICI); SORTIE='/tmp/essais'
 os.makedirs(SORTIE,exist_ok=True); os.chdir(SORTIE)
 lire=lambda n:open(os.path.join(ICI,n),encoding='utf-8').read()
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, Page, Error as PWErr, TimeoutError as PWTard
+# La page n'exécute que ses fichiers (92-securite.js) : l'attente de Playwright fabrique du code dans la page, elle y est refusée. Même attente, par evaluate ; jamais bypass_csp, qui cacherait une vraie panne.
+def _attend(p,f,*,arg=None,timeout=30000,polling=None):
+    fin=time.monotonic()+(timeout or 1e9)/1000
+    while True:
+        try: v=p.evaluate(f,arg)
+        except PWErr as x:
+            if 'context was destroyed' not in str(x) and 'navigat' not in str(x): raise
+            v=None
+        if v: return v
+        if time.monotonic()>fin: raise PWTard(f'attendu {timeout} ms : {f}')
+        p.wait_for_timeout(30)
+Page.wait_for_function=_attend
 import http.server,threading
 class Q(http.server.SimpleHTTPRequestHandler):
     def __init__(s,*a,**k): super().__init__(*a,directory=DEPOT,**k)
