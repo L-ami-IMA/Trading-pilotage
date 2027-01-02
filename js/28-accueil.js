@@ -332,7 +332,7 @@ function navSync(V) {
 function hmHead() {
   const V = hmVerdict();
   hmSet('hDate', esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' })));
-  navSync(V); hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWord', fwHome(V)); mnDraw(V); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
+  navSync(V); mkDraw(); hmSet('hDial', hmDialHtml(V)); hmRingMove(); hmSet('hWord', fwHome(V)); mnDraw(V); hmSet('hWatch', hmWatchHtml(V)); hmSet('hAct', hmActHtml(V));
   return V;
 }
 function renderHome() {
