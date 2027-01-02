@@ -92,6 +92,7 @@ Chaque fichier de code commence par un en-tête qui dit ce qu'il fait. Les notes
   rail objectif / entrée / stop (ordres). Rien ne récompense le nombre de trades.
 - Une couleur = un sens : vert = règle tenue ou objectif, rouge = écart ou stop, bleu = entrée, à faire ou en cours,
   orange = en attente ou attention, cyan ▲ achat, violet ▼ vente. Un résultat s'écrit en blanc, jamais en vert ou rouge.
+  Seule exception, sa demande : les horaires des marchés (vert ouvert, rouge fermé, orange maintenance).
 - Onglet ouvert = gris-bleu clair, bleu plein = ce qu'on touche. Niveaux toujours dans l'ordre Stop, Entrée, Objectif. Nouvel écran = une ligne dans `tests/accord.py`.
 - Rien de criard : jouer sur l'épaisseur, les tirets, les nuances. Il règle lui-même les couleurs de ses UT.
 - Surfaces sombres sans cadres imbriqués, coins 13 à 22 px, icônes au trait (`cvIc`, `hmIc`, `ppIc`, `ieIc`), pas d'emojis visibles.
