@@ -38,7 +38,8 @@ function mkNow(x, now = Date.now()) {
 
 /* ---------- mots ---------- */
 const mkHM = t => { const d = new Date(t), h = d.getHours(), m = d.getMinutes(); return !h && !m ? 'minuit' : `${h}\u00a0h${m ? '\u00a0' + String(m).padStart(2, '0') : ''}`; };
-const mkAt = (t, now = Date.now()) => (t < mkMid(now, 1) ? '' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'short' }) + ' ') + mkHM(t);
+/* « à » le jour même : « ouvre 12 h » se lisait « dans 12 h » (2/1, sa question) */
+const mkAt = (t, now = Date.now()) => (t < mkMid(now, 1) ? 'à\u00a0' : new Date(t).toLocaleDateString('fr-FR', { weekday: 'short' }) + ' ') + mkHM(t);
 const mkIn = ms => { const m = Math.max(1, Math.ceil(ms / 6e4)); return m < 60 ? `${m} min` : `${Math.floor(m / 60)} h${m % 60 ? ' ' + String(m % 60).padStart(2, '0') : ''}`; };
 const MK_N = [[/maint/i, 'Maintenance'], [/christmas eve/i, 'Veille de Noël'], [/boxing/i, 'Lendemain de Noël'], [/christmas|x-?mas/i, 'Noël'], [/new year'?s? eve/i, 'Saint-Sylvestre'], [/new year/i, 'Nouvel an'], [/good friday/i, 'Vendredi saint'], [/easter/i, 'Lundi de Pâques'], [/thanksgiving/i, 'Thanksgiving'], [/independence|4th of july/i, 'Fête nationale américaine'], [/labou?r/i, 'Fête du travail'], [/memorial/i, 'Memorial Day'], [/luther|mlk/i, 'Martin Luther King'], [/president|washington/i, 'Presidents’ Day'], [/juneteenth/i, 'Juneteenth']];
 const mkCol = (on, why) => on ? 'on' : why === 'Maintenance' ? 'w' : 'off';
@@ -72,8 +73,8 @@ function mkDraw() {
 
 /* ---------- la feuille : les trois marchés sur le même jour, puis ce qui est annoncé ---------- */
 function mkState(x, now) {
-  const s = mkNow(x, now), t = s.t; if (!s.on) return `<span class="${mkCol(false, s.why)}">${s.why === 'Maintenance' ? 'Maintenance' : 'Fermé'}${s.why && s.why !== 'Maintenance' ? ` (${esc(s.why)})` : ''}${t ? `, ouvre ${t < mkMid(now, 1) ? 'à ' : ''}${mkAt(t, now)}` : ''}</span>`;
-  return `<span class="on">Ouvert${t ? `, ${s.pause ? 'pause' : 'ferme'} ${t < mkMid(now, 1) ? 'à ' : ''}${mkAt(t, now)}${t - now < 12 * 36e5 ? ` (dans ${mkIn(t - now)})` : ''}` : ''}</span>`;
+  const s = mkNow(x, now), t = s.t; if (!s.on) return `<span class="${mkCol(false, s.why)}">${s.why === 'Maintenance' ? 'Maintenance' : 'Fermé'}${s.why && s.why !== 'Maintenance' ? ` (${esc(s.why)})` : ''}${t ? `, ouvre ${mkAt(t, now)}` : ''}</span>`;
+  return `<span class="on">Ouvert${t ? `, ${s.pause ? 'pause' : 'ferme'} ${mkAt(t, now)}${t - now < 12 * 36e5 ? ` (dans ${mkIn(t - now)})` : ''}` : ''}</span>`;
 }
 /* ce qu'une fermeture annoncée enlève vraiment aux heures habituelles */
 function mkLost(x, h) { const A = mkClip(mkSched(x, h.a, h.b), h.a, h.b); return A.length ? { a: A[0][0], b: A[A.length - 1][1] } : null; }

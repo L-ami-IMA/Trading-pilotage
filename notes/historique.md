@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 02/01/2027, vers 11 h 15, `trading-v39` (son « Oui » de 11 h 13) : couleurs des horaires (vert ouvert, rouge fermé, orange maintenance) ; curseurs du scalp jusqu'au double, l'ancien maximum devenant un trait (`ordres.md`, « Le mode scalp »). Faite depuis `b3f1e61`, vert. Mise à jour simulée avant : 66/66.
 - 02/01/2027, vers 9 h 39, `trading-v38` (son « Oui » de 9 h 37) : horaires du DAX, du DJ et du BTC sur l'Accueil, fermetures annoncées par cTrader (`ecrans.md`, « HORAIRES DES MARCHÉS »). Faite depuis `3490bf2`, vert. Mise à jour simulée avant : 66/66.
 - 01/01/2027, vers 22 h 40, `trading-v37` (son « Oui » de 22 h 27) : partie appli du robot v11 (ligne d'arrêt qui monte, réserve les jours protégés, suiveur « une fois en gain », sortie ajoutée après l'entrée, doublons) ; « Suiveur 1 R » ajouté après l'entrée, qui ne démarrait jamais, corrigé. Avec un robot v10, rien de nouveau ne lui est confié. Faite depuis `7a71a66`, vert. Robot v11 à installer par lui. Mise à jour simulée avant : 66/66.
 - 01/01/2027, vers 21 h 25, `trading-v36` (son « Oui » de 21 h 14) : « Tes rebonds », « Coupé trop tôt » seulement si le suiveur a fait mieux ; lignes « Mieux que ton suiveur » et « Pareil que ton suiveur ». Faite depuis `4592c4b`, vert. Robot inchangé (v10). Mise à jour simulée avant : 66/66.
