@@ -75,7 +75,7 @@ def node(f):
 
 T('code de la bêta lisible', syntaxe('beta/js')); T('code en service lisible', syntaxe('js')); T('robot imité lisible', syntaxe('robot'))
 T('bêta : tous les fichiers branchés', branches('beta/index.html', 'beta/js')); T('en service : tous les fichiers branchés', branches('index.html', 'js'))
-T('version en service complète', en_service()); T('aucune clé dans le dépôt', cles()); T('bêta : rien d’autre que ses fichiers ne s’exécute', barriere('beta/index.html', 'beta/js'))
+T('version en service complète', en_service()); T('aucune clé dans le dépôt', cles()); T('bêta : rien d’autre que ses fichiers ne s’exécute', barriere('beta/index.html', 'beta/js')); T('en service : rien d’autre que ses fichiers ne s’exécute', barriere('index.html', 'js'))
 T('aucune fusion à moitié faite', fusion()); T('feuilles de style bien fermées', accolades(*[d + f for d in ('beta/css/', 'css/') for f in sorted(os.listdir(d)) if f.endswith('.css')]))
 T('aucun nom déclaré deux fois', node('tests/noms.js')); T('second regard : calcul', node('tests/zones.js'))
 T('CLAUDE.md sous 200 lignes', [f'{n} lignes' for n in [lire('CLAUDE.md').count('\n')] if n >= 200])

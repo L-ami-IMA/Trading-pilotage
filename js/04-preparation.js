@@ -217,7 +217,7 @@ function updatePrepareStatus() {
   { const cap = riskCap(), rt = riskTodayVal();
     /* plafond connu : il est déjà écrit à côté du risque (« ≤ … »), pas la peine de le redire */
     $('riskFrame').classList.toggle('hide', cap > 0);
-    $('riskFrame').innerHTML = cap > 0 ? '' : `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" onclick="go(\'backup\')">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
+    $('riskFrame').innerHTML = cap > 0 ? '' : `<div class="frame"><span>🧱 Cadre de ce trade</span><b>${$('tRisk').value.trim() ? esc($('tRisk').value.trim()) + ' max' : 'risque non fixé'}</b>${cap ? `<span class="badge">${riskCapFromExpo() ? '🎚 droit' : '🔒 plafond'} ${cap}${rt ? ' (réduit aujourd’hui)' : ''}</span>` : '<button type="button" class="linkbtn" data-do="reglages">Fixer mon risque</button>'}</div><p class="hint" style="margin:4px 0 10px">${cap ? 'Plafond fixé à froid dans tes réglages : ici, il ne peut que baisser. Le monter prend 24 h.' : 'Sans risque par défaut, rien n’empêche ton exposition de grimper après une bonne série : fixe-le à froid dans Réglages.'} Le lot se déduit de ton stop, pas l’inverse.</p>`; }
   markPTabs();
   renderWork();
   refreshPairs('pos', true);

@@ -48,7 +48,7 @@ const SIL_NM = { up: 'hausse', down: 'baisse', range: 'range', unsure: 'incertai
 function silHtml(src, vis, o = {}) {
   const n = vis.length; if (!n) return '';
   const N = Math.max(n, 4), W = 340, H = 84, cw = W / N, pad = 6, w = cw - 2 * pad, y0 = 8, h = H - 16, f = v => v.toFixed(1);
-  const S = vis.map(k => o.inst ? silGet(o.inst, k, o.ask) : (src[k] || {}).sh || null), T = vis.map(k => (src[k] || {}).trend || '');
+  const S = vis.map(k => o.inst ? silGet(o.inst, k, o.ask) : (src[k] || {}).sh || null), T = vis.map(k => esc((src[k] || {}).trend || ''));
   const g = vis.map((k, i) => {
     const s = S[i], t = T[i], x0 = i * cw + pad, p = s ? s.p : silFake(t, k), X = v => f(x0 + v * w / 100), Y = v => f(y0 + v * h / 100); let d = '';
     for (let j = 0; j < p.length; j += 2) d += `${j ? 'L' : 'M'}${X(p[j])} ${Y(p[j + 1])}`;

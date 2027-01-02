@@ -5,6 +5,7 @@
 
 ## Publications
 
+- 02/01/2027, vers 12 h 52, `trading-v40` (son « Oui » de 12 h 16) : sécurité (`donnees.md`, « SÉCURITÉ ») : fichiers reçus contrôlés, page limitée à ses propres fichiers et à cTrader, « Oublier » qui coupe les connexions, clé de la bêta effaçable, numéros de compte retirés ; aussi « ouvre à 12 h » dans la ligne des horaires. Faite depuis `55d008b`, vert. Robot inchangé. Mise à jour simulée avant : 66/66.
 - 02/01/2027, vers 11 h 15, `trading-v39` (son « Oui » de 11 h 13) : couleurs des horaires (vert ouvert, rouge fermé, orange maintenance) ; curseurs du scalp jusqu'au double, l'ancien maximum devenant un trait (`ordres.md`, « Le mode scalp »). Faite depuis `b3f1e61`, vert. Mise à jour simulée avant : 66/66.
 - 02/01/2027, vers 9 h 39, `trading-v38` (son « Oui » de 9 h 37) : horaires du DAX, du DJ et du BTC sur l'Accueil, fermetures annoncées par cTrader (`ecrans.md`, « HORAIRES DES MARCHÉS »). Faite depuis `3490bf2`, vert. Mise à jour simulée avant : 66/66.
 - 01/01/2027, vers 22 h 40, `trading-v37` (son « Oui » de 22 h 27) : partie appli du robot v11 (ligne d'arrêt qui monte, réserve les jours protégés, suiveur « une fois en gain », sortie ajoutée après l'entrée, doublons) ; « Suiveur 1 R » ajouté après l'entrée, qui ne démarrait jamais, corrigé. Avec un robot v10, rien de nouveau ne lui est confié. Faite depuis `7a71a66`, vert. Robot v11 à installer par lui. Mise à jour simulée avant : 66/66.

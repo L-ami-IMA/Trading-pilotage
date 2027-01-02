@@ -85,7 +85,7 @@ $('csv').onclick = () => {
 
 /* restaurer : un fichier choisi, ou une copie gardée par l'appli (56-entretien.js) */
 function restoreAsk(data, from) {
-  validateBackup(data);
+  validateBackup(data); data = secData(data); /* 92 : un fichier n'est jamais cru sur parole */
   $('importConfirmArea').innerHTML = `
     <div class="confirm-box">
       <p><b>${esc(from)}</b><br>${plur(data.trades.length, 'fiche')} et ${plur((data.analyses || []).length, 'idée')} dedans, ${trades.length + skipped.length} et ${analyses.length} dans l’appli en ce moment. Tout sera remplacé ; une copie de ce que tu as maintenant est téléchargée avant.</p>${zrAt() ? `<p>Rien d’avant ton départ (${new Date(zrAt()).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' })}) ne reviendra, et tes positions prises depuis restent.</p>` : ''}${data.app && data.app !== (IS_BETA ? 'beta' : 'appli') ? `<p class="tc-bad"><b>Attention : elle vient ${data.app === 'beta' ? 'de la bêta' : 'de l’appli en service'}, pas de celle-ci.</b> Les fiches faites ici seraient effacées.</p>` : ''}

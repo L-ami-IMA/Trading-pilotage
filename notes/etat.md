@@ -5,8 +5,9 @@
 
 ## En service
 
-- **Dans la bêta seulement (02/01)** : les protections (`donnees.md`, « SÉCURITÉ »). À publier dès que la bêta est verte, avec son accord.
-- Appli : `trading-v39`, publiée le 02/01 vers 11 h 15 : couleurs des horaires, et curseurs du scalp jusqu'au double. Plus tôt ce matin, v38 : horaires du DAX, du DJ et du BTC sur l'Accueil (`ecrans.md`, « HORAIRES DES MARCHÉS »). La veille, v37 : la partie appli du robot v11 (`robot.md`, « V11 »), et « Suiveur 1 R » ajouté après l'entrée qui démarre enfin. Le 01/01 aussi : v36 « Tes rebonds » (`ecrans.md`, « LE SUIVEUR TRANCHE »), v35 audit des ordres et filet contre les doublons (`ordres.md`, « L'AUDIT DU 1/1 » et « LE FILET »). « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- Appli : `trading-v40`, publiée le 02/01 vers 12 h 52, identique à la bêta : sécurité (`donnees.md`, « SÉCURITÉ »). Plus tôt, v39 : couleurs des horaires, et curseurs du scalp jusqu'au double. Plus tôt ce matin, v38 : horaires du DAX, du DJ et du BTC sur l'Accueil (`ecrans.md`, « HORAIRES DES MARCHÉS »). La veille, v37 : la partie appli du robot v11 (`robot.md`, « V11 »), et « Suiveur 1 R » ajouté après l'entrée qui démarre enfin. Le 01/01 aussi : v36 « Tes rebonds » (`ecrans.md`, « LE SUIVEUR TRANCHE »), v35 audit des ordres et filet contre les doublons (`ordres.md`, « L'AUDIT DU 1/1 » et « LE FILET »). « Dans la bêta seulement » ou « pas encore publié », écrit avant dans les notes, n'est plus vrai.
+- À revoir par lui (v40), essayé ici seulement : l'appli s'ouvre-t-elle normalement, cTrader connecté, prix en direct ? Réglages → cTrader : « La bêta garde aussi une clé » apparaît-il ?
+- À faire quand plus aucun agent ne travaille, avec son accord : réécrire l'historique pour enlever son adresse mail et les numéros de compte. Double authentification GitHub : à lui.
 - À revoir par lui (v36), essayé ici seulement : après 22 h 07, son BTC du 31/12 est-il rangé à la bonne place dans « Tes rebonds » ?
 - À revoir par lui (v35), tout essayé ici seulement : le ticket pendant une pause (« cette entrée sera un écart », 2 s) se comprend-il ? Un vrai armement sur ligne avec le robot : un seul ordre dans cTrader ?
 - À lui demander après : un ordre armé AVANT une perte, qui part pendant la pause, doit-il compter comme un écart ? Aujourd'hui, oui.

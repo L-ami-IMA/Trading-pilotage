@@ -446,6 +446,6 @@ function dbRestore(data) {
     (data.analyses || []).forEach(x => A.put(x));
     M.put({ id: 'acts', items: data.acts || data.activations || [] });
     if (data.settings) M.put({ ...data.settings, id: 'settings' });
-    if (data.drawings && typeof data.drawings === 'object') { M.put({ id: 'cvDraws', byInst: data.drawings, ...(data.drawMeta || {}) }); if (typeof CV !== 'undefined') CV.drAll = null; }
+    if (data.drawings && typeof data.drawings === 'object') { { const m = data.drawMeta || {}; M.put({ byInst: data.drawings, up: m.up || {}, del: m.del || {}, id: 'cvDraws' }); } /* trois champs, pas un de plus : tout recopier laissait un fichier choisir la fiche écrite */; if (typeof CV !== 'undefined') CV.drAll = null; }
   }));
 }

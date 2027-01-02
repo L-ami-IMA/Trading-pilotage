@@ -168,6 +168,7 @@ function ctRender() {
       ${jet !== null || CT.tokErr ? `<div class="sr col"><span><b>Clé d’accès</b><small>${jet !== null ? `${jet ? `Valable encore ${jet} j` : 'Finie'}${ks && ks.k === 'both' ? '. La même que dans l’autre version de l’appli' : CT.rtok && CT.keBad !== CT.rtok ? '. L’appli la renouvelle seule' : '. Sans « refresh token », elle ne se renouvelle pas'}` : ''}</small></span>${jet !== null ? `<div class="st-jet ${jet <= 5 ? 'bad' : ''}"><i style="width:${Math.min(100, Math.round(jet / 30 * 100))}%"></i></div>` : ''}${CT.tokErr ? `<small class="tc-bad">Renouvellement refusé : ${esc(CT.tokErr)}. Colle une clé neuve ${left > 0 ? `d’ici ${left} j` : 'maintenant'}.</small>` : ks && ks.k === 'both' ? '<button type="button" class="hl-do" data-ke="renew">Renouveler pour les deux</button>' : ''}</div>` : ''}
       ${typeof ordSettingsHtml === 'function' ? ordSettingsHtml() : ''}
       ${CT.matchFrom ? row('Début de ton suivi', `positions importées depuis le ${esc(new Date(CT.matchFrom).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long' }))}`, '<button type="button" class="st-m" data-ct-cutopen2>Modifier</button>') : ''}` : '<p class="st-n">Une fois branché : positions importées seules, graphique en direct et ordres depuis l’appli. Tes clés restent dans ce téléphone et ne vont dans aucune sauvegarde.</p>'}
+    ${secOther()}
     ${ok && syms.length ? `<details class="ct-map"${Object.keys(CT.map || {}).length < syms.length ? ' open' : ''}><summary>Noms des instruments <span>${syms.length}</span></summary><p class="st-n">Nom chez ton courtier, puis ton nom dans le journal. C’est ce qui relie tes positions à tes fiches : vérifie une fois.</p>
       ${syms.map(([id, s]) => `<div class="ct-mrow"><span>${esc(s.name)}</span>${hmIc('go')}<input data-ct-map="${esc(s.name)}" value="${esc(ctInstr(s.name))}" aria-label="Ton nom pour ${esc(s.name)}"></div>`).join('')}
       <button type="button" class="hl-do" data-ct-mapsave>Valider ces noms</button></details>` : ''}
@@ -177,7 +178,7 @@ function ctRender() {
       <label><b>Client Secret</b><input id="ctCsec" type="password" autocomplete="off" value="${esc(CT?.csec || '')}"></label>
       <label><b>Access token</b><small>Sandbox → Get token. Accès « Trading » pour passer des ordres, « Account info » pour la lecture seule</small><input id="ctTok" type="password" autocomplete="off" value="${esc(CT?.tok || '')}"></label>
       <label><b>Refresh token</b><small>Même page : il renouvelle la clé tout seul</small><input id="ctRtok" type="password" autocomplete="off" value="${esc(CT?.rtok || '')}"></label>
-      <label><b>Compte (accountId)</b><input id="ctAcc" inputmode="numeric" value="${esc(CT?.acc || '')}" placeholder="49621653"></label>
+      <label><b>Compte (accountId)</b><input id="ctAcc" inputmode="numeric" value="${esc(CT?.acc || '')}" placeholder="Numéro du compte"></label>
       <label><b>Type de compte</b><select id="ctLive"><option value="">Démo / challenge</option><option value="1" ${CT?.live ? 'selected' : ''}>Réel</option></select></label>
       <button type="button" class="st-save" data-ct-save>Enregistrer et synchroniser</button>${ok ? '<button type="button" class="st-lo bad" data-ct-forget>Oublier ces accès</button>' : ''}
     </div>` : ''}`;
@@ -197,7 +198,7 @@ document.addEventListener('click', async e => {
     return;
   }
   if (b.hasAttribute('data-ct-edit')) { box.dataset.edit = box.dataset.edit === '1' ? '' : '1'; ctRender(); return; }
-  if (b.hasAttribute('data-ct-forget')) { if (!armOnce(b)) { toast('Touche à nouveau pour oublier tes accès cTrader (tes fiches restent intactes).'); return; } await ctSave({ cid: '', csec: '', tok: '', rtok: '', tokAt: '' }); box.dataset.edit = ''; ctRender(); renderHome(); toast('Accès cTrader oubliés.'); return; }
+  if (b.hasAttribute('data-ct-forget')) { if (!armOnce(b)) { toast('Touche à nouveau pour oublier tes accès cTrader (tes fiches restent intactes).'); return; } await ctSave({ cid: '', csec: '', tok: '', rtok: '', tokAt: '' }); secCut(); await keOther(); box.dataset.edit = ''; ctRender(); renderHome(); toast('Accès cTrader oubliés.'); return; }
   if (b.hasAttribute('data-ct-mapsave')) {
     const m = { ...((CT && CT.map) || {}) };
     box.querySelectorAll('[data-ct-map]').forEach(i => { const v = i.value.trim(); if (v) m[i.dataset.ctMap] = v.toUpperCase(); });

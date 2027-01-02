@@ -2,6 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-TgRdVLHe7YpeyTzl3JawSs7HKsg3BSuDLnBO8UV/OcU='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' wss://demo.ctraderapi.com:5036 wss://live.ctraderapi.com:5036; frame-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <meta name="viewport" content="width=device-width,initial-scale=1,minimum-scale=1,interactive-widget=resizes-content">
 <meta name="theme-color" content="#101827">
 <link rel="manifest" href="manifest.webmanifest">
@@ -19,7 +20,7 @@
   <div>
     <h1><svg class="mark" viewBox="64 84 342 344" aria-hidden="true"><g fill="none" stroke="#4fd39b" stroke-width="54"><path d="M323.0 364.7A138 138 0 0 1 158.8 369.0"/><path d="M127.1 338.1A138 138 0 0 1 127.1 173.9"/><path d="M158.8 143.0A138 138 0 0 1 323.0 147.3"/></g><path d="M366 146V366" stroke="#fff" stroke-width="18" stroke-linecap="round"/><rect x="334" y="192" width="64" height="128" rx="14" fill="#fff"/></svg>Cran</h1>
   </div>
-  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Réglages" onclick="go('backup')"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
+  <div style="display:flex;align-items:center;gap:6px"><span id="headerActBadge" class="badge" role="button" tabindex="0" title="Ouvrir le thermomètre d'activation">Activation : —</span><button id="gearBtn" type="button" class="ghost small-btn" aria-label="Réglages" data-do="reglages"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg></button></div>
 </header>
 
 <nav id="nav" aria-label="Écrans">
@@ -365,7 +366,7 @@
     <div id="pdMissing" class="pd-miss"></div>
     <div class="pp-r">
       <button type="button" id="stickyGuardStatus" class="pd-stop ok">✅</button>
-      <button type="button" class="btn-save-pos" onclick="saveTrade()">Enregistrer la fiche</button>
+      <button type="button" class="btn-save-pos" data-do="enregistrer">Enregistrer la fiche</button>
       <button type="button" class="pp-keep hide" id="ppKeep">Garder</button>
       <button type="button" class="pp-b hide" id="ppPrev"></button>
       <button type="button" class="pp-n" id="ppNext"></button>
@@ -500,6 +501,7 @@
 <script src="js/89-reponses.js"></script>
 <script src="js/90-doublon.js"></script>
 <script src="js/91-horaires.js"></script>
+<script src="js/92-securite.js"></script>
 <script src="js/99-demarrage.js"></script>
 </body>
 </html>
